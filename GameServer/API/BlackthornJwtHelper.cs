@@ -23,6 +23,30 @@ namespace DOL.GS.API
 
     public static class BlackthornJwtHelper
     {
+#if NET
+        [ThreadStatic]
+        private static JwtBuilder _decoder;
+        [ThreadStatic]
+        private static JWT.Algorithms.RS256Algorithm _decoderAlgorithm;
+#endif
+
+        private static JwtBuilder GetDecoder()
+        {
+#if NET
+            // Reuse setup on this worker, never tokens or decoded claims. Decode still
+            // verifies the signature and current time on every call.
+            var algorithm = ApiHost.algorithm;
+            if (_decoder == null || !ReferenceEquals(_decoderAlgorithm, algorithm))
+            {
+                _decoder = JwtBuilder.Create().WithAlgorithm(algorithm).MustVerifySignature();
+                _decoderAlgorithm = algorithm;
+            }
+            return _decoder;
+#else
+            return JwtBuilder.Create().WithAlgorithm(ApiHost.algorithm).MustVerifySignature();
+#endif
+        }
+
         public static bool TryDecode(string token, out BlackthornJwtClaims claims, out string error)
         {
             claims = null;
@@ -36,9 +60,7 @@ namespace DOL.GS.API
 
             try
             {
-                IDictionary<string, object> decodedClaims = JwtBuilder.Create()
-                    .WithAlgorithm(ApiHost.algorithm)
-                    .MustVerifySignature()
+                IDictionary<string, object> decodedClaims = GetDecoder()
                     .Decode<IDictionary<string, object>>(token);
 
                 if (!TryGetStringClaim(decodedClaims, "account", out string accountName) || string.IsNullOrWhiteSpace(accountName))
