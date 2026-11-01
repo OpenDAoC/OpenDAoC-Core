@@ -145,10 +145,10 @@ public static class EconomyGuardService
     private static bool IsPlayer(GamePlayer player) => player?.Client?.Account?.PrivLevel == 1;
     internal static bool IsBotPlayer(GamePlayer player) => player is BotPlayer || player?.IsSimulatedPlayer == true;
 
-    // Only the in-game warning broadcast is muted. All bot evidence and Discord
-    // notifications still use the normal pipeline; critical/test alerts remain visible.
+    // XP peers are audit-only for everyone. Other ordinary bot warnings mute only
+    // staff chat; their evidence/Discord and all critical/test delivery remain active.
     internal static bool ShouldSendStaffChat(EconomyAlert alert) =>
-        !alert.Account.LastGain.IsBot || alert.Critical || alert.Test;
+        alert.RequiresNotification && (!alert.Account.LastGain.IsBot || alert.Critical || alert.Test);
 
     private static EconomyGain Gain(GamePlayer player, EconomyGainKind kind, int source, long amount,
         double fractions, long before, long after) => new(player.Client.Account.Name,
@@ -165,7 +165,9 @@ public static class EconomyGuardService
     // Called only by the local evidence worker, never by a reward producer.
     private static void RecordAlert(EconomyAlert alert)
     {
-        Log.Error($"Economy guard {(alert.Test ? "TEST" : alert.Critical ? "CRITICAL" : "warning")} incident={alert.IncidentId} account={alert.Account.Account} character={alert.Account.LastGain.Character}: {alert.Reason}; money/min={alert.Account.Minute.Money}, money/hour={alert.Account.Hour.Money} copper; XP/min={alert.Account.Minute.Xp:F3}, XP/hour={alert.Account.Hour.Xp:F3} levels; global money/min={alert.GlobalMoneyMinute} copper.");
+        string message = $"Economy guard {(alert.Test ? "TEST" : alert.Critical ? "CRITICAL" : alert.AuditOnly ? "audit" : "warning")} incident={alert.IncidentId} account={alert.Account.Account} character={alert.Account.LastGain.Character}: {alert.Reason}; money/min={alert.Account.Minute.Money}, money/hour={alert.Account.Hour.Money} copper; XP/min={alert.Account.Minute.Xp:F3}, XP/hour={alert.Account.Hour.Xp:F3} levels; global money/min={alert.GlobalMoneyMinute} copper.";
+        if (alert.RequiresNotification) Log.Error(message);
+        else Log.Info(message);
         AuditLogService.Record(alert.Account.LastGain.CharacterId, alert.Account.LastGain.Character, "EconomyExploitAlert", alert);
     }
 
@@ -200,6 +202,7 @@ public static class EconomyGuardService
 
     private static async Task NotifyAlert(EconomyAlert alert)
     {
+        if (!alert.RequiresNotification) return;
         if (ShouldSendStaffChat(alert))
         {
             foreach (GamePlayer player in ClientService.Instance.GetPlayers())

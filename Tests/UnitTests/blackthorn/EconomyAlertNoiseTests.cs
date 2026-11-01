@@ -126,8 +126,9 @@ public sealed class EconomyAlertNoiseTests
         Assert.Equal(platinum * Platinum + 1, summary.Minute.Money);
         Assert.Equal(0.219, summary.Minute.Xp);
         Assert.Equal(2, summary.Sources.Length);
-        // Warnings can resume after the normal five-minute cooldown.
-        Assert.False(detector.Record(Money(1), 300_001)!.Critical);
+        // A cooldown expiring is no longer sufficient: the same unresolved,
+        // decreasing anomaly must not generate another warning after a critical.
+        Assert.Null(detector.Record(Money(1), 300_001));
     }
 
     [Fact]

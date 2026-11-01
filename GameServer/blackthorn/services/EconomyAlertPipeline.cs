@@ -66,7 +66,8 @@ internal sealed class EconomyAlertPipeline
                 Interlocked.Increment(ref _persistenceFailures);
                 ReportFailure();
             }
-            if (!_notifications.Writer.TryWrite(alert)) Interlocked.Increment(ref _droppedNotifications);
+            if (alert.RequiresNotification && !_notifications.Writer.TryWrite(alert))
+                Interlocked.Increment(ref _droppedNotifications);
         }
         _notifications.Writer.TryComplete();
     }

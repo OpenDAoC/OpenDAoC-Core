@@ -28,6 +28,20 @@ repeatedly sweeps; it intentionally exceeds the real once-per-minute frequency.
 Its tail latencies include OS scheduling and GC and do not isolate lock wait time.
 Results are synthetic detector measurements, not a live-server capacity guarantee.
 
+## Peer alert policy, 2026-11-01
+
+Three warmed Release rounds against `7a8f5ce84c` at 1,000/10,000 accounts retain
+**zero steady-state allocations** for gold, XP and crafting purchase/sale pairs.
+At 1,000 accounts single-producer gold measured 358 -> 344 ns/reward and XP
+255 -> 268 ns; at 10,000 accounts gold measured 871 -> 816 ns and XP 826 -> 720 ns.
+These variations are synthetic timing noise rather than an intended speedup.
+Five episode markers add about 40 bytes per account; ordinary summary JSON/audit
+sizes are unchanged. New peer policies run on the cold once-per-minute sweep;
+policy behavior is covered by `EconomyPeerPolicyTests`. The benchmark checks
+reward overhead and allocations, not the accuracy of peer classifications.
+Raw reports: [`results/peer-policy-2026-11-01/`](results/peer-policy-2026-11-01/).
+Reproduce with `Compare.ps1 -BaselineRef 7a8f5ce84c -Rounds 3`.
+
 ## Crafting cost accounting, 2026-10-30
 
 Compared against `1832e7957c79bee07f00b2f312ca5fca5729fde5` using the same
