@@ -149,7 +149,7 @@ namespace DOL.GS.PacketHandler
 
 			eRealm darknessFallsOwner = NPCArea_ZonePoint_DF.DarknessFallOwner;
 			int realmKeeps = GameServer.KeepManager.GetKeepCountByRealm(player.Realm);
-			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.WarmapBonuses)))
+			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.WarmapBonuses)))
 			{
 				pak.WriteByte((byte)realmKeeps);
 				byte relics = (byte)((RelicMgr.GetRelicCount(player.Realm, eRelicType.Magic) << 4) | RelicMgr.GetRelicCount(player.Realm, eRelicType.Strength));
@@ -165,7 +165,7 @@ namespace DOL.GS.PacketHandler
 		{
 			if (m_gameClient.Player == null) return;
 
-			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.WarMapClaimedKeeps)))
+			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.WarMapClaimedKeeps)))
 			{
 				int KeepCount = 0;
 				int TowerCount = 0;
