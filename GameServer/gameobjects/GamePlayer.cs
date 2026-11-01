@@ -1498,6 +1498,7 @@ namespace DOL.GS
 
             RemoveFromXPGainers();
             PlayerObjectCache.Clear();
+            ClearStaticEncounterLevels();
 
             // Inventory windows keep their viewers in NPC/vault observer maps. A
             // disconnect normally clears the window from the client, but bots use
@@ -17801,7 +17802,7 @@ namespace DOL.GS
             NpcInRangeCache.Clear();
             ItemInRangeCache.Clear();
             DoorInRangeCache.Clear();
-            HouseUpdateCache.Clear();
+            HouseInRangeCache.Clear();
         }
     }
 }

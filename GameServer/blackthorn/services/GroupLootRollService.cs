@@ -959,6 +959,109 @@ namespace DOL.GS
             worldItem.AddToWorld();
         }
 
+        /// <summary>
+        /// Removes a bot from loot state before it is deleted. A normal roll is short-lived, but its
+        /// participant object still strongly references the player until the roll resolves. Paused
+        /// drops can live longer, so remove the bot from those lists as well.
+        /// </summary>
+        internal static void RemovePlayer(BTPlayer player)
+        {
+            if (player == null)
+                return;
+
+            List<LootRollSession> changedSessions = null;
+            List<LootRollSession> emptySessions = null;
+
+            lock (Sync)
+            {
+                foreach (LootRollSession session in Sessions.Values)
+                {
+                    bool removed = false;
+                    lock (session.Sync)
+                    {
+                        List<string> removedIds = null;
+                        foreach (KeyValuePair<string, LootRollParticipant> entry in session.Players)
+                        {
+                            if (ReferenceEquals(entry.Value.Player, player))
+                                (removedIds ??= new List<string>()).Add(entry.Key);
+                        }
+
+                        if (removedIds == null)
+                            continue;
+
+                        for (int index = 0; index < removedIds.Count; index++)
+                            removed |= session.Players.Remove(removedIds[index]);
+
+                        if (!removed || session.Resolved)
+                            continue;
+
+                        if (session.Players.Count == 0)
+                        {
+                            session.Resolved = true;
+                            (emptySessions ??= new List<LootRollSession>()).Add(session);
+                        }
+                        else
+                            (changedSessions ??= new List<LootRollSession>()).Add(session);
+                    }
+                }
+            }
+
+            if (changedSessions != null)
+            {
+                for (int index = 0; index < changedSessions.Count; index++)
+                    BroadcastUpdate(changedSessions[index]);
+            }
+
+            if (emptySessions != null)
+            {
+                for (int index = 0; index < emptySessions.Count; index++)
+                    ResolveWithNoEligibleRollers(emptySessions[index]);
+            }
+
+            RemovePlayerFromPausedDrops(player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY), player);
+            RemovePlayerFromPausedDrops(player.Group, player);
+        }
+
+        private static void RemovePlayerFromPausedDrops(object scope, GamePlayer player)
+        {
+            List<PausedLootRoll> list = GetPausedList(scope);
+            if (list == null)
+                return;
+
+            List<PausedLootRoll> orphaned = null;
+            bool changed = false;
+
+            lock (PausedSync)
+            {
+                for (int index = list.Count - 1; index >= 0; index--)
+                {
+                    PausedLootRoll drop = list[index];
+                    if (drop.EligiblePlayers == null)
+                        continue;
+
+                    int removed = drop.EligiblePlayers.RemoveAll(candidate => ReferenceEquals(candidate, player));
+                    if (removed == 0)
+                        continue;
+
+                    changed = true;
+                    if (drop.EligiblePlayers.Count == 0)
+                    {
+                        list.RemoveAt(index);
+                        (orphaned ??= new List<PausedLootRoll>()).Add(drop);
+                    }
+                }
+            }
+
+            if (orphaned != null)
+            {
+                for (int index = 0; index < orphaned.Count; index++)
+                    ReturnHeldDropToGround(orphaned[index]);
+            }
+
+            if (changed)
+                BroadcastScopeState(scope);
+        }
+
         public static bool GetEffectiveIsPaused(GamePlayer player)
         {
             if (player == null)

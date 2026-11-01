@@ -328,6 +328,76 @@ namespace DOL.GS
             SendMapUpdates(mapUpdates);
         }
 
+        /// <summary>
+        /// Removes one player from marks before the player is deleted. Marks are deliberately kept
+        /// for live players until expiry, but a disconnected bot must not be retained by a mark's
+        /// marker list for the rest of the mark lifetime.
+        /// </summary>
+        internal static void RemovePlayer(GamePlayer player)
+        {
+            if (player == null)
+                return;
+
+            HashSet<MarkLocation> changedLocations = null;
+            List<(eRealm realm, BTUIMapMarker marker)> mapUpdates = null;
+
+            lock (_lock)
+            {
+                foreach (KeyValuePair<Group, RealmMark[]> entry in _marksByGroup)
+                {
+                    RealmMark[] marks = entry.Value;
+
+                    for (int index = 0; index < marks.Length; index++)
+                    {
+                        RealmMark mark = marks[index];
+
+                        if (mark == null)
+                            continue;
+
+                        bool removed = false;
+                        for (int markerIndex = mark.Markers.Count - 1; markerIndex >= 0; markerIndex--)
+                        {
+                            if (!ReferenceEquals(mark.Markers[markerIndex], player))
+                                continue;
+
+                            mark.Markers.RemoveAt(markerIndex);
+                            removed = true;
+                        }
+
+                        if (!removed)
+                            continue;
+
+                        (changedLocations ??= new HashSet<MarkLocation>()).Add(mark.Location);
+                        if (mark.Markers.Count == 0)
+                            marks[index] = null;
+                    }
+                }
+
+                List<Group> emptyGroups = null;
+                foreach (KeyValuePair<Group, RealmMark[]> entry in _marksByGroup)
+                {
+                    if (IsEmpty(entry.Value))
+                        (emptyGroups ??= new List<Group>()).Add(entry.Key);
+                }
+
+                if (emptyGroups != null)
+                {
+                    for (int index = 0; index < emptyGroups.Count; index++)
+                        _marksByGroup.Remove(emptyGroups[index]);
+                }
+
+                if (changedLocations != null)
+                {
+                    mapUpdates = new List<(eRealm realm, BTUIMapMarker marker)>(changedLocations.Count);
+                    foreach (MarkLocation location in changedLocations)
+                        mapUpdates.Add((location.MarkingRealm, BuildMapMarker(location)));
+                }
+            }
+
+            // Send outside the state lock so a slow map fan-out never blocks marking or expiry.
+            SendMapUpdates(mapUpdates);
+        }
+
         /// <summary>Adds every symbol the realm's marks put on the map, for a full map refresh.</summary>
         public static void AddMapMarkers(eRealm realm, List<BTUIMapMarker> target)
         {

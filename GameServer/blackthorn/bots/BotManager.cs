@@ -241,11 +241,14 @@ namespace DOL.GS.Bots
             }
 
             Try("flushing the character save", () => AutoBotManager.FlushCharacterSave(bot));
+            Try("removing pending autonomous move", () => AutoBotManager.ForgetMove(bot));
             Try("stopping the economy", () => bot.Economy.Stop());
             Try("cancelling enhancement requests", () => EnhancementRequestService.CancelForPlayer(bot));
             Try("stopping the brain", () => bot.Brain.Stop());
             Try("disposing the quest client", () => bot.QuestClient.Dispose());
             Try("clearing quest snapshots", () => GetQuests.ClearPlayerQuestSnapshots(bot));
+            Try("removing active loot-roll participation", () => GroupLootRollService.RemovePlayer(bot));
+            Try("removing enemy-mark participation", () => MarkEnemyPolicy.RemovePlayer(bot));
             Try("removing the bot from the contender hunt", () =>
             {
                 ContenderBounty contenderUnit = ContenderHuntState.GetBountyForContender(bot);

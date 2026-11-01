@@ -842,25 +842,45 @@ namespace DOL.GS.Bots
         #region Wanderers joining and leaving
 
         // Brains think in parallel per party, so a bot only changes party here, on the game loop, between thinks.
-        private static readonly ConcurrentQueue<(BotParty From, BotParty To, BotPlayer Bot)> _moves = new();
+        // Keep only the latest request: a wanderer can ask for the same move repeatedly while it is
+        // waiting for the next game-loop tick. Storing every duplicate retains whole party graphs.
+        private readonly record struct PendingMove(BotParty From, BotParty To, BotPlayer Bot);
+        private static readonly ConcurrentDictionary<BotPlayer, PendingMove> _moves = new();
 
         /// <summary>A wanderer has walked up to <paramref name="group"/> and asks to join it.</summary>
         internal static void RequestJoin(BotParty wanderer, BotParty group)
         {
             if (wanderer.Members.Count == 1)
-                _moves.Enqueue((wanderer, group, wanderer.Members[0]));
+            {
+                BotPlayer bot = wanderer.Members[0];
+                _moves[bot] = new PendingMove(wanderer, group, bot);
+            }
         }
 
         /// <summary>A wanderer in <paramref name="group"/> has drifted out of its levels and goes off alone again.</summary>
         internal static void RequestLeave(BotParty group, BotPlayer bot)
         {
-            _moves.Enqueue((group, null, bot));
+            _moves[bot] = new PendingMove(group, null, bot);
+        }
+
+        /// <summary>Removes a queued party move when a wanderer is despawned before the game-loop applies it.</summary>
+        internal static void ForgetMove(BotPlayer bot)
+        {
+            if (bot != null)
+                _moves.TryRemove(bot, out _);
         }
 
         private static void ApplyMoves()
         {
-            while (_moves.TryDequeue(out (BotParty From, BotParty To, BotPlayer Bot) move))
+            ICollection<KeyValuePair<BotPlayer, PendingMove>> pendingMoves = _moves;
+            foreach (KeyValuePair<BotPlayer, PendingMove> entry in _moves)
             {
+                // Remove only the value that was observed. If another thread replaced it, leave
+                // the newer request for the next pass instead of applying an obsolete move.
+                if (!pendingMoves.Remove(entry))
+                    continue;
+
+                PendingMove move = entry.Value;
                 try
                 {
                     if (move.Bot?.ObjectState != GameObject.eObjectState.Active ||

@@ -409,7 +409,9 @@ namespace Blackthorn.GS
             }
 
             // Initialize filter state if not set
-            if (!_playerFilterStates.ContainsKey(player.Name))
+            // Autonomous bots do not use the merchant chat filter. Do not retain every
+            // bot name in this merchant instance's long-lived state dictionary.
+            if (player is not DOL.GS.Bots.BotPlayer && !_playerFilterStates.ContainsKey(player.Name))
             {
                 _playerFilterStates[player.Name] = true; // Default to wearable only
             }
@@ -443,7 +445,7 @@ namespace Blackthorn.GS
             }
 
             // Show filter information
-            bool wearableOnly = _playerFilterStates[player.Name];
+            bool wearableOnly = player is DOL.GS.Bots.BotPlayer || _playerFilterStates[player.Name];
             if (wearableOnly)
             {
                 player.Out.SendMessage("Showing items you can wear. Say 'view all' to see everything.", 
@@ -475,14 +477,16 @@ namespace Blackthorn.GS
                 
                 if (lowerText.Contains("view all"))
                 {
-                    _playerFilterStates[player.Name] = false;
+                    if (player is not DOL.GS.Bots.BotPlayer)
+                        _playerFilterStates[player.Name] = false;
                     player.Out.SendMessage("Now showing all items.", eChatType.CT_Merchant, eChatLoc.CL_ChatWindow);
                     ShowDynamicMerchantList(player);
                     return true;
                 }
                 else if (lowerText.Contains("view wearable"))
                 {
-                    _playerFilterStates[player.Name] = true;
+                    if (player is not DOL.GS.Bots.BotPlayer)
+                        _playerFilterStates[player.Name] = true;
                     player.Out.SendMessage("Now showing only items you can wear.", eChatType.CT_Merchant, eChatLoc.CL_ChatWindow);
                     ShowDynamicMerchantList(player);
                     return true;

@@ -859,6 +859,7 @@ namespace Blackthorn.GS
             }
 
             Camp = null;
+            m_BlessedPlayers.Clear();
             base.Delete();
         }
 
