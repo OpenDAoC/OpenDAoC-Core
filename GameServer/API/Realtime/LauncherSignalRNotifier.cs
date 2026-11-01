@@ -24,7 +24,7 @@ namespace DOL.GS.API.Realtime
 
         public static bool HasConnectionsForToken(string token)
         {
-            return TryGetConnectionForToken(token, out _);
+            return _hubContext != null && LauncherHubConnectionStore.HasConnectionsForToken(token);
         }
 
         public static bool HasOpenWindowForToken(string token, string windowName)
@@ -44,30 +44,18 @@ namespace DOL.GS.API.Realtime
 
         public static async Task<bool> SendTokenMessageAsync(string token, string messageJson, int maxConnections = 0 /* 0 means no limit on connections */)
         {
-            if (!TryGetConnectionForToken(token, out string connectionId))
+            if (maxConnections < 0)
+                throw new ArgumentOutOfRangeException(nameof(maxConnections));
+
+            if (!TryGetConnectionsForToken(token, out IReadOnlyCollection<string> connectionIds))
             {
                 if (Properties.LAUNCHER_DEBUG_LOGGING)
-                {
                     log.Warn($"SignalR ServerMessage skipped because no active launcher connections were found for the token: recipient={DescribeTokenRecipient(token)}, message={DescribeServerMessage(messageJson)}");
-                }
-
                 return false;
             }
 
-            if (maxConnections < 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(maxConnections));
-            }
-
-            ILauncherHubClient client = _hubContext.Clients.Client(connectionId);
-            var state = (client, messageJson);
-            await SendToConnection(
-                connectionId,
-                "ServerMessage",
-                state,
-                static value => value.client.ServerMessage(value.messageJson));
-
-            return true;
+            return await SendToConnections(connectionIds, "ServerMessage", messageJson,
+                static (client, message) => client.ServerMessage(message), maxConnections);
         }
 
         public static Task<bool> NotifyClientStateAsync(string token, int state)
@@ -394,28 +382,41 @@ namespace DOL.GS.API.Realtime
             TState state,
             Func<ILauncherHubClient, TState, Task> sendAction)
         {
-            if (!TryGetConnectionForToken(token, out string connectionId))
+            if (!TryGetConnectionsForToken(token, out IReadOnlyCollection<string> connectionIds))
             {
                 if (Properties.LAUNCHER_DEBUG_LOGGING)
-                {
                     log.Warn($"SignalR {methodName} skipped because no active launcher connections were found for the token");
-                }
-
                 return false;
             }
 
-            if (Properties.LAUNCHER_DEBUG_LOGGING)
-            {
-                log.Info($"SignalR {methodName} sending to 1 connection");
-            }
+            return await SendToConnections(connectionIds, methodName, state, sendAction);
+        }
 
-            ILauncherHubClient client = _hubContext.Clients.Client(connectionId);
-            var innerState = (client, state, sendAction);
-            await SendToConnection(
-                connectionId,
-                methodName,
-                innerState,
-                static s => s.sendAction(s.client, s.state));
+        private static async Task<bool> SendToConnections<TState>(
+            IReadOnlyCollection<string> connectionIds,
+            string methodName,
+            TState state,
+            Func<ILauncherHubClient, TState, Task> sendAction,
+            int maxConnections = 0)
+        {
+            int count = maxConnections > 0 ? Math.Min(connectionIds.Count, maxConnections) : connectionIds.Count;
+            if (count == 0)
+                return false;
+
+            if (Properties.LAUNCHER_DEBUG_LOGGING)
+                log.Info($"SignalR {methodName} sending to {count} connection(s)");
+
+            var tasks = new Task[count];
+            int index = 0;
+            foreach (string connectionId in connectionIds)
+            {
+                tasks[index++] = SendToConnection(connectionId, methodName,
+                    (client: _hubContext.Clients.Client(connectionId), state, sendAction),
+                    static value => value.sendAction(value.client, value.state));
+                if (index == count)
+                    break;
+            }
+            await Task.WhenAll(tasks);
             return true;
         }
 
@@ -441,13 +442,7 @@ namespace DOL.GS.API.Realtime
                 log.Info($"SignalR {methodName} sending to {connectionIds.Count} account connection(s): account='{accountName}'");
             }
 
-            await Task.WhenAll(connectionIds.Select(connectionId => SendToConnection(
-                connectionId,
-                methodName,
-                (client: _hubContext.Clients.Client(connectionId), state, sendAction),
-                static value => value.sendAction(value.client, value.state))));
-
-            return true;
+            return await SendToConnections(connectionIds, methodName, state, sendAction);
         }
 
         private static async Task<bool> SendQueueStateToKnownConnections(
@@ -460,37 +455,11 @@ namespace DOL.GS.API.Realtime
                 return false;
             }
 
-            if (LauncherHubConnectionStore.TryGetConnectionForToken(token, out string tokenConnectionId))
-            {
-                ILauncherHubClient client = _hubContext.Clients.Client(tokenConnectionId);
-                await SendToConnection(
-                    tokenConnectionId,
-                    "QueueStateUpdated",
-                    () => client.QueueStateUpdated(message));
-                return true;
-            }
-
-            if (string.IsNullOrWhiteSpace(accountName))
-            {
-                return false;
-            }
-
-            IReadOnlyCollection<string> connectionIds = LauncherHubConnectionStore.GetConnections(accountName);
+            IReadOnlyCollection<string> connectionIds = LauncherHubConnectionStore.GetConnectionsForToken(token);
             if (connectionIds.Count == 0)
-            {
-                return false;
-            }
-
-            foreach (string connectionId in connectionIds)
-            {
-                ILauncherHubClient client = _hubContext.Clients.Client(connectionId);
-                await SendToConnection(
-                    connectionId,
-                    "QueueStateUpdated",
-                    () => client.QueueStateUpdated(message));
-            }
-
-            return true;
+                connectionIds = LauncherHubConnectionStore.GetConnections(accountName);
+            return await SendToConnections(connectionIds, "QueueStateUpdated", message,
+                static (client, value) => client.QueueStateUpdated(value));
         }
 
         private static async Task<bool> SendToTokenOrAccountConnections(string token, string methodName, Func<ILauncherHubClient, Task> sendAction)
@@ -510,11 +479,8 @@ namespace DOL.GS.API.Realtime
                 log.Info($"SignalR {methodName} sending to {connectionIds.Count} token/account connection(s): recipient={DescribeTokenRecipient(token)}, connectionIds=[{string.Join(",", connectionIds)}]");
             }
 
-            await Task.WhenAll(connectionIds.Select(connectionId => SendToConnection(
-                connectionId,
-                methodName,
-                () => sendAction(_hubContext.Clients.Client(connectionId)))));
-            return true;
+            return await SendToConnections(connectionIds, methodName, sendAction,
+                static (client, action) => action(client));
         }
 
         private static async Task<bool> SendToTokenConnectionsWithOpenWindow<TState>(
@@ -524,32 +490,12 @@ namespace DOL.GS.API.Realtime
             TState state,
             Func<ILauncherHubClient, TState, Task> sendAction)
         {
-            if (!TryGetConnectionForTokenWithOpenWindow(token, windowName, out string connectionId))
-            {
+            if (_hubContext == null)
                 return false;
-            }
 
-            ILauncherHubClient client = _hubContext.Clients.Client(connectionId);
-            var innerState = (client, state, sendAction);
-            await SendToConnection(
-                connectionId,
-                methodName,
-                innerState,
-                static s => s.sendAction(s.client, s.state));
-            return true;
-        }
-
-        private static async Task SendToConnection(string connectionId, string methodName, Func<Task> sendAction)
-        {
-            try
-            {
-                await sendAction();
-            }
-            catch (Exception ex)
-            {
-                log.Error($"SignalR send failed for method '{methodName}' on connection '{connectionId}'", ex);
-                throw;
-            }
+            return await SendToConnections(
+                LauncherHubConnectionStore.GetConnectionsForTokenWithOpenWindow(token, windowName),
+                methodName, state, sendAction);
         }
 
         private static async Task SendToConnection<TState>(
@@ -625,7 +571,7 @@ namespace DOL.GS.API.Realtime
                 return "token=empty";
             }
 
-            int tokenConnectionCount = LauncherHubConnectionStore.TryGetConnectionForToken(token, out _) ? 1 : 0;
+            int tokenConnectionCount = LauncherHubConnectionStore.GetConnectionsForToken(token).Count;
             string accountName = null;
             int accountConnectionCount = 0;
 
@@ -686,16 +632,12 @@ namespace DOL.GS.API.Realtime
             return value.Substring(0, maxLength) + "...";
         }
 
-        private static bool TryGetConnectionForToken(string token, out string connectionId)
+        private static bool TryGetConnectionsForToken(string token, out IReadOnlyCollection<string> connectionIds)
         {
-            connectionId = string.Empty;
-            IHubContext<LauncherHub, ILauncherHubClient> hubContext = _hubContext;
-            if (hubContext == null || string.IsNullOrWhiteSpace(token))
-            {
-                return false;
-            }
-
-            return LauncherHubConnectionStore.TryGetConnectionForToken(token, out connectionId);
+            connectionIds = _hubContext == null
+                ? Array.Empty<string>()
+                : LauncherHubConnectionStore.GetConnectionsForToken(token);
+            return connectionIds.Count > 0;
         }
 
         private static bool TryGetConnectionsForTokenOrAccount(string token, out IReadOnlyCollection<string> connectionIds)
@@ -708,10 +650,7 @@ namespace DOL.GS.API.Realtime
             }
 
             HashSet<string> connections = new HashSet<string>(StringComparer.Ordinal);
-            if (LauncherHubConnectionStore.TryGetConnectionForToken(token, out string tokenConnectionId))
-            {
-                connections.Add(tokenConnectionId);
-            }
+            connections.UnionWith(LauncherHubConnectionStore.GetConnectionsForToken(token));
 
             if (BlackthornWebSocket.TryGetCurrentTokenClaims(token, out BlackthornJwtClaims claims) &&
                 !string.IsNullOrWhiteSpace(claims.AccountName))
@@ -719,19 +658,9 @@ namespace DOL.GS.API.Realtime
                 connections.UnionWith(LauncherHubConnectionStore.GetConnections(claims.AccountName));
             }
 
-            connectionIds = connections.ToArray();
+            connectionIds = connections;
             return connectionIds.Count > 0;
         }
 
-        private static bool TryGetConnectionForTokenWithOpenWindow(string token, string windowName, out string connectionId)
-        {
-            connectionId = string.Empty;
-            if (_hubContext == null || string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(windowName))
-            {
-                return false;
-            }
-
-            return LauncherHubConnectionStore.TryGetConnectionForTokenWithOpenWindow(token, windowName, out connectionId);
-        }
     }
 }

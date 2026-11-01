@@ -7,8 +7,11 @@ namespace DOL.GS.API.Realtime
 {
     internal static class LauncherHubConnectionStore
     {
-        private static readonly ConcurrentDictionary<string, string> ConnectionByToken =
-            new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
+        private static readonly ConcurrentDictionary<string, ConcurrentDictionary<string, byte>> ConnectionsByToken =
+            new ConcurrentDictionary<string, ConcurrentDictionary<string, byte>>(StringComparer.Ordinal);
+
+        // Serialize membership changes so removing the last connection cannot discard a concurrent add.
+        private static readonly object MembershipLock = new object();
 
         private static readonly ConcurrentDictionary<string, ConcurrentDictionary<string, byte>> ConnectionsByAccount =
             new ConcurrentDictionary<string, ConcurrentDictionary<string, byte>>(StringComparer.OrdinalIgnoreCase);
@@ -36,57 +39,72 @@ namespace DOL.GS.API.Realtime
 
         public static void AddConnection(string accountName, string token, string connectionId)
         {
-            string normalizedAccountName = NormalizeAccountName(accountName);
-            if (string.IsNullOrEmpty(normalizedAccountName) || string.IsNullOrEmpty(token) || string.IsNullOrEmpty(connectionId))
+            lock (MembershipLock)
             {
-                return;
+                string normalizedAccountName = NormalizeAccountName(accountName);
+                if (string.IsNullOrEmpty(normalizedAccountName) || string.IsNullOrEmpty(token) || string.IsNullOrEmpty(connectionId))
+                {
+                    return;
+                }
+
+                ConcurrentDictionary<string, byte> tokenConnections = ConnectionsByToken.GetOrAdd(
+                    token, _ => new ConcurrentDictionary<string, byte>(StringComparer.Ordinal));
+                tokenConnections[connectionId] = 0;
+
+                ConcurrentDictionary<string, byte> accountConnections = ConnectionsByAccount.GetOrAdd(
+                    normalizedAccountName,
+                    _ => new ConcurrentDictionary<string, byte>(StringComparer.Ordinal));
+
+                accountConnections[connectionId] = 0;
+                AccountByConnection[connectionId] = normalizedAccountName;
+                TokenByConnection[connectionId] = token;
             }
-
-            ConnectionByToken[token] = connectionId;
-
-            ConcurrentDictionary<string, byte> accountConnections = ConnectionsByAccount.GetOrAdd(
-                normalizedAccountName,
-                _ => new ConcurrentDictionary<string, byte>(StringComparer.Ordinal));
-
-            accountConnections[connectionId] = 0;
-            AccountByConnection[connectionId] = normalizedAccountName;
-            TokenByConnection[connectionId] = token;
         }
 
         public static void RemoveConnection(string connectionId)
         {
-            if (string.IsNullOrEmpty(connectionId))
+            lock (MembershipLock)
             {
-                return;
-            }
+                if (string.IsNullOrEmpty(connectionId))
+                {
+                    return;
+                }
 
-            if (!AccountByConnection.TryRemove(connectionId, out string accountName))
-            {
-                return;
-            }
+                if (!AccountByConnection.TryRemove(connectionId, out string accountName))
+                {
+                    return;
+                }
 
-            RemoveMapOpenConnection(connectionId);
+                RemoveMapOpenConnection(connectionId);
 
-            if (!ConnectionsByAccount.TryGetValue(accountName, out ConcurrentDictionary<string, byte> accountConnections))
-            {
-                return;
-            }
+                if (!ConnectionsByAccount.TryGetValue(accountName, out ConcurrentDictionary<string, byte> accountConnections))
+                {
+                    return;
+                }
 
-            accountConnections.TryRemove(connectionId, out _);
-            if (accountConnections.IsEmpty)
-            {
-                ConnectionsByAccount.TryRemove(accountName, out _);
-            }
+                accountConnections.TryRemove(connectionId, out _);
+                if (accountConnections.IsEmpty)
+                {
+                    ConnectionsByAccount.TryRemove(accountName, out _);
+                }
 
-            if (!TokenByConnection.TryRemove(connectionId, out string token))
-            {
+                if (!TokenByConnection.TryRemove(connectionId, out string token))
+                {
+                    OpenWindowsByConnection.TryRemove(connectionId, out _);
+                    return;
+                }
+
                 OpenWindowsByConnection.TryRemove(connectionId, out _);
-                return;
+
+                if (ConnectionsByToken.TryGetValue(token, out ConcurrentDictionary<string, byte> tokenConnections))
+                {
+                    tokenConnections.TryRemove(connectionId, out _);
+                    if (tokenConnections.IsEmpty)
+                    {
+                        ConnectionsByToken.TryRemove(token, out _);
+                    }
+                }
             }
-
-            OpenWindowsByConnection.TryRemove(connectionId, out _);
-
-            ConnectionByToken.TryRemove(new KeyValuePair<string, string>(token, connectionId));
         }
 
         public static IReadOnlyCollection<string> GetConnections(string accountName)
@@ -102,7 +120,7 @@ namespace DOL.GS.API.Realtime
                 return Array.Empty<string>();
             }
 
-            return accountConnections.Keys.ToArray();
+            return new List<string>(accountConnections.Keys);
         }
 
         // Allocation free, unlike GetConnections, so it can be used as a gate on the game loop.
@@ -118,33 +136,49 @@ namespace DOL.GS.API.Realtime
                    && !connections.IsEmpty;
         }
 
-        public static bool TryGetConnectionForToken(string token, out string connectionId)
+        public static bool HasConnectionsForToken(string token)
         {
-            connectionId = string.Empty;
-            if (string.IsNullOrWhiteSpace(token))
-            {
-                return false;
-            }
-
-            return ConnectionByToken.TryGetValue(token, out connectionId);
+            return !string.IsNullOrWhiteSpace(token) &&
+                   ConnectionsByToken.TryGetValue(token, out var connections) && !connections.IsEmpty;
         }
 
-        public static bool TryGetConnectionForTokenWithOpenWindow(string token, string windowName, out string connectionId)
+        public static IReadOnlyCollection<string> GetConnectionsForToken(string token)
         {
-            connectionId = string.Empty;
-            if (string.IsNullOrWhiteSpace(windowName))
-            {
-                return false;
-            }
+            if (string.IsNullOrWhiteSpace(token) || !ConnectionsByToken.TryGetValue(token, out var connections))
+                return Array.Empty<string>();
+
+            return new List<string>(connections.Keys);
+        }
+
+        public static IReadOnlyCollection<string> GetConnectionsForTokenWithOpenWindow(string token, string windowName)
+        {
+            if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(windowName) ||
+                !ConnectionsByToken.TryGetValue(token, out var connections))
+                return Array.Empty<string>();
 
             string normalizedWindowName = NormalizeWindowName(windowName);
-            return TryGetConnectionForToken(token, out connectionId) &&
-                   ConnectionHasOpenWindow(connectionId, normalizedWindowName);
+            var result = new List<string>();
+            foreach (string connectionId in connections.Keys)
+            {
+                if (ConnectionHasOpenWindow(connectionId, normalizedWindowName))
+                    result.Add(connectionId);
+            }
+            return result;
         }
 
         public static bool HasOpenWindowForToken(string token, string windowName)
         {
-            return TryGetConnectionForTokenWithOpenWindow(token, windowName, out _);
+            if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(windowName) ||
+                !ConnectionsByToken.TryGetValue(token, out var connections))
+                return false;
+
+            string normalizedWindowName = NormalizeWindowName(windowName);
+            foreach (var connection in connections)
+            {
+                if (ConnectionHasOpenWindow(connection.Key, normalizedWindowName))
+                    return true;
+            }
+            return false;
         }
 
         public static bool HasOpenMapWindowForAccount(string accountName)
@@ -252,12 +286,12 @@ namespace DOL.GS.API.Realtime
 
         public static IReadOnlyCollection<string> GetConnectedTokens()
         {
-            return ConnectionByToken.Keys.ToArray();
+            return new List<string>(ConnectionsByToken.Keys);
         }
 
         public static int CountConnections()
         {
-            return ConnectionByToken.Count;
+            return AccountByConnection.Count;
         }
 
         private static string NormalizeAccountName(string accountName)
