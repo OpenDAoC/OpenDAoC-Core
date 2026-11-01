@@ -41,7 +41,23 @@ namespace DOL.GS.Commands
             if (args.Length >= 2 && (args[1] == "remove" || args[1] == "delete"))
             {
                 GamePlayer targetPlayer = client.Player.TargetObject as GamePlayer;
-                if (targetPlayer is FakePlayer fakep)
+                if (targetPlayer is BotFakePlayer bot)
+                {
+                    GameClient botClient = bot.Client;
+                    bot.Delete();
+
+                    // OnConnect registers asynchronously, so finish the client cleanup after any
+                    // pending registration has run, including when the bot never entered the world.
+                    if (botClient != null)
+                    {
+                        ClientService.Instance.Post(clientToDisconnect =>
+                        {
+                            ClientService.Instance.OnClientDisconnect(clientToDisconnect);
+                            clientToDisconnect.SessionId?.Dispose();
+                        }, botClient);
+                    }
+                }
+                else if (targetPlayer is FakePlayer fakep)
                 {
                     FakePlayerService.FakePlayers.Remove(fakep);
                 }
@@ -816,6 +832,10 @@ namespace DOL.GS.Commands
         public override void Delete()
         {
             questManager?.StopAutomation();
+            // ClientService registers fake players when they successfully enter the world. Keep
+            // deletion idempotent so this bot cannot remain rooted by the process-wide registry.
+            ClientService.Instance.FakeClientsToAddToWorld.Remove(Client);
+            FakePlayerService.FakePlayers.Remove(this);
             base.Delete();
         }
 
@@ -887,7 +907,6 @@ namespace DOL.GS.Commands
             bot.ChangeClass(eCharacterClass.Hero);
             bot.SwitchWeapon(eActiveWeaponSlot.Standard);
 
-            FakePlayerService.FakePlayers.Add(bot);
             log.Info($"BotFakePlayer {bot.Name} created at {bot.X}, {bot.Y}, {bot.Z}");
         }
     }
