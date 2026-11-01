@@ -61,6 +61,7 @@ import DAoCCheckbox from "../components/DAoCCheckbox";
 import { useTooltipCompareItems } from "../hooks/useTooltipCompareItems";
 import zoneCatalog from "../../data/zone_data.json";
 import TomesTab from "./TomesTab";
+import { getAvailableZones, type ItemDbZone } from "./zoneAccess";
 
 const COMPARE_TOOLTIPS_KEY = "bt_itemdb_compare_tooltips";
 
@@ -176,13 +177,6 @@ interface Props {
   characterClass?: number;
 }
 
-type ItemDbZone = {
-  id: number;
-  name: string;
-  realm: number;
-  unlocked: boolean;
-};
-
 type TemplateBuilderItemDbFilter = {
   openedFromTemplateBuilder?: boolean;
   itemTypeToFind: eInventorySlot | null;
@@ -278,21 +272,6 @@ function ItemDatabase({
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, " ")
       .trim();
-  };
-
-  const getRealmScopedZones = (zones: ItemDbZone[], realm: number) => {
-    if (!zones.length || !realm || realm <= 0) return zones;
-
-    const strict = zones.filter((zone) => normalizeRealm(zone.realm) === realm);
-    if (strict.length > 0) return strict;
-
-    const withNeutral = zones.filter((zone) => {
-      const normalized = normalizeRealm(zone.realm);
-      return normalized === realm || normalized === 0;
-    });
-    if (withNeutral.length > 0) return withNeutral;
-
-    return zones;
   };
 
   const resolvedTemplateRealm =
@@ -475,11 +454,8 @@ function ItemDatabase({
         mergedById.set(zone.id, zone);
       }
 
-      for (const zone of zoneData) {
+      for (const zone of getAvailableZones(zoneData, effectiveRealm)) {
         const normalizedRealm = normalizeRealm(zone.realm);
-        if (normalizedRealm !== effectiveRealm && normalizedRealm !== 0) {
-          continue;
-        }
 
         const existing = mergedById.get(zone.id);
         if (existing) {
@@ -502,7 +478,7 @@ function ItemDatabase({
     }
 
     if (!zoneData?.length) return [] as ItemDbZone[];
-    return getRealmScopedZones(zoneData, effectiveRealm).filter(
+    return getAvailableZones(zoneData, effectiveRealm).filter(
       (z) => !EXCLUDED_ZONE_NAMES.has(z.name),
     );
   }, [zoneData, effectiveRealm, resolvedTemplateRealm, canonicalRealmZones]);
@@ -911,12 +887,17 @@ function ItemDatabase({
         }))
       : [];
 
-    const scopedZonesForRealm = getRealmScopedZones(
+    const scopedZonesForRealm = getAvailableZones(
       normalizedZoneData,
       effectiveRealm,
     );
 
     const allowedZoneIds = new Set(scopedZonesForRealm.map((zone) => zone.id));
+    const unlockedZoneNames = new Set(
+      normalizedZoneData
+        .filter((zone) => zone.unlocked)
+        .map((zone) => normalizeZoneName(zone.name)),
+    );
 
     // Pre-compute the selected zone's normalized name for tome matching.
     const activeZoneNorm = sanitizedFilter.zoneId
@@ -939,11 +920,12 @@ function ItemDatabase({
           if (tomeZoneName !== undefined) {
             const tomeRealm = canonicalZoneRealmByName.get(tomeZoneName);
 
-            // Reject tomes from a different specific realm.
+            // Account-wide tome unlocks also apply when browsing another realm.
             if (
               typeof tomeRealm === "number" &&
               tomeRealm !== 0 &&
-              tomeRealm !== resolvedTemplateRealm
+              tomeRealm !== resolvedTemplateRealm &&
+              !unlockedZoneNames.has(tomeZoneName)
             ) {
               return false;
             }
@@ -980,6 +962,7 @@ function ItemDatabase({
 
           return drops.some((mob) => {
             const zoneId = Number(mob.zoneID);
+            if (allowedZoneIds.has(zoneId)) return true;
             const zoneRealm = canonicalZoneRealmById.get(zoneId);
             if (typeof zoneRealm === "number") {
               return zoneRealm === resolvedTemplateRealm || zoneRealm === 0;

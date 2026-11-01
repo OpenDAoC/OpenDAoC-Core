@@ -188,7 +188,8 @@ namespace DOL.GS
                         zoneRealm = eRealm.None;
                     }
 
-                    if (zoneRealm == eRealm.None || zoneRealm == effectiveRealm)
+                    // Tome unlocks are account-wide, including enemy and shared PvP zones.
+                    if (zoneRealm == eRealm.None || zoneRealm == effectiveRealm || unlockedZoneIds.Contains(zone.ID))
                     {
                         zoneData.Add(new
                         {
