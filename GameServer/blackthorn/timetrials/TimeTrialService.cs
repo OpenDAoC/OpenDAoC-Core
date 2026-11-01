@@ -1176,7 +1176,6 @@ namespace DOL.GS
                     CriticalChance = primaryAttack.CriticalChance,
                     Weapon = primaryAttack.Weapon,
                     Interval = primaryAttack.Interval,
-                    IsOffHand = primaryAttack.IsOffHand,
                     Style = primaryAttack.Style,
                     StyleEffects = primaryAttack.StyleEffects,
                     CausesCombat = true,

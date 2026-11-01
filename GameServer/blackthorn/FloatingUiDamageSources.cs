@@ -18,7 +18,7 @@ namespace DOL.GS
                     return FloatingUiDamageSource.Weapon;
                 case AttackData.eAttackType.MeleeDualWield:
                 case AttackData.eAttackType.MeleeHandToHand:
-                    return ad.IsOffHand ? FloatingUiDamageSource.OffHandWeapon : FloatingUiDamageSource.Weapon;
+                    return IsOffHandAttack(ad) ? FloatingUiDamageSource.OffHandWeapon : FloatingUiDamageSource.Weapon;
                 case AttackData.eAttackType.Siege:
                     return FloatingUiDamageSource.Siege;
                 case AttackData.eAttackType.Spell:
@@ -51,6 +51,11 @@ namespace DOL.GS
                 return FloatingUiDamageSource.Proc;
 
             return FloatingUiDamageSource.Spell;
+        }
+
+        private static bool IsOffHandAttack(AttackData ad)
+        {
+            return ad.Weapon is not null && ad.Attacker is not null && ad.Weapon == ad.Attacker.ActiveLeftWeapon;
         }
     }
 }

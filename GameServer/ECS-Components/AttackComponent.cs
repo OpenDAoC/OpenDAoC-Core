@@ -297,7 +297,7 @@ namespace DOL.GS
                 eObjectType.Fired or
                 eObjectType.Longbow or
                 eObjectType.Crossbow or
-                eObjectType.RecurvedBow or
+                eObjectType.RecurveBow or
                 eObjectType.CompositeBow;
 
             if (bowWeapon)

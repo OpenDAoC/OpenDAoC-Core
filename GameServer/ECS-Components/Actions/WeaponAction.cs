@@ -38,6 +38,7 @@ namespace DOL.GS
 
         public bool HasConsumedBlockRound { get; set; }         // Used by AttackComponent to prevent multihit attacks from consuming multiple block rounds.
         public long AttackRoundEndTime { get; private set; }
+        internal long CurrentMeleeRoundEndTime { get; private set; }
         public bool HasAmmoReachedTarget { get; private set; }  // Used to not cancel the release animation. A bit clunky, may not work perfectly.
         public DualWieldMechanic DualWieldMechanic { get; private set; }
         public byte SwingsExecuted { get; private set; }

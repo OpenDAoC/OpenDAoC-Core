@@ -128,8 +128,8 @@ public sealed class DownlevelBerserkerDamagePercentageTests
                 styleChainStage: 0);
             action.DetermineDualWieldMechanic();
 
-            AttackData right = ResolveStrike(attacker, target, axes.Right, action, style, interval, isOffHand: false);
-            AttackData left = ResolveStrike(attacker, target, axes.Left, action, style: null, interval, isOffHand: true);
+            AttackData right = ResolveStrike(attacker, target, axes.Right, action, style, interval);
+            AttackData left = ResolveStrike(attacker, target, axes.Left, action, style: null, interval);
 
             if (right.AttackResult is not (eAttackResult.HitStyle or eAttackResult.HitUnstyled) ||
                 left.AttackResult is not (eAttackResult.HitStyle or eAttackResult.HitUnstyled))
@@ -164,8 +164,7 @@ public sealed class DownlevelBerserkerDamagePercentageTests
         DbInventoryItem weapon,
         WeaponAction action,
         Style? style,
-        int interval,
-        bool isOffHand)
+        int interval)
     {
         var attack = new AttackData
         {
@@ -175,8 +174,7 @@ public sealed class DownlevelBerserkerDamagePercentageTests
             Style = style,
             DamageType = attacker.attackComponent.AttackDamageType(weapon, action),
             AttackType = AttackData.GetAttackType(weapon, action, attacker),
-            Interval = interval,
-            IsOffHand = isOffHand
+            Interval = interval
         };
 
         attacker.attackComponent.LivingMakeAttack(
