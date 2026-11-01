@@ -7,7 +7,7 @@ using static DOL.GS.NpcTemplateMgr;
 namespace DOL.GS.Commands
 {
     [Cmd("&targetstats",
-        ePrivLevel.Player,
+        ePrivLevel.GM,
         "Display various combat related info about your target",
         "/targetstats")]
     public class TargetStatsCommandHandler : AbstractCommandHandler, ICommandHandler
