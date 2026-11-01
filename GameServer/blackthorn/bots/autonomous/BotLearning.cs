@@ -38,9 +38,9 @@ namespace DOL.GS.Bots
 
         #region Incidents
 
-        /// <summary>Incidents since the server started, newest last, for the report; the database keeps them all.</summary>
+        /// <summary>Recent incidents, newest last, for the report; the database keeps them all.</summary>
         private static readonly ConcurrentQueue<DBAutoBotIncident> _incidents = new();
-        private const int MaxIncidentsInMemory = 50_000;
+        private const int MaxIncidentsInMemory = 10_000;
 
         public static IReadOnlyList<DBAutoBotIncident> Incidents => _incidents.ToArray();
 

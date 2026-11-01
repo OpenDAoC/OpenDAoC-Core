@@ -630,6 +630,8 @@ namespace DOL.GS.Bots
             }
             party.ReleaseAfterDespawn();
             UnregisterParty(party.Id);
+            if (_parties.IsEmpty)
+                HuntingSpots.ClearCaches();
 
             if (deactivate)
             {

@@ -163,13 +163,15 @@ namespace DOL.GS.Commands
         }
         public void OnRez(PerformanceMeasurer measure)
         {
+            // Rebuild the pending self/realm buff pass on every revive. Without this, every death
+            // added another copy of every long-duration spell and the queue could grow for the life
+            // of a legacy fake bot.
+            SpellQueue.Clear();
+            SpellQueue.TrimExcess();
+
             if (!UsesFakePlayerSpellQueue)
             {
                 // BotPlayer inherits this fake-player hook, but its BotBrain owns spell casting.
-                // Clear any entries left by an older world entry before returning so the inherited
-                // queue cannot retain Spell/SpellLine objects across region changes.
-                SpellQueue.Clear();
-                SpellQueue.TrimExcess();
                 return;
             }
 
@@ -907,8 +909,11 @@ namespace DOL.GS.Commands
             bot.ChangeClass(eCharacterClass.Hero);
             bot.SwitchWeapon(eActiveWeaponSlot.Standard);
 
-            log.Info($"BotFakePlayer {bot.Name} created at {bot.X}, {bot.Y}, {bot.Z}");
+            if (log.IsDebugEnabled)
+                log.Debug($"BotFakePlayer {bot.Name} created at {bot.X}, {bot.Y}, {bot.Z}");
         }
+
+        internal void TickQuestAutomation() => questManager?.TickAutomation();
     }
 
     public class BotQuestManager
@@ -918,7 +923,9 @@ namespace DOL.GS.Commands
         private const int QUEST_SEARCH_RADIUS = 10000; // 10k units
 
         private BotFakePlayer Bot;
-        private System.Threading.Timer automationTimer;
+        private bool automationStarted;
+        private long nextAutomationAt;
+        private int automationRunning;
         private DateTime lastAction = DateTime.Now;
         private BotState currentState = BotState.FindingQuest;
         private GameNPC currentTarget = null;
@@ -931,28 +938,45 @@ namespace DOL.GS.Commands
 
         public void StartAutomation()
         {
-            if (automationTimer == null)
+            if (!automationStarted)
             {
-                automationTimer = new System.Threading.Timer(AutomationTick, null, AUTOMATION_INTERVAL, AUTOMATION_INTERVAL);
-                log.Info($"Bot {Bot.Name} quest automation started");
+                automationStarted = true;
+                nextAutomationAt = GameLoop.GameLoopTime + AUTOMATION_INTERVAL;
+                if (log.IsDebugEnabled)
+                    log.Debug($"Bot {Bot.Name} quest automation started");
             }
         }
 
         public void StopAutomation()
         {
-            if (automationTimer != null)
+            if (automationStarted)
             {
-                automationTimer.Dispose();
-                automationTimer = null;
-                log.Info($"Bot {Bot.Name} quest automation stopped");
+                automationStarted = false;
+                nextAutomationAt = 0;
+                if (log.IsDebugEnabled)
+                    log.Debug($"Bot {Bot.Name} quest automation stopped");
             }
+        }
+
+        internal void TickAutomation()
+        {
+            long now = GameLoop.GameLoopTime;
+            if (!automationStarted || now < nextAutomationAt)
+                return;
+
+            nextAutomationAt = now + AUTOMATION_INTERVAL;
+            if (System.Threading.Interlocked.Exchange(ref automationRunning, 1) != 0)
+                return;
+
+            try { AutomationTick(null); }
+            finally { System.Threading.Volatile.Write(ref automationRunning, 0); }
         }
 
         private void AutomationTick(object state)
         {
             try
             {
-                if (Bot == null || !Bot.IsAlive || Bot.ObjectState != GameObject.eObjectState.Active)
+                if (!automationStarted || Bot == null || !Bot.IsAlive || Bot.ObjectState != GameObject.eObjectState.Active)
                     return;
 
                 switch (currentState)
@@ -989,26 +1013,21 @@ namespace DOL.GS.Commands
                 if (currentQuest != null)
                 {
                     currentState = BotState.DoingQuest;
-                    log.Info($"Bot {Bot.Name} has quest: {currentQuest.Name}");
                     return;
                 }
             }
              
             // Find available quests in the current region
             var availableQuests = FindAvailableQuests();
-            log.Info("HandleFindingQuest");
             if (availableQuests.Count > 0)
             { 
                 var quest = availableQuests.FirstOrDefault();
                 if (quest != null)
                 {
-                    log.Info("HandleFindingQuest 1 not null");
                     // Find quest giver
                     var questGiver = FindQuestGiver(quest);
                     if (questGiver != null)
                     {
-                        log.Info("HandleFindingQuest 3");
-                        log.Info($"Bot {Bot.Name} found quest giver: {questGiver.Name}");
                         TeleportToNPC(questGiver);
                         currentTarget = questGiver;
                         currentState = BotState.GettingQuest;
@@ -1019,7 +1038,6 @@ namespace DOL.GS.Commands
             {
                 // No quests available, wait and try again
                 currentState = BotState.Idle;
-                log.Info($"Bot {Bot.Name} found no available quests");
             }
         }
 
@@ -1041,14 +1059,12 @@ namespace DOL.GS.Commands
                     
                     // If we have a quest to get, use the proper API
                     var availableQuests = FindAvailableQuests();
-                    log.Info("HandleGettingQuest");
                     if (availableQuests.Count > 0)
                     {
                         var questToGet = availableQuests.FirstOrDefault();
                         if (questToGet != null && Bot is BTPlayer btPlayer)
                         {
                             btPlayer.GiveQuest(questToGet.ID, true); // true = silent
-                            log.Info($"Bot {Bot.Name} received quest: {questToGet.Name}");
                         }
                     }
                     
@@ -1059,7 +1075,6 @@ namespace DOL.GS.Commands
                         if (currentQuest != null)
                         {
                             currentState = BotState.DoingQuest;
-                            log.Info($"Bot {Bot.Name} now doing quest: {currentQuest.Name}");
                         }
                         else
                         {
@@ -1115,7 +1130,6 @@ namespace DOL.GS.Commands
                         TeleportToNPC(target);
                     }
                     AttackMob(target);
-                    log.Info($"Bot {Bot.Name} attacking {target.Name} Progress: {currentQuest?.CurrentGoal?.Current}/{currentQuest?.CurrentGoal?.Target}");
                 }
             }
             else
@@ -1145,7 +1159,6 @@ namespace DOL.GS.Commands
                     CompleteQuest(questFinisher);
                     currentQuest = null;
                     currentState = BotState.FindingQuest;
-                    log.Info($"Bot {Bot.Name} completed quest");
                 }
             }
             else
@@ -1177,7 +1190,6 @@ namespace DOL.GS.Commands
                 var allQuests = GameObject.DataQuestCache;
                 if (allQuests == null || allQuests.Count == 0)
                 {
-                    log.Info($"Bot {Bot.Name} - No quests in DataQuestCache");
                     return availableQuests;
                 }
 
@@ -1189,12 +1201,10 @@ namespace DOL.GS.Commands
                         // Additional checks for bot-specific criteria
                         
                         availableQuests.Add(quest);
-                        log.Info($"Bot {Bot.Name} found available quest: {quest.Name} (Level {quest.Level})");
                         
                     }
                 }
 
-                log.Info($"Bot {Bot.Name} found {availableQuests.Count} availa fble quests out of {allQuests.Count} total");
             }
             catch (Exception ex)
             {
@@ -1211,31 +1221,20 @@ namespace DOL.GS.Commands
                 // Use the quest's Givers property to find NPCs that can give this quest
                 if (quest.Givers != null && quest.Givers.Count > 0)
                 {
-                    log.Info($"josh?");
                     foreach (var giver in quest.Givers)
                     {
                         if (giver is GameNPC npc && npc.IsAlive && npc.CurrentRegionID == Bot.CurrentRegionID)
                         {
-                            log.Info($"Bot {Bot.Name} found quest giver: {npc.Name} for quest: {quest.Name}");
                             return npc;
-                        } else if (giver is GameNPC npc2)
-                        {
-                            log.Info($"no.. {npc2.Name}");
                         }
                     }
                 }
 
-                log.Info($"josh nah?");
                 // Fallback: look for NPCs in the current region that might give this quest
                 var npcs = WorldMgr.GetNPCsFromRegion(Bot.CurrentRegionID);
                 var potentialGiver = npcs.FirstOrDefault(npc => npc != null && npc.IsAlive && 
                                                                npc.Realm == Bot.Realm && 
                                                                npc.RewardQuestTemplates.Contains(quest.Template));
-                
-                if (potentialGiver != null)
-                {
-                    log.Info($"Bot {Bot.Name} found fallback quest giver: {potentialGiver.Name} for quest: {quest.Name}");
-                }
                 
                 return potentialGiver;
             }
@@ -1262,7 +1261,6 @@ namespace DOL.GS.Commands
                         if (npc != null && npc.IsAlive && 
                             currentQuest.FinisherInternalIDs.Contains(npc.InternalID))
                         {
-                            log.Info($"Bot {Bot.Name} found quest finisher: {npc.Name} for quest: {currentQuest.Name}");
                             return npc;
                         }
                     }
@@ -1272,18 +1270,12 @@ namespace DOL.GS.Commands
                 var questGiver = FindQuestGiver(currentQuest);
                 if (questGiver != null)
                 {
-                    log.Info($"Bot {Bot.Name} using quest giver as finisher: {questGiver.Name} for quest: {currentQuest.Name}");
                     return questGiver;
                 }
 
                 // Last resort: find any NPC in the same realm
                 var npcsInRegion = WorldMgr.GetNPCsFromRegion(Bot.CurrentRegionID);
                 var fallbackFinisher = npcsInRegion.FirstOrDefault(npc => npc != null && npc.IsAlive && npc.Realm == Bot.Realm);
-                
-                if (fallbackFinisher != null)
-                {
-                    log.Info($"Bot {Bot.Name} using fallback finisher: {fallbackFinisher.Name} for quest: {currentQuest.Name}");
-                }
                 
                 return fallbackFinisher;
             }
@@ -1298,7 +1290,6 @@ namespace DOL.GS.Commands
         {
             if (currentQuest.CurrentGoal != null)
             {
-                log.Info($"Goal not null, lets go {currentQuest.CurrentGoal.MapMarkers.Count} markers");
                 if (currentQuest.CurrentGoal.MapMarkers.Count == 0)
                 {
                     currentQuest.LoadTriggers();
@@ -1332,11 +1323,6 @@ namespace DOL.GS.Commands
                 // Use the quest's CheckGoalsCompleted method
                 bool isComplete = currentQuest.CheckGoalsCompleted();
                 
-                if (isComplete)
-                {
-                    log.Info($"Bot {Bot.Name} quest {currentQuest.Name} is complete!");
-                }
-                
                 return isComplete;
             }
             catch (Exception ex)
@@ -1351,7 +1337,6 @@ namespace DOL.GS.Commands
             if (npc != null)
             {
                 Bot.MoveTo(npc.CurrentRegionID, npc.X, npc.Y, npc.Z, npc.Heading);
-                log.Info($"Bot {Bot.Name} teleported to {npc.Name} at {npc.X}, {npc.Y}, {npc.Z}");
             }
         }
 
@@ -1385,8 +1370,6 @@ namespace DOL.GS.Commands
                     
                     // Complete the quest using the proper API
                     currentQuest.FinishQuest();
-                    
-                    log.Info($"Bot {Bot.Name} completed quest: {currentQuest.Name}");
                     
                     // Clear the current quest reference
                     currentQuest = null;

@@ -17,7 +17,36 @@ namespace DOL.GS.Bots
         // Keep closure allocation in the miss path; putting the lambda in
         // GetOrCreate would lift its state parameters even on cache hits.
         private static Lazy<TValue> Pending<TState>(TState state, Func<TState, TValue> create)
-            => new(() => create(state));
+        {
+            // Do not let a completed Lazy keep its input state alive for the lifetime of the cache
+            // entry. Scan inputs include the viewer GamePlayer; ranked inputs include a snapshot list.
+            PendingState<TState> pending = new(state, create);
+            return new(pending.Run);
+        }
+
+        private sealed class PendingState<TState>
+        {
+            private TState _state;
+            private Func<TState, TValue> _create;
+
+            internal PendingState(TState state, Func<TState, TValue> create)
+            {
+                _state = state;
+                _create = create;
+            }
+
+            internal TValue Run()
+            {
+                try { return _create(_state); }
+                finally
+                {
+                    // Lazy invokes this once, including when the factory throws. Releasing both
+                    // fields prevents an idle cache entry from retaining the request graph.
+                    _state = default;
+                    _create = null;
+                }
+            }
+        }
 
         internal TValue GetOrCreate<TState>(TKey key, long now, TState state, Func<TState, TValue> create)
         {

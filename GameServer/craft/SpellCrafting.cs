@@ -827,6 +827,13 @@ namespace DOL.GS
 				timer.Stop();
 		}
 
+		/// <summary>Stops the range monitor before a player object is released.</summary>
+		internal static void StopSpellcraftEnhancementRangeMonitor(GamePlayer player)
+		{
+			if (player != null && SpellcraftEnhancementRangeMonitors.TryRemove(player, out ECSGameTimer timer))
+				timer.Stop();
+		}
+
 		private static int SpellcraftEnhancementRangeMonitorCallback(GamePlayer owner)
 		{
 			Group group = owner.Group;

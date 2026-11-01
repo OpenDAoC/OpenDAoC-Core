@@ -292,6 +292,8 @@ namespace DOL.GS.Bots
             _threatSet.TrimExcess();
             _sideTarget = null;
             _pullTarget = null;
+            PackPullTarget = null;
+            PackPullSize = 0;
             _aggressiveAround?.Clear();
             _aggressiveAround?.TrimExcess();
             _aggressiveAround = null;

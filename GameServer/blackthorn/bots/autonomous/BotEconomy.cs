@@ -427,6 +427,8 @@ namespace DOL.GS.Bots
             _reservedIds.TrimExcess();
             _ingredientIds.Clear();
             _ingredientIds.TrimExcess();
+            _rejectedRecipes.Clear();
+            _rejectedRecipes.TrimExcess();
             _requestedBy = null;
             _enhancementTarget = null;
             _enhancementItem = null;

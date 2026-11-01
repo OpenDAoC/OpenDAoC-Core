@@ -1538,6 +1538,8 @@ namespace DOL.GS
                 QuestActionTimer = null;
             }
 
+			SpellCrafting.StopSpellcraftEnhancementRangeMonitor(this);
+
             TradeWindow?.CloseTrade();
             Mission?.ExpireMission();
             TempProperties.GetProperty<ChatGroup>(ChatGroup.CHATGROUP_PROPERTY)?.RemovePlayer(this);

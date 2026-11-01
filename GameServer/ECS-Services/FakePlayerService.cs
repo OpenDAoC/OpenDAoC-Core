@@ -59,6 +59,12 @@ namespace DOL.GS
                         measure.Start("UpdateFake");
                         fakePlayer.UpdateFake();
                         measure.End("UpdateFake");
+
+                        // Legacy quest bots use the same one-second service cadence as the other
+                        // fake players. Their manager keeps its original three-second interval,
+                        // without one repeating Timer object per bot.
+                        if (fakePlayer is BotFakePlayer bot)
+                            bot.TickQuestAutomation();
                     }
                 });
                 
