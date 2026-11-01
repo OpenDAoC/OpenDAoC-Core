@@ -41,6 +41,9 @@ namespace DOL.GS
 
         public void SendUpdateInventory()
         {
+            if (!HasLauncherConnection())
+                return;
+
             // Rides the same queue as the partial pushes so a full-refetch signal can't be overtaken by a
             // partial update that the client would then apply on top of the refetched state.
             QueueInventorySend(static token => LauncherSignalRNotifier.NotifyInventoryUpdatedAsync(token));
@@ -57,7 +60,7 @@ namespace DOL.GS
 
         public void SendUpdateInventorySlots(ICollection<eInventorySlot> slots)
         {
-            if (slots == null || slots.Count == 0)
+            if (slots == null || slots.Count == 0 || !HasLauncherConnection())
                 return;
 
             // Built here, on the game loop, so the payload describes the inventory at the moment the change
@@ -73,7 +76,7 @@ namespace DOL.GS
 
         public void SendAccountVaultUpdate(AccountVault vault, ICollection<int> dbSlots)
         {
-            if (vault == null || dbSlots == null || dbSlots.Count == 0)
+            if (vault == null || dbSlots == null || dbSlots.Count == 0 || !HasLauncherConnection())
                 return;
 
             AccountVaultUpdateMessage message = new AccountVaultUpdateMessage
@@ -88,7 +91,7 @@ namespace DOL.GS
 
         public void SendHouseVaultUpdate(GameHouseVault vault, ICollection<int> dbSlots)
         {
-            if (vault?.CurrentHouse == null || dbSlots == null || dbSlots.Count == 0)
+            if (vault?.CurrentHouse == null || dbSlots == null || dbSlots.Count == 0 || !HasLauncherConnection())
                 return;
 
             int houseNumber = vault.CurrentHouse.HouseNumber;
@@ -132,7 +135,7 @@ namespace DOL.GS
 
         public void SendConsignmentMerchantUpdate(GameConsignmentMerchant merchant, ICollection<int> dbSlots)
         {
-            if (merchant == null || dbSlots == null || dbSlots.Count == 0)
+            if (merchant == null || dbSlots == null || dbSlots.Count == 0 || !HasLauncherConnection())
                 return;
 
             int houseNumber = merchant.HouseNumber;
@@ -148,53 +151,67 @@ namespace DOL.GS
 
         private void StampRevision(InventoryRevisionUpdateMessage message, in InventoryContainerKey key)
         {
-            // Bumped whether or not the send below finds a connection: a push the client never received is
-            // then visible to it as a PrevRevision gap on the next update it does receive.
+            // Calls reach here only when a launcher connection exists. A client that reconnects after a
+            // disconnected update receives a full state fetch, so there is no revision gap to preserve.
             message.Revision = _revisions.Next(key, out int previous);
             message.PrevRevision = previous;
         }
 
         private readonly object _inventorySendLock = new object();
-        private Task _inventorySendChain = Task.CompletedTask;
+        private readonly Queue<Func<string, Task>> _inventorySendQueue = new Queue<Func<string, Task>>();
+        private Task _inventorySendWorker;
 
         /// <summary>
         /// Queues an inventory push behind the player's previous one. Resolving the launcher token can hit the
-        /// database, so the send never runs on the game loop, and chaining keeps the revisions the client sees
-        /// in the order they were stamped.
+        /// database, so the send never runs on the game loop, and one worker keeps the revisions the client sees
+        /// in the order they were stamped without retaining a completed-task chain.
         /// </summary>
         private void QueueInventorySend(Func<string, Task> send)
         {
+            // Bots and disconnected players have no launcher recipient.  Do this check again here because a
+            // launcher can disconnect between the caller's guard and taking the queue lock.
+            if (!HasLauncherConnection())
+                return;
+
             lock (_inventorySendLock)
             {
-                _inventorySendChain = SendAfterAsync(_inventorySendChain, send);
+                _inventorySendQueue.Enqueue(send);
+                if (_inventorySendWorker == null)
+                    _inventorySendWorker = DrainInventorySendQueueAsync();
             }
         }
 
-        private async Task SendAfterAsync(Task previous, Func<string, Task> send)
+        private async Task DrainInventorySendQueueAsync()
         {
             // Yield before touching anything else so the caller (the game loop) never runs the token lookup.
             await Task.Yield();
 
-            try
+            while (true)
             {
-                await previous.ConfigureAwait(false);
-            }
-            catch
-            {
-                // A failed predecessor must not stall the rest of the queue; it logged its own error.
-            }
+                Func<string, Task> send;
+                lock (_inventorySendLock)
+                {
+                    if (_inventorySendQueue.Count == 0)
+                    {
+                        _inventorySendWorker = null;
+                        return;
+                    }
 
-            try
-            {
-                string token = BlackthornWebSocket.GetPlayerToken(player);
-                if (string.IsNullOrEmpty(token))
-                    return;
+                    send = _inventorySendQueue.Dequeue();
+                }
 
-                await send(token).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                log.Error("Inventory WebSocket update failed", ex);
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token))
+                        continue;
+
+                    await send(token).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("Inventory WebSocket update failed", ex);
+                }
             }
         }
 
@@ -426,6 +443,9 @@ namespace DOL.GS
 
         public void SendAllMapObjects()
         {
+            if (!HasLauncherConnection())
+                return;
+
             List<BTUIMapMarker> mapMarkers = player.GetMapMarkers();
             SendMapObjects(BTWebSocketMessageType.AllMapObjects, mapMarkers);
         }

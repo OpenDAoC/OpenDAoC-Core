@@ -1293,12 +1293,17 @@ namespace DOL.GS.Bots
                 return null;
 
             long now = GameLoop.GameLoopTime;
-            // Removing while enumerating is supported by the server's .NET runtime for Dictionary.Remove.
             // Do this before evaluating the current target; otherwise a dead/out-of-range target can
-            // prevent expired NPC references from ever being released.
+            // prevent expired NPC references from ever being released. Dictionary.Remove cannot be
+            // called during enumeration on the .NET runtime used by the server.
+            List<GameNPC> expiredIgnored = null;
             foreach (KeyValuePair<GameNPC, long> entry in _roadsideIgnored)
                 if (now >= entry.Value)
-                    _roadsideIgnored.Remove(entry.Key);
+                    (expiredIgnored ??= GameLoop.GetListForTick<GameNPC>()).Add(entry.Key);
+
+            if (expiredIgnored != null)
+                foreach (GameNPC expired in expiredIgnored)
+                    _roadsideIgnored.Remove(expired);
 
             if (_roadside is { IsAlive: true } current && bot.IsWithinRadius(current, RoadsideRange + 500) && !IsTooStrong(current))
             {

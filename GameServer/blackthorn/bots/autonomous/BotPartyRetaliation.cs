@@ -44,16 +44,25 @@ namespace DOL.GS.Bots
             lock (_playerAggressionLock)
             {
                 long now = GameLoop.GameLoopTime;
+                List<GamePlayer> stalePlayers = null;
                 foreach (KeyValuePair<GamePlayer, long> entry in _playerAggressors)
                 {
                     if (!IsPlayerThreatNearby(entry.Key, entry.Value, now))
                     {
-                        // Dictionary removal during enumeration is supported on the server's .NET runtime.
-                        _playerAggressors.Remove(entry.Key);
-                        if (_playerRetaliationTarget == entry.Key)
+                        (stalePlayers ??= GameLoop.GetListForTick<GamePlayer>()).Add(entry.Key);
+                    }
+                }
+
+                if (stalePlayers != null)
+                {
+                    foreach (GamePlayer stalePlayer in stalePlayers)
+                    {
+                        _playerAggressors.Remove(stalePlayer);
+                        if (_playerRetaliationTarget == stalePlayer)
                             _playerRetaliationTarget = null;
                     }
                 }
+
                 // Keep a stable shared focus when another enemy joins the fight.
                 if (_playerRetaliationTarget == null)
                 {

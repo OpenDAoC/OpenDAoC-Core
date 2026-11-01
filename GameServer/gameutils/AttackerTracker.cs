@@ -207,8 +207,20 @@ namespace DOL.GS
             {
                 lock (_attackerTracker._lock)
                 {
+                    List<GameLiving> expiredAttackers = null;
                     foreach (var pair in _attackerTracker._attackers)
-                        TryRemoveAttacker(pair);
+                    {
+                        // Dictionary.Remove invalidates the enumerator on the .NET runtime used by
+                        // the server. Collect expired entries first so one cleanup pass cannot abort
+                        // and leave its bot/player references rooted by the NPC.
+                        if (pair.Value.ExpireTime < GameLoop.GameLoopTime)
+                            (expiredAttackers ??= GameLoop.GetListForTick<GameLiving>()).Add(pair.Key);
+                    }
+
+                    if (expiredAttackers != null)
+                        foreach (GameLiving attacker in expiredAttackers)
+                            if (_attackerTracker._attackers.TryGetValue(attacker, out AttackerInfo info))
+                                TryRemoveAttacker(new KeyValuePair<GameLiving, AttackerInfo>(attacker, info));
 
                     return base.OnTick(timer);
                 }
