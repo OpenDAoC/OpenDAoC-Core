@@ -222,3 +222,25 @@ native parse with an unmodified client, and repeat while the snapshot API or
 tooltip overlay is unavailable. Separately Shift-click both same-name swords
 and check that their exact snapshots still differ. These in-game cases remain
 pending until exercised in the client.
+
+### Scaled chat hover coordinates (1 November 2026)
+
+Native chat controls, row positions, and glyph advances use the game's logical
+UI coordinate space. Mouse hit testing and the CEF tooltip overlay use display
+pixels. Comparing these directly left a phantom hover region above the rendered
+link when the in-game UI scale exceeded 1x.
+
+The bridge now maps the chat rectangle, row bounds, and individual link bounds
+from the current logical UI dimensions to the current backbuffer dimensions.
+The same display-space link rectangle is retained for hover lifetime, clicks,
+and the tooltip anchor. Conversion runs on each draw, so changes to UI scale or
+viewport do not require a new chat message or a cached text-layout rebuild.
+The mapping uses bounded integer arithmetic and stack values without new heap
+allocations. Fractional edges round outward to retain hoverable edge pixels.
+
+Native geometry regression cases cover 1x, 1.25x, 1.5x, and 2x scaling, rejection
+of the old unscaled hover location, clipped/fractional edges, independent axis
+ratios, and unavailable dimensions. In-game visual acceptance remains pending:
+use the `chat-hotlinks` seed action **Scaled chat link hover checks**, hover and
+click the visible short and wrapped links at each scale, and change scale while
+the same chat history is still displayed.

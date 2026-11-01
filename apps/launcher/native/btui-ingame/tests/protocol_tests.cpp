@@ -3,6 +3,7 @@
 #include "btui/shared_surface.h"
 #include "btui/window_registry.h"
 #include "btui/chat_item_links.h"
+#include "btui/chat_coordinate_map.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -33,6 +34,37 @@ int main()
     std::filesystem::remove(registry_path, ignored);
 
     bool passed = true;
+    {
+        const btui::ChatPixelRect link{40, 900, 240, 920};
+        for (const auto& map : {btui::ChatCoordinateMap{1920,1080,1920,1080},
+                btui::ChatCoordinateMap{1536,864,1920,1080},
+                btui::ChatCoordinateMap{1280,720,1920,1080},
+                btui::ChatCoordinateMap{960,540,1920,1080}})
+        {
+            // A link near the bottom must be hovered at its drawn position,
+            // rather than at the old unscaled position farther up the chat.
+            const int logical_y = map.ui_height - 24;
+            const auto shown = map.ToDisplay({40, logical_y, 240, logical_y + 16});
+            passed &= Check(shown.top == map.display_height - 24 * map.display_height / map.ui_height &&
+                shown.bottom == map.display_height - 8 * map.display_height / map.ui_height,
+                "chat link bounds follow 1x, 1.25x, 1.5x and 2x UI scaling");
+            if (map.ui_height != map.display_height)
+                passed &= Check(logical_y < shown.top,
+                    "the unscaled phantom hover position is outside the displayed link");
+        }
+        const auto identity = btui::ChatCoordinateMap{1920,1080,1920,1080}.ToDisplay(link);
+        passed &= Check(identity.left == 40 && identity.top == 900 && identity.right == 240 && identity.bottom == 920,
+            "1x chat link geometry stays unchanged");
+        const auto fractional = btui::ChatCoordinateMap{1280,720,1920,1080}.ToDisplay({-1,1,3,3});
+        passed &= Check(fractional.left == -2 && fractional.top == 1 && fractional.right == 5 && fractional.bottom == 5,
+            "fractional and clipped link bounds round outward");
+        const auto resized = btui::ChatCoordinateMap{1280,720,2560,1080}.ToDisplay({10,20,30,40});
+        passed &= Check(resized.left == 20 && resized.top == 30 && resized.right == 60 && resized.bottom == 60,
+            "horizontal and vertical viewport ratios are applied independently");
+        const auto invalid = btui::ChatCoordinateMap{0,720,1920,1080};
+        passed &= Check(!invalid.Valid() && invalid.ToDisplay(link).bottom == 0,
+            "unavailable UI dimensions cannot create a hover target");
+    }
     {
         btui::DecodedChatMessage message;
         passed &= Check(btui::DecodeChatMessage("Two [Sword|0123456789abcdef01234567] [Sword|abcdef0123456789abcdef01]", message) &&

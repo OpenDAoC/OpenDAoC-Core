@@ -5,6 +5,7 @@
 #include "btui/input_repair_policy.h"
 #include "btui/window_registry.h"
 #include "btui/chat_item_links.h"
+#include "btui/chat_coordinate_map.h"
 #include "btui/chat_profile.h"
 #include "btui/fixed_pointer_map.h"
 
@@ -4504,11 +4505,18 @@ void InspectNativeChat(void* chat)
         GetForegroundWindow() == g_game_window && GetCursorPos(&pointer) &&
         ScreenToClient(g_game_window, &pointer);
     pointer = NormalizeGameClientPoint(pointer);
+    const SIZE viewport = GameViewportSize();
+    const btui::ChatCoordinateMap coordinates{
+        *reinterpret_cast<const int*>(GameAddress(0x0167be74U)),
+        *reinterpret_cast<const int*>(GameAddress(0x0167be78U)),
+        viewport.cx, viewport.cy};
+    if (!coordinates.Valid()) return;
     const int chat_x = NativeChatField<int>(chat, 4) + NativeChatField<int>(chat, 0x28);
     const int chat_y = NativeChatField<int>(chat, 8) + NativeChatField<int>(chat, 0x2c);
-    const bool pointer_in_chat = pointer_available && pointer.x >= chat_x && pointer.y >= chat_y &&
-        pointer.x < chat_x + NativeChatField<int>(chat, 0xc) &&
-        pointer.y < chat_y + NativeChatField<int>(chat, 0x10);
+    const auto chat_bounds = coordinates.ToDisplay({chat_x, chat_y,
+        chat_x + NativeChatField<int>(chat, 0xc), chat_y + NativeChatField<int>(chat, 0x10)});
+    const bool pointer_in_chat = pointer_available && pointer.x >= chat_bounds.left &&
+        pointer.y >= chat_bounds.top && pointer.x < chat_bounds.right && pointer.y < chat_bounds.bottom;
     auto* cached_layout = g_chat_layouts.Find(chat);
     if (!cached_layout)
     {
@@ -4644,7 +4652,8 @@ void InspectNativeChat(void* chat)
         const int left = NativeChatField<int>(text, 4) + NativeChatField<int>(text, 0x28);
         const int top = NativeChatField<int>(text, 8) + NativeChatField<int>(text, 0x2c);
         const int height = NativeChatField<int>(row.label, 0x10);
-        const bool pointer_in_row = pointer_in_chat && pointer.y >= top && pointer.y < top + height;
+        const auto row_bounds = coordinates.ToDisplay({left, top, left, top + height});
+        const bool pointer_in_row = pointer_in_chat && pointer.y >= row_bounds.top && pointer.y < row_bounds.bottom;
         if (!refresh && !pointer_in_row) continue;
         std::array<int, 1025> positions{};
         if (pointer_in_row)
@@ -4673,13 +4682,14 @@ void InspectNativeChat(void* chat)
                 TintNativeChatRange(text, row.length, color_begin - row.start, color_end - row.start, link_colors[link]);
             if (!pointer_in_row) continue;
             const int x1 = positions[begin - row.start], x2 = positions[end - row.start];
-            if (pointer.x < x1 || pointer.x >= x2) continue;
+            const auto link_bounds = coordinates.ToDisplay({x1, top, x2, top + height});
+            if (pointer.x < link_bounds.left || pointer.x >= link_bounds.right) continue;
             NativeChatHover hovered{};
             const int bytes = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS,
                 range.name.data(), static_cast<int>(range.name.size()),
                 hovered.name, 160, nullptr, nullptr);
             if (bytes <= 0) continue;
-            hovered.bounds = {x1, top, x2, top + height};
+            hovered.bounds = {link_bounds.left, link_bounds.top, link_bounds.right, link_bounds.bottom};
             g_native_chat_hover = hovered;
             g_native_chat_hover_owner = chat;
             g_native_chat_hover_lifetime.Confirm(GetTickCount64());
