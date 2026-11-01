@@ -29,6 +29,25 @@ namespace DOL.GS
     {
         public static ReaderWriterList<TempPropContainer> TempPropContainerList = new ReaderWriterList<TempPropContainer>();
 
+        /// <summary>
+        /// Removes deferred properties for a character which will not perform a real
+        /// login restore. Autonomous bots use the disconnect path but never pass
+        /// through PlayerInitRequestHandler, so leaving these entries here retains
+        /// them for the lifetime of the process.
+        /// </summary>
+        internal static void ClearForOwner(string ownerId)
+        {
+            if (string.IsNullOrEmpty(ownerId))
+                return;
+
+            foreach (TempPropContainer container in TempPropContainerList
+                .Where(item => item.OwnerID == ownerId)
+                .ToList())
+            {
+                TempPropContainerList.TryRemove(container);
+            }
+        }
+
         public class TempPropContainer
         {
             private string m_ownerid;

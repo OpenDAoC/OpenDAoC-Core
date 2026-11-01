@@ -4159,6 +4159,10 @@ namespace DOL.GS
 					continue;
 
 				attackerLiving.EnemyKilled(this);
+				attackerLiving.attackComponent.AttackerTracker.Remove(this);
+
+				if (attackerLiving is GameNPC attackerNpc && attackerNpc.Brain is IOldAggressiveBrain aggressiveBrain)
+					aggressiveBrain.RemoveFromAggroList(this);
 			}
 
 			attackComponent.AttackerTracker.Clear();

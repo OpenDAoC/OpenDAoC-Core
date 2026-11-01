@@ -18,7 +18,10 @@ public sealed class NpcDirectorRuntime : IDisposable
     private readonly bool _questScoped;
     private readonly Func<NpcDirectorEventDefinition, bool> _eventFilter;
     private readonly Dictionary<string, string> _state = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, GameLiving> _entities = new(StringComparer.OrdinalIgnoreCase);
+    // Encounter state must not become the owner of a player or NPC. Active world
+    // objects are already rooted by their normal world/brain structures, while an
+    // object that leaves the world should be collectible immediately.
+    private readonly Dictionary<string, WeakReference<GameLiving>> _entities = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, long> _timers = new(StringComparer.OrdinalIgnoreCase);
     private long[] _nextCueTicks;
     private bool[] _completedCombatCues;
@@ -224,7 +227,8 @@ public sealed class NpcDirectorRuntime : IDisposable
             if (action.DelayMs > 0)
             {
                 long due = GameLoop.GameLoopTime + action.DelayMs;
-                _scheduled.Add(new ScheduledAction(due, action, eventPlayer));
+                _scheduled.Add(new ScheduledAction(due, action,
+                    eventPlayer == null ? null : new WeakReference<GamePlayer>(eventPlayer)));
                 _nextScheduledTick = Math.Min(_nextScheduledTick, due);
                 continue;
             }
@@ -247,7 +251,9 @@ public sealed class NpcDirectorRuntime : IDisposable
                 continue;
             }
             _scheduled.RemoveAt(i);
-            ExecuteNow(scheduled.Action, scheduled.EventPlayer);
+            GamePlayer eventPlayer = null;
+            scheduled.EventPlayer?.TryGetTarget(out eventPlayer);
+            ExecuteNow(scheduled.Action, eventPlayer);
         }
     }
 
@@ -257,7 +263,8 @@ public sealed class NpcDirectorRuntime : IDisposable
         switch (action.Type)
         {
             case NpcDirectorActionType.RememberTarget:
-                if (_body.TargetObject is GameLiving marked) _entities[action.Target] = marked;
+                if (_body.TargetObject is GameLiving marked)
+                    _entities[action.Target] = new WeakReference<GameLiving>(marked);
                 else _entities.Remove(action.Target);
                 break;
             case NpcDirectorActionType.AreaDamage:
@@ -301,7 +308,7 @@ public sealed class NpcDirectorRuntime : IDisposable
                 break;
             case NpcDirectorActionType.RememberEventPlayer:
                 if (eventPlayer != null)
-                    _entities[action.Target] = eventPlayer;
+                    _entities[action.Target] = new WeakReference<GameLiving>(eventPlayer);
                 break;
             case NpcDirectorActionType.StartAttack:
                 if (target != null && target.IsAlive)
@@ -442,7 +449,15 @@ public sealed class NpcDirectorRuntime : IDisposable
             }
             return null;
         }
-        return _entities.TryGetValue(selector, out GameLiving entity) && entity?.ObjectState == GameObject.eObjectState.Active ? entity : null;
+        if (!_entities.TryGetValue(selector, out WeakReference<GameLiving> entityReference) ||
+            !entityReference.TryGetTarget(out GameLiving entity) ||
+            entity.ObjectState != GameObject.eObjectState.Active)
+        {
+            _entities.Remove(selector);
+            return null;
+        }
+
+        return entity;
     }
 
     private void SpawnNpcTemplate(NpcDirectorActionDefinition action, GameLiving target)
@@ -582,8 +597,13 @@ public sealed class NpcDirectorRuntime : IDisposable
         string rendered = text.Replace("{self.name}", _body.Name, StringComparison.OrdinalIgnoreCase);
         rendered = rendered.Replace("{player.name}", eventPlayer?.Name ?? string.Empty, StringComparison.OrdinalIgnoreCase);
         rendered = rendered.Replace("{target.name}", target?.Name ?? string.Empty, StringComparison.OrdinalIgnoreCase);
-        if (_entities.TryGetValue("challenger", out GameLiving challenger))
-            rendered = rendered.Replace("{challenger.name}", challenger?.Name ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+        if (_entities.TryGetValue("challenger", out WeakReference<GameLiving> challengerReference))
+        {
+            if (challengerReference.TryGetTarget(out GameLiving challenger))
+                rendered = rendered.Replace("{challenger.name}", challenger.Name ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+            else
+                _entities.Remove("challenger");
+        }
         return rendered;
     }
 
@@ -622,5 +642,8 @@ public sealed class NpcDirectorRuntime : IDisposable
         _questEncounterActive = false;
     }
 
-    private readonly record struct ScheduledAction(long DueTick, NpcDirectorActionDefinition Action, GamePlayer EventPlayer);
+    private readonly record struct ScheduledAction(
+        long DueTick,
+        NpcDirectorActionDefinition Action,
+        WeakReference<GamePlayer> EventPlayer);
 }

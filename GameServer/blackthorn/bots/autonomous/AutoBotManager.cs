@@ -694,13 +694,21 @@ namespace DOL.GS.Bots
                 List<DBAutoBot> bots = GameServer.Database.SelectObjects<DBAutoBot>(DB.Column(nameof(DBAutoBot.PartyId)).IsEqualTo(row.PartyId)).ToList();
                 BotWrites.Enqueue(() =>
                 {
-                    foreach (DBAutoBot bot in bots)
+                    try
                     {
-                        DeleteRecords(bot.AutoBotId);
-                        GameServer.Database.DeleteObject(bot);
+                        foreach (DBAutoBot bot in bots)
+                        {
+                            DeleteRecords(bot.AutoBotId);
+                            GameServer.Database.DeleteObject(bot);
+                        }
+                        GameServer.Database.DeleteObject(row);
                     }
-                    GameServer.Database.DeleteObject(row);
-                    _deletedIds.TryRemove(row.PartyId, out _);
+                    finally
+                    {
+                        // A failed database delete must not leave the party permanently marked as
+                        // deleted; otherwise a queued restore can retain its id forever.
+                        _deletedIds.TryRemove(row.PartyId, out _);
+                    }
                 });
                 count++;
             }

@@ -44,6 +44,7 @@ namespace DOL.GS
 		private readonly ConcurrentDictionary<string, TownCraftOrderCache> m_townCraftOrderCacheByPlayer = new(StringComparer.Ordinal);
 		private List<GuardSupplyService.GuardSupplyEquipmentNeed> m_cachedTownCraftEquipmentNeeds;
 		private bool m_cachedTownCraftEquipmentNeedsLoaded;
+		private long m_nextTownCraftCacheTrimAt;
 
 		private const int VISIBLE_TO_PLAYER_SPAN = 60000;
 		public const int TownCraftPromptInterval = 15000;
@@ -51,6 +52,7 @@ namespace DOL.GS
 		public const ushort TownCraftNeedEffect = 3422;
 		private const int TownCraftPromptPositiveCacheMilliseconds = 60000;
 		private const int TownCraftOrderCacheMilliseconds = 1800000;
+		private const int TownCraftCacheTrimIntervalMilliseconds = 60000;
 
 		/// <summary>
 		/// Whether this NPC participates in the generic town crafting supply system.
@@ -3609,6 +3611,7 @@ namespace DOL.GS
 			string playerKey = GetTownCraftPlayerKey(player, craftSkill);
 			int craftProfileHash = GetTownCraftProfileHash(player, craftSkill);
 			long now = GameLoop.GameLoopTime;
+			TrimTownCraftCaches(now);
 			if (!string.IsNullOrEmpty(playerKey)
 				&& m_townCraftOrderCacheByPlayer.TryGetValue(playerKey, out TownCraftOrderCache cachedOrder)
 				&& cachedOrder.ExpiresAt > now
@@ -3696,6 +3699,7 @@ namespace DOL.GS
 				return false;
 
 			long now = GameLoop.GameLoopTime;
+			TrimTownCraftCaches(now);
 			string playerKey = player.InternalID ?? player.Name;
 			if (!string.IsNullOrEmpty(playerKey)
 				&& m_townCraftPromptEligibilityByPlayer.TryGetValue(playerKey, out TownCraftPromptEligibility cachedEligibility)
@@ -3717,7 +3721,6 @@ namespace DOL.GS
 					ExpiresAt = now + (canPrompt ? TownCraftPromptPositiveCacheMilliseconds : TownCraftPromptInterval)
 				};
 
-				TrimTownCraftPromptEligibilityCache(now);
 			}
 
 			if (!canPrompt)
@@ -3919,15 +3922,23 @@ namespace DOL.GS
 			m_townCraftOrderCacheByPlayer.Clear();
 		}
 
-		private void TrimTownCraftPromptEligibilityCache(long now)
+		private void TrimTownCraftCaches(long now)
 		{
-			if (m_townCraftPromptEligibilityByPlayer.Count <= 64)
+			if (now < m_nextTownCraftCacheTrimAt)
 				return;
+
+			m_nextTownCraftCacheTrimAt = now + TownCraftCacheTrimIntervalMilliseconds;
 
 			foreach (KeyValuePair<string, TownCraftPromptEligibility> entry in m_townCraftPromptEligibilityByPlayer)
 			{
 				if (entry.Value.ExpiresAt <= now)
 					m_townCraftPromptEligibilityByPlayer.TryRemove(entry.Key, out _);
+			}
+
+			foreach (KeyValuePair<string, TownCraftOrderCache> entry in m_townCraftOrderCacheByPlayer)
+			{
+				if (entry.Value.ExpiresAt <= now)
+					m_townCraftOrderCacheByPlayer.TryRemove(entry.Key, out _);
 			}
 		}
 

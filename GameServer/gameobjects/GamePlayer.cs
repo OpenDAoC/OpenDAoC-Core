@@ -1498,6 +1498,29 @@ namespace DOL.GS
 
             RemoveFromXPGainers();
             PlayerObjectCache.Clear();
+
+            // Inventory windows keep their viewers in NPC/vault observer maps. A
+            // disconnect normally clears the window from the client, but bots use
+            // the same player teardown without sending that client-side close
+            // packet. Remove the observer explicitly so the inventory object does
+            // not retain the player graph after logout/despawn.
+            IGameInventoryObject activeInventoryObject = ActiveInventoryObject;
+            if (activeInventoryObject != null)
+            {
+                try
+                {
+                    activeInventoryObject.RemoveObserver(this);
+                }
+                catch (Exception e)
+                {
+                    log.Warn($"Could not remove {Name} from the active inventory observer list: {e.Message}");
+                }
+                finally
+                {
+                    ActiveInventoryObject = null;
+                }
+            }
+
             attackComponent.StopAttack();
             Stealth(false);
             

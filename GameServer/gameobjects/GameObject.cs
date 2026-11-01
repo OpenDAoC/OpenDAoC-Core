@@ -622,12 +622,31 @@ namespace DOL.GS
 				return false;
 			}
 
-			if (!CurrentRegion.AddObject(this) || !zone.AddObject(this))
+			Region region = CurrentRegion;
+			if (!region.AddObject(this))
 				return false;
 
-			Notify(GameObjectEvent.AddToWorld, this);
-			ObjectState = eObjectState.Active;
-			m_spawnTick = GameLoop.GameLoopTime;
+			try
+			{
+				if (!zone.AddObject(this))
+				{
+					region.RemoveObject(this);
+					return false;
+				}
+
+				Notify(GameObjectEvent.AddToWorld, this);
+				ObjectState = eObjectState.Active;
+				m_spawnTick = GameLoop.GameLoopTime;
+			}
+			catch
+			{
+				// A failed world-entry callback must not leave the object in the region's strong
+				// object table while it is still inactive. This matters for bots because the
+				// bot service will otherwise retain the failed player for the next tick.
+				SubZoneObject?.InitiateSubZoneTransition(null, null);
+				region.RemoveObject(this);
+				throw;
+			}
 
 
 			return true;

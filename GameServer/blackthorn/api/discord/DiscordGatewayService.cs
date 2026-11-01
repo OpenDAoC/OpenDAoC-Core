@@ -12,6 +12,7 @@ using DOL.GS.Commands;
 using DOL.GS.Keeps;
 using DOL.GS.ServerProperties;
 using DOL.GS.Services;
+using DOL.GS.Bots;
 
 namespace DOL.GS
 {
@@ -115,12 +116,17 @@ namespace DOL.GS
         {
             try
             {
+                // Bots exercise the in-game level-up path, but do not represent real community
+                // announcements. Sending one Discord request per bot level-up can build a large
+                // rate-limited request backlog during load tests.
+                if (player is BotPlayer)
+                    return;
+
                 // Admin/GM-Check
                 if (player.Client?.Account?.PrivLevel > 1)
                     return;
 
                 var levelUpArgs = new LevelUpEventArgs(player.Name, player.Level, player.Realm);
-                var service = new DiscordGatewayService();
 
                 if (player.Level % 5 == 0 || Util.Chance(30)) //spice it up
                 {
@@ -184,35 +190,44 @@ namespace DOL.GS
 
         public static async Task SendMessage(string text)
         {
-            if (!DiscordRuntimeSettings.NotificationsEnabled || !_isInitialized || _client == null)
-                return;
-
-            if (!Properties.DISCORD_ACTIVITY_CHANNEL_ENABLED)
-                return;
-
-            string channelID = Properties.DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
-
-            if (string.IsNullOrEmpty(channelID.ToString()))
+            try
             {
-                log.Error("Discord activity channel ID not configured");
-                return;
+                if (!DiscordRuntimeSettings.NotificationsEnabled || !_isInitialized || _client == null)
+                    return;
+
+                if (!Properties.DISCORD_ACTIVITY_CHANNEL_ENABLED)
+                    return;
+
+                string channelID = Properties.DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
+
+                if (string.IsNullOrEmpty(channelID.ToString()))
+                {
+                    log.Error("Discord activity channel ID not configured");
+                    return;
+                }
+                if (!ulong.TryParse(channelID, out ulong channelIdUlong))
+                {
+                    log.Error("Discord activity channel ID is not a valid ulong: " + channelID);
+                    return;
+                }
+
+                var channel = _client.GetChannel(channelIdUlong) as SocketTextChannel;
+                if (channel != null)
+                {
+                    var embed = new EmbedBuilder()
+                            .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
+                            .AddField("\u200B", text, false)
+                            .Build();
+
+                    await channel.SendMessageAsync(embed: embed);
+                }
             }
-            if (!ulong.TryParse(channelID, out ulong channelIdUlong))
+            catch (Exception ex)
             {
-                log.Error("Discord activity channel ID is not a valid ulong: " + channelID);
-                return;
-            }
-
-            var channel = _client.GetChannel(channelIdUlong) as SocketTextChannel;
-            if (channel != null)
-            {  
-
-                var embed = new EmbedBuilder()
-                        .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
-                        .AddField("\u200B", text, false)
-                        .Build();
-
-                await channel.SendMessageAsync(embed: embed);
+                // SendMessage is intentionally called without awaiting from corpse interaction
+                // code. Observe failures here so timed-out Discord requests cannot become
+                // unobserved task exceptions.
+                log.Warn($"Discord activity message failed: {ex.Message}");
             }
         }
 
@@ -236,6 +251,9 @@ namespace DOL.GS
                         isNewKill = _processedDragonKills.Add(dragonId);
                         _lastDragonKillTime = now;
                     }
+
+                    if (killer is BotPlayer)
+                        return;
 
                     if (isNewKill)
                     {
@@ -316,12 +334,14 @@ namespace DOL.GS
             {
                 if (sender is GamePlayer player)
                 {
+                    if (player is BotPlayer)
+                        return;
+
                     // Admin/GM-Check
                     if (player.Client?.Account?.PrivLevel > 1)
                         return;
 
                     var capturedArgs = args as KeepEventArgs;
-                    var service = new DiscordGatewayService();
                     if (capturedArgs == null)
                         return;
 

@@ -7,6 +7,7 @@ using DOL.Database;
 using DOL.Events;
 using DOL.GS;
 using DOL.GS.API;
+using DOL.GS.Bots;
 using DOL.GS.PacketHandler;
 using DOL.GS.SkillHandler;
 using log4net.Layout;
@@ -27,7 +28,8 @@ namespace Blackthorn.GS
 
         public static void SpawnCorpse(GameGravestone oldGrave, BTPlayer player)
         {
-            DiscordGatewayService.SendMessage($"{player.Name}'s remains have spawned in {oldGrave.CurrentZone.Description}");
+            if (player is not BotPlayer)
+                _ = DiscordGatewayService.SendMessage($"{player.Name}'s remains have spawned in {oldGrave.CurrentZone.Description}");
 
             PvEPlayerCorpse corpse = new PvEPlayerCorpse();
             corpse.Name = $"{player.Name}'s remains";
@@ -184,7 +186,8 @@ namespace Blackthorn.GS
                 pl.TempProperties.SetProperty(tempPropertiesKey, false);
             }
 
-            DiscordGatewayService.SendMessage($"{player.Name} looted {this.Name}!");
+            if (player is not BotPlayer)
+                _ = DiscordGatewayService.SendMessage($"{player.Name} looted {this.Name}!");
             this.RemoveFromWorld();
             this.DeleteFromDatabase();
             return 0;

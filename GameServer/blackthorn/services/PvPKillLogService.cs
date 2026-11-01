@@ -19,6 +19,9 @@ namespace DOL.GS.Services
 	{
 		private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 		private static readonly ConcurrentQueue<PvPKillLogEntry> _pendingKills = new();
+		private const int MaxPendingKillRecords = 10000;
+		private static int _pendingKillCount;
+		private static long _droppedPendingKillRecords;
 		private static readonly Channel<PublicActivityEvent> _killFeedEvents = Channel.CreateBounded<PublicActivityEvent>(
 			new BoundedChannelOptions(500)
 			{
@@ -74,20 +77,30 @@ namespace DOL.GS.Services
 			string killedIP = killedPlayer.Client?.TcpEndpointAddress ?? string.Empty;
 			string killerIP = killerPlayer.Client?.TcpEndpointAddress ?? string.Empty;
 
-			_pendingKills.Enqueue(new PvPKillLogEntry
+			if (Interlocked.Increment(ref _pendingKillCount) <= MaxPendingKillRecords)
 			{
-				DateKilled = DateTime.Now,
-				KilledName = killedPlayer.Name,
-				KillerName = killerPlayer.Name,
-				KillerIP = killerIP,
-				KilledIP = killedIP,
-				KilledRealm = GlobalConstants.RealmToName(killedPlayer.Realm),
-				KillerRealm = GlobalConstants.RealmToName(killerPlayer.Realm),
-				RPReward = rpReward,
-				SameIP = !string.IsNullOrEmpty(killedIP) && killedIP == killerIP,
-				RegionName = killedPlayer.CurrentRegion?.Description ?? string.Empty,
-				IsInstance = killedPlayer.CurrentRegion?.IsInstance ?? false
-			});
+				_pendingKills.Enqueue(new PvPKillLogEntry
+				{
+					DateKilled = DateTime.Now,
+					KilledName = killedPlayer.Name,
+					KillerName = killerPlayer.Name,
+					KillerIP = killerIP,
+					KilledIP = killedIP,
+					KilledRealm = GlobalConstants.RealmToName(killedPlayer.Realm),
+					KillerRealm = GlobalConstants.RealmToName(killerPlayer.Realm),
+					RPReward = rpReward,
+					SameIP = !string.IsNullOrEmpty(killedIP) && killedIP == killerIP,
+					RegionName = killedPlayer.CurrentRegion?.Description ?? string.Empty,
+					IsInstance = killedPlayer.CurrentRegion?.IsInstance ?? false
+				});
+			}
+			else
+			{
+				Interlocked.Decrement(ref _pendingKillCount);
+				long dropped = Interlocked.Increment(ref _droppedPendingKillRecords);
+				if (dropped == 1 || dropped % 1000 == 0)
+					log.Warn($"Dropped {dropped} PvP kill log records because the database queue is full.");
+			}
 
 			QueuePublicKillFeedEvent(killedPlayer, killerPlayer, rpReward);
 		}
@@ -309,6 +322,7 @@ namespace DOL.GS.Services
 			{
 				while (records.Count < MaxBatchSize && _pendingKills.TryDequeue(out PvPKillLogEntry entry))
 				{
+					Interlocked.Decrement(ref _pendingKillCount);
 					records.Add(new DbPvPKillsLog
 					{
 						DateKilled = entry.DateKilled,
@@ -349,6 +363,15 @@ namespace DOL.GS.Services
 		{
 			foreach (DbPvPKillsLog record in records)
 			{
+				if (Interlocked.Increment(ref _pendingKillCount) > MaxPendingKillRecords)
+				{
+					Interlocked.Decrement(ref _pendingKillCount);
+					long dropped = Interlocked.Increment(ref _droppedPendingKillRecords);
+					if (dropped == 1 || dropped % 1000 == 0)
+						log.Warn($"Dropped {dropped} PvP kill log records because the database queue is full.");
+					continue;
+				}
+
 				_pendingKills.Enqueue(new PvPKillLogEntry
 				{
 					DateKilled = record.DateKilled,

@@ -51,16 +51,20 @@ namespace BlackthornLauncher
                 TokenXPlayer.TryRemove(token, out _);
         }
 
-        private static bool IsActiveBotMapping(KeyValuePair<string, BTPlayer> mapping)
+        private static bool IsLiveBotMapping(KeyValuePair<string, BTPlayer> mapping)
         {
-            return mapping.Value is BotPlayer bot && bot.ObjectState == GameObject.eObjectState.Active;
+            return mapping.Value is BotPlayer bot
+                && bot.ObjectState != GameObject.eObjectState.Deleted
+                && bot.QuestClient.Enabled
+                && bot.Client?.Account != null
+                && string.Equals(bot.Client.Account.AccessToken, mapping.Key, StringComparison.Ordinal);
         }
 
-        private static bool IsActiveBotToken(string token)
+        private static bool IsLiveBotToken(string token)
         {
             return !string.IsNullOrEmpty(token)
                 && TokenXPlayer.TryGetValue(token, out BTPlayer player)
-                && IsActiveBotMapping(new KeyValuePair<string, BTPlayer>(token, player));
+                && IsLiveBotMapping(new KeyValuePair<string, BTPlayer>(token, player));
         }
 
         public static IBlackthornTokenResolver TokenResolverOverride { get; set; }
@@ -271,6 +275,22 @@ namespace BlackthornLauncher
             TokenXPlayer.TryGetValue(token, out tokenPlayer);
             if (tokenPlayer != null)
             {
+                // A bot can be temporarily inactive while changing regions or waiting for its
+                // fake client to enter the world. Keep its owned token through that gap; the
+                // quest client unregisters it when the bot is actually disposed.
+                if (tokenPlayer is BotPlayer bot
+                    && bot.QuestClient.Enabled
+                    && bot.ObjectState != GameObject.eObjectState.Deleted
+                    && bot.Client?.Account != null
+                    && string.Equals(bot.Client.Account.Name, claims.AccountName, StringComparison.OrdinalIgnoreCase)
+                    && ReferenceEquals(bot.Client.Player, bot))
+                {
+                    return bot.Client.ClientState == GameClient.eClientState.Playing
+                        && bot.ObjectState == GameObject.eObjectState.Active
+                        ? bot
+                        : null;
+                }
+
                 if (tokenPlayer.Client == null || tokenPlayer.Client.Account == null || !string.Equals(tokenPlayer.Client.Account.Name, claims.AccountName, StringComparison.OrdinalIgnoreCase) || tokenPlayer.Client.ClientState != GameClient.eClientState.Playing || tokenPlayer.Client.Player.ObjectId != tokenPlayer.ObjectId || tokenPlayer.ObjectState != GameObject.eObjectState.Active)
                 {
                     TokenXPlayer.TryRemove(token, out tokenPlayer);
@@ -301,7 +321,7 @@ namespace BlackthornLauncher
             {
                 // Autonomous bots use the HTTP API directly and intentionally do not have a
                 // launcher SignalR connection. Their mapping is live until BotQuestClient.Dispose.
-                if (IsActiveBotMapping(mapping) || HasActiveLauncherConnection(mapping.Key))
+                if (IsLiveBotMapping(mapping) || HasActiveLauncherConnection(mapping.Key))
                     continue;
 
                 staleTokens.Add(mapping.Key);
@@ -349,7 +369,7 @@ namespace BlackthornLauncher
 
             foreach (KeyValuePair<string, BTPlayer> mapping in TokenXPlayer)
             {
-                if (IsActiveBotMapping(mapping))
+                if (IsLiveBotMapping(mapping))
                     continue;
 
                 string token = mapping.Key;
@@ -410,7 +430,7 @@ namespace BlackthornLauncher
             if (sender is GameClient client && client.Account != null)
             {
                 string token = client.Account.AccessToken;
-                if (!string.IsNullOrEmpty(token) && !IsActiveBotToken(token) && !HasActiveLauncherConnection(token))
+                if (!string.IsNullOrEmpty(token) && !IsLiveBotToken(token) && !HasActiveLauncherConnection(token))
                 {
                     TokenXPlayer.TryRemove(token, out _);
                     log.Debug($"Cleaned up token on client disconnect for {client.Account.Name}");

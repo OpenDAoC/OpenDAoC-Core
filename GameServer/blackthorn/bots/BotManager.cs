@@ -246,6 +246,14 @@ namespace DOL.GS.Bots
             Try("stopping the brain", () => bot.Brain.Stop());
             Try("disposing the quest client", () => bot.QuestClient.Dispose());
             Try("clearing quest snapshots", () => GetQuests.ClearPlayerQuestSnapshots(bot));
+            Try("removing the bot from the contender hunt", () =>
+            {
+                ContenderBounty contenderUnit = ContenderHuntState.GetBountyForContender(bot);
+                if (contenderUnit != null)
+                    ContenderRoster.RemoveMemberFromUnit(contenderUnit, bot, voluntary: false);
+                else
+                    ContenderRoster.RemovePlayer(bot);
+            });
             Try("notifying player quit handlers", () => bot.NotifyQuitLifecycle());
             Try("removing the queued fake client", () =>
             {
@@ -254,9 +262,11 @@ namespace DOL.GS.Bots
             });
             Try("removing the fake player", () => FakePlayerService.FakePlayers.Remove(bot));
             Try("removing the group member", () => bot.Group?.RemoveMember(bot));
-            Try("resetting the group-size cache", () => bot.ResetGroupSizeCache());
+            Try("removing the group-size cache", () => GroupSizeCache.Forget(bot));
             Try("stopping the attack", () => bot.attackComponent?.StopAttack());
             Try("deleting the player", () => bot.Delete());
+            Try("clearing deferred temporary properties", () =>
+                TempPropertiesManager.ClearForOwner(bot.DBCharacter.ObjectId));
 
             // What a real disconnect does for the client registration and its session id.
             Try("disconnecting the client", () =>

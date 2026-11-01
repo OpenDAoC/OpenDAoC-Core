@@ -50,6 +50,12 @@ internal sealed class DirectorEventInbox<T>
         for (int i = 0; i < count && _pending.TryDequeue(out T value); i++) _consume(value);
     }
 
+    /// <summary>Discards notifications which cannot be applied after the owner leaves.</summary>
+    internal void Clear()
+    {
+        while (_pending.TryDequeue(out _)) { }
+    }
+
     private void ScheduleIfNeeded()
     {
         if (Interlocked.CompareExchange(ref _scheduled, 1, 0) == 0) _schedule();

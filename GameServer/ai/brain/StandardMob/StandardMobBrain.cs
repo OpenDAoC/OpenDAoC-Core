@@ -2036,7 +2036,12 @@ namespace DOL.AI.Brain
                 }
 
                 // Keep Necromancer shades so that we can attack them if their pets die.
-                return !target.IsAlive ||
+                // An object can remain associated with its old region after it leaves
+                // the world, so ObjectState must be checked explicitly. Otherwise a
+                // despawned bot can stay strongly referenced by this aggro table until
+                // the NPC is stopped.
+                return target.ObjectState is not GameObject.eObjectState.Active ||
+                    !target.IsAlive ||
                     target.CurrentRegion != _owner.Body.CurrentRegion ||
                     (!GameServer.ServerRules.IsAllowedToAttack(_owner.Body, target, true) && !target.effectListComponent.ContainsEffectForEffectType(eEffect.Shade));
             }

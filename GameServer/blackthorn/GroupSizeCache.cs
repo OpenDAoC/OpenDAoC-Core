@@ -53,6 +53,16 @@ namespace DOL.GS
                 _states[player.InternalID] = new State(size, time);
         }
 
+        /// <summary>
+        /// Removes the per-character cache entry when a non-reusable bot is torn down.
+        /// Real players keep the normal cache semantics across logout/relogin.
+        /// </summary>
+        internal static void Forget(BTPlayer player)
+        {
+            if (player != null)
+                _states.TryRemove(player.InternalID, out _);
+        }
+
         // ─────────────────────────────────────────────────────────────────────
         // Public API
         // ─────────────────────────────────────────────────────────────────────

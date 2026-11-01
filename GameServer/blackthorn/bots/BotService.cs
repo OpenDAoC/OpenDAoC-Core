@@ -99,7 +99,18 @@ namespace DOL.GS.Bots
                     return;
 
                 bot.PendingWorldAdd = false;
-                if (!bot.AddToWorld())
+                bool added;
+                try
+                {
+                    added = bot.AddToWorld();
+                }
+                catch (Exception e)
+                {
+                    added = false;
+                    log.Error($"Bot {bot.Name} failed while entering region {bot.CurrentRegionID}", e);
+                }
+
+                if (!added)
                 {
                     log.Warn($"Bot {bot.Name} could not enter region {bot.CurrentRegionID}; taking it out of the world.");
                     if (bot.IsAutonomous)

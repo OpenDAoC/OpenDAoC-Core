@@ -1344,6 +1344,10 @@ public static class QuestDirectorNpcBehaviorService
         {
             bindings.Suspended = true;
             Interlocked.Increment(ref bindings.Epoch);
+            // Leaving flushes the work that belongs to the old session first. Any
+            // notification that raced with that flush must not keep a bot binding
+            // alive or be replayed after a reconnect.
+            bindings.Events.Clear();
             bindings.DirtyRuntimes.Clear();
             foreach (ECSGameTimer timer in bindings.OwnedTimers.Keys) timer.Stop();
             bindings.OwnedTimers.Clear();

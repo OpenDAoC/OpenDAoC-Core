@@ -112,6 +112,51 @@ namespace DOL.GS
             }
         }
 
+        /// <summary>
+        /// Removes an attacker immediately when it leaves the world.
+        ///
+        /// The timer normally removes entries after their combat timeout, but that
+        /// timeout is a needless strong reference for players/bots that have already
+        /// despawned.
+        /// </summary>
+        public bool Remove(GameLiving attacker)
+        {
+            ArgumentNullException.ThrowIfNull(attacker);
+
+            lock (_lock)
+            {
+                if (!_attackers.Remove(attacker, out AttackerInfo attackerInfo))
+                {
+                    if (ReferenceEquals(_lastInterrupter, attacker))
+                    {
+                        _lastInterrupter = null;
+                        _interruptExpireTime = 0;
+                    }
+
+                    return false;
+                }
+
+                if (attackerInfo.IsMelee)
+                    _meleeAttackerCount--;
+
+                if (attacker is GamePlayer)
+                    _playerCount--;
+                else if (attacker is GameSummonedPet)
+                    _petCount--;
+
+                if (ReferenceEquals(_lastInterrupter, attacker))
+                {
+                    _lastInterrupter = null;
+                    _interruptExpireTime = 0;
+                }
+
+                if (_attackers.Count == 0 && _interruptExpireTime <= GameLoop.GameLoopTime)
+                    _attackerCheckTimer.Stop();
+
+                return true;
+            }
+        }
+
         public void SetInterrupt(GameLiving interrupter, long expireTime)
         {
             ArgumentNullException.ThrowIfNull(interrupter);
