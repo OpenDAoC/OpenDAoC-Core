@@ -153,7 +153,7 @@ namespace DOL.GS.PacketHandler
 			if (oldCount <= 0)
 				return; // client already has nothing to clear
 
-			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.UpdateIcons)))
+			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.UpdateIcons)))
 			{
 				pak.WriteByte((byte)oldCount); // number of (cleared) entries
 				pak.WriteByte(0); // unknown

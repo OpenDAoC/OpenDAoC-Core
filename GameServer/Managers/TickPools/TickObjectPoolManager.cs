@@ -63,13 +63,4 @@ namespace DOL.GS
             pooledObject.IssuedTimestamp = 0;
         }
     }
-
-    // Compatibility bridge for Blackthorn code that still uses the pre-refactor name.
-    public static class PooledObjectFactory
-    {
-        public static T GetForTick<T>() where T : ITickPooledObject<T>, new()
-        {
-            return GameLoop.GetObjectForTick<T>();
-        }
-    }
 }

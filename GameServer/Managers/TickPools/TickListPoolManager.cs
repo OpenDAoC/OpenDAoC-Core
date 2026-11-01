@@ -24,7 +24,6 @@ namespace DOL.GS
                 { typeof(ECSPulseEffect), TickPooledListKey.PulseEffect },
                 { typeof(ECSGameAbilityEffect), TickPooledListKey.AbilityEffect },
                 { typeof(IArea), TickPooledListKey.Area }
-                , { typeof(Trigger), TickPooledListKey.Trigger }
             }.ToFrozenDictionary();
 
         private readonly FrozenDictionary<TickPooledListKey, TickPoolBase> _pools =
@@ -42,8 +41,7 @@ namespace DOL.GS
                 { TickPooledListKey.SpellEffect, new TickListPool<ECSGameSpellEffect>() },
                 { TickPooledListKey.PulseEffect, new TickListPool<ECSPulseEffect>() },
                 { TickPooledListKey.AbilityEffect, new TickListPool<ECSGameAbilityEffect>() },
-                { TickPooledListKey.Area, new TickListPool<IArea>() },
-                { TickPooledListKey.Trigger, new TickListPool<Trigger>() }
+                { TickPooledListKey.Area, new TickListPool<IArea>() }
             }.ToFrozenDictionary();
 
         public List<T> GetForTick<T>() where T : ITickPooledList<T>
@@ -79,7 +77,6 @@ namespace DOL.GS
         PulseEffect,
         AbilityEffect,
         Area
-        , Trigger
     }
 
     public interface ITickPooledList<T> { }
