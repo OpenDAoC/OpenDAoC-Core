@@ -4,6 +4,7 @@ using DOL.Events;
 using DOL.GS;
 using DOL.GS.API;
 using DOL.GS.API.Realtime;
+using DOL.GS.Bots;
 using Google.Api;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -32,6 +33,35 @@ namespace BlackthornLauncher
         public static ConcurrentDictionary<string, BTPlayer> TokenXPlayer = new ConcurrentDictionary<string, BTPlayer>()
         {
         };
+
+        internal static void RegisterBotToken(string token, BotPlayer bot)
+        {
+            if (string.IsNullOrWhiteSpace(token) || bot == null)
+                return;
+
+            if (TokenXPlayer.TryGetValue(token, out BTPlayer current) && ReferenceEquals(current, bot))
+                return;
+
+            TokenXPlayer[token] = bot;
+        }
+
+        internal static void UnregisterBotToken(string token)
+        {
+            if (!string.IsNullOrWhiteSpace(token))
+                TokenXPlayer.TryRemove(token, out _);
+        }
+
+        private static bool IsActiveBotMapping(KeyValuePair<string, BTPlayer> mapping)
+        {
+            return mapping.Value is BotPlayer bot && bot.ObjectState == GameObject.eObjectState.Active;
+        }
+
+        private static bool IsActiveBotToken(string token)
+        {
+            return !string.IsNullOrEmpty(token)
+                && TokenXPlayer.TryGetValue(token, out BTPlayer player)
+                && IsActiveBotMapping(new KeyValuePair<string, BTPlayer>(token, player));
+        }
 
         public static IBlackthornTokenResolver TokenResolverOverride { get; set; }
 
@@ -266,9 +296,16 @@ namespace BlackthornLauncher
         /// </summary>
         public static void CleanupStaleTokens()
         {
-            var staleTokens = TokenXPlayer.Keys
-            .Where(token => !HasActiveLauncherConnection(token))
-                .ToList();
+            List<string> staleTokens = new();
+            foreach (KeyValuePair<string, BTPlayer> mapping in TokenXPlayer)
+            {
+                // Autonomous bots use the HTTP API directly and intentionally do not have a
+                // launcher SignalR connection. Their mapping is live until BotQuestClient.Dispose.
+                if (IsActiveBotMapping(mapping) || HasActiveLauncherConnection(mapping.Key))
+                    continue;
+
+                staleTokens.Add(mapping.Key);
+            }
 
             int cleaned = 0;
             foreach (var token in staleTokens)
@@ -310,8 +347,12 @@ namespace BlackthornLauncher
         {
             var zombieTokens = new List<string>();
 
-            foreach (var token in TokenXPlayer.Keys)
+            foreach (KeyValuePair<string, BTPlayer> mapping in TokenXPlayer)
             {
+                if (IsActiveBotMapping(mapping))
+                    continue;
+
+                string token = mapping.Key;
                 if (!BlackthornJwtHelper.TryDecode(token, out BlackthornJwtClaims claims, out _))
                 {
                     zombieTokens.Add(token);
@@ -369,7 +410,7 @@ namespace BlackthornLauncher
             if (sender is GameClient client && client.Account != null)
             {
                 string token = client.Account.AccessToken;
-                if (!string.IsNullOrEmpty(token) && !HasActiveLauncherConnection(token))
+                if (!string.IsNullOrEmpty(token) && !IsActiveBotToken(token) && !HasActiveLauncherConnection(token))
                 {
                     TokenXPlayer.TryRemove(token, out _);
                     log.Debug($"Cleaned up token on client disconnect for {client.Account.Name}");

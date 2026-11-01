@@ -121,11 +121,10 @@ namespace DOL.GS.Bots
                 _token = LoginRouteHandler.GetOrCreateAccessToken(bot.Client.Account, "autobot", "starting bot quest session");
                 // Fake clients are not necessarily in the socket-client index. This is the normal
                 // validated token cache, not a second authentication scheme or an auth bypass.
-                BlackthornWebSocket.TokenXPlayer[_token] = bot;
+                BlackthornWebSocket.RegisterBotToken(_token, bot);
                 _nextJournal = now + Util.Random(0, 10_000);
                 _nextCatalog = _nextJournal;
             }
-            BlackthornWebSocket.TokenXPlayer[_token] = bot;
             if (!allowPolling) return;
 
             // Do not wait out the idle one-minute poll after accepting a new quest.
@@ -185,7 +184,7 @@ namespace DOL.GS.Bots
                 _token = LoginRouteHandler.GetOrCreateAccessToken(bot.Client.Account, "autobot", "starting bot player session");
             }
             if (!RequestAdmission.Wait(0)) return false;
-            BlackthornWebSocket.TokenXPlayer[_token] = bot;
+            BlackthornWebSocket.RegisterBotToken(_token, bot);
             try
             {
                 action = _action = SendJsonAsync(path, _token, body, _stop.Token, admitted: true);
@@ -354,7 +353,7 @@ namespace DOL.GS.Bots
             if (_disposed) return;
             _disposed = true;
             _stop.Cancel();
-            if (_token != null) BlackthornWebSocket.TokenXPlayer.TryRemove(_token, out _);
+            BlackthornWebSocket.UnregisterBotToken(_token);
             // Observe an in-flight failure even if this bot will never tick again.
             if (_pending != null) _ = _pending.ContinueWith(task => { _ = task.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
             if (_action != null) _ = _action.ContinueWith(task => { _ = task.Exception; }, TaskContinuationOptions.OnlyOnFaulted);

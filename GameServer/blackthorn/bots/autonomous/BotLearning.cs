@@ -92,7 +92,11 @@ namespace DOL.GS.Bots
 
         private static readonly Dictionary<string, DBAutoBotCamp> _camps = new();
         private static readonly HashSet<DBAutoBotCamp> _dirtyCamps = new();
+        private static readonly Queue<string> _campEvictionOrder = new();
         private const int CampCell = 2000;
+        // Keep a generous working set in memory while preventing unusual/procedural worlds from
+        // retaining an unlimited number of persisted learning rows for the life of the server.
+        private const int MaxCampsInMemory = 50_000;
         /// <summary>Below this much hunting at a camp, too little is known to judge it.</summary>
         private const long CampJudgedAfterMilliseconds = 10 * 60_000;
 
@@ -109,9 +113,30 @@ namespace DOL.GS.Bots
                     CampKey = key, Region = region, CellX = (int) Math.Floor(center.X / CampCell), CellY = (int) Math.Floor(center.Y / CampCell), LevelBand = level / 5
                 };
                 _camps[key] = camp;
+                _campEvictionOrder.Enqueue(key);
             }
             _dirtyCamps.Add(camp);
             return camp;
+        }
+
+        private static void TrimCamps()
+        {
+            int inspected = 0;
+            int available = _campEvictionOrder.Count;
+            while (_camps.Count > MaxCampsInMemory && inspected++ < available)
+            {
+                string key = _campEvictionOrder.Dequeue();
+                if (!_camps.TryGetValue(key, out DBAutoBotCamp camp))
+                    continue;
+
+                if (_dirtyCamps.Contains(camp))
+                {
+                    _campEvictionOrder.Enqueue(key);
+                    continue;
+                }
+
+                _camps.Remove(key);
+            }
         }
 
         internal static void CampKill(HuntingSpot spot, int level)
@@ -213,9 +238,11 @@ namespace DOL.GS.Bots
 
         private static readonly Dictionary<string, DBAutoBotMob> _mobs = new();
         private static readonly HashSet<DBAutoBotMob> _dirtyMobs = new();
+        private static readonly Queue<string> _mobEvictionOrder = new();
         [ThreadStatic]
         private static char[] _mobKeyBuffer;
         private const int MobKeyBufferSize = 256;
+        private const int MaxMobsInMemory = 50_000;
         /// <summary>A monster has killed this many bots of a level band and size before it counts as a killer...</summary>
         private const int KillerAfterDeaths = 3;
         /// <summary>...and more than one in this many of the fights with it ended in a death.</summary>
@@ -235,9 +262,30 @@ namespace DOL.GS.Bots
             {
                 mob = new DBAutoBotMob { MobKey = key, Name = Truncate(name, 64), LevelBand = level / 5, SizeKind = kind };
                 _mobs[key] = mob;
+                _mobEvictionOrder.Enqueue(key);
             }
             _dirtyMobs.Add(mob);
             return mob;
+        }
+
+        private static void TrimMobs()
+        {
+            int inspected = 0;
+            int available = _mobEvictionOrder.Count;
+            while (_mobs.Count > MaxMobsInMemory && inspected++ < available)
+            {
+                string key = _mobEvictionOrder.Dequeue();
+                if (!_mobs.TryGetValue(key, out DBAutoBotMob mob))
+                    continue;
+
+                if (_dirtyMobs.Contains(mob))
+                {
+                    _mobEvictionOrder.Enqueue(key);
+                    continue;
+                }
+
+                _mobs.Remove(key);
+            }
         }
 
         internal static void MobKilled(string name, int partyLevel, int partySize)
@@ -336,11 +384,13 @@ namespace DOL.GS.Bots
             {
                 rows.AddRange(_dirtyCamps);
                 _dirtyCamps.Clear();
+                TrimCamps();
             }
             lock (_mobs)
             {
                 rows.AddRange(_dirtyMobs);
                 _dirtyMobs.Clear();
+                TrimMobs();
             }
             if (rows.Count == 0)
                 return;
@@ -386,12 +436,20 @@ namespace DOL.GS.Bots
                 lock (_camps)
                 {
                     foreach (DBAutoBotCamp camp in GameServer.Database.SelectAllObjects<DBAutoBotCamp>())
+                    {
                         _camps[camp.CampKey] = camp;
+                        _campEvictionOrder.Enqueue(camp.CampKey);
+                    }
+                    TrimCamps();
                 }
                 lock (_mobs)
                 {
                     foreach (DBAutoBotMob mob in GameServer.Database.SelectAllObjects<DBAutoBotMob>())
+                    {
                         _mobs[mob.MobKey] = mob;
+                        _mobEvictionOrder.Enqueue(mob.MobKey);
+                    }
+                    TrimMobs();
                 }
             }
         }
@@ -406,11 +464,13 @@ namespace DOL.GS.Bots
             {
                 _camps.Clear();
                 _dirtyCamps.Clear();
+                _campEvictionOrder.Clear();
             }
             lock (_mobs)
             {
                 _mobs.Clear();
                 _dirtyMobs.Clear();
+                _mobEvictionOrder.Clear();
             }
             while (_incidents.TryDequeue(out _)) { }
             _averageCampRateAt = long.MinValue / 2;
