@@ -94,7 +94,8 @@ namespace DOL.GS
                     ? new SerialTickExecutor(initParams)
                     : new ParallelTickExecutor(degreeOfParallelism, THREAD_NAME, initParams);
                 _tickExecutor.Start();
-                _tickSequence ??= BuildTickSequence();
+                if (_tickSequence == null)
+                    BuildTickSequence();
                 return new ManualModeScope(previousTime, previousThread, previousTickDuration);
             }
             catch
@@ -232,9 +233,9 @@ namespace DOL.GS
             Diagnostics.Tick();
         }
 
-        private static List<TickState> BuildTickSequence()
+        private static void BuildTickSequence()
         {
-            List<TickState> tickSequence = new();
+            _tickSequence = new();
 
             AddStep(GameLoopService.Instance, GameLoopService.Instance.Tick);
             AddStep(TriggerWriteService.Instance, TriggerWriteService.Instance.Tick);
@@ -285,15 +286,13 @@ namespace DOL.GS
             HouseRentService.Initialize();
             GravestoneService.Initialize();
 
-            void AddStep(IGameService service, Action action)
+            static void AddStep(IGameService service, Action action)
             {
                 string methodName = action.Method.Name;
                 string profileKey = methodName == nameof(IGameService.Tick) ? service.ServiceName : $"{service.ServiceName}.{methodName}";
                 GameServiceSynchronizationContext serviceContext = GameServiceContext.GetContextFor(service);
-                tickSequence.Add(new(action, profileKey, serviceContext));
+                _tickSequence.Add(new(action, profileKey, serviceContext));
             }
-
-            return tickSequence;
         }
 
         private sealed class ManualModeScope : IDisposable

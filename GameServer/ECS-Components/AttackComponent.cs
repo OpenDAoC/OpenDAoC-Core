@@ -262,7 +262,7 @@ namespace DOL.GS
                     eObjectType.Fired or
                     eObjectType.Longbow or
                     eObjectType.Crossbow or
-                    eObjectType.RecurvedBow or
+                    eObjectType.RecurveBow or
                     eObjectType.CompositeBow;
 
                 int quickness = Math.Min(250, player.Quickness); // 250 soft cap on quickness.

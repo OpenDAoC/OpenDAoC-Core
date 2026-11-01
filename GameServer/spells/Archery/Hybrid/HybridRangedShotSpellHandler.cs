@@ -265,7 +265,7 @@ namespace DOL.GS.Spells
             new ECSGameTimer(player, timer =>
             {
                 AttackComponent attackComponent = player.attackComponent;
-                attackComponent.weaponAction = new WeaponAction(player, target, weapon, effectiveness, attackSpeed, rangedAttackType, ammo);
+                attackComponent.weaponAction = new WeaponAction(player, target, weapon, attackSpeed, effectiveness, 0, rangedAttackType, ammo);
                 attackComponent.weaponAction.Execute();
                 attackComponent.weaponAction = null;
                 return 0;

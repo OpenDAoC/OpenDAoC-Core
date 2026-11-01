@@ -64,7 +64,8 @@ namespace DOL.Events
 
         public static DOLEventHandlerChain Unsubscribe(DOLEventHandlerChain chain, DOLEventHandler handler)
         {
-            ArgumentNullException.ThrowIfNull(chain);
+            if (chain == null)
+                return null;
 
             if (chain._handler == handler)
                 return chain._next;
