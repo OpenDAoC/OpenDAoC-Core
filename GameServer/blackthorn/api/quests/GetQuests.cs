@@ -485,7 +485,7 @@ namespace DOL.GS
                 realm,
                 playerLevel,
                 capQuestXpToPlayerLevel,
-                player.LevelToUse);
+                RewardQuestBase.GetQuestQualificationLevel(player));
             List<BTUIQuest> availableQuests = new List<BTUIQuest>(catalogEntries.Count);
 
             foreach (AvailableQuestCatalogEntry entry in catalogEntries)

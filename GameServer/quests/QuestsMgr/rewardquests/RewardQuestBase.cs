@@ -1806,6 +1806,12 @@ namespace DOL.GS.Quests
                 return m_endTime;
             }
         }
+        // Thidranki scales combat, but quest offers should follow actual character progression.
+        internal static int GetQuestQualificationLevel(GamePlayer player)
+        {
+            return player.BolsterType == EBolsterType.Thidranki ? player.Level : player.LevelToUse;
+        }
+
         /// <summary>
         /// Can this player do this quest
         /// </summary>
@@ -1823,7 +1829,8 @@ namespace DOL.GS.Quests
                 return false;
             }
 
-            if (!IsInFieldQuest && (player.LevelToUse < m_minLevel || player.LevelToUse > m_maxLevel))
+            int questLevel = GetQuestQualificationLevel(player);
+            if (!IsInFieldQuest && (questLevel < m_minLevel || questLevel > m_maxLevel))
             {
                 return false;
             }
