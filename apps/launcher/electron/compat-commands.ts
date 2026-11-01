@@ -27,6 +27,7 @@ import {
   registerCompanionWindow,
 } from "./btui-presentation.js";
 import { companionWindowRoute } from "./companion-route.js";
+import { companionChatLinkDestination } from "./chat-link-destination.js";
 import { getWindowsTextScaleFactor } from "./windows-text-scale.js";
 
 type Args = Record<string, unknown>;
@@ -1483,6 +1484,9 @@ export function registerCompatibilityCommands(): void {
     else window.close();
   });
   registerCommand("open_webview_window", openWebview);
+  registerCommand("open_companion_chat_link", (args) =>
+    openWebview(companionChatLinkDestination(args.link)),
+  );
   // The floating UI's position is chosen by dragging a stand-in window around
   // the desktop, so it has to be a real launcher window. Opening it through the
   // ordinary window path made it an in-game surface whenever the game was up,

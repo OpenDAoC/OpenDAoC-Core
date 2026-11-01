@@ -767,6 +767,7 @@ export class CefLifecycle {
      * keep it, since the launcher's own game was launched against it.
      */
     reuseRunningSession?: boolean;
+    nativeChatOnly?: () => boolean;
   };
   private ownSessionId?: string;
 
@@ -792,6 +793,7 @@ export class CefLifecycle {
     environment?: NodeJS.ProcessEnv;
     winePrefix?: string | null;
     reuseRunningSession?: boolean;
+    nativeChatOnly?: () => boolean;
   }) {
     this.options = options;
     validateCefWindowManifest(options.windows);
@@ -881,6 +883,8 @@ export class CefLifecycle {
     windowKey: string,
     action: "show" | "hide" | "toggle",
   ): Promise<void> {
+    if (this.options.nativeChatOnly?.() && windowKey !== "overlay-tooltip")
+      throw new Error("Regular panels use the Companion display.");
     if (!this.runtime) throw new Error("CEF lifecycle has not been started.");
     const window = this.options.windows.windows.find(
       (candidate) => candidate.key === windowKey,
@@ -1071,8 +1075,8 @@ export class CefLifecycle {
   /**
    * Whether there is a session the game bridge can be asked through.
    *
-   * Only a game launched with BTUI inside DAoC is given the session registry,
-   * so with the companion display this stays false for the whole game.
+   * Companion mode also owns a session for native chat links and tooltips;
+   * its regular panels are still Electron windows.
    */
   get started(): boolean {
     return this.runtime !== undefined && this.session !== undefined;
@@ -1199,6 +1203,14 @@ export class CefLifecycle {
     this.options.logger?.info("[CEF lifecycle] using session registry", {
       registryPath,
     });
+    const nativeChatOnly = this.options.nativeChatOnly?.() === true;
+    if (
+      nativeChatOnly &&
+      !this.options.windows.windows.some(
+        (window) => window.key === "overlay-tooltip",
+      )
+    )
+      throw new Error("Companion chat requires the tooltip overlay surface.");
     const spec = this.wrapCommand(
       buildCefHostCommand({
         runtime,
@@ -1209,7 +1221,10 @@ export class CefLifecycle {
         uiOrigin: this.options.uiOrigin,
         realtimeRelay: this.options.realtimeRelay,
         disableGpu: this.options.disableGpu,
-        preloadWindowKeys: PREWARMED_CEF_WINDOW_KEYS,
+        preloadWindowKeys: nativeChatOnly
+          ? ["overlay-tooltip"]
+          : PREWARMED_CEF_WINDOW_KEYS,
+        presentation: nativeChatOnly ? "companion" : "inGame",
       }),
     );
     this.managedHost = await this.spawnHost(spec, signal);

@@ -659,7 +659,10 @@ test("CEF runtime installer does not trust a runtime with an incompatible receip
   await assert.rejects(installer.ensure(), /temporary outage/);
 });
 
-test("CEF lifecycle replaces incompatible host and detects the self-loaded bridge", async (t) => {
+async function checkChatLifecycle(
+  t: import("node:test").TestContext,
+  companion: boolean,
+) {
   const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-life-"));
   const installer = new CefRuntimeInstaller(
     cache,
@@ -757,7 +760,21 @@ test("CEF lifecycle replaces incompatible host and detects the self-loaded bridg
   const lifecycle = new CefLifecycle({
     installer,
     processes,
-    windows,
+    windows: {
+      ...windows,
+      windows: [
+        ...windows.windows,
+        {
+          key: "overlay-tooltip",
+          path: "/btui/tooltip-overlay",
+          width: 1920,
+          height: 1080,
+          x: 0,
+          y: 0,
+        },
+      ],
+    },
+    nativeChatOnly: () => companion,
     terminate: async (pid) => {
       terminated.push(pid);
       records = records.filter((item) => item.pid !== pid);
@@ -787,8 +804,13 @@ test("CEF lifecycle replaces incompatible host and detects the self-loaded bridg
     spawnedArgs
       .filter((arg) => arg.startsWith("--window="))
       .map((arg) => arg.slice("--window=".length).split("|", 1)[0]),
-    ["map", "craft", "minimenu", "inventory"],
+    companion ? ["overlay-tooltip"] : ["map", "craft", "minimenu", "inventory"],
   );
+  if (companion)
+    assert.match(
+      spawnedArgs.find((arg) => arg.startsWith("--window="))!,
+      /btuiPresentation=companion/,
+    );
   const expectedSession = createCefSessionPaths({
     platform: process.platform,
     runtime,
@@ -828,9 +850,17 @@ test("CEF lifecycle replaces incompatible host and detects the self-loaded bridg
     sessionRegistryArg,
     `--registry=${expectedSession.nativeRegistry}`,
   );
-  await lifecycle.control("map", "show");
-  assert.ok(calls.some((call) => call.includes("show")));
-});
+  if (companion)
+    await assert.rejects(lifecycle.control("map", "show"), /Companion display/);
+  else {
+    await lifecycle.control("map", "show");
+    assert.ok(calls.some((call) => call.includes("show")));
+  }
+}
+test("CEF lifecycle replaces host and detects the bridge (in-game UI)", (t) =>
+  checkChatLifecycle(t, false));
+test("Companion keeps native chat without preloading regular CEF panels", (t) =>
+  checkChatLifecycle(t, true));
 
 /**
  * A window is built the first time anyone asks for it, and the ask that builds

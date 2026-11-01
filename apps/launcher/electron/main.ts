@@ -819,6 +819,7 @@ async function registerServiceCommands(): Promise<void> {
       environment: process.env,
       winePrefix: initialConfig.uiOptions.linuxWinePrefix,
       reuseRunningSession: !launcherAutomation.allowOtherClients,
+      nativeChatOnly: () => getBtuiPresentationMode() === "companion",
       async terminate(pid) {
         try {
           process.kill(pid);
@@ -847,7 +848,7 @@ async function registerServiceCommands(): Promise<void> {
   let cefRecovery: Promise<void> | undefined;
   let cefShutdown: Promise<void> | undefined;
   const recoverCefForRunningGame = (): Promise<void> => {
-    if (!cefActive() || !handlers.getToken()) return Promise.resolve();
+    if (!cefAvailable || !handlers.getToken()) return Promise.resolve();
     if (cefRecovery) return cefRecovery;
 
     const shutdown = cefShutdown;
@@ -1626,6 +1627,7 @@ async function registerServiceCommands(): Promise<void> {
     };
     setBtuiPresentation(config.uiOptions.btuiDisplayMode);
     const useCefInGame = cefActive();
+    const useNativeChatBridge = cefAvailable;
     if (useCefInGame) hideCompanionWindowsSafely();
     sendRuntimeEvent(
       "btui-presentation-active",
@@ -1690,7 +1692,7 @@ async function registerServiceCommands(): Promise<void> {
         launcherOwnedDaocPid !== undefined
       )
         void focusGameProcessWhenReady(launcherOwnedDaocPid);
-      if (useCefInGame) {
+      if (useNativeChatBridge) {
         const cefStatus = await withLauncherStage(
           "Starting the in-game UI runtime",
           () => handlers.startCefLifecycle(handlers.getToken()),
@@ -1724,14 +1726,14 @@ async function registerServiceCommands(): Promise<void> {
         );
       }
     }
-    if (useCefInGame) {
+    if (useNativeChatBridge) {
       await withLauncherStage("Installing the in-game UI bridge", () =>
         installDevelopmentBridgeOverride(values[0]),
       );
     }
     let cefRuntime: string | undefined;
     let cefBridgeRegistryPath: string | undefined;
-    if (useCefInGame) {
+    if (useNativeChatBridge) {
       const cefStatus = await withLauncherStage(
         "Starting the in-game UI runtime",
         () => handlers.startCefLifecycle(handlers.getToken()),
@@ -1753,7 +1755,7 @@ async function registerServiceCommands(): Promise<void> {
           console.warn("[CEF] could not stop inactive in-game renderer", error),
         );
 
-      // Companion mode does not start the CEF UI host, but Linux automatic
+      // If the CEF bridge is explicitly disabled, Linux automatic
       // game launch still uses btui_game_launcher.exe to start and monitor
       // DAoC through Wine. That helper is distributed with the runtime, so
       // prepare the runtime without starting CEF itself.

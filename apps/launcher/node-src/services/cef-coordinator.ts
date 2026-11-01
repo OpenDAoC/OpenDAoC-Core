@@ -283,6 +283,7 @@ export function buildCefHostCommand(options: {
   disableGpu?: boolean;
   preloadWindows?: boolean;
   preloadWindowKeys?: readonly string[];
+  presentation?: "inGame" | "companion";
 }): CommandSpec {
   const manifest = validateCefWindowManifest(options.manifest);
   const preloadWindowKeys =
@@ -315,6 +316,8 @@ export function buildCefHostCommand(options: {
     url.searchParams.set("btuiHost", "cef");
     url.searchParams.set("btuiController", "launcher");
     url.searchParams.set("btuiSurfaceKey", window.key);
+    if (options.presentation === "companion")
+      url.searchParams.set("btuiPresentation", "companion");
     if (options.realtimeRelay) {
       url.searchParams.set("btuiRelayUrl", options.realtimeRelay.url);
       url.searchParams.set(

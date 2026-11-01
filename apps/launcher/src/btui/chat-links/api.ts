@@ -1,4 +1,10 @@
-import { httpGet, httpPost } from "../../http/http";
+import {
+  httpGet,
+  httpPost,
+  isCompanionWindow,
+  isCefInGame,
+} from "../../http/http";
+import { invoke } from "../../runtime";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import type { InventoryItem } from "../auctionhouse";
 
@@ -47,10 +53,27 @@ export function insertChatLink(
       "Open the game through the matching launcher to insert chat links.",
     );
 }
-export async function linkInChat(request: LinkRequest): Promise<void> {
-  insertChatLink(await createChatLink(request));
+export async function linkInChat(
+  request: LinkRequest,
+): Promise<"copied" | "inserted"> {
+  const link = await createChatLink(request);
+  if (isCompanionWindow) {
+    await navigator.clipboard.writeText(link.text);
+    return "copied";
+  }
+  insertChatLink(link);
+  return "inserted";
 }
 export async function openChatLink(link: ChatLink): Promise<void> {
+  if (
+    isCefInGame &&
+    new URLSearchParams(window.location.search).get("btuiPresentation") ===
+      "companion"
+  ) {
+    if (link.kind !== "item")
+      await invoke("open_companion_chat_link", { link });
+    return;
+  }
   if (link.kind === "wiki" && link.pageId)
     await openWindow(
       { WindowName: "Wiki" },

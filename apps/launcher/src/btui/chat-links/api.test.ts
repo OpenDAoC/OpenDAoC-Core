@@ -1,14 +1,27 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { httpGet, httpPost } from "../../http/http";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
+import { invoke } from "../../runtime";
 import {
   createChatLink,
   insertChatLink,
+  linkInChat,
   openChatLink,
   resolveChatLink,
   type ChatLink,
 } from "./api";
-vi.mock("../../http/http", () => ({ httpGet: vi.fn(), httpPost: vi.fn() }));
+const mode = vi.hoisted(() => ({ companion: false, cef: false }));
+vi.mock("../../http/http", () => ({
+  httpGet: vi.fn(),
+  httpPost: vi.fn(),
+  get isCompanionWindow() {
+    return mode.companion;
+  },
+  get isCefInGame() {
+    return mode.cef;
+  },
+}));
+vi.mock("../../runtime", () => ({ invoke: vi.fn() }));
 vi.mock("../../websockets/handlers/OpenWindowHandler", () => ({
   openWindow: vi.fn(),
 }));
@@ -23,6 +36,45 @@ const base: ChatLink = {
 beforeEach(() => {
   vi.clearAllMocks();
   delete window.btuiHost;
+  mode.companion = mode.cef = false;
+  window.history.replaceState({}, "", "/");
+});
+it("copies the server-issued Wiki reference in Companion without a CEF insertion API", async () => {
+  mode.companion = true;
+  const wiki = { ...base, kind: "wiki", pageId: "a".repeat(32) };
+  vi.mocked(httpPost).mockResolvedValue({ success: true, link: wiki });
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText },
+  });
+  expect(await linkInChat({ kind: "wiki", pageId: wiki.pageId })).toBe(
+    "copied",
+  );
+  expect(writeText).toHaveBeenCalledWith(base.text);
+});
+it("reports a clipboard failure instead of claiming the link was copied", async () => {
+  mode.companion = true;
+  vi.mocked(httpPost).mockResolvedValue({ success: true, link: base });
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: {
+      writeText: vi.fn().mockRejectedValue(new Error("Clipboard unavailable")),
+    },
+  });
+  await expect(
+    linkInChat({ kind: "item", slot: 40, expectedName: "Example" }),
+  ).rejects.toThrow("Clipboard unavailable");
+});
+it("opens a native chat Wiki link on the Companion display", async () => {
+  mode.cef = true;
+  window.history.replaceState({}, "", "/?btuiPresentation=companion");
+  const wiki = { ...base, kind: "wiki" as const, pageId: "a".repeat(32) };
+  await openChatLink(wiki);
+  expect(invoke).toHaveBeenCalledWith("open_companion_chat_link", {
+    link: wiki,
+  });
+  expect(openWindow).not.toHaveBeenCalled();
 });
 it("never looks up ordinary names or malformed IDs", async () => {
   expect(await resolveChatLink("Sword")).toEqual({ success: false });

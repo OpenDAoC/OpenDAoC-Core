@@ -244,3 +244,30 @@ ratios, and unavailable dimensions. In-game visual acceptance remains pending:
 use the `chat-hotlinks` seed action **Scaled chat link hover checks**, hover and
 click the visible short and wrapped links at each scale, and change scale while
 the same chat history is still displayed.
+
+### Companion chat support (1 November 2026)
+
+Companion launches now start a native chat session with only the click-through
+tooltip surface preloaded. This supplies chat-reference validation, native item
+snapshot requests, hover tooltips, and forwarding while regular BTUI panels
+remain Electron windows on the selected Companion display. The session registry
+is passed to the game at launch just as it is for in-game presentation. Recovery
+also restores this session when the launcher reconnects to a compatible game.
+
+Companion Wiki and map actions show **Copy chat link**, copy the server-issued
+reference, and confirm the Ctrl+V paste step. Clipboard failures remain visible
+and can be retried. Clicking a Wiki/location/quest reference from native chat
+routes through a narrow launcher command that accepts only typed Wiki/Map
+destinations and opens the existing Companion window with its payload.
+
+Restart both launcher and game after updating: an older Companion game did not
+inherit a chat registry. The companion tooltip service uses the bundled CEF
+runtime; explicitly disabling that runtime also disables native chat tooltips.
+
+Regression checks cover Companion host startup with only the tooltip surface,
+bridge detection/recovery, typed destination routing, exact clipboard text,
+clipboard errors, and the copy confirmation UI. Manual acceptance uses the
+`chat-hotlinks` seed action **Companion chat checks**: hover both exact item
+snapshots, copy a Wiki link from its Companion window, paste it into game chat,
+and click the received link to open that article on the Companion display.
+End-to-end multi-display acceptance remains pending.

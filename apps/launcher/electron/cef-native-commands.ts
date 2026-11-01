@@ -6,6 +6,8 @@
  * BTMap asks for these values while processing live entity updates.
  */
 export const CEF_NATIVE_COMMANDS: ReadonlySet<string> = new Set([
+  // The native chat tooltip in Companion mode opens only a typed Wiki/Map link.
+  "open_companion_chat_link",
   "runtime_fs_read_text",
   "runtime_fs_write_text",
   "get_config",

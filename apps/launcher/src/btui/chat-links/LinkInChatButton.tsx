@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { linkInChat, type LinkRequest } from "./api";
+import { isCompanionWindow } from "../../http/http";
 
 export default function LinkInChatButton({
   request,
@@ -8,6 +9,7 @@ export default function LinkInChatButton({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
   return (
     <span className="inline-flex flex-col items-start gap-1">
       <button
@@ -18,8 +20,9 @@ export default function LinkInChatButton({
           event.stopPropagation();
           setBusy(true);
           setError("");
+          setCopied(false);
           try {
-            await linkInChat(request);
+            setCopied((await linkInChat(request)) === "copied");
           } catch (e) {
             setError(e instanceof Error ? e.message : "Could not insert link.");
           } finally {
@@ -27,8 +30,17 @@ export default function LinkInChatButton({
           }
         }}
       >
-        {busy ? "Creating link…" : "Link in chat"}
+        {busy
+          ? "Creating link…"
+          : isCompanionWindow
+            ? "Copy chat link"
+            : "Link in chat"}
       </button>
+      {copied && (
+        <span role="status" className="max-w-64 text-xs text-neutral-300">
+          Copied. Paste into game chat with Ctrl+V.
+        </span>
+      )}
       {error && (
         <span role="alert" className="max-w-64 text-xs text-red-300">
           {error}
