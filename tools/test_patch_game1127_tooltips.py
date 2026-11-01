@@ -356,15 +356,20 @@ class TooltipTests(unittest.TestCase):
 
     def test_primary_preserves_native_rows_and_expands_labels(self):
         m=self.machine(); m.call(0x4d3eed,1,2); m.item(40)
-        rows=(b'Test item',b'Slashing - Right hand',b'DPS: 16.5  Spd: 3.5',
-              b'Con: 100%  Dur: 98%',b'Qua: 99%  Bon: 35%',b'Unique localized row')
+        rows=(b'Test item',b'Slashing - Right hand',b'Dps: 16.5  Spd: 3.5',
+              b'Con: 100%  Dur: 98%',b'Qua: 99%  Bon: 35%',b'Unique localized row',b'Bonus Level: 45')
         for i,row in enumerate(rows): m.u.mem_write(0xf6c6cc+i*128,row+b'\0')
         m.hover(); m.call(0x4d4262)
         text=m.primary()
-        for expected in ('Test item','Slashing - Right hand','DPS: 16.5\nSpeed: 3.5',
+        for expected in ('Test item','Slashing - Right hand','DPS: 16.5  Speed: 3.5',
                          'Con: 100%  Dur: 98%', 'Qua: 99%  Bon: 35%',
                          'Unique localized row','Merchant sell value','Unavailable'):
             self.assertIn(expected,text)
+        self.assertNotIn('Bonus Level',text)
+        self.assertNotIn('Damage per second',text)
+        m.u.mem_write(0xf6c6cc+2*128,b'DPS: 16.5  Spd: 3.5\0')
+        m.hover();m.call(0x4d4262)
+        self.assertIn('DPS: 16.5  Speed: 3.5',m.primary())
         self.assertEqual(m.get(m.get(0xf6c6a0)+0xc),320)
         m.hover(raw=8)
         self.assertEqual(m.get(m.get(0xf6c6a0)+0xc),200)

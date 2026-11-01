@@ -159,7 +159,7 @@ namespace DOL.GS
                     continue;
 				}
 
-                using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(AbstractPacketLib.GetPacketCode(eServerPackets.MerchantWindow)))
+                using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(AbstractPacketLib.GetPacketCode(eServerPackets.MerchantWindow)))
                 {
                     pak.WriteByte((byte)buyBackItemsOnPage.Count); //Item count on this page
                     pak.WriteByte((byte)windowType);
@@ -285,7 +285,7 @@ namespace DOL.GS
         {
             eMerchantWindowType windowType = eMerchantWindowType.Normal;
 
-            using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(AbstractPacketLib.GetPacketCode(eServerPackets.MerchantWindow)))
+            using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(AbstractPacketLib.GetPacketCode(eServerPackets.MerchantWindow)))
             {
                 pak.WriteByte(0); //Item count on this page
                 pak.WriteByte((byte)windowType); //Unknown 0x00

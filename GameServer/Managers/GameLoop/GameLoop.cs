@@ -180,7 +180,7 @@ namespace DOL.GS
                 _tickExecutor = new ParallelTickExecutor(DegreeOfParallelism, THREAD_NAME, initParams);
 
             _tickExecutor.Start(); // Must be done from the game loop thread.
-            _tickSequence = BuildTickSequence();
+            BuildTickSequence();
 
             while (Volatile.Read(ref _running))
             {

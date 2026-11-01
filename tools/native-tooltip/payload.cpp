@@ -504,14 +504,15 @@ static void ReadableRow(const char* row) {
         else if(Starts(row+i,"Factor: ")) {replacement="Armour factor: ";advance=8;}
         else if(Starts(row+i,"Absorb: ")) {replacement="Absorption: ";advance=8;}
         else if(Starts(row+i,"Spd: ")) {replacement="Speed: ";advance=5;}
-        else if(Starts(row+i,"Dps: ")) {replacement="Damage per second: ";advance=5;}
+        else if(Starts(row+i,"Dps: ")) {replacement="DPS: ";advance=5;}
         else if(Starts(row+i,"Num: ")) {replacement="Count: ";advance=5;}
       }
       if(replacement) {Add(replacement);i+=advance;continue;}
       if(row[i]==' ' && row[i+1]==' ') {
         while(row[i]==' ' && i<127)++i;
         const bool paired=(Starts(row,"Con:")&&Starts(row+i,"Dur:"))
-          ||(Starts(row,"Qua:")&&Starts(row+i,"Bon:"));
+          ||(Starts(row,"Qua:")&&Starts(row+i,"Bon:"))
+          ||((Starts(row,"Dps:")||Starts(row,"DPS:"))&&Starts(row+i,"Spd:"));
         Add(paired?"  ":"\n");continue;
       }
       char c[2]={row[i++],0};
@@ -541,7 +542,7 @@ static void ComposePrimary(const Item& current) {
     Add(titleColor);Name(current.name);Add("\n");Add(WHITE);
     bool conditionGroup=false;
     for(int i=1;i<9;++i) {
-      if(!nativeRows[i][0])continue;
+      if(!nativeRows[i][0]||Starts(nativeRows[i],"Bonus Level:")||Starts(nativeRows[i],"Bonus level:"))continue;
       if(!conditionGroup&&(Starts(nativeRows[i],"Con:")||Starts(nativeRows[i],"Qua:"))) {
         Add("\n");conditionGroup=true;
       }
