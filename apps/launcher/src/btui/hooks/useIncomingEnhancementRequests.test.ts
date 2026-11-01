@@ -60,3 +60,55 @@ it("ignores a response that arrives after the craft window closes", async () => 
   );
   expect(openEnhance).not.toHaveBeenCalled();
 });
+
+it("does not overlap slow requests and uses the latest incoming callback", async () => {
+  let resolve!: (value: unknown) => void;
+  mockedGet.mockImplementation(
+    () =>
+      new Promise((done) => {
+        resolve = done;
+      }),
+  );
+  const originalCallback = vi.fn();
+  const latestCallback = vi.fn();
+  const { rerender, unmount } = renderHook(
+    ({ onIncoming }) => useIncomingEnhancementRequests(onIncoming),
+    { initialProps: { onIncoming: originalCallback } },
+  );
+
+  rerender({ onIncoming: latestCallback });
+  await act(async () => vi.advanceTimersByTimeAsync(6000));
+  expect(mockedGet).toHaveBeenCalledTimes(1);
+
+  await act(async () =>
+    resolve({ success: true, pendingRequests: [{ requestId: "slow" }] }),
+  );
+  expect(originalCallback).not.toHaveBeenCalled();
+  expect(latestCallback).toHaveBeenCalledTimes(1);
+  unmount();
+});
+
+it("keeps known offers across failed polls and detects offers after recovery", async () => {
+  mockedGet.mockResolvedValue({
+    success: true,
+    pendingRequests: [{ requestId: "existing" }],
+  });
+  const openEnhance = vi.fn();
+  const { unmount } = renderHook(() =>
+    useIncomingEnhancementRequests(openEnhance),
+  );
+  await act(async () => {});
+  expect(openEnhance).toHaveBeenCalledTimes(1);
+
+  mockedGet.mockResolvedValueOnce({ success: false });
+  await act(async () => vi.advanceTimersByTimeAsync(4000));
+  expect(openEnhance).toHaveBeenCalledTimes(1);
+
+  mockedGet.mockResolvedValue({
+    success: true,
+    pendingRequests: [{ requestId: "existing" }, { requestId: "new" }],
+  });
+  await act(async () => vi.advanceTimersByTimeAsync(2000));
+  expect(openEnhance).toHaveBeenCalledTimes(2);
+  unmount();
+});
