@@ -168,6 +168,12 @@ namespace DOL.GS
             Notify(GameObjectEvent.Delete, this);
             RemoveFromWorld();
             ObjectState = eObjectState.Deleted;
+            lock (_respawnTimerLock)
+            {
+                _respawnTimer?.Stop();
+                _respawnTimer = null;
+            }
+            GameEventMgr.RemoveAllHandlersForObject(this);
         }
 
         public override void DeleteFromDatabase()

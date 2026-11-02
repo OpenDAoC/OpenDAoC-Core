@@ -154,6 +154,7 @@ namespace DOL.AI.Brain
 		List<GamePlayer> Enemys_To_NS = new List<GamePlayer>();
 		private int PickRandomTarget(ECSGameTimer timer)
 		{
+			PruneInactivePlayers(Enemys_To_NS);
 			foreach (GamePlayer player in Body.GetPlayersInRadius(2000))
 			{
 				if (player != null)

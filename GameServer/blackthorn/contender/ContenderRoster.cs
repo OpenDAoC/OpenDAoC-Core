@@ -351,6 +351,7 @@ namespace DOL.GS
 
             ContenderHuntState.ClearHunterMessagingCooldown(player);
             ContenderHuntState.ClearOutOfBoundsMessagingCooldown(player);
+            ContenderHuntState.RemovePlayerReferences(player);
         }
 
         /// <summary>

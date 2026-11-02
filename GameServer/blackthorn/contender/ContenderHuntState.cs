@@ -338,5 +338,27 @@ namespace DOL.GS
         {
             _outOfBoundsMessagingCooldowns.Clear();
         }
+
+        /// <summary>
+        /// Removes a player from the short-lived engagement/straggler sets as a final safety net
+        /// when they disconnect outside the normal contender quit path.
+        /// </summary>
+        internal static void RemovePlayerReferences(GamePlayer player)
+        {
+            if (player == null)
+                return;
+
+            lock (_bountyLock)
+            {
+                foreach (ContenderBounty bounty in _bounties)
+                {
+                    bounty.StragglerSince.Remove(player);
+                    bounty.StragglerPenalized.Remove(player);
+                    bounty.EngagementAddIns.Remove(player);
+                    bounty.EngagedHunters.Remove(player);
+                    bounty.EngagedPrey.Remove(player);
+                }
+            }
+        }
     }
 }

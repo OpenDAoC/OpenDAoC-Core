@@ -960,11 +960,11 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Removes a bot from loot state before it is deleted. A normal roll is short-lived, but its
-        /// participant object still strongly references the player until the roll resolves. Paused
-        /// drops can live longer, so remove the bot from those lists as well.
+        /// Removes a player from loot state before it is deleted or leaves a group. A normal roll is
+        /// short-lived, but its participant object still strongly references the player until the roll
+        /// resolves. Paused drops can live longer, so remove the player from those lists as well.
         /// </summary>
-        internal static void RemovePlayer(BTPlayer player)
+        internal static void RemovePlayer(GamePlayer player)
         {
             if (player == null)
                 return;

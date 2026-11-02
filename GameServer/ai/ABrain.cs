@@ -150,6 +150,18 @@ namespace DOL.AI
         }
 
         /// <summary>
+        /// Removes player references that can no longer be used by a brain. Scripted encounter
+        /// brains often keep a short-lived target list between casts; a disconnected player must
+        /// not remain rooted there until the encounter resets.
+        /// </summary>
+        protected static void PruneInactivePlayers(List<GamePlayer> players)
+        {
+            players?.RemoveAll(static player => player == null
+                || player.ObjectState is not GameObject.eObjectState.Active
+                || !player.IsAlive);
+        }
+
+        /// <summary>
         /// Receives all messages of the body
         /// </summary>
         /// <param name="e">The event received</param>

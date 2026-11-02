@@ -330,6 +330,7 @@ namespace DOL.AI.Brain
 		{
 			if (HasAggro)
 			{
+				PruneInactivePlayers(Enemys_To_DOT);
 				foreach (GamePlayer player in Body.GetPlayersInRadius(2000))
 				{
 					if (player != null)
@@ -390,6 +391,7 @@ namespace DOL.AI.Brain
 		{
 			if (HasAggro)
 			{
+				PruneInactivePlayers(Enemys_To_DD);
 				foreach (GamePlayer player in Body.GetPlayersInRadius(2000))
 				{
 					if (player != null)

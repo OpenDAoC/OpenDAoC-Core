@@ -302,6 +302,17 @@ namespace DOL.GS
             }
         }
 
+        /// <summary>
+        /// Releases the static tracking reference when a player leaves the server. The player's
+        /// persisted/current downlevel is intentionally left unchanged; a later login recalculates
+        /// it from the active objective.
+        /// </summary>
+        internal static void RemovePlayer(BTPlayer player)
+        {
+            if (player != null)
+                Forget(player);
+        }
+
         private static void AnnounceEnforced(eRealm realm, PveObjective objective)
         {
             string message = $"The grace period is over. Anyone of your realm in {objective.DungeonName} above level {objective.DownlevelLevel} is now downleveled to level {objective.DownlevelLevel}.";

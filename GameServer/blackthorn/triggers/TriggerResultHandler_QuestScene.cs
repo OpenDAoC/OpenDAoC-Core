@@ -52,10 +52,20 @@ namespace DOL.GS
                 return;
             }
 
+            WeakReference<BTPlayer> playerReference = new(player);
             foreach (SceneStep step in steps)
             {
                 int delayMs = Math.Max(0, step.DelayMs);
-                _ = new ECSGameTimer(timerOwner, _ => ExecuteStep(step, player, npc), delayMs);
+                _ = new ECSGameTimer(timerOwner, _ =>
+                {
+                    if (!playerReference.TryGetTarget(out BTPlayer currentPlayer)
+                        || currentPlayer.ObjectState is GameObject.eObjectState.Deleted)
+                    {
+                        return 0;
+                    }
+
+                    return ExecuteStep(step, currentPlayer, npc);
+                }, delayMs);
             }
         }
 

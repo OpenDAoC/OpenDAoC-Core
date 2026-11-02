@@ -112,6 +112,7 @@ namespace DOL.AI.Brain
                 return false;
 
             ClearAggroList();
+            PlayersSeen.Clear();
             return true;
         }
 

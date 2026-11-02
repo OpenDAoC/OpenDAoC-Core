@@ -3231,6 +3231,32 @@ namespace DOL.GS
 
 		public override void Delete()
 		{
+			// Delete can be called after the living has already left its region. In
+			// that case RemoveFromWorld() has already returned and cannot release
+			// these reverse combat references.
+			ClearXPGainers();
+			lock (CombatSessionLock)
+			{
+				m_combatSessionParticipants.Clear();
+				m_lastCombatSessionActivity = 0;
+			}
+
+			foreach (GameObject attacker in attackComponent.AttackerTracker.Attackers)
+			{
+				if (attacker is not GameLiving attackerLiving)
+					continue;
+
+				attackerLiving.attackComponent.AttackerTracker.Remove(this);
+				if (attackerLiving is GameNPC attackerNpc &&
+					attackerNpc.Brain is IOldAggressiveBrain aggressiveBrain)
+					aggressiveBrain.RemoveFromAggroList(this);
+			}
+
+			attackComponent.AttackerTracker.Clear();
+			// Remove forward target references as well. Delete can be called after
+			// RemoveFromWorld, which normally clears these fields for us.
+			rangeAttackComponent.AutoFireTarget = null;
+			TargetObject = null;
 			effectListComponent.CancelAll();
 			TempProperties.RemoveAllProperties();
 			base.Delete();

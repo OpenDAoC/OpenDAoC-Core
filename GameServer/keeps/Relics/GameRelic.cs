@@ -489,6 +489,42 @@ namespace DOL.GS
             }
         }
 
+        /// <summary>
+        /// Releases carrier, pad, and timer references before the relic is discarded. RelicMgr can
+        /// be reinitialized by GM commands while a relic is carried; removing only the world object
+        /// in that case leaves the old relic rooted by the carrier event handlers and timer.
+        /// </summary>
+        public override void Delete()
+        {
+            _currentCarrierTimer?.Stop();
+            _currentCarrierTimer = null;
+
+            _returnRelicTimer?.Stop();
+            _returnRelicTimer = null;
+            _returnRelicPad = null;
+
+            GamePlayer carrier = CurrentCarrier;
+            if (carrier != null)
+            {
+                SetHandlers(carrier, false);
+
+                lock (carrier.Inventory.Lock)
+                    carrier.Inventory.RemoveItem(_item);
+
+                carrier.TempProperties.RemoveProperty(PLAYER_CARRY_RELIC_WEAK);
+                CurrentCarrier = null;
+                carrier.Out?.SendUpdateMaxSpeed();
+            }
+
+            if (CurrentRelicPad != null)
+            {
+                CurrentRelicPad.RemoveRelic(this);
+                CurrentRelicPad = null;
+            }
+
+            base.Delete();
+        }
+
         protected void PlayerAbsence(DOLEvent e, object sender, EventArgs args)
         {
             Realm = 0;

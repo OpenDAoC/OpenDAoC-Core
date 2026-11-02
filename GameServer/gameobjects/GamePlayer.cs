@@ -1500,6 +1500,18 @@ namespace DOL.GS
             PlayerObjectCache.Clear();
             ClearStaticEncounterLevels();
 
+            // These shared services normally expire their state eventually, but their entries
+            // strongly reference the player. Remove the player immediately on every disconnect,
+            // including ordinary players and not only autonomous bots.
+            if (this is BTPlayer btPlayer)
+            {
+                EnhancementRequestService.CancelForPlayer(btPlayer);
+                ObjectiveDownlevel.RemovePlayer(btPlayer);
+            }
+            ContenderRoster.RemovePlayer(this);
+            GroupLootRollService.RemovePlayer(this);
+            MarkEnemyPolicy.RemovePlayer(this);
+
             // Inventory windows keep their viewers in NPC/vault observer maps. A
             // disconnect normally clears the window from the client, but bots use
             // the same player teardown without sending that client-side close

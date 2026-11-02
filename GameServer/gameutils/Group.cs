@@ -398,6 +398,11 @@ namespace DOL.GS
             AbstractMission groupMission;
             ContenderBounty contenderUnitToLeave = living is GamePlayer contenderLeaver ? ContenderHuntState.GetBountyForContender(contenderLeaver) : null;
 
+            // Loot rolls and paused drops can outlive the group member's world object.
+            // Remove the player while Group is still available to the cleanup routine.
+            if (living is GamePlayer lootLeavingPlayer)
+                GroupLootRollService.RemovePlayer(lootLeavingPlayer);
+
             lock (_groupMembersLock)
             {
                 if (!_groupMembers.Remove(living))

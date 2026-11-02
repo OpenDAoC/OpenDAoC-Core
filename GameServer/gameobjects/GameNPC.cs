@@ -2437,6 +2437,8 @@ namespace DOL.GS
 
 		if (Brain != null)
 			Brain.Stop();
+
+		ClearBrainPlayerReferences();
 		EffectList.CancelAll();
 
 			if (ShowTeleporterIndicator && m_teleporterIndicator != null)
@@ -2507,8 +2509,42 @@ namespace DOL.GS
 			}
 
 			TempProperties.RemoveProperty(CHARMED_TICK_PROP);
+			ClearBrainPlayerReferences();
+
+			// A deleted NPC must not keep a player as a movement target or rider if
+			// it was already inactive when Delete was called.
+			StopFollowing();
+			if (MAX_PASSENGERS > 0)
+			{
+				foreach (GamePlayer rider in CurrentRiders)
+					rider.DismountSteed(true);
+
+				Riders = null;
+			}
+
 			base.Delete();
+
+			// Temporary brains can retain their controlling player. They are never
+			// reusable after the NPC is deleted, so release the whole brain chain.
+			foreach (ABrain npcBrain in m_brains)
+				npcBrain.Stop();
+			m_ownBrain?.Stop();
+			m_brains.Clear();
+			m_ownBrain = null;
+
 			NpcMgr.ForceRemoveNPC(this);
+		}
+
+		private void ClearBrainPlayerReferences()
+		{
+			if (m_ownBrain is StandardMobBrain ownStandardMobBrain)
+				ownStandardMobBrain.PlayersSeen.Clear();
+
+			foreach (ABrain npcBrain in m_brains)
+			{
+				if (npcBrain is StandardMobBrain standardMobBrain)
+					standardMobBrain.PlayersSeen.Clear();
+			}
 		}
 
 		#endregion

@@ -228,6 +228,7 @@ namespace DOL.AI.Brain
 		List<GamePlayer> Enemys_To_DD = new List<GamePlayer>();
 		public void PickRandomTarget()
 		{
+			PruneInactivePlayers(Enemys_To_DD);
 			foreach (GamePlayer player in Body.GetPlayersInRadius(2500))
 			{
 				if (player != null)

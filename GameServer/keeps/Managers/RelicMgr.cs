@@ -33,7 +33,7 @@ namespace DOL.GS
                 foreach (GameRelic relic in _relicsMap.Values)
                 {
                     relic.SaveIntoDatabase();
-                    relic.RemoveFromWorld();
+                    relic.Delete();
                 }
 
                 _relicsMap.Clear();

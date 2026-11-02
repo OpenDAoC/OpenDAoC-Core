@@ -93,6 +93,15 @@ namespace DOL.GS {
         Dictionary<GamePlayer, long> playersToRez;
         List<GamePlayer> playersToKill;
 
+        public override bool Stop()
+        {
+            // This brain can outlive a single Think tick. Do not keep players
+            // alive when the NPC is removed or its brain is stopped.
+            playersToRez?.Clear();
+            playersToKill?.Clear();
+            return base.Stop();
+        }
+
         public override void Think()
         {
             if (playersToRez == null)
@@ -103,15 +112,26 @@ namespace DOL.GS {
                 playersToKill = new List<GamePlayer>();
 
             if ((Body.Flags & GameNPC.eFlags.GHOST) != 0)
+            {
+                playersToRez.Clear();
+                playersToKill.Clear();
                 return;
+            }
+
+            // Recover cleanly if a previous tick was interrupted.
+            playersToKill.Clear();
 
             foreach(GamePlayer player in Body.GetPlayersInRadius(7000))
             {
-                playersToKill.Add(player);
+                if (player.ObjectState == GameObject.eObjectState.Active)
+                    playersToKill.Add(player);
             }
 
             foreach (GamePlayer player in Body.GetPlayersInRadius(2500))
             {
+                if (player.ObjectState != GameObject.eObjectState.Active)
+                    continue;
+
                 if (!player.IsAlive && !playersToRez.ContainsKey(player))
                 {
                     playersToRez.Add(player, GameLoop.GameLoopTime);
@@ -127,25 +147,38 @@ namespace DOL.GS {
                     playersToKill.Remove(player);
             }
 
-            foreach (GamePlayer deadPlayer in playersToRez.Keys)
+            // A dictionary cannot be modified while it is being enumerated.
+            // Snapshot the keys so completed, deleted, or revived players can
+            // be removed without leaving stale references behind.
+            foreach (GamePlayer deadPlayer in new List<GamePlayer>(playersToRez.Keys))
             {
+                if (deadPlayer.ObjectState != GameObject.eObjectState.Active || deadPlayer.IsAlive)
+                {
+                    playersToRez.Remove(deadPlayer);
+                    continue;
+                }
+
                 if(playersToRez[deadPlayer] + timeBeforeRez <= GameLoop.GameLoopTime)
                 {
-                    deadPlayer.Health = deadPlayer.MaxHealth;
-                    deadPlayer.Mana = deadPlayer.MaxMana;
-                    deadPlayer.Endurance = deadPlayer.MaxEndurance;
-                    deadPlayer.MoveTo(Body.CurrentRegionID, Body.X, Body.Y+100, Body.Z,
-                                  Body.Heading);
+                    try
+                    {
+                        deadPlayer.Health = deadPlayer.MaxHealth;
+                        deadPlayer.Mana = deadPlayer.MaxMana;
+                        deadPlayer.Endurance = deadPlayer.MaxEndurance;
+                        deadPlayer.MoveTo(Body.CurrentRegionID, Body.X, Body.Y+100, Body.Z,
+                                      Body.Heading);
 
 
-                    deadPlayer.StopReleaseTimer();
-                    deadPlayer.Out.SendPlayerRevive(deadPlayer);
-                    deadPlayer.Out.SendMessage("Mordred has found your soul worthy of resurrection!",
-                                           eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    deadPlayer.Notify(GamePlayerEvent.Revive, deadPlayer);
-
-
-                    playersToRez.Remove(deadPlayer);
+                        deadPlayer.StopReleaseTimer();
+                        deadPlayer.Out.SendPlayerRevive(deadPlayer);
+                        deadPlayer.Out.SendMessage("Mordred has found your soul worthy of resurrection!",
+                                               eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        deadPlayer.Notify(GamePlayerEvent.Revive, deadPlayer);
+                    }
+                    finally
+                    {
+                        playersToRez.Remove(deadPlayer);
+                    }
                 }
             }
 

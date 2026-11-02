@@ -316,13 +316,13 @@ namespace DOL.GS.Commands
                                         if (relic.RelicID == minorelicID)
                                         {
                                             //there is a match!
-                                            //remove it from the world
-                                            relic.RemoveFromWorld();
-                                            client.Player.Out.SendMessage("Relic " + relic.RelicID + " has been removed from the world", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                            
                                             //remove it from the hashtable
                                             MinotaurRelicManager.RemoveRelic(relic);
                                             client.Player.Out.SendMessage("Relic " + relic.RelicID + " has been removed from the Minorelic Hash Table", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                                            //remove it from the world and release any carrier handlers/timers
+                                            relic.Delete();
+                                            client.Player.Out.SendMessage("Relic " + relic.RelicID + " has been removed from the world", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                             
                                             DataObject obj = GameServer.Database.FindObjectByKey<DbMinotaurRelic>(relic.RelicID);
                                             if (obj != null)
@@ -351,12 +351,12 @@ namespace DOL.GS.Commands
 
                             MinotaurRelic relic = client.Player.TargetObject as MinotaurRelic;
 
-                            relic.RemoveFromWorld();
-                            client.Player.Out.SendMessage("Relic " + relic.RelicID + " has been removed from the world", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                            
                             //remove it from the hashtable
                             MinotaurRelicManager.RemoveRelic(relic);
                             client.Player.Out.SendMessage("Relic " + relic.RelicID + " has been removed from the Minorelic Hash Table", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                            relic.Delete();
+                            client.Player.Out.SendMessage("Relic " + relic.RelicID + " has been removed from the world", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                             
 
                             DataObject obj = GameServer.Database.FindObjectByKey<DbMinotaurRelic>(relic.RelicID);

@@ -241,6 +241,7 @@ namespace DOL.AI.Brain
 		{
 			if (HasAggro)
 			{
+				PruneInactivePlayers(Enemys_To_Debuff);
 				foreach (GamePlayer player in Body.GetPlayersInRadius(2000))
 				{
 					if (player != null && player.IsAlive && player.Client.Account.PrivLevel == 1 && player.CharacterClass is not ClassDisciple)

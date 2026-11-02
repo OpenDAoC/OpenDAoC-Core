@@ -153,6 +153,8 @@ namespace DOL.AI.Brain
 		List<GamePlayer> Teleported_Players = new List<GamePlayer>();
 		public void TeleportPlayer()
 		{
+			PruneInactivePlayers(Enemys_To_Port);
+			PruneInactivePlayers(Teleported_Players);
 			foreach (GamePlayer player in Body.GetPlayersInRadius(2500))
 			{
 				if (player != null)

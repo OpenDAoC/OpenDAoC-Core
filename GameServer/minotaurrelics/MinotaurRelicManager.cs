@@ -51,10 +51,12 @@ namespace DOL.GS
         /// </summary>
         public static bool Init()
         {
-            foreach (MinotaurRelic relic in m_minotaurrelics.Values)
+            // Delete through a snapshot so carrier handlers and timers are released before the
+            // manager drops its strong references. Delete itself does not mutate this table.
+            foreach (MinotaurRelic relic in GetAllRelics())
             {
                 relic.SaveIntoDatabase();
-                relic.RemoveFromWorld();
+                relic.Delete();
             }
 
             m_minotaurrelics.Clear();

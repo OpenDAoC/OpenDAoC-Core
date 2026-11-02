@@ -91,7 +91,14 @@ namespace DOL.GS
             byte target = GroupLevelSyncPolicy.ComputeSyncTargetLevel(members.Select(static groupMember => groupMember.Level));
 
             if (_pendingMembers.Count > 0)
-                _pendingMembers.RemoveWhere(pending => pending.Group != _group);
+            {
+                // A disconnect can race the group removal callback. Do not let
+                // the retry timer keep a departed player (and its whole graph)
+                // alive until the group is disbanded.
+                _pendingMembers.RemoveWhere(pending => pending.Group != _group ||
+                    pending.ObjectState is not GameObject.eObjectState.Active ||
+                    !members.Contains(pending));
+            }
 
             foreach (GamePlayer member in members)
             {

@@ -611,6 +611,10 @@ namespace DOL.GS
 					RandomTarget = Target;						
 					BroadcastMessage(String.Format(this.Name+" crawls toward "+RandomTarget.Name+"!"));
 				}
+
+				// The list is only needed to choose the initial target. Do not keep every
+				// nearby player alive for the lifetime of this temporary NPC.
+				Zombie_Targets.Clear();
 			}
 			return success;
 		}

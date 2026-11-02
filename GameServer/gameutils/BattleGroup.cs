@@ -833,6 +833,11 @@ namespace DOL.GS
         public virtual bool RemoveBattlePlayer(GamePlayer player)
 		{
 			if (player == null) return false;
+
+            // Loot rolls and paused drops can outlive the battlegroup member's world object.
+            // Remove the player while the battlegroup reference is still available.
+            GroupLootRollService.RemovePlayer(player);
+
 			lock (_battlegroupMembersLock)
 			{
 				if (!m_battlegroupMembers.Contains(player))
@@ -840,6 +845,8 @@ namespace DOL.GS
 				var leader = IsBGLeader(player);
 				m_battlegroupMembers.Remove(player);
 				m_battlegroupModerators.Remove(player);
+				lock (_battlegroupRolls)
+					m_battlegroupRolls?.Remove(player);
 				player.TempProperties.RemoveProperty(BATTLEGROUP_PROPERTY);
 				player.isInBG = false; //Xarik: Player is no more in the BG
                 player.Out.SendMessage("You leave the battle group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
