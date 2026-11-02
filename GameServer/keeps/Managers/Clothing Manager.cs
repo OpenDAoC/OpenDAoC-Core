@@ -635,11 +635,17 @@ namespace DOL.GS.Keeps
 		/// <param name="guard">The guard object</param>
 		public static void EquipGuard(GameKeepGuard guard)
 		{
+			if (guard is FrontierHastener)
+			{
+				HastenerEquipment.ApplyDefault(guard);
+				return;
+			}
+
 			if(!ServerProperties.Properties.AUTOEQUIP_GUARDS_LOADED_FROM_DB && !guard.LoadedFromScript)
 			{
 				return;
 			}
-            if (guard is FrontierHastener || guard is GateKeeperIn || guard is GateKeeperOut)
+            if (guard is GateKeeperIn || guard is GateKeeperOut)
             {
                 switch (guard.Realm)
                 {

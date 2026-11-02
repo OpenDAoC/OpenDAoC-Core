@@ -32,6 +32,8 @@ namespace DOL.GS
 					break;
 			}
 
+			HastenerEquipment.ApplyDefault(this);
+
 			return base.AddToWorld();
 		}
 
