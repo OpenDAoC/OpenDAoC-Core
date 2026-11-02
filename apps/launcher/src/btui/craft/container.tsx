@@ -57,11 +57,7 @@ type CraftTab =
 
 // Which pane a tab renders. Recipes and Orders are two modes of one component.
 type CraftPane =
-  | "Craft"
-  | "Enhance"
-  | "Template"
-  | "KeepReforge"
-  | "Extraction";
+  "Craft" | "Enhance" | "Template" | "KeepReforge" | "Extraction";
 
 const paneForTab = (tab: CraftTab): CraftPane =>
   tab === "Enhance"
@@ -525,6 +521,7 @@ function CraftContainer() {
                   className={`h-full w-full ${activePane === "Enhance" ? "" : "hidden"}`}
                 >
                   <Enhance
+                    active={activePane === "Enhance"}
                     playerInfo={playerInfo}
                     updatePlayerInfo={refetch}
                     chosenCraftSkill={chosenCraftSkill}
