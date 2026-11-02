@@ -652,22 +652,34 @@ namespace DOL.GS
             }
         }
 
+        private bool _loggedUnusable;
+
         public bool TryTrigger(BTPlayer player, EventArgs eventArgs)
         {
            //DisabledMessage = "";
            // LoadedPredicate = false;
             if (IsDisabled)
             {
-                log.Info(
-                    $"Trigger {DBTrigger.ObjectId} is disabled - {DisabledMessage}"
-                );
+                // Logged once per trigger: disabled triggers stay in the dispatch lists, and some
+                // actions (DamageEnemy) fire on every hit.
+                if (!_loggedUnusable)
+                {
+                    _loggedUnusable = true;
+                    log.Info(
+                        $"Trigger {DBTrigger.ObjectId} is disabled - {DisabledMessage}"
+                    );
+                }
                 return false;
             }
             if (TriggerResults == null)
             {
-                log.Info(
-                    $"Trigger {DBTrigger.ObjectId} has no triggerResults"
-                );
+                if (!_loggedUnusable)
+                {
+                    _loggedUnusable = true;
+                    log.Info(
+                        $"Trigger {DBTrigger.ObjectId} has no triggerResults"
+                    );
+                }
                 return false;
             }
             if (!NamedTargetQualifies(eventArgs))

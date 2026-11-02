@@ -34,6 +34,9 @@ namespace DOL.GS
 
             try
             {
+                // Closed days are read from the database, so awards still queued must land first.
+                RealmStandingService.FlushPendingSaves();
+
                 int currentDayKey = RealmStandingService.GetCurrentDayKey();
                 int applied = ProcessClosedDays(currentDayKey);
 

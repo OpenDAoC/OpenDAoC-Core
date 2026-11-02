@@ -322,9 +322,13 @@ namespace DOL.GS
 
                 bool perAccount = active.Definition.Settlement is ERealmObjectiveSettlement.AtExpiry;
 
+                // A raid kill touches every participant; write them as one batch rather than a
+                // transaction each. Still inside the lock, so no other kill can interleave.
+                PendingParticipantWrites writes = new();
+
                 foreach (GamePlayer player in players)
                 {
-                    DBRealmObjectiveParticipant participant = StakeContributor(active, player, now, out bool newlyContributing);
+                    DBRealmObjectiveParticipant participant = StakeContributor(active, player, now, out bool newlyContributing, writes);
 
                     if (participant == null)
                         continue;
@@ -342,7 +346,7 @@ namespace DOL.GS
 
                     participant.ProgressMask |= bit;
                     participant.Dirty = true;
-                    GameServer.Database.SaveObject(participant);
+                    writes.Save(participant);
 
                     int killed = RealmObjectivePolicy.CountMask(participant.ProgressMask);
                     string message = killed >= targetCount
@@ -351,6 +355,8 @@ namespace DOL.GS
 
                     (messages ??= new List<(GamePlayer, string)>()).Add((player, message));
                 }
+
+                writes.Flush();
 
                 if (!perAccount && (active.Row.ProgressMask & bit) == 0)
                 {
@@ -383,7 +389,36 @@ namespace DOL.GS
         /// one that contributed, unless another of the account's characters already has. Null for a
         /// player who cannot hold a stake. Called under the lock.
         /// </summary>
-        private static DBRealmObjectiveParticipant StakeContributor(ActiveObjective active, GamePlayer player, DateTime now, out bool newlyContributing)
+        /// <summary>Participant rows collected under the lock and written together.</summary>
+        private sealed class PendingParticipantWrites
+        {
+            private List<DataObject> _adds;
+            private List<DataObject> _saves;
+
+            public void Add(DBRealmObjectiveParticipant row) => (_adds ??= new List<DataObject>()).Add(row);
+
+            public void Save(DBRealmObjectiveParticipant row)
+            {
+                // A row added in this batch is inserted with its final values.
+                if (_adds != null && _adds.Contains(row))
+                    return;
+
+                _saves ??= new List<DataObject>();
+                if (!_saves.Contains(row))
+                    _saves.Add(row);
+            }
+
+            public void Flush()
+            {
+                if (_adds != null)
+                    GameServer.Database.AddObject(_adds);
+
+                if (_saves != null)
+                    GameServer.Database.SaveObject(_saves);
+            }
+        }
+
+        private static DBRealmObjectiveParticipant StakeContributor(ActiveObjective active, GamePlayer player, DateTime now, out bool newlyContributing, PendingParticipantWrites writes = null)
         {
             newlyContributing = false;
 
@@ -404,7 +439,11 @@ namespace DOL.GS
                 participant.ContributorCharacterId = characterId;
                 participant.ContributedAt = now;
                 participant.Dirty = true;
-                GameServer.Database.SaveObject(participant);
+
+                if (writes != null)
+                    writes.Save(participant);
+                else
+                    GameServer.Database.SaveObject(participant);
             }
             else
             {
@@ -416,7 +455,11 @@ namespace DOL.GS
                     ContributedAt = now
                 };
 
-                GameServer.Database.AddObject(participant);
+                if (writes != null)
+                    writes.Add(participant);
+                else
+                    GameServer.Database.AddObject(participant);
+
                 active.Participants[accountName] = participant;
             }
 

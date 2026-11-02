@@ -712,7 +712,13 @@ namespace DOL.GS
 		/// we dont need to calculate things like AI if mob is in no way
 		/// visible to at least one player
 		/// </summary>
-		public virtual bool IsVisibleToPlayers => EchoCamp != null || GameLoop.GameLoopTime - m_lastVisibleToPlayerTick < VISIBLE_TO_PLAYER_SPAN;
+		public virtual bool IsVisibleToPlayers => GameLoop.GameLoopTime - LastSeenByPlayerTick < VISIBLE_TO_PLAYER_SPAN;
+
+		/// <summary>
+		/// Echo camp members share the camp's last sighting, so a camp wakes and sleeps as one and its
+		/// orbit formation stays in step, but an unwatched camp no longer thinks or paths.
+		/// </summary>
+		private long LastSeenByPlayerTick => EchoCamp is { } camp ? Math.Max(m_lastVisibleToPlayerTick, camp.LastSeenByPlayerTick) : m_lastVisibleToPlayerTick;
 
 		/// <summary>
 		/// Gets or sets the spawnposition of this npc
@@ -2184,6 +2190,9 @@ namespace DOL.GS
 		public override void OnUpdateOrCreateForPlayer()
 		{
 			m_lastVisibleToPlayerTick = GameLoop.GameLoopTime;
+			if (EchoCamp is { } camp)
+				camp.LastSeenByPlayerTick = m_lastVisibleToPlayerTick;
+
 			Brain?.Start();
 		}
 

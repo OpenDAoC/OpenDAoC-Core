@@ -1622,6 +1622,10 @@ namespace DOL.GS
             public int MobsAtHome;       // incremented atomically per mob
             public volatile bool OrbitReady;
 
+            // Last time any member was sent to a player. Members stay dormant while it is stale
+            // (see GameNPC.IsVisibleToPlayers), so an unwatched camp costs no thinking or pathing.
+            public long LastSeenByPlayerTick = long.MinValue / 2;
+
             /// <summary>Guards completion state and LastKiller against concurrent mob deaths.</summary>
             private readonly Lock _progressLock = new Lock();
 

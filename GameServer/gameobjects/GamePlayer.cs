@@ -14282,6 +14282,24 @@ namespace DOL.GS
             }
         }
 
+        /// <summary>
+        /// True when any goal of an active reward quest has a trigger for <paramref name="action"/>.
+        /// Walks the live list under its lock instead of copying it, for actions that fire per hit.
+        /// </summary>
+        public bool HasQuestGoalTriggerFor(EPlayerAction action)
+        {
+            lock (_questListLock)
+            {
+                foreach (AbstractQuest activeQuest in _questList.Keys)
+                {
+                    if (activeQuest is PlayerRewardQuestProgress quest && quest.HasGoalTriggerFor(action))
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
         public bool HasQuestToFinishAt(GameNPC npc)
         {
             lock (_questListLock)

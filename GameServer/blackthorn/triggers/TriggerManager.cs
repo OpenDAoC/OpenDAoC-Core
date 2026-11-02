@@ -211,13 +211,25 @@ namespace Blackthorn.GS
 
         static List<(EPlayerAction, MethodInfo)> PlayerDoActionFunctions = new List<(EPlayerAction, MethodInfo)>();
 
+        public static bool HasStaticFunctions(EPlayerAction action)
+        {
+            foreach (var item in PlayerDoActionFunctions)
+            {
+                if (item.Item2 != null && item.Item1 == action)
+                    return true;
+            }
+
+            return false;
+        }
+
         public static bool TryStaticFunctions(EPlayerAction action, GameLiving living, EventArgs args)
         {
-            object[] argsObj = new object[] { living, args };
+            object[] argsObj = null;
             foreach (var item in PlayerDoActionFunctions)
             {
                 if (item.Item2 == null) continue;
                 if (item.Item1 != action) continue;
+                argsObj ??= new object[] { living, args };
                 Stopwatch watch = Stopwatch.StartNew();
                 try
                 {

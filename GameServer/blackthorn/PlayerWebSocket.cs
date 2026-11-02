@@ -177,15 +177,14 @@ namespace DOL.GS
             {
                 _inventorySendQueue.Enqueue(send);
                 if (_inventorySendWorker == null)
-                    _inventorySendWorker = DrainInventorySendQueueAsync();
+                    _inventorySendWorker = Task.Run(DrainInventorySendQueueAsync);
             }
         }
 
+        // Started with Task.Run, not an await of Task.Yield: on the game loop the yield is posted back to the
+        // calling game service by its synchronization context, so the token lookup and serialization stayed there.
         private async Task DrainInventorySendQueueAsync()
         {
-            // Yield before touching anything else so the caller (the game loop) never runs the token lookup.
-            await Task.Yield();
-
             while (true)
             {
                 Func<string, Task> send;
@@ -423,11 +422,51 @@ namespace DOL.GS
             });
         }
 
+        // SendUpdatePlayer fires for every realm point award, stat change and so on, often several times a
+        // tick, and each push rebuilds and serializes the whole player info. Within this window the calls
+        // collapse into one trailing push that carries the latest state.
+        private const int PlayerInfoMinIntervalMs = 500;
+        private readonly object _playerInfoLock = new object();
+        private long _nextPlayerInfoTick;
+        private ECSGameTimer _playerInfoTimer;
+
         public void SendPlayerInfo()
         {
             if (!HasLauncherConnection())
                 return;
 
+            long now = GameLoop.GameLoopTime;
+
+            lock (_playerInfoLock)
+            {
+                if (now < _nextPlayerInfoTick)
+                {
+                    _playerInfoTimer ??= new ECSGameTimer(player, SendDeferredPlayerInfo);
+                    if (!_playerInfoTimer.IsAlive)
+                        _playerInfoTimer.Start((int)Math.Max(1, _nextPlayerInfoTick - now));
+
+                    return;
+                }
+
+                _nextPlayerInfoTick = now + PlayerInfoMinIntervalMs;
+            }
+
+            SendPlayerInfoNow();
+        }
+
+        private int SendDeferredPlayerInfo(ECSGameTimer timer)
+        {
+            lock (_playerInfoLock)
+                _nextPlayerInfoTick = GameLoop.GameLoopTime + PlayerInfoMinIntervalMs;
+
+            if (HasLauncherConnection())
+                SendPlayerInfoNow();
+
+            return 0;
+        }
+
+        private void SendPlayerInfoNow()
+        {
             // Built here on the calling thread, serialized on the pool thread.
             QueueSend(player.GetBTPlayerInfo(), static (token, data) => SendServerMessageAsync(token, BTWebSocketMessageType.PlayerInfo, data),
                 "WebSocket update failed");

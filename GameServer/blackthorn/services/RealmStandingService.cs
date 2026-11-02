@@ -391,9 +391,10 @@ namespace DOL.GS
 
                 // GetState hands the reference out before this sweep can object, so an eviction can
                 // always land just after a caller has taken one. That is harmless: every mutation in
-                // this class writes to the database inside this same lock, so an orphaned copy holds
-                // nothing unsaved and a later reload reads the same values back. The touch check
-                // only keeps the cache from churning accounts that are plainly in use.
+                // this class either writes inside this same lock or queues the state for the save
+                // writer, and a reload flushes that queue before it reads, so an orphaned copy holds
+                // nothing a later reload would miss. The touch check only keeps the cache from
+                // churning accounts that are plainly in use.
                 lock (state.SyncRoot)
                 {
                     if (state.LastTouchedUtc > cutoff)
@@ -410,6 +411,9 @@ namespace DOL.GS
 
         private static RealmStandingState LoadState(string normalizedAccountName)
         {
+            // An evicted copy may still have an award queued for the save writer.
+            FlushPendingSaves(normalizedAccountName);
+
             RealmStandingState state = new(normalizedAccountName);
 
             // Asked before anything is read, because the account row below is created on demand and
@@ -576,6 +580,148 @@ namespace DOL.GS
             }
         }
 
+        #region Deferred saves
+
+        // States with point awards not yet written. Keyed by instance, not account, so an orphaned
+        // copy the idle sweep dropped can never replace the queued entry of the live one.
+        private static readonly ConcurrentDictionary<RealmStandingState, byte> PendingSaves = new(ReferenceEqualityComparer.Instance);
+        private static readonly AutoResetEvent SaveSignal = new(false);
+        private static readonly object SaveWriterLifecycleLock = new();
+        private const int SaveRetryDelayMs = 5_000;
+        private static Thread _saveWriter;
+        private static volatile bool _saveWriterStopped;
+
+        /// <summary>Queues the state's dirty rows for the save writer. The caller must hold the state lock.</summary>
+        private static void QueueSave(RealmStandingState state)
+        {
+            if (_saveWriterStopped)
+            {
+                SaveState(state);
+                return;
+            }
+
+            PendingSaves.TryAdd(state, 0);
+            EnsureSaveWriterStarted();
+            SaveSignal.Set();
+        }
+
+        /// <summary>
+        /// Writes queued saves now, on the calling thread: every account, or only the one named.
+        /// Returns false if any write failed and is still queued.
+        /// </summary>
+        public static bool FlushPendingSaves(string normalizedAccountName = null)
+        {
+            if (PendingSaves.IsEmpty)
+                return true;
+
+            bool allWritten = true;
+
+            foreach (RealmStandingState state in PendingSaves.Keys)
+            {
+                if (normalizedAccountName != null && !string.Equals(state.AccountName, normalizedAccountName, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                allWritten &= WritePending(state);
+            }
+
+            return allWritten;
+        }
+
+        private static bool WritePending(RealmStandingState state)
+        {
+            // Saved and dequeued under the state lock: an award that lands after the save re-queues
+            // the state, and a flush that finds it mid-write waits here until the rows are written.
+            lock (state.SyncRoot)
+            {
+                if (!PendingSaves.ContainsKey(state))
+                    return true;
+
+                try
+                {
+                    SaveState(state);
+                }
+                catch (Exception e)
+                {
+                    log.Error($"[REALM_STANDING] Deferred save failed for {state.AccountName}; it stays queued.", e);
+                    return false;
+                }
+
+                PendingSaves.TryRemove(state, out _);
+                return true;
+            }
+        }
+
+        /// <summary>Called after players are saved during server shutdown. Later awards save inline.</summary>
+        public static void ShutdownSaveWriter(TimeSpan timeout)
+        {
+            Thread writer;
+            lock (SaveWriterLifecycleLock)
+            {
+                _saveWriterStopped = true;
+                writer = _saveWriter;
+            }
+
+            if (writer != null)
+            {
+                SaveSignal.Set();
+                if (!writer.Join(timeout))
+                    log.Error($"[REALM_STANDING] Save writer did not stop within {timeout.TotalSeconds:N0}s.");
+            }
+
+            if (!FlushPendingSaves())
+                log.Error($"[REALM_STANDING] {PendingSaves.Count} account(s) with unsaved standing points at shutdown.");
+        }
+
+        private static void EnsureSaveWriterStarted()
+        {
+            if (Volatile.Read(ref _saveWriter) != null)
+                return;
+
+            lock (SaveWriterLifecycleLock)
+            {
+                if (_saveWriter != null || _saveWriterStopped)
+                    return;
+
+                Thread thread = new(SaveWriterLoop)
+                {
+                    Name = "RealmStandingWriter",
+                    IsBackground = true
+                };
+                thread.Start();
+                Volatile.Write(ref _saveWriter, thread);
+            }
+        }
+
+        private static void SaveWriterLoop()
+        {
+            while (true)
+            {
+                bool stopping = _saveWriterStopped;
+                bool allWritten;
+
+                try
+                {
+                    allWritten = FlushPendingSaves();
+                }
+                catch (Exception e)
+                {
+                    log.Error("[REALM_STANDING] Save writer pass failed.", e);
+                    allWritten = false;
+                }
+
+                if (stopping)
+                    return;
+
+                // A failed write is retried after a delay, or sooner when another award arrives.
+                if (allWritten)
+                    SaveSignal.WaitOne();
+                else
+                    SaveSignal.WaitOne(SaveRetryDelayMs);
+            }
+        }
+
+        #endregion Deferred saves
+
         #endregion Loading and saving
 
         #region Earning points
@@ -627,7 +773,7 @@ namespace DOL.GS
 
                     if (used >= limit)
                     {
-                        SaveState(state);
+                        QueueSave(state);
                         return false;
                     }
 
@@ -641,10 +787,10 @@ namespace DOL.GS
 
                 row.Points += points;
 
-                // Saved inside the lock rather than deferred. Nothing else in this class leaves a
-                // mutation sitting in memory, so a state the idle sweep drops can never be holding
-                // unwritten points, and a later reload cannot overwrite them.
-                SaveState(state);
+                // Written by the save writer, not here: awards arrive in bursts on the game loop (a
+                // keep capture pays every player in range). Reloads and the rollover flush the queue
+                // first, so a deferred award can never be read back stale or lost.
+                QueueSave(state);
             }
 
             Announce(state.AccountName, realm, source, points, notify);

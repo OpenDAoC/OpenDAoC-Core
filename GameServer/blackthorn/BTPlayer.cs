@@ -960,6 +960,33 @@ namespace DOL.GS
         public HashSet<int> CurrentQuestStepIDs { get; set; } = new();
         public List<PlayerRewardQuestProgress> CurrentRewardQuestProgress { get; set; } = new();
 
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<EPlayerAction, string> _onDoActionMeasureNames = new();
+
+        /// <summary>
+        /// Cheap check for whether <see cref="OnDoAction"/> has anything to run for an action that carries no
+        /// built-in handling of its own. Used for actions that fire per hit, so it must not allocate.
+        /// </summary>
+        private bool HasActionListeners(EPlayerAction action)
+        {
+            if (TriggerManager.Triggers == null)
+                return false;
+
+            if (TriggerManager.HasStaticFunctions(action))
+                return true;
+
+            if (TriggerManager.TryGetTriggers(ETriggerOwnerType.AllPlayers, action, out List<Trigger> allPlayers) && allPlayers.Count > 0)
+                return true;
+
+            // Blackthorn quest steps override OnDoAction freely, so any of them counts as a listener.
+            foreach (PlayerRewardQuestProgress progress in CurrentRewardQuestProgress)
+            {
+                if (progress is BlackthornQuest)
+                    return true;
+            }
+
+            return HasQuestGoalTriggerFor(action);
+        }
+
         public bool OnDoAction(EPlayerAction action, EventArgs eventArgs, PerformanceMeasurer measure = null)
         { 
             if (action == EPlayerAction.BuyItemFromMerchant && eventArgs is BuyItemFromMerchantEventArgs buyArgs &&
@@ -988,7 +1015,8 @@ namespace DOL.GS
             PerformanceMeasurer ownedMeasure = null;
             if (measure == null)
             {
-                ownedMeasure = BTUtils.MeasurePerformance($"OnDoAction_{action.GetStringValue()}", 30);
+                ownedMeasure = BTUtils.MeasurePerformance(
+                    _onDoActionMeasureNames.GetOrAdd(action, static a => $"OnDoAction_{a.GetStringValue()}"), 30);
                 measure = ownedMeasure;
             }
 
@@ -1107,6 +1135,10 @@ namespace DOL.GS
                 {
                     if (bq is PlayerRewardQuestProgress quest)
                     {
+                        // Refreshing rewrites every goal's IsActive, so skip quests with nothing to fire.
+                        if (!quest.HasGoalTriggerFor(action))
+                            continue;
+
                         quest.RefreshActiveGoals();
                         foreach (var goal in quest.Goals)
                         {
@@ -1368,7 +1400,7 @@ namespace DOL.GS
             base.DealDamage(ad);
 
             // Only trigger for enemies (GameNPC or other GameLiving that are not this player)
-            if (ad.Target is GameLiving enemy && enemy != this && ad.Damage > 0)
+            if (ad.Target is GameLiving enemy && enemy != this && ad.Damage > 0 && HasActionListeners(EPlayerAction.DamageEnemy))
             {
                 this.OnDoAction(EPlayerAction.DamageEnemy, new DamageEnemyEventArgs(enemy, ad.DamageType, ad.Damage, ad.CriticalDamage));
             }

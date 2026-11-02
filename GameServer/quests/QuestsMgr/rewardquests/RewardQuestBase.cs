@@ -2422,6 +2422,31 @@ namespace DOL.GS.Quests
             return Goals.Where(g => g.IsActive).Select(g => g.ID).ToList();
         }
 
+        /// <summary>
+        /// True when any goal, active or not, has a trigger for <paramref name="action"/>.
+        /// </summary>
+        public bool HasGoalTriggerFor(EPlayerAction action)
+        {
+            List<DQRQuestGoal> goals = Goals;
+            if (goals == null)
+                return false;
+
+            foreach (DQRQuestGoal goal in goals)
+            {
+                List<Trigger> triggers = goal?.Triggers;
+                if (triggers == null)
+                    continue;
+
+                foreach (Trigger trigger in triggers)
+                {
+                    if (trigger != null && trigger.PlayerAction == action)
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
         public virtual bool CanProcessGoal(DQRQuestGoal goal)
         {
             if (goal == null)
