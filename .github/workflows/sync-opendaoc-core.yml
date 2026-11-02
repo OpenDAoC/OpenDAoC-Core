@@ -38,6 +38,19 @@ jobs:
         id: merge
         shell: bash
         run: |
+          upstream_commit_count=$(git rev-list --count origin/master..upstream/master)
+          if [ "$upstream_commit_count" -eq 0 ]; then
+            message='No commits between master and automation/upstream-sync; no upstream changes are available to synchronize.'
+            echo "::notice::$message"
+            {
+              echo '## OpenDAoC Core synchronization skipped'
+              echo
+              echo "$message"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo 'no_changes=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
           set +e
           git merge --no-commit --no-ff upstream/master
           merge_status=$?
@@ -61,40 +74,45 @@ jobs:
             # conflict against Blackthorn master and enable conflict resolution.
             git checkout -B automation/upstream-sync upstream/master
             echo 'conflicted=true' >> "$GITHUB_OUTPUT"
+            echo 'no_changes=false' >> "$GITHUB_OUTPUT"
           else
             git commit -m 'Sync changes from OpenDAoC-Core'
             echo 'conflicted=false' >> "$GITHUB_OUTPUT"
+            echo 'no_changes=false' >> "$GITHUB_OUTPUT"
           fi
 
           commit_count=$(git rev-list --count origin/master..HEAD)
           if [ "$commit_count" -eq 0 ]; then
             message='No commits between master and automation/upstream-sync; no upstream changes are available to synchronize.'
-            echo "::error::$message"
+            echo "::notice::$message"
             {
-              echo '## OpenDAoC Core synchronization failed'
+              echo '## OpenDAoC Core synchronization skipped'
               echo
               echo "$message"
             } >> "$GITHUB_STEP_SUMMARY"
-            exit 1
+            echo 'no_changes=true' >> "$GITHUB_OUTPUT"
+            exit 0
           fi
 
           git push --force origin HEAD:refs/heads/automation/upstream-sync
 
       - name: Prepare build configuration
+        if: steps.merge.outputs.no_changes != 'true'
         shell: bash
         run: echo 'dummy' > CoreServer/config/serverconfig.xml
 
       - name: Setup .NET SDK
-        if: steps.merge.outputs.conflicted != 'true'
+        if: steps.merge.outputs.no_changes != 'true' && steps.merge.outputs.conflicted != 'true'
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.x.x'
 
       - name: Compile merged code
-        if: steps.merge.outputs.conflicted != 'true'
+        if: steps.merge.outputs.no_changes != 'true' && steps.merge.outputs.conflicted != 'true'
         run: dotnet build GameServer/GameServer.csproj --configuration Release
 
       - name: Open or update synchronization PR
+        if: steps.merge.outputs.no_changes != 'true'
         uses: actions/github-script@v7
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -146,8 +164,8 @@ jobs:
                 });
               } catch (error) {
                 if (error?.status === 422 && error?.message?.includes('No commits between')) {
-                  core.setFailed(
-                    'No commits between master and automation/upstream-sync; no synchronization PR can be created.'
+                  core.notice(
+                    'No commits between master and automation/upstream-sync; synchronization is already up to date.'
                   );
                   return;
                 }
