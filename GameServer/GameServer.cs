@@ -516,6 +516,9 @@ namespace DOL.GS
                 if (!InitComponent(EloRatingService.Init(), "ELO Rating Service"))
                     return false;
 
+                if (!InitComponent(FeatureFlagService.Init(), "Feature Flag Service"))
+                    return false;
+
 				//---------------------------------------------------------------
 				//Load the door manager
 				if (!InitComponent(DoorMgr.Init(), "Door Manager"))

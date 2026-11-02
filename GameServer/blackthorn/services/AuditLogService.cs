@@ -66,6 +66,11 @@ namespace DOL.GS.Services
 		public const string PlayerProgression = "player_progression";
 		public const string RvrLowResourceMana = "rvr_low_resource_mana";
 		public const string RvrLowResourceEndurance = "rvr_low_resource_endurance";
+		public const string FeatureFlagConfigured = "FeatureFlagConfigured";
+		public const string FeatureFlagCharacterGranted = "FeatureFlagCharacterGranted";
+		public const string FeatureFlagCharacterRevoked = "FeatureFlagCharacterRevoked";
+		public const string FeatureFlagAccountGranted = "FeatureFlagAccountGranted";
+		public const string FeatureFlagAccountRevoked = "FeatureFlagAccountRevoked";
 
 		public const double HighUtilityThreshold = 50;
 

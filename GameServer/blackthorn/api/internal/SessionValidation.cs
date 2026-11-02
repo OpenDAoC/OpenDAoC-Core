@@ -1,5 +1,6 @@
 using DOL.Database;
 using DOL.GS.API;
+using DOL.GS.Services;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 using System;
@@ -85,6 +86,7 @@ namespace DOL.GS
                 username = account.Name,
                 accessToken = token,
                 privLevel = account.PrivLevel,
+                bypassStaffLogin = FeatureFlagService.IsEnabledForAccount(FeatureFlagKey.BypassStaffLogin, account),
                 discordId = accountSettings?.DiscordID,
                 discordUsername = accountSettings?.DiscordUsername,
                 accountHome

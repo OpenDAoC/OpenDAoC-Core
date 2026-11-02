@@ -10,6 +10,7 @@ using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.Scripts.discord;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using DOL.Language;
 using DOL.Logging;
 using System;
@@ -62,6 +63,12 @@ namespace DOL.GS.ServerRules
                 return Properties.GROUP_MAX_MEMBER_THIDRANKI;
 
             return Properties.GROUP_MAX_MEMBER;
+        }
+
+        internal static bool IsStaffLoginAllowed(DbAccount account)
+        {
+            return account != null && (account.PrivLevel != 1 || account.DiscordID == "BlackthornSimulator" ||
+                FeatureFlagService.IsEnabledForAccount(FeatureFlagKey.BypassStaffLogin, account));
         }
 
         private static bool HasActiveBan(IEnumerable<DbBans> bans)
@@ -195,22 +202,14 @@ namespace DOL.GS.ServerRules
                 }
             }
 
-            if (Properties.STAFF_LOGIN)
+            if (Properties.STAFF_LOGIN && !IsStaffLoginAllowed(account))
             {
-                if ((account == null || account.PrivLevel == 1))
-                {
-                    if (account == null || account.DiscordID != "BlackthornSimulator")
-                    {
-                        // GMs are still allowed to enter server
-                        // Normal Players will not be allowed to Log in
-                        client.Out.SendLoginDenied(eLoginError.GameCurrentlyClosed);
+                client.Out.SendLoginDenied(eLoginError.GameCurrentlyClosed);
 
-                        if (log.IsDebugEnabled)
-                            log.Debug("IsAllowedToConnect deny access; staff only login");
+                if (log.IsDebugEnabled)
+                    log.Debug("IsAllowedToConnect deny access; staff only login");
 
-                        return false;
-                    }
-                }
+                return false;
             }
 
             if (Properties.TESTER_LOGIN)

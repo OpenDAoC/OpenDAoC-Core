@@ -93,6 +93,7 @@ export interface LauncherAccountHome {
 export interface LauncherPrivilegeInfo {
   privLevel?: number;
   isGm?: boolean;
+  bypassStaffLogin?: boolean;
 }
 
 const decodeAccessTokenClaims = (
@@ -122,6 +123,10 @@ const decodeAccessTokenClaims = (
 export const readPrivilegeInfo = (
   payload: any,
 ): LauncherPrivilegeInfo | undefined => {
+  const rawBypassStaffLogin = payload?.bypassStaffLogin ?? payload?.BypassStaffLogin;
+  const bypassStaffLogin = typeof rawBypassStaffLogin === "boolean"
+    ? rawBypassStaffLogin
+    : undefined;
   const candidates = [
     decodeAccessTokenClaims(payload?.token),
     decodeAccessTokenClaims(payload?.accessToken),
@@ -154,11 +159,11 @@ export const readPrivilegeInfo = (
           : undefined;
 
     if (privLevel !== undefined || isGm !== undefined) {
-      return { privLevel, isGm };
+      return { privLevel, isGm, bypassStaffLogin };
     }
   }
 
-  return undefined;
+  return bypassStaffLogin === undefined ? undefined : { bypassStaffLogin };
 };
 
 export interface LauncherQueueSnapshot {
