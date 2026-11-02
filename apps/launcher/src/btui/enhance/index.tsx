@@ -55,6 +55,7 @@ import {
 export * from "./model";
 
 interface Props {
+  active?: boolean;
   chosenCraftSkill: eCraftingSkill;
   inventoryItems: InventoryItem[];
   refetchInventory: () => void;
@@ -79,9 +80,15 @@ type Notice = {
  * Enhance: pick an item, add your main craft's enhancement, and watch it awaken.
  * Your own items change at once; someone else's wait for them to accept.
  */
-function Enhance({ playerInfo, inventoryItems, refetchInventory }: Props) {
+function Enhance({
+  playerInfo,
+  inventoryItems,
+  refetchInventory,
+  active = true,
+}: Props) {
   const { iconVersion, showPicker, setIconVersion } = useIconVersion();
-  const { gear } = useEquippedGear(true);
+  const { gear } = useEquippedGear(active);
+  const loadSequenceRef = useRef(0);
 
   const [groups, setGroups] = useState<ItemToEnhanceGroup[]>([]);
   const [primaryCraftSkill, setPrimaryCraftSkill] = useState<eCraftingSkill>();
@@ -123,8 +130,10 @@ function Enhance({ playerInfo, inventoryItems, refetchInventory }: Props) {
   );
 
   const load = useCallback(() => {
+    const sequence = ++loadSequenceRef.current;
     return httpGet("enhance/get-players")
       .then((response) => {
+        if (sequence !== loadSequenceRef.current) return;
         setLoaded(true);
         if (!response || response.error) {
           setLoadError(response?.error || "Could not load your gear.");
@@ -137,17 +146,33 @@ function Enhance({ playerInfo, inventoryItems, refetchInventory }: Props) {
         applyRequests(response, () => undefined);
       })
       .catch(() => {
+        if (sequence !== loadSequenceRef.current) return;
         setLoaded(true);
         setLoadError("Could not load your gear. Please try Refresh again.");
       });
   }, [applyRequests]);
 
   useEffect(() => {
-    void load();
+    if (!active) return;
+    // Inventory pushes can arrive in a burst (including equip/unequip moves).
+    // Refresh eligibility and previews once the burst settles, and on tab entry.
+    const timer = window.setTimeout(() => void load(), 150);
+    return () => window.clearTimeout(timer);
+  }, [active, inventoryItems, gear, playerInfo?.name, load]);
+
+  useEffect(() => {
+    if (!active) return;
     const onFocus = () => void load();
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
-  }, [load]);
+  }, [active, load]);
+
+  useEffect(
+    () => () => {
+      ++loadSequenceRef.current;
+    },
+    [],
+  );
 
   // The server pushes request changes, so the prompt appears without polling.
   useBTRealtimeMessage<RequestsPayload>(
@@ -453,11 +478,11 @@ function Enhance({ playerInfo, inventoryItems, refetchInventory }: Props) {
     !!selectedItem?.spellcraftEnhancement;
 
   return (
-    <div className="w-full pr-1 text-left text-white mt-[43px]">
+    <div className="flex h-full min-h-0 w-full flex-col pr-1 text-left text-white">
       {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
       <div
         data-tauri-drag-region
-        className="absolute top-0 left-[11px] right-[18px] flex h-[42px] items-center justify-end gap-2 pt-3 pb-2"
+        className="flex h-[42px] shrink-0 items-center justify-end gap-2 pl-[11px] pr-[18px]"
       >
         <BTTextButton
           height={28}
@@ -479,7 +504,7 @@ function Enhance({ playerInfo, inventoryItems, refetchInventory }: Props) {
         </BTTextButton>
       </div>
 
-      <section className="relative h-[455px] overflow-hidden">
+      <section className="relative min-h-0 flex-1 overflow-hidden">
         {showHowTo ? (
           <HowItWorks />
         ) : loadError ? (

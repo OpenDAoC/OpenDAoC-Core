@@ -13,6 +13,7 @@ import { getBTRealtimeEventName } from "../../services/cefRealtimeBridge";
 import { eCraftingSkill } from "../../util";
 import { MessageType } from "../../websockets/MessageType";
 import Enhance from "./index";
+import type { InventoryItem } from "../auctionhouse";
 
 vi.mock("../../http/http", () => ({
   httpGet: vi.fn(),
@@ -34,8 +35,9 @@ vi.mock("../hooks/useIconVersion", () => ({
   }),
 }));
 
+const equipped = vi.hoisted(() => ({ gear: {} }));
 vi.mock("../hooks/useEquippedGear", () => ({
-  useEquippedGear: () => ({ gear: {}, refetchGear: vi.fn() }),
+  useEquippedGear: () => ({ gear: equipped.gear, refetchGear: vi.fn() }),
 }));
 
 const mockedHttpGet = vi.mocked(httpGet);
@@ -110,23 +112,25 @@ const playersResponse = (extra: object = {}) => ({
   ...extra,
 });
 
-const renderEnhance = () =>
-  render(
-    <Enhance
-      chosenCraftSkill={eCraftingSkill.WeaponCrafting}
-      inventoryItems={[]}
-      playerInfo={
-        {
-          name: "Archer",
-          level: 50,
-          craftSkillValue: eCraftingSkill.WeaponCrafting,
-        } as never
-      }
-      refetchInventory={vi.fn()}
-      updatePlayerInfo={vi.fn()}
-      setChosenCraftSkill={vi.fn()}
-    />,
-  );
+const enhanceView = (inventoryItems: InventoryItem[] = [], active = true) => (
+  <Enhance
+    active={active}
+    chosenCraftSkill={eCraftingSkill.WeaponCrafting}
+    inventoryItems={inventoryItems}
+    playerInfo={
+      {
+        name: "Archer",
+        level: 50,
+        craftSkillValue: eCraftingSkill.WeaponCrafting,
+      } as never
+    }
+    refetchInventory={vi.fn()}
+    updatePlayerInfo={vi.fn()}
+    setChosenCraftSkill={vi.fn()}
+  />
+);
+
+const renderEnhance = () => render(enhanceView());
 
 const slotRow = (name: RegExp) => screen.getByRole("region", { name });
 
@@ -136,6 +140,56 @@ describe("Enhance window", () => {
     mockedHttpPost.mockReset();
     mockedHttpGet.mockResolvedValue(playersResponse());
     mockedHttpPost.mockResolvedValue({ success: true });
+  });
+
+  it("reloads gear after inventory changes without reopening the window", async () => {
+    const view = renderEnhance();
+    await screen.findByRole("region", { name: /^Weaponcrafting:/ });
+    const response = playersResponse();
+    response.players[0].items.push({
+      ...falchion,
+      objectId: "new-item",
+      name: "New Sword",
+    });
+    mockedHttpGet.mockResolvedValue(response);
+    view.rerender(enhanceView([{ objectId: "new-item" } as InventoryItem]));
+    expect(
+      await screen.findByRole("button", { name: /New Sword/ }),
+    ).toBeVisible();
+    expect(mockedHttpGet).toHaveBeenCalledTimes(2);
+  });
+
+  it("loads the latest gear when an inactive Enhance tab is selected", async () => {
+    const view = render(enhanceView([], false));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    });
+    expect(mockedHttpGet).not.toHaveBeenCalled();
+    view.rerender(enhanceView([], true));
+    await screen.findByRole("region", { name: /^Weaponcrafting:/ });
+    expect(mockedHttpGet).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not overwrite newer gear with a slower earlier response", async () => {
+    const resolvers: ((
+      response: ReturnType<typeof playersResponse>,
+    ) => void)[] = [];
+    mockedHttpGet.mockImplementation(
+      () => new Promise((resolve) => resolvers.push(resolve)),
+    );
+    const view = renderEnhance();
+    await waitFor(() => expect(resolvers).toHaveLength(1));
+    view.rerender(enhanceView([{ objectId: "new-item" } as InventoryItem]));
+    await waitFor(() => expect(resolvers).toHaveLength(2));
+    const latest = playersResponse();
+    latest.players[0].items[0].name = "Updated Sword";
+    await act(async () => resolvers[1](latest));
+    await screen.findByRole("button", { name: /Updated Sword/ });
+    await act(async () => resolvers[0](playersResponse()));
+    expect(screen.getByRole("button", { name: /Updated Sword/ })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: /Bloodied Falchion/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("manually reloads nearby gear while preserving the selected player and item", async () => {
