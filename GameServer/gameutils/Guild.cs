@@ -137,6 +137,18 @@ namespace DOL.GS
 			}
 		}
 
+		public string DiscordID
+		{
+			get
+			{
+				return m_DBguild.DiscordID;
+			}
+			set
+			{
+				m_DBguild.DiscordID = value;
+			}
+		}
+
 		public DbGuildRank[] Ranks
 		{
 			get

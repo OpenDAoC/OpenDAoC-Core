@@ -221,6 +221,26 @@ namespace BlackthornLauncher
             _ = LauncherSignalRNotifier.NotifyOpenWindowAsync(token, dto.WindowName, dto.Scale, extraDataJson);
         }
 
+        public static void PushOpenLink(string token, string link)
+        {
+            if (string.IsNullOrEmpty(token) || string.IsNullOrWhiteSpace(link))
+            {
+                return;
+            }
+
+            string messageJson = JsonConvert.SerializeObject(new
+            {
+                Type = BTWebSocketMessageType.OpenLink,
+                Data = new
+                {
+                    Link = "discordinvite",
+                    Param = link
+                }
+            });
+
+            _ = SendToLauncherAsync(token, messageJson);
+        }
+
         public static void PushCloseWindow(string token, string windowName)
         {
             if (string.IsNullOrEmpty(token) || string.IsNullOrWhiteSpace(windowName))

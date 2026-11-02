@@ -6,6 +6,23 @@ interface LinkMessage {
   Param?: string;
 }
 
+function isDiscordInviteUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    const isDiscordHost =
+      url.hostname === "discord.gg" ||
+      url.hostname === "discord.com" ||
+      url.hostname === "www.discord.com";
+    const isInvitePath =
+      url.hostname === "discord.gg"
+        ? /^\/[A-Za-z0-9_-]+\/?$/.test(url.pathname)
+        : /^\/invite\/[A-Za-z0-9_-]+\/?$/.test(url.pathname);
+    return url.protocol === "https:" && isDiscordHost && isInvitePath;
+  } catch {
+    return false;
+  }
+}
+
 export const LINK_URLS = {
   wiki: "https://blackthorn-daoc.com/wiki",
   discord:
@@ -31,6 +48,13 @@ export const handleOpenLink = async (data: LinkMessage) => {
     switch (linkType) {
       case "discord":
         void openExternal(LINK_URLS.discord);
+        break;
+      case "discordinvite":
+        if (!data.Param || !isDiscordInviteUrl(data.Param)) {
+          console.warn("[OpenLinkHandler] Invalid Discord invite URL");
+          break;
+        }
+        void openExternal(data.Param);
         break;
       case "wiki":
         void openExternal(LINK_URLS.wiki);

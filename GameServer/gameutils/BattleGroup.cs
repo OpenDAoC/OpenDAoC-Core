@@ -117,6 +117,8 @@ namespace DOL.GS
 			set{password = value;}
 		}
 
+		public string DiscordID { get; set; }
+
 		/// <summary>
 		/// Adds a player to the chatgroup
 		/// </summary>

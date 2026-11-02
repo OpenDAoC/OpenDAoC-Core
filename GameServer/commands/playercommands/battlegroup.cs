@@ -3,6 +3,7 @@ using System.Collections;
 using System.Reflection;
 using System.Text;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 using DOL.Language;
 
 namespace DOL.GS.Commands
@@ -99,6 +100,52 @@ namespace DOL.GS.Commands
                 case "help":
                     {
                         PrintHelp(client);
+                    }
+                    break;
+                case "discord":
+                    {
+                        if (client.Player == null)
+                            return;
+
+                        BattleGroup mybattlegroup = client.Player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+                        if (mybattlegroup == null)
+                        {
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.InBattleGroup"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        if (!mybattlegroup.IsBGLeader(client.Player) && !mybattlegroup.IsBGModerator(client.Player))
+                        {
+                            client.Out.SendMessage("Only the battle group leader or a moderator can set its Discord invite.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        if (args.Length < 3 || !DiscordInviteService.TryBuildInviteUrl(args[2], out _))
+                        {
+                            client.Out.SendMessage("Usage: /bg discord <Discord invite ID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        mybattlegroup.DiscordID = args[2].Trim();
+                        client.Out.SendMessage($"Battle group Discord invite ID set to {mybattlegroup.DiscordID}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
+                    break;
+                case "joindisc":
+                    {
+                        if (client.Player == null)
+                            return;
+
+                        BattleGroup mybattlegroup = client.Player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+                        if (mybattlegroup == null)
+                        {
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.InBattleGroup"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        if (!DiscordInviteService.TryOpenInvite(client.Player, mybattlegroup.DiscordID, out string error))
+                        {
+                            client.Out.SendMessage(error, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        client.Out.SendMessage("Opening the battle group Discord invite in your browser.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     }
                     break;
                 case "invite":
@@ -1190,6 +1237,8 @@ namespace DOL.GS.Commands
             client.Out.SendMessage("/bg unban <player> - (Leader) Lifts a ban, using the character name it was issued on", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage("/bg info - Displays the battlegroup leader, loot mode, moderators and player count", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage("/bg broadcast <message> - (Leader) Broadcasts a message to all BG members using center screen notification", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
+            client.Out.SendMessage("/bg discord <Discord invite ID> - (Leader/Moderator) Sets the battle group Discord invite", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
+            client.Out.SendMessage("/bg joindisc - Opens the battle group Discord invite in your browser", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
             if (ServerProperties.Properties.BATTLEGROUP_BEAM_ENABLED)
             {
                 client.Out.SendMessage("/bg beam <red|yellow|white|remove> <player> - (Leader/Moderator) Applies or removes a beam effect on a BG member", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);

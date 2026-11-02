@@ -4,6 +4,7 @@ using System.Linq;
 using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 using DOL.GS.ServerProperties;
 using DOL.Language;
 using static DOL.GS.GuildMgr.GuildMemberView;
@@ -547,6 +548,7 @@ namespace DOL.GS.Commands
 
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InfoWebpage", client.Player.Guild.Webpage), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InfoCEmail", client.Player.Guild.Email), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+							client.Out.SendMessage($"Discord invite ID: {(string.IsNullOrEmpty(client.Player.Guild.DiscordID) ? "Not set" : client.Player.Guild.DiscordID)}", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 
 							string motd = client.Player.Guild.Motd;
 							if (!string.IsNullOrEmpty(motd) && client.Player.GuildRank.GcHear)
@@ -993,6 +995,99 @@ namespace DOL.GS.Commands
 						message = String.Join(" ", args, 2, args.Length - 2);
 						client.Player.Guild.Webpage = message;
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.WebpageSet", client.Player.Guild.Webpage), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+						break;
+					}
+					case "discord":
+					{
+						if (client.Player.Guild == null)
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NotMember"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Leader))
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+						if (args.Length < 3 || !DiscordInviteService.TryBuildInviteUrl(args[2], out _))
+						{
+							client.Out.SendMessage("Usage: /gc discord <Discord invite ID>", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						client.Player.Guild.DiscordID = args[2].Trim();
+						if (!client.Player.Guild.SaveIntoDatabase())
+						{
+							client.Out.SendMessage("The guild Discord invite could not be saved.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						client.Out.SendMessage($"Guild Discord invite ID set to {client.Player.Guild.DiscordID}.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+						break;
+					}
+					case "senddisc":
+					{
+						if (client.Player.Guild == null)
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NotMember"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.GcSpeak))
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+						if (!DiscordInviteService.TryBuildInviteUrl(client.Player.Guild.DiscordID, out _))
+						{
+							client.Out.SendMessage("Your guild has not configured a valid Discord invite ID. Use /gc discord <Discord invite ID> first.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						string targetName = args.Length > 2 ? String.Join(" ", args, 2, args.Length - 2) : null;
+						if (targetName?.StartsWith("target/", StringComparison.OrdinalIgnoreCase) == true)
+							targetName = targetName["target/".Length..];
+
+						GamePlayer targetPlayer = targetName != null
+							? ClientService.Instance.GetPlayerByExactName(targetName)
+							: client.Player.TargetObject as GamePlayer;
+						if (targetPlayer == null)
+						{
+							client.Out.SendMessage("Usage: /gc senddisc [playername] (or target a player)", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+							return;
+						}
+						if (targetPlayer == client.Player)
+						{
+							client.Out.SendMessage("You cannot send the guild Discord invite to yourself.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						GamePlayer sender = client.Player;
+						string guildName = sender.Guild.Name;
+						string guildDiscordId = sender.Guild.DiscordID;
+						targetPlayer.Out.SendCustomDialog(
+							$"{sender.Name} invites you to the \"{guildName}\" Discord. Do you want to open the invite in your browser?",
+							new CustomDialogResponse((respondingPlayer, response) =>
+							{
+								if (response == 0x01)
+								{
+									if (DiscordInviteService.TryOpenInvite(respondingPlayer, guildDiscordId, out string error))
+									{
+										respondingPlayer.Out.SendMessage($"You accepted the {guildName} Discord invite.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+										sender.Out.SendMessage($"{respondingPlayer.Name} accepted your {guildName} Discord invite.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+									}
+									else
+									{
+										respondingPlayer.Out.SendMessage(error, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+										sender.Out.SendMessage($"{respondingPlayer.Name} accepted the invite, but their launcher could not open it.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+									}
+								}
+								else
+								{
+									respondingPlayer.Out.SendMessage($"You declined the {guildName} Discord invite.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+									sender.Out.SendMessage($"{respondingPlayer.Name} declined your {guildName} Discord invite.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+								}
+							}));
+						client.Out.SendMessage($"Guild Discord invite sent to {targetPlayer.Name}.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 						break;
 					}
 					case "email":
@@ -2614,6 +2709,8 @@ namespace DOL.GS.Commands
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildWithdraw"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildWebpage"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildEmail"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+			client.Out.SendMessage("/gc discord <Discord invite ID> - (Guild Leader) Sets the guild Discord invite", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+			client.Out.SendMessage("/gc senddisc [playername] - Sends the guild Discord invite for acceptance", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildBuff"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildBuyBanner"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildBannerSummon"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
