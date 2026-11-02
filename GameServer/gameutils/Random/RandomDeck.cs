@@ -13,14 +13,16 @@ namespace DOL.GS
         private const int CARD_RANGE = CARD_MAX - CARD_MIN + 1;
         private const int STRATUM_SIZE = CARD_RANGE / NUM_STRATA; // Should be equal to NUM_BUCKETS for each bucket to receive exactly one card per stratum.
 
-        private readonly int[] _cards = new int[CARD_RANGE];
+        // Cards only contain values from 0 to 99. Keeping them as bytes preserves the
+        // draw sequence while avoiding 300 bytes of unused space per deck.
+        private readonly byte[] _cards = new byte[CARD_RANGE];
         private int _index = CARD_RANGE;                          // Forces initialization on first draw.
         private readonly Lock _cardsLock = new();
 
         public RandomDeck()
         {
             for (int i = CARD_MIN; i < CARD_MAX + 1; i++)
-                _cards[i] = i;
+                _cards[i] = (byte)i;
         }
 
         public int Draw()
@@ -93,7 +95,7 @@ namespace DOL.GS
                     ref readonly CardAssignment assignment = ref cardAssignments[i];
                     int bucketIndex = assignment.BucketIndex;
                     int writeIndex = bucketNextWriteIndices[bucketIndex];
-                    _cards[writeIndex] = assignment.Card;
+                    _cards[writeIndex] = (byte)assignment.Card;
                     bucketNextWriteIndices[bucketIndex]++;
                 }
             }
@@ -118,6 +120,15 @@ namespace DOL.GS
         }
 
         private static void Shuffle(int[] array, int offset, int length)
+        {
+            for (int i = length - 1; i > 0; i--)
+            {
+                int j = Util.Random(i);
+                (array[offset + j], array[offset + i]) = (array[offset + i], array[offset + j]);
+            }
+        }
+
+        private static void Shuffle(byte[] array, int offset, int length)
         {
             for (int i = length - 1; i > 0; i--)
             {

@@ -66,6 +66,8 @@ namespace DOL.GS.Keeps
 		private const int SIEGE_GUARD_KILL_THRESHOLD = 5;
 		/// <summary>How healthy a keep's structures must stay for a siege not to count against it.</summary>
 		private const int SIEGE_STRUCTURE_HEALTH_PERCENT = 90;
+		/// <summary>Minimum structure health required before a keep level can change.</summary>
+		private const int LEVEL_CHANGE_STRUCTURE_HEALTH_PERCENT = 75;
 
 		public long LastAttackedByEnemyTick
 		{
@@ -1244,16 +1246,22 @@ namespace DOL.GS.Keeps
 		/// <returns></returns>
 		public int ChangeLevelTimerCallback(ECSGameTimer timer)
 		{
-			if (this is GameKeepTower)
+			if (this is GameKeep or GameKeepTower)
 			{
 				foreach (GameKeepComponent component in this.KeepComponents)
 				{
 					/*
-					 *  - A realm can claim a razed tower, and may even set it to raise to level 10,
-					 * but will have to wait until the tower is repaired to 75% before 
-					 * it will begin upgrading normally.
+					 * A realm can claim a damaged keep or razed tower, and may even set it to
+					 * raise or lower its level, but the level timer must wait until every
+					 * structure is repaired to 75% before changing the level.
 					 */
-					if (component.HealthPercent < 75)
+					if (component.HealthPercent < LEVEL_CHANGE_STRUCTURE_HEALTH_PERCENT)
+						return 5 * 60 * 1000;
+				}
+
+				foreach (GameKeepDoor door in this.Doors.Values)
+				{
+					if (door.IsAttackableDoor && door.HealthPercent < LEVEL_CHANGE_STRUCTURE_HEALTH_PERCENT)
 						return 5 * 60 * 1000;
 				}
 			}

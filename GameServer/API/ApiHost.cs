@@ -502,6 +502,11 @@ namespace DOL.GS.API
 
         internal static AppInventoryItemTemplateSnapshot GetTemplateSnapshot(DbItemTemplate template)
         {
+            // Unique templates belong to one physical item and receive a new ID for every item.
+            // Caching them in the process-wide dictionary retains every generated item forever.
+            if (template is DbItemUnique)
+                return new AppInventoryItemTemplateSnapshot(template);
+
             long version = Volatile.Read(ref _templateVersion);
             string key = $"{version}:{template.Id_nb}";
             return TemplateSnapshots.GetOrAdd(key, _ => new AppInventoryItemTemplateSnapshot(template));
