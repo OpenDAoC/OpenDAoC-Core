@@ -484,7 +484,6 @@ namespace DOL.GS.Keeps
                         {
                             guard.Model = MidgardHastener;
                             guard.Size = 50;
-                            guard.Flags ^= GameNPC.eFlags.GHOST;
                             break;
                         }
                     case eRealm.Hibernia:
