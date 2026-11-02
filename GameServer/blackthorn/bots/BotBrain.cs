@@ -341,6 +341,9 @@ namespace DOL.GS.Bots
                 return;
             }
 
+            if (TryHandInOrb(elapsed, now))
+                return;
+
             if (_realmObjective != null)
             {
                 _lastDecision = "realm objective";
@@ -348,24 +351,29 @@ namespace DOL.GS.Bots
                 return;
             }
 
-            if (owner == _bot)
+            if (owner == _bot && InThidranki)
+            {
+                if (ThinkThidrankiRoam(elapsed, now))
+                    return;
+            }
+            else if (owner == _bot)
             {
                 _lastDecision = "executing party plan";
                 // An autonomous party's leader: its plan says where everyone goes.
                 if (Party.ThinkLeader(this, elapsed))
                     return;
             }
-            else if (Party != null && Party.QuestInteractionMovement(_bot, this, elapsed))
+            else if (Party != null && !InThidranki && Party.QuestInteractionMovement(_bot, this, elapsed))
             {
                 _lastDecision = "quest interaction";
                 return;
             }
-            else if (Party != null && Party.EconomyMovement(_bot, this, elapsed, now))
+            else if (Party != null && !InThidranki && Party.EconomyMovement(_bot, this, elapsed, now))
             {
                 _lastDecision = "workshop / economy movement";
                 return;
             }
-            else if (Party != null && Party.HoldsCamp(_bot))
+            else if (Party != null && !InThidranki && Party.HoldsCamp(_bot))
             {
                 _lastDecision = "holding camp / waiting for puller";
                 // Hunting: wait at camp for the puller to bring the next one, as a group of players does.
@@ -426,6 +434,10 @@ namespace DOL.GS.Bots
             GameLiving nearbyThreat = FindNearbyPlayerThreat(owner);
             if (nearbyThreat != null)
                 return nearbyThreat;
+
+            // Old Thidranki: enemy players come before everything else, including a keep raid.
+            if (FindEnemyPlayer() is GamePlayer enemy)
+                return enemy;
 
             if (_realmObjective != null)
             {
@@ -493,13 +505,13 @@ namespace DOL.GS.Bots
             return target != null
                 // Autonomous bots share nearby enemy players and attackers as their combat focus.
                 && (Party == null || target is GameNPC || Party.IsPlayerRetaliationTarget(target)
-                    || (_realmObjective != null && target is DOL.GS.Keeps.GameKeepDoor))
+                    || (_realmObjective != null && target is DOL.GS.Keeps.GameKeepDoor) || (InThidranki && IsEnemyPlayer(target)))
                 // Training dummies never die: a bot would hit one for ever.
                 && target is not GameTrainingDummy
                 // Holding camp: never start a fight of its own, and leave the puller's pull alone while it
                 // is fetched (unless it comes for this bot); any other fight the group is in gets help
                 // wherever it is.
-                && (Party == null || _realmObjective != null || Party.IsPlayerRetaliationTarget(target) || Party.IsDefensiveThreat(target) || !Party.HoldsCamp(_bot) || target.TargetObject == _bot || target == Party.CurrentSideTarget
+                && (Party == null || _realmObjective != null || InThidranki || Party.IsPlayerRetaliationTarget(target) || Party.IsDefensiveThreat(target) || !Party.HoldsCamp(_bot) || target.TargetObject == _bot || target == Party.CurrentSideTarget
                     || (Party.IsFightingUs(target) && !Party.IsBeingBroughtBack(target)) || IsDefendingNearbyPlayer(target))
                 && target.IsAlive
                 && target.ObjectState == GameObject.eObjectState.Active
@@ -574,7 +586,7 @@ namespace DOL.GS.Bots
                 return;
             }
 
-            if (_realmObjective == null && Party != null && Party.ShouldBringBack(_bot, target, out Vector3 camp))
+            if (_realmObjective == null && Party != null && target is GameNPC && !InThidranki && Party.ShouldBringBack(_bot, target, out Vector3 camp))
             {
                 if (_bot.attackComponent.AttackState)
                     _bot.attackComponent.StopAttack();
@@ -611,6 +623,15 @@ namespace DOL.GS.Bots
             // Casters with damage spells keep their distance even while out of power.
             bool knowsDamageSpells = _nukes.Count > 0 || _pbaes.Count > 0;
             bool casterHoldsBack = _bot.Role == BotRole.Caster && knowsDamageSpells;
+            // A keep lord or an enemy player never comes to the caster: close to spell range first.
+            if ((healerWithSpells || casterHoldsBack) && (_realmObjective != null || InThidranki) && !_bot.IsWithinRadius(target, 1400))
+            {
+                if (_bot.attackComponent.AttackState)
+                    _bot.attackComponent.StopAttack();
+                LastTactic = $"closing on {target.Name}";
+                MoveTowards(new Vector3(target.X, target.Y, target.Z), 1200, elapsed);
+                return;
+            }
             if (healerWithSpells || casterHoldsBack)
             {
                 if (_bot.attackComponent.AttackState)
@@ -1525,6 +1546,18 @@ namespace DOL.GS.Bots
         {
             if (_diedAt == 0)
                 _diedAt = now;
+
+            // Old Thidranki: like a player, release to the realm's border keep unless a groupmate rezzes first.
+            if (InThidranki && _bot.Realm is eRealm.Albion or eRealm.Midgard or eRealm.Hibernia)
+            {
+                if (now - _diedAt >= ThidrankiReleaseMilliseconds)
+                {
+                    // The keep's own spot, as players release there: a random offset could land inside a wall.
+                    if (RespawnAt(ThidrankiWarfront.BorderKeepSpot(_bot.Realm), frontier: false))
+                        LastTactic = "released to the border keep";
+                }
+                return;
+            }
 
             // Objective members can be several zones apart. Recover each one near
             // its own body rather than releasing a split party at one member's spot.

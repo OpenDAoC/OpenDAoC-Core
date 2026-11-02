@@ -14,13 +14,18 @@ namespace DOL.GS.Bots
         internal readonly GameNPC Target;
         internal readonly AbstractGameKeep Keep;
         internal readonly GameLiving[] KeepTargets;
+        /// <summary>An Old Thidranki raid on the central keep, started by <see cref="ThidrankiWarfront"/>.</summary>
+        internal readonly bool Warfront;
+        internal readonly long Started;
         internal BotObjectivePhase Phase;
         internal int Participants;
         internal int Arrived;
         internal string Name => Keep?.Name ?? Target.Name;
 
-        internal AutoBotObjective(eRealm realm, WorldPoint rally, GameNPC target, AbstractGameKeep keep)
+        internal AutoBotObjective(eRealm realm, WorldPoint rally, GameNPC target, AbstractGameKeep keep, bool warfront = false, long started = 0)
         {
+            Warfront = warfront;
+            Started = started;
             Realm = realm;
             Rally = rally;
             Target = target;
@@ -40,6 +45,12 @@ namespace DOL.GS.Bots
 
         internal static bool HasQuorum(int arrived, int participants) => participants > 0 && (long) arrived * 10 >= (long) participants * 9;
 
+        /// <summary>Warfront raids go in with 60% of the zone's bots, or after two minutes whoever made it
+        /// (bots fighting enemy players on the way never count as arrived).</summary>
+        internal bool ReadyToAttack(long now) => Warfront
+            ? Participants > 0 && ((long) Arrived * 10 >= (long) Participants * 6 || now - Started >= 120_000)
+            : HasQuorum(Arrived, Participants);
+
         internal bool AtRally(BotPlayer bot) => bot.IsAlive && bot.ObjectState == GameObject.eObjectState.Active
             && bot.JoinedOwner && bot.CurrentRegionID == Rally.Region
             && Vector3.DistanceSquared(new Vector3(bot.X, bot.Y, bot.Z), Rally.Position) <= 500 * 500;
@@ -50,6 +61,22 @@ namespace DOL.GS.Bots
                 return null;
             if (Keep == null)
                 return CanAttack(bot, Target) ? Target : null;
+
+            // Warfront raids rush the lord as soon as one gate is down.
+            if (Warfront)
+            {
+                bool breached = false;
+                GameLiving lord = null;
+                foreach (GameLiving target in KeepTargets)
+                {
+                    if (target is GameKeepDoor gate && (!gate.IsAlive || gate.State == eDoorState.Open))
+                        breached = true;
+                    else if (target is GuardLord && CanAttack(bot, target))
+                        lord = target;
+                }
+                if (breached && lord != null)
+                    return lord;
+            }
 
             // Break the closed gates before proceeding to the defenders and lord.
             GameLiving best = null;
@@ -92,7 +119,9 @@ namespace DOL.GS.Bots
         private static long _nextCount;
         private static bool _hadObjectives;
 
-        internal static AutoBotObjective For(BotPlayer bot) => bot.IsAutonomous && bot.Level >= 40
+        internal static AutoBotObjective For(BotPlayer bot) => ThidrankiWarfront.For(bot) ?? GmObjective(bot);
+
+        private static AutoBotObjective GmObjective(BotPlayer bot) => bot.IsAutonomous && bot.Level >= 40
             && bot.Realm is eRealm.Albion or eRealm.Midgard or eRealm.Hibernia ? Objectives[(int) bot.Realm] : null;
 
         internal static string Status(eRealm realm)
@@ -152,7 +181,9 @@ namespace DOL.GS.Bots
         {
             while (Commands.TryDequeue(out Action command))
                 command();
-            bool active = Objectives[1] != null || Objectives[2] != null || Objectives[3] != null;
+            long now = GameLoop.GameLoopTime;
+            ThidrankiWarfront.Tick(now);
+            bool active = Objectives[1] != null || Objectives[2] != null || Objectives[3] != null || ThidrankiWarfront.Active;
             if (!active && !_hadObjectives)
                 return;
             _hadObjectives = active;
@@ -162,11 +193,10 @@ namespace DOL.GS.Bots
                 foreach (BotPlayer bot in party.Members)
                     bot.Brain.SetRealmObjective(For(bot));
             }
-            long now = GameLoop.GameLoopTime;
             if (now < _nextCount)
                 return;
             _nextCount = now + 1000;
-            foreach (AutoBotObjective objective in Objectives)
+            foreach (AutoBotObjective objective in System.Linq.Enumerable.Concat(Objectives, ThidrankiWarfront.Objectives))
             {
                 if (objective == null)
                     continue;
@@ -182,7 +212,7 @@ namespace DOL.GS.Bots
                             objective.Arrived++;
                     }
                 }
-                if (objective.Phase == BotObjectivePhase.Gathering && AutoBotObjective.HasQuorum(objective.Arrived, objective.Participants))
+                if (objective.Phase == BotObjectivePhase.Gathering && objective.ReadyToAttack(now))
                     objective.Phase = BotObjectivePhase.Attacking;
                 if (objective.Keep != null ? objective.Keep.Realm == objective.Realm
                     : !objective.Target.IsAlive || objective.Target.ObjectState != GameObject.eObjectState.Active)

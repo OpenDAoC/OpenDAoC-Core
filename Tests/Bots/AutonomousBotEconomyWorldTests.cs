@@ -185,7 +185,8 @@ public sealed partial class AutonomousBotWorldTests
             leader.Economy.Role = BotEconomyRole.Off;
             party.Members[1].Economy.Role = BotEconomyRole.Crafter;
             party.QuestsEnabled = false;
-            leader.X = gm.X + 1500;
+            // Bots move from their reported packet position, as a player's client reports it.
+            leader.OnPositionUpdateFromPacket(new(gm.X + 1500, gm.Y, gm.Z));
             party.SetActivity(BotActivity.InTown, "test completed shopper");
             typeof(BotParty).GetField("_townStep", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(party, 2);
             int originalX = leader.X;
