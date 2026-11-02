@@ -252,6 +252,37 @@ namespace DOL.GS.Bots
             return $"{Kind} {Id[..6]} lvl {Level}: {Planner.Activity} ({Planner.Reason}){where}{joining}{(Paused ? " [paused]" : string.Empty)}";
         }
 
+        internal void AppendDiagnostics(List<string> lines, long now)
+        {
+            lines.Add($"Activity for {Math.Max(0, now - _activitySince) / 1000.0:0.0}s; leader: {Leader?.Name ?? "none"}; paused: {Paused}");
+            lines.Add($"Pull: {PullInfo}");
+            if (Paused)
+                lines.Add("Party plans are paused by a GM; bots still defend themselves and heal.");
+            if (Planner.Activity == BotActivity.Resting || PullInfo?.StartsWith("waiting:", StringComparison.Ordinal) == true)
+            {
+                foreach (BotPlayer member in _members)
+                    lines.Add($"Readiness {member.Name}: alive {member.IsAlive}, health {member.HealthPercent}%, power {(member.MaxMana > 0 ? member.ManaPercent.ToString() + "%" : "unused")}, sitting {member.IsSitting}");
+            }
+            if (now < RetreatUntil)
+                lines.Add($"Retreat from {RetreatFrom?.Name}: {(RetreatUntil - now) / 1000.0:0.0}s remaining");
+            if (_routed)
+            {
+                lines.Add($"Travel: {_route.Kind}, destination region {_travelGoal.Region} {_travelGoal.Position}");
+                if (_route.Kind == TravelKind.Teleporter)
+                    lines.Add($"Teleporter: {_route.Teleporter}; port destination: {_route.PortDestination}; ported: {_ported}");
+                if (_detour.HasValue)
+                    lines.Add($"Detour: {_detour.Value}");
+            }
+            if (_gatherSince >= 0)
+                lines.Add($"Gather wait: {Math.Max(0, now - _gatherSince) / 1000.0:0.0}s / {MaxGatherWaitMilliseconds / 1000}s; radius {GatherRadius}");
+            if (Planner.Activity == BotActivity.InTown)
+            {
+                lines.Add($"Town step {_townStep}/{TownSteps}: NPC {_townNpc?.Name ?? "none"}; best distance {_townBestDistance:0}");
+                if (_townNpc != null)
+                    lines.Add($"Town NPC region {_townNpc.CurrentRegionID} ({_townNpc.X},{_townNpc.Y},{_townNpc.Z}); approach {Math.Max(0, now - _townApproachAt) / 1000.0:0.0}s; no progress {Math.Max(0, now - _townProgressAt) / 1000.0:0.0}s");
+            }
+        }
+
         internal void Add(BotPlayer bot)
         {
             bot.Party = this;

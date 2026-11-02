@@ -22,6 +22,7 @@ namespace DOL.GS.Commands
         "/autobot leaderboard buyers|listers|enhancers|enhanced|crafters|orders|wealth [count] - top individual bots",
         "/autobot report [hours] - write a report on how the bots are doing and what goes wrong (Markdown + JSON, logs/autobot-reports)",
         "/autobot info <name> - one party in detail",
+        "/autobot diag [name|party id] [page] - movement diagnostics; defaults to your selected autobot",
         "/autobot goto <name> - go to a bot",
         "/autobot summon <name> - bring a party to you",
         "/autobot do <name> <hunt|quest|town|trial|idle> - make a party do something now",
@@ -171,6 +172,10 @@ namespace DOL.GS.Commands
                 case "info":
                     if (TryFind(player, name, out BotParty info))
                         Info(player, info);
+                    break;
+
+                case "diag":
+                    Diagnostics(player, name, Arg(args, 3));
                     break;
 
                 case "goto":
@@ -433,6 +438,66 @@ namespace DOL.GS.Commands
                     return;
             }
             Message(player, party.Describe());
+        }
+
+        private static void Diagnostics(GamePlayer player, string name, string pageArg)
+        {
+            BotPlayer selected = string.IsNullOrEmpty(name)
+                ? player.TargetObject as BotPlayer
+                : AutoBotManager.FindBot(name);
+            BotParty party = string.IsNullOrEmpty(name)
+                ? selected?.Party
+                : AutoBotManager.Find(name);
+            if (party == null)
+            {
+                Message(player, string.IsNullOrEmpty(name)
+                    ? "Select an autonomous bot, or use /autobot diag <bot name|party id>."
+                    : $"No autonomous bot or party '{name}'.");
+                return;
+            }
+
+            long now = GameLoop.GameLoopTime;
+            List<string> lines = new() { party.Describe() };
+            party.AppendDiagnostics(lines, now);
+            foreach (BotPlayer bot in party.Members)
+            {
+                if (selected != null && bot != selected)
+                    continue;
+                lines.Add(" ");
+                bot.Brain.AppendDiagnostics(lines, now);
+            }
+            List<List<string>> pages = DiagnosticPages(lines);
+            int page = int.TryParse(pageArg, out int requested) ? Math.Clamp(requested, 1, pages.Count) : 1;
+            player.Out.SendCustomTextWindow($"Autobot diag {page}/{pages.Count}", pages[page - 1]);
+            string lookup = selected?.Name ?? party.Id;
+            Message(player, $"Diagnostics page {page}/{pages.Count}. /autobot diag {lookup} <page> to view another page. Use a party id to inspect every member.");
+        }
+
+        // DetailWindow packets are limited to 2048 bytes. Leave room for the caption,
+        // line framing and non-ASCII names rather than silently dropping later diagnostics.
+        internal static List<List<string>> DiagnosticPages(List<string> lines)
+        {
+            List<List<string>> pages = new();
+            List<string> page = new();
+            pages.Add(page);
+            int bytes = 0;
+            foreach (string line in lines)
+            {
+                for (int offset = 0; offset < line.Length; offset += 150)
+                {
+                    string part = line.Substring(offset, Math.Min(150, line.Length - offset));
+                    int size = System.Text.Encoding.UTF8.GetByteCount(part) + 2;
+                    if (bytes + size > 1700)
+                    {
+                        page = new();
+                        pages.Add(page);
+                        bytes = 0;
+                    }
+                    page.Add(part);
+                    bytes += size;
+                }
+            }
+            return pages;
         }
 
         private static void Info(GamePlayer player, BotParty party)

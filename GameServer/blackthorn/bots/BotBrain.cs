@@ -175,6 +175,8 @@ namespace DOL.GS.Bots
 
             long elapsed = _lastTick == 0 ? ThinkInterval : Math.Clamp(now - _lastTick, 1, 1000);
             _lastTick = now;
+            RecordMovementProgress(now);
+            _lastDecision = "evaluating brain";
             _speed = _bot.MaxSpeed;
             _groupThisThink = null;
             // Nothing going on: think half as often. Walking still steps every tick.
@@ -200,6 +202,7 @@ namespace DOL.GS.Bots
 
             if (!_bot.IsAlive)
             {
+                _lastDecision = "dead: waiting for revival/release";
                 ThinkDead(now);
                 return;
             }
@@ -208,6 +211,7 @@ namespace DOL.GS.Bots
             if (Party != null && _bot.CurrentRegion != null && _bot.CurrentRegion.GetZone(_bot.X, _bot.Y) == null)
             {
                 WorldPoint home = Party.SafeTownSpot(_bot);
+                _lastDecision = "off the map: returning home";
                 LastTactic = "was off the map: sent home";
                 _bot.MoveTo(home.Region, (int) home.Position.X, (int) home.Position.Y, (int) home.Position.Z, _bot.Heading);
                 return;
@@ -215,6 +219,7 @@ namespace DOL.GS.Bots
 
             if (_bot.CurrentRegion != owner.CurrentRegion && !ReturningFromFrontierRespawn)
             {
+                _lastDecision = "following anchor across regions";
                 FollowAcrossRegions(owner);
                 return;
             }
@@ -229,16 +234,25 @@ namespace DOL.GS.Bots
                 && _bot.TargetObject is GameNPC npc && GameServer.ServerRules.IsAllowedToAttack(_bot, npc, true))
                 _bot.castingComponent.InterruptCasting(false);
             if (_bot.IsCasting)
+            {
+                _lastDecision = "casting";
                 return;
+            }
 
             long healStarted = ECS.Debug.Diagnostics.BeginPerfCounter();
             bool healed = TryHealGroup();
             ECS.Debug.Diagnostics.EndPerfCounter("Bots.Heal", healStarted);
             if (healed)
+            {
+                _lastDecision = "healing group";
                 return;
+            }
 
             if (TryCureGroup())
+            {
+                _lastDecision = "curing group";
                 return;
+            }
 
             long targetStarted = ECS.Debug.Diagnostics.BeginPerfCounter();
             GameLiving selected = PickTarget(owner);
@@ -248,6 +262,7 @@ namespace DOL.GS.Bots
             ECS.Debug.Diagnostics.EndPerfCounter("Bots.Target", targetStarted);
             if (_target != null)
             {
+                _lastDecision = "engaging combat target";
                 StandUp();
                 long engageStarted = ECS.Debug.Diagnostics.BeginPerfCounter();
                 Engage(_target, elapsed);
@@ -269,37 +284,61 @@ namespace DOL.GS.Bots
                 ChooseWeapon();
 
             if (TryResurrectGroupMember())
+            {
+                _lastDecision = "resurrecting group member";
                 return;
+            }
 
             // Walking, buffing or summoning would interrupt a real crafting/enhancement timer.
             if (_bot.IsCrafting || _bot.IsSalvagingOrRepairing || _bot.CraftTimer?.IsAlive == true)
             {
+                _lastDecision = "crafting / salvaging / repairing";
                 Halt();
                 return;
             }
 
-            if (TryHealNearbyPlayer() || TryTravelSpeed(now))
+            if (TryHealNearbyPlayer())
+            {
+                _lastDecision = "healing nearby player";
                 return;
+            }
+            if (TryTravelSpeed(now))
+            {
+                _lastDecision = "casting travel speed";
+                return;
+            }
 
             if (owner == _bot)
             {
+                _lastDecision = "executing party plan";
                 // An autonomous party's leader: its plan says where everyone goes.
                 if (Party.ThinkLeader(this, elapsed))
                     return;
             }
             else if (Party != null && Party.QuestInteractionMovement(_bot, this, elapsed))
+            {
+                _lastDecision = "quest interaction";
                 return;
+            }
             else if (Party != null && Party.EconomyMovement(_bot, this, elapsed, now))
+            {
+                _lastDecision = "workshop / economy movement";
                 return;
+            }
             else if (Party != null && Party.HoldsCamp(_bot))
             {
+                _lastDecision = "holding camp / waiting for puller";
                 // Hunting: wait at camp for the puller to bring the next one, as a group of players does.
                 if (HoldCamp(elapsed))
                     return;
             }
             else if (_bot.Stance != BotStance.Stay && FollowOwner(owner, elapsed))
+            {
+                _lastDecision = "following anchor";
                 return;
+            }
 
+            _lastDecision = "stationary: rest / buffs / pet / stay stance";
             StopMoving();
 
             if (!Fighting && TrySummonPet())
@@ -1566,10 +1605,15 @@ namespace DOL.GS.Bots
             StandUp();
             long now = GameLoop.GameLoopTime;
             Vector3 position = new(_bot.X, _bot.Y, _bot.Z);
+            _hasMoveRequest = true;
+            _lastMoveAttemptAt = now;
+            _moveGoal = goal;
+            _moveStop = stopDistance;
 
             if (Vector2.Distance(new(position.X, position.Y), new(goal.X, goal.Y)) <= stopDistance)
             {
-                StopMoving();
+                _lastMovementStop = "within requested stopping distance (XY)";
+                StopMoving(_lastMovementStop);
                 return;
             }
 
@@ -1611,8 +1655,6 @@ namespace DOL.GS.Bots
                 _stuckCheckTime = now;
             }
 
-            _moveGoal = goal;
-            _moveStop = stopDistance;
             _moveRequestedAt = now;
             if (!_moving)
                 _lastStepAt = now;
@@ -1640,7 +1682,7 @@ namespace DOL.GS.Bots
             // The brain asks again every think while it wants to keep walking.
             if (now - _moveRequestedAt > ThinkInterval * 2)
             {
-                StopMoving();
+                StopMoving("movement request expired: brain stopped renewing it");
                 return;
             }
 
@@ -1649,9 +1691,14 @@ namespace DOL.GS.Bots
             _lastStepAt = now;
             Vector3 position = new(_bot.X, _bot.Y, _bot.Z);
 
-            if (Vector2.Distance(new(position.X, position.Y), new(_moveGoal.X, _moveGoal.Y)) <= _moveStop || _path.Count == 0)
+            if (Vector2.Distance(new(position.X, position.Y), new(_moveGoal.X, _moveGoal.Y)) <= _moveStop)
             {
-                StopMoving();
+                StopMoving("within requested stopping distance (XY)");
+                return;
+            }
+            if (_path.Count == 0)
+            {
+                StopMoving("no remaining path waypoints; check last path result");
                 return;
             }
 
@@ -1905,11 +1952,12 @@ namespace DOL.GS.Bots
 
         private static string Fmt(Vector3 v) => $"({v.X:0},{v.Y:0},{v.Z:0})";
 
-        private void StopMoving()
+        private void StopMoving(string reason = "brain halted movement")
         {
             if (!_moving)
                 return;
 
+            _lastMovementStop = reason;
             _moving = false;
             ClearPath();
             _bot.CurrentSpeed = 0;
