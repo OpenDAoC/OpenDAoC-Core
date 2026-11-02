@@ -69,6 +69,43 @@ namespace DOL.Database
         public int Level { get; set; }
 
         /// <summary>
+        /// The region where the character submitted the report.
+        /// </summary>
+        [JsonProperty("RegionID", NullValueHandling = NullValueHandling.Ignore)]
+        public int? RegionID { get; set; }
+
+        /// <summary>
+        /// The display name of the region where the character submitted the report.
+        /// </summary>
+        [JsonProperty("RegionName", NullValueHandling = NullValueHandling.Ignore)]
+        public string RegionName { get; set; }
+
+        /// <summary>
+        /// The client-visible zone ID where the character submitted the report.
+        /// </summary>
+        [JsonProperty("ZoneID", NullValueHandling = NullValueHandling.Ignore)]
+        public int? ZoneID { get; set; }
+
+        /// <summary>
+        /// The display name of the zone where the character submitted the report.
+        /// </summary>
+        [JsonProperty("ZoneName", NullValueHandling = NullValueHandling.Ignore)]
+        public string ZoneName { get; set; }
+
+        /// <summary>
+        /// The character's position relative to the current zone.
+        /// </summary>
+        [JsonProperty("Position", NullValueHandling = NullValueHandling.Ignore)]
+        public DBTicketCoordinates Position { get; set; }
+
+        /// <summary>
+        /// The character's server region coordinates. GameObject X/Y values are global
+        /// within the region, while Z is shared by both coordinate representations.
+        /// </summary>
+        [JsonProperty("GlobalCoordinates", NullValueHandling = NullValueHandling.Ignore)]
+        public DBTicketCoordinates GlobalCoordinates { get; set; }
+
+        /// <summary>
         /// Optional screenshots attached to the ticket (data URLs).
         /// </summary>
         [JsonProperty("Screenshots")]
@@ -97,6 +134,34 @@ namespace DOL.Database
                     .ToDictionary(group => group.Key, group => group.Max(spec => spec.Level));
                 RealmID = (int)player.Realm;
                 Level = player.Level;
+
+                Region region = player.CurrentRegion;
+                Zone zone = player.CurrentZone;
+                RegionID = region?.ID;
+                RegionName = region?.Description;
+                ZoneID = zone?.ZoneSkinID;
+                ZoneName = zone?.Description;
+
+                int positionX = player.X;
+                int positionY = player.Y;
+                if (region != null && zone != null)
+                {
+                    positionX = region.GetXOffInZone(player.X, player.Y);
+                    positionY = region.GetYOffInZone(player.X, player.Y);
+                }
+
+                Position = new DBTicketCoordinates
+                {
+                    X = positionX,
+                    Y = positionY,
+                    Z = player.Z
+                };
+                GlobalCoordinates = new DBTicketCoordinates
+                {
+                    X = player.X,
+                    Y = player.Y,
+                    Z = player.Z
+                };
 
                 int houseNumber = HouseMgr.GetHouseNumberByPlayer(player);
                 if (houseNumber > 0)
@@ -134,5 +199,20 @@ namespace DOL.Database
                 return null;
             }
         }
+    }
+
+    /// <summary>
+    /// A three-dimensional coordinate captured with a bug report.
+    /// </summary>
+    public class DBTicketCoordinates
+    {
+        [JsonProperty("X")]
+        public int X { get; set; }
+
+        [JsonProperty("Y")]
+        public int Y { get; set; }
+
+        [JsonProperty("Z")]
+        public int Z { get; set; }
     }
 }

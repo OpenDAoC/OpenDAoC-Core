@@ -268,10 +268,17 @@ namespace DOL.GS.Services
                 sb.AppendLine("```json");
                 sb.AppendLine(JsonConvert.SerializeObject(new
                 {
+                    metadata.Name,
                     metadata.ClassID,
                     metadata.ClassSpecs,
                     metadata.RealmID,
                     metadata.Level,
+                    metadata.RegionID,
+                    metadata.RegionName,
+                    metadata.ZoneID,
+                    metadata.ZoneName,
+                    metadata.Position,
+                    metadata.GlobalCoordinates,
                     ScreenshotCount = metadata.Screenshots?.Count ?? 0
                 }));
                 sb.AppendLine("```");
