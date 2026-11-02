@@ -60,7 +60,7 @@ namespace BlackthornLauncher
                 && string.Equals(bot.Client.Account.AccessToken, mapping.Key, StringComparison.Ordinal);
         }
 
-        private static bool IsLiveBotToken(string token)
+        internal static bool IsLiveBotToken(string token)
         {
             return !string.IsNullOrEmpty(token)
                 && TokenXPlayer.TryGetValue(token, out BTPlayer player)

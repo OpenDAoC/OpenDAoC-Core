@@ -64,6 +64,8 @@ namespace DOL.GS.GameEvents
         public static void StartScript(List<DbItemTemplate> allItemssfdsd)
         {
             log.Info("Generating static data");
+            SkillData.Clear();
+            CraftedItemsCache.Clear();
             IngredientIdXIngredients = new ConcurrentDictionary<string, List<(DbItemTemplate item, int count)>>();
             var allCraftedItems = GameServer.Database.SelectAllObjects<DbCraftedItem>().ToList();
             foreach (var craftedItem in allCraftedItems)

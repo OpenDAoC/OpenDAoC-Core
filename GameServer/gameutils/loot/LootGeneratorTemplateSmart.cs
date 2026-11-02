@@ -33,6 +33,26 @@ namespace DOL.GS
         /// </summary>
         protected static Dictionary<string, List<DbMobXLootTemplate>> m_mobXLootTemplates = null;
 
+        private static HashSet<string> GetDroppedItems(GamePlayer player, string property)
+        {
+            HashSet<string> items = player.TempProperties.GetProperty<HashSet<string>>(property);
+            if (items != null)
+                return items;
+
+            List<string> legacyItems = player.TempProperties.GetProperty<List<string>>(property);
+            if (legacyItems != null)
+            {
+                items = new HashSet<string>(legacyItems, StringComparer.Ordinal);
+                player.TempProperties.SetProperty(property, items);
+                return items;
+            }
+
+            // Keep the missing-property path allocation-only. Callers store the set when they
+            // actually consume it, so a timed-drop check that does not change state adds nothing
+            // to the player's TempProperties.
+            return new HashSet<string>(StringComparer.Ordinal);
+        }
+
         static ConcurrentDictionary<string, ItemPropertyMatrix> LootListMatrix { get; set; }
         public ItemPropertyMatrix GetLootListMatrix(string lootlist)
         {
@@ -500,11 +520,7 @@ namespace DOL.GS
                                         long tempProp =
                                             player.TempProperties.GetProperty<long>(XPItemKey,
                                                 0); //check if our loot has dropped for player
-                                        List<string> itemsDropped =
-                                            player.TempProperties
-                                                .GetProperty<List<string>>(
-                                                    XPItemDroppersKey); //check our list of dropped monsters
-                                        if (itemsDropped == null) itemsDropped = new List<string>();
+                                        HashSet<string> itemsDropped = GetDroppedItems(player, XPItemDroppersKey);
                                         GamePlayer GroupedTimerToUse = null;
 
                                         if (player.Group != null)
@@ -642,12 +658,8 @@ namespace DOL.GS
                                         long tempProp =
                                             player.TempProperties.GetProperty<long>(XPItemKey,
                                                 0); //check if our loot has dropped for player
-                                        List<string> itemsDropped =
-                                            player.TempProperties
-                                                .GetProperty<List<string>>(
-                                                    XPItemDroppersKey); //check our list of dropped monsters
+                                        HashSet<string> itemsDropped = GetDroppedItems(player, XPItemDroppersKey);
                                         GamePlayer GroupedTimerToUse = null;
-                                        if (itemsDropped == null) itemsDropped = new List<string>();
 
                                         if (player.Group != null)
                                             GroupedTimerToUse =
@@ -676,7 +688,7 @@ namespace DOL.GS
                                                 itemsDropped);
                                         }
                                         //else if this drop cycle has not seen this item, reduce global cooldown
-                                        else if (itemsDropped == null || !itemsDropped.Contains(drop.Name))
+                                        else if (!itemsDropped.Contains(drop.Name))
                                         {
                                             itemsDropped.Add(drop.Name);
                                             tempProp -= 20 * 1000; //take 20 seconds off cooldown

@@ -64,6 +64,7 @@ namespace DOL.GS
         // Open Time Trials windows poll the leaderboard; serve them one query per
         // trial for a few seconds. Completing a run clears it at once.
         private const long LeaderboardCacheMilliseconds = 10000;
+        private const int MaxLeaderboardCacheEntries = 256;
         private readonly ConcurrentDictionary<string, (long ExpiresAt, IReadOnlyList<TimeTrialLeaderboardEntry> Entries)> _leaderboardCache = new(StringComparer.OrdinalIgnoreCase);
         private long _nextMaintenanceTick;
 
@@ -852,14 +853,58 @@ namespace DOL.GS
         /// <summary>The ranked runs. The list is shared between callers and must not be modified.</summary>
         public IReadOnlyList<TimeTrialLeaderboardEntry> GetLeaderboard(string definitionId, int limit = 10)
         {
+            EnsureDefinitionsLoaded();
+
+            if (string.IsNullOrWhiteSpace(definitionId))
+            {
+                TimeTrialDefinition current = GetCurrentTrial(eRealm.Midgard);
+                definitionId = current?.DefinitionId ?? DefaultDefinitionId;
+            }
+
+            definitionId = definitionId.Trim();
+            if (limit <= 0)
+                limit = 10;
+            else if (limit > 100)
+                limit = 100;
+
+            // Do not retain arbitrary user-provided definition ids. Unknown ids still return
+            // the same empty database result, but they must not become permanent cache keys.
+            bool cacheable = _definitions.ContainsKey(definitionId);
+            if (!cacheable)
+                return QueryLeaderboard(definitionId, limit);
+
             string key = $"{definitionId}|{limit}";
             long now = Environment.TickCount64;
             if (_leaderboardCache.TryGetValue(key, out var cached) && cached.ExpiresAt > now)
                 return cached.Entries;
 
+            if (cached.Entries != null)
+                _leaderboardCache.TryRemove(key, out _);
+
             List<TimeTrialLeaderboardEntry> entries = QueryLeaderboard(definitionId, limit);
             _leaderboardCache[key] = (now + LeaderboardCacheMilliseconds, entries);
+            PruneLeaderboardCache(now);
             return entries;
+        }
+
+        private void PruneLeaderboardCache(long now)
+        {
+            foreach (KeyValuePair<string, (long ExpiresAt, IReadOnlyList<TimeTrialLeaderboardEntry> Entries)> entry in _leaderboardCache)
+            {
+                if (entry.Value.ExpiresAt <= now)
+                    _leaderboardCache.TryRemove(entry.Key, out _);
+            }
+
+            // A valid definition/limit combination is normally a very small set. Keep a hard
+            // ceiling anyway so a future catalog or client cannot turn this into an unbounded
+            // long-lived cache.
+            foreach (KeyValuePair<string, (long ExpiresAt, IReadOnlyList<TimeTrialLeaderboardEntry> Entries)> entry in _leaderboardCache)
+            {
+                if (_leaderboardCache.Count <= MaxLeaderboardCacheEntries)
+                    break;
+
+                _leaderboardCache.TryRemove(entry.Key, out _);
+            }
         }
 
         private List<TimeTrialLeaderboardEntry> QueryLeaderboard(string definitionId, int limit)

@@ -57,6 +57,19 @@ namespace DOL.GS
     /// </summary>
     public class LootGeneratorTemplateSets : LootGeneratorBase
     {
+        private const string SpecialLootItemsProperty = "SPECIAL_LOOT_ITEMS";
+
+        private static bool ContainsItemId(List<DbItemTemplate> items, string itemId)
+        {
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (items[i].Id_nb == itemId)
+                    return true;
+            }
+
+            return false;
+        }
+
         static ConcurrentDictionary<string, StaticLootList> StaticLootLists = new();
 
         static Dictionary<string, LootListSet> LootListSets = new();
@@ -448,20 +461,21 @@ namespace DOL.GS
 
             if (lootList.m_setItems != null && lootList.m_setItems.Count > 0)
             {
-                if (!LootListSets.ContainsKey(lootList.LootListID.ToLower()))
+                string normalizedLootListId = lootList.LootListID.ToLower();
+                if (!LootListSets.ContainsKey(normalizedLootListId))
                 {
                     return loot;
                 }
 
                 // Seeded with the bonus items so the normal pass cannot hand out a second copy of
                 // one. The slots taken are counted separately, since a bonus item takes none.
-                List<string> addedItems = new List<string>();
+                HashSet<string> addedItems = new(StringComparer.Ordinal);
                 int normalDropsTaken = 0;
 
                 foreach (DbItemTemplate bonusItem in lootList.BonusItems)
                     addedItems.Add(bonusItem.Id_nb);
 
-                LootListSet set = LootListSets[lootList.LootListID.ToLower()];
+                LootListSet set = LootListSets[normalizedLootListId];
 
                 BTPlayer playerKiller = null;
                 if (killer is BTPlayer)
@@ -472,6 +486,7 @@ namespace DOL.GS
                 {
                     playerKiller = killerBrain.Owner as BTPlayer;
                 }
+                HashSet<string> specialLootItems = null;
                 if (playerKiller == null)
                 {
                     log.Error($"GetLoot in sets, killer is not gameplayer, might need a pet check?");
@@ -501,9 +516,10 @@ namespace DOL.GS
                             }
                             if (addedItems.Contains(item.Item.Id_nb)) continue;
 
-                            if (!lootList.m_setItems.Select(b => b.Id_nb).Contains(item.Item.Id_nb)) continue;
+                            if (!ContainsItemId(lootList.m_setItems, item.Item.Id_nb)) continue;
 
-                            if (playerKiller.TempProperties.GetProperty<bool>($"SPECIAL_LOOT_{item.Item.Id_nb}"))
+                            specialLootItems ??= playerKiller.TempProperties.GetProperty<HashSet<string>>(SpecialLootItemsProperty);
+                            if (specialLootItems != null && specialLootItems.Contains(item.Item.Id_nb))
                             {
                                 //playerKiller.Out.SendMessage($"Already had special loot", eChatType.CT_Loot, eChatLoc.CL_ChatWindow);
 
@@ -521,7 +537,9 @@ namespace DOL.GS
                             addedItems.Add(item.Item.Id_nb);
                             normalDropsTaken++;
                             //playerKiller.Out.SendMessage($"Pushed {item.Item.Name} to the front of the queue due to special 30% chance", eChatType.CT_Loot, eChatLoc.CL_ChatWindow);
-                            playerKiller.TempProperties.SetProperty($"SPECIAL_LOOT_{item.Item.Id_nb}", true);
+                            specialLootItems ??= new HashSet<string>(StringComparer.Ordinal);
+                            specialLootItems.Add(item.Item.Id_nb);
+                            playerKiller.TempProperties.SetProperty(SpecialLootItemsProperty, specialLootItems);
                             break; //only add 1 of these items
                         }
                     }
@@ -603,9 +621,10 @@ namespace DOL.GS
                 {
                     List<DbMobXLootTemplate> killedMobXLootTemplates = null;
 
-                    if (LootListSets.ContainsKey(mob.LootListID.ToLower()))
+                    string normalizedLootListId = mob.LootListID.ToLower();
+                    if (LootListSets.ContainsKey(normalizedLootListId))
                     {
-                        LootListSet set = LootListSets[mob.LootListID.ToLower()];
+                        LootListSet set = LootListSets[normalizedLootListId];
                         if (set == null)
                         {
                             return loot;

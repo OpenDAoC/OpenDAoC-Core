@@ -28,6 +28,9 @@ namespace DOL.GS
         // Server-local time each character left the world during this uptime. Member views built
         // at startup carry the saved LastPlayed; this covers everyone who has logged out since.
         private static readonly ConcurrentDictionary<string, DateTime> LastSeenLocal = new();
+        private static readonly TimeSpan LastSeenRetention = TimeSpan.FromHours(1);
+        private static readonly System.Threading.Timer LastSeenCleanupTimer = new(
+            _ => CleanupExpiredLastSeen(), null, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(10));
 
         // The rights a guild rank can hold, in the order the rank editor shows them.
         internal static readonly (string Key, Func<DbGuildRank, bool> Get, Action<DbGuildRank, bool> Set)[] RankRights =
@@ -58,6 +61,16 @@ namespace DOL.GS
             if (!string.IsNullOrEmpty(characterId))
             {
                 LastSeenLocal[characterId] = DateTime.Now;
+            }
+        }
+
+        private static void CleanupExpiredLastSeen()
+        {
+            DateTime cutoff = DateTime.Now - LastSeenRetention;
+            foreach (KeyValuePair<string, DateTime> entry in LastSeenLocal)
+            {
+                if (entry.Value <= cutoff)
+                    LastSeenLocal.TryRemove(entry.Key, out _);
             }
         }
 

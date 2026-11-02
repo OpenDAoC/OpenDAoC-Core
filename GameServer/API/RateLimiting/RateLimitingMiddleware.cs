@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using BlackthornLauncher;
 using Microsoft.AspNetCore.Http;
 using System.Net;
 using DOL.GS.Metrics.Meters;
@@ -26,6 +27,16 @@ namespace DOL.GS.API.RateLimiting
 
         public async Task InvokeAsync(HttpContext context)
         {
+            // Autonomous bots use the same authenticated API routes as players, but their
+            // request volume is deliberately controlled by BotQuestClient's global transport
+            // budget. Bypass the per-token gameplay API limiter only for a currently live bot
+            // token; an expired or unknown token must still be rate limited normally.
+            if (IsLiveBotRequest(context))
+            {
+                await _next(context);
+                return;
+            }
+
             // Tailscale clients in the requested 100.64.* range are trusted
             // team members and are not subject to API rate limiting.
             if (IsTailscaleUnlimitedClient(context))
@@ -68,6 +79,14 @@ namespace DOL.GS.API.RateLimiting
             
             // Continue with the request
             await _next(context);
+        }
+
+        private static bool IsLiveBotRequest(HttpContext context)
+        {
+            if (!context.Request.Headers.TryGetValue("BT", out var token) || token.Count != 1)
+                return false;
+
+            return BlackthornWebSocket.IsLiveBotToken(token[0]);
         }
 
         private bool ShouldSkipRateLimiting(string path)

@@ -16,8 +16,9 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *
  */
+using System;
 using System.Collections.Generic;
-using System.Linq;
+using System.Threading;
 using DOL.Database;
 
 namespace DOL.GS
@@ -28,6 +29,8 @@ namespace DOL.GS
     public abstract class TempPropertiesManager
     {
         public static ReaderWriterList<TempPropContainer> TempPropContainerList = new ReaderWriterList<TempPropContainer>();
+        private static readonly TimeSpan Retention = TimeSpan.FromHours(1);
+        private static readonly Timer CleanupTimer = new(CleanupExpired, null, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(10));
 
         /// <summary>
         /// Removes deferred properties for a character which will not perform a real
@@ -40,11 +43,20 @@ namespace DOL.GS
             if (string.IsNullOrEmpty(ownerId))
                 return;
 
-            foreach (TempPropContainer container in TempPropContainerList
-                .Where(item => item.OwnerID == ownerId)
-                .ToList())
+            foreach (TempPropContainer container in TempPropContainerList)
             {
-                TempPropContainerList.TryRemove(container);
+                if (container.OwnerID == ownerId)
+                    TempPropContainerList.TryRemove(container);
+            }
+        }
+
+        private static void CleanupExpired(object state)
+        {
+            DateTime cutoff = DateTime.UtcNow - Retention;
+            foreach (TempPropContainer container in TempPropContainerList)
+            {
+                if (container.CreatedAtUtc <= cutoff)
+                    TempPropContainerList.TryRemove(container);
             }
         }
 
@@ -68,11 +80,15 @@ namespace DOL.GS
                 get { return m_value; }
                 set { m_value = value; }
             }
+
+            public DateTime CreatedAtUtc { get; }
+
             public TempPropContainer(string ownerid, string tempropstring, string value)
             {
                 m_ownerid = ownerid;
                 m_tempropstring = tempropstring;
                 m_value = value;
+                CreatedAtUtc = DateTime.UtcNow;
             }
         }
     }

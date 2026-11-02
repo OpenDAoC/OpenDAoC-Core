@@ -1631,18 +1631,24 @@ namespace DOL.GS
             {
                 try
                 {
-                    List<string> registeredTempProp = null;
+                    List<string> registeredTempProp = Util.SplitCSV(Properties.TEMPPROPERTIES_TO_REGISTER).ToList();
 
                     foreach (string property in TempProperties.GetAllProperties())
                     {
                         if (property == string.Empty)
                             continue;
 
-                        int occurrences = 0;
-                        registeredTempProp = Util.SplitCSV(Properties.TEMPPROPERTIES_TO_REGISTER).ToList();
-                        occurrences = (from j in registeredTempProp where property.Contains(j) select j).Count();
+                        bool isRegistered = false;
+                        foreach (string registeredProperty in registeredTempProp)
+                        {
+                            if (property.Contains(registeredProperty))
+                            {
+                                isRegistered = true;
+                                break;
+                            }
+                        }
 
-                        if (occurrences == 0)
+                        if (!isRegistered)
                             continue;
 
                         object propertyValue = TempProperties.GetProperty<object>(property);

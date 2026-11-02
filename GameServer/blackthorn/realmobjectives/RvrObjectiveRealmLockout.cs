@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using DOL.Database;
 
 namespace DOL.GS
@@ -25,6 +26,8 @@ namespace DOL.GS
         /// which a steady stream of kills would keep forever recent.
         /// </summary>
         private static readonly ConcurrentDictionary<(string accountName, eRealm realm), DateTime> _lastSavedAt = new();
+        private static readonly System.Threading.Timer CleanupTimer = new(
+            _ => CleanupExpiredSaveStamps(), null, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(10));
 
         /// <summary>Stamps the realm the player fought for. Called for every realm point gain.</summary>
         public static void RecordRealmPoints(BTPlayer player)
@@ -59,6 +62,16 @@ namespace DOL.GS
             _lastSavedAt[key] = now;
             settings.Dirty = true;
             GameServer.Database.SaveObject(settings);
+        }
+
+        private static void CleanupExpiredSaveStamps()
+        {
+            DateTime cutoff = DateTime.UtcNow - Window;
+            foreach (KeyValuePair<(string accountName, eRealm realm), DateTime> entry in _lastSavedAt)
+            {
+                if (entry.Value <= cutoff)
+                    _lastSavedAt.TryRemove(entry.Key, out _);
+            }
         }
 
         /// <summary>

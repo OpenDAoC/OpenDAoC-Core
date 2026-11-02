@@ -18,7 +18,8 @@ namespace DOL.GS.Bots
 {
     /// <summary>
     /// A bot's launcher session. HTTP and JSON run asynchronously; only Tick consumes results on
-    /// the game loop. Each player sends its own BT token through the real routes and rate limiter.
+    /// the game loop. Each bot sends its own BT token through the real routes; the bot-side global
+    /// transport budget provides backpressure while live bot tokens bypass the player API limiter.
     /// </summary>
     internal sealed class BotQuestClient : IDisposable
     {
