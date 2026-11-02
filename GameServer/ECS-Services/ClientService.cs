@@ -110,7 +110,7 @@ namespace DOL.GS
                                     }
 
                                     if (player is FakePlayer fakePlayer)
-                                        FakePlayerService.FakePlayers.Remove(fakePlayer);
+                                        FakePlayerService.Remove(fakePlayer);
 
                                     if (player is not TrainingDummyPlayer)
                                     {
@@ -129,7 +129,7 @@ namespace DOL.GS
                             client.Player.Health = client.Player.MaxHealth;
                             client.Player.Mana = client.Player.MaxMana;
                             client.Player.Endurance = client.Player.MaxEndurance;
-                            FakePlayerService.FakePlayers.Add(client.Player as FakePlayer);
+                            FakePlayerService.Add(client.Player as FakePlayer);
                             if (log.IsDebugEnabled)
                                 log.Debug($"Spawned fake client");
                             FakeClientsToAddToWorld.Remove(client);

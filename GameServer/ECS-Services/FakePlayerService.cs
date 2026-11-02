@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using DOL.Events;
 using DOL.GS.Commands;
@@ -9,7 +11,47 @@ namespace DOL.GS
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
+        // Keep the public registry for the existing fake-player commands and
+        // services. Autonomous BotPlayer instances are tracked separately for
+        // the one-second legacy fake-player tick: BotService already drives
+        // those bots, so scanning and partitioning them here is wasted work.
         public static List<FakePlayer> FakePlayers = new();
+        private static readonly List<FakePlayer> _legacyFakePlayers = new();
+        private static readonly object _registryLock = new();
+        private static FakePlayer[] _legacyFakePlayerSnapshot = Array.Empty<FakePlayer>();
+
+        public static void Add(FakePlayer fakePlayer)
+        {
+            if (fakePlayer == null)
+                return;
+
+            lock (_registryLock)
+            {
+                FakePlayers.Add(fakePlayer);
+                if (fakePlayer is not Bots.BotPlayer)
+                {
+                    _legacyFakePlayers.Add(fakePlayer);
+                    Volatile.Write(ref _legacyFakePlayerSnapshot, _legacyFakePlayers.ToArray());
+                }
+            }
+        }
+
+        public static bool Remove(FakePlayer fakePlayer)
+        {
+            if (fakePlayer == null)
+                return false;
+
+            lock (_registryLock)
+            {
+                bool removed = FakePlayers.Remove(fakePlayer);
+                if (removed && fakePlayer is not Bots.BotPlayer)
+                {
+                    _legacyFakePlayers.Remove(fakePlayer);
+                    Volatile.Write(ref _legacyFakePlayerSnapshot, _legacyFakePlayers.ToArray());
+                }
+                return removed;
+            }
+        }
 
         private static long lastTick = 0;
         private const long TICK_INTERVAL = 1000; // 1s
@@ -26,12 +68,9 @@ namespace DOL.GS
             if (lastTick + TICK_INTERVAL <= GameLoop.GameLoopTime)
             {
                  
-                Parallel.ForEach(FakePlayers, fakePlayer =>
+                FakePlayer[] legacyFakePlayers = Volatile.Read(ref _legacyFakePlayerSnapshot);
+                Parallel.ForEach(legacyFakePlayers, fakePlayer =>
                 {
-                    // Bots are driven by BotService; this loop's free mana and auto-revive would cheat for them.
-                    if (fakePlayer is Bots.BotPlayer)
-                        return;
-
                     using (var measure = BTUtils.MeasurePerformance($"FakePlayerTick_{fakePlayer.Name}", 10))
                     {
                         if (!fakePlayer.IsAlive)

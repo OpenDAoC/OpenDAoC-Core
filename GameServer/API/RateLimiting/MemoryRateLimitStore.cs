@@ -8,9 +8,11 @@ namespace DOL.GS.API.RateLimiting
     /// <summary>
     /// In-memory implementation of the rate limit store
     /// </summary>
-    public class MemoryRateLimitStore : IRateLimitStore
+    public class MemoryRateLimitStore : IRateLimitStore, IDisposable
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Task<bool> Allowed = Task.FromResult(true);
+        private static readonly Task<bool> Denied = Task.FromResult(false);
         private readonly RateLimitOptions _options;
         private readonly ConcurrentDictionary<string, ConcurrentDictionary<string, RateLimitCounter>> _counters;
         private readonly Timer _cleanupTimer;
@@ -29,7 +31,7 @@ namespace DOL.GS.API.RateLimiting
         {
             if (string.IsNullOrEmpty(clientId) || string.IsNullOrEmpty(path))
             {
-                return Task.FromResult(true);
+                return Allowed;
             }
             // Get or create client dictionary
             var clientDictionary = _counters.GetOrAdd(clientId, 
@@ -39,7 +41,7 @@ namespace DOL.GS.API.RateLimiting
             var counter = clientDictionary.GetOrAdd(path, _ => CreateCounter(path));
 
             // Check if we're within the rate limit
-            return Task.FromResult(counter.TryIncrement());
+            return counter.TryIncrement() ? Allowed : Denied;
         }
 
         private RateLimitCounter CreateCounter(string path)
@@ -95,6 +97,11 @@ namespace DOL.GS.API.RateLimiting
             {
                 log.Error("Error cleaning up rate limit entries", ex);
             }
+        }
+
+        public void Dispose()
+        {
+            _cleanupTimer.Dispose();
         }
 
         /// <summary>

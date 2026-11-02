@@ -2,7 +2,6 @@ using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using System.Net;
-using Newtonsoft.Json;
 using DOL.GS.Metrics.Meters;
 
 namespace DOL.GS.API.RateLimiting
@@ -13,6 +12,7 @@ namespace DOL.GS.API.RateLimiting
     public class RateLimitingMiddleware
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private const string RateLimitExceededResponse = "{\"success\":false,\"error\":\"Rate limit exceeded. Please try again later.\",\"errorCode\":\"rate_limit\"}";
         private readonly RequestDelegate _next;
         private readonly IRateLimitStore _rateLimitStore;
         private readonly RateLimitOptions _options;
@@ -35,7 +35,7 @@ namespace DOL.GS.API.RateLimiting
             }
 
             // Skip rate limiting for excluded paths
-            string path = context.Request.Path.Value.ToLowerInvariant();
+            string path = NormalizePath(context.Request.Path.Value);
             if (ShouldSkipRateLimiting(path))
             {
                 await _next(context);
@@ -48,7 +48,10 @@ namespace DOL.GS.API.RateLimiting
             // Check if the request is allowed
             if (!await _rateLimitStore.IsAllowedAsync(clientId, path))
             {
-                log.Warn($"Rate limit exceeded for client {clientId} on path {path}");
+                // Never format or write the full bearer token. Apart from exposing
+                // credentials in logs, doing so creates a large log allocation for
+                // every rejected bot request.
+                log.Warn($"Rate limit exceeded on path {path}");
                 
                 // Record rate limit hit in metrics
                 ApiRateLimitMeter.RecordRateLimitHit(path);
@@ -56,14 +59,7 @@ namespace DOL.GS.API.RateLimiting
                 context.Response.StatusCode = (int)HttpStatusCode.TooManyRequests;
                 context.Response.ContentType = "application/json";
                 
-                var response = new 
-                {
-                    success = false,
-                    error = "Rate limit exceeded. Please try again later.",
-                    errorCode = "rate_limit"
-                };
-                
-                await context.Response.WriteAsync(JsonConvert.SerializeObject(response));
+                await context.Response.WriteAsync(RateLimitExceededResponse);
                 return;
             }
             
@@ -88,6 +84,23 @@ namespace DOL.GS.API.RateLimiting
             }
 
             return false;
+        }
+
+        private static string NormalizePath(string path)
+        {
+            if (string.IsNullOrEmpty(path))
+                return string.Empty;
+
+            // API routes are normally already lowercase. Avoid allocating a
+            // second string for every request while preserving the existing
+            // case-insensitive rate-limit key behavior for unusual casing.
+            for (int i = 0; i < path.Length; i++)
+            {
+                char c = path[i];
+                if (c >= 'A' && c <= 'Z')
+                    return path.ToLowerInvariant();
+            }
+            return path;
         }
 
         private string GetClientIdentifier(HttpContext context, string path)

@@ -491,7 +491,7 @@ namespace DOL.GS.Commands
             {
                 fakePlayer.Group?.RemoveMember(fakePlayer);
                 fakePlayer.Delete();
-                FakePlayerService.FakePlayers.Remove(fakePlayer);
+                FakePlayerService.Remove(fakePlayer);
                 removedPlayers++;
             }
 

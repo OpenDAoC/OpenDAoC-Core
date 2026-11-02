@@ -409,7 +409,7 @@ namespace DOL.GS
             _idleTimer?.Stop();
             _idleTimer = null;
             ClientService.Instance.FakeClientsToAddToWorld.Remove(Client);
-            FakePlayerService.FakePlayers.Remove(this);
+            FakePlayerService.Remove(this);
             base.Delete();
 
             // OnConnect posts registration. Post cleanup after it, including when a queued

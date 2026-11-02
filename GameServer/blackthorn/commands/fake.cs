@@ -59,7 +59,7 @@ namespace DOL.GS.Commands
                 }
                 else if (targetPlayer is FakePlayer fakep)
                 {
-                    FakePlayerService.FakePlayers.Remove(fakep);
+                    FakePlayerService.Remove(fakep);
                 }
                 return;
             }
@@ -837,7 +837,7 @@ namespace DOL.GS.Commands
             // ClientService registers fake players when they successfully enter the world. Keep
             // deletion idempotent so this bot cannot remain rooted by the process-wide registry.
             ClientService.Instance.FakeClientsToAddToWorld.Remove(Client);
-            FakePlayerService.FakePlayers.Remove(this);
+            FakePlayerService.Remove(this);
             base.Delete();
         }
 

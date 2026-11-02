@@ -236,11 +236,11 @@ namespace DOL.GS.Bots
                 using HttpRequestMessage request = new(body == null ? HttpMethod.Get : HttpMethod.Post, new Uri(_address, path));
                 request.Headers.Add("BT", token);
                 if (body != null) request.Content = new StringContent(JsonConvert.SerializeObject(body), Encoding.UTF8, "application/json");
-                using HttpResponseMessage response = await _http.SendAsync(request, cancellation).ConfigureAwait(false);
+                using HttpResponseMessage response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);
                 response.EnsureSuccessStatusCode();
-                // SendAsync buffers the response before returning, so deserializing this
-                // stream does not synchronously block a worker on network reads. Avoid
-                // the UTF-16 response copy and the quest response's large JToken tree.
+                // Keep the response body streaming so the transport does not first retain
+                // a second full response buffer before deserialization. Avoid the UTF-16
+                // response copy and the quest response's large JToken tree.
                 using Stream stream = await response.Content.ReadAsStreamAsync(cancellation).ConfigureAwait(false);
                 return read(stream);
             }

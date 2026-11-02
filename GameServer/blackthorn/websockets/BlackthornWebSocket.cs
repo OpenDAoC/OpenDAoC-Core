@@ -26,7 +26,7 @@ namespace BlackthornLauncher
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private static System.Timers.Timer _cleanupTimer;
         private static bool _initialized = false;
-        private static List<BlackthornWebSocket> connectedClients = new List<BlackthornWebSocket>();
+        private static readonly ConcurrentDictionary<BlackthornWebSocket, byte> connectedClients = new();
         private string connectionToken = null; // Track the token for this specific connection
 
 
@@ -462,7 +462,7 @@ namespace BlackthornLauncher
 
         protected override void OnOpen()
         {
-            connectedClients.Add(this);
+            connectedClients.TryAdd(this, 0);
         }
 
         public void SetConnectionToken(string token)
@@ -473,31 +473,29 @@ namespace BlackthornLauncher
 
         public static void SendInspect(GamePlayer target)
         {
-            foreach (var socket in connectedClients)
+            WebSocketMessageDto_PlayerInspect iii = new WebSocketMessageDto_PlayerInspect()
             {
-                WebSocketMessageDto_PlayerInspect iii = new WebSocketMessageDto_PlayerInspect()
+                PlayerName = target.Name,
+                Items = target.Inventory.VisibleItems.Select(a => new InspectItem()
                 {
-                    PlayerName = target.Name,
-                    Items = target.Inventory.VisibleItems.Select(a => new InspectItem()
-                    {
-                        Slot = (eInventorySlot)a.SlotPosition,
-                        Model = a.Model,
-                        Name = a.Name,
-                        Bonuses = new List<int>(),
-                        SPD_ABS = a.SPD_ABS,
-                        DPS_AF  = a.DPS_AF
-                    }).ToList()
-                };
+                    Slot = (eInventorySlot)a.SlotPosition,
+                    Model = a.Model,
+                    Name = a.Name,
+                    Bonuses = new List<int>(),
+                    SPD_ABS = a.SPD_ABS,
+                    DPS_AF = a.DPS_AF
+                }).ToList()
+            };
 
-                dynamic msg = new
-                {
-                    Type = BTWebSocketMessageType.PlayerInspect,
-                    Data = JsonConvert.SerializeObject(iii)
-                };
-                string str = JsonConvert.SerializeObject(msg);
+            dynamic msg = new
+            {
+                Type = BTWebSocketMessageType.PlayerInspect,
+                Data = JsonConvert.SerializeObject(iii)
+            };
+            string str = JsonConvert.SerializeObject(msg);
 
-                socket.Send(str);
-            }
+            foreach (KeyValuePair<BlackthornWebSocket, byte> entry in connectedClients)
+                entry.Key.Send(str);
         }
         public static void SendMarketResults(IList<DbInventoryItem> items)
         {/*
@@ -511,14 +509,21 @@ namespace BlackthornLauncher
         protected override void OnClose(CloseEventArgs e)
         {
             log.Info($"WebSocket OnClose called");
-            log.Info($"WebSocket OnClose called");
-            log.Info($"WebSocket OnClose called");
-            connectedClients.Remove(this);
+            connectedClients.TryRemove(this, out _);
 
             if (!string.IsNullOrEmpty(connectionToken))
             {
                 TokenXPlayer.TryRemove(connectionToken, out _);
             }
+        }
+
+        protected override void OnError(ErrorEventArgs e)
+        {
+            // An errored connection may not reach the normal close callback.
+            // Remove it here so the static registry cannot retain the socket.
+            connectedClients.TryRemove(this, out _);
+            if (!string.IsNullOrEmpty(connectionToken))
+                TokenXPlayer.TryRemove(connectionToken, out _);
         }
 
         protected override void OnMessage(MessageEventArgs e)
@@ -527,11 +532,6 @@ namespace BlackthornLauncher
                       ? "Are you kidding?"
                       : "I'm not available now.";
 
-
-            Dictionary<BTWebSocketMessageType, WebSocketMessageHandler> handlers = new Dictionary<BTWebSocketMessageType, WebSocketMessageHandler>()
-            {
-                { BTWebSocketMessageType.Login, new WebSocketMessageHandler_Login() }, 
-            };
 
             try
             {

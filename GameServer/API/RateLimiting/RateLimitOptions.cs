@@ -31,7 +31,10 @@ namespace DOL.GS.API.RateLimiting
         /// <summary>
         /// How long to keep rate limit data in memory (in seconds)
         /// </summary>
-        public int DataExpirationSeconds { get; set; } = 3600; // 1 hour
+        // The longest configured request window is one minute. Keep inactive
+        // counters for a few minutes so the store does not retain old clients
+        // for an hour after a bot test or a player disconnects.
+        public int DataExpirationSeconds { get; set; } = 300; // 5 minutes
     }
 
     /// <summary>

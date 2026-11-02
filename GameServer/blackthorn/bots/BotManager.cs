@@ -263,7 +263,7 @@ namespace DOL.GS.Bots
                 if (client != null)
                     ClientService.Instance.FakeClientsToAddToWorld.Remove(client);
             });
-            Try("removing the fake player", () => FakePlayerService.FakePlayers.Remove(bot));
+            Try("removing the fake player", () => FakePlayerService.Remove(bot));
             Try("removing the group member", () => bot.Group?.RemoveMember(bot));
             Try("removing the group-size cache", () => GroupSizeCache.Forget(bot));
             Try("stopping the attack", () => bot.attackComponent?.StopAttack());
