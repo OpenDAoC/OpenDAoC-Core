@@ -12,11 +12,19 @@ describe("staff login bypass", () => {
   });
 
   it("preserves an explicit revocation in a session response", () => {
-    expect(readPrivilegeInfo({ privLevel: 1, bypassStaffLogin: false })?.bypassStaffLogin).toBe(false);
+    expect(
+      readPrivilegeInfo({ privLevel: 1, bypassStaffLogin: false })
+        ?.bypassStaffLogin,
+    ).toBe(false);
   });
 
   it("does not grant a bypass for missing or non-boolean flags", () => {
-    expect(readPrivilegeInfo({ privLevel: 1 })?.bypassStaffLogin).toBeUndefined();
-    expect(readPrivilegeInfo({ privLevel: 1, bypassStaffLogin: "true" })?.bypassStaffLogin).toBeUndefined();
+    expect(
+      readPrivilegeInfo({ privLevel: 1 })?.bypassStaffLogin,
+    ).toBeUndefined();
+    expect(
+      readPrivilegeInfo({ privLevel: 1, bypassStaffLogin: "true" })
+        ?.bypassStaffLogin,
+    ).toBeUndefined();
   });
 });

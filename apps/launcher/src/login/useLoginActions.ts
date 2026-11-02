@@ -123,10 +123,10 @@ const decodeAccessTokenClaims = (
 export const readPrivilegeInfo = (
   payload: any,
 ): LauncherPrivilegeInfo | undefined => {
-  const rawBypassStaffLogin = payload?.bypassStaffLogin ?? payload?.BypassStaffLogin;
-  const bypassStaffLogin = typeof rawBypassStaffLogin === "boolean"
-    ? rawBypassStaffLogin
-    : undefined;
+  const rawBypassStaffLogin =
+    payload?.bypassStaffLogin ?? payload?.BypassStaffLogin;
+  const bypassStaffLogin =
+    typeof rawBypassStaffLogin === "boolean" ? rawBypassStaffLogin : undefined;
   const candidates = [
     decodeAccessTokenClaims(payload?.token),
     decodeAccessTokenClaims(payload?.accessToken),
