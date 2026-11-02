@@ -12,6 +12,29 @@ namespace DOL.GS
 
 		public const int SPEEDOFTHEREALMID = 2430;
 
+		public override bool AddToWorld()
+		{
+			// Mob rows and shared templates can carry another realm's appearance.
+			// Apply this after template loading, including on respawn, before clients see us.
+			switch (Realm)
+			{
+				case eRealm.Albion:
+					Model = (ushort)eLivingModel.AlbionHastener;
+					Size = 45;
+					break;
+				case eRealm.Midgard:
+					Model = (ushort)eLivingModel.MidgardHastener;
+					Size = 50;
+					break;
+				case eRealm.Hibernia:
+					Model = (ushort)eLivingModel.HiberniaHastener;
+					Size = 45;
+					break;
+			}
+
+			return base.AddToWorld();
+		}
+
 		public override bool Interact(GamePlayer player)
 		{
 			if (player.Realm != Realm)
