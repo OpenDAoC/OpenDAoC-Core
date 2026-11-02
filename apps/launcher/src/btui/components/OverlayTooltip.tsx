@@ -269,11 +269,23 @@ export default function OverlayTooltip({
   if (!useOverlay) {
     return (
       <Tooltip
-        overlayClassName="pop-in pointer-events-none"
+        overlayClassName="pop-in"
         destroyTooltipOnHide={true}
         placement={placement}
+        align={{
+          overflow: {
+            adjustX: true,
+            adjustY: true,
+            shiftX: true,
+            shiftY: true,
+          },
+        }}
         trigger={["hover"]}
-        overlay={<TooltipContentView content={content} extra={extra} />}
+        overlay={
+          <div className="custom-scrollbar max-h-[calc(100vh-32px)] overflow-y-auto overscroll-contain">
+            <TooltipContentView content={content} extra={extra} />
+          </div>
+        }
       >
         {children}
       </Tooltip>

@@ -57,9 +57,18 @@ export default function ItemCompareTooltip({
   );
 
   return (
-    <div className="flex items-start gap-1.5">
+    <div
+      className="grid items-start gap-1.5"
+      style={{
+        // Companion windows can be narrower than two item cards. Wrap into
+        // rows there, while keeping comparisons side by side on the overlay.
+        width: (compareItems.length + 1) * 246 - 6,
+        maxWidth: "calc(100vw - 32px)",
+        gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))",
+      }}
+    >
       {compareItems.map((equipped) => (
-        <div key={equipped.objectId} className="shrink-0">
+        <div key={equipped.objectId} className="min-w-0 break-words">
           {label(
             equipped.slot != null
               ? `Equipped — ${inventorySlotToName(equipped.slot)}`
@@ -74,7 +83,7 @@ export default function ItemCompareTooltip({
           />
         </div>
       ))}
-      <div className="shrink-0">
+      <div className="min-w-0 break-words">
         {label("Hovered", false)}
         {hovered}
       </div>
