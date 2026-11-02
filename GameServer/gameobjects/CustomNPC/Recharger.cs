@@ -273,7 +273,7 @@ public class Recharger : GameNPC
 
     private bool CanBeRecharged(DbInventoryItem item)
     {
-        if (item.Count != 1)
+        if (item.IsStackable)
         {
             return false;
         }
