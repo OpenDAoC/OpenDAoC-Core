@@ -335,6 +335,14 @@ namespace DOL.GS.Bots
                 return;
             }
 
+            // Buff whenever out of combat, as players do: on the road, at camp and between pulls, not
+            // only when the bot has nothing else to do (which an autonomous party member almost never is).
+            if (!Fighting && TryBuffGroup(now))
+            {
+                _lastDecision = "buffing group";
+                return;
+            }
+
             if (Party != null && !Party.Paused && ResumeWallPassage(elapsed))
             {
                 _lastDecision = "resuming wall passage";
@@ -386,7 +394,7 @@ namespace DOL.GS.Bots
                 return;
             }
 
-            _lastDecision = "stationary: rest / buffs / pet / stay stance";
+            _lastDecision = "stationary: rest / pet / stay stance";
             StopMoving();
 
             if (!Fighting && TrySummonPet())
@@ -394,9 +402,6 @@ namespace DOL.GS.Bots
 
             if (!Fighting)
                 TryGuardHealer(now);
-
-            if (!Fighting && TryBuffGroup(now))
-                return;
 
             Rest(owner);
         }
@@ -1260,40 +1265,46 @@ namespace DOL.GS.Bots
 
             foreach ((Spell spell, SpellLine line) in _buffs)
             {
-                if (!CanAfford(spell))
+                if (!CanAfford(spell) || spell.Concentration > _bot.Concentration)
                     continue;
 
-                if (spell.Target == eSpellTarget.SELF)
+                GameLiving target = spell.Target switch
                 {
-                    if (!HasEffectOf(_bot, spell))
-                    {
-                        Cast(spell, line, _bot);
-                        return true;
-                    }
+                    eSpellTarget.SELF => HasEffectOf(_bot, spell) ? null : _bot,
+                    eSpellTarget.GROUP => members.Any(member => !HasEffectOf(member, spell)) ? _bot : null,
+                    _ => members.FirstOrDefault(member => WantsBuff(member, spell) && !HasEffectOf(member, spell)
+                        && _bot.IsWithinRadius(member, Math.Max(300, spell.Range - 50)))
+                };
+                if (target == null)
                     continue;
-                }
 
-                if (spell.Target == eSpellTarget.GROUP)
-                {
-                    if (members.Any(member => !HasEffectOf(member, spell)))
-                    {
-                        Cast(spell, line, _bot);
-                        return true;
-                    }
-                    continue;
-                }
-
-                GameLiving needy = members.FirstOrDefault(member => !HasEffectOf(member, spell)
-                    && _bot.IsWithinRadius(member, Math.Max(300, spell.Range - 50)));
-                if (needy != null)
-                {
-                    StopMoving();
-                    Cast(spell, line, needy);
-                    return true;
-                }
+                // Moving interrupts a cast, and the buffs are worth the few seconds it costs.
+                StopMoving();
+                Cast(spell, line, target);
+                // More buffs probably wait: look again as soon as this cast ends.
+                _nextBuffCheck = now + 500;
+                return true;
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Whether a groupmate gets a single-target buff. Concentration is scarce: acuity goes to casters
+        /// and healers only, strength/dexterity/quickness/constitution to everyone but pure casters.
+        /// </summary>
+        private static bool WantsBuff(GameLiving member, Spell spell)
+        {
+            if (member is not GamePlayer player)
+                return true;
+            BotRole role = BotRoles.DefaultRole((eCharacterClass) player.CharacterClass.ID);
+            return spell.SpellType switch
+            {
+                eSpellType.AcuityBuff => role is BotRole.Caster or BotRole.Healer,
+                eSpellType.StrengthBuff or eSpellType.DexterityBuff or eSpellType.ConstitutionBuff
+                    or eSpellType.StrengthConstitutionBuff or eSpellType.DexterityQuicknessBuff => role != BotRole.Caster,
+                _ => true
+            };
         }
 
         private void Rest(GamePlayer owner)
@@ -1530,7 +1541,9 @@ namespace DOL.GS.Bots
 
         private static bool IsUsefulBuff(Spell spell)
         {
-            if (!spell.IsBuff || spell.IsPulsing || spell.IsConcentration || spell.Duration < 60000)
+            // Concentration buffs (most buffer classes' stat and armor buffs) last as long as the caster
+            // keeps them up; timed ones are worth casting from a minute.
+            if (!spell.IsBuff || spell.IsPulsing || (!spell.IsConcentration && spell.Duration < 60000))
                 return false;
             if (spell.Target is not (eSpellTarget.SELF or eSpellTarget.GROUP or eSpellTarget.REALM))
                 return false;

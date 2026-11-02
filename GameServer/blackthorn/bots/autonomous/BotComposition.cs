@@ -9,8 +9,9 @@ namespace DOL.GS.Bots
     {
         /// <summary>
         /// Classes for a party of <paramref name="size"/>, leader first. Groups of three or more get a
-        /// tank and a healer (a second healer from six), the rest damage; solos and duos are any mix
-        /// of classes that can fight alone, so no pure healers.
+        /// tank and a healer (a second healer from six), the rest damage, mostly casters: at least half
+        /// the damage slots, and casters are twice as likely as melee or archers for the others. Solos
+        /// and duos are any mix of classes that can fight alone, so no pure healers.
         /// </summary>
         public static List<eCharacterClass> Compose(int size, IReadOnlyList<eCharacterClass> classes, Func<eCharacterClass, BotRole> roleOf, Func<int, int> random)
         {
@@ -19,6 +20,9 @@ namespace DOL.GS.Bots
 
             List<eCharacterClass> tanks = Of(BotRole.Tank);
             List<eCharacterClass> healers = Of(BotRole.Healer);
+            List<eCharacterClass> casters = Of(BotRole.Caster);
+            List<eCharacterClass> melee = Of(BotRole.Melee);
+            List<eCharacterClass> archers = Of(BotRole.Archer);
             List<eCharacterClass> damage = Of(BotRole.Melee, BotRole.Caster, BotRole.Archer);
             List<eCharacterClass> fighters = Of(BotRole.Tank, BotRole.Melee, BotRole.Caster, BotRole.Archer);
 
@@ -35,8 +39,21 @@ namespace DOL.GS.Bots
                 party.Add(Pick(healers));
             if (size >= 6 && healers.Count > 0)
                 party.Add(Pick(healers));
+            int damageSlots = size - party.Count;
+            int sureCasters = casters.Count > 0 ? (damageSlots + 1) / 2 : 0;
+            for (int i = 0; i < sureCasters; i++)
+                party.Add(Pick(casters));
             while (party.Count < size)
-                party.Add(Pick(damage.Count > 0 ? damage : fighters));
+            {
+                // Weighted by role, not by class, so the many melee classes don't crowd casters out.
+                List<eCharacterClass> from = random(4) switch
+                {
+                    0 or 1 => casters,
+                    2 => melee,
+                    _ => archers
+                };
+                party.Add(Pick(from.Count > 0 ? from : damage.Count > 0 ? damage : fighters));
+            }
             return party;
         }
 

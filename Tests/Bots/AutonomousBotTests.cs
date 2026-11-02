@@ -560,6 +560,25 @@ public sealed class BotCompositionTests
     }
 
     [Theory]
+    [InlineData(3, 1)]
+    [InlineData(5, 2)]
+    [InlineData(8, 3)]
+    public void AtLeastHalfTheDamageSlotsAreCasters(int size, int minimumCasters)
+    {
+        int casters = 0;
+        for (int seed = 0; seed < 50; seed++)
+        {
+            List<eCharacterClass> party = Compose(size, seed);
+            int count = party.Count(c => BotRoles.DefaultRole(c) == BotRole.Caster);
+            Assert.True(count >= minimumCasters, $"seed {seed}: {count} casters");
+            casters += count;
+        }
+        // The other damage slots lean caster too: an eight-man group averages well over three.
+        if (size == 8)
+            Assert.True(casters / 50.0 > 3.5, $"{casters / 50.0} casters per group");
+    }
+
+    [Theory]
     [InlineData(1)]
     [InlineData(2)]
     public void SolosAndDuosAreFightersOnly(int size)
