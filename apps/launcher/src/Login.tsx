@@ -326,6 +326,7 @@ function Login() {
   const playerPrivilege = readPrivilegeInfo(playerInfo);
   const statusPrivilege = readPrivilegeInfo(serverStats);
   const canBypassStaffOnly =
+    accountPrivilege?.bypassStaffLogin === true ||
     Boolean(
       playerPrivilege?.isGm || statusPrivilege?.isGm || accountPrivilege?.isGm,
     ) ||

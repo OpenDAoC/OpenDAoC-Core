@@ -3,6 +3,7 @@ using DOL.Database;
 using DOL.GS;
 using DOL.GS.PacketHandler.Client.v168;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using JWT.Builder;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
@@ -177,6 +178,7 @@ namespace DOL.GS.API.Routes
                     createdCharacterRealm = charCreationCharacter?.Realm,
                     otp = number,
                     privLevel = playerAccount.PrivLevel,
+                    bypassStaffLogin = FeatureFlagService.IsEnabledForAccount(FeatureFlagKey.BypassStaffLogin, playerAccount),
                     ip = ServerProperties.Properties.GAME_IP
                 });
             }
@@ -399,6 +401,7 @@ namespace DOL.GS.API.Routes
                 username = username,
                 accountHome = AccountFriendService.GetAccountHome(username),
                 otp = number,
+                bypassStaffLogin = FeatureFlagService.IsEnabledForAccount(FeatureFlagKey.BypassStaffLogin, account),
                 ip = ServerProperties.Properties.GAME_IP
             });
             return true;
