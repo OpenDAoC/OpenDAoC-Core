@@ -1624,6 +1624,8 @@ namespace DOL.GS
             if (run.Status == StatusRunning)
                 MarkRunAbandoned(run, "The instance closed before completion.");
 
+            TimeTrialInstance instance = run.Instance;
+
             lock (_sync)
             {
                 _activeRunsByRegion.Remove((ushort)run.DbRun.InstanceRegionId);
@@ -1632,7 +1634,30 @@ namespace DOL.GS
                     if (participant != null && _activeRunsByPlayerId.TryGetValue(participant.ObjectId, out TimeTrialRunState active) && active == run)
                         _activeRunsByPlayerId.Remove(participant.ObjectId);
                 }
+
+                // No caller may enter or act on this run after its instance has collapsed.
+                // Detaching here releases the instance -> run -> player graph immediately.
+                if (instance?.Run == run)
+                    instance.Run = null;
             }
+
+            lock (run.AuditSync)
+            {
+                run.PendingEntryPlayerIds.Clear();
+                run.EnteredAuditPlayerIds.Clear();
+            }
+
+            run.Participants.Clear();
+            run.Participants.TrimExcess();
+            run.DbParticipants.Clear();
+            run.DbParticipants.TrimExcess();
+            run.ReturnLocations.Clear();
+            run.ObjectiveMobs.Clear();
+            run.KilledObjectiveMobs.Clear();
+            run.PendingGmKills.Clear();
+            run.ObjectiveMapMarkers = Array.Empty<BTUIMapMarker>();
+            run.Instance = null;
+            run.StartPersisted = null;
         }
 
         private void MaintainActiveRuns()

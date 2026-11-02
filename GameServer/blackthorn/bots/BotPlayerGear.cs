@@ -59,18 +59,6 @@ namespace DOL.GS.Bots
             return core * 3 + bonuses + item.Level * 2;
         }
 
-        /// <summary>The slots an item could go in: both ring or bracer slots for those.</summary>
-        private static eInventorySlot[] SlotsFor(DbInventoryItem item)
-        {
-            eInventorySlot slot = (eInventorySlot) item.Item_Type;
-            return slot switch
-            {
-                eInventorySlot.LeftRing or eInventorySlot.RightRing => new[] { eInventorySlot.LeftRing, eInventorySlot.RightRing },
-                eInventorySlot.LeftBracer or eInventorySlot.RightBracer => new[] { eInventorySlot.LeftBracer, eInventorySlot.RightBracer },
-                _ => new[] { slot }
-            };
-        }
-
         /// <summary>
         /// Where <paramref name="item"/> would go as an upgrade for this bot, and by how much; Invalid
         /// when it isn't one (wrong armour or weapon for the class, unusable, or no better).
@@ -89,20 +77,37 @@ namespace DOL.GS.Bots
             int score = GearScore(item);
             eInventorySlot best = eInventorySlot.Invalid;
             int bestGain = UpgradeMargin;
-            foreach (eInventorySlot slot in SlotsFor(item))
+
+            eInventorySlot itemSlot = (eInventorySlot) item.Item_Type;
+            if (itemSlot is eInventorySlot.LeftRing or eInventorySlot.RightRing)
             {
-                bool wearable = slot is >= eInventorySlot.RightHandWeapon and <= eInventorySlot.DistanceWeapon
-                    or >= eInventorySlot.HeadArmor and <= eInventorySlot.Mythical;
-                if (!wearable)
-                    continue;
-                int gain = score - GearScore(Inventory.GetItem(slot));
-                if (gain > bestGain)
-                {
-                    bestGain = gain;
-                    best = slot;
-                }
+                ConsiderUpgradeSlot(eInventorySlot.LeftRing, score, ref best, ref bestGain);
+                ConsiderUpgradeSlot(eInventorySlot.RightRing, score, ref best, ref bestGain);
             }
+            else if (itemSlot is eInventorySlot.LeftBracer or eInventorySlot.RightBracer)
+            {
+                ConsiderUpgradeSlot(eInventorySlot.LeftBracer, score, ref best, ref bestGain);
+                ConsiderUpgradeSlot(eInventorySlot.RightBracer, score, ref best, ref bestGain);
+            }
+            else
+                ConsiderUpgradeSlot(itemSlot, score, ref best, ref bestGain);
+
             return best == eInventorySlot.Invalid ? (best, 0) : (best, bestGain);
+        }
+
+        private void ConsiderUpgradeSlot(eInventorySlot slot, int score, ref eInventorySlot best, ref int bestGain)
+        {
+            bool wearable = slot is >= eInventorySlot.RightHandWeapon and <= eInventorySlot.DistanceWeapon
+                or >= eInventorySlot.HeadArmor and <= eInventorySlot.Mythical;
+            if (!wearable)
+                return;
+
+            int gain = score - GearScore(Inventory.GetItem(slot));
+            if (gain > bestGain)
+            {
+                bestGain = gain;
+                best = slot;
+            }
         }
 
         /// <summary>Wears a backpack item through the normal client move, retaining the old item.</summary>

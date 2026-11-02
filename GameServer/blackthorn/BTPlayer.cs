@@ -1310,6 +1310,9 @@ namespace DOL.GS
                 }
             }
 
+            if (e.Name != PlayerInventoryEvent.ItemAdded.Name && e.Name != GamePlayerEvent.SalvageItem.Name)
+                return;
+
             List<int> questIdsToGive = new();
             if (e.Name == PlayerInventoryEvent.ItemAdded.Name)
             {

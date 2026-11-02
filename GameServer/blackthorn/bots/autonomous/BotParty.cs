@@ -40,6 +40,8 @@ namespace DOL.GS.Bots
         private const int ReadyManaPercent = ActivityPlanner.RestBelowManaPercent;
         private const int ReleaseAfterMilliseconds = 20_000;
         private const int TrialEmptyMilliseconds = 60_000;
+        private static readonly (int Slack, double Scale)[] SpotRankTiers = { (0, 1.0), (0, 0.5), (1, 0.5) };
+        private static readonly int[] DetourExtraDistances = { 0, 400, 900 };
         /// <summary>A group does at most one Time Trial in this long.</summary>
         public static readonly TimeSpan TimeBetweenTrials = TimeSpan.FromHours(3);
 
@@ -317,12 +319,16 @@ namespace DOL.GS.Bots
             _roadside = null;
             _roadsideIgnored.Clear();
             _roadsideIgnored.TrimExcess();
+            _nearestCandidates.Clear();
+            _nearestCandidates.TrimExcess();
             _threats.Clear();
             _threats.TrimExcess();
             _threatSet.Clear();
             _threatSet.TrimExcess();
             _sideTarget = null;
             _pullTarget = null;
+            _pullCandidates.Clear();
+            _pullCandidates.TrimExcess();
             PackPullTarget = null;
             PackPullSize = 0;
             _aggressiveAround?.Clear();
@@ -445,11 +451,27 @@ namespace DOL.GS.Bots
             if (now < _aoePullerCheckedAt || now - _aoePullerCheckedAt >= AoePullerCheckMilliseconds)
             {
                 _aoePullerCheckedAt = now;
-                _aoePuller = PackCapacity() < 2 ? null : _members
-                    .Where(member => member.IsAlive && member.ObjectState == GameObject.eObjectState.Active && member.Brain.AoeRadius > 0)
-                    .OrderBy(member => member.Role == BotRole.Caster ? 0 : 1)
-                    .ThenByDescending(member => member.Brain.AoeRadius)
-                    .FirstOrDefault();
+                _aoePuller = null;
+                if (PackCapacity() >= 2)
+                {
+                    int bestRole = int.MaxValue;
+                    int bestRadius = -1;
+                    foreach (BotPlayer member in _members)
+                    {
+                        if (!member.IsAlive || member.ObjectState != GameObject.eObjectState.Active || member.Brain.AoeRadius <= 0)
+                            continue;
+
+                        int role = member.Role == BotRole.Caster ? 0 : 1;
+                        int radius = member.Brain.AoeRadius;
+                        // Keep the first member when both keys are equal, just like stable OrderBy.
+                        if (_aoePuller == null || role < bestRole || role == bestRole && radius > bestRadius)
+                        {
+                            _aoePuller = member;
+                            bestRole = role;
+                            bestRadius = radius;
+                        }
+                    }
+                }
             }
             return _aoePuller is { IsAlive: true, ObjectState: GameObject.eObjectState.Active } ? _aoePuller : null;
         }
@@ -477,12 +499,15 @@ namespace DOL.GS.Bots
         internal int PackPullSize { get; private set; }
 
         /// <summary>
-        /// The monsters a pull on <paramref name="npc"/> brings: those within the area nuke's reach and the
-        /// aggressive ones close by. Null when one of them is no fit for a pack (red, named, too strong).
+        /// The number of monsters a pull on <paramref name="npc"/> brings: those within the area nuke's reach
+        /// and the aggressive ones close by. Zero when one of them is no fit for a pack (red, named, too strong).
         /// </summary>
-        private List<GameNPC> PackOf(GameNPC npc, int aoeRadius)
+        private int PackSize(GameNPC npc, int aoeRadius)
         {
-            List<GameNPC> pack = new() { npc };
+            if (!FitsAPack(npc))
+                return 0;
+
+            int size = 1;
             foreach (GameNPC other in npc.GetNPCsInRadius((ushort) Math.Max(aoeRadius, HuntingSpots.PackRadius)))
             {
                 if (other == npc || !other.IsAlive || other.Realm != eRealm.None || (other.Flags & (GameNPC.eFlags.PEACE | GameNPC.eFlags.CANTTARGET)) != 0
@@ -491,14 +516,13 @@ namespace DOL.GS.Bots
                 bool inBlast = other.IsWithinRadius(npc, aoeRadius);
                 bool joins = other.IsWithinRadius(npc, HuntingSpots.PackRadius) && AggroRangeOf(other) > 0;
                 if (inBlast || joins)
-                    pack.Add(other);
+                {
+                    if (!FitsAPack(other))
+                        return 0;
+                    size++;
+                }
             }
-            foreach (GameNPC member in pack)
-            {
-                if (!FitsAPack(member))
-                    return null;
-            }
-            return pack;
+            return size;
         }
 
         /// <summary>Careful: only blues to oranges go in a pack, never anything named or too strong.</summary>
@@ -942,12 +966,25 @@ namespace DOL.GS.Bots
         /// <summary>While resting, now and then: danger come close (a patrol, a respawn)? Then move away.</summary>
         private void WatchRest(BotPlayer leader, long now)
         {
-            if (now < _nextRestWatch || _members.Any(member => !member.IsAlive))
+            if (now < _nextRestWatch)
                 return;
+            foreach (BotPlayer member in _members)
+            {
+                if (!member.IsAlive)
+                    return;
+            }
             _nextRestWatch = now + RestWatchMilliseconds;
             if (_restSpot is WorldPoint going && Vector2.Distance(new(leader.X, leader.Y), new(going.Position.X, going.Position.Y)) > 150)
                 return; // Already on the way somewhere.
-            if (!leader.GetNPCsInRadius(RestDangerTooClose).Any(npc => IsDangerFor(npc) && !npc.InCombat))
+            bool dangerNearby = false;
+            foreach (GameNPC npc in leader.GetNPCsInRadius(RestDangerTooClose))
+            {
+                if (!IsDangerFor(npc) || npc.InCombat)
+                    continue;
+                dangerNearby = true;
+                break;
+            }
+            if (!dangerNearby)
                 return;
             WorldPoint? spot = NearestSafeSpot(leader, leader.CurrentRegionID, new Vector3(leader.X, leader.Y, leader.Z));
             if (spot is WorldPoint found && Vector2.Distance(new(leader.X, leader.Y), new(found.Position.X, found.Position.Y)) <= RestSpotMaxDistance)
@@ -1163,7 +1200,7 @@ namespace DOL.GS.Bots
             // Rank the next fallback only if no earlier tier has a free safe camp
             // nearby. Usually the first tier succeeds; ranking all three up front
             // made a single camp choice exceed the game-loop tick budget.
-            foreach ((int slack, double scale) in new[] { (0, 1.0), (0, 0.5), (1, 0.5) })
+            foreach ((int slack, double scale) in SpotRankTiers)
             {
                 List<HuntingSpot> tier = new();
                 phaseStarted = ECS.Debug.Diagnostics.BeginPerfCounter();
@@ -1356,16 +1393,23 @@ namespace DOL.GS.Bots
             if (!IsReady(bot, out _))
                 return null;
 
-            foreach (GameNPC npc in bot.GetNPCsInRadius(RoadsideRange)
-                .Where(npc => npc.IsAlive && npc.Realm == eRealm.None && !npc.IsNamed
-                    && HuntingSpots.ConOf(Level, npc.Level) >= HuntingSpots.Blue && !IsTooStrong(npc)
-                    && (!HuntingSpots.OnlyBlues(Level, _members.Length) || HuntingSpots.ConOf(Level, npc.Level) == HuntingSpots.Blue)
-                    && !(npc.InCombat && !IsFightingUs(npc))
-                    && !(_roadsideIgnored.TryGetValue(npc, out long ignoredUntil) && now < ignoredUntil)
+            _nearestCandidates.Clear();
+            foreach (GameNPC npc in bot.GetNPCsInRadius(RoadsideRange))
+            {
+                if (!npc.IsAlive || npc.Realm != eRealm.None || npc.IsNamed
+                    || HuntingSpots.ConOf(Level, npc.Level) < HuntingSpots.Blue || IsTooStrong(npc)
+                    || (HuntingSpots.OnlyBlues(Level, _members.Length) && HuntingSpots.ConOf(Level, npc.Level) != HuntingSpots.Blue)
+                    || (npc.InCombat && !IsFightingUs(npc))
+                    || (_roadsideIgnored.TryGetValue(npc, out long ignoredUntil) && now < ignoredUntil)
                     // The camp it is heading to is hunted once there, not picked off from the road.
-                    && !(Planner.Activity == BotActivity.TravellingToSpot && Spot != null
+                    || (Planner.Activity == BotActivity.TravellingToSpot && Spot != null
                         && Vector2.Distance(new(npc.X, npc.Y), new(Spot.Center.X, Spot.Center.Y)) <= HuntingSpots.CampRadius))
-                .OrderBy(npc => bot.GetDistanceTo(npc)).Take(6))
+                    continue;
+
+                AddNearestCandidate(npc, bot.GetDistanceTo(npc));
+            }
+
+            foreach ((GameNPC npc, float _) in _nearestCandidates)
             {
                 if (WhyNotThoroughlyOk(bot, npc) && NeighboursOf(npc) <= HuntingSpots.MaxNeighbours(_members.Length))
                 {
@@ -1489,11 +1533,18 @@ namespace DOL.GS.Bots
             _sideTarget = null;
             GameNPC best = null;
             Vector2 camp = new(Spot.Center.X, Spot.Center.Y);
-            foreach (GameNPC npc in follower.GetNPCsInRadius(SideTargetRange)
-                .Where(npc => npc != _pullTarget && npc != leader.TargetObject
-                    && Vector2.Distance(new(npc.X, npc.Y), camp) <= SideTargetRange
-                    && WhyNotPullable(follower, npc, checkCamp: false, thorough: false) == null)
-                .OrderBy(npc => Vector2.Distance(new(npc.X, npc.Y), camp)).Take(6))
+            _nearestCandidates.Clear();
+            foreach (GameNPC npc in follower.GetNPCsInRadius(SideTargetRange))
+            {
+                if (npc == _pullTarget || npc == leader.TargetObject
+                    || Vector2.Distance(new(npc.X, npc.Y), camp) > SideTargetRange
+                    || WhyNotPullable(follower, npc, checkCamp: false, thorough: false) != null)
+                    continue;
+
+                AddNearestCandidate(npc, Vector2.Distance(new(npc.X, npc.Y), camp));
+            }
+
+            foreach ((GameNPC npc, float _) in _nearestCandidates)
             {
                 if (IsPullable(follower, npc, checkCamp: false) && NeighboursOf(npc) <= HuntingSpots.MaxNeighbours(_members.Length))
                 {
@@ -1513,6 +1564,10 @@ namespace DOL.GS.Bots
         }
 
         private GameLiving _pullTarget;
+        private readonly List<(GameNPC Npc, float Distance)> _pullCandidates = new();
+        // The roadside and side-target searches only inspect their six nearest candidates. Keep their
+        // small stable sorted buffer on the party instead of allocating an OrderBy buffer every search.
+        private readonly List<(GameNPC Npc, float Distance)> _nearestCandidates = new(6);
 
         /// <summary>The monster the puller went for (still being brought back, or fought at camp).</summary>
         internal bool IsPullTarget(GameLiving npc) => npc != null && npc == _pullTarget;
@@ -1700,12 +1755,28 @@ namespace DOL.GS.Bots
                 return null;
             }
 
-            IEnumerable<GameNPC> candidates = Planner.Activity == BotActivity.InTrial
-                ? TimeTrialService.Instance.GetLivingObjectives(puller.CurrentRegion)
-                : puller.GetNPCsInRadius(HuntingSpots.CampRadius * 2).Cast<GameNPC>()
-                    .Where(npc => WhyNotPullable(puller, npc, checkCamp: true, thorough: false) == null)
-                    .OrderBy(npc => puller.GetDistanceTo(npc)).Take(12)
-                    .Where(npc => IsPullable(puller, npc, checkCamp: true) && ClearWayTo(puller, npc, AggressiveAround(puller))).ToList();
+            _pullCandidates.Clear();
+            bool inTrial = Planner.Activity == BotActivity.InTrial;
+            if (inTrial)
+            {
+                foreach (GameNPC npc in TimeTrialService.Instance.GetLivingObjectives(puller.CurrentRegion))
+                {
+                    if (npc.IsAlive)
+                        AddPullCandidate(puller, npc);
+                }
+            }
+            else
+            {
+                foreach (GameNPC npc in puller.GetNPCsInRadius(HuntingSpots.CampRadius * 2))
+                {
+                    if (WhyNotPullable(puller, npc, checkCamp: true, thorough: false) != null)
+                        continue;
+
+                    AddPullCandidate(puller, npc);
+                    if (_pullCandidates.Count > 12)
+                        _pullCandidates.RemoveAt(12);
+                }
+            }
 
             // A puller with an area nuke and a party fresh enough brings a small pack, as many as the
             // party's area damage can finish together, and never more.
@@ -1717,18 +1788,26 @@ namespace DOL.GS.Bots
             int bestPack = 1;
             float bestScore = float.MaxValue;
             float bonusCap = PreferredConBonus + (capacity - 1) * PackBonusPerMonster;
-            foreach (GameNPC npc in candidates.Where(npc => npc.IsAlive).OrderBy(npc => puller.GetDistanceTo(npc)).Take(8))
+            int acceptedCandidates = 0;
+            int candidateCount = _pullCandidates.Count;
+            for (int index = 0; index < candidateCount && acceptedCandidates < 8; index++)
             {
+                GameNPC npc = _pullCandidates[index].Npc;
+                if (!npc.IsAlive || (!inTrial && (!IsPullable(puller, npc, checkCamp: true) || !ClearWayTo(puller, npc, AggressiveAround(puller)))))
+                    continue;
+                acceptedCandidates++;
                 if (puller.GetDistanceTo(npc) - bonusCap >= bestScore)
                     break;
                 float walk = BotTrialMode.WalkingDistance(puller, npc);
                 bool preferred = HuntingSpots.PreyWeight(HuntingSpots.ConOf(Level, npc.Level), _members.Length) >= 10;
                 int pack = 1;
-                if (capacity > 1 && PackOf(npc, puller.Brain.AoeRadius) is List<GameNPC> found)
+                if (capacity > 1)
                 {
-                    if (found.Count > capacity)
+                    int packSize = PackSize(npc, puller.Brain.AoeRadius);
+                    if (packSize > capacity)
                         continue; // More than the party can take at once.
-                    pack = found.Count;
+                    if (packSize > 0)
+                        pack = packSize;
                 }
                 float score = walk - (preferred ? PreferredConBonus : 0) - (pack - 1) * PackBonusPerMonster;
                 if (score < bestScore)
@@ -1745,6 +1824,36 @@ namespace DOL.GS.Bots
             if (best != null && best != _pullTarget)
                 StartPull(best);
             return best;
+        }
+
+        private void AddPullCandidate(BotPlayer puller, GameNPC npc)
+        {
+            float distance = puller.GetDistanceTo(npc);
+            int index = _pullCandidates.Count;
+            while (index > 0 && distance < _pullCandidates[index - 1].Distance)
+                index--;
+            _pullCandidates.Insert(index, (npc, distance));
+        }
+
+        private void AddNearestCandidate(GameNPC npc, float distance)
+        {
+            int index = _nearestCandidates.Count;
+            while (index > 0 && distance < _nearestCandidates[index - 1].Distance)
+                index--;
+
+            if (_nearestCandidates.Count < 6)
+            {
+                _nearestCandidates.Insert(index, (npc, distance));
+                return;
+            }
+
+            // OrderBy is stable: a later candidate at the same distance does not displace an earlier
+            // candidate already in Take(6).
+            if (index >= 6)
+                return;
+
+            _nearestCandidates.Insert(index, (npc, distance));
+            _nearestCandidates.RemoveAt(6);
         }
 
         private string DescribeNoPull(BotPlayer puller)
@@ -1781,7 +1890,8 @@ namespace DOL.GS.Bots
             if (_aggressiveAround == null || now != _aggressiveAroundAt)
             {
                 _aggressiveAroundAt = now;
-                _aggressiveAround = AggressiveNear(puller, HuntingSpots.CampRadius * 2 + 800);
+                _aggressiveAround ??= new();
+                FillAggressiveNear(puller, HuntingSpots.CampRadius * 2 + 800, _aggressiveAround);
                 _aggressiveAround.RemoveAll(IsFightingUs);
             }
             return _aggressiveAround;
@@ -2081,6 +2191,13 @@ namespace DOL.GS.Bots
         internal List<GameNPC> AggressiveNear(GameObject center, int radius, GameNPC except = null)
         {
             List<GameNPC> mobs = new();
+            FillAggressiveNear(center, radius, mobs, except);
+            return mobs;
+        }
+
+        private void FillAggressiveNear(GameObject center, int radius, List<GameNPC> mobs, GameNPC except = null)
+        {
+            mobs.Clear();
             foreach (GameNPC npc in center.GetNPCsInRadius(radius))
             {
                 if (npc == except || !npc.IsAlive || npc.Realm != eRealm.None || AggroRangeOf(npc) <= 0)
@@ -2089,7 +2206,6 @@ namespace DOL.GS.Bots
                     continue;
                 mobs.Add(npc);
             }
-            return mobs;
         }
 
         internal static int AggroRangeOf(GameNPC npc) =>
@@ -2133,7 +2249,8 @@ namespace DOL.GS.Bots
             Vector2 end = from + (to - from) / length * Math.Min(length, DangerLookAhead);
 
             // Ordinary mobs are handled in combat, not by repeatedly diverting the whole route.
-            _nearbyAggressive = AggressiveNear(leader, DangerScanRadius);
+            _nearbyAggressive.Clear();
+            FillAggressiveNear(leader, DangerScanRadius, _nearbyAggressive);
             for (int index = _nearbyAggressive.Count - 1; index >= 0; index--)
             {
                 GameNPC npc = _nearbyAggressive[index];
@@ -2162,10 +2279,11 @@ namespace DOL.GS.Bots
                 side = -side;
 
             int range = AggroRangeOf(npc) + (IsDangerFor(npc) ? DangerBerth : 0);
-            foreach (int extra in new[] { 0, 400, 900 })
+            foreach (int extra in DetourExtraDistances)
             {
-                foreach (Vector2 choice in new[] { side, -side })
+                for (int sideChoice = 0; sideChoice < 2; sideChoice++)
                 {
+                    Vector2 choice = sideChoice == 0 ? side : -side;
                     Vector2 point = mob + choice * (range + DetourMargin + extra) + direction * 150;
                     if (!IsSafe(point, _nearbyAggressive))
                         continue;

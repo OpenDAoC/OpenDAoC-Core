@@ -53,6 +53,10 @@ namespace DOL.GS.Bots
         private const int GatheredRadius = 700;
         private const int ReadyHealthPercent = 80;
         private const int ReadyManaPercent = 50;
+        [ThreadStatic]
+        private static List<(GameNPC Mob, float Straight)> _candidateBuffer;
+        [ThreadStatic]
+        private static WrappedPathfindingNode[] _nodeBuffer;
 
         /// <summary>
         /// The enemy nearest the puller, once the group is ready for the next fight:
@@ -67,19 +71,20 @@ namespace DOL.GS.Bots
             // The nearest enemy by walking distance. In layered dungeons a monster in the tunnel above or
             // below is close in a straight line but far on foot; going for it drags the group past the
             // monsters that are actually near.
-            List<(GameNPC Mob, float Straight)> candidates = new();
+            List<(GameNPC Mob, float Straight)> candidates = _candidateBuffer ??= new(8);
+            candidates.Clear();
             foreach (GameNPC mob in bot.GetNPCsInRadius(PullRadius))
             {
                 if (!mob.IsAlive || mob.ObjectState != GameObject.eObjectState.Active || (mob.Flags & GameNPC.eFlags.PEACE) != 0
                     || !mob.IsWithinRadius(owner, PullRadius) || !GameServer.ServerRules.IsAllowedToAttack(bot, mob, true))
                     continue;
-                candidates.Add((mob, bot.GetDistanceTo(mob)));
+                AddCandidate(candidates, mob, bot.GetDistanceTo(mob));
             }
 
             GameNPC best = null;
             float bestWalk = float.MaxValue;
             // Walking distance is never shorter than straight distance, so check the closest few by straight line.
-            foreach ((GameNPC mob, float straight) in candidates.OrderBy(candidate => candidate.Straight).Take(8))
+            foreach ((GameNPC mob, float straight) in candidates)
             {
                 if (straight >= bestWalk)
                     break;
@@ -90,7 +95,28 @@ namespace DOL.GS.Bots
                     best = mob;
                 }
             }
+            candidates.Clear();
             return best;
+        }
+
+        private static void AddCandidate(List<(GameNPC Mob, float Straight)> candidates, GameNPC mob, float straight)
+        {
+            int index = candidates.Count;
+            while (index > 0 && straight < candidates[index - 1].Straight)
+                index--;
+
+            if (candidates.Count < 8)
+            {
+                candidates.Insert(index, (mob, straight));
+                return;
+            }
+
+            // Keep the same stable ordering as OrderBy(...).Take(8).
+            if (index >= 8)
+                return;
+
+            candidates.Insert(index, (mob, straight));
+            candidates.RemoveAt(8);
         }
 
         /// <summary>Length of the navmesh path to <paramref name="mob"/>; unreachable is infinite. Straight distance without a navmesh.</summary>
@@ -103,7 +129,7 @@ namespace DOL.GS.Bots
             if (zone == null || !pathing.IsAvailable || !pathing.HasNavmesh(zone))
                 return Vector3.Distance(start, end);
 
-            WrappedPathfindingNode[] nodes = new WrappedPathfindingNode[512];
+            WrappedPathfindingNode[] nodes = _nodeBuffer ??= new WrappedPathfindingNode[512];
             PathfindingResult result = pathing.GetPathStraight(zone, start, end, pathing.DefaultFilters, nodes);
             if (result.Status != PathfindingStatus.PathFound || result.NodeCount == 0)
                 return float.MaxValue;

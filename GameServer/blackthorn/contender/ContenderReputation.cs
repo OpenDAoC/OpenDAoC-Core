@@ -73,10 +73,10 @@ namespace DOL.GS
 
                 lock (_reputationsLock)
                 {
-                    _progressionRecords[key] = dbProgression;
-
                     if (dbProgression.IsPersisted)
                     {
+                        _progressionRecords[key] = dbProgression;
+
                         // Create reputation object from database data
                         var reputation = new CombatReputation(player.Name, player.Realm)
                         {
@@ -100,6 +100,9 @@ namespace DOL.GS
                     }
                     else
                     {
+                        // A character can be reloaded after its progression row was removed.
+                        // Do not leave the previous in-memory row attached to that key.
+                        _progressionRecords.Remove(key);
                         log.Debug($"[CONTENDER] No existing progression found for {player.Name}, will create on first activity");
                     }
                 }
@@ -126,6 +129,7 @@ namespace DOL.GS
                     if (!_combatReputations.TryGetValue(key, out reputation))
                     {
                         // No reputation data to save
+                        _progressionRecords.Remove(key);
                         return;
                     }
 

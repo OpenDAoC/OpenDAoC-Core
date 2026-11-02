@@ -165,6 +165,14 @@ namespace DOL.GS
         {
             CleanupObjectiveHandlers();
             TimeTrialService.Instance.OnInstanceCollapsed(this);
+
+            // The world registry has already dropped this instance. Clear the remaining local
+            // object graph as well, so queued callbacks cannot retain every cloned mob/template.
+            ObjectiveMobs.Clear();
+            _waveTemplates.Clear();
+            _sourceRows = null;
+            Definition = null;
+            EntryLocation = null;
             base.OnCollapse();
         }
 

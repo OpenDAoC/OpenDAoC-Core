@@ -31,11 +31,32 @@ namespace DOL.GS.Bots
         // All roster writes go through RegisterParty/UnregisterParty to invalidate this snapshot.
         private static readonly object _partiesSnapshotLock = new();
         private static ICollection<BotParty> _partiesSnapshot;
+        private static List<BotParty> _orderedPartiesSnapshot;
         private static readonly ConcurrentQueue<string> _restoreQueue = new();
         private static long _nextSave;
         private static long _nextRestore;
 
-        public static IReadOnlyList<BotParty> Parties => LiveParties.OrderBy(party => party.Row.CreatedAt).ToList();
+        public static IReadOnlyList<BotParty> Parties
+        {
+            get
+            {
+                List<BotParty> snapshot = Volatile.Read(ref _orderedPartiesSnapshot);
+                if (snapshot != null)
+                    return snapshot;
+
+                lock (_partiesSnapshotLock)
+                {
+                    snapshot = _orderedPartiesSnapshot;
+                    if (snapshot == null)
+                    {
+                        snapshot = new List<BotParty>(_parties.Values);
+                        snapshot.Sort(static (left, right) => left.Row.CreatedAt.CompareTo(right.Row.CreatedAt));
+                        Volatile.Write(ref _orderedPartiesSnapshot, snapshot);
+                    }
+                    return snapshot;
+                }
+            }
+        }
 
         public static IEnumerable<BotPlayer> AllBots => LiveParties.SelectMany(party => party.Members);
 
@@ -67,6 +88,7 @@ namespace DOL.GS.Bots
             {
                 _parties[party.Id] = party;
                 Volatile.Write(ref _partiesSnapshot, null);
+                Volatile.Write(ref _orderedPartiesSnapshot, null);
             }
         }
 
@@ -75,7 +97,10 @@ namespace DOL.GS.Bots
             lock (_partiesSnapshotLock)
             {
                 if (_parties.TryRemove(partyId, out _))
+                {
                     Volatile.Write(ref _partiesSnapshot, null);
+                    Volatile.Write(ref _orderedPartiesSnapshot, null);
+                }
             }
         }
 

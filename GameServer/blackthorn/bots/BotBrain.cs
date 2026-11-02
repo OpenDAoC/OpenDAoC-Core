@@ -119,6 +119,8 @@ namespace DOL.GS.Bots
             _anchor = null;
             _groupThisThink = null;
             _groupList.Clear();
+            _buffMembers.Clear();
+            _crowdControlTargets.Clear();
             _positionTarget = null;
             _nearbyPlayerThreat = null;
             _heals.Clear();
@@ -1055,7 +1057,14 @@ namespace DOL.GS.Bots
                 // Someone needs a heal and only the hits it is taking stop it: stop fighting, step away.
                 if (_bot.attackComponent.AttackState)
                     _bot.attackComponent.StopAttack();
-                GameNPC attacker = _bot.GetNPCsInRadius(MeleeRange + 150).FirstOrDefault(npc => npc.IsAlive && npc.TargetObject == _bot);
+                GameNPC attacker = null;
+                foreach (GameNPC npc in _bot.GetNPCsInRadius(MeleeRange + 150))
+                {
+                    if (!npc.IsAlive || npc.TargetObject != _bot)
+                        continue;
+                    attacker = npc;
+                    break;
+                }
                 if (attacker != null)
                     MoveAway(attacker, 400, ThinkInterval);
                 LastTactic = "stepping back to heal";
@@ -1154,9 +1163,13 @@ namespace DOL.GS.Bots
                 return false;
             _nextBuffCheck = now + BuffCheckMilliseconds;
 
-            List<GameLiving> members = GroupMembers()
-                .Where(member => member.IsAlive && member.CurrentRegion == _bot.CurrentRegion && member.IsWithinRadius(_bot, 1500))
-                .ToList();
+            _buffMembers.Clear();
+            foreach (GameLiving member in GroupMembers())
+            {
+                if (member.IsAlive && member.CurrentRegion == _bot.CurrentRegion && member.IsWithinRadius(_bot, 1500))
+                    _buffMembers.Add(member);
+            }
+            List<GameLiving> members = _buffMembers;
 
             foreach ((Spell spell, SpellLine line) in _buffs)
             {
@@ -1986,6 +1999,7 @@ namespace DOL.GS.Bots
 
         private List<GameLiving> _groupThisThink;
         private readonly List<GameLiving> _groupList = new();
+        private readonly List<GameLiving> _buffMembers = new();
 
         /// <summary>
         /// The bot's group, read once per think into the bot's own list. Group.GetMembersInTheGroup hands

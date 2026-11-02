@@ -25,6 +25,7 @@ namespace DOL.GS.Bots
         private readonly List<(Spell Spell, SpellLine Line)> _mezzes = new();
         private readonly List<(Spell Spell, SpellLine Line)> _stuns = new();
         private readonly List<(Spell Spell, SpellLine Line)> _taunts = new();
+        private readonly List<GameNPC> _crowdControlTargets = new();
         private (Spell Spell, SpellLine Line)? _pet;
         // Theurgist elementals: short-lived pets summoned at each target, one of each kind in turn.
         private readonly List<(Spell Spell, SpellLine Line)> _thrownPets = new();
@@ -46,6 +47,8 @@ namespace DOL.GS.Bots
             eSpellType.SummonUnderhill, eSpellType.SummonCommander, eSpellType.SummonSimulacrum,
             eSpellType.SummonElemental
         };
+        private static readonly string[] ThrownPetKinds = { "earth", "ice", "air" };
+        private static readonly float[] RetreatAngles = { 0f, 45f, -45f, 90f, -90f };
 
         /// <summary>What the bot's tactics found, for /autobot info and /bot debug.</summary>
         public string TacticsSummary => $"{_snares.Count} snares, {_roots.Count} roots, {_mezzes.Count} mezzes, {_stuns.Count} stuns, {_taunts.Count} taunts, pet: {(_pet != null ? _pet.Value.Spell.Name : "none")}";
@@ -60,6 +63,7 @@ namespace DOL.GS.Bots
             _mezzes.Clear();
             _stuns.Clear();
             _taunts.Clear();
+            _crowdControlTargets.Clear();
             _pet = null;
             _thrownPets.Clear();
             _minions.Clear();
@@ -187,8 +191,21 @@ namespace DOL.GS.Bots
                 return;
             _nextGuardCheck = now + 10_000;
 
-            GameLiving ward = GroupMembers().OfType<BotPlayer>().FirstOrDefault(member => member != _bot && member.IsAlive && member.Role == BotRole.Healer)
-                ?? GroupMembers().OfType<BotPlayer>().FirstOrDefault(member => member != _bot && member.IsAlive && member.Role == BotRole.Caster);
+            GameLiving ward = null;
+            GameLiving firstCaster = null;
+            foreach (GameLiving member in GroupMembers())
+            {
+                if (member is not BotPlayer bot || bot == _bot || !bot.IsAlive)
+                    continue;
+                if (bot.Role == BotRole.Healer)
+                {
+                    ward = bot;
+                    break;
+                }
+                if (firstCaster == null && bot.Role == BotRole.Caster)
+                    firstCaster = bot;
+            }
+            ward ??= firstCaster;
             if (ward == null || !_bot.IsWithinRadius(ward, 1000))
                 return;
 
@@ -278,7 +295,7 @@ namespace DOL.GS.Bots
 
         private static string ThrownPetKind(Spell spell)
         {
-            foreach (string kind in new[] { "earth", "ice", "air" })
+            foreach (string kind in ThrownPetKinds)
             {
                 if (spell.Name.Contains(kind, StringComparison.OrdinalIgnoreCase))
                     return kind;
@@ -441,7 +458,8 @@ namespace DOL.GS.Bots
                 return false;
 
             List<GameLiving> members = GroupMembers();
-            List<GameNPC> onUs = new();
+            List<GameNPC> onUs = _crowdControlTargets;
+            onUs.Clear();
             foreach (GameNPC npc in _bot.GetNPCsInRadius(ThreatScanRadius))
             {
                 if (npc.IsAlive && npc.InCombat && !npc.IsCrowdControlled && npc.TargetObject is GameLiving victim && members.Contains(victim))
@@ -520,7 +538,7 @@ namespace DOL.GS.Bots
                 away = new Vector2(1, 0);
             away = Vector2.Normalize(away);
 
-            foreach (float degrees in new[] { 0f, 45f, -45f, 90f, -90f })
+            foreach (float degrees in RetreatAngles)
             {
                 float radians = degrees * MathF.PI / 180f;
                 Vector2 direction = new(away.X * MathF.Cos(radians) - away.Y * MathF.Sin(radians), away.X * MathF.Sin(radians) + away.Y * MathF.Cos(radians));
