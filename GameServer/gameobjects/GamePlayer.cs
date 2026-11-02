@@ -325,12 +325,15 @@ namespace DOL.GS
         {
             get
             {
+                if (ServerLineOfSight.IsAuthoritative(this, TargetObject))
+                    return ServerLineOfSight.HasLineOfSight(this, TargetObject);
+
                 if (GetDistanceTo(TargetObject) <= TargetInViewAlwaysTrueMinRange)
                     return true;
 
                 return m_targetInView;
             }
-            set => m_targetInView = value;
+            set => m_targetInView = value; // Client report, used where server LoS isn't authoritative.
         }
 
         public override int TargetInViewAlwaysTrueMinRange => (TargetObject is GamePlayer targetPlayer && targetPlayer.IsMoving) ? 100 : 64;
@@ -342,8 +345,8 @@ namespace DOL.GS
         /// </summary>
         public override bool GroundTargetInView
         {
-            get => GroundTarget.InView;
-            set => GroundTarget.InView = value;
+            get => ServerLineOfSight.IsAuthoritative(this, GroundTarget) ? ServerLineOfSight.HasLineOfSight(this, GroundTarget) : GroundTarget.InView;
+            set => GroundTarget.InView = value; // Client report, used where server LoS isn't authoritative.
         }
 
         protected int m_OutOfClassROGPercent = 0;
@@ -17547,6 +17550,12 @@ namespace DOL.GS
 		{
 			base.OnZoneChanged(oldZone, newZone);
 			SpellCrafting.HandleZoneChanged(this, oldZone, newZone);
+
+			if (Client?.Account?.PrivLevel > (int) ePrivLevel.Player && newZone != null &&
+				ServerProperties.Properties.SERVER_LOS_ENABLED && !ServerLineOfSight.HasZoneGeometry(newZone))
+			{
+				Out.SendMessage($"[Server LoS] {newZone.Description} (zone {newZone.ID}) has no collision assets; client line of sight is used here.", eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+			}
 		}
 
         /// <summary>

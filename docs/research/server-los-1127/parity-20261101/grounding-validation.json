@@ -1,0 +1,31 @@
+{
+  "date": "2026-11-01",
+  "environment": "server-los-3d",
+  "focusedTests": {
+    "passed": 79,
+    "failed": 0
+  },
+  "buildPassed": true,
+  "liveServerSeed": "los-hills-water-58",
+  "liveServerLog": [
+    "Camelot Hills water lift (0/58): Client lifts source feet from 2300 to 2339 at water. Recorded server blocked / client clear.",
+    "Source=region 239 (573243, 499809, 2300) heading 0; target=region 239 (573467, 501071, 2570) heading 0; server NPC-pair LoS=True"
+  ],
+  "clientEvidence": "Previously recorded client clear; no fresh client replay in this validation",
+  "offlineRecompute": {
+    "total": 400,
+    "matches": 397,
+    "newMismatches": 0,
+    "remaining": [
+      "0/76",
+      "19/47",
+      "50/76"
+    ]
+  },
+  "sha256": {
+    "Debug/lib/GameServer.dll": "c1aaf50ab22fd4e156e1c1f3bed1ff00806957fe3c8efa1d56358ad53cf24f2b",
+    "Debug/collision/grounding-000.json": "7b8e7331a88a44b66da7d713a9f4f58afae0ef466cff82234a46cac4220f0a74",
+    "Debug/collision/grounding-001.json": "f36a825772554eb84447e638f565f2e91b08710ea0597e10744db7feeb6ab1f0",
+    "Debug/collision/model-heights.json": "a761d086e5ba8d653299b19f491e0b696685cc12cf7869662a9ce458ac84729a"
+  }
+}

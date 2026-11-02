@@ -1,0 +1,148 @@
+[
+  {
+    "Flags": 132,
+    "Vertex": [
+      115.430405,
+      -156.97734,
+      560.01953
+    ],
+    "Path": [
+      "Editable Mesh",
+      "!col03",
+      "!collidee_undamaged",
+      "collidee",
+      "collisionswitch",
+      "3smoothconvex"
+    ],
+    "Triangles": 557
+  },
+  {
+    "Flags": 132,
+    "Vertex": [
+      99.80307,
+      -140.40016,
+      661.5077
+    ],
+    "Path": [
+      "Editable Mesh",
+      "!col03",
+      "!collidee_undamaged",
+      "collidee",
+      "collisionswitch",
+      "3smoothconvex"
+    ],
+    "Triangles": 557
+  },
+  {
+    "Flags": 132,
+    "Vertex": [
+      115.43045,
+      -156.97733,
+      560.01953
+    ],
+    "Path": [
+      "Editable Mesh",
+      "shadowcaster_undamaged",
+      "shadowcaster",
+      "collisionswitch",
+      "3smoothconvex"
+    ],
+    "Triangles": 624
+  },
+  {
+    "Flags": 132,
+    "Vertex": [
+      115.43045,
+      -156.97733,
+      560.01953
+    ],
+    "Path": [
+      "Editable Mesh",
+      "shadowcaster_undamaged",
+      "shadowcaster",
+      "collisionswitch",
+      "3smoothconvex"
+    ],
+    "Triangles": 624
+  },
+  {
+    "Flags": 132,
+    "Vertex": [
+      115.43045,
+      -156.97733,
+      560.01953
+    ],
+    "Path": [
+      "Editable Mesh",
+      "shadowcaster_undamaged",
+      "shadowcaster",
+      "collisionswitch",
+      "3smoothconvex"
+    ],
+    "Triangles": 624
+  },
+  {
+    "Flags": 132,
+    "Vertex": [
+      99.803116,
+      -140.40015,
+      661.5077
+    ],
+    "Path": [
+      "Editable Mesh",
+      "shadowcaster_undamaged",
+      "shadowcaster",
+      "collisionswitch",
+      "3smoothconvex"
+    ],
+    "Triangles": 624
+  },
+  {
+    "Flags": 132,
+    "Vertex": [
+      99.803116,
+      -140.40015,
+      661.5077
+    ],
+    "Path": [
+      "Editable Mesh",
+      "shadowcaster_undamaged",
+      "shadowcaster",
+      "collisionswitch",
+      "3smoothconvex"
+    ],
+    "Triangles": 624
+  },
+  {
+    "Flags": 132,
+    "Vertex": [
+      99.803116,
+      -140.40015,
+      661.5077
+    ],
+    "Path": [
+      "Editable Mesh",
+      "shadowcaster_undamaged",
+      "shadowcaster",
+      "collisionswitch",
+      "3smoothconvex"
+    ],
+    "Triangles": 624
+  },
+  {
+    "Flags": 132,
+    "Vertex": [
+      115.43045,
+      -156.97733,
+      560.01953
+    ],
+    "Path": [
+      "Editable Mesh",
+      "shadowcaster_undamaged",
+      "shadowcaster",
+      "collisionswitch",
+      "3smoothconvex"
+    ],
+    "Triangles": 624
+  }
+]

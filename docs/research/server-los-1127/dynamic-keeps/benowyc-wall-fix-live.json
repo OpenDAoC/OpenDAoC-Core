@@ -1,0 +1,33 @@
+{
+  "cause": "CSV archive duplicate terrain selected ahead of native DAT terrain",
+  "keep50ServerBaseBefore": 4480,
+  "keep50NativeClientBase": 4696,
+  "keep50ServerBaseAfter": 4696,
+  "installedCorrectedZones": [
+    15,
+    299
+  ],
+  "installedZoneAudit": {
+    "outdoorCompared": 55,
+    "otherOutdoorUnchanged": 53,
+    "interiorsUnaffected": 37,
+    "errors": 0
+  },
+  "runtimeAfterFix": [
+    "Entry id=2 _valid=True _worldX=652253.8 _worldY=346121.06 _ground=4696 _cos=-0.052335955 _sin=0.9986295",
+    "Player=Wizardicwl XYZ=652143,346401,5282 model=61 eye=<652143, 346401, 5346>",
+    "Target=piper fairy oid=5816 XYZ=651282,346329,4696 eye=<651282, 346329, 4731> LOS=False"
+  ],
+  "regressionSeed": {
+    "id": "los-benowyc-wall-regression",
+    "ranWithoutClient": true,
+    "log": [
+      "Loaded zones=92; screenshot ray clear=False; exterior control clear=True"
+    ]
+  },
+  "checks": {
+    "focusedLosTests": 104,
+    "exporterRoutingChecks": 10
+  },
+  "reload": "Full reload exceeded Kiki CLI 120-second response timeout but completed at 21:57:22 UTC. Subsequent runtime snapshot and separate regression seed verified publication. No server restart or online character movement."
+}

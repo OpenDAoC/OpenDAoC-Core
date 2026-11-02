@@ -211,6 +211,79 @@ public sealed partial class AutonomousBotWorldTests
     }
 
     [Fact]
+    public void RealmObjectiveGathersEligibleBotsBeforeAttackingAndClearRestoresPlanning()
+    {
+        Region region = EnsureWorld();
+        GamePlayer gm = TestWorld.CreatePlayer(region, 30_000, 30_000, privLevel: (uint) ePrivLevel.GM);
+        GameNPC dragon = AddMob(region, "objective test dragon", 50, 35_000, 30_000);
+        List<BotParty> spawned = new();
+        try
+        {
+            foreach ((eRealm realm, byte level, int size) in new[] { (eRealm.Albion, (byte) 40, 2), (eRealm.Albion, (byte) 39, 1), (eRealm.Midgard, (byte) 40, 1) })
+            {
+                Assert.True(AutoBotManager.TrySpawn(gm, size, realm, level, null, out BotParty party, out string error), error);
+                spawned.Add(party);
+                foreach (BotPlayer member in party.Members)
+                    EnterWorld(member);
+            }
+            BotPlayer ready = spawned[0].Members[0];
+            BotPlayer traveller = spawned[0].Members[1];
+            traveller.MoveTo(region.ID, 27_000, 30_000, gm.Z, 0);
+            gm.TargetObject = dragon;
+            Assert.True(AutoBotObjectives.TrySet(gm, eRealm.Albion, false, out string message), message);
+            AutoBotObjectives.Tick();
+            AutoBotObjective objective = AutoBotObjectives.For(ready);
+            Assert.NotNull(objective);
+            Assert.Equal(2, objective.Participants);
+            Assert.Equal(1, objective.Arrived);
+            Assert.Equal(BotObjectivePhase.Gathering, objective.Phase);
+            Assert.Null(objective.NextTarget(ready));
+            Assert.Null(AutoBotObjectives.For(spawned[1].Members[0]));
+            Assert.Null(AutoBotObjectives.For(spawned[2].Members[0]));
+
+            // A participant walks independently, even when it is not the party leader.
+            int startX = traveller.X;
+            for (int step = 0; step < 40; step++)
+            {
+                TestWorld.Tick(50);
+                traveller.Brain.Tick();
+            }
+            Assert.True(traveller.X > startX, traveller.Brain.LastPathInfo);
+            Assert.NotSame(dragon, traveller.TargetObject);
+            traveller.MoveTo(region.ID, gm.X, gm.Y, gm.Z, 0);
+            TestWorld.Tick(1000);
+            AutoBotObjectives.Tick();
+            Assert.Equal(BotObjectivePhase.Attacking, objective.Phase);
+            Assert.Same(dragon, objective.NextTarget(ready));
+
+            traveller.MoveTo(region.ID, 27_000, 30_000, gm.Z, 0);
+            TestWorld.Tick(1000);
+            AutoBotObjectives.Tick();
+            Assert.Equal(BotObjectivePhase.Attacking, objective.Phase); // Quorum latches once the raid starts.
+
+            Assert.True(AutoBotObjectives.TrySet(gm, eRealm.Midgard, false, out message), message);
+            AutoBotObjectives.Tick();
+            Assert.NotNull(AutoBotObjectives.For(spawned[2].Members[0]));
+            AutoBotObjectives.Clear(eRealm.Albion);
+            AutoBotObjectives.Tick();
+            Assert.Null(AutoBotObjectives.For(ready));
+            Assert.Null(ready.TargetObject);
+            Assert.False(ready.attackComponent.AttackState);
+            Assert.Equal(BotActivity.Idle, ready.Party.Planner.Activity);
+            Assert.NotNull(AutoBotObjectives.For(spawned[2].Members[0]));
+        }
+        finally
+        {
+            AutoBotObjectives.Clear(eRealm.Albion);
+            AutoBotObjectives.Clear(eRealm.Midgard);
+            AutoBotObjectives.Tick();
+            foreach (BotParty party in spawned)
+                AutoBotManager.Delete(party);
+            dragon.Delete();
+        }
+    }
+
+    [Fact]
     public void SoloBotHuntsLevelsAndComesBackAfterASave()
     {
         Region region = EnsureWorld();

@@ -10,6 +10,7 @@ import {
 } from "./window-manager.js";
 import { legacyFetch } from "./legacy-fetch.ts";
 import { persistCompanionWindow } from "./btui-presentation.js";
+import { withCompanionDialogFocus } from "./compat-commands.js";
 
 const SCREENSHOT_MIME_TYPES: Record<string, string> = {
   ".jpeg": "image/jpeg",
@@ -214,14 +215,12 @@ export function registerRuntimeCommands(): void {
       !Array.isArray(args.options)
         ? (args.options as Record<string, unknown>)
         : {};
-    const result = await dialog.showOpenDialog(
-      senderWindow(context.senderId),
-      dialogOptions(options),
+    const parentWindow = senderWindow(context.senderId);
+    const result = await withCompanionDialogFocus(parentWindow, () =>
+      dialog.showOpenDialog(parentWindow, dialogOptions(options)),
     );
     if (result.canceled) return null;
 
-    // Companion windows are intentionally non-activating. Native file inputs
-    // therefore have no reliable foreground owner and can open behind the game.
     // The opt-in dataUrl result lets companion BTUI screens use this explicitly
     // parented Electron dialog without changing the existing path-returning API.
     if (options.dataUrl === true)

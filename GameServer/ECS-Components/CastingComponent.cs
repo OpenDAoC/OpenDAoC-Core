@@ -27,7 +27,6 @@ namespace DOL.GS
         private readonly Queue<UseAbilityRequest> _useAbilityRequestPool = new();
         private readonly Lock _startSkillRequestsLock = new();
         private readonly DuringCastLosCheckListener _duringCastLosCheckListener;
-        private readonly EndOfCastLosCheckListener _endOfCastLosCheckListener;
 
         public GameLiving Owner { get; }
         public SpellHandler SpellHandler { get; protected set; }
@@ -44,7 +43,6 @@ namespace DOL.GS
         {
             Owner = owner;
             _duringCastLosCheckListener = new(this);
-            _endOfCastLosCheckListener = new(this);
         }
 
         public static CastingComponent Create(GameLiving living)
@@ -171,8 +169,9 @@ namespace DOL.GS
             GameLiving target = null, // Always null for players.
             bool checkLos = true)
         {
+            // The LoS checker is only asked where server LoS isn't authoritative.
             GamePlayer losChecker = checkLos && spell.RequiresLosCheck() ? GetLosChecker(target) : null;
-            return RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, losChecker);
+            return RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, losChecker, checkLos);
         }
 
         protected virtual bool RequestCastSpellInternal(
@@ -180,7 +179,8 @@ namespace DOL.GS
             SpellLine spellLine,
             ISpellCastingAbilityHandler spellCastingAbilityHandler,
             GameLiving target,
-            GamePlayer losChecker)
+            GamePlayer losChecker,
+            bool checkLos)
         {
             if (Owner.IsIncapacitated)
                 Owner.Notify(GameLivingEvent.CastFailed, this, new CastFailedEventArgs(null, CastFailedEventArgs.Reasons.CrowdControlled));
@@ -227,7 +227,7 @@ namespace DOL.GS
                 if (!_castSpellRequestPool.TryDequeue(out CastSpellRequest request))
                     request = new();
 
-                request.Init(this, spell, spellLine, spellCastingAbilityHandler, target, losChecker);
+                request.Init(this, spell, spellLine, spellCastingAbilityHandler, target, losChecker, checkLos);
                 _startSkillRequests.Enqueue(request);
             }
 
@@ -257,7 +257,7 @@ namespace DOL.GS
             else if (Owner is GamePlayer)
                 checkLos = Properties.CHECK_LOS_DURING_PLAYER_CAST;
 
-            if (!checkLos || SpellHandler.LosChecker == null)
+            if (!checkLos || !SpellHandler.CheckLos || !SpellHandler.Spell.RequiresLosCheck())
             {
                 SpellHandler.HasLos = true;
                 return;
@@ -277,11 +277,16 @@ namespace DOL.GS
 
         public bool StartEndOfCastLosCheck(GameLiving target, SpellHandler spellHandler)
         {
-            if (SpellHandler.LosChecker == null || target == null || target == Owner)
+            ArgumentNullException.ThrowIfNull(spellHandler);
+            if (!spellHandler.CheckLos || target == null || target == Owner || !ServerLineOfSight.IsAuthoritative(Owner, target))
                 return false;
 
-            _endOfCastLosCheckListener.AddPendingLosCheck(target, spellHandler);
-            SpellHandler.LosChecker.Out.SendLosCheckRequest(Owner, target, _endOfCastLosCheckListener);
+            // An explicit per-target check also applies to cones, which intentionally
+            // skip the ordinary selected-target check at cast start.
+            LosCheckResponse response = ServerLineOfSight.HasLineOfSight(Owner, target)
+                ? LosCheckResponse.True
+                : LosCheckResponse.False;
+            spellHandler.OnEndOfCastLosCheck(target, response);
             return true;
         }
 
@@ -854,9 +859,10 @@ namespace DOL.GS
             private SpellLine _spellLine;
             private ISpellCastingAbilityHandler _spellCastingAbilityHandler;
             private GameLiving _target;
-            private GamePlayer _losChecker; // Only used by NPCs.
+            private GamePlayer _losChecker; // Asked where server LoS isn't authoritative.
+            private bool _checkLos;
 
-            public void Init(CastingComponent castingComponent, Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler, GameLiving target, GamePlayer losChecker)
+            public void Init(CastingComponent castingComponent, Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler, GameLiving target, GamePlayer losChecker, bool checkLos = true)
             {
                 Init(castingComponent);
                 _spell = spell;
@@ -864,6 +870,7 @@ namespace DOL.GS
                 _spellCastingAbilityHandler = spellCastingAbilityHandler;
                 _target = target;
                 _losChecker = losChecker;
+                _checkLos = checkLos;
             }
 
             public override void ResetAndReturn()
@@ -873,6 +880,7 @@ namespace DOL.GS
                 _spellCastingAbilityHandler = null;
                 _target = null;
                 _losChecker = null;
+                _checkLos = true;
                 CastingComponent.ReturnToPool(this);
                 base.ResetAndReturn();
             }
@@ -909,6 +917,7 @@ namespace DOL.GS
                 newSpellHandler.Ability = _spellCastingAbilityHandler;
                 newSpellHandler.Target = _target;
                 newSpellHandler.LosChecker = _losChecker;
+                newSpellHandler.CheckLos = _checkLos;
                 Spell newSpell = newSpellHandler.Spell;
 
                 SpellHandler currentSpellHandler = CastingComponent.SpellHandler;
@@ -1109,62 +1118,14 @@ namespace DOL.GS
                 if (SpellHandler == null)
                     return 0;
 
-                SpellHandler.LosChecker.Out.SendLosCheckRequest(Owner, SpellHandler.Target, this);
+                if (SpellHandler.Target == null)
+                    return 0;
+
+                LosCheckHandler.Request(Owner, SpellHandler.Target, this, SpellHandler.LosChecker);
                 return Interval;
             }
         }
 
-        // Currently unused, most likely outdated.
-        private class EndOfCastLosCheckListener : ILosCheckListener
-        {
-            private CastingComponent _castingComponent;
-            private Dictionary<ushort, List<SpellHandler>> _pendingLosChecks;
-
-            public EndOfCastLosCheckListener(CastingComponent castingComponent)
-            {
-                _castingComponent = castingComponent;
-            }
-
-            public void AddPendingLosCheck(GameLiving target, SpellHandler spellHandler)
-            {
-                _pendingLosChecks ??= new();
-
-                if (_pendingLosChecks.TryGetValue(target.ObjectID, out var list))
-                    list.Add(spellHandler);
-                else
-                    _pendingLosChecks[target.ObjectID] = [spellHandler]; // Consider pooling if end of cast LoS checks become common.
-            }
-
-            public void HandleLosCheckResponse(GamePlayer player, LosCheckResponse response, ushort targetId)
-            {
-                if (_pendingLosChecks == null)
-                {
-                    if (log.IsErrorEnabled)
-                        log.Error($"{nameof(EndOfCastLosCheckListener)} encountered null {nameof(_pendingLosChecks)}");
-
-                    return;
-                }
-
-                if (!_pendingLosChecks.Remove(targetId, out var spellHandlers))
-                    return;
-
-                if (_castingComponent.Owner.CurrentRegion.GetObject(targetId) is not GameLiving target)
-                    return;
-
-                foreach (SpellHandler spellHandler in spellHandlers)
-                {
-                    if (spellHandler.CastState is not eCastState.Finished)
-                    {
-                        if (log.IsWarnEnabled)
-                            log.Warn($"{nameof(EndOfCastLosCheckListener)} received LoS response for spell handler not in {nameof(eCastState.Finished)} state. (Spell handler: {spellHandler})");
-
-                        continue;
-                    }
-
-                    spellHandler.OnEndOfCastLosCheck(target, response);
-                }
-            }
-        }
     }
 
     public class DoublebindEntry

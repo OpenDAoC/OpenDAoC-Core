@@ -34,7 +34,17 @@ namespace DOL.GS.Services
                 category = ticket.Category,
                 priority = ticket.Priority,
                 createdAt = ticket.CreatedAt.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
-                screenshots = metadata?.Screenshots ?? new()
+                screenshots = metadata?.Screenshots ?? new(),
+                characterName = metadata?.Name,
+                classId = metadata?.ClassID,
+                realmId = metadata?.RealmID,
+                level = metadata?.Level,
+                regionId = metadata?.RegionID,
+                regionName = metadata?.RegionName,
+                zoneId = metadata?.ZoneID,
+                zoneName = metadata?.ZoneName,
+                position = metadata?.Position,
+                globalCoordinates = metadata?.GlobalCoordinates
             };
             string body = JsonConvert.SerializeObject(payload);
             string timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);

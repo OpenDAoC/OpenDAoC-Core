@@ -447,6 +447,18 @@ namespace DOL.GS.ServerProperties
 		public static int LOGIN_QUEUE_CONCURRENT_LOGINS;
 
 		/// <summary>
+		/// WebSocket bridge for the browser client
+		/// </summary>
+		[ServerProperty("server", "websocket_bridge_port", "Port of the WebSocket bridge browser clients connect through (ws://host:port/game); 0 to disable", 0)]
+		public static int WEBSOCKET_BRIDGE_PORT;
+
+		[ServerProperty("server", "websocket_bridge_origins", "Comma separated page origins allowed to open the WebSocket bridge (e.g. https://play.example.com); blank allows any", "")]
+		public static string WEBSOCKET_BRIDGE_ORIGINS;
+
+		[ServerProperty("server", "websocket_bridge_max_per_ip", "Most WebSocket bridge connections one address may hold at once", 4)]
+		public static int WEBSOCKET_BRIDGE_MAX_PER_IP;
+
+		/// <summary>
 		/// Enable Discord Webhook?
 		/// </summary>
 		[ServerProperty("server", "Discord_Webhook_Active", "Enable Discord webhook?", false)]
@@ -933,6 +945,9 @@ namespace DOL.GS.ServerProperties
 
 		[ServerProperty("world", "autobot_quests_enabled", "Allow autonomous bots to quest. False overrides individual party settings for existing, new and restored bots.", true)]
 		public static bool AUTOBOT_QUESTS_ENABLED = true;
+
+		[ServerProperty("world", "server_los_enabled", "Calculate line of sight on the server from collision assets. If false, or in zones without collision assets, the client's line of sight replies are used.", true)]
+		public static bool SERVER_LOS_ENABLED = true;
 
 		[ServerProperty("world", "check_los_before_aggro", "Should we perform LoS checks before allowing standard NPCs to aggro from proximity.", true)]
 		public static bool CHECK_LOS_BEFORE_AGGRO;

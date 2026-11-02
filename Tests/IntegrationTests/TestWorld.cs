@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Threading;
@@ -18,6 +19,8 @@ namespace DOL.GS.Tests.Integration
         private static readonly SessionIdAllocator _sessions = new();
         private static readonly PropertyInfo _gameLoopTime = typeof(GameLoop).GetProperty(nameof(GameLoop.GameLoopTime), BindingFlags.Public | BindingFlags.Static);
         private static int _playerCounter;
+        private static readonly object _losSetupLock = new();
+        private static readonly string _losDirectory = Path.Combine(Path.GetTempPath(), "blackthorn-test-los-" + Guid.NewGuid().ToString("N"));
 
         public static long GameLoopTime => GameLoop.GameLoopTime;
 
@@ -26,11 +29,31 @@ namespace DOL.GS.Tests.Integration
             Region region = WorldMgr.GetRegion(id);
 
             if (region != null)
+            {
+                InstallClearCollision(region);
                 return region;
+            }
 
             region = WorldMgr.RegisterRegion(new RegionData { Id = id, Name = $"test-{id}", Description = $"test-{id}" });
             region.Zones.Add(new Zone(region, id, $"test-zone-{id}", 0, 0, ZONE_SIZE, ZONE_SIZE, 0, false, 0, false, 0, 0, 0, 0, 0, true));
+            InstallClearCollision(region);
             return region;
+        }
+
+        // These worlds deliberately contain no scenery. Give the authoritative
+        // provider an explicit fixture mesh outside the synthetic zone, so tests
+        // do not depend on local client assets or client visibility flags.
+        private static void InstallClearCollision(Region region)
+        {
+            lock (_losSetupLock)
+            {
+                Directory.CreateDirectory(_losDirectory);
+                File.WriteAllText(Path.Combine(_losDirectory, "clear.obj"), "v -10 -10 -10\nv -10 -9 -10\nv -10 -10 -9\nf 1 2 3\n");
+                foreach (Zone zone in region.Zones)
+                    File.WriteAllText(Path.Combine(_losDirectory, $"zone{zone.ID:000}.json"),
+                        "{\"Complete\":true,\"Version\":1,\"Coordinates\":\"recast-world-1/32\",\"ZoneId\":" + zone.ID + ",\"StaticMesh\":\"clear.obj\",\"Doors\":[]}");
+                ServerLineOfSight.LoadDirectory(_losDirectory);
+            }
         }
 
         public static GamePlayer CreatePlayer(Region region, int x, int y, int z = 0, uint privLevel = (uint) ePrivLevel.Player, eRealm realm = eRealm.Albion, int characterClass = 1)

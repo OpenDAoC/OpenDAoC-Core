@@ -1,0 +1,170 @@
+[
+  {
+    "Path": "Editable Mesh <- coll02 <- collidee <- collisionswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 1586,
+    "Vertices": 2600
+  },
+  {
+    "Path": "Line03:0 <- __NDL_MultiMtl_Node <- Line03 <- visible <- collisionswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 1116,
+    "Vertices": 2014
+  },
+  {
+    "Path": "Line03:1 <- __NDL_MultiMtl_Node <- Line03 <- visible <- collisionswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 28,
+    "Vertices": 50
+  },
+  {
+    "Path": "Line03:2 <- __NDL_MultiMtl_Node <- Line03 <- visible <- collisionswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 164,
+    "Vertices": 216
+  },
+  {
+    "Path": "Line03:3 <- __NDL_MultiMtl_Node <- Line03 <- visible <- collisionswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 120,
+    "Vertices": 240
+  },
+  {
+    "Path": "Line03:4 <- __NDL_MultiMtl_Node <- Line03 <- visible <- collisionswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 30,
+    "Vertices": 60
+  },
+  {
+    "Path": "Line03:5 <- __NDL_MultiMtl_Node <- Line03 <- visible <- collisionswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 16,
+    "Vertices": 30
+  },
+  {
+    "Path": "Line03:6 <- __NDL_MultiMtl_Node <- Line03 <- visible <- collisionswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 312,
+    "Vertices": 528
+  },
+  {
+    "Path": "Line03:7 <- __NDL_MultiMtl_Node <- Line03 <- visible <- collisionswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 100,
+    "Vertices": 180
+  },
+  {
+    "Path": "Line03:8 <- __NDL_MultiMtl_Node <- Line03 <- visible <- collisionswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 36,
+    "Vertices": 72
+  },
+  {
+    "Path": "Line03:9 <- __NDL_MultiMtl_Node <- Line03 <- visible <- collisionswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 12,
+    "Vertices": 16
+  },
+  {
+    "Path": "Mesh02:1 <- __NDL_MultiMtl_Node <- Mesh02 <- visible <- collisionswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 4,
+    "Vertices": 8
+  },
+  {
+    "Path": "Object01:0 <- __NDL_MultiMtl_Node <- Object01 <- visible <- collisionswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 28,
+    "Vertices": 56
+  }
+]

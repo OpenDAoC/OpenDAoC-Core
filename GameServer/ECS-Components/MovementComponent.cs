@@ -53,6 +53,26 @@ namespace DOL.GS
             _ownerPosition = new(Owner.X, Owner.Y, Owner.Z);
         }
 
+        /// <summary>Returns the movement position only while it agrees with the current logical position.</summary>
+        internal bool TryGetPrecisePosition(out Vector3 position)
+        {
+            Vector3 cached = _ownerPosition;
+            // Direct moves can precede ForceUpdatePosition. Never reuse fractions from
+            // a stale location, non-finite packet, or overflowing integer conversion.
+            if (float.IsFinite(cached.X) && float.IsFinite(cached.Y) && float.IsFinite(cached.Z) &&
+                cached.X >= int.MinValue && cached.X < 2147483648f &&
+                cached.Y >= int.MinValue && cached.Y < 2147483648f &&
+                cached.Z >= int.MinValue && cached.Z < 2147483648f &&
+                (int)cached.X == Owner.X && (int)cached.Y == Owner.Y && (int)cached.Z == Owner.Z)
+            {
+                position = cached;
+                return true;
+            }
+
+            position = default;
+            return false;
+        }
+
         protected virtual void TickInternal()
         {
             if (!_relocationCheckPending && !GameServiceUtils.ShouldTick(_nextRelocationCheckTick))

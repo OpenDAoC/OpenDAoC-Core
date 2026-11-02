@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup><Reference Include="GameServer"><HintPath>../../../Debug/lib/GameServer.dll</HintPath><Private>false</Private></Reference><Reference Include="CoreDatabase"><HintPath>../../../Debug/lib/CoreDatabase.dll</HintPath><Private>false</Private></Reference></ItemGroup>
+</Project>

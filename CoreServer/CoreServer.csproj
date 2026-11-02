@@ -55,6 +55,11 @@
         </Content>
         <Content Include="config\serverconfig.xml" />
         <Content Include="config\serverconfig.example.xml" />
+        <Content Include="..\GameServer\world\Pathfinding\ZoneBoundaries\**\*.csv">
+            <Link>zone-boundaries\%(RecursiveDir)%(Filename)%(Extension)</Link>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+            <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        </Content>
     </ItemGroup>
     <ItemGroup>
         <PublishTranslationFiles Include="..\GameServer\language\**\*.txt" />

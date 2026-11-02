@@ -1523,10 +1523,7 @@ namespace DOL.GS.PacketHandler
 
 		public virtual bool SendLosCheckRequest(GameObject source, GameObject target, ILosCheckListener listener)
 		{
-			if (m_gameClient.ClientState is not GameClient.eClientState.Playing)
-				return false;
-
-			return m_gameClient.Player.LosCheckHandler.StartLosCheck(source, target, listener);
+			return m_gameClient.Player?.LosCheckHandler.StartLosCheck(source, target, listener) ?? false;
 		}
 
 		public virtual void SendQuestListUpdate()
@@ -2624,10 +2621,10 @@ namespace DOL.GS.PacketHandler
 
 
 			// send RA usable by this class
-			var raList = SkillBase.GetClassRealmAbilities(m_gameClient.Player.CharacterClass.ID).Where(ra => !(ra is RR5RealmAbility));
+			var raList = RealmAbilityTraining.GetAvailableAbilities(m_gameClient.Player);
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.TrainerWindow)))
 			{
-				pak.WriteByte((byte) raList.Count());
+				pak.WriteByte((byte) raList.Count);
 				pak.WriteByte((byte) m_gameClient.Player.RealmSpecialtyPoints);
 				pak.WriteByte(1);
 				pak.WriteByte(0);

@@ -1,0 +1,1287 @@
+[
+  {
+    "ZoneId": 0,
+    "OldManifestSha256": "b71fb5a2128f49dedf6f7c0982e08bdd1d1efbfcf8fe4cc4a41649fd781649f7",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone000\\dat000.mpk",
+        "sha256": "3ad262afa4154cf3f0abb32de6b4ec3de6718b5bea0a6c6a5949cfe595d96e9d"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "f3e9ef5d9e7ffb9f5a8167e28c372475425fd922e7b59d23a7ad15196dca1020",
+      "offset.pcx": "ee5abeee214317f35568311f10c2b8e7ab460f7b5c5ecf750b60a5cafaa836a7",
+      "water.pcx": "4b1f8464d615bf804c473608e2d06dd4e0a12a4cc8fc4b17b2632c899ef169d3",
+      "sector.dat": "058e7c33c3c30b7f9b227b74406569c41e7fe537d29fd748bf7358e90b406c43"
+    }
+  },
+  {
+    "ZoneId": 1,
+    "OldManifestSha256": "6913d6b82be5127be6a6b65474c1447c0119cdd6135d24a3fe33031c4866a028",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone001\\dat001.mpk",
+        "sha256": "d20d8ae6ab6499c59328e6022423169edb47ee5f8cf6bacfe263f1c39f81583f"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "94e55e533d8a8dbf42230e2cc4e62fbc6a8352c711d00d28ab75d4a4fd29f80c",
+      "offset.pcx": "461991b71c56a760d0a58860095ccbb31e9bf157c7376c6f9089c7f6da5a278d",
+      "water.pcx": "dae8205b22b1f6623c56ee131b50c92e258746129e19be00842ee3cb2227cc3d",
+      "sector.dat": "72cf85c5c464b36114cf962dec8a69f55e91430b62728626394504eacd6f7be5"
+    }
+  },
+  {
+    "ZoneId": 2,
+    "OldManifestSha256": "ad5490a1eff4cc8103fb2cddef6b96c369dedd53e3051745919c044a1be1190d",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone002\\dat002.mpk",
+        "sha256": "797fc184a2bce42710af1dfb816ad8555e1b6b6bc0e1aaa16654acec80de62de"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "5b9a8a20161f5802175a65b26e65cead454e2630a300e27280e2183d3351b360",
+      "offset.pcx": "c145774a841b905ee8f172fb44eb4e81a274ebb0f82849f539d69647146e81ff",
+      "water.pcx": "0809f3474d8af2f4bd04f9ee079aa56eb8bdd421d60e107ac456df8abe78e466",
+      "sector.dat": "24731ee7bda9fde824ab0183aa6a95b30e233c9e8790d437d76b0b54bba8a7af"
+    }
+  },
+  {
+    "ZoneId": 3,
+    "OldManifestSha256": "3af4539acc65dfe3357bf61ed4c0c0f18af323bc5855b03698973776dc32ed4b",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone003\\dat003.mpk",
+        "sha256": "23e9f708681c141749db67fc84dfeb519681874b9884563a8897a0898971c6e3"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "6586c4d309e85d962793c25a477a29f78948aaa5b07991f8c09eaa82bec9e681",
+      "offset.pcx": "895e4893c7c8861dd2058e17571cb771ee9bc83c87cd0eae38db3efb377a15dd",
+      "water.pcx": "ede347b5d0d99ce06b68456f8c5771e69a10d17fa355b76bd3bd9dd36a5932bf",
+      "sector.dat": "682ba76ae226c0fb83e4ab4053c6b4923c0658544199daa2ea45c82f5a33cfca"
+    }
+  },
+  {
+    "ZoneId": 4,
+    "OldManifestSha256": "361074fa8ba8e3bfe0086cc26c394b68e33a31286314e8a77acbee23854b33cb",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone004\\dat004.mpk",
+        "sha256": "d9b85fda6aedd0aecae66241c7a100f95ca94d1167d358c25904bab6153d1bcf"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "03278e93ecb8ff1bd390a81433f22986f35ab1eace361c8d461deaf7340e6186",
+      "offset.pcx": "f23c2aac330ab1a71453711668c59976ac93c9b4796b61ad9bb404390bde48a9",
+      "water.pcx": "356a007904bb3952476499089cf40205e6ca2b79c8f5c6c9019939763acf7cd9",
+      "sector.dat": "b3dbc0075496871f0ed7dfbb5e61023f705f17fcf9e09296d72f744a45a6fd6a"
+    }
+  },
+  {
+    "ZoneId": 6,
+    "OldManifestSha256": "39237bbe9436bb0c1f98f36c997a88cf159d426a6ef63ddf6486517f753ea3ae",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone006\\dat006.mpk",
+        "sha256": "ffa24b7f3d04ea9aea3a55f172993748e95fc9a98390fbf324036ecaf66e5e6d"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "1aa34ce1b14a18a978ea0061472256e4b784ea9002d73452b7389309549b9132",
+      "offset.pcx": "9059eb77851301a7258de15860ad53097961b124a9601e7970d1a4828273cbdb",
+      "water.pcx": "9b20d15bd49b47182091991940a5515dc0b8e07cebd02c2119d11d5a1baf5f03",
+      "sector.dat": "7a9187a02a07902ab113a191038c24e8ed1a67b13be1d7554e1a77d17d2b40f7"
+    }
+  },
+  {
+    "ZoneId": 7,
+    "OldManifestSha256": "5a6f46ed2b6732a0067e80cc4567f17f9a53a87d07bce51668434655d2e08a8b",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone007\\dat007.mpk",
+        "sha256": "d72a0171ea0caf5d4d6f5a263af4e9c98eb67e942651614fbf112e27bd56a55d"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "34a8426166cf0ab5a3b287d90c24b86f8f15d96a3570b47ded2cd187212b58a1",
+      "offset.pcx": "96bd521238e5602da7481eac06aa522c80aa2efdbaffc1b1c8ba443db4048f35",
+      "water.pcx": "8c90afb4e621f1ee21fb6537a956ad4d9cfeeb8db910f76183d12486646ee105",
+      "sector.dat": "b1f7ed8c9618ca0554f95ee9a0f05483cf5ed36d39e736812f3a20ef23c50982"
+    }
+  },
+  {
+    "ZoneId": 8,
+    "OldManifestSha256": "0d16d2e73dc56d4e34f12027fc0941b04de0144cd0fe4531caecbf2fdb9812db",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone008\\dat008.mpk",
+        "sha256": "736fff3e253526697515c3b89832322d1a9df2da6aee521d751518680b2f50c3"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "29a88150675c7980ac2f6c23d55585ef361ffe5a99dfcdbadb930ca4c6dd30db",
+      "offset.pcx": "716052edfd87f377b9aebd85b36631cca89b2136ef54ecfd4bb7b54c98c97e4a",
+      "water.pcx": "054e0f9a0a833cdd2d64c2cb02e6e52f76fc906029d597bfd824405552d503f6",
+      "sector.dat": "171d630599a2c93a16763f0825452daedd8ad7bc16d9c77194eea2637f8cfb91"
+    }
+  },
+  {
+    "ZoneId": 9,
+    "OldManifestSha256": "d56700fdfe2ca4753ec1455549e28718126842be1aa29c60592258b6a097ec68",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone009\\dat009.mpk",
+        "sha256": "dd92920aacb71ef2d2dfcb8864cb2d668c27533ade417d5309b8745b29599d66"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "87ac0da1cdc55b11cc69f729b42c815e18f47dad30b53129a95e3f6810c81a77",
+      "offset.pcx": "e22999f211ad78f9df6a5f2a832aca35ad745c429254cb13f6b3be938c17f838",
+      "water.pcx": "4a4d8a5fbf8cf2a341f77cde59c38a7ec14b8874a1a6b7172474af2cda86c886",
+      "sector.dat": "2e642b32b64743ff4bd073b2a6e6924a5296976db9d7f3e6f81c0123e36bad33"
+    }
+  },
+  {
+    "ZoneId": 10,
+    "OldManifestSha256": "5ba7e4c2c7005c60bcb1793d1353c53ba67a7b119d3e0ac6adbc5ad1aa3c5adf",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone010\\dat010.mpk",
+        "sha256": "9c452adeb5250b98664e446b158d0643095d19f4831c631996aa72bf597e014c"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "0bb5348c0e9dc9daac2dd6d2196a6a01fc3300dcbcc83027c0eb44db8c874ef9",
+      "offset.pcx": "57838252fd76e1afe0a0329b481fad1e1cc6d08624dc882afd5cf40d088dd65e",
+      "water.pcx": "15d5d98a730972c11f81f5534eb57d28f05e2a416dffe7420010321eaa29eb76",
+      "sector.dat": "c162c8b7e8a2a2317d5dfea27c0b1cf0524eb5fb49b1807a5c35d3e082f5b6e3"
+    }
+  },
+  {
+    "ZoneId": 11,
+    "OldManifestSha256": "449135d96c4a878df9e650909f3fcb3ca0901989dab80dd7096dff0bb4132f9f",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone011\\dat011.mpk",
+        "sha256": "41075bab07af19a98f040a982649f8db96e10dc51757765ec23e99b7848dccfc"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "d0384e78f5b20338403eda7bef820a364256cc66bdfe902c401c2a768f6db447",
+      "offset.pcx": "aecbc1a0a225b21eaf18b23d9e8da49998b79379781bdbf34994f5d1e4259289",
+      "water.pcx": "b7c20f31e8b9dd773d571f0afa03ce7760e294e37cd0919f5365b2b7018c5b42",
+      "sector.dat": "ec64ebee9fb36f2b1f3c9282a6c43fb2f940eab400e4ec730adadd47e48c386b"
+    }
+  },
+  {
+    "ZoneId": 12,
+    "OldManifestSha256": "d6112ed2b94d262b251654e750f7eab7a40bd7bb8dec83e68bfcd62e45e000a4",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone012\\dat012.mpk",
+        "sha256": "beb765ddb6122957ae3fc1f25e80fa14d08bd67f1b8e5b0f37399c5de8d0461d"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "e42578d19c564ef79a2d18de1271b288d7c765796a5d360d16559fc7c6be1875",
+      "offset.pcx": "39c9db7677f69afc5aebaed63e7fd0f2319013898f9166f8792f6824053dc310",
+      "water.pcx": "983a098170bf0c4af50c987e6253318e9ba3f6e58a27ddbfa37df86976435f0f",
+      "sector.dat": "85877db2efd7697bd719faf6c870ff2075f09f28a49e20b6e7e273a7661137f9"
+    }
+  },
+  {
+    "ZoneId": 14,
+    "OldManifestSha256": "c4bcbc5664ac18624b3272cbdfb1ea057f40fed497b0fa21a543e24989d8e822",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone014\\dat014.mpk",
+        "sha256": "fd7ee94baef7f01566c8442d867fd856f0e49802aa171278df7fa1daff3c33c9"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "92b69bc35dec2045f8f4952488511385c8827a2472051766a522568585306c35",
+      "offset.pcx": "4e117325bb75046bf1d9bad057f338beb6d3c6ea70f70841d382914becfe76cc",
+      "water.pcx": "a9330e7dec00fbff8edb1376c0c58c271e2fb1f25d1ced890d8f90946bbd585f",
+      "sector.dat": "4d7e12893b5dc7a4b5c15c391a0c92c5b96d2f10e4315476295da1c3a8a7d2c8"
+    }
+  },
+  {
+    "ZoneId": 15,
+    "OldManifestSha256": "68ed6538dd49c1818e3837e1fb869d1973965bd8563eb0cec4fc03a5a90af44c",
+    "TerrainAudit": "affected",
+    "ChangedHeightCells": 6996,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 2128,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone015\\dat015.mpk",
+        "sha256": "9794cfd2823eecbe7a11a820eabc2c1e728eac4dc3f7bcc37ccca4ee39e4bf78"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "0fa79b047426221100fac92832e7f21de461e4642ebae7deb8f60ea2bbf5bc3a",
+      "offset.pcx": "f79ecd4e70c1b6c138444470f632e5c86d5d02049b9ff43f5d9760ead1978ad0",
+      "water.pcx": "a9330e7dec00fbff8edb1376c0c58c271e2fb1f25d1ced890d8f90946bbd585f",
+      "sector.dat": "73051e3714999ae88b5b2053fdb9e53b63906f9f2921edc4e83b9892d7b9509a"
+    }
+  },
+  {
+    "ZoneId": 19,
+    "OldManifestSha256": "57c81b4ac5b0fce7f0f0871e47ea8d47e91a71e9d4585c0028fbaef54d8793a6",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 21,
+    "OldManifestSha256": "fea5d1e245fd3a8db96996df74af2fcd8d836518ffd632e4a2d0124b5d12674c",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 22,
+    "OldManifestSha256": "64025347223dbdaee9fb84fa399957760ac1ed4aa5d42e158e1eedacea5003b7",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 23,
+    "OldManifestSha256": "8bb652d4e3dbd553946183f7e0d0e718af70d930d423a15a7a344b998244fb43",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 24,
+    "OldManifestSha256": "e26ca3ce6f193126980be2ae2e16208b9bc2ae8508cbbbf135b0f4b1d35285dc",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 50,
+    "OldManifestSha256": "39030d67f28b3871a9f4009cebcf69b44523cbbe10056aaebeb376ab4f925d0c",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 52,
+    "OldManifestSha256": "ef6e77db5f1cabc9198787c8ca581116c46646efe5747671480b2e010258d100",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\zones\\zone052\\dat052.mpk",
+        "sha256": "0b4d9f2a7e4cc9b00578c60754f2f74628343d4103a81c1848d06205357e6de1"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "2e72c4a6fbf1ee0bbe26d4c821e01193a6a3546d54a159b4adea13476287e475",
+      "offset.pcx": "97eb08c85e3c868a7c3eccb8e5404cbaf76683650514346263a9697abf9d994e",
+      "water.pcx": "c93935a284d7c744e0fdca83f995d125ae9bc66d3d787b4ecf441d12b1bf1e9c",
+      "sector.dat": "cf4e185a31f5fb90c71cbab3fe5dc486b00cc55add50492190d08c79d726b420"
+    }
+  },
+  {
+    "ZoneId": 54,
+    "OldManifestSha256": "2b1f14563d5051b63ee5dbc0f7c5a1e79af0aaa7eea6aa683f2a9be77c69e9e5",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\zones\\zone054\\dat054.mpk",
+        "sha256": "824d99cfac07dd20d0411410585f6c7ab75a4488d9ebbdda698470ac8bb8b4a2"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "bd69dc0902482e075873477a2532d43e309537118f995a651d20f78930d3bac1",
+      "offset.pcx": "0b5303c87d0846098dabb84583618a8067eaa9b9c614879cc3511897404a355f",
+      "water.pcx": "1498eaf48753e5075322ef1311c54a55d7755836ca55ce10f463f0095a2437c8",
+      "sector.dat": "2d8cc07f0f49711b57f69e99a45d496be99d07dfc7948d047e1f83c80117e99e"
+    }
+  },
+  {
+    "ZoneId": 56,
+    "OldManifestSha256": "8e1e86e6e85e043c2e221c320f7edd273c035b4fd4e8ace915eef51fb565574d",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\zones\\zone056\\dat056.mpk",
+        "sha256": "ec18ed85dc556824b51232aaff00bc6fc6bcc4fae5ae9ab432f8f8982e550e7b"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "29d27e2672e22cb8a81e6682336b585182284540ef17c63a892435c28e2927cb",
+      "offset.pcx": "16cee0617616e0fdbe3c434742f6e3cbfa65d711350e5a2edc33c3e1d757a8e9",
+      "water.pcx": "983443015aa3eccdb38ddd0e04d9e562ad0583008e60fedc3c31586d06437de9",
+      "sector.dat": "9ddcf0675532cee8b4f34f6b97c9ca9ec8c60a2242f0a489b2d2f8ea1f37d52b"
+    }
+  },
+  {
+    "ZoneId": 58,
+    "OldManifestSha256": "9a3152135b38e1bcd7598c846f2713d21dc65d37b133f86c43ca91b7c8f1e04d",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 69,
+    "OldManifestSha256": "419ba344956171b210ad1e7b018df0927ca8e9d3650547d2ee4b9dae4cfee49c",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 80,
+    "OldManifestSha256": "ca521c9da4bd8ec271d5ab81b50ace92dcd85f5941fca8d404932cad2e39fbfa",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 81,
+    "OldManifestSha256": "5f2e5ace891a7d711ce5ad73a5ecb298d96c76ec7f889dc8b2339c0dabcf4bbc",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\zones\\zone081\\dat081.mpk",
+        "sha256": "d12c7bae3f80366f613be80cd35ac14d9ae3be03c2dd34d5ccbc1155d99319f5"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "8f6731111483629f5288053ec5e43346ca830401238d3617eb39300d2b4edecc",
+      "offset.pcx": "5d5e3f0a8bd871930a0412ec17979c5a3e7e3a2bb928c53fd6f1699029fd9f8a",
+      "water.pcx": "3a5ae62cabaf0a9d1f2b45fb0ca12d631a28f4ecd2db764df38c0d69cf020229",
+      "sector.dat": "d7978a7bd74dd20571f99e5e17efe9187d196911530c88c45b0e14d5148039c9"
+    }
+  },
+  {
+    "ZoneId": 84,
+    "OldManifestSha256": "541c705eb6f64482bed2dd257c48c638d0eaacf7b384f1ba1030f14e9b52ae8f",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\zones\\zone084\\dat084.mpk",
+        "sha256": "89e49c5ea49fa62b4d6467befcf4f8ee6adc94602631dd2e1fda91966ef4d8fc"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "0bcce078b96cd9978cff045a9a19e17491d0316aa9b2aec1252f8785e15f7be3",
+      "offset.pcx": "7d579565a963b523f619a44a4fefddedd4e1472ff0d0496ed1dcafbc171dc48f",
+      "water.pcx": "6de6860c34cd5241c731017c5a520091191be4e75428f2b8c009b4b85d459245",
+      "sector.dat": "8428b4b0fd4c714f02d6af7f0095eca22286f49ed87071374fd4fa90befb278d"
+    }
+  },
+  {
+    "ZoneId": 90,
+    "OldManifestSha256": "734c9675abce3aa56d74a3443db2b262b7384b4e6b741ea5b6b88a22a7640a59",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 98,
+    "OldManifestSha256": "96aee526d6c5dc6742c8094b3008e2101c61c3a26843813c564143a716aa15f4",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 100,
+    "OldManifestSha256": "8924d0819bae7206025f9f358e76ab657d25f372414f325d8bdfa9a0767af66f",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone100\\dat100.mpk",
+        "sha256": "7e4eb42e6015f99607f6624a1a87e1cdc8ece9f61ae22836eaaca26daf9a393b"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "5edba023a10a438528865184a4ce46b7701b3c50fdca9bff087631ac913f8410",
+      "offset.pcx": "80cbcdb11803e72b1b1d0e3afaa8d44ad4a2126d0c341c5a2d43067babfe02f1",
+      "water.pcx": "43d66ea0916ca04011239dbafea937c8c8c5662865274992056de95c1987a6bd",
+      "sector.dat": "58fb940b77376b3d1b09a822db80d5dfd5ad2c01e856e349577e1ead2330cf0e"
+    }
+  },
+  {
+    "ZoneId": 101,
+    "OldManifestSha256": "2c4887ff2d0625b9c87617f1c5df0f76729bb45dea310e37a3699c7a0157e0ae",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone101\\dat101.mpk",
+        "sha256": "acb33c33d631e7a7ff79fd3a666fd7fdd9157267b0a6b4b522c1af34ba7d8bca"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "019ee9b05468b5ba642f3b6425f37e5f362423df7eab148c788b6b57ea53e472",
+      "offset.pcx": "96a3082634fee61f0f3501647591490d65758e93bc9105fdaa15eea0164fa970",
+      "water.pcx": "d27359032369cfa9c76f243a0a27301253896793aaaa2639d7d5e7f4b22e0bb5",
+      "sector.dat": "73103305331ee6f6d7b69164621bf1b26063400142a6be79ef422a63bbba2191"
+    }
+  },
+  {
+    "ZoneId": 102,
+    "OldManifestSha256": "a0691c34ce70bfc1e0bf61ffb7b372420228f12cc1fc011a3f6eca8ce03cc1d0",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone102\\dat102.mpk",
+        "sha256": "4418212f4d552e639d5dc28121fc17fed343e5249e3e1bd06f2dcf77fa6b7463"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "41ebfed52ef0a39e5b49e4faaef22f28629f916422daed4d2e2a235bfc052ce9",
+      "offset.pcx": "db8ef472b9f088dbb2a6575a73735e148711739ce1075bf232d539ba3d0b2577",
+      "water.pcx": "7f39cfe4f246fde0484e7cce7f8d3b6bb754fc6222243e6c163bbb2e3b608078",
+      "sector.dat": "8a26f133c0e4220428125bfc29ffcd83062e6801a12bdc6c15be29ffdc09a60b"
+    }
+  },
+  {
+    "ZoneId": 104,
+    "OldManifestSha256": "a838772fed25cb9b7c9c94585109d37af6db1f0b74ddfc880116092aab603772",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone104\\dat104.mpk",
+        "sha256": "e7c64a5c041837586104c51a492e78b439e2f64a1628b6c1ad7a1868141a49f1"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "1b0a6584060194eea2ef7b0e5733367f68f696c5fb2b6a1a249abf31911d9191",
+      "offset.pcx": "a3695e8ca27d6ff4773e552cd9ec2b4e60bba2c1d7ec9e466e110a744d495674",
+      "water.pcx": "0db7bd1a4d476965d9b1ff3d5847e75f8aebae0903f5c4736cd8cd7fa148c717",
+      "sector.dat": "794e493c565e62cdd8b81874709853126c04ac0a3b4f0846c3dd6789cad9b6c2"
+    }
+  },
+  {
+    "ZoneId": 105,
+    "OldManifestSha256": "03a8881b63c00ee78d652544bd53c32da3e96c67b9a5f2c00c029f0be7f0ceec",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone105\\dat105.mpk",
+        "sha256": "43000cd468f2e833a2ef0568a4d6ecb9adbb427bb625c57d58716714033e3546"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "dc6ebc01df97aca931f4778a9c382f3719e8fb55a558501e4efb5c12fe06928f",
+      "offset.pcx": "ae555eef13d598863e4ecb72cf5b9c0de66f99b5de79639fa5bd5a9093db9fb4",
+      "water.pcx": "e4337723a1a9f7b5b8c55f537271b408b94cd2fa93cf843bf662beebaacd58a5",
+      "sector.dat": "6ca7bc884771eb9cc61b8deff4017ee3aebb8bdc480dbebc98c27379426c40d2"
+    }
+  },
+  {
+    "ZoneId": 106,
+    "OldManifestSha256": "a67a1c70a41c2558765332ba429b9659baca1bf14ca6bd56f2a020856c5aeadb",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone106\\dat106.mpk",
+        "sha256": "ec0fc9a74563ba6ae027a4f4de25d2e081960b52d76ea5fed1ec627bf2422161"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "1b32ab49891714a6bbf2021f921cb8b8c617fc328070d9e4f76b65685e7e6322",
+      "offset.pcx": "63f4c695bf93c87efbd169115738fec540165bd48be59dc2de81ba60f535bb61",
+      "water.pcx": "ae55aa31f7ae111723ca29662a3f7c651e96ac062965633334812d3d5d29102b",
+      "sector.dat": "ac38cc413262c47e2c93590eb62d9dd24b99a400374719a3877da8c629b3a1f8"
+    }
+  },
+  {
+    "ZoneId": 107,
+    "OldManifestSha256": "354996c77155d5ab2e5aeae1b54d8503d417126e74cbb520de60325ab7274285",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone107\\dat107.mpk",
+        "sha256": "b6c47fe29989b67d95603c4c7c3da1ee5a06cf1049e47b89da07ae8b0157ecca"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "0171b9255aa6cc2372e32311cb1f9e0173be98a06ca21eafd30db3a658e2b6d6",
+      "offset.pcx": "568c04bd58f0dd7a3f217fd4c60e1e445faacf8020568ab92ddd5d8622a48e1d",
+      "water.pcx": "c487f73e26fcab694674ae3b4432bccc5cd99fb32f827adc2945fdc0bc882a42",
+      "sector.dat": "e83b170874e38cc8a07dbc3510ab3510f329f516df2dafc9f44c55dcc1a654d6"
+    }
+  },
+  {
+    "ZoneId": 108,
+    "OldManifestSha256": "0b621f6a2e3a2b51ad2449670ad17acd8de34e659812c31076b2dd1dcefba2fa",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone108\\dat108.mpk",
+        "sha256": "ccf9761c2a64f667b3767d16226cef76098a323098f6d55f1509b6b1916ee4a4"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "ee4e959013fbe0d7fd31f8e8cb05bc691be30f9a3461530c9143e146bc511da7",
+      "offset.pcx": "77151852680df84f2f7859ce73c0ca33b210ed66c419e7a00216ca072b185696",
+      "water.pcx": "81ff3f45065d6334916b467eaee11511f8bda728fb6f0e1bd55bf9b94434fa03",
+      "sector.dat": "a680a85a8fcec0da3c73f4b32560f2736c0571919f89e9e6e1bdd49936508e9c"
+    }
+  },
+  {
+    "ZoneId": 111,
+    "OldManifestSha256": "abdd7c84278db8055ac5c947264a6303b8e981a2dceaacdc57ddd2ce6f2c6d13",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone111\\dat111.mpk",
+        "sha256": "5535f04d915578ff6e1ffbb1777f5469b5a2cb48115c892b7a04d14551b45b0e"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "eac45b627f7e9f700763a8d5f7be77ae97205b76fdea024ae80880665aa5a72b",
+      "offset.pcx": "a3aeee9b3fc24177693b2a0fb4d904fa93dc3e66832cb37845f37d30cf8e9646",
+      "water.pcx": "9d75a2553df88b42855afe00a9a5845b70383cbeb4ce1b6850eaaa44920b7575",
+      "sector.dat": "7297f273d0da8d94c7c1406f9882513e41777bc2291b457354560a5c8052b841"
+    }
+  },
+  {
+    "ZoneId": 112,
+    "OldManifestSha256": "96b5e16edff42f13f3895907f62a37a2e93986e3ce214e9310710abd62dc1de7",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone112\\dat112.mpk",
+        "sha256": "36e3ca10e04dc940a2d07a95db8b7811b3dcf2dca9d66076ac017861763ec3d1"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "63ebfc5762d6791f67eeb280c1b7935476f96c9ddfdb3cc383865ab07e41cf93",
+      "offset.pcx": "3c941d6c90af8913132dcb5e055d317a43fcfeea02b59d33d9dbff53b85930ea",
+      "water.pcx": "91f18b16c229a506d0c2d08aee481db9373bb6cf1c7635045aa8649fcbef6ca1",
+      "sector.dat": "e7b5d0d9544d80992c9c4847536c844994f4772746015b49f8194129d070f0b9"
+    }
+  },
+  {
+    "ZoneId": 113,
+    "OldManifestSha256": "8d74b6e997dd33c6046864446acb7a955460ce2c01aacdcdae2967e6767e52ab",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone113\\dat113.mpk",
+        "sha256": "44aa1ea9a556796198fd66dbe03e2794e3431693c1889e0f14fab6aab403c90d"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "88c3af6a6efeddd6c9825796dfb46e3fc5487dd964bb30df8d17b3c92a8b92cd",
+      "offset.pcx": "f431ecd79a3f6a7a9ce6059d1b207e42eb1fdb0eeb15183da7e05d7ea74d0a81",
+      "water.pcx": "1f395a444949ce043f6e431dc51d17f226c8ed6e1db523115f5bf239ec2f11d4",
+      "sector.dat": "a0fddecd3c9fe1a84d7aaa7976e8d6d05cf79e8d31d45ffb680f3788965480c4"
+    }
+  },
+  {
+    "ZoneId": 115,
+    "OldManifestSha256": "273bc76b02af1264cf61501b39c6dbfa133f7b883900e2af7d7e454e15fa74a9",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone115\\dat115.mpk",
+        "sha256": "58aab613139879b2b22868a953aeab59ce8299221af4bd4afd8da4482cc3377d"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "c0300b2821a40711c3bd7e5d9f638161270dce068ac6d911ee6b83c3549b8b1e",
+      "offset.pcx": "fd45f009c01d55c7acee3e4a78a79a84d6c1116c4d314dfdd2b46deedbc4b3e3",
+      "water.pcx": "a9330e7dec00fbff8edb1376c0c58c271e2fb1f25d1ced890d8f90946bbd585f",
+      "sector.dat": "5ee64eeda808c8e916d8f60da7495de5747d01f94cb7e56119d0319d1a99088f"
+    }
+  },
+  {
+    "ZoneId": 116,
+    "OldManifestSha256": "be187573023feb7180b7a0a5807baaa18d5db73038bcc2a40261edd1dde5d74f",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone116\\dat116.mpk",
+        "sha256": "54f22c6a12550ba4b2104a0c9009e7f8ffce8d051a779b016ba6a8444a590b6b"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "2a63258db56666c4071ceed5a22165343300daf3ccccf1132d68d2115e845ac5",
+      "offset.pcx": "bb6e4fe3fc89b0f92e0788d43bfd9d6bc46b5d0dd43ad671a1f39c1486b436d4",
+      "water.pcx": "e0fdf38d691553192f26436d46c6d406af0360503520d545b3c104a24e560a38",
+      "sector.dat": "dca2f38408247b16cde640714e469cb20c7dd02e372144402d82c57ef010c1a9"
+    }
+  },
+  {
+    "ZoneId": 125,
+    "OldManifestSha256": "e5e5a394c47cf0ce917082bf7b7f5e860186a70826757f36df607933ba7772e0",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 126,
+    "OldManifestSha256": "7226e9eb14fd8e5d990474c1fe34b70fff46666975639710043ae7111b7e886e",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 127,
+    "OldManifestSha256": "b93f61952b958716c35e40b80bd9aa33e2896b940e4ae69c02642d864ae2b47f",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 128,
+    "OldManifestSha256": "83daf321038574d5635c68fe93f4427c4d63c61422db1f9a7070ce3a0f31cad3",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 129,
+    "OldManifestSha256": "715f31c61b52c1b8521c17fd465aa35b24c0990de80ffb04004b26d2fd16b830",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 150,
+    "OldManifestSha256": "32a8a68e678af9b5389f9ac0e0f481b7216b85f2eea1ba97aae6eb09f9162c79",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 151,
+    "OldManifestSha256": "755f0818cc343dfd4bddd3f0423d3c206bbf01dbe47d96399bce025e43782727",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\zones\\zone151\\dat151.mpk",
+        "sha256": "c60ccfc53c041cc94190c8673d853b06ce4123312d7444882dc5feb9003ab742"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "7d3a2ae8d61211183d9b22435b1f6cddd73c99092da332de453125ae41ffbfec",
+      "offset.pcx": "4d02dfb5f7574f206aab1777379dc991b5f7ae7794fbe791c68e99bb7d283775",
+      "water.pcx": "33e9701af631997cc7453336ff06774391360ecf8d623d8ab367f3c92341582e",
+      "sector.dat": "0895517aab26061c8b745ac6b85ab12ec4a6d114ecf542cbdd94f8d162cc45bf"
+    }
+  },
+  {
+    "ZoneId": 152,
+    "OldManifestSha256": "c9f1c7f1e639c275fceae573ed70d2ab5529d1584bbb2d868f3ebd4aec7f9826",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\zones\\zone152\\dat152.mpk",
+        "sha256": "c51d61ed4f8c4aec0f5f82db934f0666b4691ee1f13c74eeb6f26de359cf142d"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "54352c9d6d1cbd82df29b2ec2e29f6cc11fba1b6fcfdfbabeae19b3149d3d801",
+      "offset.pcx": "dc8556757503022a703965a0e8a2586286d99a3df0eb6a72e4ae46c5b3073485",
+      "water.pcx": "7de4470643c96854a29c01ea675fc22678a43fe9e73b28158cf2286698ffdcf0",
+      "sector.dat": "a147da99468ee68d3046c49bfb94f49dbc337045e4abc5b637edd1522ece7b69"
+    }
+  },
+  {
+    "ZoneId": 153,
+    "OldManifestSha256": "b95a430f98a726032e16064c7695b265f3331131218836c5d6028a495f40ea1b",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\zones\\zone153\\dat153.mpk",
+        "sha256": "0c52d271c8495733e043a8080c0844564ae0070504bda2f7b2ef2399abb45b00"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "5c6a0d3cca2f65fa42ea500a3d4af3a2d3497cd39ed2aed878f566f14cef0d0b",
+      "offset.pcx": "35cde171318d3be6a215cfda6dedc8922712d523e175264ffbf4ff1e6cb1ad93",
+      "water.pcx": "52deba76b52d2d62f00706990d60680ed2b20e73d77c72165736bffdb8a27efd",
+      "sector.dat": "b825107c6a9df239714bd85e78839c83b2ad60c72be4cfff1d00c66187a4cc5e"
+    }
+  },
+  {
+    "ZoneId": 156,
+    "OldManifestSha256": "e859fe96ccc2f5f8e8ffe833f35341e42827007d76ff9f6df9d89b5aced8480e",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\zones\\zone156\\dat156.mpk",
+        "sha256": "e6938a23b63d681367df158a6f0c810d0ec5cfd095b87ef46fdea73a8dd90585"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "3415f9188b767e3dd5d913f5c4f065a67aa77638294621e5d41ae35d22661bc4",
+      "offset.pcx": "13ade5bda9f4f4aedf120fa451a16f1c721af83e3d7d1434a0a656a7212b5b01",
+      "water.pcx": "ede347b5d0d99ce06b68456f8c5771e69a10d17fa355b76bd3bd9dd36a5932bf",
+      "sector.dat": "acfd3f95856b5cf93de1cc590e2ef3dfdd5ff210bcf8ef21b6ea83d70031924c"
+    }
+  },
+  {
+    "ZoneId": 160,
+    "OldManifestSha256": "ba22538d85cc543fd256fd7c681634471243736d2821d1263d1dc3dadce8366a",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 161,
+    "OldManifestSha256": "f088c0a608263524b0e8b8557e967e2f65a1a99838ce45d84e47dad0eac92341",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 180,
+    "OldManifestSha256": "08da927f30af22fcd6f63383c5a065958e89c7168fe9ba7b8cdec1df474c3608",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 181,
+    "OldManifestSha256": "8b799003fb51f983982a3575a267550eefcafb26d1985295f7e8190760b933a5",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\zones\\zone181\\dat181.mpk",
+        "sha256": "f113135affe0a1169d1c960ddbf0b1a997ec8655e55a0b8f187abadcd47d204a"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "1bdc17f0911739ca065a239295da31f34fb4cd13d064084ae0574c049237f6c0",
+      "offset.pcx": "106a0088a917b6876d789137d419d578285bdf9825572cdd7d987fa475739afe",
+      "water.pcx": "39fa81483c877ad8e188aa4d102575819af50b295abfa335094c17fd0fc0c15a",
+      "sector.dat": "f9f45e05eb4c0bac4f45af8e82d8c1d97ff88ea99e1847f9b9b98d715408c564"
+    }
+  },
+  {
+    "ZoneId": 182,
+    "OldManifestSha256": "242004f063186dd4b5d17ec24b6aa3c85d4f639daec4af12bd7a2c7ecb6fd2d5",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\zones\\zone182\\dat182.mpk",
+        "sha256": "32b59771d901395ff2cd689b577ab4fa551dd950b4f49541304fe828b7a8c83a"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "3e6af2f706172a617c8a7acc0e940150bea7233bbd51ab6175bd8f7fc31da843",
+      "offset.pcx": "7d3261c891f1cb8c0e91ddc3fbd62103370e24b2a7357651fda0bb32636b9017",
+      "water.pcx": "3f66306276c4650a1e60eb473acd962f42e5f2a32b5eaabd00200c6f4370f873",
+      "sector.dat": "669b33b8dd722cd9a3436d2a0b37294850ae80f34056e163a5c645fe8ac17d70"
+    }
+  },
+  {
+    "ZoneId": 183,
+    "OldManifestSha256": "e141f80cd18e0f0c6435d8f08dd3c126532414a5ad2b1de3d5680f392b463bce",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\zones\\zone183\\dat183.mpk",
+        "sha256": "4ecb7487efbb74d44417148221756389af4a442d7edee832fbe322d2fcc1ab7d"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "ae6f5d921ea1adbcd067495dcc13302a1f9c06a84f339d8c9fd35beb6e3d2a3a",
+      "offset.pcx": "d904b32df745fa7cba30c14d073c9382d5cd80d6c67806964012f118e4db6078",
+      "water.pcx": "bb768cd0c02bf9a6aaaf624e01f640b89929f68794a2e1519d46b793f70e514b",
+      "sector.dat": "29b8eb784022999f63c56c137ea2f2873611b921587d79cf022590ff7a0355ba"
+    }
+  },
+  {
+    "ZoneId": 185,
+    "OldManifestSha256": "3eef0b727510b6cde500f15445725d2eb7db8e4a2227b07037efa89e4853c27c",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\zones\\zone185\\dat185.mpk",
+        "sha256": "7082e4bef45734a1169a6e3fcc262d928debe019295080d5c36aef175e4793b1"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "064fc34044109f150c74ac464fbb0621f1ed1f186c361367bb0a0221e19be006",
+      "offset.pcx": "091d2a653882374fd5b48d731a38b65b6342a6da6ef1a40d9ed168707a6d63e1",
+      "water.pcx": "f6b7a17cdbd6a0e3e0a8d866f061b07d4f420c0a135311e466f54261ed1e3f55",
+      "sector.dat": "98dbe7ed23d4841a956630be9c9ebff11d6f36c6512d0957962209d8b88ab484"
+    }
+  },
+  {
+    "ZoneId": 190,
+    "OldManifestSha256": "293cb0f09590a30b493bad933ce0ab1a88642dd560c97eb2e043153b49320ef8",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 191,
+    "OldManifestSha256": "7d26bafe5535bf54c14387360caa7020bf6b0fe868a16c1a72c614b035229a88",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 200,
+    "OldManifestSha256": "2ca077cbbad16e3ea950764074ce38c186c9f827e8f341e5cee3938832e148d9",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone200\\dat200.mpk",
+        "sha256": "7644ce590cbd69c385ac4c94b2bac0b42b33c68b0b00951e882c264ed2555a2c"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "0f55ea41ec1c6cd79fbe628073a91abf8f225d7dd221979c77adf4dd7771a4ee",
+      "offset.pcx": "12832e2327124f30cba33d212681a69610f0a46fe9271faa7a17cf4bb17947ed",
+      "water.pcx": "79593a08a81811fa0a011693cfc9bcdb93ebf5f1badb434430819c6c70a46e6b",
+      "sector.dat": "f60670884a49f9d96b4b192b149429a7b6cf6099940e0dddd0ed15ba40dc23fe"
+    }
+  },
+  {
+    "ZoneId": 201,
+    "OldManifestSha256": "19b1692b3f189af371cdf15cab6feb875a0191698498d62b635afb3c8ffec9d8",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone201\\dat201.mpk",
+        "sha256": "f8504b98ed7ec87b0ddf385d118c40d28e6aeb0037ccbf747d6aa8ee700a3b53"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "27048fc5f6a283bd539c7f01b3d01172c12cfde77e9c11ce9af099905d7d8f27",
+      "offset.pcx": "19d27b349a8cbaafdfc167b2690643b967e08266f33e35a86843a69040a2616f",
+      "water.pcx": "b5ea66af17c030f00e71f98f9b83084680232156c40fc6d5f03d1bbe8f8924f4",
+      "sector.dat": "733954f4b1b6180e54943bae5727b7d4b297bf079de0127b95799c5dbdc12389"
+    }
+  },
+  {
+    "ZoneId": 202,
+    "OldManifestSha256": "83fa6ecdcabe62d8b0f0e1d55f3905786e1049cad5e1ed43fa38680d2aaf47b8",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone202\\dat202.mpk",
+        "sha256": "ebb39d2768f91d6e15c83e4eaa215b01ea830ce2fc383170319cc6e08fcf65b8"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "e2f25b8c14f835f67117cc45478aa3ff20fb1076f4c6b0aac81cbc020b9daa1a",
+      "offset.pcx": "b5127c31d4ac49f2f23a18cf1ad32028d10c679fb82c502dbc0f399e4f1f3277",
+      "water.pcx": "5739bd7860623452f6ae6da09627d0a5d52dea66228927f046c57cfbdbc12ed7",
+      "sector.dat": "91172bbd2289ac9e94ea1ef065cb34a3f3e3016f124c8e0de1cdc2a11836d54c"
+    }
+  },
+  {
+    "ZoneId": 203,
+    "OldManifestSha256": "0052f74be7e868a58a6c28ad015efb835fac8aa2e2fbf39ef5b218409b9424ae",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone203\\dat203.mpk",
+        "sha256": "173fd19dfc64dae15c4e2f6340411447c64f02320b4aa32b6f77b01e79f56c01"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "8c938dbe70a375a7cc78dcb11566100a9e89041ecbad93a10ddb30a740a5d6fd",
+      "offset.pcx": "92cae786efebaf63b19542c9070bcbcd3e5700a64e0469080a333056a0f1e5be",
+      "water.pcx": "36946fc070fb4b5468664ca1e4668550e3e4d3049d34bec604b8cb28584b73f2",
+      "sector.dat": "d4806d54344e71e319bb71e4ac108baa6dcacfcc2cb0e0021d0725690f5c2c42"
+    }
+  },
+  {
+    "ZoneId": 204,
+    "OldManifestSha256": "181fa87a573d223b96c2ccbafd0e3def1f9610cb5eb4eea1cf79f18e7a484668",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone204\\dat204.mpk",
+        "sha256": "a28553eeb510348bd024ff2ad22853daa876f1edb7691fc5abd860239ac32507"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "04a861e4a5d4486f85aadb9b9fb13d1733bd1707945d216e4f1cf41a5df991e0",
+      "offset.pcx": "f7a3d868cf399f33f45fc40231f82b935a54c764d8646ed069ba6267520e45eb",
+      "water.pcx": "8120b0962255d5280ba232c37a1480d9c379a89e2f23d4cbcd9944435c86cfbe",
+      "sector.dat": "2501cf2800c07a85608acd4c10b83614d5b8306e92abed87bb61be6a1fa1482b"
+    }
+  },
+  {
+    "ZoneId": 205,
+    "OldManifestSha256": "721ab253eebc7335fd397ba7217eb39a24f6978151fd2dfce864ea9a9668a787",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone205\\dat205.mpk",
+        "sha256": "e83bf064d0fdee6db59d4656920275133fff4613776ad19cb1b224d6f9d43183"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "ad4f0b8a82db80069dc7d810233122acadec39dbcca072086e9b646e676365cb",
+      "offset.pcx": "b237fbff45292f1b88ed5515cf845135f4ebbb84cb6250355c92ba245b807b8c",
+      "water.pcx": "ede347b5d0d99ce06b68456f8c5771e69a10d17fa355b76bd3bd9dd36a5932bf",
+      "sector.dat": "851efe245354d2e8745cb8ca3899828f1671fbd8cb4502e13477a1461049fd56"
+    }
+  },
+  {
+    "ZoneId": 206,
+    "OldManifestSha256": "353e9590c0b599f5d9817e9b7c1b64b0c4e76e287071cc666775b910499d742f",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone206\\dat206.mpk",
+        "sha256": "ecc3342291c475a81b2153e2a0d6f88e8b36b8c581f62197e1df9c63dc7667de"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "61f7263661d6299d8534b612499049f4bcb4271c25181e5f99407f76bf1d7be8",
+      "offset.pcx": "49c353804ffed11b9e1c7576d6e26e4a4ada5bb2241efe0c92ec4eab686bd0e3",
+      "water.pcx": "a428fa839967575b422f8974fdd40c73c1d05f6b029d73a6b63d0ad8034c4c8b",
+      "sector.dat": "d68b2491426a0b288a98c9eeeeb3e2131eaf168616ab583da360037630a0ec00"
+    }
+  },
+  {
+    "ZoneId": 207,
+    "OldManifestSha256": "2fd125a3e65f73ba6e93bcc84b32a47258b7995ff95c270bf7be90a2d6ad663f",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone207\\dat207.mpk",
+        "sha256": "dad3aac46dce820c808123a9a2e8acab67ecda9b807cdb0a88e43446b7216732"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "e736aeafecbcbcd5a65b4caa413b441bff2ef576155178685dfd8243692d6a6a",
+      "offset.pcx": "fab1acbd456e592b423f68e03baa877152910814a18423df9d0537273cc63faf",
+      "water.pcx": "370dc713e0894e8ab67c10b56355ab2056535ca6321a8f2d67c1f99dda55003d",
+      "sector.dat": "e0f8fa85497eb7e847c3edb190340801727002fa415b80c861484d94733db3e0"
+    }
+  },
+  {
+    "ZoneId": 208,
+    "OldManifestSha256": "df8cb7b5859c787469f4dcd2c52ef78060edb2832f07af84f5daa2565b9b1c65",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone208\\dat208.mpk",
+        "sha256": "37dcf0e831cd645c96b8734459291ccf399723f47f2d59c542aaeb133c479d47"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "c9f941fdb4d888992d4568edc54ee63e4fc7075eeda6aae04eaa7fdc343b9466",
+      "offset.pcx": "ff0baa2ba428b7def57666c7acffb951f0ddc503acf8f5f5f9e26c188cf87e6d",
+      "water.pcx": "a42ec59342300a3575fa8e9e8d459cbc0d92dc62df7a1dc94fe31aa07d062feb",
+      "sector.dat": "730f325c5c207f9cdf9e5894ee39067a26d2c0203f54b8332e0fdeea207038f8"
+    }
+  },
+  {
+    "ZoneId": 210,
+    "OldManifestSha256": "f97c97550ffb7eab62dfbd5d305b9e720a9f53cada70fc3272e73d38a35930a5",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone210\\dat210.mpk",
+        "sha256": "e35962322d752a3f705ad3f8dc520d672d4bcf93f941b2135a002c3d2b3234dc"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "92ab36d7bf26603201363902834b9716cf44b14515426b03269c4114bed637ec",
+      "offset.pcx": "250d6443da00bf862a0c59396384b28c6b707e9679e34a1cc9018f97d14f75b5",
+      "water.pcx": "170c70979a3b0f706ff3edec70fb55a6201536b82e07cbc4e8962c1462535c48",
+      "sector.dat": "9661bd92d8b983f37e6f91715a85f827f121df9facba08626b1640b14a816681"
+    }
+  },
+  {
+    "ZoneId": 211,
+    "OldManifestSha256": "a981bf3b81a802271a3e2869f1cd1f343d5fb8372abffff33b5e8cbff88be7fe",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone211\\dat211.mpk",
+        "sha256": "66012df5e14dd8f021270b41c7925446989971ce8e9e72df7d12fbb3f214d25b"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "d8eacce9dab48242defb3bd6fc22027cd168f3dc0143e363aea770ac54c0fe65",
+      "offset.pcx": "86f2163bb60d0aa97f0ba18f6038582c8ea5c5f3f9bd368f84f2120668a3c759",
+      "water.pcx": "3c87fbf33f594a6981c2949558b465fa48cc413fc12eb8db0e2999d51e5a26be",
+      "sector.dat": "76320e2090e96bace9d2ff7856a6f1fbb70dae46447400906f38c2f139cd8b7b"
+    }
+  },
+  {
+    "ZoneId": 212,
+    "OldManifestSha256": "b5090a744bb5a10658643e1711d977a44c1bf9ed1226a99fc02dd5ca448f3f25",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone212\\dat212.mpk",
+        "sha256": "cec8d13ffdfcdb46b72bffcb45e76baf486f4b527c73c0932c3f5a66094e6383"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "f649c541d7e7fccf8906b8c695691c9790bb243f676050368d08fe2329e63a04",
+      "offset.pcx": "88c790af8ad55fb0f404a07b5e3730a72431659639297071af354b9828b91af1",
+      "water.pcx": "a9330e7dec00fbff8edb1376c0c58c271e2fb1f25d1ced890d8f90946bbd585f",
+      "sector.dat": "6172282fd47f642c45fb90c57551b321e27f5e9ed5c81d2b10778696240a228c"
+    }
+  },
+  {
+    "ZoneId": 214,
+    "OldManifestSha256": "82a6c1d2195e9373fef1b9ef7738d8e3dc692beb585bab81a892324065a9d4cb",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone214\\dat214.mpk",
+        "sha256": "db630dfeb07e384c8c08edd53bee68f0f6a748fd0f287dd75e994f5fbf8e7920"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "ee92f13a5fcb27813d589616a274f6809ac9c4b1ade10690bd14274ad4dbc03e",
+      "offset.pcx": "224d9d4ced595c93419dfc5b1f75465efbf3b28c2f25755fc06a7ff4affaded7",
+      "water.pcx": "ecb719630ebb06ed87f7e4bfdd2601e0d6d97885b014d8f4496a160478d81152",
+      "sector.dat": "0c42e6ddb99b6857bf4f492f3e9c0e05f85d133e931892c6c1bd1a7f5420e368"
+    }
+  },
+  {
+    "ZoneId": 216,
+    "OldManifestSha256": "42b6a6a9ecfb2ff48e2f66c6bdaa189c593334fe647bf7efeb75a85772f3e599",
+    "TerrainAudit": "unchanged",
+    "ChangedHeightCells": 0,
+    "ChangedWaterCells": 0,
+    "MaximumHeightDelta": 0,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone216\\dat216.mpk",
+        "sha256": "84609e739eb4ae4bdc084a2c5ddaee5f20b5ec783fbbe3873924a313a5172528"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "949b6222dcf567d2e22fde81ba5b37d6b7b6c8af5d9fc163e9543648884e9a9e",
+      "offset.pcx": "9bbc37224c9bea087efe8fcdba5aec45eebd78ff25839e5c6a73c2372484671d",
+      "water.pcx": "ede347b5d0d99ce06b68456f8c5771e69a10d17fa355b76bd3bd9dd36a5932bf",
+      "sector.dat": "ee32ebbaded57fb15df05d9eab5ba7a06c459914731b8afcc4abc1aa87e221af"
+    }
+  },
+  {
+    "ZoneId": 220,
+    "OldManifestSha256": "e57f121bc9a3f91b3b03644db924490e12903ac219d5e0d97ee4587a83138bbe",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 221,
+    "OldManifestSha256": "be5b922cd5df9592e5b58be83cd596f15966a683c135b291d8c91188e3a9adde",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 222,
+    "OldManifestSha256": "775af845166ee0b6abc7bbabcf44e55bb7e54bac87e74e3d564e3eeeccc9fbb7",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 223,
+    "OldManifestSha256": "4b36ae0b89a91e65e8238fb13d147799bead929ea72a885affd8ab0aa5b6fa5f",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 224,
+    "OldManifestSha256": "383ea64c9c5b1b71cf392ba1205800f5a2a93f72d2daabf91ed23689fe7dea2c",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 229,
+    "OldManifestSha256": "ce0f375ee36df4d59b6fe7002ce3bdc1913054a5d7e47cc66ae2e5a44c0bc17e",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 243,
+    "OldManifestSha256": "4f25141dbd51f74734cd37c62ad8b8ecdc004021a943eca4f7114384bbdf2a83",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 276,
+    "OldManifestSha256": "e54a503a92c4eb3a2a0af93c171deaac614db69d858a2418f4ff674bb9dd3bb6",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 277,
+    "OldManifestSha256": "25acc8bc2b4ba429f18f908f32aa3f7d637c45e16e9f83933394e6555cda680f",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 299,
+    "OldManifestSha256": "22f7714c2bd8937374b51b0d038acb763a3b50acba7089724c2a5c18d2e55f2b",
+    "TerrainAudit": "affected",
+    "ChangedHeightCells": 65536,
+    "ChangedWaterCells": 5361,
+    "MaximumHeightDelta": 3424,
+    "DATArchives": [
+      {
+        "path": "C:\\games\\btnew - Copy\\frontiers\\zones\\zone299\\dat299.mpk",
+        "sha256": "f57c84a67365563b7a244c2bb074c03bf1dd47cd4331d75e4d52055a8574884a"
+      }
+    ],
+    "DATPayloadHashes": {
+      "terrain.pcx": "41cfd427b24400ecb6d6be9cf653f9b10e24cf26de4b17d34b2db669904d8971",
+      "offset.pcx": "644ae9b2ca189c09b1419a2edf94a4482b55fa2f3bf6b623211a4517e71d7230",
+      "water.pcx": "a148811029931ccd221dd191201a8a915b0edf6186ca280b411cf5467ca5c0fc",
+      "sector.dat": "b27c9eb35ee06cb9971d769b9f24ab2aa96e1d7ecbb5e9bf5b79f3c3c29f5872"
+    }
+  },
+  {
+    "ZoneId": 336,
+    "OldManifestSha256": "f84c0ece2f1a727b59390947621f5364ff5a09b3adcce4907b141b2e3236096b",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 337,
+    "OldManifestSha256": "cf805dc084bc5ef5a96121e8415b15cecd8ad73fb88a8247bee9a29025d8b0a6",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 338,
+    "OldManifestSha256": "3668e889591d6b683ac02f1ded0dc7fdd00d50bf09a76430536865239818a568",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 339,
+    "OldManifestSha256": "9c0856519b92b3ab2ca0a694bd0d43083e3e42df3af8fedc1fd8747d050f58af",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 340,
+    "OldManifestSha256": "03f8c7863897a3b22f929197393f8e420e7698db6bdd022653726906c4423a4d",
+    "TerrainAudit": "not-outdoor"
+  },
+  {
+    "ZoneId": 352,
+    "OldManifestSha256": "81a104a1224474bc3e85cb033329cd5eea230c0db6dba0c7ad12e8a8c77a5a4e",
+    "TerrainAudit": "not-outdoor"
+  }
+]

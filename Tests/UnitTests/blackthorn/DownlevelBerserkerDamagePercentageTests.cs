@@ -111,6 +111,7 @@ public sealed class DownlevelBerserkerDamagePercentageTests
     {
         Style style = CreateRepresentativeLeftAxeStyle();
         int interval = attacker.attackComponent.AttackSpeed(axes.Right, axes.Left);
+        attacker.attackComponent.GetWeaponAttackSpeeds(axes.Right, axes.Left, out int mainHandSpeed, out int leftHandSpeed);
         long rightHandDamageTotal = 0;
         long leftHandDamageTotal = 0;
         int successfulRounds = 0;
@@ -122,6 +123,8 @@ public sealed class DownlevelBerserkerDamagePercentageTests
                 target,
                 axes.Right,
                 axes.Left,
+                mainHandSpeed,
+                leftHandSpeed,
                 effectiveness: 1.0,
                 interval,
                 style,

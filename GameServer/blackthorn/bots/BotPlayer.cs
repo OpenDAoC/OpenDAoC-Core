@@ -117,18 +117,18 @@ namespace DOL.GS.Bots
         }
 
         /// <summary>
-        /// A real client reports whether its target is in view; bots have none, so spells and attacks would
-        /// always fail the view check. Line of sight is already skipped for fake players.
+        /// Bots have no client to report what is in view. Use server LoS where it is
+        /// authoritative and treat everything as visible elsewhere.
         /// </summary>
         public override bool TargetInView
         {
-            get => true;
+            get => !ServerLineOfSight.IsAuthoritative(this, TargetObject) || ServerLineOfSight.HasLineOfSight(this, TargetObject);
             set { }
         }
 
         public override bool GroundTargetInView
         {
-            get => true;
+            get => !ServerLineOfSight.IsAuthoritative(this, GroundTarget) || ServerLineOfSight.HasLineOfSight(this, GroundTarget);
             set { }
         }
 

@@ -1,0 +1,40 @@
+{
+  "pid": 40732,
+  "client_sha256": "1c652582b8f5273ced9578f5844db461ab8c4eb5c7e124b024689eef742465cb",
+  "entities": [
+    {
+      "object_id": 23347,
+      "entity": "0xffeaea0",
+      "active": 1,
+      "tall": 75,
+      "eye_offset": 60,
+      "visual_handle": 45,
+      "visual_root": "0x3b1d7388",
+      "native_visual_xyz": [
+        26187.0,
+        1909.0,
+        -2846.0
+      ],
+      "flying": 1,
+      "underwater": 0
+    },
+    {
+      "object_id": 23348,
+      "entity": "0x3c2bb608",
+      "active": 1,
+      "tall": 75,
+      "eye_offset": 60,
+      "visual_handle": 26,
+      "visual_root": "0x3b1d1a78",
+      "native_visual_xyz": [
+        24783.0,
+        2748.0,
+        -2792.0
+      ],
+      "flying": 1,
+      "underwater": 0
+    }
+  ],
+  "missing_ids": [],
+  "limitation": "Unsynchronized read-only snapshot; native coordinates use Z-down. No LoS execution."
+}

@@ -1,0 +1,51 @@
+{
+  "city76": [
+    {
+      "triangle": 858,
+      "t": 0.413048870066479,
+      "det": 167949342.48158908,
+      "front": true,
+      "normal_dot_ray": -167949342.48158908
+    },
+    {
+      "triangle": 860,
+      "t": 0.5429078203826851,
+      "det": -55837758.48242944,
+      "front": false,
+      "normal_dot_ray": 55837758.48242944
+    }
+  ],
+  "dungeon47": [
+    {
+      "triangle": 25935,
+      "t": 0.747578647686832,
+      "det": -73662464.0,
+      "front": false,
+      "normal_dot_ray": 73662464.0
+    }
+  ],
+  "outdoor76_normalized": [
+    {
+      "triangle": 232391,
+      "t": 0.9357115526122026,
+      "det": 14929778.304030573,
+      "front": true,
+      "normal_dot_ray": -14929778.304030573
+    },
+    {
+      "triangle": 232396,
+      "t": 0.9371990171990229,
+      "det": -8932953.21601637,
+      "front": false,
+      "normal_dot_ray": 8932953.21601637
+    },
+    {
+      "triangle": 233238,
+      "t": 0.9565033112583042,
+      "det": 57435923.93022223,
+      "front": true,
+      "normal_dot_ray": -57435923.93022223
+    }
+  ],
+  "limitations": "Diagnostic outdoor76 run used source floor2548.5 before native measurement established actual source2551. Its signs are not the authoritative endpoint recompute; provider-eye60-recompute.csv uses measured source2551 and target2957.65625. Front-only was subsequently disproved by startup and live evidence."
+}

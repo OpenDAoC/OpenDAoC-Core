@@ -404,6 +404,9 @@ namespace DOL.GS
 				if (!InitComponent(WorldMgr.EarlyInit(out regionsData), "World Manager PreInitialization"))
 					return false;
 
+				if (!InitComponent(ServerLineOfSight.Init(), "Server Line of Sight Initialization"))
+					return false;
+
 				//---------------------------------------------------------------
 				//Try to initialize the Pathfinding Manager
 				if (!InitComponent(PathfindingProvider.Init(), "Pathfinding Manager Initialization"))
@@ -590,6 +593,10 @@ namespace DOL.GS
 				//Try to start the base server (open server port for connections)
 				if (!InitComponent(base.Start(), "base.Start()"))
 					return false;
+
+				// Browser clients reach the game port through WebSockets (websocket_bridge_port).
+				IPAddress gameIp = Configuration.IP.Equals(IPAddress.Any) || Configuration.IP.Equals(IPAddress.IPv6Any) ? IPAddress.Loopback : Configuration.IP;
+				InitComponent(Network.WebSocketGameBridge.Start(new IPEndPoint(gameIp, Configuration.Port)), "WebSocketGameBridge Start");
 
 				if (!InitComponent(GameLoop.Init(), "GameLoop Init"))
 					return false;
@@ -1430,6 +1437,7 @@ namespace DOL.GS
 				SaveTimerProc(null);
 			}
 
+			Network.WebSocketGameBridge.Stop();
 			base.Stop();
 
 			if (log.IsInfoEnabled)

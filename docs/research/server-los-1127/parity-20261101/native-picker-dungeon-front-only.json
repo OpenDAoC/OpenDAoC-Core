@@ -1,0 +1,7 @@
+{
+  "pid": 26192,
+  "pointer_address": "0xc92efc",
+  "picker": "0x2656ec40",
+  "front_only_byte_at_plus_0x10": 0,
+  "caveat": "Unsynchronized read-only process snapshot; no writes"
+}

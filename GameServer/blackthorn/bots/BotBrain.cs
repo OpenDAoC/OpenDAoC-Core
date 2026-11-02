@@ -103,6 +103,9 @@ namespace DOL.GS.Bots
 
         public void OnTeleported()
         {
+            _objectiveAvoidance?.Reset();
+            _reachedRealmRally = false;
+            _suspendedWallPassage = null;
             _needsGroundSnap = true;
             ClearPath();
             _stuckCheckTime = 0;
@@ -137,6 +140,9 @@ namespace DOL.GS.Bots
 
         public void OnDied()
         {
+            _objectiveAvoidance?.Reset();
+            _reachedRealmRally = false;
+            _suspendedWallPassage = null;
             _diedAt = GameLoop.GameLoopTime;
             ReturningFromFrontierRespawn = false;
             _target = null;
@@ -153,10 +159,23 @@ namespace DOL.GS.Bots
             // The movement component treats a silent client as link dead after a few seconds.
             _bot.LastPositionUpdatePacketReceivedTime = now;
 
+            // On a horse route: the horse moves, and the rider's client reports where it is.
+            if (_bot.IsRiding && _bot.Steed is GameNPC steed)
+            {
+                if (_moving)
+                    ClearPath();
+                if (now - _lastPositionBroadcast >= 500)
+                {
+                    _lastPositionBroadcast = now;
+                    _bot.OnPositionUpdateFromPacket(new Vector3(steed.X, steed.Y, steed.Z));
+                }
+                return;
+            }
+
             if (_needsGroundSnap && _bot.ObjectState == GameObject.eObjectState.Active && _bot.IsAlive)
             {
                 _needsGroundSnap = false;
-                Vector3 here = new(_bot.X, _bot.Y, _bot.Z);
+                Vector3 here = _bot.movementComponent.PacketPosition;
                 Vector3 ground = SnapToGround(here);
                 if (ground != here)
                     _bot.OnPositionUpdateFromPacket(ground);
@@ -166,7 +185,7 @@ namespace DOL.GS.Bots
             if (!_moving && now - _lastPositionBroadcast >= 1000)
             {
                 _lastPositionBroadcast = now;
-                _bot.OnPositionUpdateFromPacket(new(_bot.X, _bot.Y, _bot.Z));
+                _bot.OnPositionUpdateFromPacket(_bot.movementComponent.PacketPosition);
             }
 
             if (_moving && _bot.IsAlive)
@@ -219,7 +238,7 @@ namespace DOL.GS.Bots
                 return;
             }
 
-            if (_bot.CurrentRegion != owner.CurrentRegion && !ReturningFromFrontierRespawn)
+            if (_realmObjective == null && _bot.CurrentRegion != owner.CurrentRegion && !ReturningFromFrontierRespawn)
             {
                 _lastDecision = "following anchor across regions";
                 FollowAcrossRegions(owner);
@@ -228,8 +247,14 @@ namespace DOL.GS.Bots
 
             DropUndetectablePlayerTarget();
 
+            CheckRealmAbilityTraining(now);
+
             if (!_spellsCachedAt.HasValue || now - _spellsCachedAt.Value >= SpellCacheMilliseconds)
                 CacheSpells();
+
+            // Purge and emergency resources must run before healing/casting can consume the think.
+            if (TryCombatAbility(null, now))
+                return;
 
             // Finish support casts, but abandon a PvE cast when a player attacks the party.
             if (_bot.IsCasting && Party?.PlayerRetaliationTarget(_bot) != null
@@ -310,24 +335,45 @@ namespace DOL.GS.Bots
                 return;
             }
 
-            if (owner == _bot)
+            if (Party != null && !Party.Paused && ResumeWallPassage(elapsed))
+            {
+                _lastDecision = "resuming wall passage";
+                return;
+            }
+
+            if (TryHandInOrb(elapsed, now))
+                return;
+
+            if (_realmObjective != null)
+            {
+                _lastDecision = "realm objective";
+                ThinkRealmObjective(elapsed, now);
+                return;
+            }
+
+            if (owner == _bot && InThidranki)
+            {
+                if (ThinkThidrankiRoam(elapsed, now))
+                    return;
+            }
+            else if (owner == _bot)
             {
                 _lastDecision = "executing party plan";
                 // An autonomous party's leader: its plan says where everyone goes.
                 if (Party.ThinkLeader(this, elapsed))
                     return;
             }
-            else if (Party != null && Party.QuestInteractionMovement(_bot, this, elapsed))
+            else if (Party != null && !InThidranki && Party.QuestInteractionMovement(_bot, this, elapsed))
             {
                 _lastDecision = "quest interaction";
                 return;
             }
-            else if (Party != null && Party.EconomyMovement(_bot, this, elapsed, now))
+            else if (Party != null && !InThidranki && Party.EconomyMovement(_bot, this, elapsed, now))
             {
                 _lastDecision = "workshop / economy movement";
                 return;
             }
-            else if (Party != null && Party.HoldsCamp(_bot))
+            else if (Party != null && !InThidranki && Party.HoldsCamp(_bot))
             {
                 _lastDecision = "holding camp / waiting for puller";
                 // Hunting: wait at camp for the puller to bring the next one, as a group of players does.
@@ -389,6 +435,17 @@ namespace DOL.GS.Bots
             if (nearbyThreat != null)
                 return nearbyThreat;
 
+            // Old Thidranki: enemy players come before everything else, including a keep raid.
+            if (FindEnemyPlayer() is GamePlayer enemy)
+                return enemy;
+
+            if (_realmObjective != null)
+            {
+                // Defend the group while travelling/waiting, but never initiate the raid before quorum.
+                GameLiving raidThreat = FindGroupThreat(_bot);
+                return raidThreat ?? _realmObjective.NextTarget(_bot);
+            }
+
             // Chain pulling: while the group finishes off the last monster, the puller already fetches the
             // next one, as players do. Waiting for every fight to end before walking out was most of the
             // time between kills.
@@ -447,13 +504,14 @@ namespace DOL.GS.Bots
         {
             return target != null
                 // Autonomous bots share nearby enemy players and attackers as their combat focus.
-                && (Party == null || target is GameNPC || Party.IsPlayerRetaliationTarget(target))
+                && (Party == null || target is GameNPC || Party.IsPlayerRetaliationTarget(target)
+                    || (_realmObjective != null && target is DOL.GS.Keeps.GameKeepDoor) || (InThidranki && IsEnemyPlayer(target)))
                 // Training dummies never die: a bot would hit one for ever.
                 && target is not GameTrainingDummy
                 // Holding camp: never start a fight of its own, and leave the puller's pull alone while it
                 // is fetched (unless it comes for this bot); any other fight the group is in gets help
                 // wherever it is.
-                && (Party == null || Party.IsPlayerRetaliationTarget(target) || Party.IsDefensiveThreat(target) || !Party.HoldsCamp(_bot) || target.TargetObject == _bot || target == Party.CurrentSideTarget
+                && (Party == null || _realmObjective != null || InThidranki || Party.IsPlayerRetaliationTarget(target) || Party.IsDefensiveThreat(target) || !Party.HoldsCamp(_bot) || target.TargetObject == _bot || target == Party.CurrentSideTarget
                     || (Party.IsFightingUs(target) && !Party.IsBeingBroughtBack(target)) || IsDefendingNearbyPlayer(target))
                 && target.IsAlive
                 && target.ObjectState == GameObject.eObjectState.Active
@@ -511,7 +569,24 @@ namespace DOL.GS.Bots
             if (_bot.IsSprinting)
                 _bot.Sprint(false);
 
-            if (Party != null && Party.ShouldBringBack(_bot, target, out Vector3 camp))
+            if (_realmObjective != null && target is DOL.GS.Keeps.GameKeepDoor)
+            {
+                // Doors cannot be nuked; every role helps break the gate with a melee weapon.
+                ChooseWeapon();
+                int doorRange = System.Math.Max(MeleeRange, _bot.attackComponent.AttackRange - 20);
+                if (!_bot.IsWithinRadius(target, doorRange))
+                    MoveTowards(new Vector3(target.X, target.Y, target.Z), doorRange - 40, elapsed);
+                else
+                {
+                    StopMoving();
+                    Face(target);
+                    if (!_bot.attackComponent.AttackState)
+                        _bot.attackComponent.RequestStartAttack(target);
+                }
+                return;
+            }
+
+            if (_realmObjective == null && Party != null && target is GameNPC && !InThidranki && Party.ShouldBringBack(_bot, target, out Vector3 camp))
             {
                 if (_bot.attackComponent.AttackState)
                     _bot.attackComponent.StopAttack();
@@ -519,6 +594,9 @@ namespace DOL.GS.Bots
                 LastTactic = $"bringing {target.Name} back to camp";
                 return;
             }
+
+            if (TryCombatAbility(target, GameLoop.GameLoopTime))
+                return;
 
             if (TryTactics(target, elapsed))
                 return;
@@ -545,6 +623,15 @@ namespace DOL.GS.Bots
             // Casters with damage spells keep their distance even while out of power.
             bool knowsDamageSpells = _nukes.Count > 0 || _pbaes.Count > 0;
             bool casterHoldsBack = _bot.Role == BotRole.Caster && knowsDamageSpells;
+            // A keep lord or an enemy player never comes to the caster: close to spell range first.
+            if ((healerWithSpells || casterHoldsBack) && (_realmObjective != null || InThidranki) && !_bot.IsWithinRadius(target, 1400))
+            {
+                if (_bot.attackComponent.AttackState)
+                    _bot.attackComponent.StopAttack();
+                LastTactic = $"closing on {target.Name}";
+                MoveTowards(new Vector3(target.X, target.Y, target.Z), 1200, elapsed);
+                return;
+            }
             if (healerWithSpells || casterHoldsBack)
             {
                 if (_bot.attackComponent.AttackState)
@@ -976,7 +1063,7 @@ namespace DOL.GS.Bots
             if (target != null && target != _bot)
                 Face(target);
             // The bot's client cannot answer line-of-sight checks.
-            _bot.castingComponent.RequestCastSpell(spell, line, null, null, checkLos: false);
+            _bot.castingComponent.RequestCastSpell(spell, line, null, null);
         }
 
         #endregion
@@ -1298,7 +1385,8 @@ namespace DOL.GS.Bots
             // The game reads a player's list spells to start reuse timers (DisableSpellAndSpellsOfSameGroup):
             // the bot's own list, so an instant heal with a 15 minute reuse isn't cast back to back.
             UsableListSpells = all.GroupListSpells();
-            all.AppendUsableSkills(_bot.GetAllUsableSkills(true));
+            var usableSkills = _bot.GetAllUsableSkills(true);
+            all.AppendUsableSkills(usableSkills);
 
             // Keep the strongest of each kind; lower ranks are only fallbacks for mana.
             all.SortByLevel();
@@ -1380,6 +1468,8 @@ namespace DOL.GS.Bots
                 : _bot.Role == BotRole.Caster && _nukes.Count == 0 && _pbaes.Count == 0;
             if (missing)
                 _spellsCachedAt = GameLoop.GameLoopTime - SpellCacheMilliseconds + EmptySpellRetryMilliseconds;
+
+            CacheCombatAbilities(usableSkills);
         }
 
         private const int EmptySpellRetryMilliseconds = 5000;
@@ -1457,7 +1547,21 @@ namespace DOL.GS.Bots
             if (_diedAt == 0)
                 _diedAt = now;
 
-            if (Party != null && Party.ThinkDead(_bot, now - _diedAt))
+            // Old Thidranki: like a player, release to the realm's border keep unless a groupmate rezzes first.
+            if (InThidranki && _bot.Realm is eRealm.Albion or eRealm.Midgard or eRealm.Hibernia)
+            {
+                if (now - _diedAt >= ThidrankiReleaseMilliseconds)
+                {
+                    // The keep's own spot, as players release there: a random offset could land inside a wall.
+                    if (RespawnAt(ThidrankiWarfront.BorderKeepSpot(_bot.Realm), frontier: false))
+                        LastTactic = "released to the border keep";
+                }
+                return;
+            }
+
+            // Objective members can be several zones apart. Recover each one near
+            // its own body rather than releasing a split party at one member's spot.
+            if (Party != null && _realmObjective == null && Party.ThinkDead(_bot, now - _diedAt))
                 return;
 
             // Following an owner out of the region needs a living body.
@@ -1527,7 +1631,7 @@ namespace DOL.GS.Bots
             _bot.StateFlags &= ~PlayerPositionUpdateHandler.StateFlags.DEAD;
             _bot.Notify(GamePlayerEvent.Revive, _bot);
             _bot.Out.SendPlayerRevive(_bot);
-            _bot.OnPositionUpdateFromPacket(new(_bot.X, _bot.Y, _bot.Z));
+            _bot.OnPositionUpdateFromPacket(_bot.movementComponent.PacketPosition);
             Say("I'm back on my feet.");
         }
 
@@ -1538,7 +1642,7 @@ namespace DOL.GS.Bots
         private bool FollowOwner(GamePlayer owner, long elapsed)
         {
             int distance = (int) _bot.GetDistanceTo(owner);
-            if (distance > TeleportToOwnerDistance && !ReturningFromFrontierRespawn)
+            if (distance > TeleportToOwnerDistance && Party == null && !ReturningFromFrontierRespawn)
             {
                 TeleportToOwner(owner);
                 return true;
@@ -1615,9 +1719,14 @@ namespace DOL.GS.Bots
 
         private void MoveTowards(Vector3 goal, int stopDistance, long elapsed)
         {
+            if (_portalPassage is BotMovementSafety.PortalPassage passage && passage.End != goal)
+            {
+                SuspendWallPassage();
+                _portalPassage = null;
+            }
             StandUp();
             long now = GameLoop.GameLoopTime;
-            Vector3 position = new(_bot.X, _bot.Y, _bot.Z);
+            Vector3 position = _bot.movementComponent.PacketPosition;
             _hasMoveRequest = true;
             _lastMoveAttemptAt = now;
             _moveGoal = goal;
@@ -1636,15 +1745,6 @@ namespace DOL.GS.Bots
             if (_path.Count == 0 || Vector3.Distance(goal, _pathGoal) > goalDrift || now - _pathPlottedAt > PathReplotMilliseconds)
             {
                 PlotPath(position, goal);
-
-                // No way to walk to the owner (e.g. they jumped down a ledge): catch up the way a stuck bot does.
-                GamePlayer owner = _anchor != _bot ? _anchor : null;
-                if (_path.Count == 0 && owner != null && owner.CurrentRegion == _bot.CurrentRegion
-                    && Vector2.Distance(new(goal.X, goal.Y), new(owner.X, owner.Y)) < 400 && !_bot.IsWithinRadius(owner, 400))
-                {
-                    TeleportToOwner(owner);
-                    return;
-                }
             }
 
             if (!_moving)
@@ -1656,12 +1756,7 @@ namespace DOL.GS.Bots
             {
                 if (Vector3.Distance(position, _stuckCheckPosition) < 50)
                 {
-                    if (_anchor != null && _anchor != _bot)
-                    {
-                        TeleportToOwner(_anchor);
-                        return;
-                    }
-                    // A leader has nobody to catch up with; its travel code hops it past the snag.
+                    // A blocked route is not permission to teleport through the obstacle.
                     StuckCount++;
                 }
                 _stuckCheckPosition = position;
@@ -1702,7 +1797,7 @@ namespace DOL.GS.Bots
             TakeReplot();
             long elapsed = Math.Clamp(now - _lastStepAt, 0, 500);
             _lastStepAt = now;
-            Vector3 position = new(_bot.X, _bot.Y, _bot.Z);
+            Vector3 position = _bot.movementComponent.PacketPosition;
 
             if (Vector2.Distance(new(position.X, position.Y), new(_moveGoal.X, _moveGoal.Y)) <= _moveStop)
             {
@@ -1717,31 +1812,51 @@ namespace DOL.GS.Bots
 
             float step = Math.Max(1, _speed) * elapsed / 1000f;
             Vector3 next = position;
+            bool blocked = false;
+            IPathfindingMgr pathing = PathfindingProvider.Instance;
             while (step > 0 && _path.Count > 0)
             {
                 Vector3 waypoint = _path[0];
-                // Ground travel spends its movement budget in XY. A height difference
-                // at a mesh corner must not shrink horizontal progress to zero.
-                float distance = Vector2.Distance(new(next.X, next.Y), new(waypoint.X, waypoint.Y));
+                // Ground movement spends its budget in XY and gets its height from the checked surface
+                // query below. Measuring a corner in 3D can spend every tick approaching a height which
+                // the surface keeps correcting, until XY progress rounds to zero.
+                float distance = _portalPassage.HasValue ? Vector3.Distance(next, waypoint)
+                    : Vector2.Distance(new(next.X, next.Y), new(waypoint.X, waypoint.Y));
                 if (distance == 0) // Preserve the speed limit for purely vertical segments.
                     distance = Vector3.Distance(next, waypoint);
+                Vector3 requested = distance <= step ? waypoint : next + (waypoint - next) / distance * step;
+                Vector3 accepted;
+                bool allowed = _portalPassage is BotMovementSafety.PortalPassage passage
+                    ? BotMovementSafety.TryConstrainPortalStep(_bot.CurrentRegion, pathing, passage, next, requested, out accepted)
+                    : BotMovementSafety.TryConstrainStep(_bot.CurrentRegion, pathing, next, requested,
+                        _bot.IsAutonomous && BotWrites.InBackground, out accepted);
+                if (!allowed)
+                {
+                    next = accepted;
+                    blocked = true;
+                    break;
+                }
+                next = accepted;
                 if (distance <= step)
                 {
-                    next = waypoint;
                     step -= distance;
                     _path.RemoveAt(0);
                     continue;
                 }
-
-                next += (waypoint - next) / distance * step;
                 step = 0;
+            }
+
+            if (blocked)
+            {
+                StopMoving();
+                NotePath("movement blocked by navigation or zone boundary: replanning");
             }
 
             if (next == position)
                 return;
 
             _bot.Heading = _bot.GetHeading((int) next.X, (int) next.Y);
-            _bot.CurrentSpeed = (short) _speed;
+            _bot.CurrentSpeed = blocked ? (short) 0 : (short) _speed;
             _bot.OnPositionUpdateFromPacket(next);
             _bot.OnHeadingPacketReceived();
         }
@@ -1785,6 +1900,7 @@ namespace DOL.GS.Bots
 
         private void PlotPathNow(Vector3 start, Vector3 goal)
         {
+            _portalPassage = null;
             // Never walk anywhere outside every zone: that is off the map (or a hole in it), and a
             // straight walk without a navmesh would take the bot (and its pet) there.
             if (_bot.CurrentRegion?.GetZone((int) goal.X, (int) goal.Y) == null)
@@ -1816,7 +1932,12 @@ namespace DOL.GS.Bots
 
             if (zone == null || !pathing.IsAvailable || !pathing.HasNavmesh(zone))
             {
-                // No navmesh here: walk straight.
+                if (_bot.IsAutonomous && BotWrites.InBackground)
+                {
+                    NotePath($"zone {zone?.ID} (skin {zone?.ZoneSkinID}) has no navmesh: not walking blindly");
+                    return;
+                }
+                // Companions and the explicit no-mesh test world retain their fallback.
                 _path.Add(goal);
                 NotePath($"zone {zone?.ID} (skin {zone?.ZoneSkinID}) has no navmesh: walking straight");
                 return;
@@ -1898,16 +2019,19 @@ namespace DOL.GS.Bots
             else
                 NotePath(replot.Info);
             if (replot.Path is not { Count: > 0 })
+            {
+                ClearPath();
+                StopMoving();
                 return;
+            }
 
             _path.Clear();
             _path.AddRange(replot.Path);
 
-            // The path starts where the bot was when it asked; it has walked on since. Drop the corners
-            // it is already past, or it turns back to them and seems to jump about.
-            Vector3 at = new(_bot.X, _bot.Y, _bot.Z);
-            while (_path.Count >= 2 && Vector3.Distance(at, _path[1]) <= Vector3.Distance(_path[0], _path[1]))
-                _path.RemoveAt(0);
+            // An asynchronous result starts at an older position. Distance to a later corner cannot
+            // prove the earlier corner was passed: a wall may separate them. Keep every unvisited turn.
+            Vector3 at = _bot.movementComponent.PacketPosition;
+            BotMovementSafety.RemoveReachedCorners(_path, at);
         }
 
         /// <summary>The navmesh path from start to goal, without the start node; null when there is none.</summary>
@@ -1972,13 +2096,16 @@ namespace DOL.GS.Bots
 
             _lastMovementStop = reason;
             _moving = false;
+            SuspendWallPassage();
             ClearPath();
             _bot.CurrentSpeed = 0;
-            _bot.OnPositionUpdateFromPacket(new(_bot.X, _bot.Y, _bot.Z));
+            if (_bot.CurrentRegion?.GetZone(_bot.X, _bot.Y) != null)
+                _bot.OnPositionUpdateFromPacket(_bot.movementComponent.PacketPosition);
         }
 
         private void ClearPath()
         {
+            _portalPassage = null;
             _pathGeneration++;
             _path.Clear();
             _pathPlottedAt = 0;
@@ -2042,7 +2169,17 @@ namespace DOL.GS.Bots
 
         private bool AnyGroupMemberInCombatWithin(int milliseconds)
         {
-            return GroupMembers().Any(member => member != _bot && member.IsAlive && member.InCombatInLast(milliseconds));
+            foreach (GameLiving member in GroupMembers())
+            {
+                if (member == _bot || !member.IsAlive || !member.InCombatInLast(milliseconds))
+                    continue;
+                // The raid can keep fighting long after a distant straggler dies.
+                // Only nearby combat delays an objective member's local recovery.
+                if (_realmObjective != null && (member.CurrentRegion != _bot.CurrentRegion || !member.IsWithinRadius(_bot, 5000)))
+                    continue;
+                return true;
+            }
+            return false;
         }
 
         #endregion
@@ -2060,11 +2197,41 @@ namespace DOL.GS.Bots
         internal void Halt() => StopMoving();
 
         /// <summary>A short step in a straight line, e.g. over a zone border where neither navmesh reaches.</summary>
+        private BotMovementSafety.PortalPassage? _portalPassage;
+        private BotMovementSafety.PortalPassage? _suspendedWallPassage;
+
+        private void SuspendWallPassage()
+        {
+            if (_portalPassage is BotMovementSafety.PortalPassage passage && passage.From == passage.To)
+                _suspendedWallPassage = Vector3.DistanceSquared(_bot.movementComponent.PacketPosition, passage.End) > 4 * 4 ? passage : null;
+        }
+
+        private bool ResumeWallPassage(long elapsed)
+        {
+            if (_portalPassage != null || _suspendedWallPassage is not BotMovementSafety.PortalPassage passage)
+                return false;
+            _suspendedWallPassage = null;
+            Vector3 position = _bot.movementComponent.PacketPosition;
+            if (Vector3.DistanceSquared(position, passage.End) <= 4 * 4
+                || !BotMovementSafety.TryConstrainPortalStep(_bot.CurrentRegion, PathfindingProvider.Instance, passage, position, position, out _))
+                return false;
+            _portalPassage = passage;
+            WalkStraightTo(passage.End, 0, elapsed);
+            return true;
+        }
+
         internal void WalkStraightTo(Vector3 goal, int stopDistance, long elapsed)
         {
+            if (_portalPassage == null && (BotMovementSafety.TryCreatePortalPassage(_bot.CurrentRegion, PathfindingProvider.Instance,
+                _bot.movementComponent.PacketPosition, goal, out BotMovementSafety.PortalPassage passage)
+                || BotWallPassages.TryCreate(_bot.CurrentRegion, PathfindingProvider.Instance, _bot.movementComponent.PacketPosition, goal, out passage)))
+                _portalPassage = passage;
             _pathGeneration++;
             _path.Clear();
-            _path.Add(goal);
+            if (_portalPassage is BotMovementSafety.PortalPassage verified)
+                BotMovementSafety.AppendPassagePath(_path, verified, _bot.movementComponent.PacketPosition);
+            else
+                _path.Add(goal);
             _pathGoal = goal;
             _pathPlottedAt = GameLoop.GameLoopTime;
             MoveTowards(goal, stopDistance, elapsed);

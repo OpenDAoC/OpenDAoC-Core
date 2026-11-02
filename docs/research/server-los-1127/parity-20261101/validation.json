@@ -1,0 +1,25 @@
+{
+  "dateUtc": "2026-11-01",
+  "environment": "server-los-3d",
+  "branch": "codex/server-los-authoritative",
+  "build": {
+    "tool": "kiki build",
+    "exitCode": 0,
+    "seconds": 92.4
+  },
+  "focusedTests": {
+    "total": 59,
+    "passed": 59,
+    "failed": 0,
+    "skipped": 0,
+    "suites": [
+      "LosCollisionMeshTests",
+      "ServerLineOfSightTests",
+      "ServerLosAdapterTests",
+      "ServerLosDynamicCoverageTests",
+      "ClientLosProbeTests",
+      "ServerLosModelHeightsTests"
+    ]
+  },
+  "modelHeightsSha256": "a761d086e5ba8d653299b19f491e0b696685cc12cf7869662a9ce458ac84729a"
+}

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>Blackthorn.ServerLos.Export</AssemblyName>
+    <NoWarn>$(NoWarn);NU1701</NoWarn>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="KeepExporter.cs" />
+    <Compile Include="NifScenePatches.cs" />
+    <Compile Include="../../GameServer/world/Los/LosCollisionMesh.cs" Link="Validation/LosCollisionMesh.cs" />
+    <Compile Include="../../GameServer/world/Los/ServerLosGrounding.cs" Link="Validation/ServerLosGrounding.cs" />
+    <Compile Include="Vendor/NiLib/**/*.cs" />
+    <PackageReference Include="OpenTK" Version="3.3.3" />
+  </ItemGroup>
+</Project>

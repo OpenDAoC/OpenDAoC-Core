@@ -1,0 +1,223 @@
+using System;
+using System.Collections.Concurrent;
+using System.Numerics;
+using DOL.GS.Keeps;
+
+namespace DOL.GS.Bots
+{
+    internal enum BotObjectivePhase { Gathering, Attacking, Complete }
+
+    internal sealed class AutoBotObjective
+    {
+        internal readonly eRealm Realm;
+        internal readonly WorldPoint Rally;
+        internal readonly GameNPC Target;
+        internal readonly AbstractGameKeep Keep;
+        internal readonly GameLiving[] KeepTargets;
+        /// <summary>An Old Thidranki raid on the central keep, started by <see cref="ThidrankiWarfront"/>.</summary>
+        internal readonly bool Warfront;
+        internal readonly long Started;
+        internal BotObjectivePhase Phase;
+        internal int Participants;
+        internal int Arrived;
+        internal string Name => Keep?.Name ?? Target.Name;
+
+        internal AutoBotObjective(eRealm realm, WorldPoint rally, GameNPC target, AbstractGameKeep keep, bool warfront = false, long started = 0)
+        {
+            Warfront = warfront;
+            Started = started;
+            Realm = realm;
+            Rally = rally;
+            Target = target;
+            Keep = keep;
+            if (keep != null)
+            {
+                // Snapshot once on assignment, never enumerate mutable keep dictionaries on workers.
+                var targets = new System.Collections.Generic.List<GameLiving>();
+                foreach (GameKeepDoor door in keep.Doors.Values)
+                    if (!door.IsPostern)
+                        targets.Add(door);
+                foreach (GameKeepGuard guard in keep.Guards.Values)
+                    targets.Add(guard);
+                KeepTargets = targets.ToArray();
+            }
+        }
+
+        internal static bool HasQuorum(int arrived, int participants) => participants > 0 && (long) arrived * 10 >= (long) participants * 9;
+
+        /// <summary>Warfront raids go in with 60% of the zone's bots, or after two minutes whoever made it
+        /// (bots fighting enemy players on the way never count as arrived).</summary>
+        internal bool ReadyToAttack(long now) => Warfront
+            ? Participants > 0 && ((long) Arrived * 10 >= (long) Participants * 6 || now - Started >= 120_000)
+            : HasQuorum(Arrived, Participants);
+
+        internal bool AtRally(BotPlayer bot) => bot.IsAlive && bot.ObjectState == GameObject.eObjectState.Active
+            && bot.JoinedOwner && bot.CurrentRegionID == Rally.Region
+            && Vector3.DistanceSquared(new Vector3(bot.X, bot.Y, bot.Z), Rally.Position) <= 500 * 500;
+
+        internal GameLiving NextTarget(BotPlayer bot)
+        {
+            if (Phase != BotObjectivePhase.Attacking || bot.CurrentRegionID != Rally.Region || !bot.Brain.ReadyForRealmRaid(this))
+                return null;
+            if (Keep == null)
+                return CanAttack(bot, Target) ? Target : null;
+
+            // Warfront raids rush the lord as soon as one gate is down.
+            if (Warfront)
+            {
+                bool breached = false;
+                GameLiving lord = null;
+                foreach (GameLiving target in KeepTargets)
+                {
+                    if (target is GameKeepDoor gate && (!gate.IsAlive || gate.State == eDoorState.Open))
+                        breached = true;
+                    else if (target is GuardLord && CanAttack(bot, target))
+                        lord = target;
+                }
+                if (breached && lord != null)
+                    return lord;
+            }
+
+            // Break the closed gates before proceeding to the defenders and lord.
+            GameLiving best = null;
+            long distance = long.MaxValue;
+            foreach (GameLiving target in KeepTargets)
+            {
+                if (target is not GameKeepDoor door || door.State == eDoorState.Open || !CanAttack(bot, door))
+                    continue;
+                long d = DistanceSquared(door, bot);
+                if (d < distance) { best = door; distance = d; }
+            }
+            if (best != null)
+                return best;
+            foreach (GameLiving target in KeepTargets)
+            {
+                if (target is not GameNPC || !CanAttack(bot, target))
+                    continue;
+                long d = DistanceSquared(target, bot);
+                if (d < distance) { best = target; distance = d; }
+            }
+            return best;
+        }
+
+        private static long DistanceSquared(GameObject first, GameObject second)
+        {
+            long x = (long) first.X - second.X, y = (long) first.Y - second.Y, z = (long) first.Z - second.Z;
+            return x * x + y * y + z * z;
+        }
+
+        private static bool CanAttack(BotPlayer bot, GameLiving target) => target != null && target.IsAlive
+            && target.ObjectState == GameObject.eObjectState.Active && target.CurrentRegion == bot.CurrentRegion
+            && GameServer.ServerRules.IsAllowedToAttack(bot, target, true);
+    }
+
+    /// <summary>Commands are applied on the bot service thread, before parallel party brains run.</summary>
+    internal static class AutoBotObjectives
+    {
+        private static readonly AutoBotObjective[] Objectives = new AutoBotObjective[4];
+        private static readonly ConcurrentQueue<Action> Commands = new();
+        private static long _nextCount;
+        private static bool _hadObjectives;
+
+        internal static AutoBotObjective For(BotPlayer bot) => ThidrankiWarfront.For(bot) ?? GmObjective(bot);
+
+        private static AutoBotObjective GmObjective(BotPlayer bot) => bot.IsAutonomous && bot.Level >= 40
+            && bot.Realm is eRealm.Albion or eRealm.Midgard or eRealm.Hibernia ? Objectives[(int) bot.Realm] : null;
+
+        internal static string Status(eRealm realm)
+        {
+            AutoBotObjective objective = Objectives[(int) realm];
+            return objective == null ? $"{realm}: no objective."
+                : $"{realm}: {objective.Name}, {objective.Phase}; {objective.Arrived}/{objective.Participants} level 40+ bots at rally (90% required). Rally: region {objective.Rally.Region}, {objective.Rally.Position}.";
+        }
+
+        internal static void Clear(eRealm realm) => Commands.Enqueue(() => { Objectives[(int) realm] = null; _nextCount = 0; });
+
+        internal static bool TrySet(GamePlayer gm, eRealm realm, bool keepRaid, out string message)
+        {
+            AbstractGameKeep keep = gm.TargetObject is IKeepItem item ? item.Component?.Keep
+                : (gm.TargetObject as GameKeepComponent)?.Keep;
+            GameNPC npc = gm.TargetObject as GameNPC;
+            if (keepRaid ? keep == null || keep.Realm == realm || keep.IsPortalKeep : npc == null || npc is GameTrainingDummy or GameTrainer or GameMerchant or GameTeleporter
+                || npc.Realm == realm || (npc.Flags & (GameNPC.eFlags.PEACE | GameNPC.eFlags.CANTTARGET)) != 0)
+            {
+                message = "Select an attackable NPC for a dragon/NPC raid, or an enemy keep's door, component or guard for a keep raid.";
+                return false;
+            }
+            GameObject anchor = keepRaid ? gm.TargetObject : npc;
+            if (anchor.CurrentRegion != gm.CurrentRegion || !anchor.IsWithinRadius(gm, 12000) || anchor.IsWithinRadius(gm, 2500)
+                || anchor.ObjectState != GameObject.eObjectState.Active || (!keepRaid && !npc.IsAlive))
+            {
+                message = "Stand at a safe rally point 2,500-12,000 units from the live selected target in the same region.";
+                return false;
+            }
+            foreach (GameNPC nearby in gm.GetNPCsInRadius(3000))
+            {
+                if (!nearby.IsAlive || nearby.Realm == realm || nearby is GameTrainer or GameMerchant or GameTeleporter)
+                    continue;
+                int clearance = Math.Max(1000, BotParty.AggroRangeOf(nearby) + 700);
+                if ((nearby.Realm != eRealm.None || BotParty.AggroRangeOf(nearby) > 0) && nearby.IsWithinRadius(gm, clearance))
+                {
+                    message = $"Rally point is too close to {nearby.Name}; move to a clear location.";
+                    return false;
+                }
+            }
+            WorldPoint rally = new(gm.CurrentRegionID, new Vector3(gm.X, gm.Y, gm.Z));
+            Commands.Enqueue(() =>
+            {
+                Objectives[(int) realm] = new AutoBotObjective(realm, rally, keepRaid ? null : npc, keepRaid ? keep : null);
+                _nextCount = 0;
+            });
+            int coming = 0;
+            foreach (BotParty party in AutoBotManager.LiveParties)
+                foreach (BotPlayer bot in party.Members)
+                    if (bot.Realm == realm && bot.Level >= 40)
+                        coming++;
+            message = $"{realm} objective queued: {(keepRaid ? keep.Name : npc.Name)}. {coming} level 40+ autobots will rally at your position and attack once at least 90% arrive.";
+            return true;
+        }
+
+        internal static void Tick()
+        {
+            while (Commands.TryDequeue(out Action command))
+                command();
+            long now = GameLoop.GameLoopTime;
+            ThidrankiWarfront.Tick(now);
+            bool active = Objectives[1] != null || Objectives[2] != null || Objectives[3] != null || ThidrankiWarfront.Active;
+            if (!active && !_hadObjectives)
+                return;
+            _hadObjectives = active;
+            // Synchronize participation every tick, including clear, replacement, spawns and level ups.
+            foreach (BotParty party in AutoBotManager.LiveParties)
+            {
+                foreach (BotPlayer bot in party.Members)
+                    bot.Brain.SetRealmObjective(For(bot));
+            }
+            if (now < _nextCount)
+                return;
+            _nextCount = now + 1000;
+            foreach (AutoBotObjective objective in System.Linq.Enumerable.Concat(Objectives, ThidrankiWarfront.Objectives))
+            {
+                if (objective == null)
+                    continue;
+                objective.Participants = objective.Arrived = 0;
+                foreach (BotParty party in AutoBotManager.LiveParties)
+                {
+                    foreach (BotPlayer bot in party.Members)
+                    {
+                        if (For(bot) != objective)
+                            continue;
+                        objective.Participants++;
+                        if (objective.AtRally(bot) && !bot.InCombat && !bot.IsCasting)
+                            objective.Arrived++;
+                    }
+                }
+                if (objective.Phase == BotObjectivePhase.Gathering && objective.ReadyToAttack(now))
+                    objective.Phase = BotObjectivePhase.Attacking;
+                if (objective.Keep != null ? objective.Keep.Realm == objective.Realm
+                    : !objective.Target.IsAlive || objective.Target.ObjectState != GameObject.eObjectState.Active)
+                    objective.Phase = BotObjectivePhase.Complete;
+            }
+        }
+    }
+}

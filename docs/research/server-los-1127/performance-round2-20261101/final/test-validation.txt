@@ -1,0 +1,3 @@
+Passed!  - Failed:     0, Passed:    85, Skipped:     0, Total:    85, Duration: 2 s - Blackthorn.UnitTests.dll (net10.0)
+Hardware intrinsics disabled:
+Passed!  - Failed:     0, Passed:    57, Skipped:     0, Total:    57, Duration: 4 s - Blackthorn.UnitTests.dll (net10.0)

@@ -75,6 +75,9 @@ for (const [discipline, skill] of [
     });
     const applied: unknown[] = [];
     await page.route("**/enhance/**", async (route) => {
+      // The dev server's own modules (src/btui/enhance/...) match this glob too.
+      if (new URL(route.request().url()).hostname === "127.0.0.1")
+        return route.fallback();
       if (route.request().method() === "POST")
         applied.push(route.request().postDataJSON());
       const preview = (routeSkill: number) =>

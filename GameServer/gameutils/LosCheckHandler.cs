@@ -6,6 +6,10 @@ using DOL.Logging;
 
 namespace DOL.GS
 {
+    /// <summary>
+    /// Answers LoS checks on the server where <see cref="ServerLineOfSight"/> is authoritative,
+    /// and asks the owner's client otherwise. Server answers call the listener before returning.
+    /// </summary>
     public class LosCheckHandler
     {
         private static readonly Logger log = LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -59,6 +63,16 @@ namespace DOL.GS
             if (sourceObjectId == 0 || targetObjectId == 0)
                 return false;
 
+            if (ServerLineOfSight.IsAuthoritative(source, target))
+                return Respond(listener, _owner, ServerLineOfSight.HasLineOfSight(source, target), sourceObjectId, targetObjectId);
+
+            // Bots have no client to answer, so the target counts as visible.
+            if (_owner is Commands.FakePlayer)
+                return Respond(listener, _owner, true, sourceObjectId, targetObjectId);
+
+            if (_owner.Client?.ClientState is not GameClient.eClientState.Playing)
+                return false;
+
             long sourceObjectLastMovementTick = source is not GameLiving livingSource ? 0 : livingSource.movementComponent.LastMovementTick;
             long targetObjectLastMovementTick = target is not GameLiving livingTarget ? 0 : livingTarget.movementComponent.LastMovementTick;
 
@@ -105,6 +119,46 @@ namespace DOL.GS
             pak.WriteShort(0x00); // ?
             pak.WriteShort(0x00); // ?
             _owner.Out.SendTCP(pak);
+            return true;
+        }
+
+        /// <summary>
+        /// Starts a LoS check without a known client. Where server LoS isn't authoritative, the
+        /// check goes to <paramref name="context"/>, a player endpoint, or the NPC brain's checker.
+        /// </summary>
+        public static bool Request(GameObject source, GameObject target, ILosCheckListener listener, GamePlayer context = null)
+        {
+            ArgumentNullException.ThrowIfNull(source);
+            ArgumentNullException.ThrowIfNull(target);
+            ArgumentNullException.ThrowIfNull(listener);
+
+            if (source.ObjectID == 0 || target.ObjectID == 0)
+                return false;
+
+            if (ServerLineOfSight.IsAuthoritative(source, target))
+                return Respond(listener, context, ServerLineOfSight.HasLineOfSight(source, target), source.ObjectID, target.ObjectID);
+
+            GamePlayer checker = context ?? source as GamePlayer ?? target as GamePlayer ?? (source as GameNPC)?.Brain?.GetLosChecker(target);
+
+            // Nobody can answer; behave as if LoS checks were off.
+            if (checker == null)
+                return Respond(listener, null, true, source.ObjectID, target.ObjectID);
+
+            return checker.LosCheckHandler.StartLosCheck(source, target, listener);
+        }
+
+        private static bool Respond(ILosCheckListener listener, GamePlayer player, bool visible, ushort sourceObjectId, ushort targetObjectId)
+        {
+            try
+            {
+                listener.HandleLosCheckResponse(player, visible ? LosCheckResponse.True : LosCheckResponse.False, targetObjectId);
+            }
+            catch (Exception e)
+            {
+                if (log.IsErrorEnabled)
+                    log.Error($"Error in callback for LoS check from {sourceObjectId} to {targetObjectId} (Owner: {player})", e);
+            }
+
             return true;
         }
 

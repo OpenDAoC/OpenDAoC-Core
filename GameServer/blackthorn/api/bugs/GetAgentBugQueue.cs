@@ -187,6 +187,12 @@ namespace DOL.GS
                     classId = metadata.ClassID,
                     realmId = metadata.RealmID,
                     level = metadata.Level,
+                    regionId = metadata.RegionID,
+                    regionName = metadata.RegionName,
+                    zoneId = metadata.ZoneID,
+                    zoneName = metadata.ZoneName,
+                    position = metadata.Position,
+                    globalCoordinates = metadata.GlobalCoordinates,
                     screenshots = metadata.Screenshots ?? new List<string>()
                 },
                 comments = comments

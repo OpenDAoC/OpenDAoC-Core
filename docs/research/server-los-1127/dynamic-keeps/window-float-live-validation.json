@@ -1,0 +1,20 @@
+{
+  "before": [
+    "Window probe: server=False;client=True;status=Completed;elapsed=62"
+  ],
+  "model603": {
+    "Tall": 40,
+    "FloatMin": 50,
+    "FloatMaxExclusive": 62,
+    "observedClientOffset": 57,
+    "serverCanonicalOffset": 55
+  },
+  "after": [
+    "Retained window NPC endpoint clear=True; retained solid-wall ray clear=False"
+  ],
+  "validation": {
+    "focusedLosTestsPassed": 128,
+    "timeTrialsPassed": 109
+  },
+  "freshClientAfterFix": "manual seed comparison available; full per-client RNG parity is not claimed"
+}

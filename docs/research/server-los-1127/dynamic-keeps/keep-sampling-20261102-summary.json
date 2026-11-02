@@ -1,0 +1,551 @@
+{
+  "Validation": {
+    "Rows": 2100,
+    "SampledKeeps": 21,
+    "InventoryKeeps": 39,
+    "UnsupportedKeeps": [
+      381,
+      637,
+      893,
+      382,
+      638,
+      894,
+      383,
+      639,
+      895,
+      201,
+      202,
+      203,
+      388,
+      644,
+      900,
+      390,
+      646,
+      902
+    ],
+    "Errors": [],
+    "MaximumObserverXYDistance": 2499.6809796452026,
+    "MaximumObserverZDistance": 1271,
+    "MaximumPairDistance": 1699.6449629260812,
+    "CsvSha256": "0271d3fdda3053bce3dc5e05d5902c918bebfe5423cc8671331be930ca2da854",
+    "ScriptSha256": "a072a1de62defb56e2dda0e3727cc16a8c992239f2d512d1d053b919eb2e1394",
+    "OfflineClear": 1050,
+    "OfflineBlocked": 1050
+  },
+  "InventorySha256": "1db8162b7d4200cd712753cc7cfb784258560a258827750925f5d02138530977",
+  "CatalogSha256": "9a11d3b6686e2c7615ba50d4a869d223b386cbdd389d0a2f6674954293fa8935",
+  "Seed": 20261102,
+  "EyeOffset": 60,
+  "Limitations": [
+    "Support/headroom/eye clearance do not certify gameplay reachability.",
+    "Offline mesh predictions are not actual client comparisons.",
+    "100 distinct source positions per supported keep; unsupported keeps remain explicit.",
+    "Sampled runtime states are a snapshot, not all destruction/door combinations."
+  ],
+  "Keeps": [
+    {
+      "KeepId": 56,
+      "ZoneId": 11,
+      "Observer": [
+        580162,
+        429639,
+        3306
+      ],
+      "Status": "sampled",
+      "Pairs": 100,
+      "Candidates": 819,
+      "CandidateKinds": {
+        "exterior": 319,
+        "covered_keep_surface": 291,
+        "open_keep_surface": 209
+      },
+      "Name": "Caer Renaris"
+    },
+    {
+      "KeepId": 55,
+      "ZoneId": 12,
+      "Observer": [
+        547656,
+        337253,
+        3810
+      ],
+      "Status": "sampled",
+      "Pairs": 100,
+      "Candidates": 827,
+      "CandidateKinds": {
+        "exterior": 327,
+        "covered_keep_surface": 332,
+        "open_keep_surface": 168
+      },
+      "Name": "Caer Hurbury"
+    },
+    {
+      "KeepId": 51,
+      "ZoneId": 14,
+      "Observer": [
+        584479,
+        390260,
+        4746
+      ],
+      "Status": "sampled",
+      "Pairs": 100,
+      "Candidates": 826,
+      "CandidateKinds": {
+        "exterior": 326,
+        "open_keep_surface": 161,
+        "covered_keep_surface": 339
+      },
+      "Name": "Caer Berkstead"
+    },
+    {
+      "KeepId": 52,
+      "ZoneId": 14,
+      "Observer": [
+        620676,
+        370356,
+        4770
+      ],
+      "Status": "sampled",
+      "Pairs": 100,
+      "Candidates": 793,
+      "CandidateKinds": {
+        "exterior": 293,
+        "covered_keep_surface": 343,
+        "open_keep_surface": 157
+      },
+      "Name": "Caer Erasleigh"
+    },
+    {
+      "KeepId": 53,
+      "ZoneId": 14,
+      "Observer": [
+        622937,
+        408454,
+        4210
+      ],
+      "Status": "sampled",
+      "Pairs": 100,
+      "Candidates": 815,
+      "CandidateKinds": {
+        "exterior": 315,
+        "open_keep_surface": 152,
+        "covered_keep_surface": 348
+      },
+      "Name": "Caer Boldiam"
+    },
+    {
+      "KeepId": 54,
+      "ZoneId": 14,
+      "Observer": [
+        582447,
+        365871,
+        4730
+      ],
+      "Status": "sampled",
+      "Pairs": 100,
+      "Candidates": 806,
+      "CandidateKinds": {
+        "exterior": 306,
+        "covered_keep_surface": 349,
+        "open_keep_surface": 151
+      },
+      "Name": "Caer Sursbrooke"
+    },
+    {
+      "KeepId": 50,
+      "ZoneId": 15,
+      "Observer": [
+        652985,
+        345373,
+        4698
+      ],
+      "Status": "sampled",
+      "Pairs": 100,
+      "Candidates": 827,
+      "CandidateKinds": {
+        "exterior": 327,
+        "covered_keep_surface": 341,
+        "open_keep_surface": 159
+      },
+      "Name": "Caer Benowyc"
+    },
+    {
+      "KeepId": 80,
+      "ZoneId": 111,
+      "Observer": [
+        739121,
+        656797,
+        6498
+      ],
+      "Status": "sampled",
+      "Pairs": 100,
+      "Candidates": 800,
+      "CandidateKinds": {
+        "exterior": 300,
+        "covered_keep_surface": 344,
+        "open_keep_surface": 156
+      },
+      "Name": "Fensalir Faste"
+    },
+    {
+      "KeepId": 81,
+      "ZoneId": 112,
+      "Observer": [
+        697379,
+        681050,
+        6210
+      ],
+      "Status": "sampled",
+      "Pairs": 100,
+      "Candidates": 810,
+      "CandidateKinds": {
+        "exterior": 310,
+        "covered_keep_surface": 326,
+        "open_keep_surface": 174
+      },
+      "Name": "Arvakr Faste"
+    },
+    {
+      "KeepId": 76,
+      "ZoneId": 113,
+      "Observer": [
+        677163,
+        627535,
+        4714
+      ],
+      "Status": "sampled",
+      "Pairs": 100,
+      "Candidates": 842,
+      "CandidateKinds": {
+        "exterior": 342,
+        "open_keep_surface": 167,
+        "covered_keep_surface": 333
+      },
+      "Name": "Nottmoor Faste"
+    },
+    {
+      "KeepId": 77,
+      "ZoneId": 113,
+      "Observer": [
+        679465,
+        655211,
+        4410
+      ],
+      "Status": "sampled",
+      "Pairs": 100,
+      "Candidates": 828,
+      "CandidateKinds": {
+        "exterior": 328,
+        "covered_keep_surface": 274,
+        "open_keep_surface": 226
+      },
+      "Name": "Hlidskialf Faste"
+    },
+    {
+      "KeepId": 78,
+      "ZoneId": 113,
+      "Observer": [
+        702599,
+        627997,
+        3810
+      ],
+      "Status": "sampled",
+      "Pairs": 100,
+      "Candidates": 828,
+      "CandidateKinds": {
+        "exterior": 328,
+        "covered_keep_surface": 264,
+        "open_keep_surface": 236
+      },
+      "Name": "Blendrake Faste"
+    },
+    {
+      "KeepId": 79,
+      "ZoneId": 113,
+      "Observer": [
+        707233,
+        657563,
+        4306
+      ],
+      "Status": "sampled",
+      "Pairs": 100,
+      "Candidates": 825,
+      "CandidateKinds": {
+        "exterior": 325,
+        "open_keep_surface": 142,
+        "covered_keep_surface": 358
+      },
+      "Name": "Glenlock Faste"
+    },
+    {
+      "KeepId": 75,
+      "ZoneId": 115,
+      "Observer": [
+        648616,
+        582700,
+        7010
+      ],
+      "Status": "sampled",
+      "Pairs": 100,
+      "Candidates": 861,
+      "CandidateKinds": {
+        "exterior": 361,
+        "covered_keep_surface": 255,
+        "open_keep_surface": 245
+      },
+      "Name": "Bledmeer Faste"
+    },
+    {
+      "KeepId": 105,
+      "ZoneId": 210,
+      "Observer": [
+        415165,
+        442207,
+        1922
+      ],
+      "Status": "sampled",
+      "Pairs": 100,
+      "Candidates": 808,
+      "CandidateKinds": {
+        "exterior": 308,
+        "covered_keep_surface": 349,
+        "open_keep_surface": 151
+      },
+      "Name": "Dun Scathaig"
+    },
+    {
+      "KeepId": 106,
+      "ZoneId": 211,
+      "Observer": [
+        369286,
+        395596,
+        3698
+      ],
+      "Status": "sampled",
+      "Pairs": 100,
+      "Candidates": 838,
+      "CandidateKinds": {
+        "exterior": 338,
+        "covered_keep_surface": 280,
+        "open_keep_surface": 220
+      },
+      "Name": "Dun Ailinne"
+    },
+    {
+      "KeepId": 101,
+      "ZoneId": 212,
+      "Observer": [
+        436916,
+        367997,
+        3186
+      ],
+      "Status": "sampled",
+      "Pairs": 100,
+      "Candidates": 808,
+      "CandidateKinds": {
+        "exterior": 308,
+        "covered_keep_surface": 349,
+        "open_keep_surface": 151
+      },
+      "Name": "Dun Crimthain"
+    },
+    {
+      "KeepId": 102,
+      "ZoneId": 212,
+      "Observer": [
+        402977,
+        367555,
+        3874
+      ],
+      "Status": "sampled",
+      "Pairs": 100,
+      "Candidates": 822,
+      "CandidateKinds": {
+        "exterior": 322,
+        "covered_keep_surface": 328,
+        "open_keep_surface": 172
+      },
+      "Name": "Dun Bolg"
+    },
+    {
+      "KeepId": 103,
+      "ZoneId": 212,
+      "Observer": [
+        397169,
+        399288,
+        3474
+      ],
+      "Status": "sampled",
+      "Pairs": 100,
+      "Candidates": 835,
+      "CandidateKinds": {
+        "exterior": 335,
+        "open_keep_surface": 232,
+        "covered_keep_surface": 268
+      },
+      "Name": "Dun nGed"
+    },
+    {
+      "KeepId": 104,
+      "ZoneId": 212,
+      "Observer": [
+        432578,
+        403595,
+        4298
+      ],
+      "Status": "sampled",
+      "Pairs": 100,
+      "Candidates": 819,
+      "CandidateKinds": {
+        "exterior": 319,
+        "covered_keep_surface": 277,
+        "open_keep_surface": 223
+      },
+      "Name": "Dun da Behnn"
+    },
+    {
+      "KeepId": 100,
+      "ZoneId": 214,
+      "Observer": [
+        426595,
+        318330,
+        4330
+      ],
+      "Status": "sampled",
+      "Pairs": 100,
+      "Candidates": 826,
+      "CandidateKinds": {
+        "exterior": 326,
+        "open_keep_surface": 157,
+        "covered_keep_surface": 343
+      },
+      "Name": "Dun Crauchon"
+    },
+    {
+      "KeepId": 381,
+      "ZoneId": 234,
+      "Status": "unsupported",
+      "Error": "Runtime inventory marks keep unsupported",
+      "Name": "Albion Portal Keep"
+    },
+    {
+      "KeepId": 637,
+      "ZoneId": 234,
+      "Status": "unsupported",
+      "Error": "Runtime inventory marks keep unsupported",
+      "Name": "Midgard Portal Keep"
+    },
+    {
+      "KeepId": 893,
+      "ZoneId": 234,
+      "Status": "unsupported",
+      "Error": "Runtime inventory marks keep unsupported",
+      "Name": "Hibernia Portal Keep"
+    },
+    {
+      "KeepId": 382,
+      "ZoneId": 235,
+      "Status": "unsupported",
+      "Error": "Runtime inventory marks keep unsupported",
+      "Name": "Albion Portal Keep"
+    },
+    {
+      "KeepId": 638,
+      "ZoneId": 235,
+      "Status": "unsupported",
+      "Error": "Runtime inventory marks keep unsupported",
+      "Name": "Midgard Portal Keep"
+    },
+    {
+      "KeepId": 894,
+      "ZoneId": 235,
+      "Status": "unsupported",
+      "Error": "Runtime inventory marks keep unsupported",
+      "Name": "Hibernia Portal Keep"
+    },
+    {
+      "KeepId": 383,
+      "ZoneId": 236,
+      "Status": "unsupported",
+      "Error": "Runtime inventory marks keep unsupported",
+      "Name": "Albion Portal Keep"
+    },
+    {
+      "KeepId": 639,
+      "ZoneId": 236,
+      "Status": "unsupported",
+      "Error": "Runtime inventory marks keep unsupported",
+      "Name": "Midgard Portal Keep"
+    },
+    {
+      "KeepId": 895,
+      "ZoneId": 236,
+      "Status": "unsupported",
+      "Error": "Runtime inventory marks keep unsupported",
+      "Name": "Hibernia Portal Keep"
+    },
+    {
+      "KeepId": 201,
+      "ZoneId": 237,
+      "Status": "unsupported",
+      "Error": "Runtime inventory marks keep unsupported",
+      "Name": "Albion Portal Keep"
+    },
+    {
+      "KeepId": 202,
+      "ZoneId": 237,
+      "Status": "unsupported",
+      "Error": "Runtime inventory marks keep unsupported",
+      "Name": "Midgard Portal keep"
+    },
+    {
+      "KeepId": 203,
+      "ZoneId": 237,
+      "Status": "unsupported",
+      "Error": "Runtime inventory marks keep unsupported",
+      "Name": "Hibernia Portal Keep"
+    },
+    {
+      "KeepId": 388,
+      "ZoneId": 241,
+      "Status": "unsupported",
+      "Error": "Runtime inventory marks keep unsupported",
+      "Name": "Albion Portal Keep"
+    },
+    {
+      "KeepId": 644,
+      "ZoneId": 241,
+      "Status": "unsupported",
+      "Error": "Runtime inventory marks keep unsupported",
+      "Name": "Midgard Portal Keep"
+    },
+    {
+      "KeepId": 900,
+      "ZoneId": 241,
+      "Status": "unsupported",
+      "Error": "Runtime inventory marks keep unsupported",
+      "Name": "Hibernia Portal Keep"
+    },
+    {
+      "KeepId": 390,
+      "ZoneId": 254,
+      "Status": "unsupported",
+      "Error": "Runtime inventory marks keep unsupported",
+      "Name": "Albion Portal Keep"
+    },
+    {
+      "KeepId": 646,
+      "ZoneId": 254,
+      "Status": "unsupported",
+      "Error": "Runtime inventory marks keep unsupported",
+      "Name": "Midgard Portal Keep"
+    },
+    {
+      "KeepId": 902,
+      "ZoneId": 254,
+      "Status": "unsupported",
+      "Error": "Runtime inventory marks keep unsupported",
+      "Name": "Hibernia Portal Keep"
+    }
+  ]
+}

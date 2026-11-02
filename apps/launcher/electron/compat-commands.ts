@@ -771,6 +771,25 @@ function focusCompanionInput(window: BrowserWindow): void {
   }
 }
 
+/**
+ * Native dialogs need an activating owner so Windows places them above the
+ * game. Companion windows normally stay non-activating, so temporarily use the
+ * same focus bookkeeping as BTUI text input and restore the game afterwards.
+ */
+export async function withCompanionDialogFocus<T>(
+  window: BrowserWindow,
+  showDialog: () => Promise<T>,
+): Promise<T> {
+  if (!isCompanionWindow(window)) return showDialog();
+
+  focusCompanionInput(window);
+  try {
+    return await showDialog();
+  } finally {
+    restoreCompanionMouseInput(window);
+  }
+}
+
 function prepareCompanionWindowForHide(window: BrowserWindow): void {
   if (window.isDestroyed() || !isCompanionWindow(window)) return;
 

@@ -1,0 +1,4 @@
+zone,region,index,source_x,source_y,source_z,target_x,target_y,target_z,source_id,target_id,server_los,client_los,status,elapsed_ms,observer_x,observer_y,observer_z,settle_ms,utc
+1,239,98,554066,599424,2100,553873,600983,2232,20939,20940,False,False,Completed,63,554066,599424,2110,1000,2026-11-01T11:57:06.5242612Z
+1,239,99,557014,598234,1937,555492,598618,1813,20968,20969,False,False,Completed,47,557014,598234,1934,1000,2026-11-01T11:57:12.2878539Z
+19,20,1,28397,31524,15682,27725,31642,15715,467,468,False,False,Completed,78,28397,31524,15692,1000,2026-11-01T11:57:19.4790566Z

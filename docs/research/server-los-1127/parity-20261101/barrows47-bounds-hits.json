@@ -1,0 +1,20 @@
+[
+  {
+    "Point": "target",
+    "Room": 47,
+    "Model": "bdung1room20.nif",
+    "Z": 13504.0,
+    "Below": true,
+    "Distance": 862.0,
+    "Path": "Editable Mesh <- bv01 <- bounding <- dungswitch <- Scene Root"
+  },
+  {
+    "Point": "source",
+    "Room": 52,
+    "Model": "bdung1hall22.nif",
+    "Z": 14032.009702671516,
+    "Below": true,
+    "Distance": 334.9902973284843,
+    "Path": "Editable Mesh <- bv01 <- bounding <- dungswitch <- Scene Root"
+  }
+]

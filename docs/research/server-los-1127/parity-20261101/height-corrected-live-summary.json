@@ -1,0 +1,14 @@
+{
+  "cases": 3,
+  "completed": 3,
+  "matches": 3,
+  "model_heights_sha256": "a761d086e5ba8d653299b19f491e0b696685cc12cf7869662a9ce458ac84729a",
+  "client_pid": 31784,
+  "raw_csv": "parity-height-corrected-live-results-20261101-115655.csv",
+  "cases_tested": [
+    "zone1original98",
+    "zone1original99",
+    "zone19supplemental_seed20261102_index1"
+  ],
+  "notes": "Fresh client and restarted server using model eye heights. All replies serverFalse/clientFalse. Original 400 baseline untouched; this is targeted regression validation, not full corrected400 replay."
+}

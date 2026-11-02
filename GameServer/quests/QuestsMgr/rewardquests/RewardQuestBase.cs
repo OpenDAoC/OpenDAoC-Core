@@ -2596,18 +2596,10 @@ namespace DOL.GS.Quests
                 {
                     var a = args as InteractWithEventArgs;
 
-                    //bool canFinish = player != null && a.Target != null && a.Target is GameNPC targetNpc && targetNpc.DoesNPCMatchStartCriteria(this.StartObject, this.ID.ToString());
-                    //bool canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && n.CanFinishOneQuest(p);
-                    //bool canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && this.FinisherInternalIDs.Contains(n.InternalID);
-                  //  bool canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && this.CanFinishQuestAtNPC(n, player);
-                  
-                    bool canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && n.CanFinishOneQuest(p);
-                    if (canFinish)
+                    if (player != null && a?.Target is GameNPC npc && a.Source == player &&
+                        CanShowRewardWindowAt(npc, player))
                     {
-                        if (this.GoalsCompleted())
-                        {
-                            player.Out.SendQuestRewardWindow(a.Target, player, (PlayerRewardQuestProgress)this);
-                        }
+                        player.Out.SendQuestRewardWindow(npc, player, (PlayerRewardQuestProgress)this);
                     }
 
                     return;
@@ -2784,6 +2776,14 @@ namespace DOL.GS.Quests
 
             return hasNonFinishObjectives;
         }
+        internal bool CanShowRewardWindowAt(GameNPC npc, GamePlayer player)
+        {
+            // Notifications reach every active quest. Eligibility must belong to this quest,
+            // otherwise another completed quest can overwrite the NPC's reward window.
+            return CurrentGoal != null && this is not AreaQuest && GoalsCompleted() &&
+                (FinisherInternalIDs.Contains(npc.InternalID) || CanFinishQuestAtNPC(npc, player));
+        }
+
         public virtual bool CanFinishQuestAtNPC(GameNPC npc, GamePlayer player)
         {
             if (CurrentGoal.Triggers != null)

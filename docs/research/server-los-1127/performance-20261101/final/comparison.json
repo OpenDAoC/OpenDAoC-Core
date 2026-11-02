@@ -1,0 +1,43 @@
+{
+  "method": "Median of three interleaved before/after runs, same 400 rays and assets, 200k warmups + 200k measurements per zone per run. Actual NPC provider, single thread, local workstation. Historical geometry rays are not all gameplay-valid. Doors absent/closed. Timing overhead and scheduling included. Not a production-load or all-zone performance guarantee.",
+  "unchangedRays": 400,
+  "measuredChecksPerVariant": 2400000,
+  "zeroQueryAllocations": true,
+  "minimumZoneMedianSpeedup": 2.2424242424242427,
+  "aggregateMedianSpeedup": 3.0639999999999996,
+  "results": [
+    {
+      "zone": 0,
+      "beforeMedianUs": 7.4,
+      "afterMedianUs": 3.3,
+      "speedup": 2.2424242424242427,
+      "beforeP95Us": 14.9,
+      "afterP95Us": 4.6
+    },
+    {
+      "zone": 1,
+      "beforeMedianUs": 6.5,
+      "afterMedianUs": 1.9,
+      "speedup": 3.4210526315789473,
+      "beforeP95Us": 11.2,
+      "afterP95Us": 3.1
+    },
+    {
+      "zone": 19,
+      "beforeMedianUs": 10.6,
+      "afterMedianUs": 3.4,
+      "speedup": 3.1176470588235294,
+      "beforeP95Us": 23.8,
+      "afterP95Us": 6.5
+    },
+    {
+      "zone": 50,
+      "beforeMedianUs": 13.8,
+      "afterMedianUs": 3.9,
+      "speedup": 3.5384615384615388,
+      "beforeP95Us": 25.7,
+      "afterP95Us": 6.6
+    }
+  ],
+  "targetMet": true
+}

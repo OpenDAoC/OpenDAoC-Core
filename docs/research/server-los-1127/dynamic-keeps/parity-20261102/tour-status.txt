@@ -1,0 +1,5 @@
+2026-11-02T08:03:03.6142195Z
+Complete; groups=21/21; row=0; completed=2100; matches=2100; mismatches=0; inconclusive=0; restored=True; results=C:\Temp\keep-parity-native-results.csv
+input=C:\Temp\keep-parity-native-samples.csv
+started=2026-11-02T07:49:36.4621325Z
+restore=239,652269,344655,5283,1958

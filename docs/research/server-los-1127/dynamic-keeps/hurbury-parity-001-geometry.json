@@ -1,0 +1,621 @@
+{
+  "Sample": {
+    "keep_id": "55",
+    "zone": "12",
+    "region": "239",
+    "index": "1",
+    "source_x": "546362",
+    "source_y": "335916",
+    "source_z": "4410",
+    "target_x": "546991",
+    "target_y": "337288",
+    "target_z": "3903",
+    "observer_x": "547656",
+    "observer_y": "337253",
+    "observer_z": "3810"
+  },
+  "EyeOffset": 60,
+  "Hits": [
+    {
+      "Mesh": "keep-piece-051-intact.obj",
+      "Component": {
+        "Id": 20,
+        "Skin": 13,
+        "Height": 2,
+        "X": 3,
+        "Y": 10,
+        "Heading": 2,
+        "Destroyed": false,
+        "Climbing": false,
+        "Supported": true,
+        "Doors": [
+          {
+            "Number": 1,
+            "Open": false
+          }
+        ]
+      },
+      "Triangle": 668,
+      "T": 0.1461792627540695,
+      "WorldVerticesXYZ": [
+        [
+          546295.1051461876,
+          336447.6826407966,
+          4395.88704
+        ],
+        [
+          546553.9547401046,
+          336091.4065109529,
+          4395.8870719999995
+        ],
+        [
+          546409.8995944408,
+          335986.74437662604,
+          4395.8872
+        ]
+      ],
+      "WorldHitXYZ": [
+        546453.9467562723,
+        336116.5579484986,
+        4395.887113783687
+      ],
+      "Group": "Editable Mesh"
+    },
+    {
+      "Mesh": "keep-piece-051-intact.obj",
+      "Component": {
+        "Id": 20,
+        "Skin": 13,
+        "Height": 2,
+        "X": 3,
+        "Y": 10,
+        "Heading": 2,
+        "Destroyed": false,
+        "Climbing": false,
+        "Supported": true,
+        "Doors": [
+          {
+            "Number": 1,
+            "Open": false
+          }
+        ]
+      },
+      "Triangle": 661,
+      "T": 0.1964521167292826,
+      "WorldVerticesXYZ": [
+        [
+          546295.1051520524,
+          336447.6826055035,
+          4344.947392
+        ],
+        [
+          546553.9547339759,
+          336091.40648672316,
+          4344.947456
+        ],
+        [
+          546553.9547401046,
+          336091.4065109529,
+          4395.8870719999995
+        ]
+      ],
+      "WorldHitXYZ": [
+        546485.5683814227,
+        336185.53230415256,
+        4370.398776818253
+      ],
+      "Group": "Editable Mesh"
+    },
+    {
+      "Mesh": "keep-piece-044-intact.obj",
+      "Component": {
+        "Id": 25,
+        "Skin": 10,
+        "Height": 2,
+        "X": -5,
+        "Y": 6,
+        "Heading": 0,
+        "Destroyed": false,
+        "Climbing": false,
+        "Supported": true,
+        "Doors": [
+          {
+            "Number": 2,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          }
+        ]
+      },
+      "Triangle": 7818,
+      "T": 0.5582546284782335,
+      "WorldVerticesXYZ": [
+        [
+          546720.3394856567,
+          336671.45735352475,
+          4146.78496
+        ],
+        [
+          546692.5234462031,
+          336711.4495495564,
+          4146.78496
+        ],
+        [
+          546693.2141445744,
+          336711.0842251125,
+          4356.747136
+        ]
+      ],
+      "WorldHitXYZ": [
+        546713.1421613129,
+        336681.92535027215,
+        4186.964903361536
+      ],
+      "Group": "Editable Mesh"
+    },
+    {
+      "Mesh": "keep-piece-044-intact.obj",
+      "Component": {
+        "Id": 25,
+        "Skin": 10,
+        "Height": 2,
+        "X": -5,
+        "Y": 6,
+        "Heading": 0,
+        "Destroyed": false,
+        "Climbing": false,
+        "Supported": true,
+        "Doors": [
+          {
+            "Number": 2,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          }
+        ]
+      },
+      "Triangle": 7785,
+      "T": 0.5840485619725462,
+      "WorldVerticesXYZ": [
+        [
+          546725.5417262972,
+          336721.7608213263,
+          4137.041184
+        ],
+        [
+          546727.0860899028,
+          336722.8833813686,
+          4291.966176
+        ],
+        [
+          546767.7448758374,
+          336666.924322948,
+          4266.31872
+        ]
+      ],
+      "WorldHitXYZ": [
+        546729.3665454807,
+        336717.3146270263,
+        4173.887379079919
+      ],
+      "Group": "Editable Mesh"
+    },
+    {
+      "Mesh": "keep-piece-044-intact.obj",
+      "Component": {
+        "Id": 25,
+        "Skin": 10,
+        "Height": 2,
+        "X": -5,
+        "Y": 6,
+        "Heading": 0,
+        "Destroyed": false,
+        "Climbing": false,
+        "Supported": true,
+        "Doors": [
+          {
+            "Number": 2,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          }
+        ]
+      },
+      "Triangle": 7843,
+      "T": 0.6062476053853142,
+      "WorldVerticesXYZ": [
+        [
+          546859.0217643832,
+          336602.64523932035,
+          4318.572384
+        ],
+        [
+          546749.7682326486,
+          336753.53569790686,
+          4318.48096
+        ],
+        [
+          546742.0014445918,
+          336747.89247964416,
+          4144.408576
+        ]
+      ],
+      "WorldHitXYZ": [
+        546743.3297437874,
+        336747.7717145886,
+        4162.632464069646
+      ],
+      "Group": "Editable Mesh"
+    },
+    {
+      "Mesh": "keep-piece-044-intact.obj",
+      "Component": {
+        "Id": 25,
+        "Skin": 10,
+        "Height": 2,
+        "X": -5,
+        "Y": 6,
+        "Heading": 0,
+        "Destroyed": false,
+        "Climbing": false,
+        "Supported": true,
+        "Doors": [
+          {
+            "Number": 2,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          }
+        ]
+      },
+      "Triangle": 8019,
+      "T": 0.6074346809236866,
+      "WorldVerticesXYZ": [
+        [
+          546755.356568827,
+          336757.59570358443,
+          4265.3827519999995
+        ],
+        [
+          546755.3264908604,
+          336757.60719483235,
+          4144.429856
+        ],
+        [
+          546742.0014445918,
+          336747.89247964416,
+          4144.408576
+        ]
+      ],
+      "WorldHitXYZ": [
+        546744.076414301,
+        336749.4003822273,
+        4162.030616771691
+      ],
+      "Group": "Editable Mesh"
+    },
+    {
+      "Mesh": "keep-piece-044-intact.obj",
+      "Component": {
+        "Id": 25,
+        "Skin": 10,
+        "Height": 2,
+        "X": -5,
+        "Y": 6,
+        "Heading": 0,
+        "Destroyed": false,
+        "Climbing": false,
+        "Supported": true,
+        "Doors": [
+          {
+            "Number": 2,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          }
+        ]
+      },
+      "Triangle": 7951,
+      "T": 0.618029289061404,
+      "WorldVerticesXYZ": [
+        [
+          546740.9462195021,
+          336777.4431397919,
+          4144.446336
+        ],
+        [
+          546755.3264908604,
+          336757.60719483235,
+          4144.429856
+        ],
+        [
+          546755.356568827,
+          336757.59570358443,
+          4265.3827519999995
+        ]
+      ],
+      "WorldHitXYZ": [
+        546750.7404228196,
+        336763.93618459225,
+        4156.659150445868
+      ],
+      "Group": "Editable Mesh"
+    },
+    {
+      "Mesh": "keep-piece-044-intact.obj",
+      "Component": {
+        "Id": 25,
+        "Skin": 10,
+        "Height": 2,
+        "X": -5,
+        "Y": 6,
+        "Heading": 0,
+        "Destroyed": false,
+        "Climbing": false,
+        "Supported": true,
+        "Doors": [
+          {
+            "Number": 2,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          }
+        ]
+      },
+      "Triangle": 7793,
+      "T": 0.6421706530910474,
+      "WorldVerticesXYZ": [
+        [
+          546711.3775357757,
+          336761.71097555704,
+          4144.459712
+        ],
+        [
+          546996.4409395045,
+          336968.86786082084,
+          4144.194272
+        ],
+        [
+          546740.9462195021,
+          336777.4431397919,
+          4144.446336
+        ]
+      ],
+      "WorldHitXYZ": [
+        546765.9253407943,
+        336797.0581360409,
+        4144.419478882839
+      ],
+      "Group": "Editable Mesh"
+    },
+    {
+      "Mesh": "keep-piece-044-intact.obj",
+      "Component": {
+        "Id": 25,
+        "Skin": 10,
+        "Height": 2,
+        "X": -5,
+        "Y": 6,
+        "Heading": 0,
+        "Destroyed": false,
+        "Climbing": false,
+        "Supported": true,
+        "Doors": [
+          {
+            "Number": 2,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          }
+        ]
+      },
+      "Triangle": 8113,
+      "T": 0.6466530968460231,
+      "WorldVerticesXYZ": [
+        [
+          546884.2355061254,
+          336881.49095346435,
+          4075.606432
+        ],
+        [
+          546996.4409395045,
+          336968.86786082084,
+          4144.194272
+        ],
+        [
+          546711.3775357757,
+          336761.71097555704,
+          4144.459712
+        ]
+      ],
+      "WorldHitXYZ": [
+        546768.7447979162,
+        336803.20804887277,
+        4142.146879899066
+      ],
+      "Group": "Editable Mesh"
+    },
+    {
+      "Mesh": "keep-piece-044-intact.obj",
+      "Component": {
+        "Id": 25,
+        "Skin": 10,
+        "Height": 2,
+        "X": -5,
+        "Y": 6,
+        "Heading": 0,
+        "Destroyed": false,
+        "Climbing": false,
+        "Supported": true,
+        "Doors": [
+          {
+            "Number": 2,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          }
+        ]
+      },
+      "Triangle": 917,
+      "T": 0.6996999138142042,
+      "WorldVerticesXYZ": [
+        [
+          546679.9932996824,
+          337062.3221253363,
+          4115.25168
+        ],
+        [
+          546708.4284975593,
+          336750.6417480449,
+          4115.251776
+        ],
+        [
+          546979.3637534209,
+          336947.4020989749,
+          4115.252832
+        ]
+      ],
+      "WorldHitXYZ": [
+        546802.1112457891,
+        336875.9882817531,
+        4115.252143696199
+      ],
+      "Group": "Editable Mesh"
+    }
+  ],
+  "Support": [
+    {
+      "Side": "source",
+      "Mesh": "keep-piece-028-intact.obj",
+      "Component": {
+        "Id": 11,
+        "Skin": 7,
+        "Height": 2,
+        "X": 6,
+        "Y": 9,
+        "Heading": 2,
+        "Destroyed": false,
+        "Climbing": false,
+        "Supported": true,
+        "Doors": []
+      },
+      "Triangle": 99,
+      "FloorZ": 4407.99119117534
+    },
+    {
+      "Side": "target",
+      "Mesh": "keep-piece-044-intact.obj",
+      "Component": {
+        "Id": 25,
+        "Skin": 10,
+        "Height": 2,
+        "X": -5,
+        "Y": 6,
+        "Heading": 0,
+        "Destroyed": false,
+        "Climbing": false,
+        "Supported": true,
+        "Doors": [
+          {
+            "Number": 2,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          },
+          {
+            "Number": 1,
+            "Open": false
+          }
+        ]
+      },
+      "Triangle": 1543,
+      "FloorZ": 3900.301862162377
+    }
+  ]
+}
