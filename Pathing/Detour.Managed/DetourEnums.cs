@@ -13,6 +13,7 @@ namespace OpenDAoC.Pathing
         // Runtime flags (not stored in the navmesh; used by game logic).
         BlockingDoor = 0x20,
         BlockingWall = 0x40,
+        BlockingZoneBoundary = 0x80,
         AnyDoor = Door | BlockingDoor
     }
 

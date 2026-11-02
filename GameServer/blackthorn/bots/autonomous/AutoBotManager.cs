@@ -315,6 +315,19 @@ namespace DOL.GS.Bots
                 return null;
             }
 
+            Zone townZone = townRegion.GetZone(partyRow.TownX, partyRow.TownY);
+            Vector3 townPosition = new(partyRow.TownX, partyRow.TownY, partyRow.TownZ);
+            if (townZone != null && ClientZoneBoundaries.TryClassifyPlayablePosition(townZone, townPosition, out bool townInside) && !townInside
+                && (ClientZoneBoundaries.TryRepairInitialPosition(townZone, PathfindingProvider.Instance, townPosition, out Vector3 validTown)
+                    || TryFindInitialTownSpawn(townRegion, townZone, (eRealm) partyRow.Realm, townPosition, out validTown)))
+            {
+                partyRow.TownX = (int) validTown.X;
+                partyRow.TownY = (int) validTown.Y;
+                partyRow.TownZ = (int) validTown.Z;
+                BotWrites.Enqueue(() => Persist(partyRow));
+                log.Warn($"Corrected initial autobot town outside client zone walls: {partyRow.PartyId}, {townPosition} -> {validTown}");
+            }
+
             List<DBAutoBot> failedRows = new();
             foreach (DBAutoBot row in rows.OrderBy(row => row.PartySlot))
             {
@@ -358,6 +371,34 @@ namespace DOL.GS.Bots
             foreach (BotPlayer bot in party.Members)
                 ClientService.Instance.FakeClientsToAddToWorld.Add(bot.Client);
             return party;
+        }
+
+        /// <summary>A cold restore fallback for a corrupt exterior town save, using actual friendly town NPCs.</summary>
+        private static bool TryFindInitialTownSpawn(Region region, Zone zone, eRealm realm, Vector3 source, out Vector3 spawn)
+        {
+            spawn = default;
+            IPathfindingMgr pathing = PathfindingProvider.Instance;
+            if (!pathing.IsAvailable || !pathing.HasNavmesh(zone))
+                return false;
+            float best = float.MaxValue;
+            bool found = false;
+            foreach (GameNPC npc in WorldMgr.GetNPCsFromRegion(region.ID))
+            {
+                if (npc is not (GameTrainer or GameTeleporter) || !npc.IsAlive || npc.ObjectState != GameObject.eObjectState.Active
+                    || (npc.Realm != realm && npc.Realm != eRealm.None) || npc.CurrentZone != zone)
+                    continue;
+                Vector3 position = new(npc.X, npc.Y, npc.Z);
+                float distance = Vector3.DistanceSquared(source, position);
+                if (distance >= best)
+                    continue;
+                Vector3? floor = pathing.GetClosestPoint(zone, position, 64, 64, 128, pathing.DefaultFilters);
+                if (!floor.HasValue || !ClientZoneBoundaries.TryClassifyPlayablePosition(zone, floor.Value, out bool inside) || !inside)
+                    continue;
+                best = distance;
+                spawn = floor.Value;
+                found = true;
+            }
+            return found;
         }
 
         /// <summary>
@@ -437,6 +478,57 @@ namespace DOL.GS.Bots
                 }
             }
 
+            Region initialRegion = WorldMgr.GetRegion((ushort) character.Region);
+            Zone initialZone = initialRegion?.GetZone(character.Xpos, character.Ypos);
+            Vector3 initialPosition = new(character.Xpos, character.Ypos, character.Zpos);
+            if (initialZone != null && ClientZoneBoundaries.TryClassifyPlayablePosition(initialZone, initialPosition, out bool inside) && !inside)
+            {
+                if (!ClientZoneBoundaries.TryRepairInitialPosition(initialZone, PathfindingProvider.Instance, initialPosition, out Vector3 validPosition))
+                {
+                    Region homeRegion = WorldMgr.GetRegion((ushort) partyRow.TownRegion);
+                    Zone homeZone = homeRegion?.GetZone(partyRow.TownX, partyRow.TownY);
+                    Vector3 home = new(partyRow.TownX, partyRow.TownY, partyRow.TownZ);
+                    Vector3? floor = homeZone == null ? null : PathfindingProvider.Instance.GetClosestPoint(homeZone, home, 32, 32, 128, PathfindingProvider.Instance.DefaultFilters);
+                    if (!floor.HasValue || !ClientZoneBoundaries.TryClassifyPlayablePosition(homeZone, floor.Value, out bool homeInside) || !homeInside)
+                        throw new InvalidOperationException($"Saved position for {row.Name} is outside the client zone walls and has no validated recovery spawn.");
+                    validPosition = floor.Value;
+                    character.Region = homeRegion.ID;
+                }
+                character.Xpos = (int) validPosition.X;
+                character.Ypos = (int) validPosition.Y;
+                character.Zpos = (int) validPosition.Z;
+                restoredPosition = true;
+                log.Warn($"Corrected initial autobot position outside client zone walls: {row.Name}, zone {initialZone.ID}, {initialPosition} -> {validPosition}");
+            }
+            initialRegion = WorldMgr.GetRegion((ushort) character.Region);
+            initialZone = initialRegion?.GetZone(character.Xpos, character.Ypos);
+            initialPosition = new(character.Xpos, character.Ypos, character.Zpos);
+            if (ClientZoneBoundaries.TryRepairInitialMeshPosition(initialZone, PathfindingProvider.Instance, initialPosition, out Vector3 meshPosition))
+            {
+                character.Xpos = (int) meshPosition.X;
+                character.Ypos = (int) meshPosition.Y;
+                character.Zpos = (int) meshPosition.Z;
+                restoredPosition = true;
+                log.Warn($"Corrected initial autobot position without a walkable surface: {row.Name}, {initialPosition} -> {meshPosition}");
+            }
+            Region bindRegion = WorldMgr.GetRegion((ushort) character.BindRegion);
+            Zone bindZone = bindRegion?.GetZone(character.BindXpos, character.BindYpos);
+            if (bindZone != null && ClientZoneBoundaries.TryClassifyPlayablePosition(bindZone, new(character.BindXpos, character.BindYpos, character.BindZpos), out bool bindInside) && !bindInside)
+            {
+                Region homeRegion = WorldMgr.GetRegion((ushort) partyRow.TownRegion);
+                Zone homeZone = homeRegion?.GetZone(partyRow.TownX, partyRow.TownY);
+                Vector3? homeFloor = homeZone == null ? null : PathfindingProvider.Instance.GetClosestPoint(homeZone,
+                    new(partyRow.TownX, partyRow.TownY, partyRow.TownZ), 32, 32, 128, PathfindingProvider.Instance.DefaultFilters);
+                if (homeFloor.HasValue && ClientZoneBoundaries.TryClassifyPlayablePosition(homeZone, homeFloor.Value, out bool homeInside) && homeInside)
+                {
+                    character.BindRegion = partyRow.TownRegion;
+                    character.BindXpos = (int) homeFloor.Value.X;
+                    character.BindYpos = (int) homeFloor.Value.Y;
+                    character.BindZpos = (int) homeFloor.Value.Z;
+                    character.BindHeading = partyRow.TownHeading;
+                    restoredPosition = true;
+                }
+            }
             BotPlayer bot = null;
             try
             {

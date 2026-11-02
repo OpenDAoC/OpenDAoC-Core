@@ -154,6 +154,13 @@ namespace DOL.GS.Bots
 
         private string WhatItIsDoing(long now)
         {
+            if (Leader is BotPlayer leader && AutoBotObjectives.For(leader) is AutoBotObjective objective)
+                return objective.Phase switch
+                {
+                    BotObjectivePhase.Gathering => "objective gathering",
+                    BotObjectivePhase.Attacking => "objective attacking",
+                    _ => "objective complete"
+                };
             if (_members.All(member => !member.IsAlive))
                 return "all dead";
             bool fighting = AnyFighting;
@@ -249,6 +256,8 @@ namespace DOL.GS.Bots
 
         public string Describe()
         {
+            if (Leader is BotPlayer leader && AutoBotObjectives.For(leader) is AutoBotObjective objective)
+                return $"{Kind} {Id[..6]} lvl {Level}: objective {objective.Name} ({objective.Phase}, {objective.Arrived}/{objective.Participants} at rally)";
             string where = Spot != null && Planner.Activity is BotActivity.TravellingToSpot or BotActivity.Hunting ? $" at {Spot}" : string.Empty;
             string joining = _joinTarget != null ? $" joining {_joinTarget.Leader?.Name}'s {_joinTarget.Kind.ToString().ToLowerInvariant()}" : string.Empty;
             return $"{Kind} {Id[..6]} lvl {Level}: {Planner.Activity} ({Planner.Reason}){where}{joining}{(Paused ? " [paused]" : string.Empty)}";
@@ -344,7 +353,7 @@ namespace DOL.GS.Bots
             _nearbyAggressive.TrimExcess();
             _trail.Clear();
             _trail.TrimExcess();
-            _crossingZone = null;
+            _zoneCrossings.Clear();
             _townNpc = null;
             _travelProgress.Reset();
 
@@ -1943,6 +1952,7 @@ namespace DOL.GS.Bots
 
         private void ResetTravel()
         {
+            _zoneCrossings.Clear();
             _routed = false;
             _ported = false;
             _gatherSince = -1;
@@ -2024,16 +2034,18 @@ namespace DOL.GS.Bots
             RecordTrail(leader);
 
             // Judge actual movement, not shrinking straight-line distance: a valid detour may go sideways.
+            // Stuck is not permission to teleport through a wall or onto disconnected mesh: give up the camp.
             if (_travelProgress.Observe(here, now))
             {
                 _travelProgress.Reset();
                 GameNPC blockedBy = _danger;
                 _detour = null;
                 _danger = null;
-                leader.Brain.Say("Been stuck in place for a minute; recalling.");
+                leader.Brain.Say("Been stuck in place for a minute; finding somewhere else.");
                 BotLearning.Record(IncidentKind.Stall, this, leader, blockedBy, $"{remaining:0} from {goal}; path: {leader.Brain.LastPathInfo}; {Context(leader)}");
-                MoveEveryone(new WorldPoint(leader.CurrentRegionID, goal));
-                if (Vector2.Distance(new(leader.X, leader.Y), new(goal.X, goal.Y)) > 500 && Planner.Activity == BotActivity.TravellingToSpot)
+                brain.Halt();
+                _zoneCrossings.Clear();
+                if (Planner.Activity == BotActivity.TravellingToSpot)
                     SetActivity(BotActivity.ChoosingSpot, "camp out of reach");
                 return true;
             }
@@ -2043,12 +2055,23 @@ namespace DOL.GS.Bots
                 return true;
 
             Zone zone = leader.CurrentZone;
-            if (zone != null && !zone.IsPointInZone(goal) && TryZoneCrossing(zone, here, goal, out Vector3 exit, out Vector3 entry))
+            IPathfindingMgr pathing = PathfindingProvider.Instance;
+            bool separated = zone != null && zone.IsPointInZone(goal)
+                && pathing.TryGetConnectivityComponent(zone, here, out ulong from, out bool fromComplete)
+                && pathing.TryGetConnectivityComponent(zone, goal, out ulong to, out bool toComplete)
+                && fromComplete && toComplete && from != to;
+            if (zone != null && (!zone.IsPointInZone(goal) || separated))
             {
-                if (Vector2.Distance(new(here.X, here.Y), new(exit.X, exit.Y)) <= 48)
-                    brain.WalkStraightTo(entry, 4, elapsed);
+                if (!TryZoneCrossing(zone, here, goal, out Vector3 exit, out Vector3 entry))
+                {
+                    brain.Halt();
+                    return true;
+                }
+                bool localPassage = zone.IsPointInZone(entry);
+                if (Vector3.Distance(here, exit) <= (localPassage ? 4 : 48))
+                    brain.WalkStraightTo(entry, localPassage ? 0 : 4, elapsed);
                 else
-                    brain.WalkTo(exit, 24, elapsed);
+                    brain.WalkTo(exit, localPassage ? 0 : 24, elapsed);
             }
             else
                 brain.WalkTo(goal, Math.Min(stopDistance, 100), elapsed);
@@ -2279,15 +2302,39 @@ namespace DOL.GS.Bots
 
         /// <summary>The point on the navmesh near <paramref name="point"/>, or the point itself where there is no navmesh.</summary>
         internal static Vector3? SnapToMesh(GameObject near, Vector3 point, float range = 300)
+            => SnapToMesh(near, near.CurrentRegion, point, range);
+
+        internal static Vector3? SnapToMesh(GameObject near, Region region, Vector3 point, float range = 300)
         {
-            Zone zone = near.CurrentRegion?.GetZone((int) point.X, (int) point.Y);
+            Vector3? candidate = SnapToMesh(region, point, range);
+            if (!candidate.HasValue || near.CurrentRegion != region)
+                return candidate;
+            Zone zone = region.GetZone((int) candidate.Value.X, (int) candidate.Value.Y);
+            if (zone != near.CurrentZone)
+                return candidate;
+            IPathfindingMgr pathing = PathfindingProvider.Instance;
+            Vector3 source = near is BotPlayer bot ? bot.movementComponent.PacketPosition : new(near.X, near.Y, near.Z);
+            // Safe-spot and detour searches must not put a walking bot on an isolated
+            // roof, ledge, or mesh island. Prefer the same ground-link component;
+            // an off-mesh jump is not an ordinary walking recovery route.
+            if (pathing.TryGetConnectivityComponent(zone, source, out ulong from, out _)
+                && pathing.TryGetConnectivityComponent(zone, candidate.Value, out ulong to, out _) && from != to)
+                return null;
+            return candidate;
+        }
+
+        internal static Vector3? SnapToMesh(Region region, Vector3 point, float range = 300)
+        {
+            Zone zone = region?.GetZone((int) point.X, (int) point.Y);
             // Outside every zone is off the map: never a place to stand.
             if (zone == null)
                 return null;
             IPathfindingMgr pathing = PathfindingProvider.Instance;
-            if (!pathing.IsAvailable || !pathing.HasNavmesh(zone))
-                return point;
-            return pathing.TrySnapToMesh(zone, ref point, range) ? point : null;
+            if (pathing.IsAvailable && pathing.HasNavmesh(zone) && !pathing.TrySnapToMesh(zone, ref point, range))
+                return null;
+            // A death/rest/detour candidate can be on terrain outside the client's walls.
+            // Such a point must never reintroduce the exterior save repaired at login.
+            return ClientZoneBoundaries.TryClassifyPlayablePosition(zone, point, out bool inside) && !inside ? null : point;
         }
 
         /// <summary>
@@ -2406,7 +2453,7 @@ namespace DOL.GS.Bots
                     Vector2 point = at + new Vector2((float) Math.Cos(angle), (float) Math.Sin(angle)) * radius;
                     if (!Clear(point))
                         continue;
-                    if (SnapToMesh(on, new Vector3(point.X, point.Y, center.Z), 200) is Vector3 spot && Clear(new Vector2(spot.X, spot.Y)))
+                    if (SnapToMesh(on, region, new Vector3(point.X, point.Y, center.Z), 200) is Vector3 spot && Clear(new Vector2(spot.X, spot.Y)))
                         return new WorldPoint(regionId, spot);
                 }
             }
@@ -2423,9 +2470,11 @@ namespace DOL.GS.Bots
             WorldPoint town = Town;
             Region region = WorldMgr.GetRegion(town.Region);
             List<GameNPC> hostile = HostileNear(region, town.Position);
-            if (IsClear(new(town.Position.X, town.Position.Y), hostile))
-                return town;
-            return ClearSpotAround(member, town.Region, town.Position, hostile) ?? town;
+            Vector3? floor = SnapToMesh(region, town.Position);
+            if (floor.HasValue && IsClear(new(floor.Value.X, floor.Value.Y), hostile))
+                return new WorldPoint(town.Region, floor.Value);
+            return ClearSpotAround(member, town.Region, town.Position, hostile)
+                ?? (floor.HasValue ? new WorldPoint(town.Region, floor.Value) : town);
         }
 
         private const int HostileScanRadius = 8000;
@@ -2476,7 +2525,7 @@ namespace DOL.GS.Bots
                     float margin = ClearMargin(point, hostile);
                     if (margin <= bestMargin && margin < 0)
                         continue;
-                    if (SnapToMesh(on, new Vector3(point.X, point.Y, center.Z)) is not Vector3 spot)
+                    if (SnapToMesh(on, WorldMgr.GetRegion(region), new Vector3(point.X, point.Y, center.Z)) is not Vector3 spot)
                         continue;
                     if (margin >= 0)
                         return new WorldPoint(region, spot);
@@ -2555,56 +2604,19 @@ namespace DOL.GS.Bots
 
         #endregion
 
-        private Zone _crossingZone;
-        private Vector3 _crossingGoal;
-        private Vector3 _crossingExit;
-        private Vector3 _crossingEntry;
+        private readonly BotZoneCrossingPlans _zoneCrossings = new();
+        internal bool IsZoneRoutePending(Zone zone) => _zoneCrossings.IsPending(zone);
 
         /// <summary>
-        /// Where the straight line to <paramref name="goal"/> leaves <paramref name="zone"/>: the nearest
-        /// walkable point inside, and the point just over the border. Kept while the goal and zone hold,
-        /// so the crossing doesn't shift every step.
+        /// The first verified opening on a route through connected zone meshes.
         /// </summary>
-        private bool TryZoneCrossing(Zone zone, Vector3 position, Vector3 goal, out Vector3 exit, out Vector3 entry)
+        internal bool TryZoneCrossing(Zone zone, Vector3 position, Vector3 goal, out Vector3 exit, out Vector3 entry)
         {
-            if (_crossingZone == zone && _crossingGoal == goal)
-            {
-                exit = _crossingExit;
-                entry = _crossingEntry;
-                return true;
-            }
-
-            exit = entry = default;
-            Vector3 inside = position;
-            Vector3 outside = goal;
-            while ((outside - inside).LengthSquared() > 0.25f)
-            {
-                Vector3 middle = (inside + outside) * 0.5f;
-                if (zone.IsPointInZone(middle))
-                    inside = middle;
-                else
-                    outside = middle;
-            }
-
-            Vector3 direction = outside - inside;
-            direction = direction.LengthSquared() > 0 ? Vector3.Normalize(direction) : Vector3.Zero;
-            Vector3 exitGuess = inside - direction * 8;
             IPathfindingMgr pathing = PathfindingProvider.Instance;
-            if (pathing.IsAvailable && pathing.HasNavmesh(zone))
-            {
-                Vector3? snapped = pathing.GetClosestPoint(zone, exitGuess, 512, 512, 4000, pathing.DefaultFilters);
-                if (!snapped.HasValue)
-                    return false;
-                exitGuess = snapped.Value;
-            }
-
-            exit = exitGuess;
-            entry = exit + direction * 32;
-            _crossingZone = zone;
-            _crossingGoal = goal;
-            _crossingExit = exit;
-            _crossingEntry = entry;
-            return true;
+            bool found = _zoneCrossings.TryGet(zone, position, goal, pathing, GameLoop.GameLoopTime, BotWrites.InBackground, out BotZoneNavigation.Portal portal);
+            exit = portal.Exit;
+            entry = portal.Entry;
+            return found;
         }
 
         private bool Gathered(BotPlayer leader, long now)
@@ -2625,18 +2637,16 @@ namespace DOL.GS.Bots
 
         private void MoveEveryone(WorldPoint point)
         {
-            int index = 0;
             foreach (BotPlayer member in _members)
             {
                 if (!member.IsAlive)
                     continue;
                 member.attackComponent.StopAttack();
-                int offset = index++ * 40;
-                member.MoveTo(point.Region, (int) point.Position.X + offset, (int) point.Position.Y, (int) point.Position.Z, member.Heading);
+                member.MoveTo(point.Region, (int) point.Position.X, (int) point.Position.Y, (int) point.Position.Z, member.Heading);
             }
         }
 
-        private static List<WorldPoint> Teleporters(BotPlayer leader)
+        internal static List<WorldPoint> Teleporters(BotPlayer leader)
         {
             List<WorldPoint> teleporters = new();
             Region region = leader.CurrentRegion;
@@ -2655,7 +2665,7 @@ namespace DOL.GS.Bots
         private static readonly Dictionary<eRealm, List<WorldPoint>> _destinations = new();
 
         /// <summary>Where a realm's teleporters send people, limited to the realm's home region.</summary>
-        private static List<WorldPoint> Destinations(eRealm realm)
+        internal static List<WorldPoint> Destinations(eRealm realm)
         {
             lock (_destinations)
             {
@@ -2989,11 +2999,9 @@ namespace DOL.GS.Bots
                 BotLearning.CampWipe(Spot, Level);
             }
             BotLearning.Record(IncidentKind.Wipe, this, bot, null, $"camp {Spot?.ToString() ?? "none"}; {Context(bot)}");
-            int offset = 0;
             foreach (BotPlayer member in _members)
             {
-                member.Brain.RespawnAt(town with { Position = town.Position + new Vector3(offset, 0, 0) }, frontier);
-                offset += 40;
+                member.Brain.RespawnAt(town, frontier);
             }
             SetActivity(BotActivity.Idle, "released after a wipe");
             return true;

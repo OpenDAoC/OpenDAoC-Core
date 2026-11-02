@@ -42,6 +42,11 @@ namespace OpenDAoC.Pathing
 
         [LibraryImport(LIBRARY_NAME)]
         [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        public static partial EDtStatus GetConnectivityComponent(IntPtr query, ReadOnlySpan<float> position,
+            ReadOnlySpan<float> extents, ReadOnlySpan<EDtPolyFlags> flags, ulong revision, out ulong component, out int complete);
+
+        [LibraryImport(LIBRARY_NAME)]
+        [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial EDtStatus PathStraight(
             IntPtr queryPtr,
             ReadOnlySpan<float> start,

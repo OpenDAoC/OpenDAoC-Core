@@ -26,6 +26,8 @@ namespace DOL.GS.Commands
         "/autobot goto <name> - go to a bot",
         "/autobot summon <name> - bring a party to you",
         "/autobot do <name> <hunt|quest|town|trial|idle> - make a party do something now",
+        "/autobot objective set <realm> <dragon|npc|keep> - selected target; your position is the safe rally point, level 40+ bots gather then attack at 90%",
+        "/autobot objective status|clear <realm> - inspect or clear that realm's objective",
         "/autobot quests <name|all> <on|off> - toggle one party or persist the global quest switch",
         "/autobot economy <name> <on|off|crafter|adventurer> - economy activity and roles",
         "/autobot pause|resume <name> - stop or restart a party's plans (they still fight back)",
@@ -140,6 +142,10 @@ namespace DOL.GS.Commands
             string name = Arg(args, 2);
             switch (args[1].ToLowerInvariant())
             {
+                case "objective":
+                    Objective(player, args);
+                    break;
+
                 case "spawn":
                     Spawn(player, args.Skip(2).ToArray());
                     break;
@@ -306,6 +312,31 @@ namespace DOL.GS.Commands
                     DisplaySyntax(client);
                     break;
             }
+        }
+
+        private static void Objective(GamePlayer player, string[] args)
+        {
+            string action = Arg(args, 2)?.ToLowerInvariant();
+            string realmArg = Arg(args, 3);
+            if (realmArg == null || !TryParseRealm(realmArg, out eRealm realm))
+            {
+                Message(player, "/autobot objective set <alb|mid|hib> <dragon|npc|keep>, or /autobot objective status|clear <alb|mid|hib>");
+                return;
+            }
+            if (action == "clear")
+            {
+                AutoBotObjectives.Clear(realm);
+                Message(player, $"{realm} objective clear queued; bots will resume normal activities.");
+            }
+            else if (action == "status")
+                Message(player, AutoBotObjectives.Status(realm));
+            else if (action == "set" && Arg(args, 4)?.ToLowerInvariant() is "dragon" or "npc" or "keep")
+            {
+                AutoBotObjectives.TrySet(player, realm, Arg(args, 4).Equals("keep", StringComparison.OrdinalIgnoreCase), out string message);
+                Message(player, message);
+            }
+            else
+                Message(player, "/autobot objective set <realm> <dragon|npc|keep>, or /autobot objective status|clear <realm>");
         }
 
         private static void Spawn(GamePlayer player, string[] args)

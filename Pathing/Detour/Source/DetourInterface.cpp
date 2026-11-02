@@ -10,7 +10,163 @@
 #include <DetourStatus.h>
 #include <functional>
 #include <random>
+#include <mutex>
+#include <unordered_map>
 #include <vector>
+#include <algorithm>
+#include <cmath>
+
+namespace
+{
+bool ProjectGroundHeight(dtNavMeshQuery* query, dtPolyRef ref, float* point)
+{
+    if (!ref) return false;
+    float height;
+    if (dtStatusSucceed(query->getPolyHeight(ref, point, &height)))
+    {
+        point[1] = height;
+        return true;
+    }
+    // getPolyHeight can reject an exact polygon edge. closestPointOnPoly
+    // samples the detailed boundary in that case, unlike the funnel's
+    // coarse polygon-boundary height.
+    float nearest[3];
+    if (dtStatusSucceed(query->closestPointOnPoly(ref, point, nearest, nullptr))
+        && dtVdist2DSqr(point, nearest) <= 1.0f / (256.0f * 256.0f))
+    {
+        point[1] = nearest[1];
+        return true;
+    }
+    return false;
+}
+
+// Detour's float ray/edge intersection can fail on very short steps at large
+// coordinates. Prove the same straight segment against a filtered ground-only
+// corridor using double-precision convex clipping. A curved route around an
+// obstacle, a disconnected island, and an off-mesh jump cannot satisfy this.
+bool StraightGroundCorridor(dtNavMeshQuery* query, const float* start, const float* end,
+    const float* extents, const dtQueryFilter& filter)
+{
+    if (dtVdist2DSqr(start, end) > 32.0f * 32.0f) return false;
+    dtPolyRef from = 0, to = 0;
+    float first[3], last[3];
+    if (dtStatusFailed(query->findNearestPoly(start, extents, &filter, &from, first)) || !from
+        || dtStatusFailed(query->findNearestPoly(end, extents, &filter, &to, last)) || !to) return false;
+    // Only correct floating-point edge drift (one eighth of a game unit), never
+    // use the much wider nearest-polygon search box to bridge missing terrain.
+    constexpr float snap = 1.0f / 256.0f;
+    if (dtVdist2DSqr(first, start) > snap * snap || dtVdist2DSqr(last, end) > snap * snap) return false;
+    dtPolyRef corridor[64]; int count = 0;
+    const auto status = query->findPath(from, to, first, last, &filter, corridor, &count, 64);
+    if (dtStatusFailed(status) || count == 0 || corridor[count - 1] != to) return false;
+    const dtNavMesh* mesh = query->getAttachedNavMesh();
+    double covered = 0;
+    for (int i = 0; i < count; ++i)
+    {
+        const dtMeshTile* tile = nullptr; const dtPoly* poly = nullptr;
+        if (dtStatusFailed(mesh->getTileAndPolyByRef(corridor[i], &tile, &poly))
+            || poly->getType() != DT_POLYTYPE_GROUND || !filter.passFilter(corridor[i], tile, poly)) return false;
+        double area = 0;
+        for (int edge = 0; edge < poly->vertCount; ++edge)
+        {
+            const float* a = &tile->verts[poly->verts[edge] * 3];
+            const float* b = &tile->verts[poly->verts[(edge + 1) % poly->vertCount] * 3];
+            area += (double)a[0] * b[2] - (double)b[0] * a[2];
+        }
+        if (area == 0) return false;
+        const double orientation = area > 0 ? 1 : -1;
+        double enter = 0, leave = 1;
+        for (int edge = 0; edge < poly->vertCount; ++edge)
+        {
+            const float* a = &tile->verts[poly->verts[edge] * 3];
+            const float* b = &tile->verts[poly->verts[(edge + 1) % poly->vertCount] * 3];
+            const double x = (double)b[0] - a[0], y = (double)b[2] - a[2];
+            // Float packet coordinates can land just beyond an edge after conversion.
+            // Bound the clipping tolerance in distance (not in t), at 0.125 game units.
+            const double offset = orientation * (x * ((double)first[2] - a[2]) - y * ((double)first[0] - a[0]))
+                + snap * std::sqrt(x * x + y * y);
+            const double slope = orientation * (x * ((double)last[2] - first[2]) - y * ((double)last[0] - first[0]));
+            if (std::abs(slope) < 1e-12)
+            {
+                if (offset < -1e-7) return false;
+            }
+            else if (slope > 0) enter = std::max(enter, -offset / slope);
+            else leave = std::min(leave, -offset / slope);
+        }
+        if (enter > leave + 1e-7 || enter > covered + 1e-7 || leave < -1e-7) return false;
+        covered = std::max(covered, leave);
+    }
+    return covered >= 1.0 - 1e-7;
+}
+
+struct ConnectivityCache
+{
+	std::uint64_t revision = 0;
+	unsigned short include = 0, exclude = 0;
+	bool complete = false;
+	std::unordered_map<dtPolyRef, dtPolyRef> components;
+};
+std::mutex connectivityMutex;
+std::unordered_map<const dtNavMesh*, ConnectivityCache> connectivity;
+
+void BuildConnectivity(const dtNavMesh* mesh, const dtQueryFilter& filter, ConnectivityCache& cache)
+{
+	struct Polygon { dtPolyRef ref; const dtMeshTile* tile; const dtPoly* poly; };
+	std::vector<Polygon> polygons;
+	std::vector<unsigned int> parents;
+	std::unordered_map<dtPolyRef, unsigned int> indices;
+	cache.complete = true;
+	for (int slot = 0; slot < mesh->getMaxTiles(); ++slot)
+	{
+		const dtMeshTile* tile = mesh->getTile(slot);
+		if (!tile || !tile->header) continue;
+		const dtPolyRef base = mesh->getPolyRefBase(tile);
+		for (int i = 0; i < tile->header->polyCount; ++i)
+		{
+			const dtPoly* poly = &tile->polys[i];
+			const dtPolyRef ref = base | static_cast<dtPolyRef>(i);
+			if (!filter.passFilter(ref, tile, poly)) continue;
+			if (poly->getType() == DT_POLYTYPE_OFFMESH_CONNECTION) { cache.complete = false; continue; }
+			const auto index = static_cast<unsigned int>(polygons.size());
+			indices.emplace(ref, index);
+			polygons.push_back({ref, tile, poly});
+			parents.push_back(index);
+		}
+	}
+	auto root = [&](unsigned int node)
+	{
+		while (parents[node] != node)
+		{
+			parents[node] = parents[parents[node]];
+			node = parents[node];
+		}
+		return node;
+	};
+	for (unsigned int i = 0; i < polygons.size(); ++i)
+	{
+		const auto& current = polygons[i];
+		for (unsigned int linkIndex = current.poly->firstLink; linkIndex != DT_NULL_LINK; linkIndex = current.tile->links[linkIndex].next)
+		{
+			const dtLink& link = current.tile->links[linkIndex];
+			const auto neighborIndex = indices.find(link.ref);
+			if (neighborIndex == indices.end()) continue;
+			const auto& neighbor = polygons[neighborIndex->second];
+			bool reverse = false;
+			for (unsigned int back = neighbor.poly->firstLink; back != DT_NULL_LINK; back = neighbor.tile->links[back].next)
+				if (neighbor.tile->links[back].ref == current.ref) { reverse = true; break; }
+			// Only bidirectional ground links prove a component. Directed/off-mesh
+			// connections remain available to the ordinary path-search fallback.
+			if (!reverse) { cache.complete = false; continue; }
+			unsigned int a = root(i), b = root(neighborIndex->second);
+			if (a != b) parents[b] = a;
+		}
+	}
+	cache.components.clear();
+	cache.components.reserve(polygons.size());
+	for (unsigned int i = 0; i < polygons.size(); ++i)
+		cache.components.emplace(polygons[i].ref, polygons[root(i)].ref);
+}
+}
 
 // RAII helper
 struct RAII
@@ -85,8 +241,41 @@ DLLEXPORT bool LoadNavMesh(char const *file, dtNavMesh **const mesh)
 DLLEXPORT bool FreeNavMesh(dtNavMesh *meshPtr)
 {
 	if (meshPtr)
+	{
+		std::lock_guard<std::mutex> guard(connectivityMutex);
+		connectivity.erase(meshPtr);
 		dtFreeNavMesh(meshPtr);
+	}
 	return true;
+}
+
+DLLEXPORT dtStatus GetConnectivityComponent(dtNavMeshQuery* query, float position[], float extents[],
+	dtPolyFlags flags[], std::uint64_t revision, dtPolyRef* component, int* complete)
+{
+	if (!query || !component || !complete) return DT_FAILURE | DT_INVALID_PARAM;
+	*component = 0;
+	*complete = 0;
+	dtQueryFilter filter;
+	filter.setIncludeFlags(flags[0]);
+	filter.setExcludeFlags(flags[1]);
+	dtPolyRef ref = 0;
+	const dtStatus status = query->findNearestPoly(position, extents, &filter, &ref, nullptr);
+	if (dtStatusFailed(status) || !ref) return DT_FAILURE;
+	const dtNavMesh* mesh = query->getAttachedNavMesh();
+	std::lock_guard<std::mutex> guard(connectivityMutex);
+	auto& cache = connectivity[mesh];
+	if (cache.revision != revision || cache.include != flags[0] || cache.exclude != flags[1])
+	{
+		BuildConnectivity(mesh, filter, cache);
+		cache.revision = revision;
+		cache.include = flags[0];
+		cache.exclude = flags[1];
+	}
+	const auto found = cache.components.find(ref);
+	if (found == cache.components.end()) return DT_FAILURE;
+	*component = found->second;
+	*complete = cache.complete ? 1 : 0;
+	return DT_SUCCESS;
 }
 
 DLLEXPORT bool CreateNavMeshQuery(dtNavMesh *mesh, dtNavMeshQuery **const query)
@@ -171,7 +360,7 @@ DLLEXPORT dtStatus PathStraight(dtNavMeshQuery *query, float start[], float end[
 
 					// Fall back to closest known corridor poly if ref is null.
 					if (ref == 0)
-						ref = (i == 0) ? polys[0] : (i >= npolys ? polys[npolys - 1] : polys[i]);
+						ref = (i == 0) ? polys[0] : polys[npolys - 1];
 
 					unsigned short flags = 0;
 					if (ref != 0)
@@ -206,6 +395,11 @@ DLLEXPORT dtStatus PathStraight(dtNavMeshQuery *query, float start[], float end[
 						}
 					}
 
+					// Funnel heights interpolate polygon boundaries, not the detailed
+					// ground. Ground waypoints must use the same surface as movement;
+					// otherwise a bot can keep seeking a corner below a steep slope.
+					if ((flags & 0x08) == 0 && ref != 0)
+						ProjectGroundHeight(query, ref, &pointBuffer[i * 3]);
 					pointFlags[i] = (dtPolyFlags) flags;
 				}
 
@@ -237,8 +431,35 @@ DLLEXPORT dtStatus MoveAlongSurface(dtNavMeshQuery* query, float start[], float 
 
 	status = query->moveAlongSurface(startRef, start, end, &filter, resultPos, visited, &nvisited, 16);
 
+	// A straight-path corner can lie exactly on a shared polygon vertex. The local
+	// surface search may classify that endpoint outside every incident polygon and
+	// return a distant wall instead, especially at large world coordinates. A
+	// successful mesh raycast proves the requested straight segment is traversable;
+	// use it only when the surface search failed to reach the requested XY point.
+	if (dtStatusSucceed(status) && dtVdist2DSqr(resultPos, end) > 0.001f * 0.001f)
+	{
+		dtRaycastHit hit{};
+		const dtStatus rayStatus = query->raycast(startRef, start, end, &filter, 0, &hit, 0);
+		if ((dtStatusSucceed(rayStatus) && hit.t >= 1.0f) || StraightGroundCorridor(query, start, end, polyPickExt, filter))
+			dtVcopy(resultPos, end);
+	}
+
 	if (dtStatusSucceed(status))
+	{
+		// Detour explicitly does not project moveAlongSurface's Y coordinate.
+		// Follow the detailed ground rather than accumulating height error from
+		// the straight-path chord until nearest-poly selection changes floors.
+		dtPolyRef ground = nvisited > 0 ? visited[nvisited - 1] : startRef;
+		if (!ProjectGroundHeight(query, ground, resultPos))
+		{
+			float nearest[3];
+			const float tightExtents[] = {1.0f / 256.0f, polyPickExt[1], 1.0f / 256.0f};
+			if (dtStatusSucceed(query->findNearestPoly(resultPos, tightExtents, &filter, &ground, nearest)) && ground
+				&& dtVdist2DSqr(nearest, resultPos) <= 1.0f / (256.0f * 256.0f))
+				resultPos[1] = nearest[1];
+		}
 		dtVcopy(outputVector, resultPos);
+	}
 
 	return status;
 }
@@ -371,6 +592,11 @@ DLLEXPORT dtStatus HasLineOfSight(dtNavMeshQuery* query, float start[], float en
 		outputVector[1] = start[1] + (end[1] - start[1]) * raycastHit.t;
 		outputVector[2] = start[2] + (end[2] - start[2]) * raycastHit.t;
 		*hasLos = raycastHit.t > 1.0f - 1e-4f;
+		if (!*hasLos && StraightGroundCorridor(query, start, end, polyPickExt, filter))
+		{
+			*hasLos = true;
+			dtVcopy(outputVector, end);
+		}
 	}
 
 	return status;

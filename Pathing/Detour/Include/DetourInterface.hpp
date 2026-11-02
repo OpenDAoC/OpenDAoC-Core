@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 
 #include "DetourCommon.h"
 #include "DetourNavMesh.h"
@@ -12,6 +13,7 @@
 
 constexpr auto MAX_POLY = 256;
 constexpr auto MAX_NODES = 4096;
+
 
 enum dtPolyFlags : unsigned short
 {
@@ -42,3 +44,6 @@ DLLEXPORT dtStatus UpdateFlags(dtNavMesh* navMesh, dtPolyRef polyRefs[], int pol
 DLLEXPORT dtStatus GetPolyAt(dtNavMeshQuery *query, float center[], float polyPickExt[], dtPolyFlags queryFilter[], dtPolyRef polyRef[], float *point);
 DLLEXPORT dtStatus GetPolysInBox(dtNavMeshQuery *query, float center[], float polyPickExt[], dtPolyFlags queryFilter[], dtPolyRef polyRefs[], int *polyCount, int maxPolys);
 DLLEXPORT dtStatus GetPolyVertices(dtNavMesh *navMesh, dtPolyRef polyRef, float *vertices, int *vertexCount, int maxVertices, unsigned short *flags);
+
+DLLEXPORT dtStatus GetConnectivityComponent(dtNavMeshQuery* query, float position[], float extents[],
+    dtPolyFlags flags[], std::uint64_t revision, dtPolyRef* component, int* complete);
