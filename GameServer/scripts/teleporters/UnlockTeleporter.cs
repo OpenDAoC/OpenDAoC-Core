@@ -471,7 +471,7 @@ namespace DOL.GS.Scripts
                 player.ExploreList.Contains(teleporter.InternalID));
         }
 
-        private static IEnumerable<UnlockTeleporter> GetRealmTeleporters(eRealm realm)
+        internal static IEnumerable<UnlockTeleporter> GetRealmTeleporters(eRealm realm)
         {
             foreach (var set in unLock.Values)
             {

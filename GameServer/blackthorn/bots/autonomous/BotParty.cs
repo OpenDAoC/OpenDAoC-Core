@@ -269,9 +269,9 @@ namespace DOL.GS.Bots
                 lines.Add($"Retreat from {RetreatFrom?.Name}: {(RetreatUntil - now) / 1000.0:0.0}s remaining");
             if (_routed)
             {
-                lines.Add($"Travel: {_route.Kind}, destination region {_travelGoal.Region} {_travelGoal.Position}");
-                if (_route.Kind == TravelKind.Teleporter)
-                    lines.Add($"Teleporter: {_route.Teleporter}; port destination: {_route.PortDestination}; ported: {_ported}");
+                lines.Add($"Travel: {RouteInfo}, destination region {_travelGoal.Region} {_travelGoal.Position}");
+                if (_legs != null && _legIndex < _legs.Count)
+                    lines.Add($"Leg {_legIndex + 1}/{_legs.Count}: {_legs[_legIndex].Kind} {_legs[_legIndex].Option}; boarded: {_legBoarded}");
                 if (_detour.HasValue)
                     lines.Add($"Detour: {_detour.Value}");
             }
@@ -1936,7 +1936,6 @@ namespace DOL.GS.Bots
         private bool _arrivedAtSpot;
         private bool _arrivedInTown;
         private WorldPoint _travelGoal;
-        private TravelPlan _route;
         private bool _routed;
         private bool _ported;
         private readonly BotTravelProgress _travelProgress = new();
@@ -1948,6 +1947,8 @@ namespace DOL.GS.Bots
             _ported = false;
             _gatherSince = -1;
             _travelProgress.Reset();
+            _legs = null;
+            _legBoarded = false;
         }
 
         /// <summary>One step of the leader's journey. Sets <paramref name="arrived"/> on arrival.</summary>
@@ -1956,46 +1957,28 @@ namespace DOL.GS.Bots
             long now = GameLoop.GameLoopTime;
             WorldPoint here = new(leader.CurrentRegionID, new Vector3(leader.X, leader.Y, leader.Z));
 
+            UnlockPassedTeleporters(now);
+
             if (!_routed || _travelGoal != goal)
             {
                 _routed = true;
                 _ported = false;
                 _travelGoal = goal;
-                _route = TravelRoute.Plan(here, goal, Teleporters(leader), Destinations(Realm));
+                PlanJourney(leader, here, goal, now);
                 _travelProgress.Reset();
             }
 
-            if (_route.Kind == TravelKind.Direct && here.Region != goal.Region)
+            if (_legs == null && here.Region != goal.Region)
             {
-                // No teleporter leads there: go the way a player recalls home.
+                // Nothing the whole party can take leads there: go the way a player recalls home.
                 leader.Brain.Say("Recalling.");
                 MoveEveryone(goal);
                 _routed = false;
                 return true;
             }
 
-            if (_route.Kind == TravelKind.Teleporter && !_ported)
-            {
-                WorldPoint porter = _route.Teleporter;
-                if (here.DistanceTo(porter) > 200)
-                    return Walk(brain, leader, porter.Position, 150, elapsed, now);
-
-                if (!Gathered(leader, now))
-                {
-                    brain.Halt();
-                    return true;
-                }
-
-                GameNPC npc = leader.GetNPCsInRadius(400).Cast<GameNPC>().OfType<GameTeleporter>().FirstOrDefault();
-                if (npc != null)
-                    brain.FaceObject(npc);
-                leader.Brain.Say($"Porting to {_route.PortDestination.Name}.");
-                MoveEveryone(_route.PortDestination);
-                _ported = true;
-                _route = new TravelPlan(TravelKind.Walk);
-                _travelProgress.Reset();
-                return true;
-            }
+            if (_legs != null && _legIndex < _legs.Count && _legs[_legIndex].Kind != TravelLegKind.Walk)
+                return TakeLeg(brain, leader, here, elapsed, now);
 
             if (here.Region != goal.Region)
             {
@@ -2708,6 +2691,9 @@ namespace DOL.GS.Bots
         {
             if (_townStep >= TownSteps)
                 return false;
+
+            if (_townStep == 0 && _townNpc == null && _townStepAt == 0)
+                BindInTown(leader);
 
             if (_townStep == 2 && DoWorkshop(brain, elapsed, now))
                 return true;

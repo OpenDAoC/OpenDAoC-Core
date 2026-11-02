@@ -504,6 +504,7 @@ namespace DOL.GS.Commands
         {
             Message(player, party.Describe());
             Message(player, $"Pull: {party.PullInfo}");
+            Message(player, $"Route: {party.RouteInfo}");
             Message(player, $"Quest: {party.QuestInfo}");
             Message(player, $"Town: region {party.Town.Region} ({party.Town.Position.X:0},{party.Town.Position.Y:0}); last town visit at level {party.Row.LevelAtLastTown}; trials {(party.TrialsEnabled ? "on" : "off")}, last {party.Row.LastTrialAt:u}");
             foreach (BotPlayer bot in party.Members)

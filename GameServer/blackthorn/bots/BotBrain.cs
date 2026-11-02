@@ -153,6 +153,19 @@ namespace DOL.GS.Bots
             // The movement component treats a silent client as link dead after a few seconds.
             _bot.LastPositionUpdatePacketReceivedTime = now;
 
+            // On a horse route: the horse moves, and the rider's client reports where it is.
+            if (_bot.IsRiding && _bot.Steed is GameNPC steed)
+            {
+                if (_moving)
+                    ClearPath();
+                if (now - _lastPositionBroadcast >= 500)
+                {
+                    _lastPositionBroadcast = now;
+                    _bot.OnPositionUpdateFromPacket(new Vector3(steed.X, steed.Y, steed.Z));
+                }
+                return;
+            }
+
             if (_needsGroundSnap && _bot.ObjectState == GameObject.eObjectState.Active && _bot.IsAlive)
             {
                 _needsGroundSnap = false;
