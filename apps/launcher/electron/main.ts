@@ -2483,10 +2483,11 @@ app.on("before-quit", (event) => {
         console.warn(
           `[Shutdown] graceful cleanup exceeded ${gracefulShutdownTimeoutMs}ms; forcing launcher exit`,
         );
-        app.exit(0);
-      } else {
-        app.quit();
       }
+      // Cleanup is finished (or timed out). A second app.quit() would ask every
+      // remaining renderer to close again and can be cancelled by a BTUI close
+      // handler, leaving the launcher alive with its shutdown already complete.
+      app.exit(0);
     },
   );
 });
