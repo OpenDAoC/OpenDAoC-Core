@@ -66,6 +66,18 @@ jobs:
             echo 'conflicted=false' >> "$GITHUB_OUTPUT"
           fi
 
+          commit_count=$(git rev-list --count origin/master..HEAD)
+          if [ "$commit_count" -eq 0 ]; then
+            message='No commits between master and automation/upstream-sync; no upstream changes are available to synchronize.'
+            echo "::error::$message"
+            {
+              echo '## OpenDAoC Core synchronization failed'
+              echo
+              echo "$message"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
           git push --force origin HEAD:refs/heads/automation/upstream-sync
 
       - name: Prepare build configuration
@@ -123,12 +135,22 @@ jobs:
                 body
               });
             } else {
-              await github.rest.pulls.create({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                head: 'automation/upstream-sync',
-                base: 'master',
-                title,
-                body
-              });
+              try {
+                await github.rest.pulls.create({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  head: 'automation/upstream-sync',
+                  base: 'master',
+                  title,
+                  body
+                });
+              } catch (error) {
+                if (error?.status === 422 && error?.message?.includes('No commits between')) {
+                  core.setFailed(
+                    'No commits between master and automation/upstream-sync; no synchronization PR can be created.'
+                  );
+                  return;
+                }
+                throw error;
+              }
             }
