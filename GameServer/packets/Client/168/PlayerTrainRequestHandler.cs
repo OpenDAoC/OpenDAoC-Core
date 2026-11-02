@@ -152,7 +152,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             if (raAmounts.Count > 0)
             {
-                var raList = SkillBase.GetClassRealmAbilities(client.Player.CharacterClass.ID).Where(ra => ra is not RR5RealmAbility).ToArray();
+                var raList = RealmAbilityTraining.GetAvailableAbilities(client.Player);
                 List<(int Index, uint Value)> pending = raAmounts;
                 bool shouldRetry;
 
@@ -168,17 +168,9 @@ namespace DOL.GS.PacketHandler.Client.v168
                         if (ra == null)
                             continue;
 
-                        RealmAbility playerRA = client.Player.GetAbility(ra.KeyName) as RealmAbility;
-
-                        if (playerRA != null && (playerRA.Level >= ra.MaxLevel || playerRA.Level >= pair.Value))
-                            continue;
-
-                        int cost = 0;
-
-                        for (int i = playerRA != null ? playerRA.Level : 0; i < pair.Value; i++)
-                            cost += ra.CostForUpgrade(i);
-
-                        if (client.Player.RealmSpecialtyPoints < cost)
+                        RealmAbilityTrainingResult result = RealmAbilityTraining.TryTrain(client.Player, ra,
+                            pair.Value > int.MaxValue ? int.MaxValue : (int) pair.Value, out int cost);
+                        if (result == RealmAbilityTrainingResult.InsufficientPoints)
                         {
                             client.Out.SendMessage($"{ra.Name} costs {cost} realm ability points!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             client.Out.SendMessage("You don't have that many realm ability points left to get this.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -186,20 +178,15 @@ namespace DOL.GS.PacketHandler.Client.v168
                         }
 
                         // [BT] Extra check.
-                        if (!ra.CheckRequirement(client.Player) || !ra.CheckRequirement(client.Player, (int) pair.Value))
+                        if (result == RealmAbilityTrainingResult.RequirementsNotMet)
                         {
                             // Might just be waiting on a prerequisite trained this same batch.
                             retryNextRound.Add(pair);
                             continue;
                         }
 
-                        if (playerRA != null)
-                            playerRA.Level = (int) pair.Value;
-                        else
-                        {
-                            ra.Level = (int) pair.Value;
-                            client.Player.AddRealmAbility(ra, false);
-                        }
+                        if (result != RealmAbilityTrainingResult.Success)
+                            continue;
 
                         trained = true;
                         progressMadeThisRound = true;

@@ -228,8 +228,14 @@ namespace DOL.GS.Bots
 
             DropUndetectablePlayerTarget();
 
+            CheckRealmAbilityTraining(now);
+
             if (!_spellsCachedAt.HasValue || now - _spellsCachedAt.Value >= SpellCacheMilliseconds)
                 CacheSpells();
+
+            // Purge and emergency resources must run before healing/casting can consume the think.
+            if (TryCombatAbility(null, now))
+                return;
 
             // Finish support casts, but abandon a PvE cast when a player attacks the party.
             if (_bot.IsCasting && Party?.PlayerRetaliationTarget(_bot) != null
@@ -519,6 +525,9 @@ namespace DOL.GS.Bots
                 LastTactic = $"bringing {target.Name} back to camp";
                 return;
             }
+
+            if (TryCombatAbility(target, GameLoop.GameLoopTime))
+                return;
 
             if (TryTactics(target, elapsed))
                 return;
@@ -1298,7 +1307,8 @@ namespace DOL.GS.Bots
             // The game reads a player's list spells to start reuse timers (DisableSpellAndSpellsOfSameGroup):
             // the bot's own list, so an instant heal with a 15 minute reuse isn't cast back to back.
             UsableListSpells = all.GroupListSpells();
-            all.AppendUsableSkills(_bot.GetAllUsableSkills(true));
+            var usableSkills = _bot.GetAllUsableSkills(true);
+            all.AppendUsableSkills(usableSkills);
 
             // Keep the strongest of each kind; lower ranks are only fallbacks for mana.
             all.SortByLevel();
@@ -1380,6 +1390,8 @@ namespace DOL.GS.Bots
                 : _bot.Role == BotRole.Caster && _nukes.Count == 0 && _pbaes.Count == 0;
             if (missing)
                 _spellsCachedAt = GameLoop.GameLoopTime - SpellCacheMilliseconds + EmptySpellRetryMilliseconds;
+
+            CacheCombatAbilities(usableSkills);
         }
 
         private const int EmptySpellRetryMilliseconds = 5000;
