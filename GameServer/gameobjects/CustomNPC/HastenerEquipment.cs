@@ -39,11 +39,13 @@ namespace DOL.GS
 				npc.Inventory = new GameNPCInventory(MidgardDefaultTemplate);
 			else
 				npc.Inventory = new GameNPCInventory(GameNpcInventoryTemplate.EmptyTemplate);
+
+			npc.UpdateNPCEquipmentAppearance();
 		}
 
 		private static GameNpcInventoryTemplate CreateMidgardDefaultTemplate()
 		{
-			GameNpcInventoryTemplate template = new GameNpcInventoryTemplate();
+			BlackthornNpcInventory template = new BlackthornNpcInventory();
 			template.AddNPCEquipment(eInventorySlot.TorsoArmor, 230);
 			return template.CloseTemplate();
 		}
