@@ -38,7 +38,13 @@ namespace DOL.Network
             get
             {
                 if (Socket != null && Socket.Connected && Socket.RemoteEndPoint is IPEndPoint ipEndPoint)
+                {
+                    // A browser client bridged over loopback reports the address the bridge saw.
+                    if (IPAddress.IsLoopback(ipEndPoint.Address) && ForwardedAddresses.TryGet(ipEndPoint.Port, out string forwarded))
+                        return forwarded;
+
                     return ipEndPoint.Address.ToString();
+                }
 
                 return "[not connected]";
             }

@@ -591,6 +591,10 @@ namespace DOL.GS
 				if (!InitComponent(base.Start(), "base.Start()"))
 					return false;
 
+				// Browser clients reach the game port through WebSockets (websocket_bridge_port).
+				IPAddress gameIp = Configuration.IP.Equals(IPAddress.Any) || Configuration.IP.Equals(IPAddress.IPv6Any) ? IPAddress.Loopback : Configuration.IP;
+				InitComponent(Network.WebSocketGameBridge.Start(new IPEndPoint(gameIp, Configuration.Port)), "WebSocketGameBridge Start");
+
 				if (!InitComponent(GameLoop.Init(), "GameLoop Init"))
 					return false;
 
@@ -1430,6 +1434,7 @@ namespace DOL.GS
 				SaveTimerProc(null);
 			}
 
+			Network.WebSocketGameBridge.Stop();
 			base.Stop();
 
 			if (log.IsInfoEnabled)
