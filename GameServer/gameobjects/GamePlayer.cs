@@ -8391,7 +8391,7 @@ namespace DOL.GS
             }
         }
 
-        // Refresh the potion effect on the player if it already exists.
+        // Refresh the potion effect if it exists, or re-apply the component buff if it was cancelled.
         private void RefreshPotion(EffectListComponent effectListComponent, int spellDuration, int spellId, SpellLine spellLine)
         {
             if (effectListComponent == null)
@@ -8402,6 +8402,14 @@ namespace DOL.GS
             var existingEffect = effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spellId);
             if (existingEffect == null)
             {
+                Spell spell = SkillBase.FindSpell(spellId, spellLine);
+                if (spell == null)
+                {
+                    return;
+                }
+
+                ISpellHandler reapplySpellHandler = ScriptMgr.CreateSpellHandler(effectListComponent.Owner, spell, spellLine);
+                reapplySpellHandler?.StartSpell(effectListComponent.Owner);
                 return;
             }
 
