@@ -1,0 +1,957 @@
+[
+  {
+    "Path": "Editable Mesh <- bv01 <- bounding <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 2,
+    "Vertices": 4
+  },
+  {
+    "Path": "Editable Mesh <- portal01 <- bounding <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 2,
+    "Vertices": 4
+  },
+  {
+    "Path": "Editable Mesh <- portal02 <- bounding <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 2,
+    "Vertices": 4
+  },
+  {
+    "Path": "Editable Mesh <- portal03 <- bounding <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 2,
+    "Vertices": 4
+  },
+  {
+    "Path": "Editable Mesh <- cave-left-left02 <- bot-left <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 87,
+    "Vertices": 59
+  },
+  {
+    "Path": "Editable Mesh <- cave-left-left03 <- bot-left <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 36,
+    "Vertices": 31
+  },
+  {
+    "Path": "Editable Mesh <- cave-left-left05 <- bot-left <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 64,
+    "Vertices": 43
+  },
+  {
+    "Path": "Editable Mesh <- cave-left-left <- bot-left <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 69,
+    "Vertices": 49
+  },
+  {
+    "Path": "Editable Mesh <- cave-left-bot-coll <- bot-left <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 98,
+    "Vertices": 62
+  },
+  {
+    "Path": "Editable Mesh <- cave-left-mid-coll <- bot-left <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 9,
+    "Vertices": 10
+  },
+  {
+    "Path": "Editable Mesh <- cave-back <- bot-left <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 22,
+    "Vertices": 20
+  },
+  {
+    "Path": "Editable Mesh <- cave-back01 <- bot-left <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 40,
+    "Vertices": 30
+  },
+  {
+    "Path": "Editable Mesh <- arch1-collidee <- bot-right <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 24,
+    "Vertices": 42
+  },
+  {
+    "Path": "Editable Mesh <- cave-back03 <- bot-right <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 24,
+    "Vertices": 20
+  },
+  {
+    "Path": "Editable Mesh <- cave-back04 <- bot-right <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 13,
+    "Vertices": 12
+  },
+  {
+    "Path": "Editable Mesh <- cave-right-bot <- bot-right <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 40,
+    "Vertices": 30
+  },
+  {
+    "Path": "Editable Mesh <- cave-right-mid <- bot-right <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 11,
+    "Vertices": 11
+  },
+  {
+    "Path": "Editable Mesh <- cave-right-right <- bot-right <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 17,
+    "Vertices": 18
+  },
+  {
+    "Path": "Editable Mesh <- cave-right-right02 <- bot-right <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 37,
+    "Vertices": 27
+  },
+  {
+    "Path": "Editable Mesh <- cave-right-right03 <- bot-right <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 18,
+    "Vertices": 18
+  },
+  {
+    "Path": "Editable Mesh <- cave-right-right05 <- bot-right <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 36,
+    "Vertices": 28
+  },
+  {
+    "Path": "Editable Mesh <- column-broken-coll <- bot-right <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 216,
+    "Vertices": 216
+  },
+  {
+    "Path": "Editable Mesh <- rock-coll <- bot-right <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 32,
+    "Vertices": 54
+  },
+  {
+    "Path": "Editable Mesh <- col1-collidee <- hall1-1-collidee <- hall1-collidee <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 60,
+    "Vertices": 72
+  },
+  {
+    "Path": "Editable Mesh <- hall1-1-bot1-collidee <- hall1-1-collidee <- hall1-collidee <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 23,
+    "Vertices": 26
+  },
+  {
+    "Path": "Editable Mesh <- hall1-1-bot2-collidee <- hall1-1-collidee <- hall1-collidee <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 68,
+    "Vertices": 92
+  },
+  {
+    "Path": "Editable Mesh <- hall1-1-top1-collidee <- hall1-1-collidee <- hall1-collidee <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 53,
+    "Vertices": 77
+  },
+  {
+    "Path": "Editable Mesh <- hall1-1-top2-collidee <- hall1-1-collidee <- hall1-collidee <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 22,
+    "Vertices": 26
+  },
+  {
+    "Path": "Editable Mesh <- arch3-collidee <- hall1-1-collidee <- hall1-collidee <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 24,
+    "Vertices": 42
+  },
+  {
+    "Path": "Editable Mesh <- hall1-2-top1-collidee <- hall1-2-collidee <- hall1-collidee <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 19,
+    "Vertices": 23
+  },
+  {
+    "Path": "Editable Mesh <- hall1-2-top2-collidee <- hall1-2-collidee <- hall1-collidee <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 46,
+    "Vertices": 64
+  },
+  {
+    "Path": "Editable Mesh <- hall1-2-bot1-collidee <- hall1-2-collidee <- hall1-collidee <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 22,
+    "Vertices": 25
+  },
+  {
+    "Path": "Editable Mesh <- hall1-2-bot2-collidee <- hall1-2-collidee <- hall1-collidee <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 84,
+    "Vertices": 106
+  },
+  {
+    "Path": "Editable Mesh <- col2-collidee <- hall1-2-collidee <- hall1-collidee <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 60,
+    "Vertices": 72
+  },
+  {
+    "Path": "Editable Mesh <- hall2-1-top-collidee <- hall2-1-collidee <- hall2-collidee <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 53,
+    "Vertices": 69
+  },
+  {
+    "Path": "Editable Mesh <- col4-collidee <- hall2-1-collidee <- hall2-collidee <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 60,
+    "Vertices": 72
+  },
+  {
+    "Path": "Editable Mesh <- arch2-collidee <- hall2-1-collidee <- hall2-collidee <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 24,
+    "Vertices": 42
+  },
+  {
+    "Path": "Editable Mesh <- hall2-1-bot-collidee <- hall2-1-collidee <- hall2-collidee <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 79,
+    "Vertices": 106
+  },
+  {
+    "Path": "Editable Mesh <- hall2-2-bottom-collidee <- hall2-2-collidee <- hall2-collidee <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 77,
+    "Vertices": 101
+  },
+  {
+    "Path": "Editable Mesh <- hall2-2-top-collidee <- hall2-2-collidee <- hall2-collidee <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 58,
+    "Vertices": 80
+  },
+  {
+    "Path": "Editable Mesh <- col3-collidee <- hall2-2-collidee <- hall2-collidee <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 60,
+    "Vertices": 72
+  },
+  {
+    "Path": "Editable Mesh <- cave-back02 <- top-left <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 14,
+    "Vertices": 13
+  },
+  {
+    "Path": "Editable Mesh <- cave-left-left01 <- top-left <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 38,
+    "Vertices": 28
+  },
+  {
+    "Path": "Editable Mesh <- cave-left-left04 <- top-left <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 51,
+    "Vertices": 37
+  },
+  {
+    "Path": "Editable Mesh <- cave-left-top-coll <- top-left <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 21,
+    "Vertices": 21
+  },
+  {
+    "Path": "Editable Mesh <- cave-mid-mid04 <- top-left <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 19,
+    "Vertices": 19
+  },
+  {
+    "Path": "Editable Mesh <- cave-mid-mid05 <- top-left <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 20,
+    "Vertices": 19
+  },
+  {
+    "Path": "Editable Mesh <- cave-back05 <- top-right <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 19,
+    "Vertices": 16
+  },
+  {
+    "Path": "Editable Mesh <- cave-mid-mid06 <- top-right <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 21,
+    "Vertices": 19
+  },
+  {
+    "Path": "Editable Mesh <- cave-mid-mid07 <- top-right <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 24,
+    "Vertices": 22
+  },
+  {
+    "Path": "Editable Mesh <- cave-right-right01 <- top-right <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 41,
+    "Vertices": 31
+  },
+  {
+    "Path": "Editable Mesh <- cave-right-right04 <- top-right <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 38,
+    "Vertices": 29
+  },
+  {
+    "Path": "Editable Mesh <- cave-right-top <- top-right <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 23,
+    "Vertices": 22
+  },
+  {
+    "Path": "Editable Mesh <- bridge-collidee <- collidee <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 12,
+    "Vertices": 24
+  },
+  {
+    "Path": "Editable Mesh <- arches/bridge <- hall <- visible <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 185,
+    "Vertices": 320
+  },
+  {
+    "Path": "columns:0 <- __NDL_MultiMtl_Node <- columns <- hall <- visible <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 368,
+    "Vertices": 340
+  },
+  {
+    "Path": "columns:1 <- __NDL_MultiMtl_Node <- columns <- hall <- visible <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 392,
+    "Vertices": 544
+  },
+  {
+    "Path": "hall:0 <- __NDL_MultiMtl_Node <- hall <- hall <- visible <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 208,
+    "Vertices": 277
+  },
+  {
+    "Path": "hall:1 <- __NDL_MultiMtl_Node <- hall <- hall <- visible <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 119,
+    "Vertices": 196
+  },
+  {
+    "Path": "hall:2 <- __NDL_MultiMtl_Node <- hall <- hall <- visible <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 137,
+    "Vertices": 162
+  },
+  {
+    "Path": "hall:3 <- __NDL_MultiMtl_Node <- hall <- hall <- visible <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 140,
+    "Vertices": 163
+  },
+  {
+    "Path": "Editable Mesh <- rock <- hall <- visible <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 32,
+    "Vertices": 54
+  },
+  {
+    "Path": "bd_cave:0 <- __NDL_MultiMtl_Node <- bd_cave <- visible <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 409,
+    "Vertices": 552
+  },
+  {
+    "Path": "bd_cave:1 <- __NDL_MultiMtl_Node <- bd_cave <- visible <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 112,
+    "Vertices": 126
+  },
+  {
+    "Path": "bd_cave:2 <- __NDL_MultiMtl_Node <- bd_cave <- visible <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 106,
+    "Vertices": 135
+  },
+  {
+    "Path": "bd_cave:3 <- __NDL_MultiMtl_Node <- bd_cave <- visible <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 131,
+    "Vertices": 118
+  },
+  {
+    "Path": "bd_cave:4 <- __NDL_MultiMtl_Node <- bd_cave <- visible <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 27,
+    "Vertices": 36
+  },
+  {
+    "Path": "bd_cave:5 <- __NDL_MultiMtl_Node <- bd_cave <- visible <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 94,
+    "Vertices": 130
+  },
+  {
+    "Path": "bd_cave:6 <- __NDL_MultiMtl_Node <- bd_cave <- visible <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 71,
+    "Vertices": 94
+  },
+  {
+    "Path": "column-broken:0 <- __NDL_MultiMtl_Node <- column-broken <- visible <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 51,
+    "Vertices": 65
+  },
+  {
+    "Path": "column-broken:1 <- __NDL_MultiMtl_Node <- column-broken <- visible <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 84,
+    "Vertices": 72
+  },
+  {
+    "Path": "column-broken:2 <- __NDL_MultiMtl_Node <- column-broken <- visible <- dungswitch <- Scene Root",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 81,
+    "Vertices": 93
+  }
+]

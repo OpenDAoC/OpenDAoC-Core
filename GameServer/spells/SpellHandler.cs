@@ -77,6 +77,17 @@ namespace DOL.GS.Spells
 		public bool IgnoreCasterDeath { get; set; }
 		public eCastState CastState { get; private set; }
 		public bool HasLos { private get; set; } = true; // Modified by CastingComponent during LoS checks.
+		public bool CheckLos { get; set; } = true;
+
+		/// <summary>Server LoS where authoritative, otherwise the last client answer in <see cref="HasLos"/>.</summary>
+		private bool CanSeeTarget(GameLiving target) =>
+			!CheckLos || !Spell.RequiresLosCheck() ||
+			(ServerLineOfSight.IsAuthoritative(Caster, target) ? ServerLineOfSight.HasLineOfSight(Caster, target) : HasLos);
+
+		// Without authoritative server LoS, ground targets weren't checked here.
+		private bool CanSeeGroundTarget() =>
+			!CheckLos || !Spell.RequiresLosCheck() ||
+			!ServerLineOfSight.IsAuthoritative(Caster, Caster.GroundTarget) || ServerLineOfSight.HasLineOfSight(Caster, Caster.GroundTarget);
 		protected double DistanceFallOff { get; private set; }
 		protected double CasterEffectiveness { get; private set; } = 1.0; // Needs to default to 1 since some spell handlers override `StartSpell`, preventing it from being set.
 
@@ -541,14 +552,11 @@ namespace DOL.GS.Spells
 				}
 			}
 
-			if (playerCaster != null)
-			{
-				// This is the LoS state at the time the spell was started by CastingComponent, not necessarily for the target the spell is being cast on (see above).
-				// TargetInView is only updated when the player clicks on a skill, selects a target, moves around, or every two seconds when standing still.
-				// Long story short, this isn't very reliable, and there is no simple solution (can't snapshot TargetObject and TarvetInView on skill use for queued spells).
-				HasLos = Caster.TargetInView;
-			}
-			else if (Caster is GameNPC npcOwner)
+			if (ServerLineOfSight.IsAuthoritative(Caster, Target))
+				HasLos = !CheckLos || !Spell.RequiresLosCheck() || ServerLineOfSight.HasLineOfSight(Caster, Target);
+			else if (playerCaster != null)
+				HasLos = Caster.TargetInView; // Client report; NPCs get theirs from NpcCastingComponent.
+			if (Caster is GameNPC npcOwner)
 			{
 				if (!Spell.IsInstantCast)
 				{
@@ -559,13 +567,6 @@ namespace DOL.GS.Spells
 				if (npcOwner != Target)
 					npcOwner.TurnTo(Target);
 			}
-			if (Caster is FakePlayer fakePlayer)
-			{
-				HasLos = true;
-
-            //    if (fakePlayer != Target)
-                   // ..//.TurnTo(Target);
-            }
 
 			if (Target != Caster
 			    && (HasPositiveEffect || Spell.IsHelpful)
@@ -753,6 +754,13 @@ namespace DOL.GS.Spells
 				}
 				case eSpellTarget.AREA:
 				{
+					if (!CanSeeGroundTarget())
+					{
+						if (!quiet)
+							MessageToCaster("You can't see your ground target from here!", eChatType.CT_SpellResisted);
+						return false;
+					}
+
 					if (!m_caster.IsWithinRadius(m_caster.GroundTarget, Spell.CalculateEffectiveRange(m_caster)))
 					{
 						if (!quiet)
@@ -792,7 +800,7 @@ namespace DOL.GS.Spells
 						return false;
 					}
 
-					if (!HasLos)
+					if (!CanSeeTarget(Target))
 					{
 						if (!quiet)
 							MessageToCaster("You can't see your target from here!", eChatType.CT_SpellResisted);
@@ -1008,6 +1016,13 @@ namespace DOL.GS.Spells
 
 			if (m_spell.Target is eSpellTarget.AREA)
 			{
+				if (!CanSeeGroundTarget())
+				{
+					if (verbose)
+						MessageToCaster("You can't see your ground target from here!", eChatType.CT_SpellResisted);
+					return false;
+				}
+
 				if (!m_caster.IsWithinRadius(m_caster.GroundTarget, Spell.CalculateEffectiveRange(m_caster)))
 				{
 					if (verbose)
@@ -1029,7 +1044,7 @@ namespace DOL.GS.Spells
 						return false;
 					}
 
-					if (!HasLos)
+					if (!CanSeeTarget(target))
 					{
 						if (verbose)
 							MessageToCaster("You can't see your target from here!", eChatType.CT_SpellResisted);

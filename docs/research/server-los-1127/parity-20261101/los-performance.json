@@ -1,0 +1,57 @@
+{
+  "measuredUtc": "2026-11-01T14:22:29.7680408Z",
+  "framework": ".NET 10.0.12",
+  "processorCount": 12,
+  "providerSha256": "D85AB84FFFF690BD301C82086C737F968E438ED4E6AAB855CC09D2CC1AD77024",
+  "notes": "Warm offline NPC-to-NPC actual provider, 100 historical geometry rays per zone (not all gameplay-valid), 20k warmups and 100k timed calls per zone. Door objects absent: exported doors closed. Single thread on local workstation; scheduling and timestamp overhead included; no live server load simulation.",
+  "results": [
+    {
+      "zone": 0,
+      "distinctRays": 100,
+      "checks": 100000,
+      "medianUs": 7.5,
+      "p95Us": 15.1,
+      "p99Us": 19.7,
+      "maxObservedUs": 3984.6,
+      "meanIncludingTimingUs": 10.098309,
+      "allocatedBytesPerCheck": 0,
+      "sink": 62400
+    },
+    {
+      "zone": 1,
+      "distinctRays": 100,
+      "checks": 100000,
+      "medianUs": 6.5,
+      "p95Us": 11.4,
+      "p99Us": 15,
+      "maxObservedUs": 2271.5,
+      "meanIncludingTimingUs": 8.234767,
+      "allocatedBytesPerCheck": 0,
+      "sink": 57600
+    },
+    {
+      "zone": 19,
+      "distinctRays": 100,
+      "checks": 100000,
+      "medianUs": 11.1,
+      "p95Us": 24.1,
+      "p99Us": 35.9,
+      "maxObservedUs": 10857.6,
+      "meanIncludingTimingUs": 15.029525,
+      "allocatedBytesPerCheck": 0,
+      "sink": 58800
+    },
+    {
+      "zone": 50,
+      "distinctRays": 100,
+      "checks": 100000,
+      "medianUs": 16,
+      "p95Us": 31.9,
+      "p99Us": 101.7,
+      "maxObservedUs": 9623.7,
+      "meanIncludingTimingUs": 23.477765,
+      "allocatedBytesPerCheck": 0,
+      "sink": 61200
+    }
+  ]
+}

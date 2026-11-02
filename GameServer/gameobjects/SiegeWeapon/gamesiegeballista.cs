@@ -72,7 +72,12 @@ namespace DOL.GS
 			if (TargetObject == null)
 				return;
 
-			Owner?.Out.SendLosCheckRequest(Owner, TargetObject, _fireLosCheckListener); //Have to use owner as "source" for now as checking with ballista the client always returns LOS of true
+			if (Owner != null && TargetObject != null)
+			{
+				// The client always reports LoS from the ballista itself, so client checks start from the owner.
+				GameObject source = ServerLineOfSight.IsAuthoritative(this, TargetObject) ? this : Owner;
+				LosCheckHandler.Request(source, TargetObject, _fireLosCheckListener, Owner);
+			}
 		}
 
 		public void FireAfterLosCheck(ushort targetId)

@@ -1,0 +1,626 @@
+{
+  "schema_version": 1,
+  "validated": true,
+  "counts": {
+    "requested_samples": 2100,
+    "result_attempts": 2100,
+    "completed": 2100,
+    "matches": 2100,
+    "false_clear": 0,
+    "false_block": 0,
+    "unknown_attempts": 0,
+    "unresolved_samples": 0,
+    "unattempted_samples": 0,
+    "statuses": {
+      "Completed": 2100
+    }
+  },
+  "coverage": {
+    "sampled_keeps": 21,
+    "fully_compared_keeps": 21,
+    "unsupported_keeps": 18,
+    "all_sampled_keeps_have_100_completed": true,
+    "all_inventory_keeps_tested": false
+  },
+  "keeps": [
+    {
+      "keep_id": 50,
+      "zone": 15,
+      "requested": 100,
+      "distinct_sources": 100,
+      "metadata_pairs": 100,
+      "completed": 100,
+      "matches": 100,
+      "false_clear": 0,
+      "false_block": 0,
+      "unknown_samples": 0,
+      "unattempted_samples": 0,
+      "has_100_distinct_completed": true,
+      "metadata_only_untested": false
+    },
+    {
+      "keep_id": 51,
+      "zone": 14,
+      "requested": 100,
+      "distinct_sources": 100,
+      "metadata_pairs": 100,
+      "completed": 100,
+      "matches": 100,
+      "false_clear": 0,
+      "false_block": 0,
+      "unknown_samples": 0,
+      "unattempted_samples": 0,
+      "has_100_distinct_completed": true,
+      "metadata_only_untested": false
+    },
+    {
+      "keep_id": 52,
+      "zone": 14,
+      "requested": 100,
+      "distinct_sources": 100,
+      "metadata_pairs": 100,
+      "completed": 100,
+      "matches": 100,
+      "false_clear": 0,
+      "false_block": 0,
+      "unknown_samples": 0,
+      "unattempted_samples": 0,
+      "has_100_distinct_completed": true,
+      "metadata_only_untested": false
+    },
+    {
+      "keep_id": 53,
+      "zone": 14,
+      "requested": 100,
+      "distinct_sources": 100,
+      "metadata_pairs": 100,
+      "completed": 100,
+      "matches": 100,
+      "false_clear": 0,
+      "false_block": 0,
+      "unknown_samples": 0,
+      "unattempted_samples": 0,
+      "has_100_distinct_completed": true,
+      "metadata_only_untested": false
+    },
+    {
+      "keep_id": 54,
+      "zone": 14,
+      "requested": 100,
+      "distinct_sources": 100,
+      "metadata_pairs": 100,
+      "completed": 100,
+      "matches": 100,
+      "false_clear": 0,
+      "false_block": 0,
+      "unknown_samples": 0,
+      "unattempted_samples": 0,
+      "has_100_distinct_completed": true,
+      "metadata_only_untested": false
+    },
+    {
+      "keep_id": 55,
+      "zone": 12,
+      "requested": 100,
+      "distinct_sources": 100,
+      "metadata_pairs": 100,
+      "completed": 100,
+      "matches": 100,
+      "false_clear": 0,
+      "false_block": 0,
+      "unknown_samples": 0,
+      "unattempted_samples": 0,
+      "has_100_distinct_completed": true,
+      "metadata_only_untested": false
+    },
+    {
+      "keep_id": 56,
+      "zone": 11,
+      "requested": 100,
+      "distinct_sources": 100,
+      "metadata_pairs": 100,
+      "completed": 100,
+      "matches": 100,
+      "false_clear": 0,
+      "false_block": 0,
+      "unknown_samples": 0,
+      "unattempted_samples": 0,
+      "has_100_distinct_completed": true,
+      "metadata_only_untested": false
+    },
+    {
+      "keep_id": 75,
+      "zone": 115,
+      "requested": 100,
+      "distinct_sources": 100,
+      "metadata_pairs": 100,
+      "completed": 100,
+      "matches": 100,
+      "false_clear": 0,
+      "false_block": 0,
+      "unknown_samples": 0,
+      "unattempted_samples": 0,
+      "has_100_distinct_completed": true,
+      "metadata_only_untested": false
+    },
+    {
+      "keep_id": 76,
+      "zone": 113,
+      "requested": 100,
+      "distinct_sources": 100,
+      "metadata_pairs": 100,
+      "completed": 100,
+      "matches": 100,
+      "false_clear": 0,
+      "false_block": 0,
+      "unknown_samples": 0,
+      "unattempted_samples": 0,
+      "has_100_distinct_completed": true,
+      "metadata_only_untested": false
+    },
+    {
+      "keep_id": 77,
+      "zone": 113,
+      "requested": 100,
+      "distinct_sources": 100,
+      "metadata_pairs": 100,
+      "completed": 100,
+      "matches": 100,
+      "false_clear": 0,
+      "false_block": 0,
+      "unknown_samples": 0,
+      "unattempted_samples": 0,
+      "has_100_distinct_completed": true,
+      "metadata_only_untested": false
+    },
+    {
+      "keep_id": 78,
+      "zone": 113,
+      "requested": 100,
+      "distinct_sources": 100,
+      "metadata_pairs": 100,
+      "completed": 100,
+      "matches": 100,
+      "false_clear": 0,
+      "false_block": 0,
+      "unknown_samples": 0,
+      "unattempted_samples": 0,
+      "has_100_distinct_completed": true,
+      "metadata_only_untested": false
+    },
+    {
+      "keep_id": 79,
+      "zone": 113,
+      "requested": 100,
+      "distinct_sources": 100,
+      "metadata_pairs": 100,
+      "completed": 100,
+      "matches": 100,
+      "false_clear": 0,
+      "false_block": 0,
+      "unknown_samples": 0,
+      "unattempted_samples": 0,
+      "has_100_distinct_completed": true,
+      "metadata_only_untested": false
+    },
+    {
+      "keep_id": 80,
+      "zone": 111,
+      "requested": 100,
+      "distinct_sources": 100,
+      "metadata_pairs": 100,
+      "completed": 100,
+      "matches": 100,
+      "false_clear": 0,
+      "false_block": 0,
+      "unknown_samples": 0,
+      "unattempted_samples": 0,
+      "has_100_distinct_completed": true,
+      "metadata_only_untested": false
+    },
+    {
+      "keep_id": 81,
+      "zone": 112,
+      "requested": 100,
+      "distinct_sources": 100,
+      "metadata_pairs": 100,
+      "completed": 100,
+      "matches": 100,
+      "false_clear": 0,
+      "false_block": 0,
+      "unknown_samples": 0,
+      "unattempted_samples": 0,
+      "has_100_distinct_completed": true,
+      "metadata_only_untested": false
+    },
+    {
+      "keep_id": 100,
+      "zone": 214,
+      "requested": 100,
+      "distinct_sources": 100,
+      "metadata_pairs": 100,
+      "completed": 100,
+      "matches": 100,
+      "false_clear": 0,
+      "false_block": 0,
+      "unknown_samples": 0,
+      "unattempted_samples": 0,
+      "has_100_distinct_completed": true,
+      "metadata_only_untested": false
+    },
+    {
+      "keep_id": 101,
+      "zone": 212,
+      "requested": 100,
+      "distinct_sources": 100,
+      "metadata_pairs": 100,
+      "completed": 100,
+      "matches": 100,
+      "false_clear": 0,
+      "false_block": 0,
+      "unknown_samples": 0,
+      "unattempted_samples": 0,
+      "has_100_distinct_completed": true,
+      "metadata_only_untested": false
+    },
+    {
+      "keep_id": 102,
+      "zone": 212,
+      "requested": 100,
+      "distinct_sources": 100,
+      "metadata_pairs": 100,
+      "completed": 100,
+      "matches": 100,
+      "false_clear": 0,
+      "false_block": 0,
+      "unknown_samples": 0,
+      "unattempted_samples": 0,
+      "has_100_distinct_completed": true,
+      "metadata_only_untested": false
+    },
+    {
+      "keep_id": 103,
+      "zone": 212,
+      "requested": 100,
+      "distinct_sources": 100,
+      "metadata_pairs": 100,
+      "completed": 100,
+      "matches": 100,
+      "false_clear": 0,
+      "false_block": 0,
+      "unknown_samples": 0,
+      "unattempted_samples": 0,
+      "has_100_distinct_completed": true,
+      "metadata_only_untested": false
+    },
+    {
+      "keep_id": 104,
+      "zone": 212,
+      "requested": 100,
+      "distinct_sources": 100,
+      "metadata_pairs": 100,
+      "completed": 100,
+      "matches": 100,
+      "false_clear": 0,
+      "false_block": 0,
+      "unknown_samples": 0,
+      "unattempted_samples": 0,
+      "has_100_distinct_completed": true,
+      "metadata_only_untested": false
+    },
+    {
+      "keep_id": 105,
+      "zone": 210,
+      "requested": 100,
+      "distinct_sources": 100,
+      "metadata_pairs": 100,
+      "completed": 100,
+      "matches": 100,
+      "false_clear": 0,
+      "false_block": 0,
+      "unknown_samples": 0,
+      "unattempted_samples": 0,
+      "has_100_distinct_completed": true,
+      "metadata_only_untested": false
+    },
+    {
+      "keep_id": 106,
+      "zone": 211,
+      "requested": 100,
+      "distinct_sources": 100,
+      "metadata_pairs": 100,
+      "completed": 100,
+      "matches": 100,
+      "false_clear": 0,
+      "false_block": 0,
+      "unknown_samples": 0,
+      "unattempted_samples": 0,
+      "has_100_distinct_completed": true,
+      "metadata_only_untested": false
+    }
+  ],
+  "unsupported": [
+    {
+      "keep_id": 201,
+      "zone": 237,
+      "reason": "Runtime inventory marks keep unsupported"
+    },
+    {
+      "keep_id": 202,
+      "zone": 237,
+      "reason": "Runtime inventory marks keep unsupported"
+    },
+    {
+      "keep_id": 203,
+      "zone": 237,
+      "reason": "Runtime inventory marks keep unsupported"
+    },
+    {
+      "keep_id": 381,
+      "zone": 234,
+      "reason": "Runtime inventory marks keep unsupported"
+    },
+    {
+      "keep_id": 382,
+      "zone": 235,
+      "reason": "Runtime inventory marks keep unsupported"
+    },
+    {
+      "keep_id": 383,
+      "zone": 236,
+      "reason": "Runtime inventory marks keep unsupported"
+    },
+    {
+      "keep_id": 388,
+      "zone": 241,
+      "reason": "Runtime inventory marks keep unsupported"
+    },
+    {
+      "keep_id": 390,
+      "zone": 254,
+      "reason": "Runtime inventory marks keep unsupported"
+    },
+    {
+      "keep_id": 637,
+      "zone": 234,
+      "reason": "Runtime inventory marks keep unsupported"
+    },
+    {
+      "keep_id": 638,
+      "zone": 235,
+      "reason": "Runtime inventory marks keep unsupported"
+    },
+    {
+      "keep_id": 639,
+      "zone": 236,
+      "reason": "Runtime inventory marks keep unsupported"
+    },
+    {
+      "keep_id": 644,
+      "zone": 241,
+      "reason": "Runtime inventory marks keep unsupported"
+    },
+    {
+      "keep_id": 646,
+      "zone": 254,
+      "reason": "Runtime inventory marks keep unsupported"
+    },
+    {
+      "keep_id": 893,
+      "zone": 234,
+      "reason": "Runtime inventory marks keep unsupported"
+    },
+    {
+      "keep_id": 894,
+      "zone": 235,
+      "reason": "Runtime inventory marks keep unsupported"
+    },
+    {
+      "keep_id": 895,
+      "zone": 236,
+      "reason": "Runtime inventory marks keep unsupported"
+    },
+    {
+      "keep_id": 900,
+      "zone": 241,
+      "reason": "Runtime inventory marks keep unsupported"
+    },
+    {
+      "keep_id": 902,
+      "zone": 254,
+      "reason": "Runtime inventory marks keep unsupported"
+    }
+  ],
+  "mismatches": [],
+  "sampling": {
+    "seed": 20261102,
+    "eye_offset": 60,
+    "inventory_sha256": "1db8162b7d4200cd712753cc7cfb784258560a258827750925f5d02138530977",
+    "catalog_sha256": "9a11d3b6686e2c7615ba50d4a869d223b386cbdd389d0a2f6674954293fa8935"
+  },
+  "limitations": [
+    "Counts are actual correlated client replies; offline predicted outcomes are not substituted.",
+    "CSV coordinates are requested logical positions. Linked native audits capture actual visual feet once per batch before queries; their measured deltas are reported separately.",
+    "Model920 Size50 has nominal eye offset60 and zero model float; native terrain/water/downward grounding can still alter visual feet.",
+    "Sampler support/headroom validation does not prove gameplay reachability or absence of every client-grounding change.",
+    "Only sampled current keep/door/damage states are covered; unsupported and untested keeps remain explicit.",
+    "Position restoration is not established by result CSV; inspect the tour progress record separately.",
+    "Legacy audit files lack run-input and/or retained-manifest bytes; their native endpoints are verified against result IDs/coordinates and recorded batch hash, but missing provenance was not reconstructed."
+  ],
+  "native_verification": {
+    "nativeVerifiedComparisons": 2100,
+    "batches": 21,
+    "runInputVerifiedBatches": 0,
+    "manifestHashRecomputedBatches": 0,
+    "maxAbsoluteEndpointDeltaXYZ": [
+      0.0,
+      0.0,
+      0.84326171875
+    ],
+    "endpointsWithNonzeroDelta": 1,
+    "audits": [
+      {
+        "batch_sha256": "0214DCCB6A013A418B0EAEE830DFCDB9AE62E8D311F9B80D40676A43885269FE",
+        "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\native-audits\\keep050-0214DCCB6A013A418B0EAEE830DFCDB9AE62E8D311F9B80D40676A43885269FE.json",
+        "sha256": "620b3a0f0fe7171207c0f29ee70a9b30bfbd91eb0d778d718d37e74ac8fb97eb",
+        "run_input_verified": false,
+        "manifest_hash_recomputed": false
+      },
+      {
+        "batch_sha256": "10866BA0F0449F30D245A5EFEF1DAD659F4ECA356034FE94913F0DAC8B957A15",
+        "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\native-audits\\keep056-10866BA0F0449F30D245A5EFEF1DAD659F4ECA356034FE94913F0DAC8B957A15.json",
+        "sha256": "9bccd0359d85776f7c8a417c9f0460e01df91bdf714e403482f4296c88fb838c",
+        "run_input_verified": false,
+        "manifest_hash_recomputed": false
+      },
+      {
+        "batch_sha256": "10C52F146E98013D25C3559E7580D64F6C14B61237C1A16535C8AC40E7BBD444",
+        "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\native-audits\\keep054-10C52F146E98013D25C3559E7580D64F6C14B61237C1A16535C8AC40E7BBD444.json",
+        "sha256": "ae706c6c4bb7e61767a8fdf524f1887723c4861ac076a9bbf8c9215f041700dc",
+        "run_input_verified": false,
+        "manifest_hash_recomputed": false
+      },
+      {
+        "batch_sha256": "1C11E5EDAE60AB1B71AF5F90C1DBE45E3278CB42DEEFE29FE8A1DB4CE1F450BE",
+        "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\native-audits\\keep051-1C11E5EDAE60AB1B71AF5F90C1DBE45E3278CB42DEEFE29FE8A1DB4CE1F450BE.json",
+        "sha256": "2a59e7e92f5144153f457fbe4030bba5134f1abf7f21524741f55cc4628a2bcf",
+        "run_input_verified": false,
+        "manifest_hash_recomputed": false
+      },
+      {
+        "batch_sha256": "1C1312186FE734C5F828D15768D2B3402C7CB2D631620FEA168A3E9592B6C6A0",
+        "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\native-audits\\keep081-1C1312186FE734C5F828D15768D2B3402C7CB2D631620FEA168A3E9592B6C6A0.json",
+        "sha256": "f1a61f6f03faa1b7c7ecd7402d7a8f7d86efa5ae03032d6788ca2141f4d37c77",
+        "run_input_verified": false,
+        "manifest_hash_recomputed": false
+      },
+      {
+        "batch_sha256": "21D3768A732D533F4B2A89EFBBDB7AA45965B38A49677DA055871651B518D3CE",
+        "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\native-audits\\keep103-21D3768A732D533F4B2A89EFBBDB7AA45965B38A49677DA055871651B518D3CE.json",
+        "sha256": "609500585e9073afbfb4fdfa176fd72080d1ba93a40605b203274ebfc6cf405a",
+        "run_input_verified": false,
+        "manifest_hash_recomputed": false
+      },
+      {
+        "batch_sha256": "456EA9166648B1520BBF9923BE80F47A842E6EDE9CCD0A21D0C64779AF6AE3E6",
+        "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\native-audits\\keep076-456EA9166648B1520BBF9923BE80F47A842E6EDE9CCD0A21D0C64779AF6AE3E6.json",
+        "sha256": "d56b443b5c0ec7a3db8ab43fc864a46ef496dabe113f572f96d3e8fa26928519",
+        "run_input_verified": false,
+        "manifest_hash_recomputed": false
+      },
+      {
+        "batch_sha256": "5F7003B5E1F81DDCA49AC113854BCB75DC3AB0087CCE2DC407C0E95F15B861F3",
+        "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\native-audits\\keep102-5F7003B5E1F81DDCA49AC113854BCB75DC3AB0087CCE2DC407C0E95F15B861F3.json",
+        "sha256": "2ba9bae62c2dd22a7f687a8eb9976c7a86c241bf1084f2eb9a6d3ec89287a92b",
+        "run_input_verified": false,
+        "manifest_hash_recomputed": false
+      },
+      {
+        "batch_sha256": "69F39ED1A7AB6C8772429F01FE56EEE17C7AAE46210B311C299B7F2D37C9FDA3",
+        "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\native-audits\\keep055-69F39ED1A7AB6C8772429F01FE56EEE17C7AAE46210B311C299B7F2D37C9FDA3.json",
+        "sha256": "49a564817672722314eafba11800d783aeececf0b7c2ce89980b1afc3e627a0b",
+        "run_input_verified": false,
+        "manifest_hash_recomputed": false
+      },
+      {
+        "batch_sha256": "6DA8D585BE4CAB660DF9DC9CAEF4BBF872B3121C889671ACF977DCC2DCA64AE3",
+        "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\native-audits\\keep077-6DA8D585BE4CAB660DF9DC9CAEF4BBF872B3121C889671ACF977DCC2DCA64AE3.json",
+        "sha256": "d2dce388d14a2d1566167099707efbc5fa3f624c9b97df3832e97b5b14f185cf",
+        "run_input_verified": false,
+        "manifest_hash_recomputed": false
+      },
+      {
+        "batch_sha256": "70464313A9259034A97DE4F92A6E4D60EEE91D0EEB1E8673E8951A4A373302B3",
+        "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\native-audits\\keep101-70464313A9259034A97DE4F92A6E4D60EEE91D0EEB1E8673E8951A4A373302B3.json",
+        "sha256": "f8f89be76c4726d4415d462d5c77eac3330b4308328988372a78701736ba3975",
+        "run_input_verified": false,
+        "manifest_hash_recomputed": false
+      },
+      {
+        "batch_sha256": "71417C6409816F97EE97F09E9BBC387394E1531C24FD607015F310DDAD5F1204",
+        "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\native-audits\\keep105-71417C6409816F97EE97F09E9BBC387394E1531C24FD607015F310DDAD5F1204.json",
+        "sha256": "5a29532ebcff9a307b3ceaa747acc429ec8d6d33374f36dab22892893cb753b1",
+        "run_input_verified": false,
+        "manifest_hash_recomputed": false
+      },
+      {
+        "batch_sha256": "75A64CC89732321D783A483BFB18EBC996890EE05FC99BE1C88D12A45A7D8A77",
+        "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\native-audits\\keep078-75A64CC89732321D783A483BFB18EBC996890EE05FC99BE1C88D12A45A7D8A77.json",
+        "sha256": "3de8a3fc620b5827a0b2fc3b6210664ae493168b5051b3a1311986223cd8fe92",
+        "run_input_verified": false,
+        "manifest_hash_recomputed": false
+      },
+      {
+        "batch_sha256": "7729D017A7B7B65E4ED525A7C760B9468E006643F764A8257B6B3A2CE7457A80",
+        "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\native-audits\\keep053-7729D017A7B7B65E4ED525A7C760B9468E006643F764A8257B6B3A2CE7457A80.json",
+        "sha256": "b97933f6cae918b1f840409c699f68f98d31feddf6f001838ea69b486b0fef04",
+        "run_input_verified": false,
+        "manifest_hash_recomputed": false
+      },
+      {
+        "batch_sha256": "77D04028DC4424AF97D7FC0483127B2706552B90E1417824A1DC67F3A705EFDB",
+        "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\native-audits\\keep104-77D04028DC4424AF97D7FC0483127B2706552B90E1417824A1DC67F3A705EFDB.json",
+        "sha256": "eb33a35a026bba39ffdd1a53cd30ceee4747f6cd0940f3d1e0e38e7f16ca224f",
+        "run_input_verified": false,
+        "manifest_hash_recomputed": false
+      },
+      {
+        "batch_sha256": "817AA4A58CA0A2F683F841C06BAF02AFBE3325C6469E1298A033CAC1D08C3140",
+        "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\native-audits\\keep100-817AA4A58CA0A2F683F841C06BAF02AFBE3325C6469E1298A033CAC1D08C3140.json",
+        "sha256": "28cc1d48acf4d81a657326dbbd973a98f9618ecd62243894fea4271e6309430e",
+        "run_input_verified": false,
+        "manifest_hash_recomputed": false
+      },
+      {
+        "batch_sha256": "AC587B891AB20153F56990640E58C72513B179B28E3828CAEF470B2D87CFE2D8",
+        "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\native-audits\\keep075-AC587B891AB20153F56990640E58C72513B179B28E3828CAEF470B2D87CFE2D8.json",
+        "sha256": "ae4fbcd3a98ef6a1a6a423c61b94b0353c825afc3b4994f3f57f56816589b2ea",
+        "run_input_verified": false,
+        "manifest_hash_recomputed": false
+      },
+      {
+        "batch_sha256": "CEF2B5EC549940C518E6DD451BA189BB262CBC657EC9A4C300CC30CA18550E27",
+        "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\native-audits\\keep080-CEF2B5EC549940C518E6DD451BA189BB262CBC657EC9A4C300CC30CA18550E27.json",
+        "sha256": "c24b4f2e7150db637553bd3050d1299e6d49caae4869be6e41fddf32bb0a6772",
+        "run_input_verified": false,
+        "manifest_hash_recomputed": false
+      },
+      {
+        "batch_sha256": "DF8C04B857FA8C3EBBE79E59FFD7F106A57746B23D0FA506517E2EAB904FC0CA",
+        "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\native-audits\\keep106-DF8C04B857FA8C3EBBE79E59FFD7F106A57746B23D0FA506517E2EAB904FC0CA.json",
+        "sha256": "a5a9a1cbbbe02b63df163d2b69acbe9be6a3a9f60f9d37e35e235bc2e390661b",
+        "run_input_verified": false,
+        "manifest_hash_recomputed": false
+      },
+      {
+        "batch_sha256": "E6F027486ACD0B063D4ACC306AADF27260246D2D77351897F818F561A579FCE8",
+        "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\native-audits\\keep052-E6F027486ACD0B063D4ACC306AADF27260246D2D77351897F818F561A579FCE8.json",
+        "sha256": "c78130f218b431a3243f3f9256c1a4102fa4df0cdb8bb565f30279f2d301b727",
+        "run_input_verified": false,
+        "manifest_hash_recomputed": false
+      },
+      {
+        "batch_sha256": "FAD67A54E0D1181B4B92E2FDEE16F366EA8BC57DB8720C298705A4A380EDB259",
+        "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\native-audits\\keep079-FAD67A54E0D1181B4B92E2FDEE16F366EA8BC57DB8720C298705A4A380EDB259.json",
+        "sha256": "3c690f2b95a7837fafc2bd76baa2a08710e243823fc299fd62b1c7c06c8cc41b",
+        "run_input_verified": false,
+        "manifest_hash_recomputed": false
+      }
+    ],
+    "limitation": "One pre-query native snapshot per batch; no guarantee against later scene changes. Nonzero deltas are preserved, not treated as exact endpoint parity."
+  },
+  "provenance": [
+    {
+      "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\results.csv",
+      "sha256": "13c888bad5a5c5ee5521b91dc2020cf145c80d6984c7c9398bf075745520fde1"
+    },
+    {
+      "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\samples.csv",
+      "sha256": "0271d3fdda3053bce3dc5e05d5902c918bebfe5423cc8671331be930ca2da854"
+    },
+    {
+      "path": "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\docs\\research\\server-los-1127\\dynamic-keeps\\parity-20261102\\sample-metadata.json",
+      "sha256": "bcd3ab8cd7fde6c348f02f42bd80bbac21f0bbc334307b753d5b4d5db9dc35e8"
+    }
+  ]
+}

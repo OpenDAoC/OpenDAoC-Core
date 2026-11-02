@@ -1,0 +1,10 @@
+{
+  "before_sha256": "23ddf244e31440af40e0b86098624cfddd430df6575b27cdd4c9459fdf31c2a2",
+  "after_sha256": "72d73e4d0cd66a68867ae323a5db16d278b5d0aa839685067e97558ac8a54ae2",
+  "gate_before_triangles": 3552,
+  "gate_after_triangles": 1586,
+  "dedicated_collidee_unchanged": true,
+  "corrected_gate_ray_clear": true,
+  "retained_collidee_control_ray_blocked": true,
+  "kind": "Independent actual exported-asset regression; not a client reply"
+}

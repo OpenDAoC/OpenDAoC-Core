@@ -1,0 +1,797 @@
+{
+  "queried_utc": "2026-11-01T21:01:38.039189+00:00",
+  "source": "production read-only helper; no runtime mutation",
+  "candidate_components": 888,
+  "candidate_keeps": 45,
+  "distinct_current_template_keys": 78,
+  "keys": [
+    {
+      "realm": 1,
+      "skin": 0,
+      "height": 0,
+      "components": 9
+    },
+    {
+      "realm": 1,
+      "skin": 0,
+      "height": 2,
+      "components": 7
+    },
+    {
+      "realm": 1,
+      "skin": 1,
+      "height": 0,
+      "components": 7
+    },
+    {
+      "realm": 1,
+      "skin": 1,
+      "height": 2,
+      "components": 23
+    },
+    {
+      "realm": 1,
+      "skin": 2,
+      "height": 0,
+      "components": 7
+    },
+    {
+      "realm": 1,
+      "skin": 2,
+      "height": 2,
+      "components": 15
+    },
+    {
+      "realm": 1,
+      "skin": 3,
+      "height": 2,
+      "components": 7
+    },
+    {
+      "realm": 1,
+      "skin": 4,
+      "height": 0,
+      "components": 33
+    },
+    {
+      "realm": 1,
+      "skin": 4,
+      "height": 2,
+      "components": 14
+    },
+    {
+      "realm": 1,
+      "skin": 5,
+      "height": 0,
+      "components": 4
+    },
+    {
+      "realm": 1,
+      "skin": 5,
+      "height": 2,
+      "components": 2
+    },
+    {
+      "realm": 1,
+      "skin": 6,
+      "height": 0,
+      "components": 2
+    },
+    {
+      "realm": 1,
+      "skin": 6,
+      "height": 2,
+      "components": 3
+    },
+    {
+      "realm": 1,
+      "skin": 7,
+      "height": 0,
+      "components": 19
+    },
+    {
+      "realm": 1,
+      "skin": 7,
+      "height": 2,
+      "components": 16
+    },
+    {
+      "realm": 1,
+      "skin": 8,
+      "height": 0,
+      "components": 1
+    },
+    {
+      "realm": 1,
+      "skin": 8,
+      "height": 2,
+      "components": 8
+    },
+    {
+      "realm": 1,
+      "skin": 9,
+      "height": 0,
+      "components": 72
+    },
+    {
+      "realm": 1,
+      "skin": 9,
+      "height": 2,
+      "components": 41
+    },
+    {
+      "realm": 1,
+      "skin": 10,
+      "height": 0,
+      "components": 1
+    },
+    {
+      "realm": 1,
+      "skin": 10,
+      "height": 2,
+      "components": 7
+    },
+    {
+      "realm": 1,
+      "skin": 13,
+      "height": 0,
+      "components": 1
+    },
+    {
+      "realm": 1,
+      "skin": 13,
+      "height": 2,
+      "components": 7
+    },
+    {
+      "realm": 1,
+      "skin": 14,
+      "height": 2,
+      "components": 6
+    },
+    {
+      "realm": 1,
+      "skin": 17,
+      "height": 2,
+      "components": 1
+    },
+    {
+      "realm": 1,
+      "skin": 18,
+      "height": 0,
+      "components": 1
+    },
+    {
+      "realm": 2,
+      "skin": 0,
+      "height": 0,
+      "components": 10
+    },
+    {
+      "realm": 2,
+      "skin": 0,
+      "height": 2,
+      "components": 3
+    },
+    {
+      "realm": 2,
+      "skin": 1,
+      "height": 0,
+      "components": 11
+    },
+    {
+      "realm": 2,
+      "skin": 1,
+      "height": 2,
+      "components": 9
+    },
+    {
+      "realm": 2,
+      "skin": 2,
+      "height": 0,
+      "components": 14
+    },
+    {
+      "realm": 2,
+      "skin": 2,
+      "height": 2,
+      "components": 3
+    },
+    {
+      "realm": 2,
+      "skin": 3,
+      "height": 0,
+      "components": 2
+    },
+    {
+      "realm": 2,
+      "skin": 3,
+      "height": 2,
+      "components": 5
+    },
+    {
+      "realm": 2,
+      "skin": 4,
+      "height": 0,
+      "components": 38
+    },
+    {
+      "realm": 2,
+      "skin": 4,
+      "height": 2,
+      "components": 10
+    },
+    {
+      "realm": 2,
+      "skin": 6,
+      "height": 0,
+      "components": 2
+    },
+    {
+      "realm": 2,
+      "skin": 6,
+      "height": 2,
+      "components": 3
+    },
+    {
+      "realm": 2,
+      "skin": 7,
+      "height": 0,
+      "components": 20
+    },
+    {
+      "realm": 2,
+      "skin": 7,
+      "height": 2,
+      "components": 7
+    },
+    {
+      "realm": 2,
+      "skin": 8,
+      "height": 0,
+      "components": 2
+    },
+    {
+      "realm": 2,
+      "skin": 9,
+      "height": 0,
+      "components": 76
+    },
+    {
+      "realm": 2,
+      "skin": 9,
+      "height": 2,
+      "components": 24
+    },
+    {
+      "realm": 2,
+      "skin": 10,
+      "height": 0,
+      "components": 2
+    },
+    {
+      "realm": 2,
+      "skin": 10,
+      "height": 2,
+      "components": 3
+    },
+    {
+      "realm": 2,
+      "skin": 13,
+      "height": 0,
+      "components": 2
+    },
+    {
+      "realm": 2,
+      "skin": 13,
+      "height": 2,
+      "components": 3
+    },
+    {
+      "realm": 2,
+      "skin": 14,
+      "height": 0,
+      "components": 1
+    },
+    {
+      "realm": 2,
+      "skin": 14,
+      "height": 2,
+      "components": 2
+    },
+    {
+      "realm": 2,
+      "skin": 17,
+      "height": 0,
+      "components": 1
+    },
+    {
+      "realm": 2,
+      "skin": 18,
+      "height": 2,
+      "components": 1
+    },
+    {
+      "realm": 3,
+      "skin": 0,
+      "height": 0,
+      "components": 11
+    },
+    {
+      "realm": 3,
+      "skin": 0,
+      "height": 2,
+      "components": 5
+    },
+    {
+      "realm": 3,
+      "skin": 1,
+      "height": 0,
+      "components": 16
+    },
+    {
+      "realm": 3,
+      "skin": 1,
+      "height": 2,
+      "components": 14
+    },
+    {
+      "realm": 3,
+      "skin": 2,
+      "height": 0,
+      "components": 12
+    },
+    {
+      "realm": 3,
+      "skin": 2,
+      "height": 2,
+      "components": 15
+    },
+    {
+      "realm": 3,
+      "skin": 3,
+      "height": 0,
+      "components": 2
+    },
+    {
+      "realm": 3,
+      "skin": 3,
+      "height": 2,
+      "components": 6
+    },
+    {
+      "realm": 3,
+      "skin": 4,
+      "height": 0,
+      "components": 43
+    },
+    {
+      "realm": 3,
+      "skin": 4,
+      "height": 2,
+      "components": 5
+    },
+    {
+      "realm": 3,
+      "skin": 5,
+      "height": 0,
+      "components": 1
+    },
+    {
+      "realm": 3,
+      "skin": 5,
+      "height": 2,
+      "components": 1
+    },
+    {
+      "realm": 3,
+      "skin": 6,
+      "height": 0,
+      "components": 2
+    },
+    {
+      "realm": 3,
+      "skin": 6,
+      "height": 2,
+      "components": 2
+    },
+    {
+      "realm": 3,
+      "skin": 7,
+      "height": 0,
+      "components": 20
+    },
+    {
+      "realm": 3,
+      "skin": 7,
+      "height": 2,
+      "components": 14
+    },
+    {
+      "realm": 3,
+      "skin": 8,
+      "height": 2,
+      "components": 10
+    },
+    {
+      "realm": 3,
+      "skin": 9,
+      "height": 0,
+      "components": 92
+    },
+    {
+      "realm": 3,
+      "skin": 9,
+      "height": 2,
+      "components": 25
+    },
+    {
+      "realm": 3,
+      "skin": 10,
+      "height": 0,
+      "components": 3
+    },
+    {
+      "realm": 3,
+      "skin": 10,
+      "height": 2,
+      "components": 5
+    },
+    {
+      "realm": 3,
+      "skin": 13,
+      "height": 0,
+      "components": 3
+    },
+    {
+      "realm": 3,
+      "skin": 13,
+      "height": 2,
+      "components": 5
+    },
+    {
+      "realm": 3,
+      "skin": 14,
+      "height": 0,
+      "components": 1
+    },
+    {
+      "realm": 3,
+      "skin": 14,
+      "height": 2,
+      "components": 5
+    },
+    {
+      "realm": 3,
+      "skin": 17,
+      "height": 0,
+      "components": 1
+    },
+    {
+      "realm": 3,
+      "skin": 18,
+      "height": 0,
+      "components": 1
+    }
+  ],
+  "zones": [
+    {
+      "region": 234,
+      "zone": 234,
+      "components": 51
+    },
+    {
+      "region": 235,
+      "zone": 235,
+      "components": 51
+    },
+    {
+      "region": 236,
+      "zone": 236,
+      "components": 51
+    },
+    {
+      "region": 237,
+      "zone": 237,
+      "components": 51
+    },
+    {
+      "region": 239,
+      "zone": 11,
+      "components": 23
+    },
+    {
+      "region": 239,
+      "zone": 12,
+      "components": 27
+    },
+    {
+      "region": 239,
+      "zone": 14,
+      "components": 89
+    },
+    {
+      "region": 239,
+      "zone": 15,
+      "components": 21
+    },
+    {
+      "region": 239,
+      "zone": null,
+      "components": 51
+    },
+    {
+      "region": 240,
+      "zone": 111,
+      "components": 23
+    },
+    {
+      "region": 240,
+      "zone": 112,
+      "components": 27
+    },
+    {
+      "region": 240,
+      "zone": 113,
+      "components": 89
+    },
+    {
+      "region": 240,
+      "zone": 115,
+      "components": 21
+    },
+    {
+      "region": 240,
+      "zone": null,
+      "components": 51
+    },
+    {
+      "region": 241,
+      "zone": 210,
+      "components": 27
+    },
+    {
+      "region": 241,
+      "zone": 211,
+      "components": 23
+    },
+    {
+      "region": 241,
+      "zone": 212,
+      "components": 89
+    },
+    {
+      "region": 241,
+      "zone": 214,
+      "components": 21
+    },
+    {
+      "region": 241,
+      "zone": 241,
+      "components": 51
+    },
+    {
+      "region": 242,
+      "zone": 254,
+      "components": 51
+    }
+  ],
+  "benowyc_components": [
+    {
+      "ID": 0,
+      "Skin": 0,
+      "X": 652300,
+      "Y": 345222,
+      "Z": 4696,
+      "HeadingDegrees": 93,
+      "HeightBand": 2,
+      "ZoneID": 15
+    },
+    {
+      "ID": 1,
+      "Skin": 2,
+      "X": 652324,
+      "Y": 344772,
+      "Z": 4696,
+      "HeadingDegrees": 93,
+      "HeightBand": 2,
+      "ZoneID": 15
+    },
+    {
+      "ID": 2,
+      "Skin": 1,
+      "X": 652253,
+      "Y": 346121,
+      "Z": 4696,
+      "HeadingDegrees": 93,
+      "HeightBand": 2,
+      "ZoneID": 15
+    },
+    {
+      "ID": 3,
+      "Skin": 8,
+      "X": 652482,
+      "Y": 344630,
+      "Z": 4696,
+      "HeadingDegrees": 183,
+      "HeightBand": 2,
+      "ZoneID": 15
+    },
+    {
+      "ID": 4,
+      "Skin": 8,
+      "X": 652380,
+      "Y": 346578,
+      "Z": 4696,
+      "HeadingDegrees": 93,
+      "HeightBand": 2,
+      "ZoneID": 15
+    },
+    {
+      "ID": 5,
+      "Skin": 2,
+      "X": 652522,
+      "Y": 346735,
+      "Z": 4696,
+      "HeadingDegrees": 3,
+      "HeightBand": 2,
+      "ZoneID": 15
+    },
+    {
+      "ID": 6,
+      "Skin": 1,
+      "X": 652939,
+      "Y": 344504,
+      "Z": 4696,
+      "HeadingDegrees": 183,
+      "HeightBand": 2,
+      "ZoneID": 15
+    },
+    {
+      "ID": 7,
+      "Skin": 7,
+      "X": 652971,
+      "Y": 346759,
+      "Z": 4696,
+      "HeadingDegrees": 3,
+      "HeightBand": 2,
+      "ZoneID": 15
+    },
+    {
+      "ID": 8,
+      "Skin": 7,
+      "X": 653388,
+      "Y": 344528,
+      "Z": 4696,
+      "HeadingDegrees": 183,
+      "HeightBand": 2,
+      "ZoneID": 15
+    },
+    {
+      "ID": 9,
+      "Skin": 9,
+      "X": 653412,
+      "Y": 346932,
+      "Z": 4696,
+      "HeadingDegrees": 3,
+      "HeightBand": 2,
+      "ZoneID": 15
+    },
+    {
+      "ID": 10,
+      "Skin": 13,
+      "X": 653845,
+      "Y": 344402,
+      "Z": 4696,
+      "HeadingDegrees": 183,
+      "HeightBand": 2,
+      "ZoneID": 15
+    },
+    {
+      "ID": 11,
+      "Skin": 2,
+      "X": 654287,
+      "Y": 344575,
+      "Z": 4696,
+      "HeadingDegrees": 183,
+      "HeightBand": 2,
+      "ZoneID": 15
+    },
+    {
+      "ID": 12,
+      "Skin": 1,
+      "X": 653870,
+      "Y": 346806,
+      "Z": 4696,
+      "HeadingDegrees": 3,
+      "HeightBand": 2,
+      "ZoneID": 15
+    },
+    {
+      "ID": 13,
+      "Skin": 8,
+      "X": 654327,
+      "Y": 346680,
+      "Z": 4696,
+      "HeadingDegrees": 3,
+      "HeightBand": 2,
+      "ZoneID": 15
+    },
+    {
+      "ID": 14,
+      "Skin": 8,
+      "X": 654429,
+      "Y": 344733,
+      "Z": 4696,
+      "HeadingDegrees": 273,
+      "HeightBand": 2,
+      "ZoneID": 15
+    },
+    {
+      "ID": 15,
+      "Skin": 2,
+      "X": 654485,
+      "Y": 346538,
+      "Z": 4696,
+      "HeadingDegrees": 273,
+      "HeightBand": 2,
+      "ZoneID": 15
+    },
+    {
+      "ID": 16,
+      "Skin": 1,
+      "X": 654555,
+      "Y": 345190,
+      "Z": 4696,
+      "HeadingDegrees": 273,
+      "HeightBand": 2,
+      "ZoneID": 15
+    },
+    {
+      "ID": 17,
+      "Skin": 9,
+      "X": 654658,
+      "Y": 346096,
+      "Z": 4696,
+      "HeadingDegrees": 273,
+      "HeightBand": 2,
+      "ZoneID": 15
+    },
+    {
+      "ID": 18,
+      "Skin": 9,
+      "X": 654681,
+      "Y": 345647,
+      "Z": 4696,
+      "HeadingDegrees": 273,
+      "HeightBand": 2,
+      "ZoneID": 15
+    },
+    {
+      "ID": 19,
+      "Skin": 10,
+      "X": 654201,
+      "Y": 346223,
+      "Z": 4696,
+      "HeadingDegrees": 183,
+      "HeightBand": 2,
+      "ZoneID": 15
+    },
+    {
+      "ID": 20,
+      "Skin": 14,
+      "X": 654516,
+      "Y": 345939,
+      "Z": 4696,
+      "HeadingDegrees": 183,
+      "HeightBand": 2,
+      "ZoneID": 15
+    }
+  ],
+  "limitations": [
+    "Candidates followUSE_NEW_KEEPS=0 anddisabledkeepfilter; actualWorldMgrregionavailability notqueried",
+    "Currentdatabaseownership/levels are snapshot only; captures/upgrades require otherstates",
+    "RelicSkinType99 coercesLevel8 perruntime accessor",
+    "ComponentHealth loadedMaxHealth, not persistedcomponentHealth; statesnotqueriedfromruntime"
+  ]
+}

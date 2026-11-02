@@ -5,12 +5,19 @@ namespace DOL.GS.PacketHandler.Client.v168
     {
         protected override void HandlePacketInternal(GameClient client, GSPacketIn packet)
         {
-            ushort checkerObjectId = packet.ReadShort();
-            ushort targetObjectId = packet.ReadShort();
-            LosCheckResponse response = (packet.ReadShort() & 0x100) == 0x100 ? LosCheckResponse.True : LosCheckResponse.False;
-            // packet.ReadShort(); ?
+            if (client?.Player == null || packet == null || packet.Length - packet.Position < 6)
+                return;
 
-            client.Player.LosCheckHandler.HandleLosResponse(checkerObjectId, targetObjectId, response);
+            ushort sourceId = packet.ReadShort();
+            ushort targetId = packet.ReadShort();
+            bool visible = (packet.ReadShort() & 0x100) != 0;
+
+            // Replies to diagnostic probes never reach gameplay listeners.
+            if (ClientLosProbe.IsActive(client.Player) && ClientLosProbe.TryHandleResponse(client.Player, sourceId, targetId, visible))
+                return;
+
+            // Only answers checks sent where server LoS isn't authoritative; others have no pending timer.
+            client.Player.LosCheckHandler.HandleLosResponse(sourceId, targetId, visible ? LosCheckResponse.True : LosCheckResponse.False);
         }
     }
 }

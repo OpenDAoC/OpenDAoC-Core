@@ -1,0 +1,29 @@
+{
+  "invalid_original_case": "19/47",
+  "reason": "User confirmed source on roof/outside playable space",
+  "original_results_preserved": true,
+  "collision_policy_changed": false,
+  "replacement_seed": "los-barrows-floor-control",
+  "region": 20,
+  "verified_production_mob_anchors": [
+    {
+      "Name": "ghoulic viper",
+      "X": 30212,
+      "Y": 25348,
+      "Z": 14031,
+      "Heading": 441,
+      "Level": 42
+    },
+    {
+      "Name": "barrow wight",
+      "X": 30194,
+      "Y": 25579,
+      "Z": 14047,
+      "Heading": 1636,
+      "Level": 44
+    }
+  ],
+  "server_los": true,
+  "client_retested": false,
+  "reachability_validated": false
+}

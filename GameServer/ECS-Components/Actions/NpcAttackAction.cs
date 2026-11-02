@@ -351,7 +351,6 @@ namespace DOL.GS
         private abstract class CheckLosTimerBase : ECSGameTimerWrapperBase, ILosCheckListener
         {
             protected readonly NpcAttackAction _attackAction;
-            private GamePlayer _losChecker;
 
             public GameLiving Target { get; private set; }
             public GameLiving ResolvedTarget { get; set; }
@@ -374,27 +373,20 @@ namespace DOL.GS
                 if (newTarget == null)
                 {
                     Target = null;
-                    _losChecker = null;
                     Stop();
                     return;
                 }
 
                 Target = newTarget;
-                RefreshLosCheckerForCurrentTarget();
                 Start(0);
-            }
-
-            public void RefreshLosCheckerForCurrentTarget()
-            {
-                _losChecker = _attackAction._npcOwner.Brain.GetLosChecker(Target);
             }
 
             protected override int OnTick(ECSGameTimer timer)
             {
-                if (_losChecker == null || Owner.ObjectState is not eObjectState.Active)
+                if (Target == null || Owner.ObjectState is not eObjectState.Active)
                     return 0;
 
-                _losChecker.Out.SendLosCheckRequest(Owner, Target, this);
+                LosCheckHandler.Request(Owner, Target, this);
                 return LosCheckInterval;
             }
 
@@ -404,12 +396,9 @@ namespace DOL.GS
                 if (_attackAction._npcOwner.CurrentRegion.GetObject(targetId) is not GameLiving target || target != Target)
                     return;
 
-                // Refresh the LoS checker if the current one stops responding, and wait for a reply.
+                // A client checker stopped responding; the next tick asks again.
                 if (response is LosCheckResponse.Timeout && IsAlive)
-                {
-                    RefreshLosCheckerForCurrentTarget();
                     return;
-                }
 
                 ResolvedTarget = target;
                 HasLos = response is LosCheckResponse.True;

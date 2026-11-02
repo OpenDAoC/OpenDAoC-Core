@@ -1523,10 +1523,7 @@ namespace DOL.GS.PacketHandler
 
 		public virtual bool SendLosCheckRequest(GameObject source, GameObject target, ILosCheckListener listener)
 		{
-			if (m_gameClient.ClientState is not GameClient.eClientState.Playing)
-				return false;
-
-			return m_gameClient.Player.LosCheckHandler.StartLosCheck(source, target, listener);
+			return m_gameClient.Player?.LosCheckHandler.StartLosCheck(source, target, listener) ?? false;
 		}
 
 		public virtual void SendQuestListUpdate()

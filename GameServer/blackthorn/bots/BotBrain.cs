@@ -1042,7 +1042,7 @@ namespace DOL.GS.Bots
             if (target != null && target != _bot)
                 Face(target);
             // The bot's client cannot answer line-of-sight checks.
-            _bot.castingComponent.RequestCastSpell(spell, line, null, null, checkLos: false);
+            _bot.castingComponent.RequestCastSpell(spell, line, null, null);
         }
 
         #endregion

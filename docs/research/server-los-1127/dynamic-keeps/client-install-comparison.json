@@ -1,0 +1,2764 @@
+[
+  {
+    "path": "game1127.dll",
+    "source": "1c652582b8f5273ced9578f5844db461ab8c4eb5c7e124b024689eef742465cb",
+    "running": "1c652582b8f5273ced9578f5844db461ab8c4eb5c7e124b024689eef742465cb",
+    "equal": true
+  },
+  {
+    "path": "zones/zones.mpk",
+    "source": "6e44e4482c91e971c67feeb58ccdd13cd8f10cd3e51d1323504c1cc5cc373e5b",
+    "running": "b83961f6dfcff6c083832f87f5a2de4a616d47b257331db9acb8e2b731937bc8",
+    "equal": false
+  },
+  {
+    "path": "frontiers/frontiers.mpk",
+    "source": "41f79b143f8f2a5d510577efe3c46c8667a172435a4a0dee015d3b2c2c7253de",
+    "running": "41f79b143f8f2a5d510577efe3c46c8667a172435a4a0dee015d3b2c2c7253de",
+    "equal": true
+  },
+  {
+    "path": "zones/zone015/csv015.mpk",
+    "source": "588668354cd71e8a22e85f1ef3f9e2e17b31db992847bda5954c45ca8f183db7",
+    "running": "588668354cd71e8a22e85f1ef3f9e2e17b31db992847bda5954c45ca8f183db7",
+    "equal": true
+  },
+  {
+    "path": "zones/zone015/dat015.mpk",
+    "source": "8d9b917618e2a68a66ffcf42566fa1d0c0a71bde6235c8c2be708c8464ea5be7",
+    "running": "8d9b917618e2a68a66ffcf42566fa1d0c0a71bde6235c8c2be708c8464ea5be7",
+    "equal": true
+  },
+  {
+    "path": "zones/zone015/lod015.mpk",
+    "source": "30ae82b8d5349cc8324b2408641075173b20673f66c9b30524003be2b4a0e78b",
+    "running": "30ae82b8d5349cc8324b2408641075173b20673f66c9b30524003be2b4a0e78b",
+    "equal": true
+  },
+  {
+    "path": "zones/zone015/sounds.dat",
+    "source": "c44877bf0124d08c9485d45834069f9574a1fd4d029f47a013579c23626d2a4a",
+    "running": "c44877bf0124d08c9485d45834069f9574a1fd4d029f47a013579c23626d2a4a",
+    "equal": true
+  },
+  {
+    "path": "zones/zone015/ter015.mpk",
+    "source": "b014ee0543ec49681a2f0ff901337dfd5b482ad6122f59b4441e0b56dd5d3dea",
+    "running": "b014ee0543ec49681a2f0ff901337dfd5b482ad6122f59b4441e0b56dd5d3dea",
+    "equal": true
+  },
+  {
+    "path": "zones/zone015/tex015.mpk",
+    "source": "d31597b263a53f80414128d6a1315e57026554aba8c9b600070e5e85e19127b2",
+    "running": "d31597b263a53f80414128d6a1315e57026554aba8c9b600070e5e85e19127b2",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1-15degree-left.npk",
+    "source": "e95e7b3028a5b2af2a230df056551c3f2d2034ee526d4216a97cce29abd9572c",
+    "running": "e95e7b3028a5b2af2a230df056551c3f2d2034ee526d4216a97cce29abd9572c",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1-15degree-left_hookpoints.npk",
+    "source": "3986691a4984044122cc9b9a17d2df23c919d39e07d1a58e12b1d72f7bfae9c8",
+    "running": "3986691a4984044122cc9b9a17d2df23c919d39e07d1a58e12b1d72f7bfae9c8",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1-15degree-left_p00.npk",
+    "source": "50a894b8917f6901deb47fff7ec8b5c5b410100239e6c824442c7d55f078ed01",
+    "running": "50a894b8917f6901deb47fff7ec8b5c5b410100239e6c824442c7d55f078ed01",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1-15degree-right.npk",
+    "source": "11493ff7c754cbc5b664a99b6e635217eb9b30622bf4400f9ea22287f22d1a90",
+    "running": "11493ff7c754cbc5b664a99b6e635217eb9b30622bf4400f9ea22287f22d1a90",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1-15degree-right_hookpoints.npk",
+    "source": "f9a84c216c0890d0c5f89d132247bd8600513dd29fedee1cc006767971b8dd35",
+    "running": "f9a84c216c0890d0c5f89d132247bd8600513dd29fedee1cc006767971b8dd35",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1-outpost_tower.npk",
+    "source": "f62a481d43a951bd663d17fc43b8904cac91e6b4296cd3a26c2b773d3c1c5f8c",
+    "running": "f62a481d43a951bd663d17fc43b8904cac91e6b4296cd3a26c2b773d3c1c5f8c",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1-outpost_tower_hookpoints.npk",
+    "source": "1da6b1d202af02b2653396654941fc84fcce8df22931ede7dcc466df7c4c7b32",
+    "running": "1da6b1d202af02b2653396654941fc84fcce8df22931ede7dcc466df7c4c7b32",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1-outpost_tower_p00.npk",
+    "source": "85a7c7aeb7c56d4d08724ea9173652ab8bf7ba7a3fac364db2fe971152017eac",
+    "running": "85a7c7aeb7c56d4d08724ea9173652ab8bf7ba7a3fac364db2fe971152017eac",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1-outpost_tower_p01.npk",
+    "source": "e23ab35546ca6ac706ccb017b842c9145d38de2122d53587efef320774a79c58",
+    "running": "e23ab35546ca6ac706ccb017b842c9145d38de2122d53587efef320774a79c58",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1-outpost_tower_p02.npk",
+    "source": "71038d289517df03df92352c3cd6a7ed952096a92b67aac475ae10e557323584",
+    "running": "71038d289517df03df92352c3cd6a7ed952096a92b67aac475ae10e557323584",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1-outpost_tower_p03.npk",
+    "source": "41159c044e742e8606d7bd5a901c308d6a277b9f916d75b575cd37360eb6f385",
+    "running": "41159c044e742e8606d7bd5a901c308d6a277b9f916d75b575cd37360eb6f385",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1-outpost_tower_p04.npk",
+    "source": "f334cfafa25852e3b8e243d73602410a2d462b5035e0fa7306536745a2471a66",
+    "running": "f334cfafa25852e3b8e243d73602410a2d462b5035e0fa7306536745a2471a66",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1-outpost_tower_p05.npk",
+    "source": "87a5a9ecc1242d7566086bfe281867eceef54b5cae7dad073902ec77abef5240",
+    "running": "87a5a9ecc1242d7566086bfe281867eceef54b5cae7dad073902ec77abef5240",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1AngleConvex.npk",
+    "source": "0bc7e495eead84b111dbd7602ec6aa075b7d25f93a010f849ebe405529490b2e",
+    "running": "0bc7e495eead84b111dbd7602ec6aa075b7d25f93a010f849ebe405529490b2e",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1angleConvex_hookpoints.npk",
+    "source": "b39f801ae1644ded3c3011f0f4e409b8075c5b666c508a74ea9a9d4560bd4f47",
+    "running": "b39f801ae1644ded3c3011f0f4e409b8075c5b666c508a74ea9a9d4560bd4f47",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1archway.npk",
+    "source": "d2ea17d27ae8bcdadb3258b8cdd7a57d939b9ac01212158b0e65d3729963757a",
+    "running": "d2ea17d27ae8bcdadb3258b8cdd7a57d939b9ac01212158b0e65d3729963757a",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1archway_hookpoints.npk",
+    "source": "2a2ef48d50ed00a6556878a75984e2e78be1b18dd65848180830a853236e9a95",
+    "running": "2a2ef48d50ed00a6556878a75984e2e78be1b18dd65848180830a853236e9a95",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1CornerTower.npk",
+    "source": "94edde9d91f908c62757f0f099dcfd824cafd8193ae82174d22d329f124b4416",
+    "running": "94edde9d91f908c62757f0f099dcfd824cafd8193ae82174d22d329f124b4416",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1cornertower_hookpoints.npk",
+    "source": "6acbffd8bfb195dc0e84c18c7b4aa55a50469a5666e83186b4fecbb8f2cc717a",
+    "running": "6acbffd8bfb195dc0e84c18c7b4aa55a50469a5666e83186b4fecbb8f2cc717a",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1cornertower_p00.npk",
+    "source": "18e7cd8ca35a8f070bbbb5a496fcac1b247e18b76afa95823cc157a1216621f7",
+    "running": "18e7cd8ca35a8f070bbbb5a496fcac1b247e18b76afa95823cc157a1216621f7",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1elbow.npk",
+    "source": "39ab2de4bfacf64cb7b741cf29a4555c42e6997bb1394b9cbd4e1d9ce4de710c",
+    "running": "39ab2de4bfacf64cb7b741cf29a4555c42e6997bb1394b9cbd4e1d9ce4de710c",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1elbowConcave.npk",
+    "source": "45a7b973827ec8e20b34596517df97d6a39e2903bd9382ab1b1419942ea3a5ff",
+    "running": "45a7b973827ec8e20b34596517df97d6a39e2903bd9382ab1b1419942ea3a5ff",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1elbowconcave_hookpoints.npk",
+    "source": "a64ffe55d824282421eba213ad5ba15279e4591332f1eb6a5663cc3f2de527ca",
+    "running": "a64ffe55d824282421eba213ad5ba15279e4591332f1eb6a5663cc3f2de527ca",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1elbow_hookpoints.npk",
+    "source": "afddbfc9837638bd074ebee2f394cbc0567e7c51fdb548f2ec18e310a0b303c4",
+    "running": "afddbfc9837638bd074ebee2f394cbc0567e7c51fdb548f2ec18e310a0b303c4",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1elbow_p00.npk",
+    "source": "390943a4b1e479c048b72052cdbd4b5b1bcf1b10e7e3aff260d1ca2b5f32934d",
+    "running": "390943a4b1e479c048b72052cdbd4b5b1bcf1b10e7e3aff260d1ca2b5f32934d",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1gate.npk",
+    "source": "dfb1600c7e3f2dada6bc9a6b3e5cf2f927c3d4b7b62f8166e14b0c52638fd5ed",
+    "running": "dfb1600c7e3f2dada6bc9a6b3e5cf2f927c3d4b7b62f8166e14b0c52638fd5ed",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1gate_hookpoints.npk",
+    "source": "db3587d8e05584455ea25e7d1f492ffbac5d49bee479290bba580a2824759ff5",
+    "running": "db3587d8e05584455ea25e7d1f492ffbac5d49bee479290bba580a2824759ff5",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1gate_p00.npk",
+    "source": "82bd4281814d3cf756b749a7db95fb9b2e45ed862a1478d15ee434146de95c19",
+    "running": "82bd4281814d3cf756b749a7db95fb9b2e45ed862a1478d15ee434146de95c19",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1MainKeep.npk",
+    "source": "99affd06c5400a38c6489f68cc0ece67c10a7bb47cd68446a1ccdc99a4a1538d",
+    "running": "99affd06c5400a38c6489f68cc0ece67c10a7bb47cd68446a1ccdc99a4a1538d",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1mainkeep_hookpoints.npk",
+    "source": "95e1596190c2d921d111676535ce393f45a4881626bac4179dbdfda25abbbf81",
+    "running": "95e1596190c2d921d111676535ce393f45a4881626bac4179dbdfda25abbbf81",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1mainkeep_p00.npk",
+    "source": "346a935073408a142aeea99d5e6777b1ab607119707b9e8a45fe15512140f913",
+    "running": "346a935073408a142aeea99d5e6777b1ab607119707b9e8a45fe15512140f913",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1mainkeep_p01.npk",
+    "source": "b6ab1e54da5c670192786a1dc4c48344186eb721931e17dbd58d1a965fd691dc",
+    "running": "b6ab1e54da5c670192786a1dc4c48344186eb721931e17dbd58d1a965fd691dc",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1mainkeep_p02.npk",
+    "source": "0ce91c9ae234b2cf005c842acc8802485eadd298213d52b68e63630f19c6caf8",
+    "running": "0ce91c9ae234b2cf005c842acc8802485eadd298213d52b68e63630f19c6caf8",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1mainkeep_p03.npk",
+    "source": "6ce269e978bbf50f989b0c54110c6c904ba03db02631929cbf8dde1489f1b52f",
+    "running": "6ce269e978bbf50f989b0c54110c6c904ba03db02631929cbf8dde1489f1b52f",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1mkeep_bridge_1cell.npk",
+    "source": "ed7be874424885f6cc02e9c7790b67722762f890f41c86f734039fbd57aa0224",
+    "running": "ed7be874424885f6cc02e9c7790b67722762f890f41c86f734039fbd57aa0224",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1mkeep_bridge_back.npk",
+    "source": "9f46b49da379bcd3498935fba2cca779972c139580c79b2d59e871aef2cb2805",
+    "running": "9f46b49da379bcd3498935fba2cca779972c139580c79b2d59e871aef2cb2805",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1mkeep_bridge_left.npk",
+    "source": "3ec0974d15438e6998f6daa87fa075e627855ec7956f68ae549f7c8cbda71519",
+    "running": "3ec0974d15438e6998f6daa87fa075e627855ec7956f68ae549f7c8cbda71519",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1mkeep_bridge_right.npk",
+    "source": "bfb8bc9e05b315d5e4edce03fbe19480517862e024eb0931ef7e9ca0bce2bd36",
+    "running": "bfb8bc9e05b315d5e4edce03fbe19480517862e024eb0931ef7e9ca0bce2bd36",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1SideTower.npk",
+    "source": "94ff07820e248a39b93e58aa9fa31cbf1779d67fe0f7319cbd3aafb6cc6348fe",
+    "running": "94ff07820e248a39b93e58aa9fa31cbf1779d67fe0f7319cbd3aafb6cc6348fe",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1sidetower_hookpoints.npk",
+    "source": "c985dd1946ee1c35e5a7ccdd40406b57f3fd7574c934d99bad897fe37288ef9f",
+    "running": "c985dd1946ee1c35e5a7ccdd40406b57f3fd7574c934d99bad897fe37288ef9f",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1SmoothConvex.npk",
+    "source": "5342079e565c03473f9658f53f95feaeddc120a329b637142a446787dbf573d2",
+    "running": "5342079e565c03473f9658f53f95feaeddc120a329b637142a446787dbf573d2",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1smoothconvex_hookpoints.npk",
+    "source": "c7b010926a520a87ff243ffb6c0d685643413f0ee17c16fa1a28272c3ca76350",
+    "running": "c7b010926a520a87ff243ffb6c0d685643413f0ee17c16fa1a28272c3ca76350",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1wall.npk",
+    "source": "35223eb04a8bb35815b421dc5416b1bd417c676a885e2e542b4cd15e10134480",
+    "running": "35223eb04a8bb35815b421dc5416b1bd417c676a885e2e542b4cd15e10134480",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1wall_hookpoints.npk",
+    "source": "de2a4edceb4d66bc2be46ad4f18e0f16152ff6b2d7b61e4a24b87b2e99df2677",
+    "running": "de2a4edceb4d66bc2be46ad4f18e0f16152ff6b2d7b61e4a24b87b2e99df2677",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1wall_postern.npk",
+    "source": "abc4ee2b8b72e84e113230dd05241571d64e6729ed1d48e609bbacd35ab94a5e",
+    "running": "abc4ee2b8b72e84e113230dd05241571d64e6729ed1d48e609bbacd35ab94a5e",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1wall_postern_hookpoints.npk",
+    "source": "22e60abfac42008177bc51b9338a83668e8c1732a5272511b0cfd683d679c43f",
+    "running": "22e60abfac42008177bc51b9338a83668e8c1732a5272511b0cfd683d679c43f",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/1_2bridge.npk",
+    "source": "c464b886988e102584c19c41f505f02d9d18015052fe5761924df2bab0695d0a",
+    "running": "c464b886988e102584c19c41f505f02d9d18015052fe5761924df2bab0695d0a",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2-15degree-left.npk",
+    "source": "d1b96fbd01997189682c05de605b576552bca8adf755ccf2bb342db03f86655d",
+    "running": "d1b96fbd01997189682c05de605b576552bca8adf755ccf2bb342db03f86655d",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2-15degree-left_hookpoints.npk",
+    "source": "0f0d0d779175a0a109df240860dba052465706ea98f900e8fd5eaeb5a8800df4",
+    "running": "0f0d0d779175a0a109df240860dba052465706ea98f900e8fd5eaeb5a8800df4",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2-15degree-left_p00.npk",
+    "source": "01c3a83b06d8139bd78f8c326b820eedf59bc567e963f0a227916859b0306508",
+    "running": "01c3a83b06d8139bd78f8c326b820eedf59bc567e963f0a227916859b0306508",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2-15degree-right.npk",
+    "source": "e7e247b44c7f9d5eac32948a38f8c1909466818656853a9e83780a09c7dac48f",
+    "running": "e7e247b44c7f9d5eac32948a38f8c1909466818656853a9e83780a09c7dac48f",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2-15degree-right_hookpoints.npk",
+    "source": "ad1ebf962359e6ecd8216285e43363a2c692655727a5f56ff92a8ebf0ca66532",
+    "running": "ad1ebf962359e6ecd8216285e43363a2c692655727a5f56ff92a8ebf0ca66532",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2-15degree-right_p00.npk",
+    "source": "42ed11a632ea566066ae1d2b0a1d0010aa9ec9a25776f8785725311d12f81e4d",
+    "running": "42ed11a632ea566066ae1d2b0a1d0010aa9ec9a25776f8785725311d12f81e4d",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2-outpost_tower.npk",
+    "source": "b88f5f01c578c6ef6ba08f7de286e6acf290daf2ed6ecc7f2d091579e40c63dc",
+    "running": "b88f5f01c578c6ef6ba08f7de286e6acf290daf2ed6ecc7f2d091579e40c63dc",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2-outpost_tower_hookpoints.npk",
+    "source": "fbc640e15c59b9ebbf4bbe24cb14476e5c6a9517d2a8df5d60e0489ccb914800",
+    "running": "fbc640e15c59b9ebbf4bbe24cb14476e5c6a9517d2a8df5d60e0489ccb914800",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2-outpost_tower_p00.npk",
+    "source": "bc5748972bcfd6fd6c739fd98f6e5fdfae861fdce6f41a44a4af9834c9d900ea",
+    "running": "bc5748972bcfd6fd6c739fd98f6e5fdfae861fdce6f41a44a4af9834c9d900ea",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2-outpost_tower_p01.npk",
+    "source": "770a56a2663224050f3cc5cbebab59e36cf212f162488ac44ccf9672f4489e15",
+    "running": "770a56a2663224050f3cc5cbebab59e36cf212f162488ac44ccf9672f4489e15",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2-outpost_tower_p02.npk",
+    "source": "05429831e4e562f41b3d79a9b5edea769602c415b88de34c712093c8d887b833",
+    "running": "05429831e4e562f41b3d79a9b5edea769602c415b88de34c712093c8d887b833",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2-outpost_tower_p03.npk",
+    "source": "9fb345f49f38b5cc475744cefae938eb41c7d9f945c1bc7567d669ea4436bb0c",
+    "running": "9fb345f49f38b5cc475744cefae938eb41c7d9f945c1bc7567d669ea4436bb0c",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2-outpost_tower_p04.npk",
+    "source": "4e66a75a9bc7f9e82dbc08181c91a6af657ef0b966db27ac052570ff37e00ab9",
+    "running": "4e66a75a9bc7f9e82dbc08181c91a6af657ef0b966db27ac052570ff37e00ab9",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2-outpost_tower_p05.npk",
+    "source": "f792f8c7d1e817d0d6bbeacaa6bec3d3bab1300e09a6e3bb699a417969a9904d",
+    "running": "f792f8c7d1e817d0d6bbeacaa6bec3d3bab1300e09a6e3bb699a417969a9904d",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2AngleConvex.npk",
+    "source": "5f063c3799211dca905b7ec27e447c81f9cb1402947439ba7468455b6a7fd159",
+    "running": "5f063c3799211dca905b7ec27e447c81f9cb1402947439ba7468455b6a7fd159",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2angleconvex_hookpoints.npk",
+    "source": "cfd405a67d161ab3527fdbf46e1e235f3d84e459a998cd2d787932f4268b662e",
+    "running": "cfd405a67d161ab3527fdbf46e1e235f3d84e459a998cd2d787932f4268b662e",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2CornerTower.npk",
+    "source": "1394cb8b04112a107ad8adb25e49ebe178624c2e9c8019d8bf50d0061f8122c1",
+    "running": "1394cb8b04112a107ad8adb25e49ebe178624c2e9c8019d8bf50d0061f8122c1",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2CornerTower_hookpoints.npk",
+    "source": "41a76a319a83afdde959ba963d44b5166ac3425365640693fc81ab38878f43d9",
+    "running": "41a76a319a83afdde959ba963d44b5166ac3425365640693fc81ab38878f43d9",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2elbow.npk",
+    "source": "28c4e3c7c0655e4725cd741c8cb2ab0cf42fe2970181e9498f964d4f1bef267e",
+    "running": "28c4e3c7c0655e4725cd741c8cb2ab0cf42fe2970181e9498f964d4f1bef267e",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2elbowConcave.npk",
+    "source": "21a63c3c3cc90b6f620e29441d011960e778fa8f5fdb904e3b81d493fd6b9046",
+    "running": "21a63c3c3cc90b6f620e29441d011960e778fa8f5fdb904e3b81d493fd6b9046",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2elbowconcave_hookpoints.npk",
+    "source": "4a2a55924ddb3bb298f72b913ba6ac8372b141e742298c78acef91a427ef650b",
+    "running": "4a2a55924ddb3bb298f72b913ba6ac8372b141e742298c78acef91a427ef650b",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2elbow_hookpoints.npk",
+    "source": "6c9efdd757a441a3dc2a0b226dd717c004cc551234fc37cdc1f2da09bea3aa98",
+    "running": "6c9efdd757a441a3dc2a0b226dd717c004cc551234fc37cdc1f2da09bea3aa98",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2gate.npk",
+    "source": "9dfe3c5ba8db12a06619b10233221a01af11f8720346f2b083b233520ac54c09",
+    "running": "9dfe3c5ba8db12a06619b10233221a01af11f8720346f2b083b233520ac54c09",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2gate_hookpoints.npk",
+    "source": "70d26ede3810a7a6949efa9a11e78ead15bbe9c7c34864821618841cd072d500",
+    "running": "70d26ede3810a7a6949efa9a11e78ead15bbe9c7c34864821618841cd072d500",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2gate_p00.npk",
+    "source": "de24e9e8822cefd6fd9ee30dbc3ff3722e6f2bb8b0f1b2f0a934fece14adec52",
+    "running": "de24e9e8822cefd6fd9ee30dbc3ff3722e6f2bb8b0f1b2f0a934fece14adec52",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2MainKeep.npk",
+    "source": "436b1b5b2ac3b5d87712ae8d59ce2c1aed9f62d59376e4db6d422069c98f154c",
+    "running": "436b1b5b2ac3b5d87712ae8d59ce2c1aed9f62d59376e4db6d422069c98f154c",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2mainkeep_hookpoints.npk",
+    "source": "a4dce9582a071f285aaaf6dc59cfb2e408f1e38a7758c7237956807ee54356ca",
+    "running": "a4dce9582a071f285aaaf6dc59cfb2e408f1e38a7758c7237956807ee54356ca",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2mainkeep_p00.npk",
+    "source": "afb65e69326838104dc63e4da198a50219b56262f8c2a2e589b85e2e13fa63f6",
+    "running": "afb65e69326838104dc63e4da198a50219b56262f8c2a2e589b85e2e13fa63f6",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2mainkeep_p01.npk",
+    "source": "08e3cc9684db422784a3039a87ad009113bd083719ccf079df05640d4dd9f328",
+    "running": "08e3cc9684db422784a3039a87ad009113bd083719ccf079df05640d4dd9f328",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2mainkeep_p02.npk",
+    "source": "c79ca2d7e4521afd85f17ea679f986597ea2e6653b11408d35a1c6fe3e3ff73a",
+    "running": "c79ca2d7e4521afd85f17ea679f986597ea2e6653b11408d35a1c6fe3e3ff73a",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2mkeep_bridge_1cell.npk",
+    "source": "dfad016b146575bd1c11714132a7b1d130a8919f5d83d3d447b29c0f8a04b4ba",
+    "running": "dfad016b146575bd1c11714132a7b1d130a8919f5d83d3d447b29c0f8a04b4ba",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2mkeep_bridge_back.npk",
+    "source": "133eac9b6d0244382a88eaa03b5bb5ea8a455e78534191e633a3bc63f9586a32",
+    "running": "133eac9b6d0244382a88eaa03b5bb5ea8a455e78534191e633a3bc63f9586a32",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2mkeep_bridge_left.npk",
+    "source": "76e61a07bca1868f8ba861443b6fbf63551fefb09124f5c265d95062a1dc33cc",
+    "running": "76e61a07bca1868f8ba861443b6fbf63551fefb09124f5c265d95062a1dc33cc",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2mkeep_bridge_right.npk",
+    "source": "5b8eb5bb9caa154da0bdaf917d4cbefcc1a61c817f620349e2886a68541b06af",
+    "running": "5b8eb5bb9caa154da0bdaf917d4cbefcc1a61c817f620349e2886a68541b06af",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2SideTower.npk",
+    "source": "36e4e017e4d90396c3a42812583536b663a134e1323df9563fef526417350028",
+    "running": "36e4e017e4d90396c3a42812583536b663a134e1323df9563fef526417350028",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2sidetower_hookpoints.npk",
+    "source": "cef5ba58b9295d0b30ba66bb3fd54930acdee0861b0dea93f7e124d7cdab2253",
+    "running": "cef5ba58b9295d0b30ba66bb3fd54930acdee0861b0dea93f7e124d7cdab2253",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2SmoothConvex.npk",
+    "source": "9fd97a9b5b097b3483efb527fad6e941f984c1b2a9f931d0733f494488a0b10d",
+    "running": "9fd97a9b5b097b3483efb527fad6e941f984c1b2a9f931d0733f494488a0b10d",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2smoothconvex_hookpoints.npk",
+    "source": "2083cd4203217c8d7ae2530430a958c02d07e4e373d4ce45f6cc3c9a5b0b20fa",
+    "running": "2083cd4203217c8d7ae2530430a958c02d07e4e373d4ce45f6cc3c9a5b0b20fa",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2smoothconvex_p00.npk",
+    "source": "72706641068143fde5ecd5ae082065804cb9b7115cac5a46dfa3fd99e9f7491d",
+    "running": "72706641068143fde5ecd5ae082065804cb9b7115cac5a46dfa3fd99e9f7491d",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2wall.npk",
+    "source": "63fd1e5c26ae9320d9a3ea2ab9c2cd811383fbfd835b9ee80299761710f41608",
+    "running": "63fd1e5c26ae9320d9a3ea2ab9c2cd811383fbfd835b9ee80299761710f41608",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2wall_hookpoints.npk",
+    "source": "b37307f202f2bd8bb0758244e762f2c075a02fec8615637003e443fb66d63164",
+    "running": "b37307f202f2bd8bb0758244e762f2c075a02fec8615637003e443fb66d63164",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2wall_postern.npk",
+    "source": "aab490bc13836029ecc869f0055226fa44713a6f2dacc4baa0fcc057d84ab6df",
+    "running": "aab490bc13836029ecc869f0055226fa44713a6f2dacc4baa0fcc057d84ab6df",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/2wall_postern_hookpoints.npk",
+    "source": "7747ff31ff31ecf22b75fcc3e5e71f829eaac344541901e7c11fce8398b7f796",
+    "running": "7747ff31ff31ecf22b75fcc3e5e71f829eaac344541901e7c11fce8398b7f796",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3-15degree-left.npk",
+    "source": "3a677de820530ff54030d3bce83037c0f0194f66af28a6c944bf0e57f0741a6b",
+    "running": "3a677de820530ff54030d3bce83037c0f0194f66af28a6c944bf0e57f0741a6b",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3-15degree-left_hookpoints.npk",
+    "source": "27696a39154e92510c38a8b24f0254488a2c3d3062a1e494589e481152f7bc46",
+    "running": "27696a39154e92510c38a8b24f0254488a2c3d3062a1e494589e481152f7bc46",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3-15degree-left_p00.npk",
+    "source": "8cf03a4c3ab3448bba909bdc4cce0c474f3e914fd2f80bbc4bf8d624d3eb709b",
+    "running": "8cf03a4c3ab3448bba909bdc4cce0c474f3e914fd2f80bbc4bf8d624d3eb709b",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3-15degree-right.npk",
+    "source": "fbc707c418f624834a7fd8cd1e3cf81b8a0e42c8f298f5b4576bc70d935e0232",
+    "running": "fbc707c418f624834a7fd8cd1e3cf81b8a0e42c8f298f5b4576bc70d935e0232",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3-15degree-right_hookpoints.npk",
+    "source": "7c7a2d13113fb2c34b1356ded5e099b9f4dda41ab9590d998f896a55d0b0d8ae",
+    "running": "7c7a2d13113fb2c34b1356ded5e099b9f4dda41ab9590d998f896a55d0b0d8ae",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3-outpost_tower.npk",
+    "source": "7507a46db928606bed51abb683ae20a69ab129d3682b003dfc302d9db60b4f0c",
+    "running": "7507a46db928606bed51abb683ae20a69ab129d3682b003dfc302d9db60b4f0c",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3-outpost_tower_hookpoints.npk",
+    "source": "e0c32d340d5a098cadb98cde3628ef6167b2493150aea6b02a838ea46eece22b",
+    "running": "e0c32d340d5a098cadb98cde3628ef6167b2493150aea6b02a838ea46eece22b",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3-outpost_tower_p00.npk",
+    "source": "7aa1de57fc86a064522b32b0e5919f6e3a91b7b8fdbc45775e53e672f316ec0c",
+    "running": "7aa1de57fc86a064522b32b0e5919f6e3a91b7b8fdbc45775e53e672f316ec0c",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3-outpost_tower_p01.npk",
+    "source": "6cfa08a864b70bc73fbc7961a93e7883e008fdcbbc4c092bce7c3c0d2e45c420",
+    "running": "6cfa08a864b70bc73fbc7961a93e7883e008fdcbbc4c092bce7c3c0d2e45c420",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3-outpost_tower_p02.npk",
+    "source": "dea8c0f38b7865f794f4ad9e24aa8f38c0adcdb551c82c774c87882abe283287",
+    "running": "dea8c0f38b7865f794f4ad9e24aa8f38c0adcdb551c82c774c87882abe283287",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3-outpost_tower_p03.npk",
+    "source": "28cdd165bd351043e4d3dc9e2c6c811575813abd0ae5b7678db3a62406d4a7ac",
+    "running": "28cdd165bd351043e4d3dc9e2c6c811575813abd0ae5b7678db3a62406d4a7ac",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3-outpost_tower_p04.npk",
+    "source": "2507c599247baf272c9283e6c85d3ab3a8189f2a79220287be602f3041fc13d2",
+    "running": "2507c599247baf272c9283e6c85d3ab3a8189f2a79220287be602f3041fc13d2",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3-outpost_tower_p05.npk",
+    "source": "326274a3a8668ea2bb689481f6be784ef33c7e66713b56bdf0a2cd79aaccddfa",
+    "running": "326274a3a8668ea2bb689481f6be784ef33c7e66713b56bdf0a2cd79aaccddfa",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3angleconvex.npk",
+    "source": "ebb065a01855d14f6e02154d425b4240d5a0255de4374f25554fd5a8c6ba5ffa",
+    "running": "ebb065a01855d14f6e02154d425b4240d5a0255de4374f25554fd5a8c6ba5ffa",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3angleconvex_hookpoints.npk",
+    "source": "bd8acda5a213f494a109650c7995bb3cd9b055021b2c0db5604772d4c06dc4aa",
+    "running": "bd8acda5a213f494a109650c7995bb3cd9b055021b2c0db5604772d4c06dc4aa",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3angleconvex_p00.npk",
+    "source": "d6a2d555a16590146752985217dc20de9d26108f9eae3515e00b73ebe4543dbc",
+    "running": "d6a2d555a16590146752985217dc20de9d26108f9eae3515e00b73ebe4543dbc",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3CornerTower.npk",
+    "source": "cf93a8b7c6a8d31b1a83024f4a5ed451ad0c681307578594b76542ce2cf5428d",
+    "running": "cf93a8b7c6a8d31b1a83024f4a5ed451ad0c681307578594b76542ce2cf5428d",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3cornertower_hookpoints.npk",
+    "source": "ffd9f5ca40f82057a2212c1fafd07fda7f7904f0c428b663894313158bbfd98d",
+    "running": "ffd9f5ca40f82057a2212c1fafd07fda7f7904f0c428b663894313158bbfd98d",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3elbow.npk",
+    "source": "d6655567602c382d27de8b9c617f8ba28e5e573263cc6f4a75454982e42219a7",
+    "running": "d6655567602c382d27de8b9c617f8ba28e5e573263cc6f4a75454982e42219a7",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3elbowConcave.npk",
+    "source": "209bb9ed7a45af75b3a90523ec4b3d61d60ad0526ab7dd57915d06b31b8ddfe1",
+    "running": "209bb9ed7a45af75b3a90523ec4b3d61d60ad0526ab7dd57915d06b31b8ddfe1",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3elbowconcave_hookpoints.npk",
+    "source": "cea71c38c9d490f746f79f16997aa7cda96468f4b62d642d6b058d5edaded8a0",
+    "running": "cea71c38c9d490f746f79f16997aa7cda96468f4b62d642d6b058d5edaded8a0",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3elbow_hookpoints.npk",
+    "source": "ac88b766e14af94774240c1b400eb521707308c4956a22ac954ea1700bec1268",
+    "running": "ac88b766e14af94774240c1b400eb521707308c4956a22ac954ea1700bec1268",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3gate.npk",
+    "source": "45455ca6851dc32e3504ddbc8ac4ef95ee87ecc292b037837b37ed4c69d26ee1",
+    "running": "45455ca6851dc32e3504ddbc8ac4ef95ee87ecc292b037837b37ed4c69d26ee1",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3gate_hookpoints.npk",
+    "source": "d92ebfc954c73841aa1a255be97105b06d6311fdc4bdd9169982d96fc49628d1",
+    "running": "d92ebfc954c73841aa1a255be97105b06d6311fdc4bdd9169982d96fc49628d1",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3MainKeep.npk",
+    "source": "6eb23ed3faacaa6fe45f2026f2bbb58930e02c860529a7497edc1b87a1d900f2",
+    "running": "066ae1aec49320ffd2af3e75e95d8ab5c0687f918d348114ed906e6cf5d1966c",
+    "equal": false
+  },
+  {
+    "path": "frontiers/nifs/3mainkeep_hookpoints.npk",
+    "source": "4bdc47d6cc6ad37038c84056f62f880bc1dc6fc9af1cf16ede75376fcf1a83fa",
+    "running": "4bdc47d6cc6ad37038c84056f62f880bc1dc6fc9af1cf16ede75376fcf1a83fa",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3mainkeep_p00.npk",
+    "source": "9edee2e1667a6197881b90c972a4fe18a888975404a165b6e764d2c3f502e424",
+    "running": "9edee2e1667a6197881b90c972a4fe18a888975404a165b6e764d2c3f502e424",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3mainkeep_p01.npk",
+    "source": "59ca60866b5cc170919157213bd3009bdc624aaed3c2015c3ab17ff17001aeb1",
+    "running": "59ca60866b5cc170919157213bd3009bdc624aaed3c2015c3ab17ff17001aeb1",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3mainkeep_p02.npk",
+    "source": "8ac3698e1ee89b28825a9df40870f1cd2376c0b221b9788844a7be645f1a3123",
+    "running": "8ac3698e1ee89b28825a9df40870f1cd2376c0b221b9788844a7be645f1a3123",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3SideTower.npk",
+    "source": "ff558d4322e3b6b879eb8a65ce37dc980e7b10a9185e4f6fa972f18186666e94",
+    "running": "ff558d4322e3b6b879eb8a65ce37dc980e7b10a9185e4f6fa972f18186666e94",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3sidetower_hookpoints.npk",
+    "source": "031ae231686e19cd4c2f9322520d2ef6d5da1c7a7bf7842361fbc2a52011fed0",
+    "running": "031ae231686e19cd4c2f9322520d2ef6d5da1c7a7bf7842361fbc2a52011fed0",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3SmoothConvex.npk",
+    "source": "38583fdd9694b4e84d7533f1ae281c503b098ee9ee58bb4d59a0a7b89a0bd093",
+    "running": "38583fdd9694b4e84d7533f1ae281c503b098ee9ee58bb4d59a0a7b89a0bd093",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3smoothconvex_hookpoints.npk",
+    "source": "b64a84cc429096cc8e174ede02aceb94f1743c96b341ca316c58f9741fe312d8",
+    "running": "b64a84cc429096cc8e174ede02aceb94f1743c96b341ca316c58f9741fe312d8",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3smoothconvex_p00.npk",
+    "source": "9d9bb1737d6940b49845a7fe72d1772cf93c5e05e91133c2f03ff47a83d23019",
+    "running": "9d9bb1737d6940b49845a7fe72d1772cf93c5e05e91133c2f03ff47a83d23019",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3Wall.npk",
+    "source": "09d01a84aeeb443fb5b760aca79330a0f0eaf46171092312bf08d8514ca22584",
+    "running": "09d01a84aeeb443fb5b760aca79330a0f0eaf46171092312bf08d8514ca22584",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3wall_hookpoints.npk",
+    "source": "fe9b4ce206e29c0c9b088ca7a84c17099928666a4f54edab3d955cd4f237d075",
+    "running": "fe9b4ce206e29c0c9b088ca7a84c17099928666a4f54edab3d955cd4f237d075",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3wall_path.npk",
+    "source": "574f618fd4e3224ebe9795128c3a6064807b8ace057d31eb99317b97604dde12",
+    "running": "574f618fd4e3224ebe9795128c3a6064807b8ace057d31eb99317b97604dde12",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3wall_postern.npk",
+    "source": "12ba1333bb7d9c23b118be896b2b318595e857f96795271fa481291a588c9793",
+    "running": "12ba1333bb7d9c23b118be896b2b318595e857f96795271fa481291a588c9793",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3wall_postern_hookpoints.npk",
+    "source": "ee51dcbaf1bf0282aee6c384d12c1c2a98699e438279b7b5cd1d21be61a1b43d",
+    "running": "ee51dcbaf1bf0282aee6c384d12c1c2a98699e438279b7b5cd1d21be61a1b43d",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3_4bridge.npk",
+    "source": "9e1332577f5054cc63052500603c66b1d0b138081deb3e25d4e8bee468154b6a",
+    "running": "9e1332577f5054cc63052500603c66b1d0b138081deb3e25d4e8bee468154b6a",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3_4mkeep_bridge_1cell.npk",
+    "source": "214e5cb5fea4523299be8a6c848c4e8698beaa18a111816e97038748ddc386f4",
+    "running": "214e5cb5fea4523299be8a6c848c4e8698beaa18a111816e97038748ddc386f4",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3_4mkeep_bridge_back.npk",
+    "source": "7879535e71fb014e838762be7e687a7584c7975f9e4d1601d985f51427ccdcd0",
+    "running": "7879535e71fb014e838762be7e687a7584c7975f9e4d1601d985f51427ccdcd0",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3_4mkeep_bridge_left.npk",
+    "source": "8c267c6e6c36cc0f0e9176a0b9b0969055b77f6a3e9b0972e7fadc63893b9f99",
+    "running": "8c267c6e6c36cc0f0e9176a0b9b0969055b77f6a3e9b0972e7fadc63893b9f99",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/3_4mkeep_bridge_right.npk",
+    "source": "1cf2bc0fd81245c607ddca2cd73e23ec30b8f8752a8dff3e7a9b113aecb6d545",
+    "running": "1cf2bc0fd81245c607ddca2cd73e23ec30b8f8752a8dff3e7a9b113aecb6d545",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4-15degree-left.npk",
+    "source": "e8347597d294804337feceaad64c2ad6690048900c967bff31bf1f5cb394c444",
+    "running": "e8347597d294804337feceaad64c2ad6690048900c967bff31bf1f5cb394c444",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4-15degree-left_hardpoints.npk",
+    "source": "aeb37b0ed372c7f8fb26f3fa13c87297026ddb021efff395dc2d6b7f54965c93",
+    "running": "aeb37b0ed372c7f8fb26f3fa13c87297026ddb021efff395dc2d6b7f54965c93",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4-15degree-left_hookpoints.npk",
+    "source": "f1650453c99af8ba95e1ba6c482f0b59252eb0182614fd684944c93a184ad72e",
+    "running": "f1650453c99af8ba95e1ba6c482f0b59252eb0182614fd684944c93a184ad72e",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4-15degree-left_p00.npk",
+    "source": "1d2c7d5a934b2db102d5923b78b62ff2fcb0bcdd3ed1ec36641cc241b7f7183a",
+    "running": "1d2c7d5a934b2db102d5923b78b62ff2fcb0bcdd3ed1ec36641cc241b7f7183a",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4-15degree-right.npk",
+    "source": "0c7b575abaa482dbfe05d5d2e5cf493557100e13ad9ad182d8fc925dca74aa37",
+    "running": "0c7b575abaa482dbfe05d5d2e5cf493557100e13ad9ad182d8fc925dca74aa37",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4-15degree-right_hookpoints.npk",
+    "source": "23748c2f060a703e2fbc4f84d7796a7c13d6c50a65ae4fc959e252f08eed3509",
+    "running": "23748c2f060a703e2fbc4f84d7796a7c13d6c50a65ae4fc959e252f08eed3509",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4-outpost_tower.npk",
+    "source": "3b21eed6361a92f6ada7262408f42273f44095ea2484f445f011354c1c36d401",
+    "running": "3b21eed6361a92f6ada7262408f42273f44095ea2484f445f011354c1c36d401",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4-outpost_tower_hookpoints.npk",
+    "source": "b6d9aa73d7ca89847cf00a77a3d171e8c993d7e0bb52477bd8378769eb884911",
+    "running": "b6d9aa73d7ca89847cf00a77a3d171e8c993d7e0bb52477bd8378769eb884911",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4-outpost_tower_p00.npk",
+    "source": "97cda0e20f2624d79f0753209b7d25784dcdb4228b05c73399e6cce6e1c1f196",
+    "running": "97cda0e20f2624d79f0753209b7d25784dcdb4228b05c73399e6cce6e1c1f196",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4-outpost_tower_p01.npk",
+    "source": "b9c95534e321586f51a61df75f185db120af87dcb9cc181d62f5ddaa7832c926",
+    "running": "b9c95534e321586f51a61df75f185db120af87dcb9cc181d62f5ddaa7832c926",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4-outpost_tower_p02.npk",
+    "source": "249fb978545e601a33b3e1b5fa77054d162130050c55382cf3f5f2b82cdedad6",
+    "running": "249fb978545e601a33b3e1b5fa77054d162130050c55382cf3f5f2b82cdedad6",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4-outpost_tower_p03.npk",
+    "source": "d8de58a5caab06f8f968df7fdde5946b36d35d798c5961f5b70a65e44fdb406f",
+    "running": "d8de58a5caab06f8f968df7fdde5946b36d35d798c5961f5b70a65e44fdb406f",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4-outpost_tower_p04.npk",
+    "source": "790bc6fd28c03d0d2159cc1b3bda4a2a6fe02ecdfbc2b8fba31a74e2b4ee7c4d",
+    "running": "790bc6fd28c03d0d2159cc1b3bda4a2a6fe02ecdfbc2b8fba31a74e2b4ee7c4d",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4-outpost_tower_p05.npk",
+    "source": "36505becfd2cf9a62ebaa43aa42df0e290a5c3502130dad5b298652ac7f94fe9",
+    "running": "36505becfd2cf9a62ebaa43aa42df0e290a5c3502130dad5b298652ac7f94fe9",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4AngleConvex.npk",
+    "source": "254169ca5d9eb8bb2aceba82743d3bfebfe378a4c6b72cb2aeee5ab73382a12f",
+    "running": "254169ca5d9eb8bb2aceba82743d3bfebfe378a4c6b72cb2aeee5ab73382a12f",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4angleconvex_hookpoints.npk",
+    "source": "89d559acdf487a1ac77e37b9c177603c99118c28f489111dc8b969e68ea13fc5",
+    "running": "89d559acdf487a1ac77e37b9c177603c99118c28f489111dc8b969e68ea13fc5",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4angleconvex_p00.npk",
+    "source": "0eb03b69f8e5eaa4230d555874061b47424dbc13a327b76deb747bf0abbac28c",
+    "running": "0eb03b69f8e5eaa4230d555874061b47424dbc13a327b76deb747bf0abbac28c",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4CornerTower.npk",
+    "source": "b2f1b841d61e012d59d42a66849061020d1f1a3c2f15a34c2dde08cbce1c7831",
+    "running": "b2f1b841d61e012d59d42a66849061020d1f1a3c2f15a34c2dde08cbce1c7831",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4cornertower_hookpoints.npk",
+    "source": "bed27a3d0a57bd285d438689a303aa6c0998ea3ceea3383ea444db2c3cb6349f",
+    "running": "bed27a3d0a57bd285d438689a303aa6c0998ea3ceea3383ea444db2c3cb6349f",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4elbow.npk",
+    "source": "6d00a968341d8ed40d0ded40e39571d1aa058096c0722ff45d13a4c47808925e",
+    "running": "6d00a968341d8ed40d0ded40e39571d1aa058096c0722ff45d13a4c47808925e",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4elbowConcave.npk",
+    "source": "3b579347dcdd0f36896a704fc62286bf860aaa3d68397c149ba5b9d715bc64c5",
+    "running": "3b579347dcdd0f36896a704fc62286bf860aaa3d68397c149ba5b9d715bc64c5",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4elbowconcave_hookpoints.npk",
+    "source": "f98644e0e1b1f191106a797253c156e47de2b033f9f890b937bb52e70f6aef6f",
+    "running": "f98644e0e1b1f191106a797253c156e47de2b033f9f890b937bb52e70f6aef6f",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4elbow_hookpoints.npk",
+    "source": "02e9b70d61fd656a5ca5a06c7955b2d8c971db41d7b28d8cd31fbc0403629be5",
+    "running": "02e9b70d61fd656a5ca5a06c7955b2d8c971db41d7b28d8cd31fbc0403629be5",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4elbow_p00.npk",
+    "source": "a74dd1387e60dd9318867a5969dbf3ca58739bbc7e02bf1ffb6d4599e85b77ee",
+    "running": "a74dd1387e60dd9318867a5969dbf3ca58739bbc7e02bf1ffb6d4599e85b77ee",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4gate.npk",
+    "source": "c2ff64ac18e47e322b1e0cc65ef195b52c2d5f3384fc194c7d4c7b64c77c98e7",
+    "running": "c2ff64ac18e47e322b1e0cc65ef195b52c2d5f3384fc194c7d4c7b64c77c98e7",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4gate_hookpoints.npk",
+    "source": "f8e1dd59743767e1259614e6195dd37d511b2807a0ad93185368347ef653dd2a",
+    "running": "f8e1dd59743767e1259614e6195dd37d511b2807a0ad93185368347ef653dd2a",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4MainKeep.npk",
+    "source": "c7f7ba3828d18b3a329ccc56f93f4c7c3742665619daf5e4d29b0f3970c70181",
+    "running": "c7f7ba3828d18b3a329ccc56f93f4c7c3742665619daf5e4d29b0f3970c70181",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4MainKeep.original-20260714-105213.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\4MainKeep.original-20260714-105213.npk"
+  },
+  {
+    "path": "frontiers/nifs/4MainKeep.pre-corrected-20260714-110358.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\4MainKeep.pre-corrected-20260714-110358.npk"
+  },
+  {
+    "path": "frontiers/nifs/4MainKeep.pre-property-fix-20260714-112858.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\4MainKeep.pre-property-fix-20260714-112858.npk"
+  },
+  {
+    "path": "frontiers/nifs/4mainkeep_hookpoints.npk",
+    "source": "3881c9ebdee2c9c4044ce852dbd62b921e4411a6d77b7bbecf05a22bca0173fe",
+    "running": "3881c9ebdee2c9c4044ce852dbd62b921e4411a6d77b7bbecf05a22bca0173fe",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4mainkeep_p00.npk",
+    "source": "e978e3c2bb46c6addba2db0c42320b210b5fc159f0c467e7f0c5e09ec0a92907",
+    "running": "e978e3c2bb46c6addba2db0c42320b210b5fc159f0c467e7f0c5e09ec0a92907",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4mainkeep_p01.npk",
+    "source": "fe3c2c9688d352ca056411407ed6632d9a4afe6981f0e7c98d21fd4ec5a1254a",
+    "running": "fe3c2c9688d352ca056411407ed6632d9a4afe6981f0e7c98d21fd4ec5a1254a",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4SideTower.npk",
+    "source": "9a1c96bab67d33e1d0cc30ffb8cddca2bdb2806987a44ecdf3ae7f24db75e8d7",
+    "running": "9a1c96bab67d33e1d0cc30ffb8cddca2bdb2806987a44ecdf3ae7f24db75e8d7",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4sidetower_hookpoints.npk",
+    "source": "378391011727d8c105b6bb4c3c0b5a73c8f3ed8fb595bf3ecf7c7ca7787665f4",
+    "running": "378391011727d8c105b6bb4c3c0b5a73c8f3ed8fb595bf3ecf7c7ca7787665f4",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4SmoothConvex.npk",
+    "source": "1889b3d71413ea946db122c3c5b2df7d9a5bc022c15825348e1671608c82d9d7",
+    "running": "1889b3d71413ea946db122c3c5b2df7d9a5bc022c15825348e1671608c82d9d7",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4smoothconvex_hookpoints.npk",
+    "source": "26c1f6823dec16670412bfabd836a0b1c9111a3e936523c7ac82b65564e96871",
+    "running": "26c1f6823dec16670412bfabd836a0b1c9111a3e936523c7ac82b65564e96871",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4smoothconvex_p00.npk",
+    "source": "502404a2bb96ac9edd43b487915f731f8805d26ff8e2db5078171e13c92ebb5d",
+    "running": "502404a2bb96ac9edd43b487915f731f8805d26ff8e2db5078171e13c92ebb5d",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4Wall.npk",
+    "source": "ce60b831a40ed37df9a11b3ff91a74d5ee43ab2875164ac053ef3f459c45e5b9",
+    "running": "ce60b831a40ed37df9a11b3ff91a74d5ee43ab2875164ac053ef3f459c45e5b9",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4wall_hookpoints.npk",
+    "source": "fb2e2b3b931be5dceaa6d5825d10875caa1d7c06139d34812d19b8333a37b93a",
+    "running": "fb2e2b3b931be5dceaa6d5825d10875caa1d7c06139d34812d19b8333a37b93a",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4wall_postern.npk",
+    "source": "786fcceae72d932b29795ed48efea148570313f41b19fd5291a2966f23f59b54",
+    "running": "786fcceae72d932b29795ed48efea148570313f41b19fd5291a2966f23f59b54",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/4wall_postern_hookpoints.npk",
+    "source": "f599a2dc8fde1e64258528ee2d869b3a6b1569bd8d72d6e270cb9aa56a8d30ee",
+    "running": "f599a2dc8fde1e64258528ee2d869b3a6b1569bd8d72d6e270cb9aa56a8d30ee",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/5-outpost_tower.npk",
+    "source": "9869a36d7f0d71725b0e7e8498b6bca04233403221c2538b692abdd49a88828e",
+    "running": "9869a36d7f0d71725b0e7e8498b6bca04233403221c2538b692abdd49a88828e",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/agramonKeep01.npk",
+    "source": "cedd50b5af87a8d7be3b86430b227f32556f6c57fefe84af2ff620376194b0d9",
+    "running": "cedd50b5af87a8d7be3b86430b227f32556f6c57fefe84af2ff620376194b0d9",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/agramon_fire_VFX01.npk",
+    "source": "79c31963d17bb5db8d8adba85c1ace8a3a48fbde0ad7f82be63ff008fb285c7e",
+    "running": "79c31963d17bb5db8d8adba85c1ace8a3a48fbde0ad7f82be63ff008fb285c7e",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/agramon_keep01_hookpoints.npk",
+    "source": "5c26ab81bda1455030926c00183a378f448c3970f516c9ba21201d195cae4db3",
+    "running": "5c26ab81bda1455030926c00183a378f448c3970f516c9ba21201d195cae4db3",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/agramon_keep02_hookpoints.npk",
+    "source": "599aeb2fb303bb91aef09d719276d6e52d08e00334a7a338cb90bffab5cb57f6",
+    "running": "599aeb2fb303bb91aef09d719276d6e52d08e00334a7a338cb90bffab5cb57f6",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/agramon_keepCollision1.npk",
+    "source": "d156af5631b498c245b7bd830f1f94c2f602009bb9973891aae45a00f2d02697",
+    "running": "d156af5631b498c245b7bd830f1f94c2f602009bb9973891aae45a00f2d02697",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/agramon_keepCollision2.npk",
+    "source": "51697738ea10c794df18cf07515e0960580be79640ab26e6bb5ae982e68307e4",
+    "running": "51697738ea10c794df18cf07515e0960580be79640ab26e6bb5ae982e68307e4",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/agramon_keepCollision3.npk",
+    "source": "d71dde558ec17c09e978b7fe9236e850ac5f8e047a7d069d32deef71a98cf0fc",
+    "running": "d71dde558ec17c09e978b7fe9236e850ac5f8e047a7d069d32deef71a98cf0fc",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/agramon_keepCollision4.npk",
+    "source": "a5e96f48b0cf93ce26dcee8a729125733fbd33515b37c97922a817f7bce81ce8",
+    "running": "a5e96f48b0cf93ce26dcee8a729125733fbd33515b37c97922a817f7bce81ce8",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/albmilegate_F.npk",
+    "source": "f19fdb3bee09f8dd0d34e911e2fcfc40aaa0e47f75329a12db53a4ef3dde8ef6",
+    "running": "f19fdb3bee09f8dd0d34e911e2fcfc40aaa0e47f75329a12db53a4ef3dde8ef6",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/albmilegate_new_F.npk",
+    "source": "b6bd8b2de9376d32789177995d8c2960995fc05a78e914ee326ad313e50a3b13",
+    "running": "b6bd8b2de9376d32789177995d8c2960995fc05a78e914ee326ad313e50a3b13",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/Alb_RelicTemple_F.npk",
+    "source": "1253c7110d06db26222a8e7758571f611883d14a3d2b6351878be67b50e3dc6b",
+    "running": "1253c7110d06db26222a8e7758571f611883d14a3d2b6351878be67b50e3dc6b",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/A_ropeBrdge_F.npk",
+    "source": "dab18eb14e84609899bc9265ed2d9a1390d9a4753083edd94410062852bb3d5f",
+    "running": "dab18eb14e84609899bc9265ed2d9a1390d9a4753083edd94410062852bb3d5f",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/A_ruins01_COLLISION_FIX.npk",
+    "source": "90ac66417c6bda85e5d942eb6ef8172cb2de7d516e6bd452672b3b1974b79405",
+    "running": "90ac66417c6bda85e5d942eb6ef8172cb2de7d516e6bd452672b3b1974b79405",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/A_ruins01_F.npk",
+    "source": "e9e30c2ef41fb93df5e93328373fbda1b6b5606eb8345a81259ece6761982e3d",
+    "running": "e9e30c2ef41fb93df5e93328373fbda1b6b5606eb8345a81259ece6761982e3d",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/A_ruins02_F.npk",
+    "source": "cbf379d09378363d2fea389f35bf1bcc118d862f841f6334ef5de56fe0466123",
+    "running": "cbf379d09378363d2fea389f35bf1bcc118d862f841f6334ef5de56fe0466123",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/A_ruins03_F.npk",
+    "source": "671f97bc1bb59827f8bfe7f88fbb686936d36edadd130aa369a4e74bc19d41b2",
+    "running": "671f97bc1bb59827f8bfe7f88fbb686936d36edadd130aa369a4e74bc19d41b2",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/A_ruins04_F.npk",
+    "source": "52641eef954dd3398447c047efb6eebdf7790601b902b47ad23b657fa8b5d685",
+    "running": "52641eef954dd3398447c047efb6eebdf7790601b902b47ad23b657fa8b5d685",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/A_ruins05_F.npk",
+    "source": "177e68f7ffe4ad93457e6c17d56908b71414c8076ba567ff73ab1c32a2c38f62",
+    "running": "177e68f7ffe4ad93457e6c17d56908b71414c8076ba567ff73ab1c32a2c38f62",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/A_ruins06_F.npk",
+    "source": "41efa46f39527792230f5289046cb63d0e210174a0e286cc1aa70f59e6be7075",
+    "running": "41efa46f39527792230f5289046cb63d0e210174a0e286cc1aa70f59e6be7075",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/A_ruins07_F.npk",
+    "source": "5f7d0152f665f68aeb5bd163d0f434be26c3ef312864efe30c5a1f376e2f6039",
+    "running": "5f7d0152f665f68aeb5bd163d0f434be26c3ef312864efe30c5a1f376e2f6039",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/A_ruins08_F.npk",
+    "source": "f917d838beb1374dff36bdbfc562012636aedcb2c13a10f6c6870a19b56e24d6",
+    "running": "f917d838beb1374dff36bdbfc562012636aedcb2c13a10f6c6870a19b56e24d6",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/bgbridge01alb_f.npk",
+    "source": "d26f885f2421a838b4b738a220638b528d0f160e9bfe52ca5ed385f314053682",
+    "running": "d26f885f2421a838b4b738a220638b528d0f160e9bfe52ca5ed385f314053682",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/bgbridge02hib_f.npk",
+    "source": "b77a0f4efe4ca0c43c7b791d6107278439bd1ff89b63e56c20dbd379b88bcc6d",
+    "running": "b77a0f4efe4ca0c43c7b791d6107278439bd1ff89b63e56c20dbd379b88bcc6d",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/bgbridge03mid_f.npk",
+    "source": "afa34a9892ec1772cbe30b64b8d86dadffabb24dda3324bbcdf25455da85cda0",
+    "running": "afa34a9892ec1772cbe30b64b8d86dadffabb24dda3324bbcdf25455da85cda0",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/bridge01_F.npk",
+    "source": "f86fd29626c251ee4fb073ff1383c61860a9db657e63d98d231425bd66825246",
+    "running": "f86fd29626c251ee4fb073ff1383c61860a9db657e63d98d231425bd66825246",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/bridge01_F_189.npk",
+    "source": "a028dd205bbd5ed98f88f47bbfa7f67132a0c04e8f06ff484e46a226926b8b04",
+    "running": "a028dd205bbd5ed98f88f47bbfa7f67132a0c04e8f06ff484e46a226926b8b04",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/bridge01_F_p00.npk",
+    "source": "41ace895ade1ef8366a90de08b9ede4e95b7b4a44c481f00d67b15e4fcef2a6e",
+    "running": "41ace895ade1ef8366a90de08b9ede4e95b7b4a44c481f00d67b15e4fcef2a6e",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/bridge01_F_p01.npk",
+    "source": "bcbb0d2e0a51ece93605e4122dd3c18dcefee9c4eaab11969ce4682919488e09",
+    "running": "bcbb0d2e0a51ece93605e4122dd3c18dcefee9c4eaab11969ce4682919488e09",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/bridge01_notower_double_f.npk",
+    "source": "8d7f6ccf5b61e7335b8bec4239341bb3f9822b1bf175f5afb1546ebd275b82db",
+    "running": "8d7f6ccf5b61e7335b8bec4239341bb3f9822b1bf175f5afb1546ebd275b82db",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/bridge01_notower_f.npk",
+    "source": "43951fb2e2c77e4dd6b57459a739ffa25e09da5963942f1c8d9fbd45da48328d",
+    "running": "43951fb2e2c77e4dd6b57459a739ffa25e09da5963942f1c8d9fbd45da48328d",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/bridge02_F.npk",
+    "source": "e7406f482a81e85aceeb76327d80b3b993c17840b62e3200e9e9818dc3a0d648",
+    "running": "e7406f482a81e85aceeb76327d80b3b993c17840b62e3200e9e9818dc3a0d648",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/bridge02_F_189.npk",
+    "source": "752f0f311d5c2c95195d328dad9aa8ece6ec8759c02f7579eb32579a9cf48b09",
+    "running": "752f0f311d5c2c95195d328dad9aa8ece6ec8759c02f7579eb32579a9cf48b09",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/bridge02_notower_double_f.npk",
+    "source": "f4fa23f67830264f0dba6004d4b18e95bab503e6e0092843ee8910afebdb94e5",
+    "running": "f4fa23f67830264f0dba6004d4b18e95bab503e6e0092843ee8910afebdb94e5",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/bridge02_notower_f.npk",
+    "source": "5219c1c21e46d773317393fb04ef2d5276a365272849f68e9e581bf1a61f3873",
+    "running": "5219c1c21e46d773317393fb04ef2d5276a365272849f68e9e581bf1a61f3873",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/bridge03_F.npk",
+    "source": "d598d01e48707733d8c05c9f903fd05b979453c0e4c5f6a7addfd98cccbcc67e",
+    "running": "d598d01e48707733d8c05c9f903fd05b979453c0e4c5f6a7addfd98cccbcc67e",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/bridge03_F_189.npk",
+    "source": "78940c528b1248e449b90f06759b375ef8cc7d0cbaff60bc20b24640ea536b5f",
+    "running": "78940c528b1248e449b90f06759b375ef8cc7d0cbaff60bc20b24640ea536b5f",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/bridge03_F_p00.npk",
+    "source": "dfccc6cf7a28b564ea136070ccdfb2b68bbca8f8b51ac58a3b1f9c91bf9b8edc",
+    "running": "dfccc6cf7a28b564ea136070ccdfb2b68bbca8f8b51ac58a3b1f9c91bf9b8edc",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/bridge03_notower_double_f.npk",
+    "source": "6d3764eb3f76b945d1224a75139ce9d681d16a70dae94ea30cb901bc01851091",
+    "running": "6d3764eb3f76b945d1224a75139ce9d681d16a70dae94ea30cb901bc01851091",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/bridge03_notower_f.npk",
+    "source": "36ab15cd900eb532f6108e6d251a4c7ff6684ed8a77a751e5d7d5580125114a8",
+    "running": "36ab15cd900eb532f6108e6d251a4c7ff6684ed8a77a751e5d7d5580125114a8",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_bakers_house.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_bakers_house.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_canal_home_0.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_canal_home_0.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_canal_home_1.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_canal_home_1.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_canal_home_2.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_canal_home_2.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_canal_home_3.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_canal_home_3.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_cathedral_buttresses.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_cathedral_buttresses.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_cathedral_cloister_lookout.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_cathedral_cloister_lookout.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_citadel_court.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_citadel_court.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_citadel_east_procession.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_citadel_east_procession.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_citadel_east_tower_approach.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_citadel_east_tower_approach.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_citadel_gate.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_citadel_gate.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_citadel_gate_causeway.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_citadel_gate_causeway.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_citadel_great_hall.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_citadel_great_hall.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_citadel_north_gate_bridge.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_citadel_north_gate_bridge.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_citadel_rising_causeway.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_citadel_rising_causeway.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_citadel_watchhouse.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_citadel_watchhouse.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_cloister_ascent.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_cloister_ascent.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_cloister_garden_walk.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_cloister_garden_walk.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_cloister_upper_ascent.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_cloister_upper_ascent.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_forge_fittings.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_forge_fittings.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_forge_south_landing.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_forge_south_landing.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_forge_to_gardens.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_forge_to_gardens.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_forge_to_temple.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_forge_to_temple.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_forge_yard.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_forge_yard.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_garden_and_street_life.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_garden_and_street_life.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_harbormaster_house.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_harbormaster_house.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_harbor_crane.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_harbor_crane.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_harbor_east_waterfront_ramp.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_harbor_east_waterfront_ramp.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_harbor_finger_0.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_harbor_finger_0.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_harbor_finger_1.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_harbor_finger_1.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_harbor_quays.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_harbor_quays.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_harbor_warehouse.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_harbor_warehouse.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_homes_to_forge.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_homes_to_forge.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_homes_to_forge_east_lane.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_homes_to_forge_east_lane.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_longship_0.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_longship_0.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_longship_1.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_longship_1.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_market_square.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_market_square.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_market_stall_0.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_market_stall_0.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_market_stall_1.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_market_stall_1.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_market_stall_2.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_market_stall_2.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_market_stall_3.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_market_stall_3.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_market_to_harbor.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_market_to_harbor.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_market_to_western_homes.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_market_to_western_homes.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_merchant_exchange.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_merchant_exchange.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_moonwater_gardens.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_moonwater_gardens.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_north_gate_causeway.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_north_gate_causeway.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_north_water_gate.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_north_water_gate.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_palace_roof_pavilion.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_palace_roof_pavilion.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_raven_stave_inn.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_raven_stave_inn.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_ship_boarding_0.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_ship_boarding_0.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_ship_boarding_1.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_ship_boarding_1.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_small_chapel.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_small_chapel.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_stave_tavern_terrace.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_stave_tavern_terrace.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_stone_smithy.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_stone_smithy.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_tavern_south_canal.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_tavern_south_canal.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_tavern_to_forge.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_tavern_to_forge.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_tavern_to_gardens.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_tavern_to_gardens.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_temple_island.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_temple_island.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_temple_to_gardens.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_temple_to_gardens.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_temple_waterfront_ramp.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_temple_waterfront_ramp.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_tide_cathedral.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_tide_cathedral.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_twin_tidebell_spires.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_twin_tidebell_spires.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_western_homes.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_western_homes.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_western_lower_ramp.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_western_lower_ramp.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt159_city_western_upper_ramp.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt159_city_western_upper_ramp.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_amber_apothecary.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_amber_apothecary.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_amber_borough.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_amber_borough.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_amber_borough_gardens.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_amber_borough_gardens.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_amber_branch.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_amber_branch.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_amber_guild_hall.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_amber_guild_hall.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_amber_outer_descent.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_amber_outer_descent.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_carved_root_gate.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_carved_root_gate.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_council_green.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_council_green.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_council_west_bridge.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_council_west_bridge.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_crown_branch.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_crown_branch.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_crown_council.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_crown_council.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_crown_council_hall.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_crown_council_hall.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_crown_scribes_house.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_crown_scribes_house.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_eastern_branch_descent.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_eastern_branch_descent.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_east_root_orchard.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_east_root_orchard.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_east_root_street.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_east_root_street.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_hanging_amber_lanterns.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_hanging_amber_lanterns.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_herbalist_home.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_herbalist_home.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_hollow_log_avenue.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_hollow_log_avenue.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_hollow_spiral_landings.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_hollow_spiral_landings.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_living_leaf_crown.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_living_leaf_crown.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_mill_branch.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_mill_branch.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_mill_house.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_mill_house.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_mill_lower_ascent.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_mill_lower_ascent.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_mill_quarter.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_mill_quarter.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_mill_upper_ascent.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_mill_upper_ascent.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_mill_wheel.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_mill_wheel.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_mushroom_orchard.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_mushroom_orchard.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_northwest_highroad.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_northwest_highroad.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_orchard_keeper.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_orchard_keeper.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_orchard_lower_descent.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_orchard_lower_descent.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_orchard_upper_descent.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_orchard_upper_descent.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_raven_watchhouse.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_raven_watchhouse.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_root_market_0.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_root_market_0.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_root_market_1.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_root_market_1.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_root_market_2.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_root_market_2.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_root_market_3.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_root_market_3.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_sawyers_house.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_sawyers_house.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_skyweaver_astrolabe.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_skyweaver_astrolabe.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_skyweaver_observatory.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_skyweaver_observatory.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_skyweaver_south_bridge.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_skyweaver_south_bridge.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_skyweaver_west_bridge.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_skyweaver_west_bridge.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_south_hotwater_lodge.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_south_hotwater_lodge.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_south_root_lodge.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_south_root_lodge.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_south_root_street.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_south_root_street.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_weavers_home.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_weavers_home.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_westmill_stave_inn.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_westmill_stave_inn.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_west_highroad.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_west_highroad.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_west_root_gate.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_west_root_gate.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_city_west_root_street.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_city_west_root_street.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_heart_court.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_heart_court.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_hollow_shell.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_hollow_shell.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_inner_00.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_inner_00.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_inner_01.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_inner_01.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_inner_02.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_inner_02.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_inner_03.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_inner_03.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_inner_04.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_inner_04.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_inner_05.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_inner_05.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_inner_06.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_inner_06.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt179_inner_07.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt179_inner_07.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt240_basaltgate.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt240_basaltgate.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt240_cinderforge.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt240_cinderforge.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt240_cliffhall.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt240_cliffhall.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt240_clifthoist.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt240_clifthoist.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt240_gorgecliff.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt240_gorgecliff.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt240_hollowgate.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt240_hollowgate.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt240_lavacrown.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt240_lavacrown.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt240_quarryworks.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt240_quarryworks.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt240_ravenbeacon.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt240_ravenbeacon.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt240_reedspire.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt240_reedspire.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt240_ridgewalk.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt240_ridgewalk.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt240_ringruin.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt240_ringruin.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt240_roadwatch.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt240_roadwatch.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt240_rootshrine.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt240_rootshrine.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt240_ropebridge.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt240_ropebridge.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt240_seaarch.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt240_seaarch.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt240_shipgrave.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt240_shipgrave.npk"
+  },
+  {
+    "path": "frontiers/nifs/bt240_stilthall.npk",
+    "missing": "C:\\games\\btnew - Copy\\frontiers\\nifs\\bt240_stilthall.npk"
+  },
+  {
+    "path": "frontiers/nifs/cornertower_lvl1.npk",
+    "source": "328d8f77e83185fa5d043f1eba71f0bfe2414afc6e127c0848e367d96d3187e5",
+    "running": "328d8f77e83185fa5d043f1eba71f0bfe2414afc6e127c0848e367d96d3187e5",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/cornertower_lvl1_hookpoints.npk",
+    "source": "9fdf636854cdb7ab633b060b2eb2a41dc24b94d757bc754790adf938d894c4d4",
+    "running": "9fdf636854cdb7ab633b060b2eb2a41dc24b94d757bc754790adf938d894c4d4",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/cornertower_lvl2.npk",
+    "source": "ecb62d7c6fda943adf1bf4b9fedc0ae609cc4f82946a08071403015b794ebfdb",
+    "running": "ecb62d7c6fda943adf1bf4b9fedc0ae609cc4f82946a08071403015b794ebfdb",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/cornertower_lvl2_hookpoints.npk",
+    "source": "f938aa8f1da0af8615314ea232fa87197278fc6e822647473c0da95be7eacab6",
+    "running": "f938aa8f1da0af8615314ea232fa87197278fc6e822647473c0da95be7eacab6",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/cornertower_lvl3.npk",
+    "source": "72cb064b4458d5cfffe9d327d825dd47823bbd285675d2f75a63fa414ecc3ad2",
+    "running": "72cb064b4458d5cfffe9d327d825dd47823bbd285675d2f75a63fa414ecc3ad2",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/cornertower_lvl3_hookpoints.npk",
+    "source": "287c475e7c9aba9d73622d20c43593849c50c9b7a2460756e69682efa787ad04",
+    "running": "287c475e7c9aba9d73622d20c43593849c50c9b7a2460756e69682efa787ad04",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/CornerTower_lvl4.npk",
+    "source": "aeabb27edca67080a454ae9b022dda73448414fa161868dfde1647845c0ee105",
+    "running": "aeabb27edca67080a454ae9b022dda73448414fa161868dfde1647845c0ee105",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/cornertower_lvl4_hookpoints.npk",
+    "source": "188a7baa8720b0473aaf9c3409c2e0fb9c894e1827f22561e5bc0e1f504bf0cd",
+    "running": "188a7baa8720b0473aaf9c3409c2e0fb9c894e1827f22561e5bc0e1f504bf0cd",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/elbowwall_concave_lvl1.npk",
+    "source": "ac4d697096bc2c02c2a3a28ad2e0ba29de0dce3f3826b9d981ebd98afea180fe",
+    "running": "ac4d697096bc2c02c2a3a28ad2e0ba29de0dce3f3826b9d981ebd98afea180fe",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/elbowwall_concave_lvl1_hookpoints.npk",
+    "source": "af5d2df6652d656bba53712ba3aa15a93d6fafc96640fc682c8e956a3b0fb423",
+    "running": "af5d2df6652d656bba53712ba3aa15a93d6fafc96640fc682c8e956a3b0fb423",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/elbowwall_concave_lvl2.npk",
+    "source": "0dce6b7682ba625c2af32b694b8c728bb59e9f05a0eeb446c2fdc7615a4ae774",
+    "running": "0dce6b7682ba625c2af32b694b8c728bb59e9f05a0eeb446c2fdc7615a4ae774",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/elbowwall_concave_lvl2_hookpoints.npk",
+    "source": "50e047645a91a73e3d38eea17421d3adc25a166c89a8cba54d2e1ca9c3ce5bd8",
+    "running": "50e047645a91a73e3d38eea17421d3adc25a166c89a8cba54d2e1ca9c3ce5bd8",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/elbowwall_concave_lvl3.npk",
+    "source": "2a30b78b6d420e0d2017ac76b805b1fcc882da927deb12fa4a9e230d41d9ef08",
+    "running": "2a30b78b6d420e0d2017ac76b805b1fcc882da927deb12fa4a9e230d41d9ef08",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/elbowwall_concave_lvl3_hookpoints.npk",
+    "source": "3977c040a8ccadd1c072419d1dc855023b284daf2ce1fc6a74fd721fd3bb18f4",
+    "running": "3977c040a8ccadd1c072419d1dc855023b284daf2ce1fc6a74fd721fd3bb18f4",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/elbowWall_concave_lvl4.npk",
+    "source": "16e9b692d8258622669b5665e31b5a0a14e7b0cba5897857fa6b70117cd73bc8",
+    "running": "16e9b692d8258622669b5665e31b5a0a14e7b0cba5897857fa6b70117cd73bc8",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/elbowwall_concave_lvl4_hookpoints.npk",
+    "source": "95d82a94cafdc0be49b3dcba5cc35877eb7fb58646cf4635ad324a25400a3018",
+    "running": "95d82a94cafdc0be49b3dcba5cc35877eb7fb58646cf4635ad324a25400a3018",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/elbowWall_convex_lvl1.npk",
+    "source": "702924a5950ed7f176518f967c37989957bf7b9d56b55a128880e33f8b0f528a",
+    "running": "702924a5950ed7f176518f967c37989957bf7b9d56b55a128880e33f8b0f528a",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/elbowWall_convex_lvl1_hookpoints.npk",
+    "source": "c73fa27bd39b6ce630a9608cdd8e5691d40a3aea88eb46dad5f33363f308036f",
+    "running": "c73fa27bd39b6ce630a9608cdd8e5691d40a3aea88eb46dad5f33363f308036f",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/elbowwall_convex_lvl2.npk",
+    "source": "5eb916ab0000111be852f6c2fde43251dab029317ef68f9f15687e50334d9109",
+    "running": "5eb916ab0000111be852f6c2fde43251dab029317ef68f9f15687e50334d9109",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/elbowwall_convex_lvl2_hookpoints.npk",
+    "source": "e19b2c1330dc6f59abcf0147be294f5a914c85bff8ed2bbb6b0e6af3aba0b124",
+    "running": "e19b2c1330dc6f59abcf0147be294f5a914c85bff8ed2bbb6b0e6af3aba0b124",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/elbowwall_convex_lvl3.npk",
+    "source": "cd9e60fb301e177ccef5d3f2dbc091165ebf317d40430a2e892aeef51717f59c",
+    "running": "cd9e60fb301e177ccef5d3f2dbc091165ebf317d40430a2e892aeef51717f59c",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/elbowwall_convex_lvl3_hookpoints.npk",
+    "source": "634cfa42d0cb32dd264ca4aadc355227b6577cfab7c17da2cc64c6072c05f5da",
+    "running": "634cfa42d0cb32dd264ca4aadc355227b6577cfab7c17da2cc64c6072c05f5da",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/elbowWall_convex_lvl4.npk",
+    "source": "ff0ce002962a078fd393fc0e5742cd3465c3ec1c7203b5a55dc4845f5f6c844e",
+    "running": "ff0ce002962a078fd393fc0e5742cd3465c3ec1c7203b5a55dc4845f5f6c844e",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/elbowwall_convex_lvl4_hookpoints.npk",
+    "source": "47af9ca98c12042bfaf21323db79dc0fc09dae32e0c72e33ef2d7fa61c97f63a",
+    "running": "47af9ca98c12042bfaf21323db79dc0fc09dae32e0c72e33ef2d7fa61c97f63a",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/gatehouse_lvl1.npk",
+    "source": "503f2516fad33f401ea91e6099ae883716696fc899c0bddf5c6c3d70293a1816",
+    "running": "503f2516fad33f401ea91e6099ae883716696fc899c0bddf5c6c3d70293a1816",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/gatehouse_lvl1_hookpoints.npk",
+    "source": "3382c97f6f9cf7d1d5564412fbed74c2429dd2505ebc65987d51d7d5a5b8fc15",
+    "running": "3382c97f6f9cf7d1d5564412fbed74c2429dd2505ebc65987d51d7d5a5b8fc15",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/gatehouse_lvl2.npk",
+    "source": "118e57c07c0e0e0c5b05d9c7ae068ac338b5a05da3bdfe8ec22865bc6e5691ae",
+    "running": "118e57c07c0e0e0c5b05d9c7ae068ac338b5a05da3bdfe8ec22865bc6e5691ae",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/gatehouse_lvl2_hookpoints.npk",
+    "source": "ad5d149bdb94bada0d551668baab1a75a2849c0191876190862050b84c769d64",
+    "running": "ad5d149bdb94bada0d551668baab1a75a2849c0191876190862050b84c769d64",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/gatehouse_lvl3.npk",
+    "source": "acc6a3eca695f32311dee8025b0df8e26593b1fb254ef8ea335394387c793438",
+    "running": "acc6a3eca695f32311dee8025b0df8e26593b1fb254ef8ea335394387c793438",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/gatehouse_lvl3_hookpoints.npk",
+    "source": "2e6ce8edc238c643125182ceaacb92edd6172f645482d868acf0543d513d7939",
+    "running": "2e6ce8edc238c643125182ceaacb92edd6172f645482d868acf0543d513d7939",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/GateHouse_lvl4.npk",
+    "source": "0b73be8d63a1dc13e50d59eccb6f9e1ddfe9c50846cd2114cb2383854b0193ae",
+    "running": "0b73be8d63a1dc13e50d59eccb6f9e1ddfe9c50846cd2114cb2383854b0193ae",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/gatehouse_lvl4_hookpoints.npk",
+    "source": "9bd99ce38e530822721a3489385b6de8e444c57f6f61e98160eaead67e970890",
+    "running": "9bd99ce38e530822721a3489385b6de8e444c57f6f61e98160eaead67e970890",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/GateHouse_lvl4_nodoor.npk",
+    "source": "59419529019e22578d4da22da3d5ac2297e0d8f8a97cae9c961fef595ce073e0",
+    "running": "59419529019e22578d4da22da3d5ac2297e0d8f8a97cae9c961fef595ce073e0",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/gatehouse_nodoor_lvl1.npk",
+    "source": "60f841089cc601d4fb14c6a1ea178b29cf70dfa295e8e7ee023ff5693f62bd9b",
+    "running": "60f841089cc601d4fb14c6a1ea178b29cf70dfa295e8e7ee023ff5693f62bd9b",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/gatehouse_nodoor_lvl1_hookpoints.npk",
+    "source": "f3a59152cdbb26ef302737d2ff6fee75861a179a4c059fda6268948e6da398f8",
+    "running": "f3a59152cdbb26ef302737d2ff6fee75861a179a4c059fda6268948e6da398f8",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/hibmilegate_F.npk",
+    "source": "36c28596051cd7f32b2ae43619728aaba62badcd8b77b0e3b8bce58a2fee38d1",
+    "running": "36c28596051cd7f32b2ae43619728aaba62badcd8b77b0e3b8bce58a2fee38d1",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/hibmilegate_f_p00.npk",
+    "source": "77b11986933e2c5837648521b7e251955448d5b4f793bed949158d0f44648f08",
+    "running": "77b11986933e2c5837648521b7e251955448d5b4f793bed949158d0f44648f08",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/hibmilegate_new_f.npk",
+    "source": "c46d05c2a0c08f7f67022a515d1b0dfec0bd38aed8196cc31e8af6351a8ecb1f",
+    "running": "c46d05c2a0c08f7f67022a515d1b0dfec0bd38aed8196cc31e8af6351a8ecb1f",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/hibrubb18_F.npk",
+    "source": "f6b22d356f88b3859328efaaf2ee377237575d6150c039ccb09a415abcdc5b55",
+    "running": "f6b22d356f88b3859328efaaf2ee377237575d6150c039ccb09a415abcdc5b55",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/hibrubb19_F.npk",
+    "source": "61883c031de792f99d8c31e3e1e6597e2c73afb9e3f8510a34bdb0afbfd9921d",
+    "running": "61883c031de792f99d8c31e3e1e6597e2c73afb9e3f8510a34bdb0afbfd9921d",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/hibrubbcitybttmlft01_F.npk",
+    "source": "d0efc3804899bb95ece42a1e42384334d470278fcf9abb572d58414117d39802",
+    "running": "d0efc3804899bb95ece42a1e42384334d470278fcf9abb572d58414117d39802",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/hibrubbcitybttmlft_F.npk",
+    "source": "fd8c38094f89bffd6550778e6c31ed908d0c92576a6b8b5e6c48c5032780b4c0",
+    "running": "fd8c38094f89bffd6550778e6c31ed908d0c92576a6b8b5e6c48c5032780b4c0",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/hibrubbcitybttmrt01_F.npk",
+    "source": "2f998d22506281abfff78b62c3772ce94287619b6e8924feb958bbb4a0ef2cb5",
+    "running": "2f998d22506281abfff78b62c3772ce94287619b6e8924feb958bbb4a0ef2cb5",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/hibrubbcitybttmrt_F.npk",
+    "source": "937020b7062cb73beb47be055c6f218ea8149b7b33a66192ca50de585c97d37e",
+    "running": "937020b7062cb73beb47be055c6f218ea8149b7b33a66192ca50de585c97d37e",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/hibrubbcitytoplft01_F.npk",
+    "source": "36dfb83fc07982d780a71954d68833f85f43204dd94eaafde4b9b27cd74ddaac",
+    "running": "36dfb83fc07982d780a71954d68833f85f43204dd94eaafde4b9b27cd74ddaac",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/hibrubbcitytoplft_F.npk",
+    "source": "e8fe6f9582077e87b3f8c30b1b937039b10849b78cdbbfab476f0ca784e1a3b3",
+    "running": "e8fe6f9582077e87b3f8c30b1b937039b10849b78cdbbfab476f0ca784e1a3b3",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/hibrubbcitytoprt01_F.npk",
+    "source": "522797177ae93f428339b313163ec07bb9e8f153a7c5e0b0e0d078038c88ced1",
+    "running": "522797177ae93f428339b313163ec07bb9e8f153a7c5e0b0e0d078038c88ced1",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/hibrubbcitytoprt_F.npk",
+    "source": "8abaac8d1f008f4fa20e2f7cd685561888d15d1fd77dc8ef973e4ffa3ccbb1fc",
+    "running": "8abaac8d1f008f4fa20e2f7cd685561888d15d1fd77dc8ef973e4ffa3ccbb1fc",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/Hib_RelicTemple_F.npk",
+    "source": "984b893fbba0de9e7d6f390610c8cfe35e9ecb9f73f184a1c7d9c13ca3e74284",
+    "running": "984b893fbba0de9e7d6f390610c8cfe35e9ecb9f73f184a1c7d9c13ca3e74284",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/H_ropeBrdge_F.npk",
+    "source": "d1acf3ab4c1e68ba49d8f813ebd3c157b09c9a325bb82bf0b7712ef75f936bc3",
+    "running": "d1acf3ab4c1e68ba49d8f813ebd3c157b09c9a325bb82bf0b7712ef75f936bc3",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/h_ropebrdge_F_p00.npk",
+    "source": "8bae8137fc8e389ec91d8338f1cbf54bf047b678e49cf679e296b8cc2dfe6df5",
+    "running": "8bae8137fc8e389ec91d8338f1cbf54bf047b678e49cf679e296b8cc2dfe6df5",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/longwall_lvl1.npk",
+    "source": "66e9669b0af8b4d8a49ce7740fa4e9b3d0c0b87b65c3ac448953275e576f1bf9",
+    "running": "66e9669b0af8b4d8a49ce7740fa4e9b3d0c0b87b65c3ac448953275e576f1bf9",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/longwall_lvl1_hookpoints.npk",
+    "source": "b9a8a3cb4d2fb0714bde6dec5d60ce30a3ef49e873d18bab5f0e967170a869d3",
+    "running": "b9a8a3cb4d2fb0714bde6dec5d60ce30a3ef49e873d18bab5f0e967170a869d3",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/longwall_lvl2.npk",
+    "source": "d4b28be73b4c81a52b4d3119e2991616345232755776a2483bb1d513add1b64c",
+    "running": "d4b28be73b4c81a52b4d3119e2991616345232755776a2483bb1d513add1b64c",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/longwall_lvl2_hookpoints.npk",
+    "source": "a545ead9faee1ce821a0e9f16c2cb0e7af350703cc2288d73eb961f2608c89a1",
+    "running": "a545ead9faee1ce821a0e9f16c2cb0e7af350703cc2288d73eb961f2608c89a1",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/longwall_lvl3.npk",
+    "source": "9eec27dd16e3a1f7cef0172c3ed208d12bc577a977c69cdf848270740ac28b51",
+    "running": "9eec27dd16e3a1f7cef0172c3ed208d12bc577a977c69cdf848270740ac28b51",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/longwall_lvl3_hookpoints.npk",
+    "source": "141274eb50cc47cee1bc8ba50ae1853c82066c8aa89bfd94b7ad32edc2920dda",
+    "running": "141274eb50cc47cee1bc8ba50ae1853c82066c8aa89bfd94b7ad32edc2920dda",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/longWall_lvl4.npk",
+    "source": "c61b7c3829f77c91110146dd5435d527254478eea6bc6c6a595cfc50d396103a",
+    "running": "c61b7c3829f77c91110146dd5435d527254478eea6bc6c6a595cfc50d396103a",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/longwall_lvl4_hookpoints.npk",
+    "source": "9922d9d7db60bd7dc38f19644d88c3845c2d48e37e43b959f6a31e240a3b583c",
+    "running": "9922d9d7db60bd7dc38f19644d88c3845c2d48e37e43b959f6a31e240a3b583c",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/longwall_ramp_lvl1.npk",
+    "source": "c09ecac2a6eb9ca886a4903fccdd544412c1526a8ccc1c694b8b68c1bec83846",
+    "running": "c09ecac2a6eb9ca886a4903fccdd544412c1526a8ccc1c694b8b68c1bec83846",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/longwall_ramp_lvl1_hookpoints.npk",
+    "source": "3a3f9c22d7e604970544ac1fa73e08f7a78c4dc6aee23930ecd5c831cdf8838d",
+    "running": "3a3f9c22d7e604970544ac1fa73e08f7a78c4dc6aee23930ecd5c831cdf8838d",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/longwall_ramp_lvl2.npk",
+    "source": "3d38b557e3ef55f3e6e34f25fcd04df86a121714028321936e74282d470b29b8",
+    "running": "3d38b557e3ef55f3e6e34f25fcd04df86a121714028321936e74282d470b29b8",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/longwall_ramp_lvl2_hookpoints.npk",
+    "source": "dd4ef42f8954086a6846c69d6d00bae6a5797ed0eec7277d5c9c8d3d1af33ac1",
+    "running": "dd4ef42f8954086a6846c69d6d00bae6a5797ed0eec7277d5c9c8d3d1af33ac1",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/longwall_ramp_lvl3.npk",
+    "source": "56d0566392435be146f87cd5ee763769dfc9428555a0660310efad9a0140edc1",
+    "running": "56d0566392435be146f87cd5ee763769dfc9428555a0660310efad9a0140edc1",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/longwall_ramp_lvl3_hookpoints.npk",
+    "source": "349984bb3c802511e245906a624662f76618616398d143d2de110d47793b66f0",
+    "running": "349984bb3c802511e245906a624662f76618616398d143d2de110d47793b66f0",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/LongWall_ramp_lvl4.npk",
+    "source": "cb58f5b85b3f0d8445dc8b849201c6dcde9979685c233b1311afd2b8d4a045b2",
+    "running": "cb58f5b85b3f0d8445dc8b849201c6dcde9979685c233b1311afd2b8d4a045b2",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/longwall_ramp_lvl4_hookpoints.npk",
+    "source": "fc5e64635c4581a40909a24d609b79a8a3c183b0b79b1f274e69d1ad9f852c25",
+    "running": "fc5e64635c4581a40909a24d609b79a8a3c183b0b79b1f274e69d1ad9f852c25",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/mainkeep_lvl1.npk",
+    "source": "2755bcf0d25286d46c07d6cb4556a1a3b1b9af3f5ff851d7cc41bc20880710a3",
+    "running": "2755bcf0d25286d46c07d6cb4556a1a3b1b9af3f5ff851d7cc41bc20880710a3",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/mainkeep_lvl1_hookpoints.npk",
+    "source": "6ff3e5020718e539396dc9813d8dad34e63beaaec211e2f5e3896b616d275462",
+    "running": "6ff3e5020718e539396dc9813d8dad34e63beaaec211e2f5e3896b616d275462",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/mainkeep_lvl2.npk",
+    "source": "8f8b8339f5c4e1db06857efc960810bf5e355295484e7c0cfcfd1efd40569830",
+    "running": "8f8b8339f5c4e1db06857efc960810bf5e355295484e7c0cfcfd1efd40569830",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/mainkeep_lvl2_hookpoints.npk",
+    "source": "6650ef51ec431a3b25e25d2ac340529fcfa301c498c8b9bf50b6d7d03043fccd",
+    "running": "6650ef51ec431a3b25e25d2ac340529fcfa301c498c8b9bf50b6d7d03043fccd",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/mainkeep_lvl3.npk",
+    "source": "b1fe2b152f91c4cc5705a388514a2d3d02e7c6a151ef8d9bbf81691eb429eeeb",
+    "running": "b1fe2b152f91c4cc5705a388514a2d3d02e7c6a151ef8d9bbf81691eb429eeeb",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/mainkeep_lvl3_hookpoints.npk",
+    "source": "d947f5f32ec4e75953898bf655ea8745703e36dd823890176a4a38da935f59c9",
+    "running": "d947f5f32ec4e75953898bf655ea8745703e36dd823890176a4a38da935f59c9",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/mainKeep_lvl4.npk",
+    "source": "53923acbf93653af8e94f8c2a1588af79a6e14dafe80bdd350d9de531ac3c5ad",
+    "running": "53923acbf93653af8e94f8c2a1588af79a6e14dafe80bdd350d9de531ac3c5ad",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/mainkeep_lvl4_hookpoints.npk",
+    "source": "176791e439443288285c053c672edc610c8af6b39ee14b167bd1068fb4caccc3",
+    "running": "176791e439443288285c053c672edc610c8af6b39ee14b167bd1068fb4caccc3",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/midmilegate_F.npk",
+    "source": "dac4a9ac7a13b824e32b17a9380f24b4ece36532d582ed6f579ad949ceda6cb5",
+    "running": "dac4a9ac7a13b824e32b17a9380f24b4ece36532d582ed6f579ad949ceda6cb5",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/midmilegate_new_f.npk",
+    "source": "8b795718d9a1e01743b670649e65c5ea07fd7eb435fc6801b1f79a6d260171a2",
+    "running": "8b795718d9a1e01743b670649e65c5ea07fd7eb435fc6801b1f79a6d260171a2",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/Mid_RelicTemple_F.npk",
+    "source": "993d1cccfb98840b67a60ef75debafa7a2b07e7718ebcb5b066d1ae6b639fc6b",
+    "running": "993d1cccfb98840b67a60ef75debafa7a2b07e7718ebcb5b066d1ae6b639fc6b",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/M_ropeBrdge_F.npk",
+    "source": "dd27ba5d1f0d32270cc7e4b423ad6eccb4870dd5bdca23f7227be197ce1307d2",
+    "running": "dd27ba5d1f0d32270cc7e4b423ad6eccb4870dd5bdca23f7227be197ce1307d2",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/M_ruins01_F.npk",
+    "source": "e18cd6a4ebf8144be624ae241a3550ed319e1bbd0b5b2b3108abfa6354b0f7f6",
+    "running": "e18cd6a4ebf8144be624ae241a3550ed319e1bbd0b5b2b3108abfa6354b0f7f6",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/M_ruins02_F.npk",
+    "source": "838cca49bc36e19c1b93caceb35ced47df7e546ee3a3ac0590b28fe7b63f1ab3",
+    "running": "838cca49bc36e19c1b93caceb35ced47df7e546ee3a3ac0590b28fe7b63f1ab3",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/M_ruins03_F.npk",
+    "source": "8f0cbc10def3fa5ca2ff254680752b34b71ffbbb6e6593a40280491aff1a2397",
+    "running": "8f0cbc10def3fa5ca2ff254680752b34b71ffbbb6e6593a40280491aff1a2397",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/M_ruins04_F.npk",
+    "source": "544d32395fc43edeea661d9422d8706de1088a998151a1d4b5e48397f9b7e2f4",
+    "running": "544d32395fc43edeea661d9422d8706de1088a998151a1d4b5e48397f9b7e2f4",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/M_ruins05_F.npk",
+    "source": "ad331b930df50e4f9118f7adcf9a57984e56cb3a4fe55517c974f9583dbf6b1c",
+    "running": "ad331b930df50e4f9118f7adcf9a57984e56cb3a4fe55517c974f9583dbf6b1c",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/M_ruins06_F.npk",
+    "source": "dafaf033d2185bf61fed4854681823cb15f95bac4d5a8288c545933e1d0d43e2",
+    "running": "dafaf033d2185bf61fed4854681823cb15f95bac4d5a8288c545933e1d0d43e2",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/M_ruins07_F.npk",
+    "source": "4b9effc8a3a49ce72d1f6c699cf7055949ac6396db9e13d66ce5995b540d2f6f",
+    "running": "4b9effc8a3a49ce72d1f6c699cf7055949ac6396db9e13d66ce5995b540d2f6f",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/m_ruins07_f_p00.npk",
+    "source": "22aa4af8b4e5fc4220a47ecc6ddca9d7b013c29f10ccbf233e0cc677c4f6c9c8",
+    "running": "22aa4af8b4e5fc4220a47ecc6ddca9d7b013c29f10ccbf233e0cc677c4f6c9c8",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/m_ruins07_f_p01.npk",
+    "source": "32feab369130322e7f175e104387807301c08724aa859456e9db491184379c44",
+    "running": "32feab369130322e7f175e104387807301c08724aa859456e9db491184379c44",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/M_ruins08_F.npk",
+    "source": "9bab9e5eff1a4a66e8036b7c211db2fb6bc108c348eff5b6aa8e07cd9afa790f",
+    "running": "9bab9e5eff1a4a66e8036b7c211db2fb6bc108c348eff5b6aa8e07cd9afa790f",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/outpost_lvl1.npk",
+    "source": "6122ccb64b78a0178d24a8da740d5954ed8de2af9652d6a53f8abbd3b2b15bcc",
+    "running": "6122ccb64b78a0178d24a8da740d5954ed8de2af9652d6a53f8abbd3b2b15bcc",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/outpost_lvl1_hookpoints.npk",
+    "source": "fecfd23844667a153b966e4a3911f93d0eb0a518130d14eb0ca3a27566d5d30d",
+    "running": "fecfd23844667a153b966e4a3911f93d0eb0a518130d14eb0ca3a27566d5d30d",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/outpost_lvl2.npk",
+    "source": "2606eb1fdbc9bfab61840aa531d0ce695f5d0119fd562b8b16541a7725b11e52",
+    "running": "2606eb1fdbc9bfab61840aa531d0ce695f5d0119fd562b8b16541a7725b11e52",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/outpost_lvl2_hookpoints.npk",
+    "source": "b58f79585b9ab93d43079792b48249daddd27952ddb29528cf91270f5ae04cf4",
+    "running": "b58f79585b9ab93d43079792b48249daddd27952ddb29528cf91270f5ae04cf4",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/outpost_lvl3.npk",
+    "source": "aee273b4e6bfa6c8cb44cb0af3092150611fb95f75d36fdb02a1d5fb9b531d2d",
+    "running": "aee273b4e6bfa6c8cb44cb0af3092150611fb95f75d36fdb02a1d5fb9b531d2d",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/outpost_lvl3_hookpoints.npk",
+    "source": "b68cd3fe53a04e23da86a4239d0fa13e5e9da71142135fee43fc9f629d7b51e6",
+    "running": "b68cd3fe53a04e23da86a4239d0fa13e5e9da71142135fee43fc9f629d7b51e6",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/outpost_lvl4.npk",
+    "source": "83eb50bb041b3db03431b739d7390380cb08c19856e36da59e764c19e763be85",
+    "running": "83eb50bb041b3db03431b739d7390380cb08c19856e36da59e764c19e763be85",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/outpost_lvl4_hookpoints.npk",
+    "source": "a70772fd260dbdb62257257df55b576c8737e23c0be8d7353714993c46edc1fe",
+    "running": "a70772fd260dbdb62257257df55b576c8737e23c0be8d7353714993c46edc1fe",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/outpost_lvl_hookpoints.npk",
+    "source": "7e88017ed2683245998eb866fd8e7ca26e7222b430026b68cb55afa5342b7139",
+    "running": "7e88017ed2683245998eb866fd8e7ca26e7222b430026b68cb55afa5342b7139",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/outpost_rubbled.npk",
+    "source": "f135564844395361b59f769db60a8135fd871faff9966bb0725f93e61c27b61b",
+    "running": "f135564844395361b59f769db60a8135fd871faff9966bb0725f93e61c27b61b",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/relictemple_F.npk",
+    "source": "664fb9f617a7f7f782b7a8b2e68c29d430a3f662593836f92f8a35c2420320e6",
+    "running": "664fb9f617a7f7f782b7a8b2e68c29d430a3f662593836f92f8a35c2420320e6",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/relic_temple_alb_pads_F.npk",
+    "source": "f138fe0726baa26070770af206e69f49dfb2be0b1c37e6800c111c362063eba0",
+    "running": "f138fe0726baa26070770af206e69f49dfb2be0b1c37e6800c111c362063eba0",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/relic_temple_hib_pads_F.npk",
+    "source": "8b6c15e4b747fa796bb9a1f5a9b3515ff0d08db5ee431bd9e44a843d2262b006",
+    "running": "8b6c15e4b747fa796bb9a1f5a9b3515ff0d08db5ee431bd9e44a843d2262b006",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/relic_temple_mid_pads_F.npk",
+    "source": "325b004d384f3eec12d1262a4fbbaebdeb30620138386255f3b042abd7994ea1",
+    "running": "325b004d384f3eec12d1262a4fbbaebdeb30620138386255f3b042abd7994ea1",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/rockBarrier01_F.npk",
+    "source": "eb33d36b67e6bb2aed3d76569d48b00d07192b9688abc274e46e025ff86742f2",
+    "running": "eb33d36b67e6bb2aed3d76569d48b00d07192b9688abc274e46e025ff86742f2",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/shortwall_arch_lvl2.npk",
+    "source": "f6b53d321816fac8d2c72f35a29c9e485be3dfd9325c59c27bb4a0fdf0145995",
+    "running": "f6b53d321816fac8d2c72f35a29c9e485be3dfd9325c59c27bb4a0fdf0145995",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/shortwall_arch_lvl2_hookpoints.npk",
+    "source": "a0c4011571047d505ced0cfaff8d420dcef543498e58d645640ab4b234548d96",
+    "running": "a0c4011571047d505ced0cfaff8d420dcef543498e58d645640ab4b234548d96",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/ShortWall_Arch_lvl4.npk",
+    "source": "e6789f410c19f8499cc0434a3e3823b8d749bc3459bd28d767170d1f327ff7ef",
+    "running": "e6789f410c19f8499cc0434a3e3823b8d749bc3459bd28d767170d1f327ff7ef",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/shortwall_lvl1.npk",
+    "source": "b5742c6974bcdf8c778cdb3476d0613dc884c81e3828ec7d8d9731ab35817892",
+    "running": "b5742c6974bcdf8c778cdb3476d0613dc884c81e3828ec7d8d9731ab35817892",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/shortwall_lvl1_hookpoints.npk",
+    "source": "cd18656e8536678b85deb3b5566bc23d428ef9c38245955dc4554d6ca4c03d32",
+    "running": "cd18656e8536678b85deb3b5566bc23d428ef9c38245955dc4554d6ca4c03d32",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/shortwall_lvl2.npk",
+    "source": "71cd149a3466848acada22b01a90ace1d48d1508ad6c6e7ce9258dd305598001",
+    "running": "71cd149a3466848acada22b01a90ace1d48d1508ad6c6e7ce9258dd305598001",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/shortwall_lvl2_hookpoints.npk",
+    "source": "e63d8ccb0366828a800a9bbf8c330bbf31a57a123a7291eada5301a51e00e72e",
+    "running": "e63d8ccb0366828a800a9bbf8c330bbf31a57a123a7291eada5301a51e00e72e",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/shortwall_lvl3.npk",
+    "source": "6f69e38f13d68d88aaa458a05234ff3e344927ccae36674bd4835d4fd40257bb",
+    "running": "6f69e38f13d68d88aaa458a05234ff3e344927ccae36674bd4835d4fd40257bb",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/shortwall_lvl3_hookpoints.npk",
+    "source": "4b8dbfb07b4110ebd0c0768517a16e37f6bf1a559bb6a4291913fb2edfa7b24e",
+    "running": "4b8dbfb07b4110ebd0c0768517a16e37f6bf1a559bb6a4291913fb2edfa7b24e",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/shortWall_lvl4.npk",
+    "source": "123e2dd9f9082a0f570a458635e83eba6ff92f3db6b2516f5a6d939a232caa61",
+    "running": "123e2dd9f9082a0f570a458635e83eba6ff92f3db6b2516f5a6d939a232caa61",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/shortwall_lvl4_hookpoints.npk",
+    "source": "adfe5bde60605d4d2fcf2b3103e82c09fdbcceb6cf77b7e939ca1b0caf9179c4",
+    "running": "adfe5bde60605d4d2fcf2b3103e82c09fdbcceb6cf77b7e939ca1b0caf9179c4",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/shortwall_postern_lvl1.npk",
+    "source": "9195380d046dec7904180845a13e445db5f9412d2e9079bbba2ac7d6f8d6097a",
+    "running": "9195380d046dec7904180845a13e445db5f9412d2e9079bbba2ac7d6f8d6097a",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/shortwall_postern_lvl1_hookpoints.npk",
+    "source": "1e1ebf028cdf804596668a73571ee2d6f6b3e6490e684aa89850602e6e0d0a35",
+    "running": "1e1ebf028cdf804596668a73571ee2d6f6b3e6490e684aa89850602e6e0d0a35",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/shortwall_postern_lvl2.npk",
+    "source": "ff868535c3a65eb5196fb61314584e3bf1cc20d44deea17bcbf46b62113ab028",
+    "running": "ff868535c3a65eb5196fb61314584e3bf1cc20d44deea17bcbf46b62113ab028",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/shortwall_postern_lvl2_hookpoints.npk",
+    "source": "23d096f5bdea63510e821a2dd2c7a4bc2c1b8d4bae980ef5c49c8684ebf3920e",
+    "running": "23d096f5bdea63510e821a2dd2c7a4bc2c1b8d4bae980ef5c49c8684ebf3920e",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/shortwall_postern_lvl3.npk",
+    "source": "3ea828f32e087d08f88ca3b023efc3934f6f123a283a57c4352a4eedf2cf4e42",
+    "running": "3ea828f32e087d08f88ca3b023efc3934f6f123a283a57c4352a4eedf2cf4e42",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/shortwall_postern_lvl3_hookpoints.npk",
+    "source": "da6f6cbb5aa06e917dc5c2dc0fb585ecf241203ee03c66b3255c678fbb23e36f",
+    "running": "da6f6cbb5aa06e917dc5c2dc0fb585ecf241203ee03c66b3255c678fbb23e36f",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/shortWall_postern_lvl4.npk",
+    "source": "55d12c3e1ec9d631ba78cc7daac3139f9bf811b4cd9702e56671e372e74119b1",
+    "running": "55d12c3e1ec9d631ba78cc7daac3139f9bf811b4cd9702e56671e372e74119b1",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/shortwall_postern_lvl4_hookpoints.npk",
+    "source": "a562115eb62cc1f3e34647b9b795e15235d9e8a04b91f28acad98cd473077810",
+    "running": "a562115eb62cc1f3e34647b9b795e15235d9e8a04b91f28acad98cd473077810",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/siege_boiling-pot.npk",
+    "source": "06d9215d9c6052c175f19f8d2869f0b9eed09ffd89717a671d861c87d6cfa21f",
+    "running": "06d9215d9c6052c175f19f8d2869f0b9eed09ffd89717a671d861c87d6cfa21f",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/straighttower_lvl1.npk",
+    "source": "69eddb06d3ecf4d7bf6ae5e3a3c75bcbbd5bc9b28f38e73a65c390b78d30c249",
+    "running": "69eddb06d3ecf4d7bf6ae5e3a3c75bcbbd5bc9b28f38e73a65c390b78d30c249",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/straighttower_lvl1_hookpoints.npk",
+    "source": "e8071fe175fb2a42b5aa897bc79c574d8c3df7faaa2d47e43fd57e3ef45d3f97",
+    "running": "e8071fe175fb2a42b5aa897bc79c574d8c3df7faaa2d47e43fd57e3ef45d3f97",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/straighttower_lvl2.npk",
+    "source": "220afc1182e6b5859585011b2c90f854dcd96ef1b8e8c1cd12c5813f0563128e",
+    "running": "220afc1182e6b5859585011b2c90f854dcd96ef1b8e8c1cd12c5813f0563128e",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/straighttower_lvl2_hookpoints.npk",
+    "source": "3b4a5ca2bb5277faef383d059b159f3933790f86a4d9f05d22a68b8f783b9bb6",
+    "running": "3b4a5ca2bb5277faef383d059b159f3933790f86a4d9f05d22a68b8f783b9bb6",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/straighttower_lvl3.npk",
+    "source": "07c4ecf15f86af054e53cb5e20dfd5cd9c9141c02581e2828f392b631e0b1b37",
+    "running": "07c4ecf15f86af054e53cb5e20dfd5cd9c9141c02581e2828f392b631e0b1b37",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/straighttower_lvl3_hookpoints.npk",
+    "source": "fae4e5bc4f296060f4d6104fbe05d8876abd7039eb1a9896f404b3d3050d33e3",
+    "running": "fae4e5bc4f296060f4d6104fbe05d8876abd7039eb1a9896f404b3d3050d33e3",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/straightTower_lvl4.npk",
+    "source": "7cd90963a261d17bfab7eaac1b875dd013fabef5d3e7639ab9457d866358985d",
+    "running": "7cd90963a261d17bfab7eaac1b875dd013fabef5d3e7639ab9457d866358985d",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/straighttower_lvl4_hookpoints.npk",
+    "source": "0e67e7b800d14d50bbb78032f0cb5579b4271a0bdee0c8234de86e3d553f2a4f",
+    "running": "0e67e7b800d14d50bbb78032f0cb5579b4271a0bdee0c8234de86e3d553f2a4f",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/tjunction_lvl1.npk",
+    "source": "a3b11fa3b325bca22ff6478bfe38a7ac3ed7a8dddb5b3a537acb05bca985d693",
+    "running": "a3b11fa3b325bca22ff6478bfe38a7ac3ed7a8dddb5b3a537acb05bca985d693",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/tjunction_lvl1_hookpoints.npk",
+    "source": "ffca9f52e2d80a939f0ba251c395709a5c2d7ef23524c7d54f358121b12a7a6b",
+    "running": "ffca9f52e2d80a939f0ba251c395709a5c2d7ef23524c7d54f358121b12a7a6b",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/tjunction_lvl2.npk",
+    "source": "ff48375b7942563117be089e79a6d3009cce8b7ea4b052c1684d9ff84c034984",
+    "running": "ff48375b7942563117be089e79a6d3009cce8b7ea4b052c1684d9ff84c034984",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/tjunction_lvl2_hookpoints.npk",
+    "source": "42aa9a44049d1d9881c7f3e71a7c6c9b246bcd3c5c0a93a9672e0c30f5827ebb",
+    "running": "42aa9a44049d1d9881c7f3e71a7c6c9b246bcd3c5c0a93a9672e0c30f5827ebb",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/tjunction_lvl3.npk",
+    "source": "c88c7820e02434095f5d00c777ebb7314c626b7eb81dab70bc6e101151712e89",
+    "running": "c88c7820e02434095f5d00c777ebb7314c626b7eb81dab70bc6e101151712e89",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/tjunction_lvl3_hookpoints.npk",
+    "source": "f5dbc300ae2b8bb4bc9efb26d2b60c5970efe318ad1e794277f0c157ed8c7ef8",
+    "running": "f5dbc300ae2b8bb4bc9efb26d2b60c5970efe318ad1e794277f0c157ed8c7ef8",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/TJunction_lvl4.npk",
+    "source": "8c5de11b6ef54b19649382745a3036497ba8468025fbcb436ea16b8d8f6fcaf9",
+    "running": "8c5de11b6ef54b19649382745a3036497ba8468025fbcb436ea16b8d8f6fcaf9",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/tjunction_lvl4_hookpoints.npk",
+    "source": "45db36f7d0e77d61aa12e27daac18405573b6b576ac44a3606e6e96483e8a793",
+    "running": "45db36f7d0e77d61aa12e27daac18405573b6b576ac44a3606e6e96483e8a793",
+    "equal": true
+  },
+  {
+    "path": "frontiers/nifs/wall_hookpoints.npk",
+    "source": "546bf2c8254b2e420e549d648c5846169d5693d4702746fd541090e868252c61",
+    "running": "546bf2c8254b2e420e549d648c5846169d5693d4702746fd541090e868252c61",
+    "equal": true
+  }
+]

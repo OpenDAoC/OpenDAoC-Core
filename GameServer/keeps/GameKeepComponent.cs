@@ -76,6 +76,24 @@ namespace DOL.GS.Keeps
 
 		public override eGameObjectType GameObjectType => eGameObjectType.KEEP_COMPONENT;
 
+		public override bool AddToWorld()
+		{
+			if (!base.AddToWorld())
+				return false;
+
+			ServerLosDynamicCoverage.Register(this, CurrentZone);
+			return true;
+		}
+
+		public override bool RemoveFromWorld()
+		{
+			if (!base.RemoveFromWorld())
+				return false;
+
+			ServerLosDynamicCoverage.Unregister(this);
+			return true;
+		}
+
 		public int ID { get; set; }
 
 		public int Height => Keep.Height;

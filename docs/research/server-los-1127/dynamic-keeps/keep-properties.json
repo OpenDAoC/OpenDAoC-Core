@@ -1,0 +1,21 @@
+{
+  "query": "SELECT `Key`,`Value` FROM serverproperty WHERE `Key` IN ('load_keeps','use_new_keeps','max_keep_level','load_hookpoints') LIMIT 20",
+  "rows": [
+    {
+      "Key": "load_hookpoints",
+      "Value": "True"
+    },
+    {
+      "Key": "load_keeps",
+      "Value": "True"
+    },
+    {
+      "Key": "max_keep_level",
+      "Value": "5"
+    },
+    {
+      "Key": "use_new_keeps",
+      "Value": "0"
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "Kind": "Offline actual C# provider recomputation; NOT fresh client observations",
+  "CountsOrder": [
+    "completed",
+    "recorded_match",
+    "requested_eye60_match",
+    "native_adjusted_eye60_match",
+    "npc_grounded_match"
+  ],
+  "Counts": {
+    "0": [
+      100,
+      98,
+      98,
+      100,
+      100
+    ],
+    "1": [
+      100,
+      98,
+      100,
+      100,
+      100
+    ],
+    "19": [
+      100,
+      98,
+      99,
+      99,
+      99
+    ],
+    "50": [
+      100,
+      99,
+      99,
+      99,
+      99
+    ]
+  },
+  "Limitations": "Runtime doors absent, so provider treats every exported door as closed. No historical door states. Native endpoint adjustments limited to two measured cases. NPC model920 size50 FLYING with fixture zone waterlevel0 (underwater=false); current authoritative grounding assets apply. No world runtime is started.",
+  "Hashes": {
+    "docs/research/server-los-1127/parity-20261101/parity-zone000-first100-valid.csv": "44BF9C20D5540288A5C2A77E5DF35A00D757234B963319DF5D7DF65794DC6A80",
+    "docs/research/server-los-1127/parity-20261101/parity-zone001-first100-valid.csv": "FCE514B37B06C5B3535FCC824C0E9C925C87884304E46583DC46CB718DDAE15D",
+    "docs/research/server-los-1127/parity-20261101/parity-zone019-first100-valid.csv": "288335B39E84306524190BD16ACC060463E94C91E2F11C99834CD3A1CB578BC2",
+    "docs/research/server-los-1127/parity-20261101/parity-zone050-first100-valid.csv": "88758873A4B00BE6A7108598EA48F9429580816AB8ABF0AF7ED0A57B56C94A49",
+    "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\tools\\server-los\\artifacts\\gate-candidate-validation\\door-101.obj": "2FA8E31076FC395697D7EDAD10DF0E8CC2D35943D5D181FD0F89D8AA9D38E734",
+    "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\tools\\server-los\\artifacts\\gate-candidate-validation\\door-102.obj": "905FAEAF633CF74834A80FEE0E04A197D0CF1F6F09237BFF9147E594339742FC",
+    "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\tools\\server-los\\artifacts\\gate-candidate-validation\\door-501.obj": "E436517D56C9D48B16C8501565813E44319B67A8D042ADCC9B0A834F342A5C08",
+    "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\tools\\server-los\\artifacts\\gate-candidate-validation\\door-502.obj": "AEE1F805E2360D15C8B58173733A216FD40636CC1F9B3755ED331DFD731BD7B7",
+    "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\tools\\server-los\\artifacts\\gate-candidate-validation\\door-503.obj": "F45B9F981DD3DE0F3EA4CBD4613CC04C7913E190963C6F8A53B73ADA7DCD11B9",
+    "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\tools\\server-los\\artifacts\\gate-candidate-validation\\door-504.obj": "CD58290A3AB48BAEBAFB7BA8D5DF80729EB0D063C0CA4E480DF6843C451859C5",
+    "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\tools\\server-los\\artifacts\\gate-candidate-validation\\door-505.obj": "B315BFDCF21A13EE163AFEDF45FAE1704109A240B2670FC863EF489ED779D53C",
+    "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\tools\\server-los\\artifacts\\gate-candidate-validation\\door-601.obj": "C28A3B146E8BCB8C585367AF685966198211265340F52BF2E7EC11AE6E75B480",
+    "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\tools\\server-los\\artifacts\\gate-candidate-validation\\door-701.obj": "43F6770E383F35079FBD40CF6241BC2B4A5375F5579E3A8BD68B17600D8C7316",
+    "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\tools\\server-los\\artifacts\\gate-candidate-validation\\grounding-000.json": "7B8E7331A88A44B66DA7D713A9F4F58AFAE0EF466CFF82234A46CAC4220F0A74",
+    "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\tools\\server-los\\artifacts\\gate-candidate-validation\\grounding-001.json": "F36A825772554EB84447E638F565F2E91B08710EA0597E10744DB7FEEB6AB1F0",
+    "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\tools\\server-los\\artifacts\\gate-candidate-validation\\model-heights.json": "A761D086E5BA8D653299B19F491E0B696685CC12CF7869662A9CE458AC84729A",
+    "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\tools\\server-los\\artifacts\\gate-candidate-validation\\zone000.json": "B71FB5A2128F49DEDF6F7C0982E08BDD1D1EFBFCF8FE4CC4A41649FD781649F7",
+    "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\tools\\server-los\\artifacts\\gate-candidate-validation\\zone000.obj": "72D73E4D0CD66A68867AE323A5DB16D278B5D0AA839685067E97558AC8A54AE2",
+    "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\tools\\server-los\\artifacts\\gate-candidate-validation\\zone001.json": "6913D6B82BE5127BE6A6B65474C1447C0119CDD6135D24A3FE33031C4866A028",
+    "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\tools\\server-los\\artifacts\\gate-candidate-validation\\zone001.obj": "CDD98D4D8FD308C4DCBD4BDA665B7AE41CDED16CA4560E235684C5AC39315FFF",
+    "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\tools\\server-los\\artifacts\\gate-candidate-validation\\zone019.json": "EDF41920A7C8629D1ABAA39F9DC56AA5BB20204FA861201ED5CD5EEDC8F81BA1",
+    "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\tools\\server-los\\artifacts\\gate-candidate-validation\\zone019.obj": "6141ADFB94F36DC65B57F434A16A02710F6138EA7A3110E74FACFE1D37BA767E",
+    "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\tools\\server-los\\artifacts\\gate-candidate-validation\\zone050.json": "39030D67F28B3871A9F4009CEBCF69B44523CBBE10056AAEBEB376AB4F925D0C",
+    "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\tools\\server-los\\artifacts\\gate-candidate-validation\\zone050.obj": "CE9EB1FA4B48FA27EF45823CEA159E35B3D88ACEC554D7900B1FED795C14BB4D",
+    "D:\\Projects\\blackthorn\\.kiki\\worktrees\\server-los-3d\\Debug\\lib\\GameServer.dll": "C1AAF50AB22FD4E156E1C1F3BED1FF00806957FE3C8EFA1D56358AD53CF24F2B"
+  }
+}
