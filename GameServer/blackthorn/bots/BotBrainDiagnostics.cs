@@ -26,6 +26,13 @@ namespace DOL.GS.Bots
             }
         }
 
+        internal void AppendLeaderDiagnostics(List<string> lines, long now)
+        {
+            lines.Add($"Leader {_bot.Name}: {_lastDecision}; {(_moving ? "moving" : "stopped")}, speed {_bot.CurrentSpeed}; last stop: {_lastMovementStop}");
+            if (_hasMoveRequest)
+                lines.Add($"Leader goal {Fmt(_moveGoal)}; attempt age {Math.Max(0, now - _lastMoveAttemptAt)}ms; path: {LastPathInfo}");
+        }
+
         internal void AppendDiagnostics(List<string> lines, long now)
         {
             Vector3 here = new(_bot.X, _bot.Y, _bot.Z);

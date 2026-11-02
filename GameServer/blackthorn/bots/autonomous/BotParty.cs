@@ -267,6 +267,7 @@ namespace DOL.GS.Bots
         {
             lines.Add($"Activity for {Math.Max(0, now - _activitySince) / 1000.0:0.0}s; leader: {Leader?.Name ?? "none"}; paused: {Paused}");
             lines.Add($"Pull: {PullInfo}");
+            Leader?.Brain.AppendLeaderDiagnostics(lines, now);
             if (Paused)
                 lines.Add("Party plans are paused by a GM; bots still defend themselves and heal.");
             if (Planner.Activity == BotActivity.Resting || PullInfo?.StartsWith("waiting:", StringComparison.Ordinal) == true)
@@ -925,6 +926,7 @@ namespace DOL.GS.Bots
                 ArrivedAtSpot = _arrivedAtSpot,
                 ArrivedInTown = _arrivedInTown,
                 TownErrandsDone = _townStep >= TownSteps,
+                TownVisitDeferred = now < _townRetryAt,
                 EconomyVisitWanted = WantsEconomyVisit(now),
                 InTrialRegion = leader?.CurrentRegion is TimeTrialInstance,
                 Wanders = IsWanderer,
@@ -1079,6 +1081,13 @@ namespace DOL.GS.Bots
                     ResetTravel();
                     break;
                 case BotActivity.ChoosingSpot:
+                    if (before == BotActivity.TravellingToSpot && Spot != null)
+                        _unreachableCamps.Add((Spot.Region, Spot.Center, now));
+                    if (before == BotActivity.TravellingToTown)
+                    {
+                        _townRetryAt = now + TownRetryMilliseconds;
+                        ResetTravel();
+                    }
                     Spot = null;
                     // Look at once: waiting out the last search's timer cost every camp change seconds.
                     _nextSpotSearch = 0;
@@ -1119,6 +1128,7 @@ namespace DOL.GS.Bots
                     }
                     else
                     {
+                        ResetTravel();
                         _townStep = 0;
                         _townNpc = null;
                         _gatherSince = -1;
@@ -1146,6 +1156,11 @@ namespace DOL.GS.Bots
         {
             if (leader == null)
                 return;
+
+            long now = GameLoop.GameLoopTime;
+            for (int i = _unreachableCamps.Count - 1; i >= 0; i--)
+                if (now - _unreachableCamps[i].At >= UnreachableCampRetryMilliseconds)
+                    _unreachableCamps.RemoveAt(i);
 
             // One membership/level snapshot for this decision, rather than averaging
             // the party again for every monster, candidate and fallback tier.
@@ -1215,6 +1230,10 @@ namespace DOL.GS.Bots
                 phaseStarted = ECS.Debug.Diagnostics.BeginPerfCounter();
                 foreach ((ushort regionId, Vector3 from, List<SpotMob> mobs) in scans)
                     tier.AddRange(HuntingSpots.RankShared(regionId, mobs, level, size, from, () => Util.RandomDouble(), slack, scale));
+                // Exclude failed destinations from every fallback, including the shared-camp tier.
+                for (int i = tier.Count - 1; i >= 0; i--)
+                    if (CampDeferred(tier[i], now))
+                        tier.RemoveAt(i);
                 ECS.Debug.Diagnostics.EndPerfCounter("Bots.Camp.Rank", phaseStarted);
                 phaseStarted = ECS.Debug.Diagnostics.BeginPerfCounter();
                 foreach (HuntingSpot spot in tier)
@@ -1262,6 +1281,18 @@ namespace DOL.GS.Bots
 
         /// <summary>How far a party walks for a camp of its own before it shares one nearer (about 100 seconds).</summary>
         private const float NearCampDistance = 25_000;
+
+        internal const long UnreachableCampRetryMilliseconds = 10 * 60_000;
+        private readonly List<(ushort Region, Vector3 Center, long At)> _unreachableCamps = new();
+
+        internal bool CampDeferred(HuntingSpot spot, long now)
+        {
+            foreach (var failed in _unreachableCamps)
+                if (failed.Region == spot.Region && now - failed.At < UnreachableCampRetryMilliseconds
+                    && Vector2.DistanceSquared(new(failed.Center.X, failed.Center.Y), new(spot.Center.X, spot.Center.Y)) <= HuntingSpots.CampRadius * HuntingSpots.CampRadius)
+                    return true;
+            return false;
+        }
 
         /// <summary>Where real players are, and the camps other bot parties hold.</summary>
         private readonly List<(ushort Region, Vector3 Center, long At)> _wipedAt = new();
@@ -1948,6 +1979,8 @@ namespace DOL.GS.Bots
         private bool _routed;
         private bool _ported;
         private readonly BotTravelProgress _travelProgress = new();
+        internal const long TownRetryMilliseconds = 5 * 60_000;
+        private long _townRetryAt;
         private long _gatherSince = -1;
 
         private void ResetTravel()
@@ -2045,8 +2078,13 @@ namespace DOL.GS.Bots
                 BotLearning.Record(IncidentKind.Stall, this, leader, blockedBy, $"{remaining:0} from {goal}; path: {leader.Brain.LastPathInfo}; {Context(leader)}");
                 brain.Halt();
                 _zoneCrossings.Clear();
-                if (Planner.Activity == BotActivity.TravellingToSpot)
+                if (_legs != null && _legIndex < _legs.Count && !_legBoarded
+                    && _legs[_legIndex].Kind != TravelLegKind.Walk)
+                    FailLeg(leader, _legs[_legIndex], now, "boarding point out of reach");
+                else if (Planner.Activity == BotActivity.TravellingToSpot)
                     SetActivity(BotActivity.ChoosingSpot, "camp out of reach");
+                else if (Planner.Activity is BotActivity.TravellingToTown or BotActivity.Wandering)
+                    SetActivity(BotActivity.ChoosingSpot, "destination out of reach");
                 return true;
             }
 
@@ -2699,6 +2737,14 @@ namespace DOL.GS.Bots
         /// <summary>Trainer, then merchant (new gear if it can be afforded), then done.</summary>
         private bool DoTownErrands(BotBrain brain, BotPlayer leader, long elapsed, long now)
         {
+            // Recover parties already left in the old timeout state by an earlier server build.
+            if (new WorldPoint(leader.CurrentRegionID, new Vector3(leader.X, leader.Y, leader.Z))
+                .DistanceTo(TownDestination) > TownSearchRadius + WorldMgr.INTERACT_DISTANCE)
+            {
+                brain.Halt();
+                SetActivity(BotActivity.TravellingToTown, "retrying unfinished town journey");
+                return true;
+            }
             if (_townStep >= TownSteps)
                 return false;
 

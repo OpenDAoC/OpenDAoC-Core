@@ -11,6 +11,36 @@ namespace Blackthorn.Bots.Tests;
 
 public sealed class ActivityPlannerTests
 {
+    [Fact]
+    public void TownTravelTimeoutDoesNotPretendThePartyArrived()
+    {
+        ActivityPlanner planner = new();
+        planner.Set(BotActivity.TravellingToTown, "test");
+        PartySnapshot snapshot = Healthy(15);
+        snapshot.LevelAtLastTown = 10;
+        snapshot.MillisecondsInActivity = ActivityPlanner.TravelTimeoutMilliseconds + 1;
+        Assert.Equal(BotActivity.ChoosingSpot, planner.Update(snapshot));
+    }
+
+    [Theory]
+    [InlineData(BotActivity.Idle)]
+    [InlineData(BotActivity.Wandering)]
+    [InlineData(BotActivity.Hunting)]
+    public void FailedTownTripDefersTrainingAndEconomyRetries(BotActivity activity)
+    {
+        ActivityPlanner planner = new();
+        PartySnapshot snapshot = Healthy(15);
+        snapshot.LevelAtLastTown = 10;
+        snapshot.EconomyVisitWanted = true;
+        snapshot.TownVisitDeferred = true;
+        snapshot.PreyAtSpot = 20;
+        planner.Set(activity, "test");
+        Assert.NotEqual(BotActivity.TravellingToTown, planner.Update(snapshot));
+        snapshot.TownVisitDeferred = false;
+        planner.Set(activity, "retry after cooldown");
+        Assert.Equal(BotActivity.TravellingToTown, planner.Update(snapshot));
+    }
+
     private static PartySnapshot Healthy(int level = 10) => new()
     {
         Size = 1,
