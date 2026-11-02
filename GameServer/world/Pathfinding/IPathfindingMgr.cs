@@ -15,6 +15,7 @@ namespace DOL.GS
         bool UpdateKeepWallFlags(GameKeepComponent component);
         bool UpdateKeepAppearance(AbstractGameKeep keep);
         long GetNavigationRevision(Zone zone);
+        bool TryGetConnectivityComponent(Zone zone, Vector3 position, out ulong component, out bool complete) { component = 0; complete = false; return false; }
         PathfindingResult GetPathStraight(Zone zone, Vector3 start, Vector3 end, EDtPolyFlags[] filters, Span<WrappedPathfindingNode> nodes);
         Vector3? GetMoveAlongSurface(Zone zone, Vector3 start, Vector3 end, EDtPolyFlags[] filters);
         Vector3? GetRandomPoint(Zone zone, Vector3 position, float radius, EDtPolyFlags[] filters);

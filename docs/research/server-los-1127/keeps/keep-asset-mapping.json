@@ -1,0 +1,1506 @@
+{
+  "source": "canonical tiny-mpk extraction",
+  "hashes": {
+    "tools\\server-los\\artifacts\\keep-evidence-20261101\\fr_tiers.csv": "1b940a38d5cc2bbf7f3f64f52d6f6c4c37d28814d8f853d9772b0dae93942393",
+    "tools\\server-los\\artifacts\\keep-evidence-20261101\\fr_pieces.csv": "b98c1125dfa294b581837bc2a7419ce92c86393a1f8e94401f7170cf16742a3b",
+    "tools\\server-los\\artifacts\\keep-evidence-20261101\\3wall\\3wall.nif": "fccf36b8caa46523e95aaac6adc82716dc38a9c6dcf87820b7711053a04f047d",
+    "C:\\games\\btnew\\frontiers\\frontiers.mpk": "41f79b143f8f2a5d510577efe3c46c8667a172435a4a0dee015d3b2c2c7253de",
+    "C:\\games\\btnew\\frontiers\\nifs\\3Wall.npk": "09d01a84aeeb443fb5b760aca79330a0f0eaf46171092312bf08d8514ca22584",
+    "C:\\games\\btnew\\game1127.dll": "1c652582b8f5273ced9578f5844db461ab8c4eb5c7e124b024689eef742465cb"
+  },
+  "mapping": [
+    {
+      "skin": 0,
+      "template": 1,
+      "name": "Gate",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 37,
+          "file": "4gate",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 37,
+          "file": "4gate",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 37,
+          "file": "4gate",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 37,
+          "file": "4gate",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 1,
+      "template": 2,
+      "name": "15-Degree-Left",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 11,
+          "file": "2-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 21,
+          "file": "3-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 31,
+          "file": "4-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 2,
+      "template": 3,
+      "name": "15-degree-right",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 2,
+          "file": "1-15degree-right",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 12,
+          "file": "2-15degree-right",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 22,
+          "file": "3-15degree-right",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 32,
+          "file": "4-15degree-right",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 3,
+      "template": 4,
+      "name": "AngleConvex",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 3,
+          "file": "1angleconvex",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 13,
+          "file": "2angleconvex",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 23,
+          "file": "3angleconvex",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 33,
+          "file": "4angleconvex",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 4,
+      "template": 5,
+      "name": "Cornertower",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 34,
+          "file": "4cornertower",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 34,
+          "file": "4cornertower",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 34,
+          "file": "4cornertower",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 34,
+          "file": "4cornertower",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 5,
+      "template": 6,
+      "name": "Elbow",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 5,
+          "file": "1elbow",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 15,
+          "file": "2elbow",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 25,
+          "file": "3elbow",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 35,
+          "file": "4elbow",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 6,
+      "template": 7,
+      "name": "Elbow Concave",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 6,
+          "file": "1elbowconcave",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 16,
+          "file": "2elbowconcave",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 26,
+          "file": "3elbowconcave",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 36,
+          "file": "4elbowconcave",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 7,
+      "template": 8,
+      "name": "SideTower",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 8,
+          "file": "1sidetower",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 18,
+          "file": "2sidetower",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 28,
+          "file": "3sidetower",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 38,
+          "file": "4sidetower",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 8,
+      "template": 9,
+      "name": "SmoothConvex",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 9,
+          "file": "1smoothconvex",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 19,
+          "file": "2smoothconvex",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 29,
+          "file": "3smoothconvex",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 39,
+          "file": "4smoothconvex",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 9,
+      "template": 10,
+      "name": "Wall",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 10,
+          "file": "1wall",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 20,
+          "file": "2wall",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 30,
+          "file": "3wall",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 40,
+          "file": "4wall",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 10,
+      "template": 11,
+      "name": "Main_Tower",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 42,
+          "file": "1mainkeep",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 43,
+          "file": "2mainkeep",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 44,
+          "file": "3mainkeep",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 41,
+          "file": "4mainkeep",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 11,
+      "template": 12,
+      "name": "Outpost_Tower",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 45,
+          "file": "1-outpost_tower",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 46,
+          "file": "2-outpost_tower",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 47,
+          "file": "3-outpost_tower",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 48,
+          "file": "4-outpost_tower",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 117,
+          "file": "outpost_rubbled",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        }
+      ]
+    },
+    {
+      "skin": 12,
+      "template": 13,
+      "name": "Postern Door",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 10,
+          "file": "1wall",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 49,
+          "file": "1wall",
+          "noHpCheck": false,
+          "noDamageCheck": true
+        },
+        {
+          "height": 2,
+          "pieceId": 50,
+          "file": "2wall_postern",
+          "noHpCheck": false,
+          "noDamageCheck": true
+        },
+        {
+          "height": 3,
+          "pieceId": 51,
+          "file": "3wall_postern",
+          "noHpCheck": false,
+          "noDamageCheck": true
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 13,
+      "template": 14,
+      "name": "Postern Wall",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 10,
+          "file": "1wall",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 50,
+          "file": "2wall_postern",
+          "noHpCheck": false,
+          "noDamageCheck": true
+        },
+        {
+          "height": 2,
+          "pieceId": 51,
+          "file": "3wall_postern",
+          "noHpCheck": false,
+          "noDamageCheck": true
+        },
+        {
+          "height": 3,
+          "pieceId": 52,
+          "file": "4wall_postern",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 14,
+      "template": 15,
+      "name": "M_Keep_Back_Bridge",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 53,
+          "file": "1mkeep_bridge_back",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        },
+        {
+          "height": 1,
+          "pieceId": 54,
+          "file": "2mkeep_bridge_back",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        },
+        {
+          "height": 2,
+          "pieceId": 55,
+          "file": "3_4mkeep_bridge_back",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        },
+        {
+          "height": 3,
+          "pieceId": 55,
+          "file": "3_4mkeep_bridge_back",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 15,
+      "template": 16,
+      "name": "",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 16,
+      "template": 17,
+      "name": "M_Keep_Back_Bridge",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 53,
+          "file": "1mkeep_bridge_back",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        },
+        {
+          "height": 1,
+          "pieceId": 54,
+          "file": "2mkeep_bridge_back",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        },
+        {
+          "height": 2,
+          "pieceId": 54,
+          "file": "2mkeep_bridge_back",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        },
+        {
+          "height": 3,
+          "pieceId": 54,
+          "file": "2mkeep_bridge_back",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 17,
+      "template": 18,
+      "name": "M_Keep_Right_Bridge",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 56,
+          "file": "1mkeep_bridge_right",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        },
+        {
+          "height": 1,
+          "pieceId": 57,
+          "file": "2mkeep_bridge_right",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        },
+        {
+          "height": 2,
+          "pieceId": 58,
+          "file": "3_4mkeep_bridge_right",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        },
+        {
+          "height": 3,
+          "pieceId": 58,
+          "file": "3_4mkeep_bridge_right",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 18,
+      "template": 19,
+      "name": "M_Keep_Left_Bridge",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 60,
+          "file": "1mkeep_bridge_left",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        },
+        {
+          "height": 1,
+          "pieceId": 61,
+          "file": "2mkeep_bridge_left",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        },
+        {
+          "height": 2,
+          "pieceId": 59,
+          "file": "3_4mkeep_bridge_left",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        },
+        {
+          "height": 3,
+          "pieceId": 59,
+          "file": "3_4mkeep_bridge_left",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 19,
+      "template": 20,
+      "name": "Archway",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 62,
+          "file": "1archway",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 62,
+          "file": "1archway",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 62,
+          "file": "1archway",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 62,
+          "file": "1archway",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 20,
+      "template": 21,
+      "name": "bridge_1cell",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 63,
+          "file": "1mkeep_bridge_1cell",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        },
+        {
+          "height": 1,
+          "pieceId": 64,
+          "file": "2mkeep_bridge_1cell",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        },
+        {
+          "height": 2,
+          "pieceId": 65,
+          "file": "3_4mkeep_bridge_1cell",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        },
+        {
+          "height": 3,
+          "pieceId": 65,
+          "file": "3_4mkeep_bridge_1cell",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 21,
+      "template": 22,
+      "name": "shortwall",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 87,
+          "file": "shortWall_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 87,
+          "file": "shortWall_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 87,
+          "file": "shortWall_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 87,
+          "file": "shortWall_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 22,
+      "template": 23,
+      "name": "longwall_ramp",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 90,
+          "file": "longWall_ramp_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 90,
+          "file": "longWall_ramp_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 90,
+          "file": "longWall_ramp_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 90,
+          "file": "longWall_ramp_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 23,
+      "template": 24,
+      "name": "longwall",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 92,
+          "file": "longWall_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 92,
+          "file": "longWall_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 92,
+          "file": "longWall_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 92,
+          "file": "longWall_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 24,
+      "template": 25,
+      "name": "gatehouse",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 94,
+          "file": "Gatehouse_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 94,
+          "file": "Gatehouse_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 94,
+          "file": "Gatehouse_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 94,
+          "file": "Gatehouse_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 25,
+      "template": 26,
+      "name": "elbowwall_convex",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 95,
+          "file": "elbowWall_convex_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 95,
+          "file": "elbowWall_convex_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 95,
+          "file": "elbowWall_convex_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 95,
+          "file": "elbowWall_convex_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 26,
+      "template": 27,
+      "name": "elbowwall_concave",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 97,
+          "file": "elbowWall_concave_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 97,
+          "file": "elbowWall_concave_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 97,
+          "file": "elbowWall_concave_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 97,
+          "file": "elbowWall_concave_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 27,
+      "template": 28,
+      "name": "Cornertower",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 100,
+          "file": "CornerTower_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 100,
+          "file": "CornerTower_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 100,
+          "file": "CornerTower_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 100,
+          "file": "CornerTower_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 28,
+      "template": 29,
+      "name": "shortwall_postern",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 102,
+          "file": "shortWall_postern_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 102,
+          "file": "shortWall_postern_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 102,
+          "file": "shortWall_postern_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 102,
+          "file": "shortWall_postern_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 29,
+      "template": 30,
+      "name": "straighttower",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 104,
+          "file": "straightTower_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 104,
+          "file": "straightTower_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 104,
+          "file": "straightTower_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 104,
+          "file": "straightTower_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 30,
+      "template": 31,
+      "name": "mainKeep",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 106,
+          "file": "mainKeep_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 106,
+          "file": "mainKeep_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 106,
+          "file": "mainKeep_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 106,
+          "file": "mainKeep_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 31,
+      "template": 32,
+      "name": "outpost",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 107,
+          "file": "outpost_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 108,
+          "file": "outpost_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 109,
+          "file": "outpost_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 110,
+          "file": "outpost_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 117,
+          "file": "outpost_rubbled",
+          "noHpCheck": true,
+          "noDamageCheck": true
+        }
+      ]
+    },
+    {
+      "skin": 32,
+      "template": 33,
+      "name": "tjunction",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 114,
+          "file": "Tjunction_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 114,
+          "file": "Tjunction_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 114,
+          "file": "Tjunction_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 114,
+          "file": "Tjunction_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 33,
+      "template": 34,
+      "name": "shortwall_arch",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 115,
+          "file": "ShortWall_Arch_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 115,
+          "file": "ShortWall_Arch_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 115,
+          "file": "ShortWall_Arch_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 115,
+          "file": "ShortWall_Arch_lvl4",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    },
+    {
+      "skin": 34,
+      "template": 35,
+      "name": "gatehouse_nodoor",
+      "heights": [
+        {
+          "height": 0,
+          "pieceId": 116,
+          "file": "Gatehouse_lvl4_nodoor",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 1,
+          "pieceId": 116,
+          "file": "Gatehouse_lvl4_nodoor",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 2,
+          "pieceId": 116,
+          "file": "Gatehouse_lvl4_nodoor",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 3,
+          "pieceId": 116,
+          "file": "Gatehouse_lvl4_nodoor",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        },
+        {
+          "height": 4,
+          "pieceId": 1,
+          "file": "1-15degree-left",
+          "noHpCheck": false,
+          "noDamageCheck": false
+        }
+      ]
+    }
+  ],
+  "state": {
+    "destroyed": "Only native damage state1 selects !collidee_damaged. status bit0 produces state1; health bands produce states2..4 and keep intact collision.",
+    "static": "collidee_static remains active alongside selected intact/damaged branch; nopick must remain excluded.",
+    "climbing": "sclimb collision activation depends on component climb status; separate from breach state."
+  },
+  "placement": {
+    "xy": "keepX +150*(componentX*cos(heading)+componentY*sin(heading)); keepY +150*(componentX*sin(heading)-componentY*cos(heading))",
+    "heading": "keep heading degrees +90*component heading byte (0..3)",
+    "z": "Native samples terrain at keep center once and uses same base elevation for every component. Do not ground-snap each component independently.",
+    "nif_transform": "Same fixture local convention: translation followed by Y reflection and negative combined Z angle in column-vector representation; preserve NIF internal transforms."
+  },
+  "realm": "Realm1..3 else1; templates independent of realm, realm textures and cake branches vary. Do not include visible realm cakes as collision absent an eligible collision branch.",
+  "doors": {
+    "names": "door001..door009, stop at first missing node",
+    "id": "700000000 + (keepId &255)*100000 + (keepId >>8)*10000 + componentId*100 + doorNumber",
+    "pose": "Native evaluates NIF animation time0 closed, increases to2 seconds open; open door geometry is not inherently absent. Exact animation pose is a separate implementation requirement."
+  },
+  "unknowns": [
+    "Native noHpCheck/noDamageCheck table flags interactions should be traced before generalizing destroyed selection across every piece.",
+    "Client .nhd terrain-flattening contribution not reconstructed here; server keep Z vs client sampled-center height needs an explicit asset/runtime policy.",
+    "Doors require exact transformed animation geometry or documented conservative unsupported behavior.",
+    "No live client or keep runtime was touched."
+  ]
+}

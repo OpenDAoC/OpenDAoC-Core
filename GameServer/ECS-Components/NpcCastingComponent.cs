@@ -45,10 +45,20 @@ namespace DOL.GS
             SpellLine spellLine,
             ISpellCastingAbilityHandler spellCastingAbilityHandler,
             GameLiving target,
-            GamePlayer losChecker)
+            GamePlayer losChecker,
+            bool checkLos)
         {
+            if (checkLos && spell.RequiresLosCheck() && target != null && target != Owner && ServerLineOfSight.IsAuthoritative(Owner, target))
+            {
+                if (ServerLineOfSight.HasLineOfSight(Owner, target))
+                    return base.RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, losChecker, checkLos);
+
+                OnNoLos(target);
+                return false;
+            }
+
             if (losChecker == null)
-                return base.RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, null);
+                return base.RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, null, checkLos);
 
             SpellWaitingForLosCheck spellWaitingForLosCheck = new(spell, spellLine);
 
@@ -184,23 +194,26 @@ namespace DOL.GS
                         SpellLine spellLine = spellWaitingForLosCheck.SpellLine;
 
                         if (spellLine != null && spell != null)
-                            base.RequestCastSpellInternal(spell, spellLine, null, target as GameLiving, losChecker);
+                            base.RequestCastSpellInternal(spell, spellLine, null, target as GameLiving, losChecker, true);
                     }
                 }
                 else
-                {
-                    OnOutOfRangeOrNoLos(target);
-
-                    if (_npcOwner is NecromancerPet necromancerPet && necromancerPet.Owner is GamePlayer playerOwner)
-                    {
-                        string message = LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "AI.Brain.Necromancer.PetCantSeeTarget", _npcOwner.Name);
-                        NecromancerPetBrain.MessageToOwner(message, eChatType.CT_SpellResisted, playerOwner);
-                    }
-                }
+                    OnNoLos(target);
             }
             finally
             {
                 pending.Spells.Clear();
+            }
+        }
+
+        private void OnNoLos(GameObject target)
+        {
+            OnOutOfRangeOrNoLos(target);
+
+            if (_npcOwner is NecromancerPet necromancerPet && necromancerPet.Owner is GamePlayer playerOwner)
+            {
+                string message = LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "AI.Brain.Necromancer.PetCantSeeTarget", _npcOwner.Name);
+                NecromancerPetBrain.MessageToOwner(message, eChatType.CT_SpellResisted, playerOwner);
             }
         }
 
@@ -239,7 +252,7 @@ namespace DOL.GS
                 _queuedCastLosCheckListener.StopAndClear();
             }
 
-            if (QueuedSpellHandler.LosChecker == null)
+            if (!QueuedSpellHandler.CheckLos || !QueuedSpellHandler.Spell.RequiresLosCheck())
             {
                 QueuedSpellHandler.HasLos = true;
                 return;
@@ -285,7 +298,10 @@ namespace DOL.GS
                 if (QueuedSpellHandler == null)
                     return 0;
 
-                QueuedSpellHandler.LosChecker.Out.SendLosCheckRequest(Owner, QueuedSpellHandler.Target, this);
+                if (QueuedSpellHandler.Target == null)
+                    return 0;
+
+                LosCheckHandler.Request(Owner, QueuedSpellHandler.Target, this, QueuedSpellHandler.LosChecker);
                 return Interval;
             }
         }

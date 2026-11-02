@@ -1,0 +1,29 @@
+[
+  {
+    "Name": "piper fairy",
+    "X": 651329,
+    "Y": 346416,
+    "Z": 4696,
+    "Heading": 3251,
+    "Region": 239,
+    "Model": 603
+  },
+  {
+    "Name": "Caer Benowyc",
+    "X": 652906,
+    "Y": 345718,
+    "Z": 4698,
+    "Heading": 3071,
+    "Region": 239,
+    "Model": 408
+  },
+  {
+    "Name": "Caer Benowyc's Quartermaster",
+    "X": 652307,
+    "Y": 345059,
+    "Z": 4697,
+    "Heading": 3128,
+    "Region": 239,
+    "Model": 43
+  }
+]

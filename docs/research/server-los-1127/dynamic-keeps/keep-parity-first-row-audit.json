@@ -1,0 +1,288 @@
+[
+  {
+    "keep": 55,
+    "completed": 100,
+    "firstRows": [
+      {
+        "index": 1,
+        "mismatch": true,
+        "sourceKind": "covered_keep_surface",
+        "targetKind": "covered_keep_surface",
+        "sourceObserverDist": 1861,
+        "targetObserverDist": 666,
+        "utc": "2026-11-02T07:39:16.8757384Z",
+        "server": "False"
+      },
+      {
+        "index": 2,
+        "mismatch": false,
+        "sourceKind": "exterior",
+        "targetKind": "covered_keep_surface",
+        "sourceObserverDist": 1717,
+        "targetObserverDist": 1502,
+        "utc": "2026-11-02T07:39:17.0089670Z",
+        "server": "True"
+      },
+      {
+        "index": 3,
+        "mismatch": false,
+        "sourceKind": "open_keep_surface",
+        "targetKind": "open_keep_surface",
+        "sourceObserverDist": 1755,
+        "targetObserverDist": 1910,
+        "utc": "2026-11-02T07:39:17.1763326Z",
+        "server": "True"
+      },
+      {
+        "index": 4,
+        "mismatch": true,
+        "sourceKind": "covered_keep_surface",
+        "targetKind": "exterior",
+        "sourceObserverDist": 336,
+        "targetObserverDist": 1107,
+        "utc": "2026-11-02T07:39:17.3088704Z",
+        "server": "False"
+      },
+      {
+        "index": 5,
+        "mismatch": false,
+        "sourceKind": "exterior",
+        "targetKind": "exterior",
+        "sourceObserverDist": 1822,
+        "targetObserverDist": 2494,
+        "utc": "2026-11-02T07:39:17.4756040Z",
+        "server": "True"
+      },
+      {
+        "index": 6,
+        "mismatch": true,
+        "sourceKind": "open_keep_surface",
+        "targetKind": "covered_keep_surface",
+        "sourceObserverDist": 1470,
+        "targetObserverDist": 336,
+        "utc": "2026-11-02T07:39:17.6088997Z",
+        "server": "False"
+      },
+      {
+        "index": 7,
+        "mismatch": true,
+        "sourceKind": "covered_keep_surface",
+        "targetKind": "open_keep_surface",
+        "sourceObserverDist": 1509,
+        "targetObserverDist": 1520,
+        "utc": "2026-11-02T07:39:17.7766088Z",
+        "server": "False"
+      },
+      {
+        "index": 8,
+        "mismatch": true,
+        "sourceKind": "exterior",
+        "targetKind": "covered_keep_surface",
+        "sourceObserverDist": 2251,
+        "targetObserverDist": 1219,
+        "utc": "2026-11-02T07:39:17.9088519Z",
+        "server": "False"
+      },
+      {
+        "index": 9,
+        "mismatch": true,
+        "sourceKind": "open_keep_surface",
+        "targetKind": "open_keep_surface",
+        "sourceObserverDist": 1808,
+        "targetObserverDist": 1848,
+        "utc": "2026-11-02T07:39:18.0756188Z",
+        "server": "False"
+      },
+      {
+        "index": 10,
+        "mismatch": false,
+        "sourceKind": "covered_keep_surface",
+        "targetKind": "exterior",
+        "sourceObserverDist": 1900,
+        "targetObserverDist": 2052,
+        "utc": "2026-11-02T07:39:18.2091249Z",
+        "server": "False"
+      },
+      {
+        "index": 11,
+        "mismatch": false,
+        "sourceKind": "exterior",
+        "targetKind": "exterior",
+        "sourceObserverDist": 2353,
+        "targetObserverDist": 1158,
+        "utc": "2026-11-02T07:39:18.3757273Z",
+        "server": "False"
+      },
+      {
+        "index": 12,
+        "mismatch": false,
+        "sourceKind": "open_keep_surface",
+        "targetKind": "covered_keep_surface",
+        "sourceObserverDist": 1526,
+        "targetObserverDist": 931,
+        "utc": "2026-11-02T07:39:18.5088664Z",
+        "server": "False"
+      }
+    ],
+    "categories": [
+      {
+        "category": "covered_keep_surface",
+        "rows": 31,
+        "mismatch": 3
+      },
+      {
+        "category": "open_keep_surface",
+        "rows": 35,
+        "mismatch": 2
+      },
+      {
+        "category": "exterior",
+        "rows": 34,
+        "mismatch": 1
+      }
+    ]
+  },
+  {
+    "keep": 51,
+    "completed": 100,
+    "firstRows": [
+      {
+        "index": 1,
+        "mismatch": true,
+        "sourceKind": "covered_keep_surface",
+        "targetKind": "exterior",
+        "sourceObserverDist": 356,
+        "targetObserverDist": 1321,
+        "utc": "2026-11-02T07:39:41.9828158Z",
+        "server": "False"
+      },
+      {
+        "index": 2,
+        "mismatch": false,
+        "sourceKind": "exterior",
+        "targetKind": "exterior",
+        "sourceObserverDist": 2404,
+        "targetObserverDist": 1833,
+        "utc": "2026-11-02T07:39:42.1162083Z",
+        "server": "True"
+      },
+      {
+        "index": 3,
+        "mismatch": true,
+        "sourceKind": "open_keep_surface",
+        "targetKind": "exterior",
+        "sourceObserverDist": 1308,
+        "targetObserverDist": 1455,
+        "utc": "2026-11-02T07:39:42.2828483Z",
+        "server": "False"
+      },
+      {
+        "index": 4,
+        "mismatch": true,
+        "sourceKind": "covered_keep_surface",
+        "targetKind": "exterior",
+        "sourceObserverDist": 951,
+        "targetObserverDist": 2491,
+        "utc": "2026-11-02T07:39:42.4161905Z",
+        "server": "False"
+      },
+      {
+        "index": 5,
+        "mismatch": true,
+        "sourceKind": "exterior",
+        "targetKind": "covered_keep_surface",
+        "sourceObserverDist": 1806,
+        "targetObserverDist": 1122,
+        "utc": "2026-11-02T07:39:42.6356994Z",
+        "server": "False"
+      },
+      {
+        "index": 6,
+        "mismatch": true,
+        "sourceKind": "open_keep_surface",
+        "targetKind": "exterior",
+        "sourceObserverDist": 965,
+        "targetObserverDist": 1357,
+        "utc": "2026-11-02T07:39:42.7688841Z",
+        "server": "False"
+      },
+      {
+        "index": 7,
+        "mismatch": false,
+        "sourceKind": "covered_keep_surface",
+        "targetKind": "open_keep_surface",
+        "sourceObserverDist": 1176,
+        "targetObserverDist": 648,
+        "utc": "2026-11-02T07:39:42.9354961Z",
+        "server": "False"
+      },
+      {
+        "index": 8,
+        "mismatch": false,
+        "sourceKind": "exterior",
+        "targetKind": "exterior",
+        "sourceObserverDist": 2414,
+        "targetObserverDist": 2383,
+        "utc": "2026-11-02T07:39:43.0688549Z",
+        "server": "True"
+      },
+      {
+        "index": 9,
+        "mismatch": false,
+        "sourceKind": "open_keep_surface",
+        "targetKind": "covered_keep_surface",
+        "sourceObserverDist": 344,
+        "targetObserverDist": 1342,
+        "utc": "2026-11-02T07:39:43.2355258Z",
+        "server": "False"
+      },
+      {
+        "index": 10,
+        "mismatch": false,
+        "sourceKind": "covered_keep_surface",
+        "targetKind": "exterior",
+        "sourceObserverDist": 1068,
+        "targetObserverDist": 1915,
+        "utc": "2026-11-02T07:39:43.3686950Z",
+        "server": "False"
+      },
+      {
+        "index": 11,
+        "mismatch": false,
+        "sourceKind": "exterior",
+        "targetKind": "exterior",
+        "sourceObserverDist": 1730,
+        "targetObserverDist": 2200,
+        "utc": "2026-11-02T07:39:43.5354171Z",
+        "server": "True"
+      },
+      {
+        "index": 12,
+        "mismatch": false,
+        "sourceKind": "open_keep_surface",
+        "targetKind": "covered_keep_surface",
+        "sourceObserverDist": 681,
+        "targetObserverDist": 658,
+        "utc": "2026-11-02T07:39:43.6687138Z",
+        "server": "False"
+      }
+    ],
+    "categories": [
+      {
+        "category": "covered_keep_surface",
+        "rows": 31,
+        "mismatch": 2
+      },
+      {
+        "category": "open_keep_surface",
+        "rows": 35,
+        "mismatch": 2
+      },
+      {
+        "category": "exterior",
+        "rows": 34,
+        "mismatch": 1
+      }
+    ]
+  }
+]

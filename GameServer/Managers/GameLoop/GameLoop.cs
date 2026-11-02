@@ -53,10 +53,9 @@ namespace DOL.GS
                 Name = THREAD_NAME,
                 IsBackground = true
             };
-            _gameLoopThread.Start();
-
             _tickPacer = new(TickDuration);
             _tickPacer.Start();
+            _gameLoopThread.Start();
             return true;
         }
 

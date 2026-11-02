@@ -30,6 +30,7 @@ namespace DOL.GS.Bots
 
             ECS.Debug.Diagnostics.StartPerfCounter("Bots.Manager");
             AutoBotManager.Tick();
+            AutoBotObjectives.Tick();
             ECS.Debug.Diagnostics.StopPerfCounter("Bots.Manager");
 
             // Companions follow a real player and are few: one at a time, as before.

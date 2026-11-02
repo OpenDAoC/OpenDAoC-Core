@@ -1,0 +1,545 @@
+[
+  {
+    "Vertex": [
+      265.4729,
+      -177.23138,
+      329.5248
+    ],
+    "Flags": 132,
+    "Triangles": 427,
+    "Path": [
+      "Editable Mesh",
+      "collidee01",
+      "!collidee_undamaged",
+      "collidee",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      289.74802,
+      -144.16725,
+      353.74274
+    ],
+    "Flags": 132,
+    "Triangles": 427,
+    "Path": [
+      "Editable Mesh",
+      "collidee01",
+      "!collidee_undamaged",
+      "collidee",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      265.4729,
+      -177.23138,
+      329.5248
+    ],
+    "Flags": 132,
+    "Triangles": 4,
+    "Path": [
+      "Editable Mesh",
+      "nopick05",
+      "nopick",
+      "collidee",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      265.4729,
+      -177.23135,
+      329.52475
+    ],
+    "Flags": 132,
+    "Triangles": 782,
+    "Path": [
+      "Editable Mesh",
+      "collidee11",
+      "!collidee_damaged",
+      "collidee",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      289.748,
+      -144.16722,
+      353.74268
+    ],
+    "Flags": 132,
+    "Triangles": 782,
+    "Path": [
+      "Editable Mesh",
+      "collidee11",
+      "!collidee_damaged",
+      "collidee",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      265.47287,
+      -177.23137,
+      329.52475
+    ],
+    "Flags": 132,
+    "Triangles": 782,
+    "Path": [
+      "Editable Mesh",
+      "shadowcaster_damaged",
+      "shadowcaster",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      289.748,
+      -144.16724,
+      353.74268
+    ],
+    "Flags": 132,
+    "Triangles": 782,
+    "Path": [
+      "Editable Mesh",
+      "shadowcaster_damaged",
+      "shadowcaster",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      265.4729,
+      -177.23135,
+      329.5248
+    ],
+    "Flags": 132,
+    "Triangles": 782,
+    "Path": [
+      "Editable Mesh",
+      "shadowcaster_damaged",
+      "shadowcaster",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      265.47293,
+      -177.23138,
+      329.5248
+    ],
+    "Flags": 132,
+    "Triangles": 459,
+    "Path": [
+      "Editable Mesh",
+      "shadowcaster_undamaged",
+      "shadowcaster",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      289.74802,
+      -144.16725,
+      353.74274
+    ],
+    "Flags": 132,
+    "Triangles": 459,
+    "Path": [
+      "Editable Mesh",
+      "shadowcaster_undamaged",
+      "shadowcaster",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      289.748,
+      -144.16728,
+      353.74274
+    ],
+    "Flags": 132,
+    "Triangles": 359,
+    "Path": [
+      "stone:0",
+      "stone",
+      "",
+      "lod_group01",
+      "!visible_undamaged",
+      "visible",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      289.748,
+      -144.16728,
+      353.74274
+    ],
+    "Flags": 132,
+    "Triangles": 359,
+    "Path": [
+      "stone:0",
+      "stone",
+      "",
+      "lod_group01",
+      "!visible_undamaged",
+      "visible",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      265.4729,
+      -177.23148,
+      329.52484
+    ],
+    "Flags": 132,
+    "Triangles": 355,
+    "Path": [
+      "stone:1",
+      "stone",
+      "",
+      "lod_group01",
+      "!visible_undamaged",
+      "visible",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      289.748,
+      -144.16728,
+      353.74274
+    ],
+    "Flags": 132,
+    "Triangles": 355,
+    "Path": [
+      "stone:1",
+      "stone",
+      "",
+      "lod_group01",
+      "!visible_undamaged",
+      "visible",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      289.748,
+      -144.16728,
+      353.74274
+    ],
+    "Flags": 132,
+    "Triangles": 355,
+    "Path": [
+      "stone:1",
+      "stone",
+      "",
+      "lod_group01",
+      "!visible_undamaged",
+      "visible",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      265.4729,
+      -177.23148,
+      329.52484
+    ],
+    "Flags": 132,
+    "Triangles": 355,
+    "Path": [
+      "stone:1",
+      "stone",
+      "",
+      "lod_group01",
+      "!visible_undamaged",
+      "visible",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      265.4729,
+      -177.23148,
+      329.52484
+    ],
+    "Flags": 132,
+    "Triangles": 355,
+    "Path": [
+      "stone:1",
+      "stone",
+      "",
+      "lod_group01",
+      "!visible_undamaged",
+      "visible",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      289.748,
+      -144.16728,
+      353.74274
+    ],
+    "Flags": 132,
+    "Triangles": 702,
+    "Path": [
+      "stone_low",
+      "",
+      "lod_group01",
+      "!visible_undamaged",
+      "visible",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      289.748,
+      -144.16728,
+      353.74274
+    ],
+    "Flags": 132,
+    "Triangles": 702,
+    "Path": [
+      "stone_low",
+      "",
+      "lod_group01",
+      "!visible_undamaged",
+      "visible",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      265.4729,
+      -177.23148,
+      329.52484
+    ],
+    "Flags": 132,
+    "Triangles": 702,
+    "Path": [
+      "stone_low",
+      "",
+      "lod_group01",
+      "!visible_undamaged",
+      "visible",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      289.748,
+      -144.16728,
+      353.74274
+    ],
+    "Flags": 132,
+    "Triangles": 702,
+    "Path": [
+      "stone_low",
+      "",
+      "lod_group01",
+      "!visible_undamaged",
+      "visible",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      289.748,
+      -144.16728,
+      353.74274
+    ],
+    "Flags": 132,
+    "Triangles": 702,
+    "Path": [
+      "stone_low",
+      "",
+      "lod_group01",
+      "!visible_undamaged",
+      "visible",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      265.4729,
+      -177.23148,
+      329.52484
+    ],
+    "Flags": 132,
+    "Triangles": 702,
+    "Path": [
+      "stone_low",
+      "",
+      "lod_group01",
+      "!visible_undamaged",
+      "visible",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      265.4729,
+      -177.23148,
+      329.52484
+    ],
+    "Flags": 132,
+    "Triangles": 702,
+    "Path": [
+      "stone_low",
+      "",
+      "lod_group01",
+      "!visible_undamaged",
+      "visible",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      289.748,
+      -144.16719,
+      353.74274
+    ],
+    "Flags": 132,
+    "Triangles": 285,
+    "Path": [
+      "wall_damaged:7",
+      "wall_damaged",
+      "!visible_damaged",
+      "visible",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      289.748,
+      -144.16719,
+      353.74274
+    ],
+    "Flags": 132,
+    "Triangles": 285,
+    "Path": [
+      "wall_damaged:7",
+      "wall_damaged",
+      "!visible_damaged",
+      "visible",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      265.4729,
+      -177.23138,
+      329.5248
+    ],
+    "Flags": 132,
+    "Triangles": 329,
+    "Path": [
+      "wall_damaged:8",
+      "wall_damaged",
+      "!visible_damaged",
+      "visible",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      289.748,
+      -144.16719,
+      353.74274
+    ],
+    "Flags": 132,
+    "Triangles": 329,
+    "Path": [
+      "wall_damaged:8",
+      "wall_damaged",
+      "!visible_damaged",
+      "visible",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      289.748,
+      -144.16719,
+      353.74274
+    ],
+    "Flags": 132,
+    "Triangles": 329,
+    "Path": [
+      "wall_damaged:8",
+      "wall_damaged",
+      "!visible_damaged",
+      "visible",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      265.4729,
+      -177.23138,
+      329.5248
+    ],
+    "Flags": 132,
+    "Triangles": 329,
+    "Path": [
+      "wall_damaged:8",
+      "wall_damaged",
+      "!visible_damaged",
+      "visible",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  },
+  {
+    "Vertex": [
+      265.4729,
+      -177.23138,
+      329.5248
+    ],
+    "Flags": 132,
+    "Triangles": 329,
+    "Path": [
+      "wall_damaged:8",
+      "wall_damaged",
+      "!visible_damaged",
+      "visible",
+      "collisionswitch",
+      "3-15degree-left"
+    ]
+  }
+]

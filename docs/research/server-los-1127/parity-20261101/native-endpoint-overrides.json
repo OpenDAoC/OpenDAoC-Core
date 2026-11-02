@@ -1,0 +1,42 @@
+[
+  {
+    "zone": 0,
+    "requested": [
+      573243,
+      499809,
+      2300,
+      573467,
+      501071,
+      2570
+    ],
+    "effective": [
+      573243,
+      499809,
+      2339,
+      573467,
+      501071,
+      2570
+    ],
+    "evidence": "native-endpoints-zone0-sample58.json (water-floor lift despite flying flag)"
+  },
+  {
+    "zone": 0,
+    "requested": [
+      556258,
+      524612,
+      2551,
+      554899,
+      525426,
+      2768
+    ],
+    "effective": [
+      556258,
+      524612,
+      2551,
+      554899,
+      525426,
+      2957.65625
+    ],
+    "evidence": "native-endpoints-zone0-sample76.json (target lifted to terrain despite flying flag)"
+  }
+]

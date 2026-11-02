@@ -56,10 +56,10 @@ namespace DOL.GS.PacketHandler
 			}
 
 			// send RA usable by this class
-			var raList = SkillBase.GetClassRealmAbilities(m_gameClient.Player.CharacterClass.ID).Where(ra => !(ra is RR5RealmAbility));
+			var raList = RealmAbilityTraining.GetAvailableAbilities(m_gameClient.Player);
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.TrainerWindow)))
 			{
-				pak.WriteByte((byte)raList.Count());
+				pak.WriteByte((byte)raList.Count);
 				pak.WriteByte((byte)player.RealmSpecialtyPoints);
 				pak.WriteByte(1); // RA Code
 				pak.WriteByte(0);

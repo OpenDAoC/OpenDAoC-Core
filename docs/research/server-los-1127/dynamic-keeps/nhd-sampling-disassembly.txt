@@ -1,0 +1,160 @@
+0x48598f: push ebp
+0x485990: mov ebp, esp
+0x485992: push ecx
+0x485993: push ebx
+0x485994: mov ebx, dword ptr [ebp + 0x14]
+0x485997: test ebx, ebx
+0x485999: push esi
+0x48599a: mov esi, eax
+0x48599c: je 0x4859ac
+0x48599e: imul esi, esi, 0x1c
+0x4859a1: add esi, dword ptr [ebp + 8]
+0x4859a4: jne 0x4859b3
+0x4859a6: mov dword ptr [ebx], 0xc51c4000
+0x4859ac: xor al, al
+0x4859ae: jmp 0x485aa1
+0x4859b3: movzx edx, word ptr [esi + 4]
+0x4859b7: mov eax, dword ptr [esi + 8]
+0x4859ba: imul eax, edx
+0x4859bd: mov dword ptr [ebp + 8], eax
+0x4859c0: push edi
+0x4859c1: fild dword ptr [ebp + 8]
+0x4859c4: fmul dword ptr [ebp + 0x18]
+0x4859c7: fcomp dword ptr [ebp + 0xc]
+0x4859ca: fnstsw ax
+0x4859cc: test ah, 0x41
+0x4859cf: je 0x485a98
+0x4859d5: mov ecx, dword ptr [esi + 0xc]
+0x4859d8: mov eax, ecx
+0x4859da: imul eax, edx
+0x4859dd: mov dword ptr [ebp + 8], eax
+0x4859e0: fild dword ptr [ebp + 8]
+0x4859e3: fmul dword ptr [ebp + 0x18]
+0x4859e6: fcomp dword ptr [ebp + 0xc]
+0x4859e9: fnstsw ax
+0x4859eb: test ah, 5
+0x4859ee: jnp 0x485a98
+0x4859f4: mov eax, dword ptr [esi + 0x10]
+0x4859f7: imul eax, edx
+0x4859fa: mov dword ptr [ebp + 8], eax
+0x4859fd: fild dword ptr [ebp + 8]
+0x485a00: fmul dword ptr [ebp + 0x18]
+0x485a03: fcomp dword ptr [ebp + 0x10]
+0x485a06: fnstsw ax
+0x485a08: test ah, 0x41
+0x485a0b: je 0x485a98
+0x485a11: mov edi, dword ptr [esi + 0x14]
+0x485a14: mov eax, edi
+0x485a16: imul eax, edx
+0x485a19: mov dword ptr [ebp + 8], eax
+0x485a1c: fild dword ptr [ebp + 8]
+0x485a1f: fmul dword ptr [ebp + 0x18]
+0x485a22: fcomp dword ptr [ebp + 0x10]
+0x485a25: fnstsw ax
+0x485a27: test ah, 5
+0x485a2a: jnp 0x485a98
+0x485a2c: movzx eax, word ptr [esi + 4]
+0x485a30: mov dword ptr [ebp - 4], eax
+0x485a33: sub ecx, dword ptr [esi + 8]
+0x485a36: mov ebx, dword ptr [esi + 0x10]
+0x485a39: fild dword ptr [ebp - 4]
+0x485a3c: mov dword ptr [ebp + 8], ecx
+0x485a3f: fmul dword ptr [ebp + 0x18]
+0x485a42: fld1
+0x485a44: fdiv st(1)
+0x485a46: fmul dword ptr [ebp + 0x10]
+0x485a49: call 0x77733c
+0x485a4e: fld dword ptr [ebp + 0xc]
+0x485a51: fdiv st(1)
+0x485a53: sub ebx, eax
+0x485a55: imul ebx, dword ptr [ebp + 8]
+0x485a59: call 0x77733c
+0x485a5e: sub edi, dword ptr [esi + 0x10]
+0x485a61: sub eax, ebx
+0x485a63: fstp st(0)
+0x485a65: imul edi, dword ptr [ebp + 8]
+0x485a69: sub eax, dword ptr [esi + 8]
+0x485a6c: cmp eax, edi
+0x485a6e: jge 0x485a8d
+0x485a70: test eax, eax
+0x485a72: jl 0x485a8d
+0x485a74: mov ecx, dword ptr [esi + 0x18]
+0x485a77: movsx eax, word ptr [ecx + eax*2]
+0x485a7b: mov dword ptr [ebp + 0x10], eax
+0x485a7e: mov eax, dword ptr [ebp + 0x14]
+0x485a81: fild dword ptr [ebp + 0x10]
+0x485a84: fmul dword ptr [ebp + 0x18]
+0x485a87: fstp dword ptr [eax]
+0x485a89: mov al, 1
+0x485a8b: jmp 0x485aa0
+0x485a8d: mov eax, dword ptr [ebp + 0x14]
+0x485a90: mov dword ptr [eax], 0xc51c4000
+0x485a96: jmp 0x485a9e
+0x485a98: mov dword ptr [ebx], 0xc51c4000
+0x485a9e: xor al, al
+0x485aa0: pop edi
+0x485aa1: pop esi
+0x485aa2: pop ebx
+0x485aa3: leave
+0x485aa4: ret 0x14
+0x485aa7: mov eax, dword ptr [esp + 8]
+0x485aab: imul eax, eax, 0x1c
+0x485aae: add eax, dword ptr [esp + 4]
+0x485ab2: test ecx, ecx
+0x485ab4: je 0x485abd
+0x485ab6: push ebx
+0x485ab7: mov ebx, dword ptr [eax + 8]
+0x485aba: mov dword ptr [ecx], ebx
+0x485abc: pop ebx
+0x485abd: test edx, edx
+0x485abf: je 0x485ac6
+0x485ac1: mov ecx, dword ptr [eax + 0xc]
+0x485ac4: mov dword ptr [edx], ecx
+0x485ac6: test esi, esi
+0x485ac8: je 0x485acf
+0x485aca: mov ecx, dword ptr [eax + 0x10]
+0x485acd: mov dword ptr [esi], ecx
+0x485acf: test edi, edi
+0x485ad1: je 0x485ad8
+0x485ad3: mov ecx, dword ptr [eax + 0x14]
+0x485ad6: mov dword ptr [edi], ecx
+0x485ad8: mov ecx, dword ptr [esp + 0xc]
+0x485adc: test ecx, ecx
+0x485ade: je 0x485ae7
+0x485ae0: mov ax, word ptr [eax + 4]
+0x485ae4: mov word ptr [ecx], ax
+0x485ae7: mov al, 1
+0x485ae9: ret 0xc
+0x485aec: push ebp
+0x485aed: mov ebp, esp
+0x485aef: sub esp, 0x20
+0x485af2: test ebx, ebx
+0x485af4: je 0x485b19
+0x485af6: push esi
+0x485af7: push edi
+0x485af8: lea eax, [ebp + 0xe]
+0x485afb: push eax
+0x485afc: push dword ptr [ebp + 0xc]
+0x485aff: lea edi, [ebp - 0x14]
+0x485b02: push dword ptr [ebp + 8]
+0x485b05: lea esi, [ebp - 0x18]
+0x485b08: lea edx, [ebp - 0x1c]
+0x485b0b: lea ecx, [ebp - 0x20]
+0x485b0e: call 0x485aa7
+0x485b13: test al, al
+0x485b15: pop edi
+0x485b16: pop esi
+0x485b17: jne 0x485b20
+0x485b19: xor al, al
+0x485b1b: jmp 0x485bca
+0x485b20: mov eax, dword ptr [ebp - 0x18]
+0x485b23: fldz
+0x485b25: imul eax, eax
+0x485b28: fstp dword ptr [ebx]
+0x485b2a: mov dword ptr [ebp + 8], eax
+0x485b2d: mov eax, dword ptr [ebp - 0x20]
+0x485b30: imul eax, eax
+0x485b33: fild dword ptr [ebp + 8]
+0x485b36: fstp qword ptr [ebp - 0x10]
+0x485b39: mov dword ptr [ebp + 8], eax
+0x485b3c: movzx eax, word ptr [ebp + 0xe]

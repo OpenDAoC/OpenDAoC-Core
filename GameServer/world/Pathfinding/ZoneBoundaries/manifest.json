@@ -1,0 +1,4969 @@
+{
+  "schemaVersion": 1,
+  "extractionTool": "canonical TinyMpk.MpkArchive.Load/Get",
+  "extractionToolPath": "D:/Projects/blackthorn/zoneeditor/tinympk/bin/Release/net8.0/mpk.dll",
+  "extractionToolSha256": "7f27fce337de1d5174d25b58224477623aea259157410d64212d046b85f3997b",
+  "sourceClientPath": "C:/games/btnew/game1127.dll",
+  "sourceClientSha256": "1c652582b8f5273ced9578f5844db461ab8c4eb5c7e124b024689eef742465cb",
+  "format": "Raw bound.csv rows: leading type, point count, zone-local X/Y pairs; consecutive points form authored segments; leading0 is OPEN, any nonzero leading value appends first point to close (client0x495c11-0x495c2f).",
+  "selection": "csvNNN.mpk preferred as observed at client0x495aaf; datNNN.mpk fallback when csv archive absent/empty (archives read only by canonical tiny-mpk)",
+  "files": [
+    {
+      "variant": "classic",
+      "zone": 0,
+      "file": "zone000.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone000/csv000.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "bb7b80ca57ee465a5a64b22aeabc8527782b4b52f699084da54fa7156fa14917",
+      "payloadSha256": "56e222ff443941ff5b5dac1232c0e6d4464137fd682c357082e8157fd24a733d",
+      "bytes": 1824,
+      "rows": 3,
+      "points": 137,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 1,
+      "file": "zone001.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone001/csv001.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "761dd5aae5f9a1528975d70effb153dde247dedc70d5743fe7e9cddfbb9b9f81",
+      "payloadSha256": "9a372aad101929a5a61a65969d4d535a5f4d2d1d3c2acad26e33a886b8120db7",
+      "bytes": 342,
+      "rows": 2,
+      "points": 26,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 2,
+      "file": "zone002.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone002/csv002.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "9693a2b9f1d3d8826fc83d29a00280aca17b3321dc658b4f4dce6c0141a81671",
+      "payloadSha256": "b624a887c25ce6a15cd9d1ec6838ca2804f20fed0be72560c94967eda54b6daa",
+      "bytes": 1772,
+      "rows": 3,
+      "points": 129,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 3,
+      "file": "zone003.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone003/csv003.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "547029aa59fc5568e7e6ffd9e3882e45ca195cf29e0c292e2c7afdccc4a7a979",
+      "payloadSha256": "751da0a944e7b97d4d465a9f8a55d3aafc18a8a803505ee8d29a485633c02929",
+      "bytes": 3146,
+      "rows": 3,
+      "points": 231,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 4,
+      "file": "zone004.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone004/csv004.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "827642bcf66918b1be6a9d34d1e50910b3b90d3072036267d4d7775efa073515",
+      "payloadSha256": "840c8ead5287750a0b8ae62fc2d87fe3187e2db85a37ce1010a3e7c993e6438b",
+      "bytes": 5199,
+      "rows": 6,
+      "points": 375,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 6,
+      "file": "zone006.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone006/csv006.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "53028cb38ad407e47ad3c31f04665450cd890c60ab8a093fe23f664c44a1136a",
+      "payloadSha256": "3401b172e2a8a27905f965abf8fa365400392d0c23861d95b8af2d26c5812a96",
+      "bytes": 578,
+      "rows": 3,
+      "points": 42,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 7,
+      "file": "zone007.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone007/csv007.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "2deead783b8446d7630a4081c2005e87a586ebc0bd59f8d7102b9f1ff58fa474",
+      "payloadSha256": "224bbd72eb0b9b3f8eff670f03a7efb3820adc7ea4831938a79086c6ef4fd039",
+      "bytes": 452,
+      "rows": 1,
+      "points": 33,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 8,
+      "file": "zone008.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone008/csv008.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "6c9365cd1c0af2dca21aa4b9159c3145020e4f088621a6993ad5a6408f349e6b",
+      "payloadSha256": "244c23f0e6c672184ae8e2f22c6e16fc7bcf40d6980983b9e027ac0f0d4e24d5",
+      "bytes": 1386,
+      "rows": 3,
+      "points": 103,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 9,
+      "file": "zone009.csv",
+      "sourceArchive": "C:/games/btnew/zones/ZONE009/dat009.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "dd92920aacb71ef2d2dfcb8864cb2d668c27533ade417d5309b8745b29599d66",
+      "payloadSha256": "3568d5af5193d1e3defaf32adc369842d1c29f00350bf6d56bf1ece819fe5c81",
+      "bytes": 783,
+      "rows": 2,
+      "points": 57,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 10,
+      "file": "zone010.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone010/csv010.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "266c6c8134c37ac0bd71879309a2d65dfa1fea282d861abe65933db283b11c86",
+      "payloadSha256": "fea1e921ded719e7bffcec47942ced36b89b23d9c6cc07731b4773b36a79d2c8",
+      "bytes": 390,
+      "rows": 1,
+      "points": 29,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 11,
+      "file": "zone011.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone011/csv011.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "cd5ee1ac44d8d57f2f2012d0c74abf04ea5aebec654c24d2561366000269a0d2",
+      "payloadSha256": "a5c7423aebe2c1896c7b59ca4be1c564dbd7165bdf78d7113e9e07239de8ad7e",
+      "bytes": 2078,
+      "rows": 3,
+      "points": 153,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 12,
+      "file": "zone012.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone012/csv012.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "37e2aca07ddec4677b46b2a5fb8c30c95263eb2a75237d45d98fce2e2e11f2bd",
+      "payloadSha256": "2459ec699221cc26cce98cac38a49bd49254572d32ebb0681d0c47e660c154d1",
+      "bytes": 3151,
+      "rows": 3,
+      "points": 232,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 14,
+      "file": "zone014.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone014/csv014.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "b9500ea1d1374be1abd526404f2c251decb18f976bab6b9924451718400cb436",
+      "payloadSha256": "e713935be7384726fe75ed48fba79460d719c20e640a3cc8437a7313e43c0c2a",
+      "bytes": 2379,
+      "rows": 4,
+      "points": 178,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 15,
+      "file": "zone015.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone015/csv015.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "588668354cd71e8a22e85f1ef3f9e2e17b31db992847bda5954c45ca8f183db7",
+      "payloadSha256": "3eab61d98d90649681537315cd63889de9ce6b5591ceb61748ddd8d45183214e",
+      "bytes": 3053,
+      "rows": 14,
+      "points": 219,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 27,
+      "file": "zone027.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone027/csv027.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "1532a04be99f0f5fd85f8c9c994e1aacf6f3f81f1cbba2f2b8166e26de6f7a11",
+      "payloadSha256": "7e3d385eacb73c21ab13d8612e30e923fb89100686ee3e8c974f3636195a5afa",
+      "bytes": 959,
+      "rows": 1,
+      "points": 72,
+      "types": [
+        1
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 51,
+      "file": "zone051.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone051/csv051.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "411d95843489d2c4b806d67c5e4590450a92c6d95b0ea2793c6c78776a6fbd1d",
+      "payloadSha256": "5bd7b287b46224edb801737ab0a08f010eb8cc2798fe2e0629bfbda0a2a04b18",
+      "bytes": 143,
+      "rows": 4,
+      "points": 10,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 52,
+      "file": "zone052.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone052/csv052.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "ae3c68a5d86311430eca0ad977bc6cf5750f986f3b7770cecb0d04fa7eb40828",
+      "payloadSha256": "2f1f0fa6644db5b59fb34eaafd3c4e0e1a6d72b0068fe8a318b658e2f56ddb8d",
+      "bytes": 981,
+      "rows": 5,
+      "points": 70,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 53,
+      "file": "zone053.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone053/csv053.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "1263d976c0fe0dde4228483b33c21ad9a915346e81264219886271aa40618742",
+      "payloadSha256": "4439d7837ec11a6d9cf16e9b55aee2f47f60d4025cfd0dc0c43db51f9c240b8a",
+      "bytes": 831,
+      "rows": 2,
+      "points": 60,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 54,
+      "file": "zone054.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone054/csv054.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "0d8f6a868b46483307369f2b81412b19cfcaf1a54f0aced65e9a68fe193f4e04",
+      "payloadSha256": "7c0a224a7b684afdff07dc1923f541104dbb3b643ad63ae1a1739bb057c5a704",
+      "bytes": 363,
+      "rows": 4,
+      "points": 26,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 55,
+      "file": "zone055.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone055/csv055.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "686c25ab867b13bc054c0f369b9e6e00b3ace086484252e67810677d456f669e",
+      "payloadSha256": "7912febd34cec0b7abf76d3049b5f978d8c6179b4dce927b9f80598109bc8254",
+      "bytes": 236,
+      "rows": 3,
+      "points": 17,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 56,
+      "file": "zone056.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone056/csv056.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "735eebb5ce306f5913f90ee9d4ef5269a025da8f849a61d2f8270eb856d6392d",
+      "payloadSha256": "0e9fee0a630164321c3f9f308dc89ae2829b227ada0897360cee77809d08da84",
+      "bytes": 574,
+      "rows": 3,
+      "points": 42,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 57,
+      "file": "zone057.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone057/dat057.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "0a61cb48715bd0605422c69d0ce3ddaba66d9835605568448b3b4345c1262332",
+      "payloadSha256": "5d1186585303ad49d6448cd982e3b611866395ec629d9be6964e1f08c1a8ed0d",
+      "bytes": 817,
+      "rows": 1,
+      "points": 61,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 75,
+      "file": "zone075.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone075/csv075.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "ca8c066ffcb122729335911c265aba27c0d93be869027375a4d9a864345cea88",
+      "payloadSha256": "5d54c1a47082f4b3342a25f4801d22c89312537752b5cd56bf23a352a069ffd9",
+      "bytes": 541,
+      "rows": 1,
+      "points": 41,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 76,
+      "file": "zone076.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone076/csv076.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "985aad56e126ec2be5663925cbe36b7fe315277ebfc437e9b05f1e9228809cbe",
+      "payloadSha256": "61b16e64c10a9242ced17c786d2ee28719b47e0ef85abd3f6ba26d520a32bf9e",
+      "bytes": 1342,
+      "rows": 4,
+      "points": 94,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 77,
+      "file": "zone077.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone077/csv077.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "b3ba1fb31dc6435554126839e8ea0b534463208cb80f911d47aea87c374919fc",
+      "payloadSha256": "4f864a96dd8c362dd6e78e28310100c0b85b8b9858ca2d473d009895b6bed884",
+      "bytes": 704,
+      "rows": 2,
+      "points": 50,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 81,
+      "file": "zone081.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone081/csv081.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "a4b899da56d63dfe7b9d49e6cd7c72a57515f74096b5712e50b08e2533ae78dd",
+      "payloadSha256": "c7e075832a6a182852cde973da26863fba6cfaef5116137e923a572c9f27d072",
+      "bytes": 951,
+      "rows": 3,
+      "points": 69,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 82,
+      "file": "zone082.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone082/csv082.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "1979d0acad3b6e9f469fb562726ae685e4d375405565278b886c18d3ec783d2d",
+      "payloadSha256": "3fc9e0a301d74a92bc914fd761206402bff3f6fadfa4bd76191de1b69bd06e96",
+      "bytes": 700,
+      "rows": 1,
+      "points": 53,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 84,
+      "file": "zone084.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone084/csv084.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "fa03c8bcf7d57f6f1732056c81f2e00c486fd0531cde9ab54fd203ac281f7984",
+      "payloadSha256": "79b84657fb64682caabd698fb4ea35d22382432d4cb2398501c762aaf24a239a",
+      "bytes": 1329,
+      "rows": 2,
+      "points": 99,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 86,
+      "file": "zone086.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone086/csv086.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "ab5e0181f828b6f06652d17b0aa0a879d046169ee7302a159939341ef4131ba4",
+      "payloadSha256": "09de8c300527c0a7f09228fd336c8fce7c69f9c90912b84cd0f574bf7c2656c7",
+      "bytes": 534,
+      "rows": 2,
+      "points": 39,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 87,
+      "file": "zone087.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone087/csv087.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "6febee33e32b968631f316d0d99fecb22bb3434c084b47e0eb4be25aa5d29286",
+      "payloadSha256": "fbc38c446ed83b1c9d70c790e843936e559a67c01f1b42745c3549415fc85b38",
+      "bytes": 1031,
+      "rows": 1,
+      "points": 75,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 100,
+      "file": "zone100.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone100/csv100.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "753a032e942e5cf93d790768276a5ea1da0754177711c282e236b89ad62396b7",
+      "payloadSha256": "ba9ef21a84e97bee85e7c8236b0023e945eb34e365161106f191ffbc311e6d30",
+      "bytes": 790,
+      "rows": 3,
+      "points": 58,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 101,
+      "file": "zone101.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone101/csv101.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "7d5f0fb7206519dba01d56ad212a4476ddfb357bc8180bf545fc7bbccd0fc2ab",
+      "payloadSha256": "7d5794eff3688764d05481e2392eb0ea3388dda2baea0d09718d11c996ab4a98",
+      "bytes": 343,
+      "rows": 3,
+      "points": 25,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 102,
+      "file": "zone102.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone102/csv102.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "613c22b9abc38c1acdaff544f98b23adfb201b96816ba6d110d06b3a996ff094",
+      "payloadSha256": "b78e4aa018bdd49d95208a9f0004409b6c26f2c853a34f199ae94ad5ecc6b658",
+      "bytes": 541,
+      "rows": 3,
+      "points": 41,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 103,
+      "file": "zone103.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone103/dat103.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "250e502d7bc48c8294520ddcdc9ad0c5b95d6fea79cece183c001e30e9919539",
+      "payloadSha256": "9316b4e4e7035dead837be6173b3402b6bb92ddda70ae31499a696b43841eb80",
+      "bytes": 292,
+      "rows": 2,
+      "points": 21,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 104,
+      "file": "zone104.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone104/csv104.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "103bf45b66780911a77dcb7b91ed9cc8efec6bd62dd24906dd753802fdaec0b6",
+      "payloadSha256": "769a5ca782dfda46d4510177ac27e4ccf682defe60d0bfa7341726490bf4ad33",
+      "bytes": 1279,
+      "rows": 1,
+      "points": 96,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 105,
+      "file": "zone105.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone105/csv105.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "b566e62a95305c95ee849801fa12e6ebdfcf31bd7b0473cd306c055d09ae35da",
+      "payloadSha256": "d51f08e140abc27cb6fd98f1027d3fc6ed259c93a5fdb96ecc8b69b660c02222",
+      "bytes": 465,
+      "rows": 2,
+      "points": 35,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 106,
+      "file": "zone106.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone106/csv106.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "b9bc4c745f42dfd3b005d6737fd2ad7fce85847c6c36a3adb44d65a2794f84ea",
+      "payloadSha256": "7ea1adae045bdd988c62ab27b62d60c6d32a9ba130d25a6314d2e4ae5da12752",
+      "bytes": 607,
+      "rows": 3,
+      "points": 44,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 107,
+      "file": "zone107.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone107/csv107.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "d50fc7e1ea94c010faa045cb5014161d1c7305aa97003155341d075a5338ca84",
+      "payloadSha256": "e3e549fe67b278b29dd39ddb553855b4bdb626fac4164b7bb8c7bdffdbb1d28a",
+      "bytes": 499,
+      "rows": 1,
+      "points": 44,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 108,
+      "file": "zone108.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone108/csv108.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "1519a1ed3b414c544985578e2d9396b0cc91f5be2fd273a8d95389901396db9d",
+      "payloadSha256": "15ddf94963d721c1c16ac5be46068b9172c10d32409712786a11271287da39d4",
+      "bytes": 849,
+      "rows": 1,
+      "points": 63,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 111,
+      "file": "zone111.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone111/csv111.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "bea40e0e075e73ec033d4cf185f5828c32ca3e412515d4a50b3ec5eb66a67289",
+      "payloadSha256": "8baecf62f6cabdd881518b9dba78e9a7be14d584bf0460b97fa9a1ca8e86dfba",
+      "bytes": 1032,
+      "rows": 8,
+      "points": 73,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 112,
+      "file": "zone112.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone112/csv112.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "20a7c50e928cddfa728523bf8aa0ca390462e2e1574d51dc68d4cb86a8a6da3c",
+      "payloadSha256": "d9f7e51e7743f8fcf4b6db4dc37761986d99a7df82f6b3e061d614b2fa9f4ba3",
+      "bytes": 1002,
+      "rows": 6,
+      "points": 72,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 113,
+      "file": "zone113.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone113/csv113.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "b705b9012e7bb0a0dd2f31543dd8e2607b7573a3d0472d02805dc17772738a22",
+      "payloadSha256": "c290c3c003783e43506fd0ca7e481ba148093fbf866a975738505ac139dbbd6f",
+      "bytes": 511,
+      "rows": 3,
+      "points": 38,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 115,
+      "file": "zone115.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone115/csv115.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "ee1b023b5bcbf4cbaa4072ceacdde7f7cab81c39807916d787ee7f321c8b2a16",
+      "payloadSha256": "4eabfa5373bc33726d5d0f143b00094cf82df6ef77d0d4d22470bec553dd3050",
+      "bytes": 2553,
+      "rows": 6,
+      "points": 186,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 116,
+      "file": "zone116.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone116/csv116.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "4fd8d797635892fad78711a7526eb2c78c39e4d3be5660903d9dfb537e12b1d7",
+      "payloadSha256": "a5c035f7300f83977a74b71857e83a0f76f29f6ef7eb6f921253b429df192329",
+      "bytes": 5448,
+      "rows": 10,
+      "points": 392,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 151,
+      "file": "zone151.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone151/csv151.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "c90702684d3bc5d5921d5e104591995e74fff7c557901cbf94b9fdf28fbc63d6",
+      "payloadSha256": "61165e36ce5192afd98b02ac326faa2352edb86873acc5bf366186b0bc00ee5a",
+      "bytes": 1969,
+      "rows": 6,
+      "points": 141,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 152,
+      "file": "zone152.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone152/csv152.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "ad981b5801609dc18e336b78bf26d887a8748d68d56f690618e444f5b6a89012",
+      "payloadSha256": "adea1b9c75ab61c1131c813a3a08aa07da751cf592e5e0561e98b421864a4109",
+      "bytes": 5039,
+      "rows": 8,
+      "points": 366,
+      "types": [
+        1,
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 153,
+      "file": "zone153.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone153/csv153.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "119c18edff661bfa09b141b6571d4501018581aab689a1620ab51149bb9e301e",
+      "payloadSha256": "92b70deab0cc3ef87ea20fbf7fef87986164b3b344a98e24bb5866d17a12ed71",
+      "bytes": 807,
+      "rows": 2,
+      "points": 59,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 154,
+      "file": "zone154.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone154/dat154.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "9dd787717176ed08dc0ce7ba6ce3e5ddb2092386a7eeaf58774a4f9014b62bd9",
+      "payloadSha256": "afb92da6c0d6a6e3a25e1f5d9606575a53b5d4db0b162f0a81f4ed10fd5c512f",
+      "bytes": 537,
+      "rows": 4,
+      "points": 39,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 155,
+      "file": "zone155.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone155/csv155.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "ed81b1e2d192b7cc50509b554321c983d039a9c7456d5ef69d5b0a3e85b3c6a4",
+      "payloadSha256": "61a2e07d22722cec087ec16ee2dbd6b9fddd638ba671608dd70c1859ea1ddea6",
+      "bytes": 525,
+      "rows": 4,
+      "points": 38,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 156,
+      "file": "zone156.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone156/dat156.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "e6938a23b63d681367df158a6f0c810d0ec5cfd095b87ef46fdea73a8dd90585",
+      "payloadSha256": "98ab1d713c09fa6a9baef1b7886d1a21b30a2f7219de153289ec90d151039c78",
+      "bytes": 598,
+      "rows": 1,
+      "points": 45,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 158,
+      "file": "zone158.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone158/csv158.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "e741a5de101b21041b1e331cd0c3d6c72984629fadd556e06e58a7f6961219b9",
+      "payloadSha256": "a808deced8c732ce91d50df49452b75f4caaa17f9b82565bc2f724047ad7013b",
+      "bytes": 499,
+      "rows": 1,
+      "points": 37,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 179,
+      "file": "zone179.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone179/csv179.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "2a4db3732a9e99dfef376657d09c1b7845fdd9b9ce6cc98578da2f2d82158961",
+      "payloadSha256": "f582dfc218f5a27f7ba6d49d6b55cdd949cd175d994415c4074a4cb5785303c1",
+      "bytes": 999,
+      "rows": 4,
+      "points": 71,
+      "types": [
+        0,
+        1
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 181,
+      "file": "zone181.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone181/csv181.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "4d0b090ba222c82d38b9bdbe6833040f4276435b5c2806e38688c02c9eca5c0d",
+      "payloadSha256": "fa781384837b8df366167aa4f7c239976483488e629a992b7df940db5bcdc730",
+      "bytes": 665,
+      "rows": 2,
+      "points": 50,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 182,
+      "file": "zone182.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone182/csv182.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "ffc18247671651fe588d5b93473e9a596342504130f1de6dcbf1309b41c1f6be",
+      "payloadSha256": "87561aae5811ae929068523159d3fd1a72958c8d232566008961db68746dbc61",
+      "bytes": 1380,
+      "rows": 3,
+      "points": 102,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 183,
+      "file": "zone183.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone183/csv183.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "f61542f14313176932d771b0fef8f6ab9639bdcb700528d2fdc7423d1d1fc445",
+      "payloadSha256": "e3a3e1d278f141d2ea319c5210413a892a800ca85db5ba1f08636d70cce601cf",
+      "bytes": 1752,
+      "rows": 6,
+      "points": 126,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 184,
+      "file": "zone184.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone184/dat184.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "3a0a6637ec5e155b95f53fa9f106f1bfa2f530ab1b273d0192fbbdf77d704e5a",
+      "payloadSha256": "1d1f7eb4f51610626969bbb2f322d4e40451a05aa8cc32948f94c373c57acbcd",
+      "bytes": 2793,
+      "rows": 4,
+      "points": 207,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 185,
+      "file": "zone185.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone185/dat185.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "7082e4bef45734a1169a6e3fcc262d928debe019295080d5c36aef175e4793b1",
+      "payloadSha256": "a960a274cf2b99ff7bcaf83ac44cfb6a6dd6e14bc50a1f2e57dcb5800c775ce9",
+      "bytes": 329,
+      "rows": 3,
+      "points": 24,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 186,
+      "file": "zone186.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone186/csv186.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "c436db06335f181fcab64274e219b1ce1e369bde9ee670ef9bc0da6a411deec9",
+      "payloadSha256": "e2f4b1aa7b1b2c179c9bae5f0ba14fdadaea3ab4c6409e7b505914cb47bc33e5",
+      "bytes": 381,
+      "rows": 2,
+      "points": 28,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 187,
+      "file": "zone187.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone187/dat187.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "71f8b2462b906da7f8f00dadad2447742328d08e06d7ca6587a783d3e2ad7918",
+      "payloadSha256": "089e066c16d6c108c2a1074b7ec2bf17e47a8cee4a15d3b3629200110e19d022",
+      "bytes": 1243,
+      "rows": 2,
+      "points": 91,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 200,
+      "file": "zone200.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone200/csv200.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "1fea92d011ce44c23d3967dfdb3984b606e1bccc47c36706c02f91fdeae30a73",
+      "payloadSha256": "78fedbf9fc1c364693e27aff421788fd9d24582a31b77c5fbdb47eaf0b0b9b65",
+      "bytes": 422,
+      "rows": 3,
+      "points": 31,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 201,
+      "file": "zone201.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone201/csv201.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "ca96117d96a13f7d97e8d1dc0934fdd02ad430b23546b8a6a35fee723569318d",
+      "payloadSha256": "856cd08a6446150133321f9f18682ccaf4bfa46c38ef8785fa2a1dd89c96671f",
+      "bytes": 251,
+      "rows": 2,
+      "points": 18,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 202,
+      "file": "zone202.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone202/csv202.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "c187ee60bd1c0a603ea22395ba40e001d67f5c99d1000a7df91b87ea1f9fb7bf",
+      "payloadSha256": "66baf28e117e1880b56c34ea0c8ea0d563bc34425b69004150d9dbec057e2ef5",
+      "bytes": 242,
+      "rows": 2,
+      "points": 18,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 203,
+      "file": "zone203.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone203/csv203.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "c8ad8aae57ceeb0fb435f6d70b310982f686d9ea1819f42391a793b0c891374c",
+      "payloadSha256": "050cde0a35e0736d41f3245d4d227c763dc37fee9e8dac4e93882859987202e3",
+      "bytes": 241,
+      "rows": 1,
+      "points": 18,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 204,
+      "file": "zone204.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone204/csv204.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "e0592d5e4918e739fad50570665953fda50ae13f271ecc088f89c494c92ecb1e",
+      "payloadSha256": "47868ed74ca26036a6b080804e03459a34ea940625ad7e57d4640db04a8b5215",
+      "bytes": 236,
+      "rows": 2,
+      "points": 17,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 205,
+      "file": "zone205.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone205/csv205.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "b128f8944781cb5c32a917514601aeebdff061c1da627d8d556b65e25471fd25",
+      "payloadSha256": "04b2b8097702db757af54b87b35d0534f94f12ce1bd3634e12bb56b5ae933127",
+      "bytes": 461,
+      "rows": 2,
+      "points": 35,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 206,
+      "file": "zone206.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone206/csv206.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "bd20a1a6d9f98cacf65c681d9dfe0e60d028d1e30a5af82f9b977db999b151b2",
+      "payloadSha256": "f37d15bf1a2e8c7930710aa345b97863ff389552c2ffa684b8ea19901317aa07",
+      "bytes": 1002,
+      "rows": 3,
+      "points": 75,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 207,
+      "file": "zone207.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone207/csv207.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "2bf860077f97ea2f3af16edfb02cb0d9bccda74c5f7cd6a0b538e2a06f389f43",
+      "payloadSha256": "63cf8bf13ae608f61c75ed86330578a603a611e2d6321efaf686ac584909fe24",
+      "bytes": 998,
+      "rows": 3,
+      "points": 74,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 208,
+      "file": "zone208.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone208/csv208.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "eb64d19d4be5182cd06a8655d6191c3428f632a499fae8ddac9d95c779b17d60",
+      "payloadSha256": "ae28f9a9a53baace6b10a3e01d52fabbc7eb219af981659858c35c1e7cb035ce",
+      "bytes": 1070,
+      "rows": 1,
+      "points": 80,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 210,
+      "file": "zone210.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone210/csv210.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "00e1285d1a609be1b4ff42ec509cb3f1fa62702b1dc38db17fd555334e2156dd",
+      "payloadSha256": "e294ee674429d7756c67b6d2c01c053a18da63e7598c6ea40cad36d8fe308c94",
+      "bytes": 1011,
+      "rows": 6,
+      "points": 72,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 211,
+      "file": "zone211.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone211/csv211.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "475d20c736204c8bf76314896d6d19d6fd5749218135398e51fba5ba8a220a53",
+      "payloadSha256": "d85ac9a64ecfe1d92ae44b2874932ee223d51027d3b6e983c1898eff97f0bded",
+      "bytes": 769,
+      "rows": 6,
+      "points": 54,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 212,
+      "file": "zone212.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone212/csv212.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "4311973ff6da667a476aee3297ce64e839bbef8f6a6fd94c4ed822d3cec2502a",
+      "payloadSha256": "3d88fa213bfbd0b703138a7eac2ffb386d0693accbd8e892cee749b2be76a34d",
+      "bytes": 676,
+      "rows": 3,
+      "points": 50,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 214,
+      "file": "zone214.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone214/csv214.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "b5806125535dabd38d4fb0d54e04212cf3aa3b9a7454a24dc6eb0dc80b86b713",
+      "payloadSha256": "03121af6a047397494b6a958cea3da58c282574e13927eea54b8d7e7a41d92e6",
+      "bytes": 2705,
+      "rows": 6,
+      "points": 196,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 216,
+      "file": "zone216.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone216/csv216.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "19aee4f6a66f01736f54b46118ba6ba3b9694874ec61d193e0a455d42d3d99b8",
+      "payloadSha256": "f3246021b55861a29c6ac537937b99ad55f18139804dca995f542e16ac480985",
+      "bytes": 4644,
+      "rows": 4,
+      "points": 335,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 239,
+      "file": "zone239.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone239/dat239.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "a1332c47cd7f8b6043440b43ab81d1f7b1171310552237e4cc2447150d208714",
+      "payloadSha256": "aa14c61184ac9b987c8091b0e97209925a894450644f9ff36d5c5244228a78f1",
+      "bytes": 842,
+      "rows": 1,
+      "points": 62,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 250,
+      "file": "zone250.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone250/csv250.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "dad6fefc0e8ffe02f1e86805b03e98e119636631c2c0e5cef35a3ca9a4484f09",
+      "payloadSha256": "bcee9997b69909273543d2d1363476b231fe7be35f6cc6745b200944da8f8407",
+      "bytes": 904,
+      "rows": 1,
+      "points": 66,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 251,
+      "file": "zone251.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone251/csv251.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "be9bb451cb265a5b57ebdf0023f6f6d5b33e046cccd77d9d2f861a14c1aafe45",
+      "payloadSha256": "bcee9997b69909273543d2d1363476b231fe7be35f6cc6745b200944da8f8407",
+      "bytes": 904,
+      "rows": 1,
+      "points": 66,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 252,
+      "file": "zone252.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone252/csv252.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "ea7df9f716e86153080adc742c7a4445f4cffd7243a38569c6f3b884111e66f7",
+      "payloadSha256": "bcee9997b69909273543d2d1363476b231fe7be35f6cc6745b200944da8f8407",
+      "bytes": 904,
+      "rows": 1,
+      "points": 66,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 253,
+      "file": "zone253.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone253/csv253.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "0959c6cf8f5e0c17fc5e149ec293b018b972b91bc434a184daee7d7f56dafb89",
+      "payloadSha256": "bcee9997b69909273543d2d1363476b231fe7be35f6cc6745b200944da8f8407",
+      "bytes": 904,
+      "rows": 1,
+      "points": 66,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 255,
+      "file": "zone255.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone255/csv255.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "be37e6c8855f49ce307297d7f16769bf45f720a36604f06dffc31d97e5666f10",
+      "payloadSha256": "36cc6c45d3826d3c1a8a50b7632bc1d0abe92d89e3d41d596126e96c5690fffc",
+      "bytes": 2544,
+      "rows": 6,
+      "points": 188,
+      "types": [
+        0,
+        1
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 259,
+      "file": "zone259.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone259/csv259.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "0827cf500e38b3ad2eea7d4a8ea3f2ede99ca98c0cdf4087735e25f5ca9add66",
+      "payloadSha256": "7251ca88057900ba2f2b593dad2280e754ca2dd29c198db3217cf4b8bf5af219",
+      "bytes": 2479,
+      "rows": 6,
+      "points": 178,
+      "types": [
+        0,
+        1
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 263,
+      "file": "zone263.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone263/csv263.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "f967b87cd7d9d379d263c3fb5e70da77377a10a672b1516a43a8c977513574d5",
+      "payloadSha256": "22289523fe7144d6737ca8326b6ba68d49a36a9ed2921c6be1845234436eacaa",
+      "bytes": 1333,
+      "rows": 4,
+      "points": 96,
+      "types": [
+        0,
+        1
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 264,
+      "file": "zone264.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone264/csv264.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "54a79ee62be3217ca611e8257837952b24d5cf50b23a9ad65fd6f65c5853650e",
+      "payloadSha256": "2035d2c1919bfab5a236b99758ad501fb6a40a782bfb204b59f50b07adee6b54",
+      "bytes": 1719,
+      "rows": 6,
+      "points": 124,
+      "types": [
+        0,
+        1
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 265,
+      "file": "zone265.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone265/csv265.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "09ed66b6d35957fb3f71db9ac4b1dd739c468d57e4aae5ac63b75618cde7a175",
+      "payloadSha256": "ad43c8fe726ad58fe0c0037922a84f2e99906e4678d510b5e313e5778038d6fa",
+      "bytes": 789,
+      "rows": 4,
+      "points": 55,
+      "types": [
+        0,
+        1
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 269,
+      "file": "zone269.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone269/csv269.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "dfe748c0eb8149d7fd9cee455db2d16f4a3d40a6f24d576b4b22e0a3ecad7a4f",
+      "payloadSha256": "131ea97e4e7423127e4376c0e05c576f5edc725a7ed8d639d34a851101d89830",
+      "bytes": 1178,
+      "rows": 5,
+      "points": 86,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 270,
+      "file": "zone270.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone270/csv270.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "17b0c00a1b1d0adb70930d3ac2d13a29dc7f1ab909d69beac0948109ee09d1f6",
+      "payloadSha256": "8db192cd2e1e344ea8d24c75122a2590494063953621b691499ce51b7b8b6036",
+      "bytes": 771,
+      "rows": 1,
+      "points": 66,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 271,
+      "file": "zone271.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone271/csv271.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "6c60e50a30b86a28234d82af778e44cb78bc32b70b30d6ba6b5b77cfaa349626",
+      "payloadSha256": "a55058aa44e16f778c28b2ea367023b8a746ac0ceea465a15ac3dd4b4ca7cf4c",
+      "bytes": 820,
+      "rows": 5,
+      "points": 58,
+      "types": [
+        0,
+        1
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 330,
+      "file": "zone330.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone330/dat330.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "68abbb80a8cf98e4ee1a146653104c7588701dbdc499c74e1f5cf032c08d20ef",
+      "payloadSha256": "338d7a10dc87548235bea406db5bb3f924c2e0a157f3c6ba3f6f380624cee24a",
+      "bytes": 2751,
+      "rows": 5,
+      "points": 194,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 334,
+      "file": "zone334.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone334/dat334.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "937ce588321533cd37367e8e8ecc2576357c38d1eba4f979f30157ab2c0cb6cd",
+      "payloadSha256": "0dca89424cc3049dccb936bb0847e3084e5370f39d947869584b8c10ab849359",
+      "bytes": 2793,
+      "rows": 5,
+      "points": 197,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 335,
+      "file": "zone335.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone335/csv335.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "155b44fa4fc298852eab0c1ce997d1cdbe92d0f9bb4a5b31eb4d9ac4d2f45976",
+      "payloadSha256": "106fe4b0460df7b6c2a082241c45752a2e7c5131cf4ef65302d276105ce362a0",
+      "bytes": 2765,
+      "rows": 5,
+      "points": 195,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "classic",
+      "zone": 500,
+      "file": "zone500.csv",
+      "sourceArchive": "C:/games/btnew/zones/zone500/csv500.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "68d952988e34d3f29844e62ca5f2882b3795cf2e887401d8d5e06fa4555351cc",
+      "payloadSha256": "a808deced8c732ce91d50df49452b75f4caaa17f9b82565bc2f724047ad7013b",
+      "bytes": 499,
+      "rows": 1,
+      "points": 37,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 0,
+      "file": "frontiers/zone000.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone000/csv000.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "e47aa49602f72427a54d0d378c86f66cd99612ff2163d1adfb0bcff29203d187",
+      "payloadSha256": "56e222ff443941ff5b5dac1232c0e6d4464137fd682c357082e8157fd24a733d",
+      "bytes": 1824,
+      "rows": 3,
+      "points": 137,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 1,
+      "file": "frontiers/zone001.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone001/csv001.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "761dd5aae5f9a1528975d70effb153dde247dedc70d5743fe7e9cddfbb9b9f81",
+      "payloadSha256": "9a372aad101929a5a61a65969d4d535a5f4d2d1d3c2acad26e33a886b8120db7",
+      "bytes": 342,
+      "rows": 2,
+      "points": 26,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 2,
+      "file": "frontiers/zone002.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone002/csv002.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "9693a2b9f1d3d8826fc83d29a00280aca17b3321dc658b4f4dce6c0141a81671",
+      "payloadSha256": "b624a887c25ce6a15cd9d1ec6838ca2804f20fed0be72560c94967eda54b6daa",
+      "bytes": 1772,
+      "rows": 3,
+      "points": 129,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 3,
+      "file": "frontiers/zone003.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone003/csv003.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "547029aa59fc5568e7e6ffd9e3882e45ca195cf29e0c292e2c7afdccc4a7a979",
+      "payloadSha256": "751da0a944e7b97d4d465a9f8a55d3aafc18a8a803505ee8d29a485633c02929",
+      "bytes": 3146,
+      "rows": 3,
+      "points": 231,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 4,
+      "file": "frontiers/zone004.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone004/csv004.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "827642bcf66918b1be6a9d34d1e50910b3b90d3072036267d4d7775efa073515",
+      "payloadSha256": "840c8ead5287750a0b8ae62fc2d87fe3187e2db85a37ce1010a3e7c993e6438b",
+      "bytes": 5199,
+      "rows": 6,
+      "points": 375,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 6,
+      "file": "frontiers/zone006.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone006/csv006.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "53028cb38ad407e47ad3c31f04665450cd890c60ab8a093fe23f664c44a1136a",
+      "payloadSha256": "3401b172e2a8a27905f965abf8fa365400392d0c23861d95b8af2d26c5812a96",
+      "bytes": 578,
+      "rows": 3,
+      "points": 42,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 7,
+      "file": "frontiers/zone007.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone007/csv007.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "2deead783b8446d7630a4081c2005e87a586ebc0bd59f8d7102b9f1ff58fa474",
+      "payloadSha256": "224bbd72eb0b9b3f8eff670f03a7efb3820adc7ea4831938a79086c6ef4fd039",
+      "bytes": 452,
+      "rows": 1,
+      "points": 33,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 8,
+      "file": "frontiers/zone008.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone008/csv008.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "6c9365cd1c0af2dca21aa4b9159c3145020e4f088621a6993ad5a6408f349e6b",
+      "payloadSha256": "244c23f0e6c672184ae8e2f22c6e16fc7bcf40d6980983b9e027ac0f0d4e24d5",
+      "bytes": 1386,
+      "rows": 3,
+      "points": 103,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 9,
+      "file": "frontiers/zone009.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone009/dat009.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "dd92920aacb71ef2d2dfcb8864cb2d668c27533ade417d5309b8745b29599d66",
+      "payloadSha256": "3568d5af5193d1e3defaf32adc369842d1c29f00350bf6d56bf1ece819fe5c81",
+      "bytes": 783,
+      "rows": 2,
+      "points": 57,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 10,
+      "file": "frontiers/zone010.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone010/csv010.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "266c6c8134c37ac0bd71879309a2d65dfa1fea282d861abe65933db283b11c86",
+      "payloadSha256": "fea1e921ded719e7bffcec47942ced36b89b23d9c6cc07731b4773b36a79d2c8",
+      "bytes": 390,
+      "rows": 1,
+      "points": 29,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 11,
+      "file": "frontiers/zone011.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone011/csv011.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "e992526a054380d9bbfc60a3803b9bb5e50784402455c011891ecf1af550fa39",
+      "payloadSha256": "d126af43c7ab79ec47dabfa3041fe48c015f3b885dc0c2f4253300fe2a7fa271",
+      "bytes": 1769,
+      "rows": 3,
+      "points": 153,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 12,
+      "file": "frontiers/zone012.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone012/csv012.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "de28ed11e7656eef5962892e59a19e3270c64eb3029981b3a4ec90289875406e",
+      "payloadSha256": "978f374ddfee8b0806e68242ceb283045901506b4ed7ea9947738e5251eca77b",
+      "bytes": 2688,
+      "rows": 3,
+      "points": 232,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 14,
+      "file": "frontiers/zone014.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone014/csv014.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "81c848a406248a41d4ff886867907b6e6490e2e377903465f3f78a62117a5781",
+      "payloadSha256": "c26d3642570c57c1045ef209f10d41b1f9c7d5412b4965ba4286b63194168a9e",
+      "bytes": 2019,
+      "rows": 4,
+      "points": 178,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 15,
+      "file": "frontiers/zone015.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone015/csv015.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "21c821a1749b006a0cafdf5fc2661a54c9d180b2b30b22e69f513346f31e450b",
+      "payloadSha256": "abb7b2615a211f5ba2f202c95cbd889f6c23d8a599866b688cc5a6baaf3d0b8e",
+      "bytes": 2373,
+      "rows": 14,
+      "points": 200,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 100,
+      "file": "frontiers/zone100.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone100/csv100.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "753a032e942e5cf93d790768276a5ea1da0754177711c282e236b89ad62396b7",
+      "payloadSha256": "ba9ef21a84e97bee85e7c8236b0023e945eb34e365161106f191ffbc311e6d30",
+      "bytes": 790,
+      "rows": 3,
+      "points": 58,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 101,
+      "file": "frontiers/zone101.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone101/csv101.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "7d5f0fb7206519dba01d56ad212a4476ddfb357bc8180bf545fc7bbccd0fc2ab",
+      "payloadSha256": "7d5794eff3688764d05481e2392eb0ea3388dda2baea0d09718d11c996ab4a98",
+      "bytes": 343,
+      "rows": 3,
+      "points": 25,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 102,
+      "file": "frontiers/zone102.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone102/csv102.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "613c22b9abc38c1acdaff544f98b23adfb201b96816ba6d110d06b3a996ff094",
+      "payloadSha256": "b78e4aa018bdd49d95208a9f0004409b6c26f2c853a34f199ae94ad5ecc6b658",
+      "bytes": 541,
+      "rows": 3,
+      "points": 41,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 103,
+      "file": "frontiers/zone103.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone103/dat103.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "250e502d7bc48c8294520ddcdc9ad0c5b95d6fea79cece183c001e30e9919539",
+      "payloadSha256": "9316b4e4e7035dead837be6173b3402b6bb92ddda70ae31499a696b43841eb80",
+      "bytes": 292,
+      "rows": 2,
+      "points": 21,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 104,
+      "file": "frontiers/zone104.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone104/csv104.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "103bf45b66780911a77dcb7b91ed9cc8efec6bd62dd24906dd753802fdaec0b6",
+      "payloadSha256": "769a5ca782dfda46d4510177ac27e4ccf682defe60d0bfa7341726490bf4ad33",
+      "bytes": 1279,
+      "rows": 1,
+      "points": 96,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 105,
+      "file": "frontiers/zone105.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone105/csv105.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "b566e62a95305c95ee849801fa12e6ebdfcf31bd7b0473cd306c055d09ae35da",
+      "payloadSha256": "d51f08e140abc27cb6fd98f1027d3fc6ed259c93a5fdb96ecc8b69b660c02222",
+      "bytes": 465,
+      "rows": 2,
+      "points": 35,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 106,
+      "file": "frontiers/zone106.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone106/csv106.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "b9bc4c745f42dfd3b005d6737fd2ad7fce85847c6c36a3adb44d65a2794f84ea",
+      "payloadSha256": "7ea1adae045bdd988c62ab27b62d60c6d32a9ba130d25a6314d2e4ae5da12752",
+      "bytes": 607,
+      "rows": 3,
+      "points": 44,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 107,
+      "file": "frontiers/zone107.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone107/csv107.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "d50fc7e1ea94c010faa045cb5014161d1c7305aa97003155341d075a5338ca84",
+      "payloadSha256": "e3e549fe67b278b29dd39ddb553855b4bdb626fac4164b7bb8c7bdffdbb1d28a",
+      "bytes": 499,
+      "rows": 1,
+      "points": 44,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 108,
+      "file": "frontiers/zone108.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone108/csv108.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "1519a1ed3b414c544985578e2d9396b0cc91f5be2fd273a8d95389901396db9d",
+      "payloadSha256": "15ddf94963d721c1c16ac5be46068b9172c10d32409712786a11271287da39d4",
+      "bytes": 849,
+      "rows": 1,
+      "points": 63,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 111,
+      "file": "frontiers/zone111.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone111/csv111.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "e23f44acb89291abc9c2481d07fcc33c7063ee7bf6f1baa7ab54285a789e1b9c",
+      "payloadSha256": "8baecf62f6cabdd881518b9dba78e9a7be14d584bf0460b97fa9a1ca8e86dfba",
+      "bytes": 1032,
+      "rows": 8,
+      "points": 73,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 112,
+      "file": "frontiers/zone112.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone112/csv112.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "5e15368c283cf513094107487f955f6674f514db2ac865c7fb0a2c3556f85b6c",
+      "payloadSha256": "8fbc28bec58f789d1e9948509abd1067e133ba3a472625905878581f3ace4c36",
+      "bytes": 1002,
+      "rows": 6,
+      "points": 72,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 113,
+      "file": "frontiers/zone113.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone113/csv113.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "e6889b974176d24b963fbe5ad2f972da4652424b1d85f981e2177a2245664e83",
+      "payloadSha256": "640d82bac1936a9ce40c01361c353e7cd75a3b75e20b06f9955892ac29ff0374",
+      "bytes": 433,
+      "rows": 3,
+      "points": 38,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 115,
+      "file": "frontiers/zone115.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone115/csv115.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "987fc085cda6670b5c7d06b18184356cc1a213751d0d12070cbd5d53df529d8a",
+      "payloadSha256": "f37880975db7fb5fa6aeaeed3ec3425751a42802d8b821ec20ca7ea7aa2d006b",
+      "bytes": 2103,
+      "rows": 6,
+      "points": 180,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 116,
+      "file": "frontiers/zone116.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone116/csv116.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "4fd8d797635892fad78711a7526eb2c78c39e4d3be5660903d9dfb537e12b1d7",
+      "payloadSha256": "a5c035f7300f83977a74b71857e83a0f76f29f6ef7eb6f921253b429df192329",
+      "bytes": 5448,
+      "rows": 10,
+      "points": 392,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 163,
+      "file": "frontiers/zone163.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone163/csv163.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "166e58a9c3c2bf320061043671420ceead780aefd08d76839164ec3ee5edb706",
+      "payloadSha256": "c2d976a390503805c29bbd0c79726f59b1e38e49ece6eac7dcaae3d478a23fcf",
+      "bytes": 7181,
+      "rows": 12,
+      "points": 514,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 164,
+      "file": "frontiers/zone164.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone164/csv164.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "8dd6a89f7a15930eafd182e5d6ca38134945633526dbd09b6315a1d052f41095",
+      "payloadSha256": "09ccfe461011551555f3dfc20cf222a5457f823a61951aaa187b8b15e8874f27",
+      "bytes": 493,
+      "rows": 3,
+      "points": 36,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 165,
+      "file": "frontiers/zone165.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone165/dat165.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "10e202c6e367b9087fad6f7fdc2f2bf4306da6a4fa651d97c3a45efd80a74c88",
+      "payloadSha256": "2842c3e49a348497878742323333c06b3c06a2074aee53fa166b2ec82e67588d",
+      "bytes": 5418,
+      "rows": 12,
+      "points": 386,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 167,
+      "file": "frontiers/zone167.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone167/csv167.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "523f3457688f287f960f5c41c5f1185f6023769182d74379a33f1f5dc3ac1baf",
+      "payloadSha256": "2742f8ea6d3b5c30d6678bd46db5e4f9db1e711f2fe2538875c37b5a71973ae5",
+      "bytes": 1880,
+      "rows": 4,
+      "points": 139,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 168,
+      "file": "frontiers/zone168.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone168/csv168.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "b43e1b7a8525b0ad2e37ad14c1dfbe62da50ec7197c7fffdae6a0708d9494b1a",
+      "payloadSha256": "cc45dbcb0c2ea6504376e08c24897f163a780c714b3a56de72aaf91452e85b77",
+      "bytes": 2488,
+      "rows": 6,
+      "points": 183,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 169,
+      "file": "frontiers/zone169.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone169/csv169.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "bb8d31c4db88806c424ca88334ee8e619660e3817b52d11414c328b9b24aaa8a",
+      "payloadSha256": "fbbbfa1f41b7bf3a109192c6ec2867c6baff73fad29b1f636a3bddfbbcb4166e",
+      "bytes": 3129,
+      "rows": 11,
+      "points": 223,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 170,
+      "file": "frontiers/zone170.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone170/csv170.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "2f63b31f225fcc52a0e4de4a92d0c860a31dc42e0d03d77466e75d1952ba616a",
+      "payloadSha256": "9927f22e00ef4ec821c6276e5ced95d23a76078e0f9fc24fc924cde87a9100ef",
+      "bytes": 2932,
+      "rows": 12,
+      "points": 208,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 171,
+      "file": "frontiers/zone171.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone171/csv171.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "18be1798030eec84cfc9e1c5be550fc9201522942b8ee2bd6b92963b75367a60",
+      "payloadSha256": "780f9c4b2aaa50f34a1625268e88432b7538d8386cebd3fd64210217fcba2bc3",
+      "bytes": 2587,
+      "rows": 6,
+      "points": 189,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 172,
+      "file": "frontiers/zone172.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone172/csv172.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "4618ead603db1e98014a54dd773d05dc1e1736fa58077883ea5bf250cd7bce78",
+      "payloadSha256": "b7567cd21a7a42cb75ed96e3d58b534d9a6e9aa4f5ff0d411d02f80e6cf941f4",
+      "bytes": 2932,
+      "rows": 8,
+      "points": 213,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 173,
+      "file": "frontiers/zone173.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone173/csv173.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "ce6cc1d5f3c7468130728fb8a8f929855bd27510cd458b0d4d168729e78f8d84",
+      "payloadSha256": "4673b39f57d1147c1ab8d2e4aabdf7e16a75667c459c475a919ee084eff905cc",
+      "bytes": 3235,
+      "rows": 15,
+      "points": 229,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 174,
+      "file": "frontiers/zone174.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone174/csv174.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "99df9ef5aeaac7fa879fede75ef54297937bd3f1fedd175a7aa824ca170f9ea0",
+      "payloadSha256": "5192710366e44ef476db8d4e116b35121a894eae8fe896fb90727f750457bfcc",
+      "bytes": 4389,
+      "rows": 15,
+      "points": 313,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 175,
+      "file": "frontiers/zone175.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone175/csv175.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "a2d9d1e767be105df9f9c77cd3c45928ffa848dbd4320d98ef46146fc9f3173d",
+      "payloadSha256": "2afbadc382a6553c036b179ece4c3d31b6c098bc3e0901423c680e3f9fbf15d7",
+      "bytes": 2527,
+      "rows": 11,
+      "points": 178,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 176,
+      "file": "frontiers/zone176.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone176/csv176.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "ffff3c4befb0e6b003555beb8095b964f69acb2650adda59efa4853dab03d04b",
+      "payloadSha256": "73e60fa397045cc56908b45700d7a4f392e0cc4463231ddb75d859a948c0b13d",
+      "bytes": 2760,
+      "rows": 12,
+      "points": 195,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 177,
+      "file": "frontiers/zone177.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone177/csv177.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "6f2fdbc41265c664824e496818e4a4a3c08bf5a0a51e9763334a5880207a6a6c",
+      "payloadSha256": "a1529a546a77faad09b65cbe71dd21ce22350049986b89ab66e45b9f9cb00ab1",
+      "bytes": 1615,
+      "rows": 6,
+      "points": 118,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 178,
+      "file": "frontiers/zone178.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone178/csv178.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "5c111b531d7f02faafc51fbe9f0db1910e1b130aca80aca8ce46434c70e8671d",
+      "payloadSha256": "1a7ffe4ec3e48d47192cf2a20dc5ae66490b7dc35426c7ffeed53eae30605de3",
+      "bytes": 1872,
+      "rows": 5,
+      "points": 137,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 200,
+      "file": "frontiers/zone200.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone200/csv200.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "c56524c976aff20548d7046febba1b9a43189b537422276cb7b8ab5fc82b8ce9",
+      "payloadSha256": "f0f009891bee6c61f67c46b15b1dc506462cf0e4563272f81c3b40224c2e973a",
+      "bytes": 357,
+      "rows": 3,
+      "points": 31,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 201,
+      "file": "frontiers/zone201.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone201/csv201.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "ca96117d96a13f7d97e8d1dc0934fdd02ad430b23546b8a6a35fee723569318d",
+      "payloadSha256": "856cd08a6446150133321f9f18682ccaf4bfa46c38ef8785fa2a1dd89c96671f",
+      "bytes": 251,
+      "rows": 2,
+      "points": 18,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 202,
+      "file": "frontiers/zone202.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone202/csv202.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "c187ee60bd1c0a603ea22395ba40e001d67f5c99d1000a7df91b87ea1f9fb7bf",
+      "payloadSha256": "66baf28e117e1880b56c34ea0c8ea0d563bc34425b69004150d9dbec057e2ef5",
+      "bytes": 242,
+      "rows": 2,
+      "points": 18,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 203,
+      "file": "frontiers/zone203.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone203/csv203.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "c8ad8aae57ceeb0fb435f6d70b310982f686d9ea1819f42391a793b0c891374c",
+      "payloadSha256": "050cde0a35e0736d41f3245d4d227c763dc37fee9e8dac4e93882859987202e3",
+      "bytes": 241,
+      "rows": 1,
+      "points": 18,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 204,
+      "file": "frontiers/zone204.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone204/csv204.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "e0592d5e4918e739fad50570665953fda50ae13f271ecc088f89c494c92ecb1e",
+      "payloadSha256": "47868ed74ca26036a6b080804e03459a34ea940625ad7e57d4640db04a8b5215",
+      "bytes": 236,
+      "rows": 2,
+      "points": 17,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 205,
+      "file": "frontiers/zone205.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone205/csv205.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "b128f8944781cb5c32a917514601aeebdff061c1da627d8d556b65e25471fd25",
+      "payloadSha256": "04b2b8097702db757af54b87b35d0534f94f12ce1bd3634e12bb56b5ae933127",
+      "bytes": 461,
+      "rows": 2,
+      "points": 35,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 206,
+      "file": "frontiers/zone206.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone206/csv206.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "fba787ea63ed640f6f5ba62f169fa142f9cdcbd8f966fa7b04927b91ce4845f2",
+      "payloadSha256": "a1df747a336166502b4d30e39160fa2dedd4d34c753a8a8a91db2b548bb20eda",
+      "bytes": 826,
+      "rows": 3,
+      "points": 73,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 207,
+      "file": "frontiers/zone207.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone207/csv207.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "2bf860077f97ea2f3af16edfb02cb0d9bccda74c5f7cd6a0b538e2a06f389f43",
+      "payloadSha256": "63cf8bf13ae608f61c75ed86330578a603a611e2d6321efaf686ac584909fe24",
+      "bytes": 998,
+      "rows": 3,
+      "points": 74,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 208,
+      "file": "frontiers/zone208.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone208/csv208.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "eb64d19d4be5182cd06a8655d6191c3428f632a499fae8ddac9d95c779b17d60",
+      "payloadSha256": "ae28f9a9a53baace6b10a3e01d52fabbc7eb219af981659858c35c1e7cb035ce",
+      "bytes": 1070,
+      "rows": 1,
+      "points": 80,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 210,
+      "file": "frontiers/zone210.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone210/csv210.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "e894e99391e2ade078aa53c5395bde2cbfee79b9847bd6b5a3373404ee819c72",
+      "payloadSha256": "e294ee674429d7756c67b6d2c01c053a18da63e7598c6ea40cad36d8fe308c94",
+      "bytes": 1011,
+      "rows": 6,
+      "points": 72,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 211,
+      "file": "frontiers/zone211.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone211/csv211.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "a8df85e897ff144442d89ae387cc271b6b4238c2a8b0da129b93a1faa13a769e",
+      "payloadSha256": "ebc1c714809b2b46a5076b119eb7199b8ace6dbdc2e65cd03f20cde364462455",
+      "bytes": 667,
+      "rows": 6,
+      "points": 55,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 212,
+      "file": "frontiers/zone212.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone212/csv212.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "b6fcb4b27840e8c7c1aa8a2233bb2eaf946a1aa12836a4fec15c6c26e7bd18b4",
+      "payloadSha256": "387fc86b34a2ae8fe132d4e8b354bf4dabb8e54567b90faa3d288610abbcd981",
+      "bytes": 572,
+      "rows": 3,
+      "points": 50,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 214,
+      "file": "frontiers/zone214.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone214/csv214.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "cd0ec5e4c00733925cbd239161bcf34020017ed07f7bb80051688bad4e6a096c",
+      "payloadSha256": "032749536a868fa2825504d06bb716afa7fdb263f30cb9b085a12161a5e20016",
+      "bytes": 1901,
+      "rows": 6,
+      "points": 162,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 216,
+      "file": "frontiers/zone216.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone216/csv216.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "19aee4f6a66f01736f54b46118ba6ba3b9694874ec61d193e0a455d42d3d99b8",
+      "payloadSha256": "f3246021b55861a29c6ac537937b99ad55f18139804dca995f542e16ac480985",
+      "bytes": 4644,
+      "rows": 4,
+      "points": 335,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 234,
+      "file": "frontiers/zone234.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone234/csv234.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "4c604f52edcfa79de93a13055fe71f4b04c321dde96e8caeb27ca7f95d0fa493",
+      "payloadSha256": "a63e912fd5efce12dcab743670216c6fab98956ef7df12724b5931c546c4d949",
+      "bytes": 1705,
+      "rows": 2,
+      "points": 121,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 235,
+      "file": "frontiers/zone235.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone235/csv235.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "e7fe0c79915f0ebd7cf02476b90838702f9f40c1aae87d8309e396809d09d79f",
+      "payloadSha256": "7e57b3ea307c1e1c51bd2a965234bbf5471fbef6ff3c0c0913db13f343a73b88",
+      "bytes": 919,
+      "rows": 1,
+      "points": 66,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 236,
+      "file": "frontiers/zone236.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone236/csv236.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "3441daf920126e9508774839dbbbf028ec3978c2daac33336a933b06ce0b20c5",
+      "payloadSha256": "6a67a2cc982b80783d50bfde5e98c50db4cbc809d0e5f9a2c05c3e9940eac4e4",
+      "bytes": 718,
+      "rows": 1,
+      "points": 52,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 237,
+      "file": "frontiers/zone237.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone237/csv237.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "97af16d5bcf76f9cc2c6d8ceb29c33f0640867663a32b258ce394cf472d738d1",
+      "payloadSha256": "8fb7dcee887d64e1040b4f0e274c65f0491a6a97775948e46f197119a57df9ec",
+      "bytes": 951,
+      "rows": 1,
+      "points": 70,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 238,
+      "file": "frontiers/zone238.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone238/csv238.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "ff3617d6e3120f5152c7dd9a4ce59de5da98d725091b73321b7de7a4da4dca39",
+      "payloadSha256": "8c33a74f77472b4f35a226d0447fd251a9c8930fbe63047806edfb2317b34fc8",
+      "bytes": 1320,
+      "rows": 1,
+      "points": 97,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 239,
+      "file": "frontiers/zone239.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone239/csv239.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "d544791d364b07230670ecb1978f8d397a866a4b9ef143fbf443f3c5fd914362",
+      "payloadSha256": "aa14c61184ac9b987c8091b0e97209925a894450644f9ff36d5c5244228a78f1",
+      "bytes": 842,
+      "rows": 1,
+      "points": 62,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 240,
+      "file": "frontiers/zone240.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone240/csv240.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "e4c6ac04f033dd2223f75a234134e196333fcca768ef942b0e231818b58d4691",
+      "payloadSha256": "178b8b7ee41d9ae58333bca115e68cda748e74b5d49d9be52366b662523ef7fb",
+      "bytes": 1029,
+      "rows": 1,
+      "points": 76,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 241,
+      "file": "frontiers/zone241.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone241/csv241.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "546a7e1726121a09fabf2a9642b754c3dba5f2858e64ccc1bd1c1edfa2cd5082",
+      "payloadSha256": "ff7c634f2dbf9dfece2e546ad5abeecae4ea1aa32d9c8adca7463776604e05d5",
+      "bytes": 796,
+      "rows": 1,
+      "points": 60,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 275,
+      "file": "frontiers/zone275.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone275/csv275.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "94467c36a7efbd15b2c918aac43a7ae524e66fcb7b0d3f29528ff34ef79ca71f",
+      "payloadSha256": "ce0b9c5395c2587f5f8d932915b7361792d5ba757c499158a927ddbe5be508c2",
+      "bytes": 17579,
+      "rows": 30,
+      "points": 1260,
+      "types": [
+        0,
+        1
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 299,
+      "file": "frontiers/zone299.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone299/csv299.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "725a4c1f8a883f0f21eb53a669daddfcc26dd4abb37599fd1a6521302d2868ca",
+      "payloadSha256": "bcee9997b69909273543d2d1363476b231fe7be35f6cc6745b200944da8f8407",
+      "bytes": 904,
+      "rows": 1,
+      "points": 66,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "frontiers",
+      "zone": 490,
+      "file": "frontiers/zone490.csv",
+      "sourceArchive": "C:/games/btnew/frontiers/zones/zone490/csv490.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "588050caeac59d4bc593228a5586cb5701f30a2885df7ef0d5d05e9e48e08adc",
+      "payloadSha256": "56e222ff443941ff5b5dac1232c0e6d4464137fd682c357082e8157fd24a733d",
+      "bytes": 1824,
+      "rows": 3,
+      "points": 137,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "tutorial",
+      "zone": 27,
+      "file": "tutorial/zone027.csv",
+      "sourceArchive": "C:/games/btnew/Tutorial/zones/zone027/csv027.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "d5a462daaff26dfff7989caf09d230bba5ab547522749361804881f4fdb21a8d",
+      "payloadSha256": "7e3d385eacb73c21ab13d8612e30e923fb89100686ee3e8c974f3636195a5afa",
+      "bytes": 959,
+      "rows": 1,
+      "points": 72,
+      "types": [
+        1
+      ]
+    },
+    {
+      "variant": "tutorial",
+      "zone": 28,
+      "file": "tutorial/zone028.csv",
+      "sourceArchive": "C:/games/btnew/Tutorial/zones/zone028/csv028.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "d3cca75cf48bcfb096ac43c7390d31c17811149f23a1d00a4f967114e05c9f44",
+      "payloadSha256": "3ba73c9f49394e425c2a7663fa156f8c7d63aa3fd03cb3be5cef8e1d97321624",
+      "bytes": 883,
+      "rows": 1,
+      "points": 66,
+      "types": [
+        1
+      ]
+    },
+    {
+      "variant": "tutorial",
+      "zone": 29,
+      "file": "tutorial/zone029.csv",
+      "sourceArchive": "C:/games/btnew/Tutorial/zones/zone029/csv029.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "004aa0d203ba344862dcd5f47b15b33cde8ad7f5958e5b648e886b8bf69f0f41",
+      "payloadSha256": "09075073c48dcce2ed4861a1d812d9613e7c59ea0f3b6c192e9aa5c104b6fbb2",
+      "bytes": 773,
+      "rows": 1,
+      "points": 58,
+      "types": [
+        1
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 13,
+      "file": "phousing/zone013.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone013/csv013.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "3df7f85e7b4fe9fbf8d4f62cb777cbebdd9624e146e53f9f3301aeeff9e6494d",
+      "payloadSha256": "57af5c2f0b2c3a7cf4e470bf705dad568e94bc7778e6d2d8a982f771c7af9d75",
+      "bytes": 1813,
+      "rows": 4,
+      "points": 133,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 16,
+      "file": "phousing/zone016.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone016/csv016.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "76ca130d5fceffc7315ba2ffc5c85bf0c247914a6bbee93238ed9bb61c32ddcf",
+      "payloadSha256": "ad2a63d7f661fe10485d771898e3cdb5891c08f6f57f0ff728341cbeb931dbd6",
+      "bytes": 2335,
+      "rows": 3,
+      "points": 173,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 17,
+      "file": "phousing/zone017.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone017/csv017.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "f649cd1fe26581321d5ba56d09275023fcdf4d35ee0808f3fa60d7a4d115a083",
+      "payloadSha256": "33d374be5781353b26cab758ff35544485ef3df3d76591946c1ec0772bd8df4e",
+      "bytes": 1622,
+      "rows": 3,
+      "points": 120,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 18,
+      "file": "phousing/zone018.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone018/csv018.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "b3f9d81de14ee740c7ee5b737be2301014fee9d51baa5c2676204d595b9c1b8c",
+      "payloadSha256": "fe0ee30c7a7c2c5671a61d9416a7dcb926a1dec2f2a689045fd64203d1f3fff6",
+      "bytes": 2276,
+      "rows": 4,
+      "points": 167,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 20,
+      "file": "phousing/zone020.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone020/csv020.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "430c61ff269c6f59616dae9d6903f528295e88b4acf19860b7bfd3830c8da770",
+      "payloadSha256": "2df685554b4bd64412be7ac024bbc22c96abca6bdd21afa782362b283b8d94d3",
+      "bytes": 1022,
+      "rows": 2,
+      "points": 75,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 64,
+      "file": "phousing/zone064.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone064/csv064.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "b383fff70b172d93ad51d6e72ad92f9321b897b29b89e903fb79e44998adbc4c",
+      "payloadSha256": "ed0c4096891164b5be69049196af59444237832b7376f732636b1337b615a386",
+      "bytes": 1384,
+      "rows": 2,
+      "points": 103,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 114,
+      "file": "phousing/zone114.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone114/csv114.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "2edce015792335e832cd762e3ec320a09f46028bedbda3f32fc95b18afeb9fc9",
+      "payloadSha256": "92f9e6c608ab5acf45341583b172692cbd36a303ec4c74a2da43f070be99c5c2",
+      "bytes": 1862,
+      "rows": 4,
+      "points": 138,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 117,
+      "file": "phousing/zone117.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone117/csv117.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "3fea54eace8f32e68d6c310f7d978b1702840340f9cb019a73c01cdb5466284c",
+      "payloadSha256": "acf034d41919356f52919f528f75bc97da5034c075b8a462c721c8ffea5652c4",
+      "bytes": 1995,
+      "rows": 3,
+      "points": 148,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 118,
+      "file": "phousing/zone118.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone118/csv118.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "8fa1e3307e74742f10121a212d2359d9d5ae7bd74f5ee34887bbea059336be32",
+      "payloadSha256": "75b8071d641096402658dc7e494b941094ed8fbd4513d2c1c99ecb6bc3d872ba",
+      "bytes": 1248,
+      "rows": 4,
+      "points": 93,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 119,
+      "file": "phousing/zone119.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone119/csv119.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "d1b35e94e9f07cabb2b7beb7ef8371c6b8da206077ad03c93eb2910f2f7d7a67",
+      "payloadSha256": "12519aa7b66bef33817a3c419534230c897e144effaf0a7c197b5906c07143d5",
+      "bytes": 1785,
+      "rows": 3,
+      "points": 133,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 121,
+      "file": "phousing/zone121.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone121/csv121.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "cb52c41afe9714ab5780df4d3bfaf09c75605f8b721d44783e756f85d64d77c7",
+      "payloadSha256": "318f6e1e1b63bb9886db79a2d9df20a4e73c65ce9467343a02acdd216f6f3f48",
+      "bytes": 294,
+      "rows": 1,
+      "points": 21,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 122,
+      "file": "phousing/zone122.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone122/csv122.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "a5cd9730e2c2fcbff15971f01b9d32889c604755057929fef981fddd99a82f4e",
+      "payloadSha256": "90bd696a90968d2f16eac311c752546e75cdb5cfc02b05820a0b0382a062b1ab",
+      "bytes": 892,
+      "rows": 2,
+      "points": 66,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 213,
+      "file": "phousing/zone213.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone213/csv213.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "cc715311e9022092c9f1948e56b74034891fc889778b0de6780a05ff1268bd25",
+      "payloadSha256": "5fdbeaa8a9d623f33b8ff65fed36bf47996e325895f8c1e4cb0f0d8bfad24e2c",
+      "bytes": 2030,
+      "rows": 4,
+      "points": 149,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 215,
+      "file": "phousing/zone215.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone215/csv215.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "16ded021babd8f7ab15c93d3108d5d9af7724bfdfcfded8c8d64a59847d1fb1e",
+      "payloadSha256": "a3d3dfd2edeb493415395157ce1d57bd3f25e7cf61dfa0ca94d519497c6e4783",
+      "bytes": 1543,
+      "rows": 3,
+      "points": 115,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 217,
+      "file": "phousing/zone217.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone217/csv217.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "1d8376e80a2f0837a511345c271c0b4f345dd16b07bf04b9de64588fd3e646df",
+      "payloadSha256": "aea56590afd17aea69e8d4c55cc83360756523fcbf425986227c58e5de39d2e0",
+      "bytes": 1966,
+      "rows": 4,
+      "points": 145,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 218,
+      "file": "phousing/zone218.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone218/csv218.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "d39a6430c977b9fdfa53c5b580bdb3f1a3a9c66f799e4e9e9b37c7ce666f5621",
+      "payloadSha256": "79a0c3cd2af0ae9bed82f42b40e291acb049f4dcea74a0e44ad9d7bb130cdff3",
+      "bytes": 1970,
+      "rows": 3,
+      "points": 145,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 219,
+      "file": "phousing/zone219.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone219/csv219.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "c702dc9ad595a4489d1d858bdf0300347126b3ff3f5c1b169f4853d467ec2ec7",
+      "payloadSha256": "8911e03a71e503303afe9ed40c83ee8b087232908565d671fa88690b646baebf",
+      "bytes": 297,
+      "rows": 1,
+      "points": 23,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 225,
+      "file": "phousing/zone225.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone225/csv225.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "eb21ad6d2a3064d8fda734abe585ac3c76b612f38e2fe90e8662ce7b262de687",
+      "payloadSha256": "0de582430ca8672f950cd530df70906a4d14a0fed0111b4c4dd7080947e8a640",
+      "bytes": 1706,
+      "rows": 2,
+      "points": 128,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 260,
+      "file": "phousing/zone260.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone260/csv260.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "4a5adc554f692b037276ca8730c8cdb83b4d9011fd31c62660bd9962e333cdd4",
+      "payloadSha256": "51609e20bbf817c548096a781b30fdb9f49ad47d2afea775cfb5385e4a4a8544",
+      "bytes": 184,
+      "rows": 1,
+      "points": 14,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 261,
+      "file": "phousing/zone261.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone261/dat261.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "7e882802be3c6686438c91de4c081d3cca3a4927412aa7bac7bcefeb3d365adf",
+      "payloadSha256": "c9edec666b607abd2d2d512ae3e553b7c07bc156b8df2ce0bd6058b3d18db3ce",
+      "bytes": 483,
+      "rows": 1,
+      "points": 36,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 262,
+      "file": "phousing/zone262.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone262/csv262.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "d4f02f131f2aefb7a8214ab66fcffd1db9fc1c64f632d3cefe66cd212eb11359",
+      "payloadSha256": "4db44a5c5e5aee1a94d93ce23d103563e840bba74a5dac51d84e80ce3e93595d",
+      "bytes": 535,
+      "rows": 1,
+      "points": 41,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 266,
+      "file": "phousing/zone266.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone266/csv266.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "da9958a29b716483eb4216b85e41af987cadaedb09261e788114b12f1d80a182",
+      "payloadSha256": "c1fb101d6662bce3bde695633d6074fc4a7a3d8c961e4d9eeaf54453d8a65777",
+      "bytes": 343,
+      "rows": 2,
+      "points": 24,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 267,
+      "file": "phousing/zone267.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone267/dat267.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "ce2f511d26dd14d76736db75a6b60aa1bd3a0a450b0575253f5ab3659a0519e5",
+      "payloadSha256": "4079b49a6d97738e10e45b006a190d194ef119af6e3d6c19238b76d09b4ef458",
+      "bytes": 731,
+      "rows": 1,
+      "points": 53,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 268,
+      "file": "phousing/zone268.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone268/dat268.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "a04dd26e37170057c2dbd0b371e2ebdcda7ba6bd7a84e39058a99f0be5b19df7",
+      "payloadSha256": "8f1da46d82d72a1c63c471f880046b1f331324e336aa166d69f70684cb051bac",
+      "bytes": 1017,
+      "rows": 1,
+      "points": 76,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 272,
+      "file": "phousing/zone272.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone272/csv272.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "cce6b9148d3d5c877cb0bfa68794c949fe5fd961a3ea1fd687249c233dd88c3c",
+      "payloadSha256": "eb06ab7af3b288db0ec8f9d549cf1e802f61053fd60a26f01b9caeadac0d1402",
+      "bytes": 314,
+      "rows": 2,
+      "points": 22,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 273,
+      "file": "phousing/zone273.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone273/dat273.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "a8c22cdb8b00849ab9808cbe1445e80547d969c395c888bc451692b03c13131c",
+      "payloadSha256": "625573d7b56350653d415328f055435bfe90f7a94548ae043838213119602e50",
+      "bytes": 972,
+      "rows": 2,
+      "points": 74,
+      "types": [
+        0
+      ]
+    },
+    {
+      "variant": "phousing",
+      "zone": 274,
+      "file": "phousing/zone274.csv",
+      "sourceArchive": "C:/games/btnew/phousing/zones/zone274/dat274.mpk",
+      "sourceMember": "bound.csv",
+      "sourceArchiveSha256": "ba35b9c7cda0660d68a425a78616c2e3220c23eb58dfdf65150ee34d3b1b4266",
+      "payloadSha256": "25edb5e16c02546f75822cf3a8f436aa0c8c583af28b45d8b36a3f9be98f59f0",
+      "bytes": 539,
+      "rows": 1,
+      "points": 39,
+      "types": [
+        0
+      ]
+    }
+  ],
+  "skipped": [
+    {
+      "variant": "classic",
+      "zone": 19,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone019\\csv019.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 21,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone021\\csv021.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 22,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone022\\csv022.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 23,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone023\\csv023.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 24,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone024\\csv024.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 25,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone025\\dat025.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 26,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone026\\dat026.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 48,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone048\\dat048.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 49,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone049\\dat049.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 50,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone050\\dat050.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 58,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone058\\dat058.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 59,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone059\\dat059.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 60,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone060\\dat060.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 61,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone061\\dat061.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 62,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone062\\dat062.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 63,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone063\\dat063.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 65,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone065\\dat065.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 66,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone066\\dat066.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 67,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone067\\dat067.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 68,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone068\\dat068.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 69,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone069\\dat069.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 70,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\zones\\zone070\\csv070.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 71,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\zones\\zone071\\csv071.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 72,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\zones\\zone072\\csv072.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 73,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\zones\\zone073\\csv073.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 74,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\zones\\zone074\\csv074.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 78,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone078\\dat078.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 79,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone079\\dat079.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 80,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone080\\dat080.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 83,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone083\\dat083.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 85,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\zones\\zone085\\csv085.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 88,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone088\\dat088.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 89,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone089\\dat089.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 90,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone090\\dat090.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 91,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone091\\dat091.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 92,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone092\\dat092.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 93,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone093\\dat093.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 94,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone094\\dat094.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 95,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone095\\dat095.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 96,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone096\\dat096.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 97,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone097\\dat097.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 98,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone098\\dat098.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 99,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone099\\dat099.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 109,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone109\\dat109.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 110,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone110\\dat110.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 120,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone120\\dat120.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 123,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone123\\dat123.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 124,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone124\\dat124.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 125,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone125\\dat125.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 126,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\Zone126\\dat126.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 127,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone127\\dat127.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 128,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone128\\dat128.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 129,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone129\\dat129.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 148,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone148\\dat148.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 149,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone149\\dat149.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 150,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone150\\dat150.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 157,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\zones\\zone157\\dat157.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 159,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone159\\dat159.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 160,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone160\\dat160.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 161,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone161\\dat161.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 162,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone162\\dat162.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 180,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone180\\dat180.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 188,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone188\\dat188.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 189,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone189\\dat189.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 190,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone190\\dat190.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 191,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone191\\dat191.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 192,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone192\\dat192.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 193,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone193\\dat193.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 194,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone194\\dat194.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 195,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone195\\dat195.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 196,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone196\\dat196.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 197,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone197\\dat197.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 198,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone198\\dat198.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 199,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone199\\dat199.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 209,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone209\\dat209.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 220,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone220\\dat220.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 221,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone221\\dat221.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 222,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone222\\dat222.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 223,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone223\\dat223.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 224,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone224\\dat224.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 226,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone226\\dat226.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 227,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone227\\dat227.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 228,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone228\\dat228.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 229,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone229\\dat229.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 230,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone230\\dat230.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 243,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone243\\dat243.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 245,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone245\\dat245.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 246,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone246\\dat246.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 247,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone247\\dat247.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 248,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone248\\dat248.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 249,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone249\\dat249.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 256,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone256\\dat256.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 257,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone257\\dat257.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 258,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone258\\dat258.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 275,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone275\\dat275.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 276,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone276\\dat276.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 277,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone277\\dat277.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 278,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone278\\dat278.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 279,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone279\\dat279.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 280,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone280\\dat280.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 281,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone281\\dat281.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 282,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone282\\dat282.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 283,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone283\\dat283.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 284,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone284\\dat284.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 285,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone285\\dat285.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 286,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone286\\dat286.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 287,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone287\\dat287.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 288,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone288\\dat288.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 289,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone289\\dat289.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 290,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone290\\dat290.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 291,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone291\\dat291.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 292,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone292\\dat292.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 293,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone293\\dat293.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 294,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone294\\dat294.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 295,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone295\\dat295.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 296,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone296\\dat296.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 297,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone297\\dat297.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 298,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone298\\dat298.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 300,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone300\\dat300.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 301,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone301\\dat301.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 302,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone302\\dat302.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 303,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone303\\dat303.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 304,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone304\\dat304.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 305,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone305\\dat305.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 306,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone306\\dat306.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 307,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone307\\dat307.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 308,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone308\\dat308.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 309,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone309\\dat309.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 310,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone310\\dat310.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 311,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone311\\dat311.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 312,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone312\\dat312.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 313,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone313\\dat313.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 314,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone314\\dat314.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 315,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone315\\dat315.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 316,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone316\\dat316.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 317,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone317\\dat317.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 318,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone318\\dat318.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 319,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone319\\dat319.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 320,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone320\\dat320.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 321,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone321\\dat321.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 322,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone322\\dat322.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 323,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone323\\dat323.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 324,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone324\\dat324.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 325,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone325\\dat325.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 326,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone326\\dat326.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 327,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone327\\dat327.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 328,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone328\\dat328.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 329,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone329\\dat329.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 331,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone331\\dat331.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 332,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone332\\dat332.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 333,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone333\\dat333.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 336,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone336\\dat336.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 337,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone337\\dat337.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 338,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone338\\dat338.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 339,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone339\\dat339.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 340,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone340\\dat340.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 341,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone341\\dat341.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 342,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone342\\dat342.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 343,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone343\\dat343.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 344,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone344\\dat344.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 345,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone345\\dat345.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 346,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone346\\dat346.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 347,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone347\\dat347.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 348,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone348\\dat348.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 349,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone349\\dat349.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 350,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone350\\dat350.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 351,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone351\\dat351.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 352,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone352\\dat352.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 353,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone353\\dat353.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 354,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone354\\dat354.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 355,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone355\\dat355.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 356,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone356\\dat356.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 357,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone357\\dat357.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 358,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone358\\dat358.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 359,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone359\\dat359.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 360,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone360\\dat360.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 361,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone361\\dat361.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 362,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone362\\dat362.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 363,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone363\\dat363.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 364,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone364\\dat364.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 365,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone365\\dat365.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 366,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone366\\dat366.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 367,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone367\\dat367.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 368,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone368\\dat368.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 369,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone369\\dat369.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 370,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone370\\dat370.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 371,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone371\\dat371.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 372,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone372\\dat372.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 373,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone373\\dat373.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 374,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone374\\dat374.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 375,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone375\\dat375.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 376,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone376\\dat376.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 377,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone377\\dat377.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 378,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone378\\dat378.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 379,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone379\\dat379.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 380,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone380\\dat380.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 381,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone381\\dat381.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 382,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone382\\dat382.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 383,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone383\\dat383.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 384,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone384\\dat384.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 385,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone385\\dat385.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 386,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone386\\dat386.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 387,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone387\\dat387.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 388,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone388\\dat388.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 389,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone389\\dat389.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 390,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone390\\dat390.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 391,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone391\\dat391.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 392,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone392\\dat392.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 393,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone393\\dat393.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 394,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone394\\dat394.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 395,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone395\\dat395.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 396,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone396\\dat396.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 397,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone397\\dat397.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 398,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone398\\dat398.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 399,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone399\\dat399.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 400,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone400\\dat400.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 401,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone401\\dat401.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 402,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone402\\dat402.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 403,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone403\\dat403.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 404,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone404\\dat404.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 405,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone405\\dat405.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 406,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone406\\dat406.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 407,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone407\\dat407.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 408,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone408\\dat408.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 409,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone409\\dat409.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 410,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone410\\dat410.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 411,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone411\\dat411.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 412,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone412\\dat412.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 413,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone413\\dat413.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 414,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone414\\dat414.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 415,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone415\\dat415.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 416,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone416\\dat416.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 417,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone417\\dat417.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 418,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone418\\dat418.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 419,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone419\\dat419.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 420,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone420\\dat420.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 421,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone421\\dat421.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 422,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone422\\dat422.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 423,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone423\\dat423.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 424,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone424\\dat424.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 425,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone425\\dat425.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 426,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone426\\dat426.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 427,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone427\\dat427.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 428,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone428\\dat428.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 429,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone429\\dat429.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 430,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone430\\dat430.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 431,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone431\\dat431.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 432,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone432\\dat432.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 433,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone433\\dat433.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 434,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone434\\dat434.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 435,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone435\\dat435.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 436,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone436\\dat436.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 437,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone437\\dat437.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 438,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone438\\dat438.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 439,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone439\\dat439.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 440,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone440\\dat440.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 441,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone441\\dat441.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 442,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone442\\dat442.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 443,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone443\\dat443.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 444,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone444\\dat444.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 445,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone445\\dat445.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 446,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone446\\dat446.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 447,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone447\\dat447.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 448,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone448\\dat448.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 449,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone449\\dat449.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 450,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone450\\dat450.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 451,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone451\\dat451.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 452,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone452\\dat452.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 453,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone453\\dat453.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 454,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone454\\dat454.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 455,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone455\\dat455.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 456,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone456\\dat456.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 457,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone457\\dat457.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 458,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone458\\dat458.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 459,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone459\\dat459.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 460,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone460\\dat460.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 461,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone461\\dat461.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 462,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone462\\dat462.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 463,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone463\\dat463.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 464,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone464\\dat464.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 465,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone465\\dat465.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 466,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone466\\dat466.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 467,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone467\\dat467.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 468,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone468\\dat468.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 469,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone469\\dat469.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 470,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone470\\dat470.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 471,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone471\\dat471.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 472,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone472\\dat472.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 473,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone473\\dat473.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 474,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone474\\dat474.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 475,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone475\\dat475.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 476,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone476\\dat476.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 477,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone477\\dat477.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 478,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone478\\dat478.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 479,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone479\\dat479.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 480,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone480\\dat480.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 481,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone481\\dat481.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 482,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone482\\dat482.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 483,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone483\\dat483.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 484,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone484\\dat484.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 485,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone485\\dat485.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 486,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone486\\dat486.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 487,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone487\\dat487.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 488,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone488\\dat488.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 489,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone489\\dat489.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 490,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone490\\dat490.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 491,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone491\\dat491.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 492,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone492\\dat492.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 493,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone493\\dat493.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 494,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone494\\dat494.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 495,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone495\\dat495.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 496,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone496\\dat496.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 497,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone497\\dat497.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 498,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone498\\dat498.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 499,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone499\\dat499.mpk"
+    },
+    {
+      "variant": "classic",
+      "zone": 501,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\zones\\zone501\\dat501.mpk"
+    },
+    {
+      "variant": "frontiers",
+      "zone": 159,
+      "reason": "bound.csv has no numeric records",
+      "archive": "C:\\games\\btnew\\frontiers\\zones\\zone159\\csv159.mpk"
+    },
+    {
+      "variant": "frontiers",
+      "zone": 179,
+      "reason": "bound.csv has no numeric records",
+      "archive": "C:\\games\\btnew\\frontiers\\zones\\zone179\\csv179.mpk"
+    },
+    {
+      "variant": "frontiers",
+      "zone": 230,
+      "reason": "bound.csv has no numeric records",
+      "archive": "C:\\games\\btnew\\frontiers\\zones\\zone230\\csv230.mpk"
+    },
+    {
+      "variant": "frontiers",
+      "zone": 233,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\frontiers\\zones\\zone233\\dat233.mpk"
+    },
+    {
+      "variant": "frontiers",
+      "zone": 242,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\frontiers\\zones\\zone242\\csv242.mpk"
+    },
+    {
+      "variant": "frontiers",
+      "zone": 244,
+      "reason": "bound.csv absent",
+      "archive": "C:\\games\\btnew\\frontiers\\zones\\zone244\\dat244.mpk"
+    },
+    {
+      "variant": "frontiers",
+      "zone": 254,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\frontiers\\zones\\zone254\\csv254.mpk"
+    },
+    {
+      "variant": "frontiers",
+      "zone": 255,
+      "reason": "bound.csv has no numeric records",
+      "archive": "C:\\games\\btnew\\frontiers\\zones\\zone255\\csv255.mpk"
+    },
+    {
+      "variant": "frontiers",
+      "zone": 259,
+      "reason": "bound.csv has no numeric records",
+      "archive": "C:\\games\\btnew\\frontiers\\zones\\zone259\\csv259.mpk"
+    },
+    {
+      "variant": "frontiers",
+      "zone": 263,
+      "reason": "bound.csv has no numeric records",
+      "archive": "C:\\games\\btnew\\frontiers\\zones\\zone263\\csv263.mpk"
+    },
+    {
+      "variant": "frontiers",
+      "zone": 264,
+      "reason": "bound.csv has no numeric records",
+      "archive": "C:\\games\\btnew\\frontiers\\zones\\zone264\\csv264.mpk"
+    },
+    {
+      "variant": "frontiers",
+      "zone": 265,
+      "reason": "bound.csv has no numeric records",
+      "archive": "C:\\games\\btnew\\frontiers\\zones\\zone265\\csv265.mpk"
+    },
+    {
+      "variant": "frontiers",
+      "zone": 493,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\frontiers\\zones\\zone493\\csv493.mpk"
+    },
+    {
+      "variant": "phousing",
+      "zone": 500,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\phousing\\zones\\zone500\\csv500.mpk"
+    },
+    {
+      "variant": "phousing",
+      "zone": 501,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\phousing\\zones\\zone501\\csv501.mpk"
+    },
+    {
+      "variant": "phousing",
+      "zone": 502,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\phousing\\zones\\zone502\\csv502.mpk"
+    },
+    {
+      "variant": "phousing",
+      "zone": 503,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\phousing\\zones\\zone503\\csv503.mpk"
+    },
+    {
+      "variant": "phousing",
+      "zone": 504,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\phousing\\zones\\zone504\\csv504.mpk"
+    },
+    {
+      "variant": "phousing",
+      "zone": 505,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\phousing\\zones\\zone505\\csv505.mpk"
+    },
+    {
+      "variant": "phousing",
+      "zone": 506,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\phousing\\zones\\zone506\\csv506.mpk"
+    },
+    {
+      "variant": "phousing",
+      "zone": 507,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\phousing\\zones\\zone507\\csv507.mpk"
+    },
+    {
+      "variant": "phousing",
+      "zone": 508,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\phousing\\zones\\zone508\\csv508.mpk"
+    },
+    {
+      "variant": "phousing",
+      "zone": 509,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\phousing\\zones\\zone509\\csv509.mpk"
+    },
+    {
+      "variant": "phousing",
+      "zone": 510,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\phousing\\zones\\zone510\\csv510.mpk"
+    },
+    {
+      "variant": "phousing",
+      "zone": 511,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\phousing\\zones\\zone511\\csv511.mpk"
+    },
+    {
+      "variant": "phousing",
+      "zone": 512,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\phousing\\zones\\zone512\\csv512.mpk"
+    },
+    {
+      "variant": "phousing",
+      "zone": 513,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\phousing\\zones\\zone513\\csv513.mpk"
+    },
+    {
+      "variant": "phousing",
+      "zone": 514,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\phousing\\zones\\zone514\\csv514.mpk"
+    },
+    {
+      "variant": "phousing",
+      "zone": 515,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\phousing\\zones\\zone515\\csv515.mpk"
+    },
+    {
+      "variant": "phousing",
+      "zone": 516,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\phousing\\zones\\zone516\\csv516.mpk"
+    },
+    {
+      "variant": "phousing",
+      "zone": 517,
+      "reason": "bound.csv empty",
+      "archive": "C:\\games\\btnew\\phousing\\zones\\zone517\\csv517.mpk"
+    }
+  ],
+  "failures": [],
+  "registry": {
+    "sourceArchive": "C:/games/btnew/zones/zones.mpk",
+    "sourceMember": "zones.dat",
+    "sourceArchiveSha256": "6e44e4482c91e971c67feeb58ccdd13cd8f10cd3e51d1323504c1cc5cc373e5b",
+    "payloadSha256": "e66bc273644115975d7c2918e1220ac8065bdc0e075077a29d167413b667a801",
+    "regionFamiliesFile": "regions.csv",
+    "zoneProxiesFile": "proxies.csv",
+    "resolvedZoneFamiliesFile": "client-zones.csv",
+    "priority": [
+      "phousing",
+      "frontiers",
+      "tutorial",
+      "classic"
+    ],
+    "proxySemantics": "Native0x4983a5 uses nonzero proxy_zone as the archive zone number; otherwise original zone ID. One-hop selection, not recursive.",
+    "derivedHashes": {
+      "regions.csv": "a81e91a0cbf45e624e1167706ee17d9748932ed082aa5fadfef1175b4c2cf854",
+      "proxies.csv": "46f038fec7f1bddb507ca407d598c72a102dfbbb926fc0cc65e3ddb062d7723d",
+      "client-zones.csv": "83729dc842e4a5e7ecc313d0f111aacb84739979c17584c7dd7fc74566f5a238"
+    }
+  },
+  "nativeClientLoaderEvidence": {
+    "function": "0x495880",
+    "csvArchivePreference": [
+      "0x495aaf",
+      "0x495ad5",
+      "0x495af7"
+    ],
+    "nonzeroTypeClosesPolyline": [
+      "0x495c11",
+      "0x495c2f"
+    ],
+    "acceptedPointCount": "1..98",
+    "wallGeometryBuilder": "0x58028f; count-1 segment iteration at0x58030b and boundary geometry attachment at0x5804e7..0x5804fb",
+    "proxyFilenameSelection": "0x4983a5..0x4983bb",
+    "method": "Fingerprint-bound read-only x86 instruction decoding via repository pefile/Capstone inspector; client was not executed",
+    "reaLimitation": "REA Ghidra trace_feature timed out at300seconds, returned no EvidenceID; session closed without mutation",
+    "inspectionFiles": [
+      "docs/research/bot-zone-boundaries/boundary-loader-disassembly.txt",
+      "docs/research/bot-zone-boundaries/boundary-geometry-disassembly.txt",
+      "docs/research/bot-zone-boundaries/zone-proxy-disassembly.txt"
+    ]
+  }
+}

@@ -1,0 +1,199 @@
+{
+  "case": "Avalon city sample76",
+  "mesh_sha256": "ce9eb1fa4b48fa27ef45823cea159e35b3d88acec554d7900b1fed795c14bb4d",
+  "reachability": "UNVERIFIED. Do not classify the original clear client result as a LoS defect before validating playable bounds. Collider support can be reachable rampart or inaccessible roof; neither is proven.",
+  "source": {
+    "feet": [
+      34754,
+      24913,
+      9430
+    ],
+    "support_height": 9427.936539562024,
+    "nif": "rav14.nif",
+    "collider_triangle": 80295,
+    "collider_path": [
+      "Editable Mesh",
+      "collider e1",
+      "collider ext",
+      "collidee",
+      "collisionswitch",
+      "Scene Root"
+    ],
+    "visible_triangle": 80819,
+    "visible_path": [
+      "rav14 ground:3",
+      "__NDL_MultiMtl_Node",
+      "rav14 ground",
+      "exterior",
+      "collisionswitch",
+      "Scene Root"
+    ],
+    "collider_world_bbox_min": [
+      34131.3824,
+      24811.1904,
+      8803.30944
+    ],
+    "collider_world_bbox_max": [
+      37061.52,
+      24977.5456,
+      9444.30656
+    ],
+    "observation": "Almost-flat top of long narrow strip, about166 units wide. No known verified route onto it."
+  },
+  "target": {
+    "feet": [
+      33220,
+      24261,
+      9503
+    ],
+    "support_height": 9500.783419556581,
+    "nif": "rav01.nif",
+    "collider_triangle": 417,
+    "collider_path": [
+      "Editable Mesh",
+      "collider ext07",
+      "collider ext",
+      "collidee",
+      "collisionswitch",
+      "Scene Root"
+    ],
+    "visible_triangle": 2513,
+    "visible_path": [
+      "south gate:0",
+      "__NDL_MultiMtl_Node",
+      "south gate",
+      "exterior",
+      "collisionswitch",
+      "Scene Root"
+    ],
+    "collider_world_bbox_min": [
+      32663.1712,
+      23986.57408,
+      8279.80672
+    ],
+    "collider_world_bbox_max": [
+      33590.2272,
+      24340.6544,
+      9502.82624
+    ],
+    "observation": "Almost-flat top of gate collider, about1221 units above its lowest extent. Reachability via stairs/rampart remains unknown."
+  },
+  "native_branch_evidence": "Original ray blockers are rav01 guard towers under exterior. Native loader disables exterior direct children for pick propagation. This explains selection difference but does not validate endpoints. No proposed production fix on this case alone.",
+  "validation_limits": [
+    "Topmost upward-surface sampler can choose roofs and ramparts.",
+    "No zone050.nav available in Debug.",
+    "Parent reports no production mobs in region50, so no mob-based playable anchor near original endpoints.",
+    "No live clients read or controlled during this task."
+  ],
+  "control": {
+    "north_entry": {
+      "feet": [
+        32366,
+        21177,
+        8071
+      ],
+      "surfaces": [
+        {
+          "triangle": 564,
+          "height": 8322.690556951133,
+          "upward": false
+        },
+        {
+          "triangle": 569,
+          "height": 8071.250455163022,
+          "upward": true
+        },
+        {
+          "triangle": 3961,
+          "height": 7499.999577938501,
+          "upward": true
+        },
+        {
+          "triangle": 4003,
+          "height": 7499.999999999999,
+          "upward": true
+        },
+        {
+          "triangle": 4062,
+          "height": 8071.250455163022,
+          "upward": true
+        },
+        {
+          "triangle": 4081,
+          "height": 8322.690556951133,
+          "upward": false
+        },
+        {
+          "triangle": 4142,
+          "height": 8071.250455163022,
+          "upward": true
+        },
+        {
+          "triangle": 4161,
+          "height": 8322.690556951133,
+          "upward": false
+        }
+      ]
+    },
+    "north_exit": {
+      "feet": [
+        32147,
+        21220,
+        8069
+      ],
+      "surfaces": [
+        {
+          "triangle": 564,
+          "height": 8318.728140751044,
+          "upward": false
+        },
+        {
+          "triangle": 569,
+          "height": 8067.282554467043,
+          "upward": true
+        },
+        {
+          "triangle": 3960,
+          "height": 7499.999585708513,
+          "upward": true
+        },
+        {
+          "triangle": 4003,
+          "height": 7499.999999999999,
+          "upward": true
+        },
+        {
+          "triangle": 4062,
+          "height": 8067.282554467043,
+          "upward": true
+        },
+        {
+          "triangle": 4081,
+          "height": 8318.728140751044,
+          "upward": false
+        },
+        {
+          "triangle": 4142,
+          "height": 8067.282554467043,
+          "upward": true
+        },
+        {
+          "triangle": 4161,
+          "height": 8318.728140751044,
+          "upward": false
+        }
+      ]
+    },
+    "static_eye60_clear": true,
+    "status": "Offline control candidate at DB-verified entry and exit; not a new client observation",
+    "support_path": [
+      "Editable Mesh",
+      "collider int03",
+      "collider int",
+      "collidee",
+      "collisionswitch",
+      "Scene Root"
+    ],
+    "support_nif": "rav01.nif"
+  }
+}

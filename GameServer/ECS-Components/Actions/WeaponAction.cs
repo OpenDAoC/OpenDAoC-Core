@@ -446,10 +446,13 @@ namespace DOL.GS
             if (!isRangedAttack &&
                 _owner is GamePlayer &&
                 livingTarget is not GameKeepComponent &&
-                (!_owner.IsObjectInFront(livingTarget, 120) || !_owner.TargetInView))
+                (!_owner.IsObjectInFront(livingTarget, 120) || !ServerLineOfSight.CanSeeTarget(_owner, livingTarget)))
             {
                 return eAttackResult.TargetNotVisible;
             }
+
+            if (isRangedAttack && ServerLineOfSight.IsAuthoritative(_owner, livingTarget) && !ServerLineOfSight.HasLineOfSight(_owner, livingTarget))
+                return eAttackResult.TargetNotVisible;
 
             if (!isRangedAttack)
             {

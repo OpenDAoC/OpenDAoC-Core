@@ -471,31 +471,11 @@ namespace DOL.AI.Brain
 
                 if (!Properties.CHECK_LOS_BEFORE_AGGRO)
                     AddToAggroList(player);
-                else if (player is not DOL.GS.Commands.FakePlayer)
-                    SendPlayerAggroLosCheck(player, player);
                 else
-                {
-                    // A fake player (bot) has no client to answer the check: ask a real player nearby
-                    // instead, or aggro without one, as with LoS checks turned off.
-                    GamePlayer losChecker = FindRealPlayerNear(player);
-                    if (losChecker != null)
-                        SendPlayerAggroLosCheck(losChecker, player);
-                    else
-                        AddToAggroList(player);
-                }
+                    SendPlayerAggroLosCheck(player, player);
 
                 // We don't know if the LoS check will be positive, so we have to ask other players
             }
-        }
-
-        private GamePlayer FindRealPlayerNear(GamePlayer target)
-        {
-            foreach (GamePlayer player in Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-            {
-                if (player is not DOL.GS.Commands.FakePlayer && player.ObjectState == GameObject.eObjectState.Active && player.CurrentRegion == target.CurrentRegion)
-                    return player;
-            }
-            return null;
         }
 
         protected AggroCandidateLoop<GamePlayer> BuildPlayerAggroCandidateLoop()
@@ -520,7 +500,13 @@ namespace DOL.AI.Brain
 
                 if (Properties.CHECK_LOS_BEFORE_AGGRO)
                 {
-                    // Check LoS if either the target or the current mob is a pet
+                    if (ServerLineOfSight.IsAuthoritative(Body, npc))
+                    {
+                        SendNpcAggroLosCheck(null, npc);
+                        continue;
+                    }
+
+                    // Client LoS: check if either the target or the current mob is a pet.
                     if (npc.Brain is ControlledMobBrain theirControlledNpcBrain && theirControlledNpcBrain.GetPlayerOwner() is GamePlayer theirOwner)
                     {
                         SendNpcAggroLosCheck(theirOwner, npc);
@@ -546,24 +532,13 @@ namespace DOL.AI.Brain
 
         private void SendAggroLosCheck(GamePlayer losChecker, GameLiving target)
         {
-            if (!losChecker.Out.SendLosCheckRequest(Body, target, _aggroLosCheckListener))
-                return;
-
             _aggroLosCheckListener.OnLosCheckStarted();
+            if (!LosCheckHandler.Request(Body, target, _aggroLosCheckListener, losChecker))
+                _aggroLosCheckListener.HandleLosCheckResponse(losChecker, LosCheckResponse.False, target.ObjectID);
         }
 
         protected void SendPlayerAggroLosCheck(GamePlayer losChecker, GamePlayer target)
         {
-            // Guard overrides also reach this path: fake clients cannot answer a LoS request.
-            if (losChecker is DOL.GS.Commands.FakePlayer)
-            {
-                losChecker = FindRealPlayerNear(target);
-                if (losChecker == null)
-                {
-                    AddToAggroList(target);
-                    return;
-                }
-            }
             SendAggroLosCheck(losChecker, target);
             _playerAggroLosChecksThisTick++;
         }

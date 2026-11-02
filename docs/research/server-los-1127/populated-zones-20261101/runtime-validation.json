@@ -1,0 +1,9 @@
+{
+  "environment": "server-los-3d",
+  "pid": 38384,
+  "startupSeconds": 135.581,
+  "loadedZones": 92,
+  "listening": "127.0.0.1:11520",
+  "readyEvidence": "14:40:52 Server is now listening for incoming connections",
+  "coverage": "91 of 148 populated zones plus existing Avalon City"
+}

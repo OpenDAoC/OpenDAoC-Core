@@ -1,0 +1,59 @@
+{
+  "seed": "los-hills-gate-76",
+  "client_pid": 36420,
+  "character": "Wizardfbbx",
+  "client_sha256": "1c652582b8f5273ced9578f5844db461ab8c4eb5c7e124b024689eef742465cb",
+  "server_environment": "server-los-3d",
+  "game_port": 11520,
+  "source_requested": [
+    556258,
+    524612,
+    2551
+  ],
+  "target_requested": [
+    554899,
+    525426,
+    2768
+  ],
+  "native_source_feet": 2551,
+  "native_target_feet": 2957.65625,
+  "native_eye_offsets": [
+    60,
+    60
+  ],
+  "before": {
+    "source_id": 21011,
+    "target_id": 23307,
+    "server_los": false,
+    "client_los": true,
+    "status": "Completed"
+  },
+  "after": [
+    {
+      "source_id": 4899,
+      "target_id": 23317,
+      "server_los": true,
+      "client_los": true,
+      "status": "Completed",
+      "settling": "Explicit creates followed by three-second probe timer"
+    },
+    {
+      "source_id": 23321,
+      "target_id": 23322,
+      "server_los": true,
+      "client_los": true,
+      "status": "Completed",
+      "settling": "More than30seconds after freshpair reset, plus three-second probe timer"
+    }
+  ],
+  "new_mesh_sha256": {
+    "0": "72d73e4d0cd66a68867ae323a5db16d278b5d0aa839685067e97558ac8a54ae2",
+    "1": "cdd98d4d8fd308c4dcbd4bda665b7ae41cded16ca4560e235684c5ac39315fff"
+  },
+  "reload": "Temporary admin-only seed action atomically loaded4zones then was removed; no restart",
+  "notes": [
+    "All replies actual native client responses; eachpair used freshIDs, previouspairs retained",
+    "Native endpoints read-only unsynchronized snapshots, no client memory writes",
+    "This is targetedbefore/after validation, not fresh400-case replay"
+  ]
+}

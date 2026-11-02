@@ -946,6 +946,9 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("world", "autobot_quests_enabled", "Allow autonomous bots to quest. False overrides individual party settings for existing, new and restored bots.", true)]
 		public static bool AUTOBOT_QUESTS_ENABLED = true;
 
+		[ServerProperty("world", "server_los_enabled", "Calculate line of sight on the server from collision assets. If false, or in zones without collision assets, the client's line of sight replies are used.", true)]
+		public static bool SERVER_LOS_ENABLED = true;
+
 		[ServerProperty("world", "check_los_before_aggro", "Should we perform LoS checks before allowing standard NPCs to aggro from proximity.", true)]
 		public static bool CHECK_LOS_BEFORE_AGGRO;
 

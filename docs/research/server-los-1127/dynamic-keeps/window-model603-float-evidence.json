@@ -1,0 +1,22 @@
+{
+  "binarySha256": "1c652582b8f5273ced9578f5844db461ab8c4eb5c7e124b024689eef742465cb",
+  "model": 603,
+  "modelName": "Pixie",
+  "csvMinimumFloatColumn": 32,
+  "csvMaximumFloatColumn": 33,
+  "minimumFloat": 50,
+  "maximumFloatExclusive": 62,
+  "nativeMinimumFieldBase": "0xb77c54",
+  "nativeMaximumFieldBase": "0xb77c58",
+  "nativeEntityFloatOffset": "0x17e8",
+  "observedFloatOffset": 57,
+  "observedLogicalZ": 5027.85302734375,
+  "observedVisualZ": 5084.85302734375,
+  "nativeTall": 44,
+  "nativeEyeOffset": 35,
+  "nativeTargetEyeZ": 5119.85302734375,
+  "serverRequestedZ": 5027,
+  "serverEyeZ": 5062,
+  "createFormula": "max==0 =>0; max>min =>min+rand()%(max-min); max==min!=0 =>min; max<min =>0",
+  "disassembly": "0x414300: mov eax, dword ptr [ecx + 0xb77c58]\n0x414306: test eax, eax\n0x414308: je 0x41434a\n0x41430a: mov ecx, dword ptr [ecx + 0xb77c54]\n0x414310: sub eax, ecx\n0x414312: mov ebx, eax\n0x414314: test ebx, ebx\n0x414316: mov dword ptr [ebp - 0x10], ecx\n0x414319: jle 0x41433f\n0x41431b: call 0x7710ad\n0x414320: cdq \n0x414321: idiv ebx\n0x414323: mov eax, dword ptr [esi + 0x17f0]\n0x414329: imul eax, eax, 0x1d0\n0x41432f: mov eax, dword ptr [eax + 0xb77c54]\n0x414335: add eax, edx\n0x414337: mov dword ptr [ebp - 0x10], eax\n0x41433a: fild dword ptr [ebp - 0x10]\n0x41433d: jmp 0x414344\n0x41433f: jne 0x41434a\n0x414341: fild dword ptr [ebp - 0x10]\n0x414344: fstp dword ptr [esi + 0x17e8]\n0x41434a: xor eax, eax\n0x41434c: mov al, byte ptr [edi + 0x15]\n0x41434f: xor edx, edx\n0x414351: inc edx\n0x414352: and eax, 0x7f\n0x414355: lea eax, [eax*4 + 0x5c]\n"
+}

@@ -1,0 +1,12 @@
+{
+  "environment": "server-los-3d",
+  "pid": 32532,
+  "startupSeconds": 155.445,
+  "loadedZones": 92,
+  "ready": true,
+  "seed": "los-hills-water-58",
+  "seedLog": [
+    "Camelot Hills water lift (0/58): Client lifts source feet from 2300 to 2339 at water. Recorded server blocked / client clear.",
+    "Source=region 239 (573243, 499809, 2300) heading 0; target=region 239 (573467, 501071, 2570) heading 0; server NPC-pair LoS=True"
+  ]
+}

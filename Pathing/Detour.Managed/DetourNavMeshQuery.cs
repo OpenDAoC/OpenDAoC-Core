@@ -56,6 +56,19 @@ namespace OpenDAoC.Pathing
 
         public DetourNavMesh Mesh { get; }
 
+        public bool TryGetConnectivityComponent(Vector3 position, Vector3 halfExtents, ReadOnlySpan<EDtPolyFlags> filters,
+            ulong revision, out ulong component, out bool complete)
+        {
+            using var lease = Acquire();
+            Span<float> point = stackalloc float[3];
+            Span<float> extents = stackalloc float[3];
+            RecastCoords.FillRecastFloats(position, point);
+            RecastCoords.FillRecastFloats(halfExtents, extents);
+            bool success = DetourNative.GetConnectivityComponent(_query, point, extents, filters, revision, out component, out int exhaustive).Succeeded();
+            complete = exhaustive != 0;
+            return success;
+        }
+
         internal static DetourNavMeshQuery Create(DetourNavMesh mesh)
         {
             IntPtr query = IntPtr.Zero;

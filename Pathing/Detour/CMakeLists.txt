@@ -10,14 +10,26 @@ source_group("Header Files" FILES ${HEADERS})
 source_group("Detour\\Source" REGULAR_EXPRESSION "Source/Detour.*\\.cpp")
 source_group("Detour\\Include" REGULAR_EXPRESSION "Include/Detour.*\\.(h|hpp)")
 
+option(RECASTNAVIGATION_DT_POLYREF64 "Use 64-bit polyrefs" ON)
+
 add_library(Detour SHARED ${SOURCES} ${HEADERS})
+
+option(DETOUR_BUILD_CONNECTIVITY_TESTS "Build native connectivity regression tests" OFF)
+if(DETOUR_BUILD_CONNECTIVITY_TESTS)
+    enable_testing()
+    add_executable(DetourConnectivityTests Test/ConnectivityTests.cpp ${SOURCES})
+    target_include_directories(DetourConnectivityTests PRIVATE Include)
+    if(RECASTNAVIGATION_DT_POLYREF64)
+        target_compile_definitions(DetourConnectivityTests PRIVATE DT_POLYREF64)
+    endif()
+    add_test(NAME DetourConnectivity COMMAND DetourConnectivityTests)
+endif()
 
 add_library(RecastNavigation::Detour ALIAS Detour)
 set_target_properties(Detour PROPERTIES DEBUG_POSTFIX -d)
 
 set(Detour_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Include")
 
-option(RECASTNAVIGATION_DT_POLYREF64 "Use 64-bit polyrefs" ON)
 if(RECASTNAVIGATION_DT_POLYREF64)
     target_compile_definitions(Detour PUBLIC DT_POLYREF64)
 endif()

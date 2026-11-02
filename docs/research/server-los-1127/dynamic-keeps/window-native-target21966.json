@@ -1,0 +1,25 @@
+{
+  "pid": 36624,
+  "client_sha256": "1c652582b8f5273ced9578f5844db461ab8c4eb5c7e124b024689eef742465cb",
+  "world_mode": 1,
+  "entities": [
+    {
+      "object_id": 21966,
+      "entity": "0x40ac5d60",
+      "active": 1,
+      "tall": 44,
+      "eye_offset": 35,
+      "visual_handle": 71,
+      "visual_root": "0x55f1b68",
+      "native_visual_xyz": [
+        54096.0,
+        59666.0,
+        -5084.85302734375
+      ],
+      "flying": 0,
+      "underwater": 0
+    }
+  ],
+  "missing_ids": [],
+  "limitation": "Unsynchronized read-only snapshot; native coordinates use Z-down. No LoS execution."
+}

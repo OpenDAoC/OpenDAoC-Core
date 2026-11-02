@@ -120,6 +120,19 @@ namespace DOL.GS
                 }
             }
 
+            try
+            {
+                int blocked = ClientZoneBoundaries.Apply(mesh, zone);
+                if (blocked > 0)
+                    log.Info($"Applied client zone boundary walls for zone {id}: {blocked} blocked polygons");
+            }
+            catch (Exception ex)
+            {
+                mesh.Dispose();
+                log.Error($"Cannot apply client zone boundary walls for zone {id}; refusing unsafe navigation data", ex);
+                return;
+            }
+
             if (log.IsInfoEnabled)
                 log.Info($"Loading NavMesh successful for zone {id}");
 
@@ -377,7 +390,11 @@ namespace DOL.GS
                     try
                     {
                         changed = states.SetState(component.Keep.KeepID, component.ID, component.Health <= 0,
-                            () => RefreshDoorClaims(zone, stateMesh));
+                            () =>
+                            {
+                                RefreshDoorClaims(zone, stateMesh);
+                                ClientZoneBoundaries.Apply(stateMesh, zone);
+                            });
                     }
                     catch (Exception ex)
                     {
@@ -646,6 +663,24 @@ namespace DOL.GS
 
             PathfindingStatus pathfindingStatus = result.Partial ? PathfindingStatus.PartialPathFound : PathfindingStatus.PathFound;
             return new(pathfindingStatus, result.PointCount);
+        }
+
+        private static bool _connectivitySupported = true;
+        public override bool TryGetConnectivityComponent(Zone zone, Vector3 position, out ulong component, out bool complete)
+        {
+            component = 0;
+            complete = false;
+            if (!_connectivitySupported || !TryGetQuery(zone, out DetourNavMeshQuery query))
+                return false;
+            try
+            {
+                return query.TryGetConnectivityComponent(position, _defaultHalfExtents, DefaultFilters, (ulong) GetNavigationRevision(zone), out component, out complete);
+            }
+            catch (EntryPointNotFoundException)
+            {
+                _connectivitySupported = false;
+                return false;
+            }
         }
 
         public override Vector3? GetMoveAlongSurface(Zone zone, Vector3 start, Vector3 end, EDtPolyFlags[] filters)

@@ -1,0 +1,608 @@
+{
+  "query": "SELECT ZoneID,RegionID,Name,OffsetX,OffsetY,Width,Height FROM zones WHERE RegionID IN (163,239,240,241,242,237,238,234,235,236) ORDER BY RegionID,ZoneID LIMIT 200",
+  "rows": [
+    {
+      "ZoneID": 163,
+      "RegionID": 163,
+      "Name": "Agramon",
+      "OffsetX": 60,
+      "OffsetY": 52,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 164,
+      "RegionID": 163,
+      "Name": "Irish Sea",
+      "OffsetX": 60,
+      "OffsetY": 60,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 166,
+      "RegionID": 163,
+      "Name": "Unamed Sea 2",
+      "OffsetX": 68,
+      "OffsetY": 52,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 167,
+      "RegionID": 163,
+      "Name": "Odin's Gate",
+      "OffsetX": 64,
+      "OffsetY": 44,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 168,
+      "RegionID": 163,
+      "Name": "Jamtland Mountains",
+      "OffsetX": 72,
+      "OffsetY": 44,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 169,
+      "RegionID": 163,
+      "Name": "Yggdra Forest",
+      "OffsetX": 80,
+      "OffsetY": 44,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 170,
+      "RegionID": 163,
+      "Name": "Uppland",
+      "OffsetX": 72,
+      "OffsetY": 36,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 171,
+      "RegionID": 163,
+      "Name": "Emain Macha",
+      "OffsetX": 52,
+      "OffsetY": 60,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 172,
+      "RegionID": 163,
+      "Name": "Breifine",
+      "OffsetX": 52,
+      "OffsetY": 68,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 173,
+      "RegionID": 163,
+      "Name": "Cruachan Gorge",
+      "OffsetX": 44,
+      "OffsetY": 68,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 174,
+      "RegionID": 163,
+      "Name": "Mount Collory",
+      "OffsetX": 52,
+      "OffsetY": 76,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 175,
+      "RegionID": 163,
+      "Name": "Snowdonia",
+      "OffsetX": 68,
+      "OffsetY": 76,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 176,
+      "RegionID": 163,
+      "Name": "Forest Sauvage",
+      "OffsetX": 76,
+      "OffsetY": 68,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 177,
+      "RegionID": 163,
+      "Name": "Pennine Mountains",
+      "OffsetX": 68,
+      "OffsetY": 68,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 178,
+      "RegionID": 163,
+      "Name": "Hadrian's Wall",
+      "OffsetX": 68,
+      "OffsetY": 60,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 234,
+      "RegionID": 234,
+      "Name": "The Proving Grounds",
+      "OffsetX": 64,
+      "OffsetY": 64,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 235,
+      "RegionID": 235,
+      "Name": "The Lions Den",
+      "OffsetX": 64,
+      "OffsetY": 64,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 236,
+      "RegionID": 236,
+      "Name": "The Hills of Claret",
+      "OffsetX": 64,
+      "OffsetY": 64,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 237,
+      "RegionID": 237,
+      "Name": "Killaloe",
+      "OffsetX": 64,
+      "OffsetY": 64,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 238,
+      "RegionID": 238,
+      "Name": "Thidranki",
+      "OffsetX": 64,
+      "OffsetY": 64,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 299,
+      "RegionID": 238,
+      "Name": "Old Thidranki",
+      "OffsetX": 64,
+      "OffsetY": 72,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 0,
+      "RegionID": 239,
+      "Name": "Camelot Hills",
+      "OffsetX": 67,
+      "OffsetY": 59,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 1,
+      "RegionID": 239,
+      "Name": "Salisbury Plains",
+      "OffsetX": 67,
+      "OffsetY": 67,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 2,
+      "RegionID": 239,
+      "Name": "Black Mtns. South",
+      "OffsetX": 59,
+      "OffsetY": 53,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 3,
+      "RegionID": 239,
+      "Name": "Black Mtns. North",
+      "OffsetX": 59,
+      "OffsetY": 45,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 4,
+      "RegionID": 239,
+      "Name": "Dartmoor",
+      "OffsetX": 43,
+      "OffsetY": 85,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 6,
+      "RegionID": 239,
+      "Name": "Cornwall",
+      "OffsetX": 43,
+      "OffsetY": 77,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 7,
+      "RegionID": 239,
+      "Name": "Llyn Barfog",
+      "OffsetX": 51,
+      "OffsetY": 45,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 8,
+      "RegionID": 239,
+      "Name": "Campacorentin Forest",
+      "OffsetX": 59,
+      "OffsetY": 71,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 9,
+      "RegionID": 239,
+      "Name": "Avalon Marsh",
+      "OffsetX": 51,
+      "OffsetY": 75,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 10,
+      "RegionID": 239,
+      "Name": "Lyonesse",
+      "OffsetX": 35,
+      "OffsetY": 77,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 11,
+      "RegionID": 239,
+      "Name": "Forest Sauvage",
+      "OffsetX": 69,
+      "OffsetY": 51,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 12,
+      "RegionID": 239,
+      "Name": "Snowdonia",
+      "OffsetX": 61,
+      "OffsetY": 37,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 14,
+      "RegionID": 239,
+      "Name": "Pennine Mountains",
+      "OffsetX": 69,
+      "OffsetY": 43,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 15,
+      "RegionID": 239,
+      "Name": "Hadrian's Wall",
+      "OffsetX": 73,
+      "OffsetY": 35,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 100,
+      "RegionID": 240,
+      "Name": "Vale of Mularn",
+      "OffsetX": 92,
+      "OffsetY": 82,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 101,
+      "RegionID": 240,
+      "Name": "East Svealand",
+      "OffsetX": 88,
+      "OffsetY": 90,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 102,
+      "RegionID": 240,
+      "Name": "West Svealand",
+      "OffsetX": 80,
+      "OffsetY": 90,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 103,
+      "RegionID": 240,
+      "Name": "Gotar",
+      "OffsetX": 88,
+      "OffsetY": 98,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 104,
+      "RegionID": 240,
+      "Name": "Muspelheim",
+      "OffsetX": 100,
+      "OffsetY": 78,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 105,
+      "RegionID": 240,
+      "Name": "Myrkwood Forest",
+      "OffsetX": 92,
+      "OffsetY": 106,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 106,
+      "RegionID": 240,
+      "Name": "Skona Ravine",
+      "OffsetX": 84,
+      "OffsetY": 110,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 107,
+      "RegionID": 240,
+      "Name": "Vanern Swamp",
+      "OffsetX": 76,
+      "OffsetY": 106,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 108,
+      "RegionID": 240,
+      "Name": "Raumarik",
+      "OffsetX": 72,
+      "OffsetY": 90,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 111,
+      "RegionID": 240,
+      "Name": "Uppland",
+      "OffsetX": 88,
+      "OffsetY": 74,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 112,
+      "RegionID": 240,
+      "Name": "Yggdra Forest",
+      "OffsetX": 80,
+      "OffsetY": 82,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 113,
+      "RegionID": 240,
+      "Name": "Jamtland Mountains",
+      "OffsetX": 80,
+      "OffsetY": 74,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 115,
+      "RegionID": 240,
+      "Name": "Odin's Gate",
+      "OffsetX": 72,
+      "OffsetY": 70,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 116,
+      "RegionID": 240,
+      "Name": "Malmohus",
+      "OffsetX": 84,
+      "OffsetY": 118,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 240,
+      "RegionID": 240,
+      "Name": "Wilton",
+      "OffsetX": 80,
+      "OffsetY": 90,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 200,
+      "RegionID": 241,
+      "Name": "Lough Derg",
+      "OffsetX": 39,
+      "OffsetY": 59,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 201,
+      "RegionID": 241,
+      "Name": "Silvermine Mts.",
+      "OffsetX": 39,
+      "OffsetY": 67,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 202,
+      "RegionID": 241,
+      "Name": "Shannon Estuary",
+      "OffsetX": 35,
+      "OffsetY": 75,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 203,
+      "RegionID": 241,
+      "Name": "Cliffs of Moher",
+      "OffsetX": 27,
+      "OffsetY": 51,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 204,
+      "RegionID": 241,
+      "Name": "Lough Gur",
+      "OffsetX": 35,
+      "OffsetY": 83,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 205,
+      "RegionID": 241,
+      "Name": "Bog of Cullen",
+      "OffsetX": 43,
+      "OffsetY": 87,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 206,
+      "RegionID": 241,
+      "Name": "Valley of Bri Leith",
+      "OffsetX": 47,
+      "OffsetY": 59,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 207,
+      "RegionID": 241,
+      "Name": "Connacht",
+      "OffsetX": 35,
+      "OffsetY": 51,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 208,
+      "RegionID": 241,
+      "Name": "Cursed Forest",
+      "OffsetX": 55,
+      "OffsetY": 59,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 210,
+      "RegionID": 241,
+      "Name": "Mount Collory",
+      "OffsetX": 47,
+      "OffsetY": 51,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 211,
+      "RegionID": 241,
+      "Name": "Cruachan Gorge",
+      "OffsetX": 39,
+      "OffsetY": 43,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 212,
+      "RegionID": 241,
+      "Name": "Breifine",
+      "OffsetX": 47,
+      "OffsetY": 43,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 214,
+      "RegionID": 241,
+      "Name": "Emain Macha",
+      "OffsetX": 51,
+      "OffsetY": 35,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 216,
+      "RegionID": 241,
+      "Name": "Sheeroe Hills",
+      "OffsetX": 43,
+      "OffsetY": 79,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 241,
+      "RegionID": 241,
+      "Name": "Molvik",
+      "OffsetX": 64,
+      "OffsetY": 64,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 242,
+      "RegionID": 242,
+      "Name": "TestBG",
+      "OffsetX": 64,
+      "OffsetY": 64,
+      "Width": 8,
+      "Height": 8
+    },
+    {
+      "ZoneID": 254,
+      "RegionID": 242,
+      "Name": "Leirvik",
+      "OffsetX": 32,
+      "OffsetY": 32,
+      "Width": 8,
+      "Height": 8
+    }
+  ]
+}

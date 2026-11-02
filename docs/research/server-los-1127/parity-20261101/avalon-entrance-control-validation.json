@@ -1,0 +1,10 @@
+{
+  "environment": "server-los-3d",
+  "seed": "los-avalon-entrance-control",
+  "seed_compilation": "passed",
+  "execution": "passed --no-play",
+  "server_npc_pair_los": true,
+  "fresh_client_comparison": "not run",
+  "original_tower_76_placement": "unverified",
+  "collision_policy_changed": false
+}

@@ -404,6 +404,9 @@ namespace DOL.GS
 				if (!InitComponent(WorldMgr.EarlyInit(out regionsData), "World Manager PreInitialization"))
 					return false;
 
+				if (!InitComponent(ServerLineOfSight.Init(), "Server Line of Sight Initialization"))
+					return false;
+
 				//---------------------------------------------------------------
 				//Try to initialize the Pathfinding Manager
 				if (!InitComponent(PathfindingProvider.Init(), "Pathfinding Manager Initialization"))

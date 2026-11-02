@@ -1,0 +1,663 @@
+[
+  {
+    "Path": "stonewall:0 <- stonewall <-  <- lod_group01 <- !visible_undamaged <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      1412,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 397,
+    "Vertices": 568
+  },
+  {
+    "Path": "stonewall:1 <- stonewall <-  <- lod_group01 <- !visible_undamaged <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      1412,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 336,
+    "Vertices": 586
+  },
+  {
+    "Path": "stonewall:3 <- stonewall <-  <- lod_group01 <- !visible_undamaged <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      1412,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 39,
+    "Vertices": 38
+  },
+  {
+    "Path": "stonewall_low <-  <- lod_group01 <- !visible_undamaged <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      1412,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 721,
+    "Vertices": 1117
+  },
+  {
+    "Path": "wood:2 <- wood <-  <- lod_group02 <- !visible_static <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      1412,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 876,
+    "Vertices": 1492
+  },
+  {
+    "Path": "wood:3 <- wood <-  <- lod_group02 <- !visible_static <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      1412,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 4,
+    "Vertices": 8
+  },
+  {
+    "Path": "wood_lod2 <-  <- lod_group02 <- !visible_static <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      1412,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 372,
+    "Vertices": 728
+  },
+  {
+    "Path": "!lod_cullme <-  <- lod_group02 <- !visible_static <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      133,
+      1412,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 12,
+    "Vertices": 24
+  },
+  {
+    "Path": "!sclimb_visible_Tier1_hib:0 <- !sclimb_visible_Tier1_hib <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 526,
+    "Vertices": 1309
+  },
+  {
+    "Path": "!sclimb_visible_Tier1_hib:1 <- !sclimb_visible_Tier1_hib <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 110,
+    "Vertices": 276
+  },
+  {
+    "Path": "!sclimb_visible_Tier2_mid:0 <- !sclimb_visible_Tier2_mid <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 168,
+    "Vertices": 440
+  },
+  {
+    "Path": "!sclimb_visible_Tier2_mid:1 <- !sclimb_visible_Tier2_mid <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 45,
+    "Vertices": 119
+  },
+  {
+    "Path": "!sclimb_visible_Tier2_alb:0 <- !sclimb_visible_Tier2_alb <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 130,
+    "Vertices": 350
+  },
+  {
+    "Path": "!sclimb_visible_Tier2_alb:1 <- !sclimb_visible_Tier2_alb <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 20,
+    "Vertices": 56
+  },
+  {
+    "Path": "!sclimb_visible_Tier3_hib:1 <- !sclimb_visible_Tier3_hib <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 78,
+    "Vertices": 234
+  },
+  {
+    "Path": "!sclimb_visible_Tier3_hib:0 <- !sclimb_visible_Tier3_hib <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 342,
+    "Vertices": 1026
+  },
+  {
+    "Path": "!sclimb_visible_Tier2_hib:1 <- !sclimb_visible_Tier2_hib <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 85,
+    "Vertices": 217
+  },
+  {
+    "Path": "!sclimb_visible_Tier2_hib:0 <- !sclimb_visible_Tier2_hib <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 458,
+    "Vertices": 1141
+  },
+  {
+    "Path": "!sclimb_visible_Tier1_mid:1 <- !sclimb_visible_Tier1_mid <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 173,
+    "Vertices": 425
+  },
+  {
+    "Path": "!sclimb_visible_Tier1_mid:0 <- !sclimb_visible_Tier1_mid <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 478,
+    "Vertices": 1172
+  },
+  {
+    "Path": "!sclimb_visible_Tier3_alb:1 <- !sclimb_visible_Tier3_alb <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 20,
+    "Vertices": 56
+  },
+  {
+    "Path": "!sclimb_visible_Tier3_alb:0 <- !sclimb_visible_Tier3_alb <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 79,
+    "Vertices": 217
+  },
+  {
+    "Path": "wall_damagedt3:6 <- wall_damagedt3 <- !visible_damaged <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 191,
+    "Vertices": 377
+  },
+  {
+    "Path": "wall_damagedt3:7 <- wall_damagedt3 <- !visible_damaged <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 311,
+    "Vertices": 446
+  },
+  {
+    "Path": "wall_damagedt3:0 <- wall_damagedt3 <- !visible_damaged <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 132,
+    "Vertices": 174
+  },
+  {
+    "Path": "wall_damagedt3:1 <- wall_damagedt3 <- !visible_damaged <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 29,
+    "Vertices": 45
+  },
+  {
+    "Path": "wall_damagedt3:8 <- wall_damagedt3 <- !visible_damaged <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 308,
+    "Vertices": 546
+  },
+  {
+    "Path": "wall_damagedt3:3 <- wall_damagedt3 <- !visible_damaged <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 50,
+    "Vertices": 58
+  },
+  {
+    "Path": "!sclimb_visible_Tier3_mid:1 <- !sclimb_visible_Tier3_mid <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 48,
+    "Vertices": 126
+  },
+  {
+    "Path": "!sclimb_visible_Tier3_mid:0 <- !sclimb_visible_Tier3_mid <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 192,
+    "Vertices": 490
+  },
+  {
+    "Path": "!sclimb_visible_Tier4_hib:1 <- !sclimb_visible_Tier4_hib <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 56,
+    "Vertices": 140
+  },
+  {
+    "Path": "!sclimb_visible_Tier4_hib:0 <- !sclimb_visible_Tier4_hib <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 264,
+    "Vertices": 674
+  },
+  {
+    "Path": "!sclimb_visible_Tier1_alb:1 <- !sclimb_visible_Tier1_alb <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 99,
+    "Vertices": 259
+  },
+  {
+    "Path": "!sclimb_visible_Tier1_alb:0 <- !sclimb_visible_Tier1_alb <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 195,
+    "Vertices": 503
+  },
+  {
+    "Path": "!sclimb_visible_Tier4_alb:1 <- !sclimb_visible_Tier4_alb <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 23,
+    "Vertices": 63
+  },
+  {
+    "Path": "!sclimb_visible_Tier4_alb:0 <- !sclimb_visible_Tier4_alb <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 73,
+    "Vertices": 197
+  },
+  {
+    "Path": "!sclimb_visible_Tier4_mid:0 <- !sclimb_visible_Tier4_mid <- visible <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 204,
+    "Vertices": 518
+  },
+  {
+    "Path": "Editable Mesh <- collidee01 <- !collidee_undamaged <- collidee <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 446,
+    "Vertices": 218
+  },
+  {
+    "Path": "Editable Mesh <- nopick <- nopick <- collidee <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 4,
+    "Vertices": 8
+  },
+  {
+    "Path": "Editable Mesh <- nopick04 <- nopick <- collidee <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 2,
+    "Vertices": 4
+  },
+  {
+    "Path": "Editable Mesh <- nopick03 <- nopick <- collidee <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 2,
+    "Vertices": 4
+  },
+  {
+    "Path": "Editable Mesh <- nopick02 <- nopick <- collidee <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 4,
+    "Vertices": 8
+  },
+  {
+    "Path": "Editable Mesh <- nopick01 <- nopick <- collidee <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 4,
+    "Vertices": 8
+  },
+  {
+    "Path": "Editable Mesh <- collidee10 <- !collidee_damaged <- collidee <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 702,
+    "Vertices": 346
+  },
+  {
+    "Path": "Editable Mesh <- collidee06 <- !collidee_static <- collidee <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 28,
+    "Vertices": 16
+  },
+  {
+    "Path": "Editable Mesh <- collidee09 <- !collidee_static <- collidee <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 8,
+    "Vertices": 8
+  },
+  {
+    "Path": "Editable Mesh <- collidee07 <- !collidee_static <- collidee <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 8,
+    "Vertices": 8
+  },
+  {
+    "Path": "Editable Mesh <- collidee08 <- !collidee_static <- collidee <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 28,
+    "Vertices": 16
+  },
+  {
+    "Path": "Editable Mesh <- shadowcaster_damaged <- shadowcaster <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 702,
+    "Vertices": 500
+  },
+  {
+    "Path": "Editable Mesh <- shadowcaster_undamaged <- shadowcaster <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 446,
+    "Vertices": 218
+  },
+  {
+    "Path": "Editable Mesh <- shadowcaster_static <- shadowcaster <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 56,
+    "Vertices": 32
+  },
+  {
+    "Path": "Editable Mesh <- sclimb01 <- collisionswitch <- 3wall",
+    "Flags": [
+      132,
+      388,
+      388,
+      388
+    ],
+    "Triangles": 14,
+    "Vertices": 24
+  }
+]

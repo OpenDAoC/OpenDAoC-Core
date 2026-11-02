@@ -747,7 +747,7 @@ namespace DOL.GS
 		/// </summary>
 		public virtual bool TargetInView
 		{
-			get => true;
+			get => !ServerLineOfSight.IsAuthoritative(this, TargetObject) || ServerLineOfSight.HasLineOfSight(this, TargetObject);
 			set { }
 		}
 
@@ -758,7 +758,7 @@ namespace DOL.GS
 		/// </summary>
 		public virtual bool GroundTargetInView
 		{
-			get => true;
+			get => !ServerLineOfSight.IsAuthoritative(this, GroundTarget) || ServerLineOfSight.HasLineOfSight(this, GroundTarget);
 			set { }
 		}
 

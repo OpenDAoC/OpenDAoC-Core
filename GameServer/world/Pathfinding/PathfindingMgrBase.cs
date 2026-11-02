@@ -9,8 +9,8 @@ namespace DOL.GS
     {
         public PathfindingMgrBase()
         {
-            DefaultFilters = [EDtPolyFlags.All ^ EDtPolyFlags.Disabled, EDtPolyFlags.BlockingWall];
-            BlockingDoorAvoidanceFilters = [DefaultFilters[0], EDtPolyFlags.BlockingDoor];
+            DefaultFilters = [EDtPolyFlags.All ^ EDtPolyFlags.Disabled, EDtPolyFlags.BlockingWall | EDtPolyFlags.BlockingZoneBoundary];
+            BlockingDoorAvoidanceFilters = [DefaultFilters[0], DefaultFilters[1] | EDtPolyFlags.BlockingDoor];
         }
 
         public virtual bool Init()
@@ -37,6 +37,7 @@ namespace DOL.GS
         public virtual bool UpdateKeepAppearance(AbstractGameKeep keep) => true;
 
         public virtual long GetNavigationRevision(Zone zone) => 0;
+        public virtual bool TryGetConnectivityComponent(Zone zone, Vector3 position, out ulong component, out bool complete) { component = 0; complete = false; return false; }
 
         public virtual PathfindingResult GetPathStraight(Zone zone, Vector3 start, Vector3 end, EDtPolyFlags[] filters, Span<WrappedPathfindingNode> nodes)
         {

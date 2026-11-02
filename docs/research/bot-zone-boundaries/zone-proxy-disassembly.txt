@@ -1,0 +1,87 @@
+{"path": "C:\\games\\btnew\\game1127.dll", "sha256": "1c652582b8f5273ced9578f5844db461ab8c4eb5c7e124b024689eef742465cb", "size": 5906432, "image_base": "0x400000", "machine": "0x14c", "entry_point": "0x247c000", "characteristics": "0x12f", "sections": [{"name": ".text", "va": "0x401000", "virtual_size": 3779266, "raw_size": 3780608}, {"name": ".rdata", "va": "0x79c000", "virtual_size": 1976686, "raw_size": 1978368}, {"name": ".data", "va": "0x97f000", "virtual_size": 28288260, "raw_size": 131072}, {"name": "Shared", "va": "0x247a000", "virtual_size": 4, "raw_size": 4096}, {"name": ".rsrc", "va": "0x247b000", "virtual_size": 3344, "raw_size": 4096}, {"name": ".btui", "va": "0x247c000", "virtual_size": 290, "raw_size": 4096}]}
+Linear slices: starts must be checked as instruction boundaries.
+
+SLICE 00455320:004553d0
+00455320 75c8                     jne      0x4552ea
+00455322 68641b9400               push     0x941b64 ; '*** Loading Zone #%d [%s]'
+00455327 ff35d8c00401             push     dword ptr [0x104c0d8]
+0045532d e8b2b93100               call     0x770ce4
+00455332 ff35d8c00401             push     dword ptr [0x104c0d8]
+00455338 e865bb3100               call     0x770ea2
+0045533d 8b75cc                   mov      esi, dword ptr [ebp - 0x34]
+00455340 69f6a8040000             imul     esi, esi, 0x4a8
+00455346 83c414                   add      esp, 0x14
+00455349 53                       push     ebx
+0045534a 8d45a4                   lea      eax, [ebp - 0x5c]
+0045534d 50                       push     eax
+0045534e 57                       push     edi
+0045534f 8d8dc0feffff             lea      ecx, [ebp - 0x140]
+00455355 895dd8                   mov      dword ptr [ebp - 0x28], ebx
+00455358 895de4                   mov      dword ptr [ebp - 0x1c], ebx
+0045535b 895db8                   mov      dword ptr [ebp - 0x48], ebx
+0045535e 895dbc                   mov      dword ptr [ebp - 0x44], ebx
+00455361 895d94                   mov      dword ptr [ebp - 0x6c], ebx
+00455364 895d8c                   mov      dword ptr [ebp - 0x74], ebx
+00455367 895d90                   mov      dword ptr [ebp - 0x70], ebx
+0045536a 8975c0                   mov      dword ptr [ebp - 0x40], esi
+0045536d c78608beab0001000000     mov      dword ptr [esi + 0xabbe08], 1
+00455377 e81ec82d00               call     0x731b9a
+0045537c 8b45a4                   mov      eax, dword ptr [ebp - 0x5c]
+0045537f 3bc3                     cmp      eax, ebx
+00455381 89860cc2ab00             mov      dword ptr [esi + 0xabc20c], eax
+00455387 743a                     je       0x4553c3
+00455389 50                       push     eax
+0045538a ff75c8                   push     dword ptr [ebp - 0x38]
+0045538d 68481b9400               push     0x941b48 ; '*** ProxyZone from %d to %d'
+00455392 ff35d8c00401             push     dword ptr [0x104c0d8]
+00455398 e847b93100               call     0x770ce4
+0045539d ff35d8c00401             push     dword ptr [0x104c0d8]
+004553a3 e8faba3100               call     0x770ea2
+004553a8 8b45a4                   mov      eax, dword ptr [ebp - 0x5c]
+004553ab 50                       push     eax
+004553ac 8945f0                   mov      dword ptr [ebp - 0x10], eax
+004553af 8d856cffffff             lea      eax, [ebp - 0x94]
+004553b5 68941b9400               push     0x941b94 ; 'zone%03d'
+004553ba 50                       push     eax
+004553bb e807c23100               call     0x7715c7
+004553c0 83c420                   add      esp, 0x20
+004553c3 8b45c8                   mov      eax, dword ptr [ebp - 0x38]
+004553c6 89860cbeab00             mov      dword ptr [esi + 0xabbe0c], eax
+NOTE: decoded through 004553cc, requested end 004553d0.
+
+SLICE 00498380:004983e0
+00498380 17                       pop      ss
+00498381 0000                     add      byte ptr [eax], al
+00498383 66391e                   cmp      word ptr [esi], bx
+00498386 7408                     je       0x498390
+00498388 0fbfc7                   movsx    eax, di
+0049838b e8c9b8fcff               call     0x463c59
+00498390 66891e                   mov      word ptr [esi], bx
+00498393 45                       inc      ebp
+00498394 3b2d5c4caa00             cmp      ebp, dword ptr [0xaa4c5c]
+0049839a 0f8c4bffffff             jl       0x4982eb
+004983a0 5f                       pop      edi
+004983a1 5e                       pop      esi
+004983a2 5d                       pop      ebp
+004983a3 5b                       pop      ebx
+004983a4 c3                       ret
+004983a5 69c9a8040000             imul     ecx, ecx, 0x4a8
+004983ab 8b810cc2ab00             mov      eax, dword ptr [ecx + 0xabc20c]
+004983b1 85c0                     test     eax, eax
+004983b3 7506                     jne      0x4983bb
+004983b5 8b810cbeab00             mov      eax, dword ptr [ecx + 0xabbe0c]
+004983bb c3                       ret
+004983bc 83f801                   cmp      eax, 1
+004983bf 7c0d                     jl       0x4983ce
+004983c1 83f80f                   cmp      eax, 0xf
+004983c4 7d08                     jge      0x4983ce
+004983c6 8b0485506f4801           mov      eax, dword ptr [eax*4 + 0x1486f50]
+004983cd c3                       ret
+004983ce 33c0                     xor      eax, eax
+004983d0 c3                       ret
+004983d1 55                       push     ebp
+004983d2 8bec                     mov      ebp, esp
+004983d4 b838064901               mov      eax, 0x1490638
+004983d9 8b4d1c                   mov      ecx, dword ptr [ebp + 0x1c]
+004983dc 3908                     cmp      dword ptr [eax], ecx
+004983de 742b                     je       0x49840b

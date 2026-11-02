@@ -1,0 +1,1789 @@
+{
+  "query": "SELECT k.Region,k.Realm,c.Skin,CASE WHEN k.Level>15 THEN 5 WHEN k.Level>10 THEN 4 WHEN k.Level>7 THEN 3 WHEN k.Level>4 THEN 2 WHEN k.Level>1 THEN 1 ELSE 0 END AS HeightBand,COUNT(*) AS Components,COUNT(DISTINCT k.KeepID) AS Keeps FROM `keep` k JOIN keepcomponent c ON c.KeepTemplateID=k.KeepTemplateID WHERE c.Skin<20 AND k.KeepID NOT IN (124,126,125,134,127,128) GROUP BY k.Region,k.Realm,c.Skin,HeightBand ORDER BY k.Region,k.Realm,c.Skin,HeightBand LIMIT 1000",
+  "rows": [
+    {
+      "Region": 234,
+      "Realm": 1,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 234,
+      "Realm": 1,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 234,
+      "Realm": 1,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 234,
+      "Realm": 1,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 234,
+      "Realm": 1,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 234,
+      "Realm": 1,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 8,
+      "Keeps": 1
+    },
+    {
+      "Region": 234,
+      "Realm": 2,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 234,
+      "Realm": 2,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 234,
+      "Realm": 2,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 234,
+      "Realm": 2,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 234,
+      "Realm": 2,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 234,
+      "Realm": 2,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 8,
+      "Keeps": 1
+    },
+    {
+      "Region": 234,
+      "Realm": 3,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 234,
+      "Realm": 3,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 234,
+      "Realm": 3,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 234,
+      "Realm": 3,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 234,
+      "Realm": 3,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 234,
+      "Realm": 3,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 8,
+      "Keeps": 1
+    },
+    {
+      "Region": 235,
+      "Realm": 1,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 235,
+      "Realm": 1,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 235,
+      "Realm": 1,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 235,
+      "Realm": 1,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 235,
+      "Realm": 1,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 235,
+      "Realm": 1,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 8,
+      "Keeps": 1
+    },
+    {
+      "Region": 235,
+      "Realm": 2,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 235,
+      "Realm": 2,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 235,
+      "Realm": 2,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 235,
+      "Realm": 2,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 235,
+      "Realm": 2,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 235,
+      "Realm": 2,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 8,
+      "Keeps": 1
+    },
+    {
+      "Region": 235,
+      "Realm": 3,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 235,
+      "Realm": 3,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 235,
+      "Realm": 3,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 235,
+      "Realm": 3,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 235,
+      "Realm": 3,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 235,
+      "Realm": 3,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 8,
+      "Keeps": 1
+    },
+    {
+      "Region": 236,
+      "Realm": 1,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 236,
+      "Realm": 1,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 236,
+      "Realm": 1,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 236,
+      "Realm": 1,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 236,
+      "Realm": 1,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 236,
+      "Realm": 1,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 8,
+      "Keeps": 1
+    },
+    {
+      "Region": 236,
+      "Realm": 2,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 236,
+      "Realm": 2,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 236,
+      "Realm": 2,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 236,
+      "Realm": 2,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 236,
+      "Realm": 2,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 236,
+      "Realm": 2,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 8,
+      "Keeps": 1
+    },
+    {
+      "Region": 236,
+      "Realm": 3,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 236,
+      "Realm": 3,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 236,
+      "Realm": 3,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 236,
+      "Realm": 3,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 236,
+      "Realm": 3,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 236,
+      "Realm": 3,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 8,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 1,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 1,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 1,
+      "Skin": 5,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 1,
+      "Skin": 6,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 1,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 3,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 1,
+      "Skin": 8,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 1,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 3,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 2,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 2,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 2,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 2,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 2,
+      "Skin": 6,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 2,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 2,
+      "Skin": 8,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 2,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 3,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 3,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 3,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 3,
+      "Skin": 3,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 3,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 3,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 3,
+      "Skin": 5,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 3,
+      "Skin": 6,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 3,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 237,
+      "Realm": 3,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 9,
+      "Keeps": 1
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 2
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 0,
+      "HeightBand": 2,
+      "Components": 6,
+      "Keeps": 6
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 1,
+      "HeightBand": 2,
+      "Components": 19,
+      "Keeps": 6
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 2,
+      "HeightBand": 2,
+      "Components": 14,
+      "Keeps": 6
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 3,
+      "HeightBand": 2,
+      "Components": 7,
+      "Keeps": 3
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 8,
+      "Keeps": 2
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 4,
+      "HeightBand": 2,
+      "Components": 13,
+      "Keeps": 5
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 5,
+      "HeightBand": 2,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 6,
+      "HeightBand": 2,
+      "Components": 3,
+      "Keeps": 2
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 2
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 7,
+      "HeightBand": 2,
+      "Components": 14,
+      "Keeps": 5
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 8,
+      "HeightBand": 2,
+      "Components": 6,
+      "Keeps": 2
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 21,
+      "Keeps": 2
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 9,
+      "HeightBand": 2,
+      "Components": 36,
+      "Keeps": 6
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 10,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 10,
+      "HeightBand": 2,
+      "Components": 6,
+      "Keeps": 6
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 13,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 13,
+      "HeightBand": 2,
+      "Components": 6,
+      "Keeps": 6
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 14,
+      "HeightBand": 2,
+      "Components": 5,
+      "Keeps": 5
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 17,
+      "HeightBand": 2,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 239,
+      "Realm": 1,
+      "Skin": 18,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 239,
+      "Realm": 2,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 239,
+      "Realm": 2,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 239,
+      "Realm": 2,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 239,
+      "Realm": 2,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 239,
+      "Realm": 2,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 239,
+      "Realm": 2,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 8,
+      "Keeps": 1
+    },
+    {
+      "Region": 239,
+      "Realm": 3,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 239,
+      "Realm": 3,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 239,
+      "Realm": 3,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 239,
+      "Realm": 3,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 239,
+      "Realm": 3,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 239,
+      "Realm": 3,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 8,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 1,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 1,
+      "Skin": 0,
+      "HeightBand": 2,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 1,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 1,
+      "Skin": 1,
+      "HeightBand": 2,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 1,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 1,
+      "Skin": 2,
+      "HeightBand": 2,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 1,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 1,
+      "Skin": 4,
+      "HeightBand": 2,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 1,
+      "Skin": 5,
+      "HeightBand": 2,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 1,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 1,
+      "Skin": 7,
+      "HeightBand": 2,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 1,
+      "Skin": 8,
+      "HeightBand": 2,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 1,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 8,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 1,
+      "Skin": 9,
+      "HeightBand": 2,
+      "Components": 5,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 1,
+      "Skin": 10,
+      "HeightBand": 2,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 1,
+      "Skin": 13,
+      "HeightBand": 2,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 1,
+      "Skin": 14,
+      "HeightBand": 2,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 3,
+      "Keeps": 3
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 0,
+      "HeightBand": 2,
+      "Components": 3,
+      "Keeps": 3
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 3,
+      "Keeps": 3
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 1,
+      "HeightBand": 2,
+      "Components": 9,
+      "Keeps": 2
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 7,
+      "Keeps": 3
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 2,
+      "HeightBand": 2,
+      "Components": 3,
+      "Keeps": 2
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 3,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 3,
+      "HeightBand": 2,
+      "Components": 5,
+      "Keeps": 2
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 10,
+      "Keeps": 3
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 4,
+      "HeightBand": 2,
+      "Components": 10,
+      "Keeps": 3
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 6,
+      "HeightBand": 2,
+      "Components": 3,
+      "Keeps": 2
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 7,
+      "Keeps": 3
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 7,
+      "HeightBand": 2,
+      "Components": 7,
+      "Keeps": 2
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 25,
+      "Keeps": 3
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 9,
+      "HeightBand": 2,
+      "Components": 24,
+      "Keeps": 3
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 10,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 2
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 10,
+      "HeightBand": 2,
+      "Components": 3,
+      "Keeps": 3
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 13,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 2
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 13,
+      "HeightBand": 2,
+      "Components": 3,
+      "Keeps": 3
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 14,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 14,
+      "HeightBand": 2,
+      "Components": 2,
+      "Keeps": 2
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 17,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 2,
+      "Skin": 18,
+      "HeightBand": 2,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 3,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 3,
+      "Skin": 0,
+      "HeightBand": 2,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 3,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 3,
+      "Skin": 1,
+      "HeightBand": 2,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 3,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 3,
+      "Skin": 2,
+      "HeightBand": 2,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 3,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 3,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 3,
+      "Skin": 7,
+      "HeightBand": 2,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 3,
+      "Skin": 8,
+      "HeightBand": 2,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 3,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 8,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 3,
+      "Skin": 9,
+      "HeightBand": 2,
+      "Components": 3,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 3,
+      "Skin": 10,
+      "HeightBand": 2,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 3,
+      "Skin": 13,
+      "HeightBand": 2,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 240,
+      "Realm": 3,
+      "Skin": 14,
+      "HeightBand": 2,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 241,
+      "Realm": 1,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 241,
+      "Realm": 1,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 241,
+      "Realm": 1,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 241,
+      "Realm": 1,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 241,
+      "Realm": 1,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 241,
+      "Realm": 1,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 8,
+      "Keeps": 1
+    },
+    {
+      "Region": 241,
+      "Realm": 2,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 241,
+      "Realm": 2,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 241,
+      "Realm": 2,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 241,
+      "Realm": 2,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 241,
+      "Realm": 2,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 241,
+      "Realm": 2,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 8,
+      "Keeps": 1
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 4
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 0,
+      "HeightBand": 2,
+      "Components": 4,
+      "Keeps": 4
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 10,
+      "Keeps": 3
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 1,
+      "HeightBand": 2,
+      "Components": 10,
+      "Keeps": 4
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 3
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 2,
+      "HeightBand": 2,
+      "Components": 11,
+      "Keeps": 4
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 3,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 3,
+      "HeightBand": 2,
+      "Components": 6,
+      "Keeps": 2
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 16,
+      "Keeps": 4
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 4,
+      "HeightBand": 2,
+      "Components": 5,
+      "Keeps": 3
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 5,
+      "HeightBand": 2,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 6,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 6,
+      "HeightBand": 2,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 6,
+      "Keeps": 3
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 7,
+      "HeightBand": 2,
+      "Components": 12,
+      "Keeps": 4
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 8,
+      "HeightBand": 2,
+      "Components": 6,
+      "Keeps": 2
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 35,
+      "Keeps": 4
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 9,
+      "HeightBand": 2,
+      "Components": 22,
+      "Keeps": 4
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 10,
+      "HeightBand": 0,
+      "Components": 3,
+      "Keeps": 3
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 10,
+      "HeightBand": 2,
+      "Components": 4,
+      "Keeps": 4
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 13,
+      "HeightBand": 0,
+      "Components": 3,
+      "Keeps": 3
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 13,
+      "HeightBand": 2,
+      "Components": 4,
+      "Keeps": 4
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 14,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 14,
+      "HeightBand": 2,
+      "Components": 4,
+      "Keeps": 4
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 17,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 241,
+      "Realm": 3,
+      "Skin": 18,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 242,
+      "Realm": 1,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 242,
+      "Realm": 1,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 242,
+      "Realm": 1,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 242,
+      "Realm": 1,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 242,
+      "Realm": 1,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 242,
+      "Realm": 1,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 8,
+      "Keeps": 1
+    },
+    {
+      "Region": 242,
+      "Realm": 2,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 242,
+      "Realm": 2,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 242,
+      "Realm": 2,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 242,
+      "Realm": 2,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 242,
+      "Realm": 2,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 242,
+      "Realm": 2,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 8,
+      "Keeps": 1
+    },
+    {
+      "Region": 242,
+      "Realm": 3,
+      "Skin": 0,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 242,
+      "Realm": 3,
+      "Skin": 1,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 242,
+      "Realm": 3,
+      "Skin": 2,
+      "HeightBand": 0,
+      "Components": 1,
+      "Keeps": 1
+    },
+    {
+      "Region": 242,
+      "Realm": 3,
+      "Skin": 4,
+      "HeightBand": 0,
+      "Components": 4,
+      "Keeps": 1
+    },
+    {
+      "Region": 242,
+      "Realm": 3,
+      "Skin": 7,
+      "HeightBand": 0,
+      "Components": 2,
+      "Keeps": 1
+    },
+    {
+      "Region": 242,
+      "Realm": 3,
+      "Skin": 9,
+      "HeightBand": 0,
+      "Components": 8,
+      "Keeps": 1
+    }
+  ]
+}

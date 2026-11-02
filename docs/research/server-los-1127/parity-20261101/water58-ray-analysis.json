@@ -1,0 +1,70 @@
+{
+  "mesh_sha256": "23ddf244e31440af40e0b86098624cfddd430df6575b27cdd4c9459fdf31c2a2",
+  "kind": "Independent NumPy triangle analysis, not a fresh client reply",
+  "terrain_at_source": 2297.0,
+  "cases": [
+    {
+      "source_feet_z": 2300.0,
+      "source_eye_z": 2360.0,
+      "target_eye_z": 2630,
+      "static_clear": false,
+      "hits": [
+        {
+          "triangle": 33983,
+          "fraction": 0.4972061836468616,
+          "world_xyz": [
+            573354.3741851369,
+            500436.47420376237,
+            2494.2456695846527
+          ]
+        },
+        {
+          "triangle": 34495,
+          "fraction": 0.7080820265379976,
+          "world_xyz": [
+            573401.6103739445,
+            500702.59951749095,
+            2551.1821471652593
+          ]
+        }
+      ]
+    },
+    {
+      "source_feet_z": 2339.0,
+      "source_eye_z": 2399.0,
+      "target_eye_z": 2630,
+      "static_clear": true,
+      "hits": []
+    }
+  ],
+  "water_asset": {
+    "section": "river01",
+    "name": "faerie pool",
+    "height": 2379,
+    "source_local_xy": [
+      24379,
+      16481
+    ],
+    "bank_polygon_local_xy": [
+      [
+        24320,
+        17408
+      ],
+      [
+        23296,
+        15360
+      ],
+      [
+        25856,
+        14336
+      ],
+      [
+        26880,
+        16128
+      ]
+    ],
+    "source_inside_polygon": true,
+    "sector_sha256": "058e7c33c3c30b7f9b227b74406569c41e7fe537d29fd748bf7358e90b406c43",
+    "raw_section": "texture=watery.tga\nmultitexture=watery.tga\nflow=0\nheight=2379\nbankpoints=2\ncolor=12615680\nname=faerie pool\ntype=SWAMP\nleft00=95,68,0\nright00=105,63,0\nleft01=91,60,0\nright01=101,56,0"
+  }
+}
