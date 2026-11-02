@@ -186,6 +186,26 @@ namespace DOL.GS.Bots
             OnPositionUpdateFromPacket(new(X, Y, Z));
         }
 
+        /// <summary>
+        /// A rider's client sets the riding flag in its position updates; without it other clients draw the
+        /// rider in its riding pose on the ground beside the horse. Keeps the flag in step with the steed.
+        /// </summary>
+        public void SyncRidingFlag()
+        {
+            const StateFlags riding = PlayerPositionUpdateHandler.StateFlags.RIDING;
+            const StateFlags pose = PlayerPositionUpdateHandler.StateFlags.CLIMBING;
+            bool flagged = (StateFlags & pose) == riding;
+            if (flagged == IsRiding)
+                return;
+            StateFlags flags = StateFlags & ~pose;
+            if (IsRiding)
+                flags |= riding;
+            else if (IsSitting)
+                flags |= PlayerPositionUpdateHandler.StateFlags.SITTING;
+            StateFlags = flags;
+            OnPositionUpdateFromPacket(new(X, Y, Z));
+        }
+
         /// <summary>Anyone examining a bot sees how far it is through its level; GMs see what it is up to.</summary>
         public override System.Collections.IList GetExamineMessages(GamePlayer player)
         {
