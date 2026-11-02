@@ -1355,7 +1355,7 @@ function Map() {
             className="absolute right-[0px] top-0 h-[30px] w-[30px]"
           ></button>
 
-          <div className="flex w-full items-start justify-start gap-2 ysabeau">
+          <div className="flex h-full min-h-0 w-full items-start justify-start gap-2 ysabeau">
             <div
               className={`relative ${
                 isCompanionWindow ? "" : "border border-[#4a4540]/45"
@@ -1560,7 +1560,7 @@ function Map() {
               </div>
             </div>
             {showQuestsPanel && (
-              <div className="relative w-[372px]">
+              <div className="relative flex h-full min-h-0 w-[372px] flex-col">
                 {sharedQuestError && (
                   <p
                     role="alert"

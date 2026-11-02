@@ -149,7 +149,7 @@ export default function DetailedQuestNew({
   }
 
   return (
-    <div className="w-full border border-[#5c3a18]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+    <div className="flex h-[627px] max-h-full min-h-0 w-full flex-col border border-[#5c3a18]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
       {showAbandonDialog && (
         <ConfirmDialog
           title="Abandon Quest"
@@ -158,7 +158,7 @@ export default function DetailedQuestNew({
           onConfirm={onAbandonQuest}
         />
       )}
-      <div className="flex h-[34px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
+      <div className="flex h-[34px] shrink-0 items-center gap-2 border-b border-neutral-800 bg-black px-2">
         <button
           onClick={onClickBack}
           className="flex h-[24px] w-[24px] shrink-0 items-center justify-center border border-neutral-700 bg-neutral-950 text-neutral-200 hover:border-neutral-500 hover:bg-neutral-900"
@@ -209,7 +209,7 @@ export default function DetailedQuestNew({
           </div>
         ) : null}
       </div>
-      <div className="custom-scrollbar h-[591px] overflow-y-auto bg-neutral-950/90">
+      <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto bg-neutral-950/90">
         {currentGroup && !allStepsComplete && (
           <div>
             <div className="px-2 pt-4">

@@ -142,7 +142,7 @@ export default function DetailedQuestMobslaying({
   let mobType = quest.name.replace("Slay ", "");
 
   return (
-    <div className="w-full border border-[#5c3a18]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+    <div className="flex h-[627px] max-h-full min-h-0 w-full flex-col border border-[#5c3a18]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
       {showAbandonDialog && (
         <ConfirmDialog
           title="Abandon Quest"
@@ -151,7 +151,7 @@ export default function DetailedQuestMobslaying({
           onConfirm={onAbandonQuest}
         />
       )}
-      <div className="flex h-[34px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
+      <div className="flex h-[34px] shrink-0 items-center gap-2 border-b border-neutral-800 bg-black px-2">
         <button
           onClick={onClickBack}
           className="flex h-[24px] w-[24px] shrink-0 items-center justify-center border border-neutral-700 bg-neutral-950 text-neutral-200 hover:border-neutral-500 hover:bg-neutral-900"
@@ -200,7 +200,7 @@ export default function DetailedQuestMobslaying({
           </div>
         ) : null}
       </div>
-      <div className="custom-scrollbar h-[591px] overflow-y-auto bg-neutral-950/90 px-2 py-2">
+      <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto bg-neutral-950/90 px-2 py-2">
         {!quest?.isLocked && (
           <div
             className={`mt-2 h-[50px] overflow-y-auto`}
@@ -407,20 +407,6 @@ export default function DetailedQuestMobslaying({
                   </div>
                 ) : null;
               })()}
-
-              {quest.finishType === 1 &&
-              allStepsComplete &&
-              !quest.isFinished ? (
-                <div className="flex w-full justify-center items-center">
-                  <DAoCButton
-                    className="ml-auto"
-                    onClick={handleCompleteQuest}
-                    disabled={!canCompleteQuest}
-                  >
-                    Finish Quest
-                  </DAoCButton>
-                </div>
-              ) : null}
             </div>
           </div>
         )}
@@ -430,6 +416,19 @@ export default function DetailedQuestMobslaying({
           </div>
         )}
       </div>
+      {!quest.isLocked &&
+        quest.finishType === 1 &&
+        allStepsComplete &&
+        !quest.isFinished && (
+          <div className="flex shrink-0 justify-end border-t border-neutral-800 bg-black px-2 py-2">
+            <DAoCButton
+              onClick={handleCompleteQuest}
+              disabled={!canCompleteQuest}
+            >
+              Finish Quest
+            </DAoCButton>
+          </div>
+        )}
     </div>
   );
 }

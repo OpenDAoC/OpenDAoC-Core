@@ -124,7 +124,7 @@ export default function DetailedQuestMobslayingContainer({
   };
   const currentGroup = getQuestStepGroup(quest, quest?.currentStepId);
   return (
-    <div className="w-full border border-[#5c3a18]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+    <div className="flex h-[627px] max-h-full min-h-0 w-full flex-col border border-[#5c3a18]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
       {showAbandonDialog && (
         <ConfirmDialog
           title="Abandon Quest"
@@ -133,7 +133,7 @@ export default function DetailedQuestMobslayingContainer({
           onConfirm={onAbandonQuest}
         />
       )}
-      <div className="flex h-[34px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
+      <div className="flex h-[34px] shrink-0 items-center gap-2 border-b border-neutral-800 bg-black px-2">
         <button
           onClick={onClickBack}
           className="flex h-[24px] w-[24px] shrink-0 items-center justify-center border border-neutral-700 bg-neutral-950 text-neutral-200 hover:border-neutral-500 hover:bg-neutral-900"
@@ -182,7 +182,7 @@ export default function DetailedQuestMobslayingContainer({
           </div>
         ) : null}
       </div>
-      <div className="custom-scrollbar h-[591px] overflow-y-auto bg-neutral-950/90 px-2 py-2">
+      <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto bg-neutral-950/90 px-2 py-2">
         <div className="text-sm">
           Complete Frontiers Mob Slaying Tasks and gain points, these points can
           be exchanged at Thidranki Faste, Caer Benowyc, Bledmeer Faste or Dun
