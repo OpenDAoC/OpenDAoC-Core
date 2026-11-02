@@ -52,7 +52,6 @@ namespace DOL.GS.Keeps
 					{
 						Model = (ushort)eLivingModel.MidgardHastener;
 						Size = 50;
-						Flags ^= eFlags.GHOST;
 						break;
 					}
 				case eRealm.Hibernia:
