@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using Microsoft.AspNetCore.SignalR;
 
 namespace DOL.GS.API.Realtime
 {
@@ -33,6 +34,10 @@ namespace DOL.GS.API.Realtime
 
         private static readonly ConcurrentDictionary<string, int> MapOpenConnectionCountByAccount =
             new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        // Lets a connection be closed from outside the hub, e.g. when its token is superseded by a login elsewhere.
+        private static readonly ConcurrentDictionary<string, HubCallerContext> ContextByConnection =
+            new ConcurrentDictionary<string, HubCallerContext>(StringComparer.Ordinal);
 
         private const string MapWindowName = "map";
         private const string RealmWarMapWindowName = "realmwarmap";
@@ -70,6 +75,8 @@ namespace DOL.GS.API.Realtime
                     return;
                 }
 
+                ContextByConnection.TryRemove(connectionId, out _);
+
                 if (!AccountByConnection.TryRemove(connectionId, out string accountName))
                 {
                     return;
@@ -105,6 +112,35 @@ namespace DOL.GS.API.Realtime
                     }
                 }
             }
+        }
+
+        public static void TrackContext(HubCallerContext context)
+        {
+            if (context?.ConnectionId != null)
+            {
+                ContextByConnection[context.ConnectionId] = context;
+            }
+        }
+
+        /// <summary>
+        /// Closes every hub connection still authenticated with <paramref name="token"/>. The token is only checked
+        /// when a connection opens, so without this a launcher whose token was superseded stays connected (and keeps
+        /// receiving account-routed pushes) for as long as it answers keep-alives. A legitimate launcher reconnects
+        /// with its current token; a stale one is rejected in OnConnectedAsync.
+        /// </summary>
+        public static int AbortConnectionsForToken(string token)
+        {
+            int aborted = 0;
+            foreach (string connectionId in GetConnectionsForToken(token))
+            {
+                if (ContextByConnection.TryGetValue(connectionId, out HubCallerContext context))
+                {
+                    context.Abort();
+                    aborted++;
+                }
+            }
+
+            return aborted;
         }
 
         public static IReadOnlyCollection<string> GetConnections(string accountName)

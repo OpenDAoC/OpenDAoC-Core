@@ -30,6 +30,16 @@ const DEFAULT_MAP_OBJECT_SURFACES = ["map"];
  *  connects — otherwise every window has to ask the server for itself. */
 const PLAYER_INFO_MESSAGE_TYPE = 13;
 
+/** A surface whose renderer hangs keeps its loopback socket open, and every
+ *  publish would queue behind it in this process for as long as it stays hung.
+ *  It is pinged on this interval and dropped if it missed the previous ping. */
+const HEARTBEAT_INTERVAL_MS = 15_000;
+
+/** Unsent bytes a surface may fall behind by before it is dropped. A surface
+ *  this far behind is not reading; it reconnects and repaints from a fresh
+ *  snapshot once it is. */
+const MAX_BUFFERED_BYTES = 8 * 1024 * 1024;
+
 function stringifyJson(value: unknown): string {
   return JSON.stringify(value, (_key, nested) =>
     typeof nested === "bigint" ? nested.toString() : nested,
@@ -54,6 +64,8 @@ export class CefRealtimeRelay {
    */
   private readonly socketClients = new Map<WebSocket, string | undefined>();
   private sockets?: WebSocketServer;
+  private readonly unansweredPings = new Set<WebSocket>();
+  private heartbeat?: ReturnType<typeof setInterval>;
   private readonly logger?: Logger;
   private readonly onCommand: (
     command: CefRealtimeRelayCommand,
@@ -115,6 +127,15 @@ export class CefRealtimeRelay {
       this.sockets?.handleUpgrade(request, socket, head, (client) => {
         const surface = requestUrl.searchParams.get("surface") ?? undefined;
         this.socketClients.set(client, surface);
+        client.on("pong", () => this.unansweredPings.delete(client));
+        // ws throws an unhandled 'error' event without a listener; the close
+        // that follows does the cleanup.
+        client.on("error", (error) =>
+          this.logger?.warn("[CEF relay] surface socket error", {
+            surface,
+            error,
+          }),
+        );
         const snapshot = this.playerInfoFrame();
         if (snapshot !== undefined) client.send(snapshot);
         const pending = this.pendingOpenWindowFrame(surface);
@@ -126,6 +147,7 @@ export class CefRealtimeRelay {
         });
         client.on("close", () => {
           this.socketClients.delete(client);
+          this.unansweredPings.delete(client);
           this.logger?.info("[CEF relay] surface disconnected", {
             clients: this.clientCount,
             surface,
@@ -133,6 +155,11 @@ export class CefRealtimeRelay {
         });
       });
     });
+    this.heartbeat = setInterval(
+      () => this.checkHeartbeats(),
+      HEARTBEAT_INTERVAL_MS,
+    );
+    this.heartbeat.unref?.();
     this.commandServer = createServer((request, response) => {
       void this.handleRequest(request, response);
     });
@@ -152,6 +179,20 @@ export class CefRealtimeRelay {
   /** Surfaces on either transport; what the logs have always counted. */
   private get clientCount(): number {
     return this.clients.size + this.socketClients.size;
+  }
+
+  private checkHeartbeats(): void {
+    for (const [client, surface] of this.socketClients) {
+      if (this.unansweredPings.has(client)) {
+        this.logger?.warn("[CEF relay] dropping unresponsive surface", {
+          surface,
+        });
+        client.terminate();
+        continue;
+      }
+      this.unansweredPings.add(client);
+      client.ping();
+    }
   }
 
   publish(message: unknown): void {
@@ -186,11 +227,27 @@ export class CefRealtimeRelay {
     };
     for (const [client, surface] of this.clients) {
       if (!wants(surface)) continue;
+      if (client.writableLength > MAX_BUFFERED_BYTES) {
+        this.logger?.warn("[CEF relay] dropping surface that stopped reading", {
+          surface,
+          transport: "sse",
+        });
+        client.destroy();
+        continue;
+      }
       client.write(frame);
       recipients += 1;
     }
     for (const [client, surface] of this.socketClients) {
       if (!wants(surface)) continue;
+      if (client.bufferedAmount > MAX_BUFFERED_BYTES) {
+        this.logger?.warn("[CEF relay] dropping surface that stopped reading", {
+          surface,
+          transport: "websocket",
+        });
+        client.terminate();
+        continue;
+      }
       client.send(body);
       recipients += 1;
     }
@@ -212,6 +269,9 @@ export class CefRealtimeRelay {
   }
 
   async stop(): Promise<void> {
+    clearInterval(this.heartbeat);
+    this.heartbeat = undefined;
+    this.unansweredPings.clear();
     for (const client of this.clients.keys()) client.end();
     this.clients.clear();
     for (const client of this.socketClients.keys()) client.close();

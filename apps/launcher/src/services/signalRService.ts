@@ -243,7 +243,8 @@ export class SignalRService {
       this.connection = this.createConnection();
     }
 
-    this.connectPromise = this.connection
+    const connection = this.connection;
+    const connectPromise: Promise<void> = connection
       .start()
       .then(() => {
         console.info("[SignalR] connected", {
@@ -257,15 +258,19 @@ export class SignalRService {
           attempt,
           error,
         });
+        // A disconnect/connect that ran while this start was pending owns the
+        // service now; dropping its connection here would orphan it.
+        if (this.connection !== connection) throw error;
         this.connection = null;
         this.scheduleReconnect("connect failed");
         throw error;
       })
       .finally(() => {
-        this.connectPromise = null;
+        if (this.connectPromise === connectPromise) this.connectPromise = null;
       });
+    this.connectPromise = connectPromise;
 
-    await this.connectPromise;
+    await connectPromise;
     if (this.refreshQueueOnNextConnect) {
       this.refreshQueueOnNextConnect = false;
       this.broadcastRealtimeReconnected("connect after drop");
@@ -1001,6 +1006,18 @@ export class SignalRService {
       .build();
 
     connection.onclose((error) => {
+      // disconnect() is not awaited by its callers, so a stopped connection can
+      // report its close after connect() has already built the next one. Only
+      // the current connection may reset the service, otherwise the live one
+      // loses its last reference and keeps running (and auto-reconnecting)
+      // beside the replacement the watchdog builds.
+      if (this.connection !== connection) {
+        console.info("[SignalR] ignored close of a superseded connection", {
+          error,
+        });
+        return;
+      }
+
       if (!this.intentionalDisconnect && this.token) {
         this.refreshQueueOnNextConnect = true;
       }

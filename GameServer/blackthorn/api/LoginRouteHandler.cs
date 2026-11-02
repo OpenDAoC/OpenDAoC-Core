@@ -513,8 +513,9 @@ namespace DOL.GS.API.Routes
         private static void CleanupSupersededToken(string oldToken, string cleanupReason)
         {
             BlackthornWebSocket.TokenXPlayer.TryRemove(oldToken, out _);
+            int aborted = DOL.GS.API.Realtime.LauncherHubConnectionStore.AbortConnectionsForToken(oldToken);
 
-            log.Info($"Removed superseded launcher token mapping ({cleanupReason})");
+            log.Info($"Removed superseded launcher token mapping ({cleanupReason}), aborted {aborted} launcher connection(s)");
         }
     }
 

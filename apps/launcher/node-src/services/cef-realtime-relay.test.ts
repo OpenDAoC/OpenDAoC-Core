@@ -381,3 +381,40 @@ test("CEF realtime relay returns command results to the calling surface", async 
     await relay.stop();
   }
 });
+
+test("CEF realtime relay drops a surface that stops answering pings", async () => {
+  const { connect } = await import("node:net");
+  const relay = new CefRealtimeRelay(() => undefined);
+  const endpoint = await relay.start();
+  const port = Number(new URL(endpoint.url).port);
+  // A raw upgrade that never answers pings, as a hung renderer would.
+  const raw = connect(port, "127.0.0.1");
+  try {
+    await new Promise<void>((resolve, reject) => {
+      raw.once("error", reject);
+      raw.write(
+        `GET /events?token=${endpoint.token}&surface=map HTTP/1.1\r\n` +
+          "Host: 127.0.0.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n" +
+          "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n",
+      );
+      raw.once("data", (chunk) => {
+        assert.match(chunk.toString(), /^HTTP\/1\.1 101/);
+        resolve();
+      });
+    });
+    raw.pause();
+    const internals = relay as unknown as {
+      checkHeartbeats(): void;
+      socketClients: Map<unknown, unknown>;
+    };
+    assert.equal(internals.socketClients.size, 1);
+    internals.checkHeartbeats();
+    assert.equal(internals.socketClients.size, 1);
+    internals.checkHeartbeats();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(internals.socketClients.size, 0);
+  } finally {
+    raw.destroy();
+    await relay.stop();
+  }
+});
