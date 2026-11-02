@@ -70,7 +70,7 @@ public static class QuestDirectorActionExecutor
             persist(player, runtime);
             for (int i = 0; i < scheduledBatch.Count; i++) schedule(player, runtime, scheduledBatch[i]);
         }
-        if (grantRewards && runtime != null) GrantRewards(player, runtime.BoundDefinition.Rewards, null);
+        if (grantRewards && runtime != null) GrantRewards(player, runtime.BoundDefinition, null);
     }
 
     public static void ResumeScheduledActions(GamePlayer player, QuestDirectorRuntimeState runtime)
@@ -111,7 +111,7 @@ public static class QuestDirectorActionExecutor
     public static void GrantCompletionRewards(GamePlayer player, QuestDirectorRuntimeState runtime, QuestDirectorRewardItem selectedChoice = null)
     {
         if (player == null || runtime == null) return;
-        GrantRewards(player, runtime.BoundDefinition.Rewards, selectedChoice);
+        GrantRewards(player, runtime.BoundDefinition, selectedChoice);
     }
 
     private static void ExecuteOne(GamePlayer player, QuestDirectorRuntimeState runtime, QuestDirectorAction action, DbInventoryItem deliveredItem = null)
@@ -335,8 +335,11 @@ public static class QuestDirectorActionExecutor
         }
     }
 
-    private static void GrantRewards(GamePlayer player, QuestDirectorRewards rewards, QuestDirectorRewardItem selectedChoice)
+    private static void GrantRewards(GamePlayer player, QuestDirectorDefinition definition, QuestDirectorRewardItem selectedChoice)
     {
+        if (player == null || definition == null) return;
+        QuestDirectorRewards rewards = definition.Rewards;
+
         // Deliver equipment before non-idempotent currency/experience. If item creation or
         // inventory delivery fails, RewardsPending can be retried without duplicating XP or coin.
         for (int i = 0; i < rewards.Items.Count; i++)
@@ -347,7 +350,8 @@ public static class QuestDirectorActionExecutor
             if (StartDbCache.GetItemTemplate(reward.ItemId) is DbItemTemplate template) Give(player, template, reward.Count);
             else WarnMissingItem(reward.ItemId, "reward");
         }
-        if (rewards.Experience > 0) player.GainExperience(eXPSource.Quest, rewards.Experience);
+        long experience = QuestDirectorRewardCalculator.GetExperience(player, definition);
+        if (experience > 0) player.GainExperience(eXPSource.Quest, experience);
         if (rewards.Money > 0) player.AddMoney(EMoneySource.QuestReward, rewards.Money, "You receive {0} for completing your quest.");
         if (rewards.RealmPoints > 0) player.GainRealmPoints(rewards.RealmPoints);
         if (rewards.BountyPoints > 0) player.GainBountyPoints(rewards.BountyPoints);

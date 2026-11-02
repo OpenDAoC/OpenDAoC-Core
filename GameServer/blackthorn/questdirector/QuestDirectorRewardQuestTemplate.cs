@@ -23,4 +23,28 @@ public sealed class QuestDirectorRewardQuestTemplate : RewardQuestTemplate
 
     public override bool CheckQuestQualification(DOL.GS.GameObject giver, DOL.GS.GamePlayer player) =>
         QuestDirectorRegistry.CanStart(DirectorDefinition.Id, player, out _);
+
+    public override long EffectiveRewardXP(DOL.GS.GamePlayer player)
+    {
+        if (!QuestDirectorNavigationService.IsEpicQuest(DirectorDefinition))
+            return base.EffectiveRewardXP(player);
+
+        return QuestDirectorRewardCalculator.GetExperience(player, DirectorDefinition);
+    }
+
+    public override long EffectiveRewardXPForLevel(int playerLevel)
+    {
+        if (!QuestDirectorNavigationService.IsEpicQuest(DirectorDefinition))
+            return base.EffectiveRewardXPForLevel(playerLevel);
+
+        return QuestDirectorRewardCalculator.GetExperienceForLevel(DirectorDefinition, playerLevel);
+    }
+
+    public override long EffectiveRewardXPForLevel(int playerLevel, bool capRewardToPlayerLevel)
+    {
+        if (!QuestDirectorNavigationService.IsEpicQuest(DirectorDefinition))
+            return base.EffectiveRewardXPForLevel(playerLevel, capRewardToPlayerLevel);
+
+        return QuestDirectorRewardCalculator.GetExperienceForLevel(DirectorDefinition, playerLevel);
+    }
 }

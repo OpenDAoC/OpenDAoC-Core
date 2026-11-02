@@ -86,7 +86,7 @@ public static class QuestDirectorOfferService
             MaxLevel = (byte)Math.Clamp(offer.MaxLevel, 0, byte.MaxValue),
             RecommendedLevel = (byte)Math.Clamp(offer.MinLevel, 0, byte.MaxValue),
             RewardMoney = offer.Rewards.Money,
-            RewardXP = offer.Rewards.Experience,
+            RewardXP = QuestDirectorRewardCalculator.GetExperience(player, offer),
             MaxCount = (ushort)Math.Clamp(offer.RepeatLimit, 0, ushort.MaxValue),
             FinishType = (int)eQuestFinishType.Button
         };
