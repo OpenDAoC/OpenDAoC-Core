@@ -100,7 +100,6 @@ namespace DOL.GS
                 if (!_effects.TryGetValue(effect.EffectType, out var effects) || effects.Count == 0)
                     return;
 
-                ECSGameEffect bestActiveEffect = null;
                 ECSGameEffect disabledEffect = null;
 
                 foreach (ECSGameEffect existingEffect in effects)
@@ -108,14 +107,8 @@ namespace DOL.GS
                     if (existingEffect == effect || existingEffect is not ECSGameSpellEffect)
                         continue;
 
-                    // Keep track of the best active effect.
                     if (!existingEffect.IsDisabled)
-                    {
-                        if (bestActiveEffect == null || existingEffect.IsBetterThan(bestActiveEffect))
-                            bestActiveEffect = existingEffect;
-
                         continue;
-                    }
 
                     // If this is a disabled concentration effect, check the activation range.
                     if (existingEffect.IsConcentrationEffect())
@@ -131,10 +124,32 @@ namespace DOL.GS
                         disabledEffect = existingEffect;
                 }
 
-                // Only enable the best disabled effect if it's better than the best active effect.
-                if (bestActiveEffect == null)
-                    disabledEffect?.Enable();
-                else if (disabledEffect != null && disabledEffect.IsBetterThan(bestActiveEffect))
+                if (disabledEffect == null)
+                    return;
+
+                // Effects sharing an eEffect category are not necessarily conflicting. For example,
+                // Tinderbox and Shaman damage adds both use eEffect.DamageAdd but are allowed to stack.
+                // Only compare the disabled effect against active effects that actually conflict with it.
+                ECSGameEffect bestConflictingActiveEffect = null;
+
+                foreach (ECSGameEffect existingEffect in effects)
+                {
+                    if (existingEffect == effect ||
+                        existingEffect == disabledEffect ||
+                        existingEffect is not ECSGameSpellEffect ||
+                        existingEffect.IsDisabled)
+                        continue;
+
+                    if (!existingEffect.SpellHandler.HasConflictingEffectWith(disabledEffect.SpellHandler))
+                        continue;
+
+                    if (bestConflictingActiveEffect == null || existingEffect.IsBetterThan(bestConflictingActiveEffect))
+                        bestConflictingActiveEffect = existingEffect;
+                }
+
+                // Restore the disabled effect when no conflicting effect remains, or when it is
+                // stronger than the best conflicting effect that is still active.
+                if (bestConflictingActiveEffect == null || disabledEffect.IsBetterThan(bestConflictingActiveEffect))
                     disabledEffect.Enable();
             }
         }
