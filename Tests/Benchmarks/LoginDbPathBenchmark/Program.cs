@@ -49,7 +49,6 @@ Properties.InitProperties();
 Properties.PLAYER_CLASS = typeof(BTPlayer).FullName;
 LanguageMgr.LoadTestDouble(new PassThroughLanguage());
 GameLiving.LoadCalculators();
-SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells, true);
 WorldMgr.Init([]);
 Region region = WorldMgr.GetRegion(regionId) ?? WorldMgr.RegisterRegion(new RegionData { Id = regionId, Name = "bench", Description = "bench" });
 if (region.Zones.Count == 0)

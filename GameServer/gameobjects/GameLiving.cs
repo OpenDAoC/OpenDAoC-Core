@@ -880,63 +880,54 @@ namespace DOL.GS
 			if (weapon == null || (ad.AttackResult != eAttackResult.HitStyle && ad.AttackResult != eAttackResult.HitUnstyled))
 				return;
 
-            // Proc chance is 2.5% per SPD, i.e. 10% for a 3.5 SPD weapon. - Tolakram, changed average speed to 3.5
+            // Proc chance is 2.5% per SPD, i.e. 10% for a 3.5 SPD weapon.
 
-            double procChance = CalculateRealProcChanceForWeapon(weapon);
+			double procChance = CalculateRealProcChanceForWeapon(weapon);
+			TryWeaponProc(weapon, ad, weapon.ProcSpellID, procChance);
+			TryWeaponProc(weapon, ad, weapon.ProcSpellID1, procChance);
+			TryWeaponPoison(weapon, ad, weapon.PoisonSpellID);
+		}
 
-            //Error protection and log for Item Proc's
-            Spell procSpell = null;
-            Spell procSpell1 = null;
-            if (this is GamePlayer)
-            {
-                SpellLine line = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
-                if (line != null)
-                {
-                    procSpell = SkillBase.FindSpell(weapon.ProcSpellID, line);
-                    procSpell1 = SkillBase.FindSpell(weapon.ProcSpellID1, line);
+		private void TryWeaponProc(DbInventoryItem weapon, AttackData ad, int spellID, double procChance)
+		{
+			if (spellID == 0 || !RandomProvider.Chance(RandomContextFactory.OffensiveProcChance(), procChance))
+				return;
 
-                    if (procSpell == null && weapon.ProcSpellID != 0)
-                    {
-                        log.ErrorFormat("- Proc ID {0} Not Found on item: {1} ", weapon.ProcSpellID, weapon.Template.Id_nb);
-                    }
-                    if (procSpell1 == null && weapon.ProcSpellID1 != 0)
-                    {
-                        log.ErrorFormat("- Proc1 ID {0} Not Found on item: {1} ", weapon.ProcSpellID1, weapon.Template.Id_nb);
-                    }
-                }
-            }
+			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
+			if (spellLine == null)
+				return;
 
-            // Proc #1
-            if (procSpell != null && RandomProvider.Chance(RandomContextFactory.OffensiveProcChance(), procChance))
-                StartWeaponMagicalEffect(weapon, ad, SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects), weapon.ProcSpellID, false);
+			StartWeaponMagicalEffect(weapon, ad, spellLine, spellID, false);
+		}
 
-            // Proc #2
-            if (procSpell1 != null && RandomProvider.Chance(RandomContextFactory.OffensiveProcChance(), procChance))
-                StartWeaponMagicalEffect(weapon, ad, SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects), weapon.ProcSpellID1, false);
+		private void TryWeaponPoison(DbInventoryItem weapon, AttackData ad, int spellID)
+		{
+			if (spellID == 0)
+				return;
 
-			// Poison
-
-			if (weapon.PoisonSpellID != 0)
+			if (ad.Target.EffectList.GetOfType<RemedyEffect>() != null)
 			{
-				if (ad.Target.EffectList.GetOfType<RemedyEffect>() != null)
-				{
-					if (this is GamePlayer)
-						(this as GamePlayer).Out.SendMessage(LanguageMgr.GetTranslation((this as GamePlayer).Client.Account.Language, "GameLiving.CheckWeaponMagicalEffect.Protected"), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-					return;
-				}
+				if (this is GamePlayer player)
+					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.CheckWeaponMagicalEffect.Protected"), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
-				StartWeaponMagicalEffect(weapon, ad, SkillBase.GetSpellLine(GlobalSpellsLines.Mundane_Poisons), weapon.PoisonSpellID, true);
+				return;
+			}
 
-				// Spymaster Enduring Poison
+			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Mundane_Poisons);
+			if (spellLine == null)
+				return;
 
-				if (ad.Attacker is GamePlayer)
-				{
-					GamePlayer PlayerAttacker = ad.Attacker as GamePlayer;
-					if (PlayerAttacker.GetSpellLine("Spymaster") != null)
-						if (Util.Chance((double)(15 * 0.0001))) return;
-				}
-				weapon.PoisonCharges--;
-				if (weapon.PoisonCharges <= 0) { weapon.PoisonMaxCharges = 0; weapon.PoisonSpellID = 0; }
+			StartWeaponMagicalEffect(weapon, ad, spellLine, spellID, true);
+
+			// Spymaster Enduring Poison has a 15% chance to preserve the charge.
+			if (ad.Attacker is GamePlayer playerAttacker && playerAttacker.GetSpellLine("Spymaster") != null && Util.Chance(15))
+				return;
+
+			weapon.PoisonCharges--;
+			if (weapon.PoisonCharges <= 0)
+			{
+				weapon.PoisonMaxCharges = 0;
+				weapon.PoisonSpellID = 0;
 			}
 		}
 
@@ -956,6 +947,14 @@ namespace DOL.GS
 			if (spellLine != null)
 			{
 				Spell procSpell = SkillBase.FindSpell(spellID, spellLine);
+				if (procSpell == null)
+				{
+					if (spellID != 0 && log.IsWarnEnabled)
+						log.Warn($"Spell ID {spellID} not found on item: {weapon.Template.Id_nb}");
+
+					return;
+				}
+
 				procSpell = DarknessFallsMerchantDropService.GetLevelScaledProcSpell(weapon, procSpell);
 
 				if (procSpell != null)
@@ -1021,13 +1020,20 @@ namespace DOL.GS
 				return;
 
 			double chance = GetBaseProcChancePercent(armor) * 0.01;
+			TryArmorProc(armor, ad, armor.ProcSpellID, chance);
+			TryArmorProc(armor, ad, armor.ProcSpellID1, chance);
+		}
+
+		private void TryArmorProc(DbInventoryItem armor, AttackData ad, int spellID, double chance)
+		{
+			if (spellID == 0 || !RandomProvider.Chance(RandomContextFactory.DefensiveProcChance(), chance))
+				return;
+
 			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
+			if (spellLine == null)
+				return;
 
-			if (armor.ProcSpellID != 0 && RandomProvider.Chance(RandomContextFactory.DefensiveProcChance(), chance))
-				StartArmorMagicalEffect(armor, ad.Attacker, SkillBase.FindSpell(armor.ProcSpellID, spellLine), spellLine);
-
-			if (armor.ProcSpellID1 != 0 && RandomProvider.Chance(RandomContextFactory.DefensiveProcChance(), chance))
-				StartArmorMagicalEffect(armor, ad.Attacker, SkillBase.FindSpell(armor.ProcSpellID1, spellLine), spellLine);
+			StartArmorMagicalEffect(armor, ad.Attacker, SkillBase.FindSpell(spellID, spellLine), spellLine);
 		}
 
 		protected virtual void StartArmorMagicalEffect(DbInventoryItem armor, GameLiving attacker, Spell spell, SpellLine spellLine)

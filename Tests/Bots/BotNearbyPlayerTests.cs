@@ -70,7 +70,7 @@ public sealed partial class AutonomousBotWorldTests
             {
                 SpellID = 990461, Name = "friendly test heal", Type = "Heal", Target = target,
                 Value = 100, Range = 1500, CastTime = 2
-            }, 1), SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells, true)));
+            }, 1), SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells) ?? new SpellLine(GlobalSpellsLines.Mob_Spells, "Mob Spells", "", true)));
             Assert.Equal(heals, (bool) InvokeBrain(bot, "TryHealNearbyPlayer"));
             if (heals) Assert.Same(ally, bot.TargetObject);
         }
@@ -109,7 +109,7 @@ public sealed partial class AutonomousBotWorldTests
                 {
                     SpellID = 990462 + range, Name = $"test nuke {range}", Type = "DirectDamage", Target = "Enemy",
                     Damage = range == 350 ? 500 : 100, Range = range, CastTime = 2, Power = 5
-                }, 1), SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells, true)));
+                }, 1), SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells) ?? new SpellLine(GlobalSpellsLines.Mob_Spells, "Mob Spells", "", true)));
             if (outOfMana)
             {
                 bot.Mana = 0;

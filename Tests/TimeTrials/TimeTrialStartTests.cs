@@ -95,7 +95,6 @@ public sealed class TimeTrialStartTests
             Properties.InitProperties();
             try { LanguageMgr.Init(); } catch { }
             GameLiving.LoadCalculators();
-            SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells, true);
             WorldMgr.Init([]);
             TickExecutor threadPool = new SerialTickExecutor(new TickExecutorInitParams(static _ => { }, static () => GameLoop.GameLoopTime));
             threadPool.Start();
