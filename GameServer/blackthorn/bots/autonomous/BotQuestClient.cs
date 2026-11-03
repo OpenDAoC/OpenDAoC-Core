@@ -52,7 +52,14 @@ namespace DOL.GS.Bots
         {
             public bool Success { get; set; }
             public List<BTUIQuest> Quests { get; set; } = new();
+            /// <summary>The journal is the same as at <see cref="QuestStateVersion"/>; no quests were sent.</summary>
+            public bool Unchanged { get; set; }
+            public long? QuestStateVersion { get; set; }
         }
+
+        // The quest state version of the journal this bot holds, sent back so an unchanged journal
+        // is not rebuilt, sent and read again on every poll.
+        private long? _journalVersion;
 
         internal sealed class ActionResponse
         {
@@ -100,7 +107,12 @@ namespace DOL.GS.Bots
                     Response response = _pending.GetAwaiter().GetResult();
                     if (!response.Success) throw new HttpRequestException("Quest API rejected the request");
                     if (_kind == RequestKind.Catalog) { Catalog = response.Quests ?? new(); Ready = true; }
-                    else if (_kind == RequestKind.Journal) Journal = response.Quests ?? new();
+                    else if (_kind == RequestKind.Journal)
+                    {
+                        if (!response.Unchanged)
+                            Journal = response.Quests ?? new();
+                        _journalVersion = response.QuestStateVersion;
+                    }
                     Status = "ok";
                 }
                 catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException)
@@ -163,7 +175,8 @@ namespace DOL.GS.Bots
             Requests++;
             try
             {
-                _pending = SendAsync(path, _token, body, _stop.Token, admitted: true);
+                _pending = SendAsync(path, _token, body, _stop.Token, admitted: true,
+                    questVersion: kind == RequestKind.Journal ? _journalVersion : null);
                 return true;
             }
             catch
@@ -201,9 +214,10 @@ namespace DOL.GS.Bots
         internal Task<Response> SendAsync(string path, string token, object body, CancellationToken cancellation)
             => SendAsync(path, token, body, cancellation, admitted: false);
 
-        private async Task<Response> SendAsync(string path, string token, object body, CancellationToken cancellation, bool admitted)
+        private async Task<Response> SendAsync(string path, string token, object body, CancellationToken cancellation, bool admitted,
+            long? questVersion = null)
             => await SendAndReadAsync<Response>(path, token, body, cancellation,
-                path == "quests/catalog" ? ReadCatalogResponse : ReadQuestResponse, admitted).ConfigureAwait(false);
+                path == "quests/catalog" ? ReadCatalogResponse : ReadQuestResponse, admitted, questVersion).ConfigureAwait(false);
 
         internal void ReleaseAction(Task<ActionResponse> action)
         {
@@ -218,7 +232,7 @@ namespace DOL.GS.Bots
                 reader => ReadActionResponse(path, reader), admitted).ConfigureAwait(false);
 
         private async Task<T> SendAndReadAsync<T>(string path, string token, object body, CancellationToken cancellation,
-            Func<Stream, T> read, bool admitted = false)
+            Func<Stream, T> read, bool admitted = false, long? questVersion = null)
         {
             bool admittedHere = admitted;
             bool inFlight = false;
@@ -236,6 +250,9 @@ namespace DOL.GS.Bots
                 inFlight = true;
                 using HttpRequestMessage request = new(body == null ? HttpMethod.Get : HttpMethod.Post, new Uri(_address, path));
                 request.Headers.Add("BT", token);
+                // Always ask for versioned replies on the journal; the first has no version to match.
+                if (path == "quests/get")
+                    request.Headers.Add(GetQuests.QuestVersionHeader, questVersion?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "");
                 if (body != null) request.Content = new StringContent(JsonConvert.SerializeObject(body), Encoding.UTF8, "application/json");
                 using HttpResponseMessage response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);
                 response.EnsureSuccessStatusCode();

@@ -901,9 +901,23 @@ namespace DOL.GS
                 return;
             }
 
+            // A caller that sends the version it last read (autobots poll every 10 s) gets "unchanged"
+            // while the quest state is the same, as a real player's cached snapshot is reused. Building,
+            // serializing and re-reading the full journal with every marker for thousands of bots was
+            // most of the server's allocation in a production gc-verbose trace. Time Trial progress is
+            // not part of the quest state version, so a trial journal is always sent in full.
+            bool inTrial = TimeTrialService.Instance.TryGetJournalProgress(player, out TimeTrialJournalProgress trial);
+            bool versioned = c.Request.Headers.ContainsKey(QuestVersionHeader);
+            if (versioned && !inTrial && long.TryParse(c.Request.Headers[QuestVersionHeader], out long knownVersion)
+                && knownVersion == player.QuestStateVersion)
+            {
+                await c.Response.WriteAsJsonAsync(new GetQuestsResponse { success = true, unchanged = true, questStateVersion = knownVersion });
+                return;
+            }
+
             QuestResponseSnapshot snapshot = GetPlayerQuestSnapshot(player);
             List<BTUIQuest> btQuests = snapshot.PlayerQuests;
-            if (TimeTrialService.Instance.TryGetJournalProgress(player, out TimeTrialJournalProgress trial))
+            if (inTrial)
             {
                 btQuests = new List<BTUIQuest>(snapshot.PlayerQuests.Count + 1)
                 {
@@ -918,7 +932,8 @@ namespace DOL.GS
             await c.Response.WriteAsJsonAsync(new GetQuestsResponse
             {
                 success = true,
-                quests = btQuests
+                quests = btQuests,
+                questStateVersion = versioned && !inTrial ? snapshot.QuestStateVersion : null
                 /*
                 questsByZone = btQuests.GroupBy(a => a.Zone).Select(a => new ZoneWrapper()
                 {
@@ -1093,10 +1108,18 @@ namespace DOL.GS
             public List<BTUIQuest> AvailableQuests { get; }
         }
 
+        /// <summary>Request header with the quest state version the caller last read.</summary>
+        internal const string QuestVersionHeader = "BT-Quest-Version";
+
         private sealed class GetQuestsResponse
         {
             public bool success { get; set; }
             public List<BTUIQuest> quests { get; set; }
+            // Only for callers that send QuestVersionHeader; the launcher's response is unchanged.
+            [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+            public bool unchanged { get; set; }
+            [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+            public long? questStateVersion { get; set; }
         }
     }
 

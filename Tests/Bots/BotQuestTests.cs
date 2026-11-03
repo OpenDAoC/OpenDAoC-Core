@@ -104,6 +104,30 @@ public sealed class BotQuestTests
         Assert.Contains(quest.Markers, marker => marker.objectId == (route == "quests/catalog" ? "giver" : "rat"));
     }
 
+    [Theory]
+    [InlineData("quests/catalog")]
+    [InlineData("quests/get")]
+    public async Task JournalPollsAskForVersionedRepliesAndReadUnchanged(string route)
+    {
+        using HttpClient http = new(new Handler(request =>
+        {
+            bool journal = route == "quests/get";
+            Assert.Equal(journal, request.Headers.Contains("BT-Quest-Version"));
+            return new(HttpStatusCode.OK)
+            {
+                Content = new StringContent(journal
+                    ? """{"success":true,"unchanged":true,"questStateVersion":7}"""
+                    : """{"success":true,"quests":[]}""")
+            };
+        }));
+        using BotQuestClient client = new(http, new Uri("http://127.0.0.1:5000/"));
+        var response = await client.SendAsync(route, "bot-session", null, CancellationToken.None);
+        Assert.True(response.Success);
+        Assert.Equal(route == "quests/get", response.Unchanged);
+        Assert.Equal(route == "quests/get" ? 7 : null, response.QuestStateVersion);
+        Assert.Empty(response.Quests);
+    }
+
     [Fact]
     public async Task ApiFailureAndCancellationDoNotBecomeSuccessfulEmptyCatalogs()
     {
