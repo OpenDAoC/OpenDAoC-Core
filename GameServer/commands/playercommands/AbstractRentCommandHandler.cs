@@ -2,6 +2,7 @@
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using DOL.Language;
 
 namespace DOL.GS.Commands
@@ -21,7 +22,7 @@ namespace DOL.GS.Commands
         protected abstract bool TryChargeGuild(Guild guild, long amount, long copper);
         protected abstract string GetGuildAnnouncement(GamePlayer player, long amount);
 
-        protected virtual void OnPaid(GameClient client, long amount) { }
+        protected virtual void OnPaid(GameClient client, House house, long amount, long copper, bool guildPayment) { }
 
         public void OnCommand(GameClient client, string[] args)
         {
@@ -102,7 +103,7 @@ namespace DOL.GS.Commands
             client.Out.SendUpdatePoints();
 
             Say(client, "YouSpend", amount);
-            OnPaid(client, amount);
+            OnPaid(client, house, amount, copper, false);
         }
 
         private void PayGuild(GameClient client, long? requested)
@@ -145,7 +146,7 @@ namespace DOL.GS.Commands
             guild.SendMessageToGuildMembers(GetGuildAnnouncement(player, amount), eChatType.CT_Guild, eChatLoc.CL_ChatWindow);
 
             Say(client, "YouSpendGuild", amount);
-            OnPaid(client, amount);
+            OnPaid(client, house, amount, copper, true);
         }
 
         private bool TryResolveAmount(GameClient client, House house, long? requested, out long amount, out long copper)
@@ -221,6 +222,19 @@ namespace DOL.GS.Commands
         {
             return $"{player.Name} withdrew {amount} gold to pay the guild house's rent.";
         }
+
+        protected override void OnPaid(GameClient client, House house, long amount, long copper, bool guildPayment)
+        {
+            AuditLogService.Record(client.Player, AuditLogService.HouseRentDeposited, new
+            {
+                player = AuditLogService.SnapshotPlayer(client.Player),
+                house = AuditLogService.SnapshotHouse(house),
+                amount = copper,
+                gold = amount,
+                currency = "Money",
+                payerType = guildPayment ? "guild" : "personal"
+            });
+        }
     }
 
     [Cmd("&bountyrent",
@@ -279,8 +293,18 @@ namespace DOL.GS.Commands
             return $"{player.Name} withdrew {amount} bounty point{(amount == 1 ? "" : "s")} to pay the guild house's rent.";
         }
 
-        protected override void OnPaid(GameClient client, long amount)
+        protected override void OnPaid(GameClient client, House house, long amount, long copper, bool guildPayment)
         {
+            AuditLogService.Record(client.Player, AuditLogService.HouseRentDeposited, new
+            {
+                player = AuditLogService.SnapshotPlayer(client.Player),
+                house = AuditLogService.SnapshotHouse(house),
+                amount = copper,
+                bountyPoints = amount,
+                currency = "BountyPoints",
+                payerType = guildPayment ? "guild" : "personal"
+            });
+
             DisplayBountyPointsWorth(client, amount);
         }
 
