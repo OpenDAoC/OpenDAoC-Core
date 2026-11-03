@@ -51,9 +51,26 @@ public sealed partial class AutonomousBotWorldTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void FrontierDeathsWaitWhenNoSafeKeepOrBorderIsAvailable(bool wipe)
+    public void FrontierDeathsUseBindWhenNoSafeKeepOrBorderIsAvailable(bool wipe)
     {
         using var world = new FrontierDeathWorld(false, noDestination: true);
+        BotPlayer fallen = world.Party.Members[1];
+        if (wipe)
+            foreach (BotPlayer bot in world.Party.Members) bot.Die(world.Killer);
+        else fallen.Die(world.Killer);
+        world.Advance(26_000);
+        Assert.True(fallen.IsAlive);
+        Assert.Equal(world.Region.ID, fallen.CurrentRegionID);
+        Assert.InRange(fallen.X, 29_000, 31_000);
+        Assert.DoesNotContain("waiting for a safe friendly", fallen.Brain.LastTactic);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FrontierDeathsWaitWhenNoSafeKeepBorderOrBindIsAvailable(bool wipe)
+    {
+        using var world = new FrontierDeathWorld(false, noDestination: true, noBind: true);
         BotPlayer fallen = world.Party.Members[1];
         if (wipe)
             foreach (BotPlayer bot in world.Party.Members) bot.Die(world.Killer);
@@ -75,7 +92,7 @@ public sealed partial class AutonomousBotWorldTests
         private readonly object _oldManager;
         private readonly object _oldTeleports;
 
-        public FrontierDeathWorld(bool crossRegion, bool noDestination = false)
+        public FrontierDeathWorld(bool crossRegion, bool noDestination = false, bool noBind = false)
         {
             EnsureWorld();
             Region = TestWorld.CreateRegion(11);
@@ -98,7 +115,18 @@ public sealed partial class AutonomousBotWorldTests
             Party.Paused = true;
             Party.QuestsEnabled = false;
             Party.EconomyEnabled = false;
-            foreach (BotPlayer bot in Party.Members) EnterWorld(bot);
+            foreach (BotPlayer bot in Party.Members)
+            {
+                EnterWorld(bot);
+                if (noBind)
+                {
+                    bot.BindRegion = 0;
+                    bot.BindXpos = 0;
+                    bot.BindYpos = 0;
+                    bot.BindZpos = 0;
+                    bot.BindHeading = 0;
+                }
+            }
             Killer = AddMob(Region, "frontier death test killer", 5, 60_000, 60_000);
         }
 
