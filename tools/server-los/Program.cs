@@ -205,20 +205,21 @@ internal sealed class Exporter
 
     internal static string[] ZoneContainers(string name)
     {
-        // Native terrain tiles read the DAT archive. Some CSV archives contain stale
-        // duplicate PCXs/sector metadata; they must never override physical terrain.
+        // Native 1.127 loads terrain images from DAT, then overlays sector.dat
+        // from CSV (455093 / 455a24). The CSV scale factors also apply to DAT
+        // images; treating sector.dat as DAT-only sinks zone 299's keep by 1104.
         return name.ToLowerInvariant() switch
         {
-            "terrain.pcx" or "offset.pcx" or "water.pcx" or "sector.dat" => ["dat"],
+            "terrain.pcx" or "offset.pcx" or "water.pcx" => ["dat"],
             _ => ["csv", "dat"]
         };
     }
 
     internal static void RoutingSelfTest()
     {
-        foreach(string name in new[]{"terrain.pcx","offset.pcx","water.pcx","SECTOR.DAT"})
+        foreach(string name in new[]{"terrain.pcx","offset.pcx","water.pcx"})
             if(!ZoneContainers(name).SequenceEqual(new[]{"dat"}))throw new Exception("Terrain must use DAT: "+name);
-        foreach(string name in new[]{"fixtures.csv","nifs.csv","dungeon.chunk","dungeon.place","skycity.prop","nifproxy.csv"})
+        foreach(string name in new[]{"SECTOR.DAT","fixtures.csv","nifs.csv","dungeon.chunk","dungeon.place","skycity.prop","nifproxy.csv"})
             if(!ZoneContainers(name).SequenceEqual(new[]{"csv","dat"}))throw new Exception("Scene table routing: "+name);
         Console.WriteLine("Exporter routing self-test: 10 checks passed.");
     }

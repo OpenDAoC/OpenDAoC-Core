@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Diagnostics;
 using System.Reflection;
@@ -19,6 +19,7 @@ public sealed class BotPerfCounterTests
         Parallel.Invoke(
             () => Diagnostics.EndPerfCounter(session.Id, now - 40 * Stopwatch.Frequency),
             () => Diagnostics.EndPerfCounter(session.Id, now - 20 * Stopwatch.Frequency));
+        Drain();
         object stat = session.SessionStats[session.Id]!;
         Assert.Equal(2, Value<long>(stat, "Count"));
         Assert.InRange(Value<double>(stat, "TotalMs"), 60_000, 65_000);
@@ -38,6 +39,7 @@ public sealed class BotPerfCounterTests
         Field("_perfSessionStartTimestamp").SetValue(null, started + Stopwatch.Frequency);
         Diagnostics.EndPerfCounter(session.Id, started);
         Diagnostics.EndPerfCounter(session.Id, 0);
+        Drain();
         Assert.False(session.SessionStats.Contains(session.Id));
         Assert.False(session.SampleStats.Contains(session.Id));
     }
@@ -53,6 +55,7 @@ public sealed class BotPerfCounterTests
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - allocated);
     }
 
+    private static void Drain() => typeof(Diagnostics).GetMethod("DrainPendingCounterSamples", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, null);
     private static FieldInfo Field(string name) => typeof(Diagnostics).GetField(name, BindingFlags.NonPublic | BindingFlags.Static)!;
     private static T Value<T>(object value, string property) => (T)value.GetType().GetProperty(property)!.GetValue(value)!;
 

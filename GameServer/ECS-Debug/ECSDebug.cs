@@ -163,12 +163,51 @@ namespace ECS.Debug
         {
             if (started == 0 || !_perfCountersEnabled) return;
             double elapsed = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+
+            // Every game-loop worker records here (bots alone tens of thousands of times a second). One
+            // shared lock for each sample was the server's main lock contention while a perf session ran,
+            // so each thread keeps its own pending samples and the report drains them.
+            PendingCounterSamples pending = _threadPendingCounterSamples;
+            if (pending == null)
+            {
+                pending = new();
+                lock (_perfCountersLock)
+                    _allPendingCounterSamples.Add(pending);
+                _threadPendingCounterSamples = pending;
+            }
+
+            lock (pending.Lock)
+                pending.Samples.Add((uniqueID, elapsed, started));
+        }
+
+        private sealed class PendingCounterSamples
+        {
+            public readonly Lock Lock = new();
+            public readonly List<(string Id, double ElapsedMs, long Started)> Samples = new();
+        }
+
+        [ThreadStatic]
+        private static PendingCounterSamples _threadPendingCounterSamples;
+        private static readonly List<PendingCounterSamples> _allPendingCounterSamples = new();
+
+        private static void DrainPendingCounterSamples()
+        {
             lock (_perfCountersLock)
             {
-                // A worker finishing after diagnostics stop/restart must not add its
-                // previous-session sample to the new report.
-                if (_perfCountersEnabled && started >= _perfSessionStartTimestamp)
-                    RecordCounterMeasurement(uniqueID, elapsed);
+                foreach (PendingCounterSamples pending in _allPendingCounterSamples)
+                {
+                    lock (pending.Lock)
+                    {
+                        foreach ((string id, double elapsedMs, long started) in pending.Samples)
+                        {
+                            // A worker finishing after diagnostics stop/restart must not add its
+                            // previous-session sample to the new report.
+                            if (_perfCountersEnabled && started >= _perfSessionStartTimestamp)
+                                RecordCounterMeasurement(id, elapsedMs);
+                        }
+                        pending.Samples.Clear();
+                    }
+                }
             }
         }
 
@@ -661,6 +700,7 @@ namespace ECS.Debug
 
         private static PerfCounterSampleReport GetCounterStatsSampleAndReset()
         {
+            DrainPendingCounterSamples();
             PerfCounterSampleReport report = CreateCounterStatsReport(_perfSampleCounterStats.Values);
             _perfSampleCounterStats.Clear();
             return report;
@@ -668,7 +708,11 @@ namespace ECS.Debug
 
         private static PerfCounterSampleReport GetCounterStatsSessionSummary()
         {
-            return CreateCounterStatsReport(_perfSessionCounterStats.Values);
+            lock (_perfCountersLock)
+            {
+                DrainPendingCounterSamples();
+                return CreateCounterStatsReport(_perfSessionCounterStats.Values);
+            }
         }
 
         private static PerfCounterSampleReport CreateCounterStatsReport(IEnumerable<RollingPerfStats> stats)

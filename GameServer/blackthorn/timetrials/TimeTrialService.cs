@@ -1764,6 +1764,15 @@ namespace DOL.GS
 
         private static void RefreshObjectiveMapMarkers(TimeTrialRunState run)
         {
+            // Only a real client's map reads these dots. Bot groups run trials constantly, and a fresh set
+            // of markers every second and every kill for nobody to read was the top source of garbage
+            // on the game loop in a gc-verbose trace. A player joining gets them at the next maintenance.
+            if (!HasRealParticipant(run))
+            {
+                run.ObjectiveMapMarkers = Array.Empty<BTUIMapMarker>();
+                return;
+            }
+
             List<BTUIMapMarker> markers = new(run.ObjectiveMobs.Count);
             foreach (GameNPC mob in run.ObjectiveMobs)
             {
@@ -1784,6 +1793,17 @@ namespace DOL.GS
                 });
             }
             run.ObjectiveMapMarkers = markers.ToArray();
+        }
+
+        private static bool HasRealParticipant(TimeTrialRunState run)
+        {
+            lock (run.AuditSync)
+            {
+                foreach (GamePlayer participant in run.Participants)
+                    if (participant != null && participant is not Commands.FakePlayer)
+                        return true;
+            }
+            return false;
         }
 
         // Members who have not come through the portal by the deadline are left behind, so waves

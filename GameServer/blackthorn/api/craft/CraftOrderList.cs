@@ -18,6 +18,14 @@ namespace DOL.GS
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
+        // The list is the same for everyone of a realm and craft skill, and every call read all of the
+        // realm's open orders (thousands of rows, each one's stats JSON parsed) to build it: bot crafters
+        // asking for it made it the largest read on the server. A few seconds' staleness is harmless,
+        // since bidding and fulfilling check the order again.
+        private const int CacheMilliseconds = 5000;
+        private sealed record CachedList(string Json, long ExpiresAt);
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<(int Realm, eCraftingSkill? Skill), CachedList> _cachedLists = new();
+
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             string btToken = c.Request.Headers["BT"];
@@ -57,6 +65,15 @@ namespace DOL.GS
                 // Body parsing failure is non-fatal; fall back to player realm.
             }
 
+            var cacheKey = (effectiveRealm, requestedCraftSkill);
+            long now = Environment.TickCount64;
+            if (_cachedLists.TryGetValue(cacheKey, out var cached) && now < cached.ExpiresAt)
+            {
+                c.Response.ContentType = "application/json";
+                await c.Response.WriteAsync(cached.Json);
+                return;
+            }
+
             try
             {
                 var orders = GameServer.Database.SelectObjects<DbCraftOrder>(
@@ -90,8 +107,10 @@ namespace DOL.GS
                     .OrderByDescending(g => g.orderCount)
                     .ToList();
 
+                string json = JsonConvert.SerializeObject(new { success = true, players = grouped });
+                _cachedLists[cacheKey] = new CachedList(json, now + CacheMilliseconds);
                 c.Response.ContentType = "application/json";
-                await c.Response.WriteAsync(JsonConvert.SerializeObject(new { success = true, players = grouped }));
+                await c.Response.WriteAsync(json);
             }
             catch (Exception ex)
             {

@@ -52,6 +52,7 @@ namespace DOL.GS.Bots
         // Thousands of bots walking re-plan paths often enough to cost real time; a little slower is fine.
         private const int PathReplotMilliseconds = 4000;
         private const int PathReplotGoalMoved = 160;
+        private const int PathRetryMilliseconds = 1500;
         private static readonly SemaphoreSlim ReplotAdmission =
             new(Math.Max(16, Environment.ProcessorCount * 2));
 
@@ -74,6 +75,8 @@ namespace DOL.GS.Bots
         private readonly List<Vector3> _path = new();
         private Vector3 _pathGoal;
         private long _pathPlottedAt;
+        private Vector3 _pathFailedGoal;
+        private long _pathFailedAt = long.MinValue / 2;
         private bool _moving;
         private Vector3 _stuckCheckPosition;
         private long _stuckCheckTime;
@@ -1811,7 +1814,11 @@ namespace DOL.GS.Bots
             // A far goal that moved a little (a walking leader, a running monster) doesn't need a new path
             // yet: allow it to drift a quarter of the way. Replotting every 160 was the costliest pathing.
             float goalDrift = Math.Max(PathReplotGoalMoved, Vector2.Distance(new(position.X, position.Y), new(goal.X, goal.Y)) / 4);
-            if (_path.Count == 0 || Vector3.Distance(goal, _pathGoal) > goalDrift || now - _pathPlottedAt > PathReplotMilliseconds)
+            // A goal the navmesh just found no way to is not asked again every think: failed searches are
+            // the slowest ones, and thousands of bots retrying them four times a second added up.
+            bool justFailed = _path.Count == 0 && now - _pathFailedAt < PathRetryMilliseconds
+                && Vector3.Distance(goal, _pathFailedGoal) <= goalDrift;
+            if (!justFailed && (_path.Count == 0 || Vector3.Distance(goal, _pathGoal) > goalDrift || now - _pathPlottedAt > PathReplotMilliseconds))
             {
                 PlotPath(position, goal);
             }
@@ -1954,6 +1961,12 @@ namespace DOL.GS.Bots
             _pathResult = result;
         }
 
+        private void NotePathFailed(Vector3 goal)
+        {
+            _pathFailedGoal = goal;
+            _pathFailedAt = GameLoop.GameLoopTime;
+        }
+
         private void PlotPath(Vector3 start, Vector3 goal)
         {
             long pathStarted = ECS.Debug.Diagnostics.BeginPerfCounter();
@@ -2016,6 +2029,8 @@ namespace DOL.GS.Bots
             NotePath(info);
             if (found != null) // Never cut through walls; the stuck check teleports the bot if this lasts.
                 _path.AddRange(found);
+            else
+                NotePathFailed(goal);
         }
 
         /// <summary>
@@ -2089,6 +2104,7 @@ namespace DOL.GS.Bots
                 NotePath(replot.Info);
             if (replot.Path is not { Count: > 0 })
             {
+                NotePathFailed(_pathGoal);
                 ClearPath();
                 StopMoving();
                 return;

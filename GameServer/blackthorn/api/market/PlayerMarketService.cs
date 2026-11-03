@@ -91,7 +91,9 @@ namespace DOL.GS
             return true;
         }
 
-        internal static bool Claim(BTPlayer player, DBMail mail, out string error)
+        /// <param name="save">False when the caller claims several and saves the player once afterwards
+        /// (<see cref="SaveAfterClaims"/>): a full player save per mail was most of claim-all's cost.</param>
+        internal static bool Claim(BTPlayer player, DBMail mail, out string error, bool save = true)
         {
             error = null;
             if (mail != null) mail = GameServer.Database.FindObjectByKey<DBMail>(mail.ObjectId);
@@ -115,10 +117,16 @@ namespace DOL.GS
                 error = "Cannot deliver attachment"; return false;
             }
             if (mail.Money > 0) player.AddMoney(EMoneySource.Mail, mail.Money);
-            player.Inventory.SaveIntoDatabase(player.InternalID);
-            player.SaveIntoDatabase();
+            if (save)
+                SaveAfterClaims(player);
             AuditLogService.Record(player, AuditLogService.MarketMailClaimed, new { mailId = mail.ObjectId, mail.Money, mail.ItemID });
             return true;
+        }
+
+        internal static void SaveAfterClaims(BTPlayer player)
+        {
+            player.Inventory.SaveIntoDatabase(player.InternalID);
+            player.SaveIntoDatabase();
         }
 
         internal static bool Unlist(BTPlayer player, string objectId, out string error)
