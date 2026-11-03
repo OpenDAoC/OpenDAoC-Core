@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
 using DOL.Logging;
+using ECS.Debug;
 
 namespace DOL.GS
 {
@@ -260,7 +261,9 @@ namespace DOL.GS
                     _workReady.Wait(cancellationToken);
                     acquiredWork = true;
                     workerCycle = ++cycle;
+                    long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
                     ProcessWorkActions();
+                    TickRecorder.AddWorkerAllocatedBytes(GC.GetAllocatedBytesForCurrentThread() - allocatedBefore);
                 }
                 catch (OperationCanceledException)
                 {

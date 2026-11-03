@@ -28,6 +28,7 @@ namespace DOL.GS
         public static long GameLoopTime { get; private set; }
         public static IGameService ActiveService { get; private set; }
         public static bool IsCurrentThread => Thread.CurrentThread == _gameLoopThread;
+        public static bool IsManualMode => _manualMode;
 
         // [BT]
         public static int BusyWaitThresholdMs => _tickPacer?.BusyWaitThreshold ?? 0;
@@ -206,6 +207,7 @@ namespace DOL.GS
         private static void TickServices()
         {
             Diagnostics.StartPerfCounter(THREAD_NAME);
+            TickRecorder.BeginTick();
 
             for (int i = 0; i < _tickSequence.Count; i++)
             {
@@ -215,6 +217,7 @@ namespace DOL.GS
                 SynchronizationContext.SetSynchronizationContext(newCtx);
                 ActiveService = newCtx.TargetService;
                 Diagnostics.StartPerfCounter(tickState.ProfileKey);
+                TickRecorder.BeginStep(i);
 
                 try
                 {
@@ -223,12 +226,14 @@ namespace DOL.GS
                 finally
                 {
                     SynchronizationContext.SetSynchronizationContext(prevCtx);
+                    TickRecorder.EndStep(i);
                     Diagnostics.StopPerfCounter(tickState.ProfileKey);
                     ActiveService = null;
                 }
             }
 
             Diagnostics.StopPerfCounter(THREAD_NAME);
+            TickRecorder.EndTick();
             Diagnostics.Tick();
         }
 
@@ -284,6 +289,8 @@ namespace DOL.GS
             // PeriodicQuestService.Initialize(); [BT] Disabled.
             HouseRentService.Initialize();
             GravestoneService.Initialize();
+
+            TickRecorder.SetSteps(_tickSequence.ConvertAll(static step => step.ProfileKey));
 
             static void AddStep(IGameService service, Action action)
             {

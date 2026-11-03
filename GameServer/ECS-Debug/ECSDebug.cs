@@ -83,6 +83,9 @@ namespace ECS.Debug
         public static bool EnableTickProfiling { get; set; } = false;
         public static int LongTickThreshold { get; set; } = 25;
         public static bool IsPerfCountersEnabled => _perfCountersEnabled;
+        public static string BuildVersion { get; } =
+            typeof(GameServer).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ??
+            typeof(GameServer).Assembly.GetName().Version?.ToString();
 
         public static void PrintServiceObjectCount(string serviceName, ref int nonNull, int total)
         {
@@ -289,10 +292,43 @@ namespace ECS.Debug
 
         public static void RecordLongOperation(string kind, string name, double elapsedMs, string context = null)
         {
+            // /diag tick alone also feeds the slow tick history, which lists the long operations around a spike.
+            if (_perfCountersEnabled || EnableTickProfiling)
+                TickRecorder.NoteLongOperation(kind, name, elapsedMs, context);
+
             if (!_perfCountersEnabled)
                 return;
 
             _longOperationPerfCollector.Record(kind, name, elapsedMs, context);
+        }
+
+        /// <summary>Writes one over-budget tick, with its per-step breakdown, to the perf report.</summary>
+        internal static void WriteSlowTick(TickRecorder.TickSnapshot tick, IReadOnlyList<string> stepNames, List<TickRecorder.LongOperationNote> longOperations)
+        {
+            if (!_perfOutputStreamInitialized || _perfJsonWriter == null)
+                return;
+
+            try
+            {
+                _perfJsonWriter.WriteStartObject();
+                _perfJsonWriter.WriteString("type", "slow_tick");
+                _perfJsonWriter.WritePropertyName("tick");
+                TickRecorder.WriteTick(_perfJsonWriter, tick, stepNames, true);
+                _perfJsonWriter.WriteStartArray("longOperations");
+
+                foreach (TickRecorder.LongOperationNote note in longOperations.Take(10))
+                    TickRecorder.WriteLongOperation(_perfJsonWriter, note);
+
+                _perfJsonWriter.WriteEndArray();
+                _perfJsonWriter.WriteEndObject();
+                _perfJsonWriter.Flush();
+                _perfOutputStream.WriteByte((byte) '\n');
+                _perfOutputStream.Flush();
+            }
+            finally
+            {
+                _perfJsonWriter.Reset(_perfOutputStream);
+            }
         }
 
         public static void RequestServiceObjectCount()
@@ -442,6 +478,15 @@ namespace ECS.Debug
                     PerfCounterSampleReport counterStats = GetCounterStatsSampleAndReset();
                     List<object> databaseOperations = GetDatabaseOperationDeltas();
                     double? tps = GetCurrentGameLoopTps();
+                    List<object> loopAllocByStep = TickRecorder.GetSampleStepAllocationsAndReset()
+                        .Take(15)
+                        .Select(allocation => (object) new
+                        {
+                            step = allocation.Step,
+                            bytes = allocation.Bytes,
+                            bytesPerSec = Math.Round(allocation.Bytes / wallMsSinceLastSample * 1000.0, 0)
+                        })
+                        .ToList();
                     WritePerfJsonRecord(new
                     {
                         type = "sample",
@@ -460,6 +505,7 @@ namespace ECS.Debug
                         cpuRatePct = Math.Round(cpuRatePercent, 3),
                         allocatedBytesPerSec = Math.Round(allocatedBytesPerSecond, 0),
                         allocatedBytesDelta = allocatedBytesSinceLastSample,
+                        loopAllocByStep,
                         totalAllocatedBytes = allocatedBytes,
                         gcHeapSizeBytes = gcMemoryInfo.HeapSizeBytes,
                         gcFragmentedBytes = gcMemoryInfo.FragmentedBytes,
@@ -569,6 +615,7 @@ namespace ECS.Debug
                 _perfApiEndpointStats.Clear();
             _postedActionPerfCollector.Reset();
             _longOperationPerfCollector.Reset();
+            TickRecorder.ResetPerfSession();
 
             _perfProcess ??= Process.GetCurrentProcess();
             Process process = _perfProcess;
@@ -597,6 +644,8 @@ namespace ECS.Debug
                 type = "session_start",
                 utcStart = _perfSessionStartUtc,
                 feature_echoes = EchoService.Instance.IsEnabled,
+                build = BuildVersion,
+                machineName = Environment.MachineName,
                 playersOnlineAtStart = _perfSessionPlayersOnlineAtStart,
                 processId = process.Id,
                 processName = process.ProcessName,
@@ -616,6 +665,8 @@ namespace ECS.Debug
                     "gcHeapSizeBytes",
                     "allocatedBytesPerSec",
                     "allocatedBytesDelta",
+                    "loopAllocByStep",
+                    "slow_tick",
                     "cpuRatePct",
                     "monitorLockContention",
                     "databaseOperations",
@@ -676,7 +727,10 @@ namespace ECS.Debug
                     botWritesLatestPending = BotWrites.LatestPending,
                 apiEndpointRequests,
                 postedActionsSummary,
-                longOperationsSummary
+                longOperationsSummary,
+                loopAllocByStep = TickRecorder.GetSessionStepAllocations()
+                    .Select(static allocation => new { step = allocation.Step, bytes = allocation.Bytes })
+                    .ToList()
             });
         }
 
@@ -702,7 +756,11 @@ namespace ECS.Debug
         {
             DrainPendingCounterSamples();
             PerfCounterSampleReport report = CreateCounterStatsReport(_perfSampleCounterStats.Values);
-            _perfSampleCounterStats.Clear();
+
+            // Reused rather than cleared: each holds a histogram, and counters mostly recur every sample.
+            foreach (RollingPerfStats stats in _perfSampleCounterStats.Values)
+                stats.Reset();
+
             return report;
         }
 
@@ -723,6 +781,9 @@ namespace ECS.Debug
 
             foreach (RollingPerfStats stat in snapshot)
             {
+                if (stat.Count == 0)
+                    continue;
+
                 CounterJson counter = stat.ToJsonObject();
                 counters.Add(counter);
 
@@ -873,14 +934,15 @@ namespace ECS.Debug
 
         private sealed class RollingPerfStats
         {
-            private const int MaxPercentileValues = 10000;
-            private readonly List<double> _values = new();
+            // Every value counts towards the percentiles. A list capped at 10000 values made session
+            // p95/p99 describe only the first minutes of a capture (seconds, for per-bot counters).
+            private readonly PerfHistogram _histogram = new();
 
             public string Id { get; }
-            public long Count { get; private set; }
+            public long Count => _histogram.Count;
             public long OverBudgetCount { get; private set; }
             public double TotalMs { get; private set; }
-            public double MaxMs { get; private set; }
+            public double MaxMs => _histogram.MaxMs;
 
             public RollingPerfStats(string id)
             {
@@ -889,21 +951,22 @@ namespace ECS.Debug
 
             public void Record(double elapsedMs)
             {
-                Count++;
                 TotalMs += elapsedMs;
-                MaxMs = Math.Max(MaxMs, elapsedMs);
+                _histogram.Record(elapsedMs);
 
                 if (GameLoop.TickDuration > 0 && elapsedMs > GameLoop.TickDuration)
                     OverBudgetCount++;
+            }
 
-                if (_values.Count < MaxPercentileValues)
-                    _values.Add(elapsedMs);
+            public void Reset()
+            {
+                _histogram.Reset();
+                OverBudgetCount = 0;
+                TotalMs = 0;
             }
 
             public CounterJson ToJsonObject()
             {
-                (double p95, double p99) = GetPercentiles();
-
                 return new()
                 {
                     id = Id,
@@ -911,23 +974,10 @@ namespace ECS.Debug
                     totalMs = Math.Round(TotalMs, 3),
                     avgMs = Count == 0 ? 0 : Math.Round(TotalMs / Count, 3),
                     maxMs = Math.Round(MaxMs, 3),
-                    p95Ms = Math.Round(p95, 3),
-                    p99Ms = Math.Round(p99, 3),
+                    p95Ms = Math.Round(_histogram.GetPercentile(0.95), 3),
+                    p99Ms = Math.Round(_histogram.GetPercentile(0.99), 3),
                     overBudgetCount = OverBudgetCount
                 };
-            }
-
-            private (double p95, double p99) GetPercentiles()
-            {
-                if (_values.Count == 0)
-                    return (0, 0);
-
-                // Reports are created while diagnostics recording is locked. Sorting the retained
-                // values in place avoids allocating and sorting separate copies for p95 and p99.
-                _values.Sort();
-                int p95Index = Math.Clamp((int) Math.Ceiling(0.95 * _values.Count) - 1, 0, _values.Count - 1);
-                int p99Index = Math.Clamp((int) Math.Ceiling(0.99 * _values.Count) - 1, 0, _values.Count - 1);
-                return (_values[p95Index], _values[p99Index]);
             }
         }
 
@@ -1291,7 +1341,9 @@ namespace DOL.GS.Commands
     "/diag perf <on|off> [duration] to toggle performance diagnostics logging on server with an optional duration (in minutes).",
     "/diag notify <on|off> <interval> to toggle GameEventMgr Notify profiling, where interval is the period of time in milliseconds during which to accumulate stats.",
     "/diag tick <on|off> [threshold] to toggle tick profiling, optionally setting the long tick threshold in milliseconds.",
-    "/diag object to count non-null service objects in ServiceObjectStore arrays.")]
+    "/diag object to count non-null service objects in ServiceObjectStore arrays.",
+    "/diag recorder <on|off|dump> [thresholdMs] - slow tick history: a tick over the threshold (default three tick budgets) writes the last 300 ticks to SlowTick_*.json; dump writes it now.",
+    "/diag trace <gc|cpu|contention> [seconds] to record a .nettrace of the server (like dotnet-trace) for up to 300 seconds.")]
     public class ECSDiagnosticsCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         public void OnCommand(GameClient client, string[] args)
@@ -1379,6 +1431,81 @@ namespace DOL.GS.Commands
                     else
                         DisplaySyntax(client);
 
+                    break;
+                }
+                case "recorder":
+                {
+                    if (args.Length < 3)
+                    {
+                        DisplayMessage(client, $"Slow tick recorder is {(TickRecorder.FlightRecorderEnabled ? "on" : "off")}, threshold {TickRecorder.EffectiveFlightRecorderThresholdMs:F0}ms.");
+                        return;
+                    }
+
+                    switch (args[2].ToLowerInvariant())
+                    {
+                        case "on":
+                        {
+                            if (args.Length > 3)
+                            {
+                                if (!int.TryParse(args[3], out int threshold) || threshold <= 0)
+                                {
+                                    DisplayMessage(client, "Invalid threshold argument. Please specify a positive value in milliseconds.");
+                                    return;
+                                }
+
+                                TickRecorder.FlightRecorderThresholdMs = threshold;
+                            }
+
+                            TickRecorder.FlightRecorderEnabled = true;
+                            DisplayMessage(client, $"Slow tick recorder turned on. Threshold is {TickRecorder.EffectiveFlightRecorderThresholdMs:F0}ms.");
+                            break;
+                        }
+                        case "off":
+                        {
+                            TickRecorder.FlightRecorderEnabled = false;
+                            DisplayMessage(client, "Slow tick recorder turned off.");
+                            break;
+                        }
+                        case "dump":
+                        {
+                            TickRecorder.RequestDump();
+                            DisplayMessage(client, $"Writing the last {TickRecorder.HistoryTicks} ticks to SlowTick_*.json in the server directory.");
+                            break;
+                        }
+                        default:
+                        {
+                            DisplaySyntax(client);
+                            break;
+                        }
+                    }
+
+                    break;
+                }
+                case "trace":
+                {
+                    if (args.Length < 3 || !SelfTrace.Modes.Contains(args[2].ToLowerInvariant()))
+                    {
+                        DisplaySyntax(client);
+                        return;
+                    }
+
+                    int seconds = SelfTrace.DefaultSeconds;
+
+                    if (args.Length > 3 && (!int.TryParse(args[3], out seconds) || seconds <= 0 || seconds > SelfTrace.MaxSeconds))
+                    {
+                        DisplayMessage(client, $"Invalid duration. Please specify 1 to {SelfTrace.MaxSeconds} seconds.");
+                        return;
+                    }
+
+                    string path = SelfTrace.Start(args[2].ToLowerInvariant(), seconds, result =>
+                    {
+                        if (client.Player != null)
+                            ChatUtil.SendSystemMessage(client, result);
+                    });
+
+                    DisplayMessage(client, path == null
+                        ? "A trace is already running."
+                        : $"Tracing for {seconds} seconds to {path}.");
                     break;
                 }
                 case "tick":
