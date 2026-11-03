@@ -10,8 +10,8 @@ using NUnit.Framework;
 
 namespace DOL.GS.Tests
 {
-    // After the version reply, a 1.127 or 1.130 client's next packet is either an RSA key transport (the session is encrypted)
-    // or, for a client patched to run unencrypted, an ordinary plaintext packet. `RecoverRc4Key` tells them apart.
+    // After the version reply, a 1.127 or 1.130 client's next packet must be an RSA key transport when RSA is enabled.
+    // A plaintext first packet is held for the login handler's privilege check.
     [TestFixture]
     public class UT_RsaKeyTransport
     {
@@ -118,8 +118,9 @@ namespace DOL.GS.Tests
         }
 
         [Test]
-        public void FirstPacketAfterVersionReply_Plaintext_LeavesThisConnectionUnencrypted()
+        public void FirstPacketAfterVersionReply_Plaintext_IsHeldForPrivilegeCheck()
         {
+            Properties.CLIENT_ENABLE_ENCRYPTION_RSA = true;
             GameClient client = CreateClient(GameClient.eClientVersion.Version1130, true);
             client.PacketProcessor.Encoding.EncryptionState = eEncryptionState.RSAEncrypted; // Set by the version reply.
             byte[] packet = [0x00, 0x04, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x11, 0x22, 0x33, 0x44, 0x00, 0x00];
@@ -127,9 +128,11 @@ namespace DOL.GS.Tests
             packet[^2] = (byte) (checksum >> 8);
             packet[^1] = (byte) checksum;
 
-            Receive(client, packet);
+            bool packetAccepted = client.Encryption.DecryptInbound(client, packet, 0, packet.Length);
 
+            Assert.That(packetAccepted, Is.True);
             Assert.That(client.PacketProcessor.Encoding.EncryptionState, Is.EqualTo(eEncryptionState.NotEncrypted));
+            Assert.That(client.RsaPlaintextHandshakePendingPrivilegeCheck, Is.True);
             Assert.That(EncryptsOutbound(client), Is.False);
         }
 

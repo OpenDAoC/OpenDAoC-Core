@@ -24,15 +24,16 @@ Keep the private PEM on the server and outside source control. Configure
 restart the server. Both properties are read at startup only: changing them takes effect at the next
 restart. Startup fails if encryption is enabled and the private key cannot be loaded.
 
-With RSA encryption on, the server accepts both kinds of client, decided per connection by
-the client's first packet after the version exchange: a valid RSA key transport starts an
-encrypted session; otherwise the server continues in plaintext, so a client patched to run without
-encryption still connects. A packet that is neither (for example from a client whose `game.dll`
-embeds a different public key) fails the packet checksum, and the server disconnects and logs why.
+With RSA encryption on, the server requires the client's first packet after the version exchange
+to be a valid RSA key transport for normal accounts. A client patched to run without encryption,
+or one whose embedded public key does not match the server private key, is allowed to send only
+the login packet so the account privilege can be checked. Accounts with `PrivLevel > 1` may
+continue without encryption; normal player accounts with `PrivLevel == 1` are disconnected. This
+prevents normal players from logging in unencrypted while `client_enable_encryption_rsa` is enabled.
 
 With RSA encryption off, a client that encrypts is disconnected after the version exchange,
-and the server logs why. A client patched to run without encryption is handled like any
-other plaintext client.
+and the server logs why. A client patched to run without encryption is handled like any other
+plaintext client.
 
 The client must have the **matching public key embedded in `game1127.dll`**. Both versions expect
 a LibTomCrypt public-key blob in its key slot; copying a PEM file alongside the client does not

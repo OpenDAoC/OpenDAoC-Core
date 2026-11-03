@@ -397,6 +397,24 @@ namespace DOL.GS.PacketHandler.Client.v168
 				//Save the account table
 				client.Account = playerAccount;
 
+				if (client.RsaPlaintextHandshakePendingPrivilegeCheck)
+				{
+					client.RsaPlaintextHandshakePendingPrivilegeCheck = false;
+
+					if (playerAccount.PrivLevel <= (uint)ePrivLevel.Player)
+					{
+						if (Log.IsWarnEnabled)
+							Log.Warn($"({ipAddress}) {playerAccount.Name} was disconnected because RSA encryption is required for player accounts.");
+
+						success = false;
+						client.Disconnect();
+						return;
+					}
+
+					if (Log.IsWarnEnabled)
+						Log.Warn($"({ipAddress}) privileged account {playerAccount.Name} (PrivLevel {playerAccount.PrivLevel}) is connecting without RSA encryption.");
+				}
+
 				bool bypassQueue = LauncherQueueService.IsQueueBypassAccount(playerAccount);
 				if (!LauncherQueueService.Instance.TryAuthorizeLogin(playerAccount.Name, bypassQueue))
 				{

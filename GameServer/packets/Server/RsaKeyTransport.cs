@@ -47,8 +47,9 @@ namespace DOL.GS.PacketHandler
             IPacketEncoding encoding = client.PacketProcessor.Encoding;
 
             // The version reply sets RSAEncrypted. If the next packet decodes as an RSA key transport (OAEP padding
-            // validation rejects any other content), the session is encrypted. If not, the client may be patched to run
-            // unencrypted: carry on in plaintext and let the checksum decide.
+            // validation rejects any other content), the session is encrypted. A client that cannot complete this
+            // handshake is allowed to send only its login packet so the account privilege can be checked; the login
+            // handler disconnects every player account that used this plaintext exception.
             if (encoding.EncryptionState is eEncryptionState.RSAEncrypted)
             {
                 // The chunks are everything after the 2-byte size field. The client's size field under-counts them by
@@ -67,9 +68,11 @@ namespace DOL.GS.PacketHandler
                 }
 
                 encoding.EncryptionState = eEncryptionState.NotEncrypted;
+                client.RsaPlaintextHandshakePendingPrivilegeCheck = true;
 
-                if (log.IsInfoEnabled)
-                    log.Info($"[rsa-rc4] no key transport from {client.TcpEndpointAddress}; continuing unencrypted");
+                if (log.IsWarnEnabled)
+                    log.Warn($"[rsa-rc4] no key transport from {client.TcpEndpointAddress}; " +
+                        "allowing plaintext only until admin authentication");
 
                 return true;
             }

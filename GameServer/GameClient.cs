@@ -142,6 +142,9 @@ namespace DOL.GS
         public PacketProcessor PacketProcessor { get; set; }
         public eClientVersion Version { get; set; } = eClientVersion.VersionNotChecked;
         public IClientEncryption Encryption { get; set; } = NoClientEncryption.Instance; // Set once, at the version reply.
+        // A plaintext RSA handshake is allowed only long enough to authenticate a privileged account.
+        // Player accounts (PrivLevel == 1) are disconnected after authentication succeeds.
+        internal bool RsaPlaintextHandshakePendingPrivilegeCheck { get; set; }
         public int BTClientVersion { get; set; }
         public eClientType ClientType { get; set; } = eClientType.Unknown;
         public eClientAddons ClientAddons { get; set; }
