@@ -425,8 +425,27 @@ namespace DOL.GS.Bots
                 _bot.ControlledBrain.Disengage();
         }
 
+        /// <summary>Set by /autobot attack: kill this before anything else while it lives.</summary>
+        internal GameLiving OrderedTarget { get; set; }
+
+        private bool CanKillOrderedTarget(GameLiving target)
+        {
+            return target.IsAlive
+                && target.ObjectState == GameObject.eObjectState.Active
+                && target.CurrentRegion == _bot.CurrentRegion
+                && GameServer.ServerRules.IsAllowedToAttack(_bot, target, true);
+        }
+
         internal GameLiving PickTarget(GamePlayer owner)
         {
+            // A GM's attack order beats everything else until the target dies or can't be fought.
+            if (OrderedTarget != null)
+            {
+                if (CanKillOrderedTarget(OrderedTarget))
+                    return OrderedTarget;
+                OrderedTarget = null;
+            }
+
             // Enemy players spotted by the party or attacking any member take priority over PvE.
             if (Party?.PlayerRetaliationTarget(_bot) is GamePlayer aggressor)
                 return aggressor;

@@ -25,6 +25,7 @@ namespace DOL.GS.Commands
         "/autobot diag [name|party id] [page] - movement diagnostics; defaults to your selected autobot",
         "/autobot goto <name> - go to a bot",
         "/autobot summon <name> - bring a party to you",
+        "/autobot attack - every bot within 3000 that can attack your target kills it first",
         "/autobot do <name> <hunt|quest|town|trial|idle> - make a party do something now",
         "/autobot objective set <realm> <dragon|npc|keep> - selected target; your position is the safe rally point, level 40+ bots gather then attack at 90%",
         "/autobot objective status|clear <realm> - inspect or clear that realm's objective",
@@ -41,6 +42,8 @@ namespace DOL.GS.Commands
     {
         /// <summary>Parties tracked for less than this are left off the board: a lucky minute isn't a rate.</summary>
         private const int LeaderboardMinimumMilliseconds = 5 * 60_000;
+
+        private const int AttackOrderRadius = 3000;
 
         private void TimeBoard(GamePlayer player, string countArg)
         {
@@ -188,6 +191,24 @@ namespace DOL.GS.Commands
                     BotPlayer target = AutoBotManager.FindBot(name ?? string.Empty) ?? (TryFind(player, name, out BotParty gotoParty) ? gotoParty.Leader : null);
                     if (target != null)
                         player.MoveTo(target.CurrentRegionID, target.X, target.Y, target.Z, target.Heading);
+                    break;
+
+                case "attack":
+                    if (player.TargetObject is not GameLiving victim || !victim.IsAlive)
+                    {
+                        Message(player, "Select a living target first.");
+                        break;
+                    }
+                    int ordered = 0;
+                    foreach (BotPlayer bot in AutoBotManager.AllBots)
+                    {
+                        if (!bot.IsAlive || bot.CurrentRegion != victim.CurrentRegion || !bot.IsWithinRadius(player, AttackOrderRadius)
+                            || !GameServer.ServerRules.IsAllowedToAttack(bot, victim, true))
+                            continue;
+                        bot.Brain.OrderedTarget = victim;
+                        ordered++;
+                    }
+                    Message(player, $"{ordered} bots within {AttackOrderRadius} are going after {victim.Name}.");
                     break;
 
                 case "summon":
