@@ -17,9 +17,10 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:1032 \
   -pkeyopt rsa_keygen_pubexp:65537 -out game-rsa-private.pem
 ```
 
-Keep the private PEM on the server and outside source control. Configure
-`client_rsa_private_key_file` to point to it; the default is
-`config/game-rsa-private.pem` relative to the server root. Set
+Keep the private PEM on the server and outside source control. The server resolves
+`client_rsa_private_key_file` relative to `/etc/blackthorn-srv`; the default is
+`game-rsa-private.pem`, resulting in `/etc/blackthorn-srv/game-rsa-private.pem`. A value such as
+`config/game-rsa-private.pem` resolves to `/etc/blackthorn-srv/config/game-rsa-private.pem`. Set
 `client_enable_encryption_rsa` to `true` through the usual server-property configuration and
 restart the server. Both properties are read at startup only: changing them takes effect at the next
 restart. Startup fails if encryption is enabled and the private key cannot be loaded.

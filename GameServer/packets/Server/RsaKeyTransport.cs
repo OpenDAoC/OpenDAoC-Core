@@ -16,6 +16,8 @@ namespace DOL.GS.PacketHandler
     // the client encrypts its TCP packets, and expects every server packet (TCP and UDP) encrypted, with that RC4 key.
     public sealed class RsaKeyTransport : IClientEncryption
     {
+        private const string PrivateKeyDirectory = "/etc/blackthorn-srv";
+
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         public static readonly RsaKeyTransport Instance = new();
@@ -121,8 +123,7 @@ namespace DOL.GS.PacketHandler
                 return true;
             }
 
-            string root = GameServer.Instance?.Configuration?.RootDirectory ?? ".";
-            string path = Path.Combine(root, Properties.CLIENT_RSA_PRIVATE_KEY_FILE);
+            string path = ResolvePrivateKeyPath(Properties.CLIENT_RSA_PRIVATE_KEY_FILE);
 
             try
             {
@@ -141,6 +142,13 @@ namespace DOL.GS.PacketHandler
 
                 return false;
             }
+        }
+
+        internal static string ResolvePrivateKeyPath(string configuredPath)
+        {
+            // The private key is deliberately kept outside the application tree. The configured path is relative
+            // to /etc/blackthorn-srv, so a value of "config/game-rsa-private.pem" includes that subdirectory.
+            return Path.Combine(PrivateKeyDirectory, configuredPath);
         }
 
         // `body` is the packet after its size field: [00][len][RSA block] chunks. Returns the scheduled S-box, or null if

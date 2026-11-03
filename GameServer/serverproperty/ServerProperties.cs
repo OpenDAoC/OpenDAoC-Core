@@ -153,9 +153,9 @@ namespace DOL.GS.ServerProperties
 		public static bool CLIENT_ENABLE_ENCRYPTION_RSA;
 
 		/// <summary>
-		/// Path (relative to the server root) to the PEM RSA private key used to decrypt the RSA key transport.
+		/// Path (relative to /etc/blackthorn-srv) to the PEM RSA private key used to decrypt the RSA key transport.
 		/// </summary>
-		[ServerProperty("system", "client_rsa_private_key_file", "PEM RSA private key file for RSA key-transport decryption, relative to server root", "config/game-rsa-private.pem")]
+		[ServerProperty("system", "client_rsa_private_key_file", "PEM RSA private key file for RSA key-transport decryption, relative to /etc/blackthorn-srv", "game-rsa-private.pem")]
 		public static string CLIENT_RSA_PRIVATE_KEY_FILE;
 
 		/// <summary>
