@@ -124,7 +124,6 @@ namespace DOL.GS.Bots
             _groupThisThink = null;
             _groupList.Clear();
             _buffMembers.Clear();
-            _crowdControlTargets.Clear();
             _positionTarget = null;
             _nearbyPlayerThreat = null;
             _heals.Clear();
@@ -555,7 +554,7 @@ namespace DOL.GS.Bots
             int bestScore = int.MinValue;
 
             // Autonomous parties share one scan per think-cycle; companions look around themselves.
-            IEnumerable<GameNPC> around = Party != null ? Party.Threats() : _bot.GetNPCsInRadius(ThreatScanRadius);
+            List<GameNPC> around = Party != null ? Party.Threats() : _bot.GetNPCsInRadius(ThreatScanRadius);
             foreach (GameNPC npc in around)
             {
                 // A monster charging at the group is a threat before its first blow lands, not after.
@@ -903,7 +902,7 @@ namespace DOL.GS.Bots
         /// Locked out by a hit: if the bot has Quickcast ready, turn it on so the next spell ignores the
         /// lockout, the way a player clicks it. Picks the spell first so Quickcast isn't wasted.
         /// </summary>
-        private bool TryQuickcast(Func<bool> castWithLockoutIgnored)
+        private bool TryQuickcast(GameLiving target, bool emergencyHeal)
         {
             if (_bot.GetInterruptRemainingDuration() <= 0 || !_bot.HasAbility(Abilities.Quickcast)
                 || _bot.attackComponent.AttackState || _bot.IsCasting
@@ -926,7 +925,16 @@ namespace DOL.GS.Bots
             _ignoreInterrupt = true;
             try
             {
-                return castWithLockoutIgnored();
+                if (emergencyHeal)
+                {
+                    (Spell Spell, SpellLine Line)? quickHeal = FirstCastable(_heals);
+                    if (quickHeal == null || !_bot.IsWithinRadius(target, Math.Max(300, quickHeal.Value.Spell.Range - 50)))
+                        return false;
+                    StopMoving();
+                    Cast(quickHeal.Value.Spell, quickHeal.Value.Line, target);
+                    return true;
+                }
+                return CastBestInRange(target);
             }
             finally
             {
@@ -955,13 +963,24 @@ namespace DOL.GS.Bots
         }
 
         /// <summary>A heal is affordable and off cooldown, and only the interrupt lockout from being hit stops it.</summary>
-        private bool HealBlockedByInterrupt() =>
-            _bot.GetInterruptRemainingDuration() > 0
-            && _heals.Any(heal => heal.Spell.Power <= _bot.Mana && _bot.GetSkillDisabledDuration(heal.Spell) <= 0);
+        private bool HealBlockedByInterrupt()
+        {
+            if (_bot.GetInterruptRemainingDuration() <= 0)
+                return false;
+            foreach ((Spell spell, SpellLine _) in _heals)
+                if (spell.Power <= _bot.Mana && _bot.GetSkillDisabledDuration(spell) <= 0)
+                    return true;
+            return false;
+        }
 
         /// <summary>A living tank or melee fighter in the bot's group, other than itself.</summary>
-        private bool HasFighterStanding() =>
-            GroupMembers().Any(member => member != _bot && member.IsAlive && member is BotPlayer { Role: BotRole.Tank or BotRole.Melee });
+        private bool HasFighterStanding()
+        {
+            foreach (GameLiving member in GroupMembers())
+                if (member != _bot && member.IsAlive && member is BotPlayer { Role: BotRole.Tank or BotRole.Melee })
+                    return true;
+            return false;
+        }
 
         /// <summary>Why a caster has nothing to cast, for examine.</summary>
         private string NoSpellReason(string doing)
@@ -988,7 +1007,7 @@ namespace DOL.GS.Bots
                 ?? BestDamageSpell(target, instantOnly: false);
 
             // Locked out with only cast-time spells left: quickcast the best one if it's in range now.
-            if (choice == null && TryQuickcast(() => CastBestInRange(target)))
+            if (choice == null && TryQuickcast(target, emergencyHeal: false))
                 return true;
 
             if (choice == null)
@@ -1154,16 +1173,7 @@ namespace DOL.GS.Bots
             (Spell Spell, SpellLine Line)? heal = FirstCastable(_heals);
             if (heal == null && patient.HealthPercent <= EmergencyHealPercent)
             {
-                GameLiving dying = patient;
-                if (TryQuickcast(() =>
-                {
-                    (Spell Spell, SpellLine Line)? quickHeal = FirstCastable(_heals);
-                    if (quickHeal == null || !_bot.IsWithinRadius(dying, Math.Max(300, quickHeal.Value.Spell.Range - 50)))
-                        return false;
-                    StopMoving();
-                    Cast(quickHeal.Value.Spell, quickHeal.Value.Line, dying);
-                    return true;
-                }))
+                if (TryQuickcast(patient, emergencyHeal: true))
                     return true;
             }
             if (heal == null && _bot.Role == BotRole.Healer && Party == null && HealBlockedByInterrupt())
@@ -1290,13 +1300,36 @@ namespace DOL.GS.Bots
                 if (!CanAfford(spell) || spell.Concentration > _bot.Concentration)
                     continue;
 
-                GameLiving target = spell.Target switch
+                GameLiving target = null;
+                if (spell.Target == eSpellTarget.SELF)
                 {
-                    eSpellTarget.SELF => HasEffectOf(_bot, spell) ? null : _bot,
-                    eSpellTarget.GROUP => members.Any(member => !HasEffectOf(member, spell)) ? _bot : null,
-                    _ => members.FirstOrDefault(member => WantsBuff(member, spell) && !HasEffectOf(member, spell)
-                        && _bot.IsWithinRadius(member, Math.Max(300, spell.Range - 50)))
-                };
+                    if (!HasEffectOf(_bot, spell))
+                        target = _bot;
+                }
+                else if (spell.Target == eSpellTarget.GROUP)
+                {
+                    for (int i = 0; i < members.Count; i++)
+                    {
+                        if (!HasEffectOf(members[i], spell))
+                        {
+                            target = _bot;
+                            break;
+                        }
+                    }
+                }
+                else
+                {
+                    int range = Math.Max(300, spell.Range - 50);
+                    for (int i = 0; i < members.Count; i++)
+                    {
+                        GameLiving member = members[i];
+                        if (WantsBuff(member, spell) && !HasEffectOf(member, spell) && _bot.IsWithinRadius(member, range))
+                        {
+                            target = member;
+                            break;
+                        }
+                    }
+                }
                 if (target == null)
                     continue;
 
@@ -2200,7 +2233,10 @@ namespace DOL.GS.Bots
 
         private bool AnyGroupMemberInCombat()
         {
-            return GroupMembers().Any(member => member.IsAlive && member.InCombat && member.CurrentRegion == _bot.CurrentRegion);
+            foreach (GameLiving member in GroupMembers())
+                if (member.IsAlive && member.InCombat && member.CurrentRegion == _bot.CurrentRegion)
+                    return true;
+            return false;
         }
 
         private bool AnyGroupMemberInCombatWithin(int milliseconds)

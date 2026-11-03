@@ -9,11 +9,15 @@ namespace DOL.GS.Bots
     /// <summary>A party can straddle several zones; each side must retain its own pending request.</summary>
     internal sealed class BotZoneCrossingPlans
     {
+        // A party normally needs only a few route plans. Keep a bounded history so
+        // visiting many zones/components cannot retain every completed plan forever.
+        private const int MaxCompletedPlans = 128;
         private static readonly Logging.Logger Log = Logging.LoggerManager.Create(typeof(BotZoneCrossingPlans));
         private sealed class Plan
         {
             internal Vector3 Goal;
             internal long Revision;
+            internal long LastUsed;
             internal bool HasResult;
             internal BotZoneNavigation.CrossingResult Result;
             internal long RetryAt;
@@ -59,9 +63,12 @@ namespace DOL.GS.Bots
             if (!_plans.TryGetValue(key, out Plan plan) || plan.Goal != goal || plan.Revision != revision)
             {
                 plan?.Cancel();
-                plan = new Plan { Goal = goal, Revision = revision };
+                plan = new Plan { Goal = goal, Revision = revision, LastUsed = now };
                 _plans[key] = plan;
+                TrimCompletedPlans(key);
             }
+            else
+                plan.LastUsed = now;
             if (plan.Task != null)
             {
                 if (!plan.Task.IsCompleted)
@@ -95,6 +102,32 @@ namespace DOL.GS.Bots
             plan.HasResult = true;
             plan.RetryAt = now + 5000;
             return found;
+        }
+
+        private void TrimCompletedPlans((Zone Zone, ulong Component) currentKey)
+        {
+            while (_plans.Count > MaxCompletedPlans)
+            {
+                (Zone Zone, ulong Component) oldestKey = default;
+                Plan oldest = null;
+                foreach (var pair in _plans)
+                {
+                    if (pair.Key.Equals(currentKey)
+                        || (pair.Value.Task != null && !pair.Value.Task.IsCompleted))
+                        continue;
+                    if (oldest == null || pair.Value.LastUsed < oldest.LastUsed)
+                    {
+                        oldestKey = pair.Key;
+                        oldest = pair.Value;
+                    }
+                }
+
+                if (oldest == null)
+                    return;
+
+                oldest.Cancel();
+                _plans.Remove(oldestKey);
+            }
         }
     }
 }

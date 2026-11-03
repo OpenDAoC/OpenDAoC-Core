@@ -72,7 +72,10 @@ namespace DOL.GS.Bots
             if (zone == null || !pathing.IsAvailable || !pathing.HasNavmesh(zone))
                 return objective.ClosedGateTowards(_bot, lord);
             Vector3 start = _bot.movementComponent.PacketPosition, end = new(lord.X, lord.Y, lord.Z);
-            Span<WrappedPathfindingNode> nodes = new WrappedPathfindingNode[512];
+            // Gate checks run for many bots and only need the buffer while this synchronous query is
+            // running. Reuse the same per-worker path buffer as ordinary navigation instead of
+            // allocating a 512-node array for every check.
+            WrappedPathfindingNode[] nodes = _nodeBuffer ??= new WrappedPathfindingNode[512];
             // Open way to the lord: no gate needs breaking.
             PathfindingResult open = pathing.GetPathStraight(zone, start, end, pathing.BlockingDoorAvoidanceFilters, nodes);
             if (open.Status == PathfindingStatus.PathFound && open.NodeCount > 0

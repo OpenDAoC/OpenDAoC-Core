@@ -1695,7 +1695,16 @@ namespace DOL.GS.Bots
 
         private const int FightingAfterHitMilliseconds = 1500;
 
-        public bool AnyFighting => _members.Any(IsFighting);
+        public bool AnyFighting
+        {
+            get
+            {
+                for (int i = 0; i < _members.Length; i++)
+                    if (IsFighting(_members[i]))
+                        return true;
+                return false;
+            }
+        }
 
         /// <summary>Aggressive monsters standing close enough to join a fight with <paramref name="npc"/>.</summary>
         private static int NeighboursOf(GameNPC npc)
