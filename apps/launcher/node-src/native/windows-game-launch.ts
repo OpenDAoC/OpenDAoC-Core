@@ -124,6 +124,10 @@ function applyEncryptionPatch(api: Win32Api, pid: number): void {
   }
 }
 
+function usesEmbeddedRsaKey(gamePath: string): boolean {
+  return path.basename(gamePath).toLowerCase() === "game1127.dll";
+}
+
 async function waitForExit(api: Win32Api, handle: unknown): Promise<number> {
   for (;;) {
     const code = api.pollProcessExit(handle);
@@ -182,13 +186,15 @@ export async function launchWindowsGameSuspended(
         // Optional: without it the game simply keeps its stock Stats panel.
         console.warn("DAoC stats panel patch failed", error);
       }
-    try {
-      applyEncryptionPatch(api, process.processId);
-    } catch (error) {
-      console.warn(
-        "DAoC encryption patch failed; preserving legacy best-effort behavior",
-        error,
-      );
+    if (!usesEmbeddedRsaKey(request.gamePath)) {
+      try {
+        applyEncryptionPatch(api, process.processId);
+      } catch (error) {
+        console.warn(
+          "DAoC encryption patch failed; preserving legacy best-effort behavior",
+          error,
+        );
+      }
     }
     await applyGameStartupBranding(api, process.processId, request.iconPath);
     applyClassicIconsDefaultPatch(api, process.processId);

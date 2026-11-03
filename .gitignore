@@ -30,6 +30,7 @@
 /[pP]ackages
 /[bB]uild
 /*.user
+*.pem
 /nuget.exe
 /Debug.zip
 mono_crash.*

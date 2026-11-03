@@ -94,6 +94,13 @@ bool matches(const std::uint8_t* bytes, bool patched) {
     return true;
 }
 
+bool uses_embedded_rsa_key(const wchar_t* game_path) {
+    const wchar_t* name = wcsrchr(game_path, L'\\');
+    if (name == nullptr) name = wcsrchr(game_path, L'/');
+    name = name == nullptr ? game_path : name + 1;
+    return _wcsicmp(name, L"game1127.dll") == 0;
+}
+
 bool patch_startup(HANDLE process) {
     constexpr std::uintptr_t start = 0x40f000;
     constexpr std::size_t length = 0x5000;
@@ -919,7 +926,7 @@ int wmain(int argc, wchar_t** argv) {
         std::wcerr << L"CreateProcessW failed: " << GetLastError() << L"\n";
         return 1;
     }
-    if (!patch_startup(child.hProcess)) {
+    if (!uses_embedded_rsa_key(argv[1]) && !patch_startup(child.hProcess)) {
         std::wcerr << L"Failed to apply the DAoC startup patch.\n";
         TerminateProcess(child.hProcess, 2);
         CloseHandle(child.hThread);

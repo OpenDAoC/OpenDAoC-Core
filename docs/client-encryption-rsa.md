@@ -1,19 +1,19 @@
 # DAoC game client RSA encryption (1.127, 1.130)
 
 OpenDAoC can accept the RSA key transport and subsequent RC4 packet encryption used by the
-1.127 and 1.130 `game.dll`. Support is disabled by default. It applies to protocol versions 1.127
+1.127 and 1.130 game clients. Support is disabled by default. It applies to protocol versions 1.127
 and 1.130, the versions it has been tested with; other client versions keep their existing
 handshake and packet handling. For 1.127 clients it takes precedence over
 `client_enable_encryption_rc4`: a bundled RC4 key from a 1.127 client is ignored.
 
 ## Key and client setup
 
-Generate a dedicated 1024-bit RSA key pair for the game connection. The client key slot used by
-this protocol limits the modulus to 128 bytes. The server reads the private key as a PEM file
+Generate a dedicated RSA key pair for the deployed `game1127.dll`. Its embedded public-key
+record has a 129-byte modulus slot, so use a 1032-bit RSA key. The server reads the private key as a PEM file
 through .NET `RSA.ImportFromPem`; the command below produces PKCS#8 PEM:
 
 ```sh
-openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:1024 \
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:1032 \
   -pkeyopt rsa_keygen_pubexp:65537 -out game-rsa-private.pem
 ```
 
@@ -34,12 +34,13 @@ With RSA encryption off, a client that encrypts is disconnected after the versio
 and the server logs why. A client patched to run without encryption is handled like any
 other plaintext client.
 
-The client must have the **matching public key embedded in `game.dll`**. Both versions expect
+The client must have the **matching public key embedded in `game1127.dll`**. Both versions expect
 a LibTomCrypt public-key blob in its key slot; copying a PEM file alongside the client does not
-change that key. A stock `game.dll` with its original public key will not work with a newly
-generated private key. This server change does not patch or distribute client binaries. If the
-login flow uses `login.dll`, its separate key setup is outside the scope of this game-server
-transport feature.
+change that key. A stock client with its original public key will not work with a newly generated
+private key. The Blackthorn launcher must also leave `game1127.dll`'s encryption mode enabled;
+this repository's Windows launcher now skips its legacy encryption-disabling patch for that
+filename. If the login flow uses `login.dll`, its separate key setup is outside the scope of this
+game-server transport feature.
 
 The server decrypts the client's RSA key transport using the game's OAEP variant, then uses the
 recovered RC4 session key for every packet it sends afterwards: TCP packets, UDP packets sent
