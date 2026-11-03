@@ -491,9 +491,17 @@ namespace DOL.GS
                 SpellHandler = null;
         }
 
+        // Unknown until the character's bindings are loaded; true is the safe answer.
+        private bool _mayHaveStoredSequences = true;
+
         public void OnPlayerSaveIntoDatabase()
         {
             if (Owner is not BTPlayer player)
+                return;
+
+            // Nothing bound and nothing stored: every save used to read the table anyway, once per save
+            // of every player and bot, and almost always found nothing.
+            if (!_mayHaveStoredSequences && !CastSequences.Any(sequence => sequence.Value?.Spell1 != null))
                 return;
 
             var existingSequences = DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId)) ?? new List<DBCharacterXSequenceBinding>();
@@ -501,6 +509,8 @@ namespace DOL.GS
             var activeBindings = player.castingComponent.CastSequences
                 .Where(sequence => sequence.Value?.Spell1 != null)
                 .ToList();
+            // Rows of other specs are kept, so only a save that found none and wrote none proves there are none.
+            _mayHaveStoredSequences = existingSequences.Count > 0 || activeBindings.Count > 0;
             var activeBindingSlots = activeBindings
                 .Select(sequence => sequence.Key)
                 .ToHashSet();
@@ -579,6 +589,7 @@ namespace DOL.GS
             var sequences = player.TakeLoginSequenceBindings()
                             ?? DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId))
                             ?? new List<DBCharacterXSequenceBinding>();
+            _mayHaveStoredSequences = sequences.Count > 0;
 
             CastSequences.Clear();
 

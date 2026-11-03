@@ -389,12 +389,10 @@ namespace DOL.Database
             // Pre-filter to only process objects that have been marked as Dirty.
             List<DataObject> dataObjectList = dataObjects.Where(obj => obj.Dirty).ToList();
 
+            // Nothing dirty: no SQL is sent, so it is not recorded as an update. Saving clean rows (every
+            // quest row on every player save) made the diagnostics report tens of thousands of updates.
             if (dataObjectList.Count == 0)
-            {
-                if (collectDiagnostics)
-                    DatabaseDiagnostics.Record(tableHandler.TableName, "update", MonotonicTime.NowMs - diagnosticsStart, 0);
                 return success;
-            }
 
             // Get Primary Key info once. This is used for the WHERE clause on every UPDATE.
             List<ElementBinding> primaryKeyBindings = tableHandler.FieldElementBindings.Where(bind => bind.PrimaryKey != null).ToList();

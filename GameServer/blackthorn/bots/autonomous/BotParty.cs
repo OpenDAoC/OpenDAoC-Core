@@ -1514,16 +1514,58 @@ namespace DOL.GS.Bots
                         && npc.CurrentRegion == member.CurrentRegion && member.IsWithinRadius(npc, ThreatsRadius)
                         && _threatSet.Add(npc)) _threats.Add(npc);
                 }
-                foreach (GameNPC npc in member.GetNPCsInRadius(ThreatsRadius))
+            }
+            // Members mostly stand together: one widened scan per cluster instead of one per member, which
+            // walked the same monsters up to eight times, five times a second, for every party.
+            foreach (BotPlayer centre in ScanCentres(skipPassive: false))
+            {
+                foreach (GameNPC npc in centre.GetNPCsInRadius(ThreatsRadius + ScanClusterRadius))
                 {
-                    if (!npc.IsAlive || !(npc.InCombat || npc.attackComponent.AttackState)) continue;
+                    if (!npc.IsAlive || !(npc.InCombat || npc.attackComponent.AttackState) || _threatSet.Contains(npc)) continue;
                     bool attacking = npc.TargetObject is BotPlayer { Party: var party } && party == this
                         || npc.TargetObject is GameNPC { Brain: DOL.AI.Brain.IControlledBrain pet }
                             && pet.Owner is BotPlayer { Party: var petParty } && petParty == this;
-                    if (attacking && _threatSet.Add(npc)) _threats.Add(npc);
+                    if (attacking && NearActiveMember(npc, ThreatsRadius) && _threatSet.Add(npc)) _threats.Add(npc);
                 }
             }
             return _threats;
+        }
+
+        // Members this close share one radius scan, widened by this much so it still covers each of them.
+        private const int ScanClusterRadius = 500;
+        private readonly List<BotPlayer> _scanCentres = new();
+
+        /// <summary>Living members to scan around, leaving out any within <see cref="ScanClusterRadius"/> of one already taken.</summary>
+        private List<BotPlayer> ScanCentres(bool skipPassive)
+        {
+            _scanCentres.Clear();
+            foreach (BotPlayer member in _members)
+            {
+                if (!member.IsAlive || member.ObjectState != GameObject.eObjectState.Active || member.CurrentRegion == null
+                    || (skipPassive && member.Stance == BotStance.Passive)) continue;
+                bool covered = false;
+                foreach (BotPlayer centre in _scanCentres)
+                {
+                    if (centre.CurrentRegion == member.CurrentRegion && centre.IsWithinRadius(member, ScanClusterRadius))
+                    {
+                        covered = true;
+                        break;
+                    }
+                }
+                if (!covered) _scanCentres.Add(member);
+            }
+            return _scanCentres;
+        }
+
+        /// <summary>The exact per-member radius test that a widened cluster scan still owes each find.</summary>
+        private bool NearActiveMember(GameObject obj, int radius)
+        {
+            foreach (BotPlayer member in _members)
+            {
+                if (member.IsAlive && member.ObjectState == GameObject.eObjectState.Active
+                    && member.CurrentRegion == obj.CurrentRegion && member.IsWithinRadius(obj, radius)) return true;
+            }
+            return false;
         }
 
         /// <summary>A monster fighting one of the party or a member's pet, or one a member is attacking.</summary>

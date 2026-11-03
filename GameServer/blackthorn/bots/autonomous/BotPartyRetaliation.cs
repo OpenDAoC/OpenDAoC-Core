@@ -91,22 +91,27 @@ namespace DOL.GS.Bots
 
             GamePlayer nearest = null;
             int nearestDistance = int.MaxValue;
-            foreach (BotPlayer observer in _members)
+            // Thousands of bots are players too, so these scans are crowded: one widened scan per cluster
+            // of members instead of one each, then the same per-observer checks for players of another realm.
+            foreach (BotPlayer centre in ScanCentres(skipPassive: true))
             {
-                if (!observer.IsAlive || observer.ObjectState != GameObject.eObjectState.Active
-                    || observer.CurrentRegion == null || observer.Stance == BotStance.Passive)
-                    continue;
-                foreach (GamePlayer player in observer.GetPlayersInRadius(PlayerEnemyScanRange))
+                foreach (GamePlayer player in centre.GetPlayersInRadius(PlayerEnemyScanRange + ScanClusterRadius))
                 {
-                    if (!player.IsAlive || player.Realm == eRealm.None || player.Realm == observer.Realm
-                        || !player.IsVisibleTo(observer) || !observer.IsWithinRadius(player, PlayerEnemyScanRange)
-                        || !observer.CanDetect(player) || !GameServer.ServerRules.IsAllowedToAttack(observer, player, true))
+                    if (!player.IsAlive || player.Realm == eRealm.None)
                         continue;
-                    int distance = observer.GetDistanceTo(player);
-                    if (distance < nearestDistance)
+                    foreach (BotPlayer observer in _members)
                     {
-                        nearest = player;
-                        nearestDistance = distance;
+                        if (player.Realm == observer.Realm || !observer.IsAlive || observer.ObjectState != GameObject.eObjectState.Active
+                            || observer.CurrentRegion != player.CurrentRegion || observer.Stance == BotStance.Passive
+                            || !observer.IsWithinRadius(player, PlayerEnemyScanRange) || !player.IsVisibleTo(observer)
+                            || !observer.CanDetect(player) || !GameServer.ServerRules.IsAllowedToAttack(observer, player, true))
+                            continue;
+                        int distance = observer.GetDistanceTo(player);
+                        if (distance < nearestDistance)
+                        {
+                            nearest = player;
+                            nearestDistance = distance;
+                        }
                     }
                 }
             }
