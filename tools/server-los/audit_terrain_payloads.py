@@ -1,4 +1,4 @@
-"""Audit installed outdoor LoS grids against canonical DAT terrain, without mutating assets."""
+"""Audit grids against DAT images and CSV-first sector metadata, without mutating assets."""
 import argparse, configparser, concurrent.futures, hashlib, json, os, subprocess
 from pathlib import Path
 from PIL import Image
@@ -30,12 +30,23 @@ def work(entry):
     if name not in selected and name in files:selected[name]=files[name]
    if len(selected)==4:break
   if len(selected)!=4:raise ValueError('Missing DAT payloads '+str(set(names)-selected.keys()))
+  # Native 455093 overlays CSV sector.dat after loading DAT terrain images.
+  sector_archive=None
+  for folder in folders:
+   found=False
+   for container in ['csv','dat']:
+    archive=client/folder/'zones'/f'zone{zone:03}'/f'{container}{zone:03}.mpk'
+    if not archive.exists():continue
+    files=extract(archive,out/f'zone{zone:03}'/f'sector-{folder or "base"}-{container}',[])
+    if 'sector.dat' in files:
+     selected['sector.dat']=files['sector.dat'];sector_archive={'path':str(archive),'sha256':hashlib.sha256(archive.read_bytes()).hexdigest()};found=True;break
+   if found:break
   sector=ini(selected['sector.dat']);scale=int(sector['terrain']['scalefactor']);offset=int(sector['terrain']['offsetfactor'])
   terrain=list(Image.open(selected['terrain.pcx']).getdata());off=list(Image.open(selected['offset.pcx']).getdata());water=list(Image.open(selected['water.pcx']).getdata())
   heights=[x*scale+y*offset for x,y in zip(terrain,off)];levels=[int(sector.get(f'river{i:02}','height',fallback='0') or 0) for i in range(15)];waters=[levels[x] if x<15 else 0 for x in water]
   assert len(heights)==len(waters)==65536
   dh=sum(x!=y for x,y in zip(heights,old['Heights']));dw=sum(x!=y for x,y in zip(waters,old['WaterHeights']))
-  return result|{'TerrainAudit':'affected' if dh or dw else 'unchanged','ChangedHeightCells':dh,'ChangedWaterCells':dw,'MaximumHeightDelta':max(abs(x-y) for x,y in zip(heights,old['Heights'])),'DATArchives':archives,'DATPayloadHashes':{k:hashlib.sha256(v.read_bytes()).hexdigest() for k,v in selected.items()}}
+  return result|{'TerrainAudit':'affected' if dh or dw else 'unchanged','ChangedHeightCells':dh,'ChangedWaterCells':dw,'MaximumHeightDelta':max(abs(x-y) for x,y in zip(heights,old['Heights'])),'DATArchives':archives,'SectorArchive':sector_archive,'PayloadHashes':{k:hashlib.sha256(v.read_bytes()).hexdigest() for k,v in selected.items()}}
  except Exception as e:return result|{'TerrainAudit':'error','Error':str(e)}
 with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:results=list(pool.map(work,entries))
 (out/'audit.json').write_text(json.dumps(results,indent=2)+'\n')

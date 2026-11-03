@@ -9,8 +9,10 @@ dotnet tools/server-los/bin/Release/net10.0/Blackthorn.ServerLos.Export.dll C:\g
 
 Choose a new output directory. Source archives are preserved and their SHA256 hashes recorded. Major-version .NET roll-forward is enabled only for the canonical CLI child process, allowing .NET 10 to run the .NET 8 archive utility.
 
-Terrain PCXs, water and sector metadata are read from DAT archives. CSV archives
-can contain stale duplicates and cannot override that data. Scene tables retain
+Terrain and water PCXs are read from DAT archives. Sector metadata uses CSV first
+and falls back to DAT, matching the client's separate image and metadata loads.
+In particular, the CSV terrain scale factors must apply to the DAT PCXs. Duplicate
+PCXs in CSV archives cannot override the DAT images. Scene tables retain
 CSV-first resolution. `--routing-self-test` checks this split. The independent
 `audit_terrain_payloads.py` compares all installed outdoor grounding cells with
 canonical tiny-mpk extracted DAT payloads.
