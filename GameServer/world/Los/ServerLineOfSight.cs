@@ -121,7 +121,9 @@ namespace DOL.GS
             if (ReferenceEquals(source, target))
                 return true;
             AssetSnapshot snapshot = Volatile.Read(ref _assets);
-            return HasLineOfSight(source.CurrentRegion, EyePosition(source, snapshot), EyePosition(target, snapshot), snapshot);
+            // A keep door or component aimed at is the thing being hit, so its own panel or piece doesn't block.
+            GameObject ownGeometry = target is Keeps.GameKeepDoor or Keeps.GameKeepComponent ? target : null;
+            return HasLineOfSight(source.CurrentRegion, EyePosition(source, snapshot), EyePosition(target, snapshot), snapshot, ownGeometry);
         }
 
         public static bool HasLineOfSight(GameLiving source, GroundTarget target)
@@ -219,7 +221,7 @@ namespace DOL.GS
         public static bool HasLineOfSight(Region region, Vector3 source, Vector3 target) =>
             HasLineOfSight(region, source, target, Volatile.Read(ref _assets));
 
-        private static bool HasLineOfSight(Region region, Vector3 source, Vector3 target, AssetSnapshot assets)
+        private static bool HasLineOfSight(Region region, Vector3 source, Vector3 target, AssetSnapshot assets, GameObject ownGeometry = null)
         {
             if (region == null || !IsFinite(source) || !IsFinite(target) || !IsFinite(target - source))
                 return false;
@@ -247,7 +249,7 @@ namespace DOL.GS
                 return false;
             // Keep pieces can protrude beyond their origin zone. Test the
             // region's dynamic components once, independently of zone clipping.
-            if (ServerLosDynamicCoverage.BlocksOrUnsupported(region, source, target, assets.Keeps))
+            if (ServerLosDynamicCoverage.BlocksOrUnsupported(region, source, target, assets.Keeps, ownGeometry))
                 return false;
             // A containing zone already proves continuous coverage. Still check
             // every overlapping zone above before skipping the gap-search pass.
