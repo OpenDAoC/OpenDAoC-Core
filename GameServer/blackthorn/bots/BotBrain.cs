@@ -34,8 +34,9 @@ namespace DOL.GS.Bots
         private const int EmergencyHealPercent = 45;
         /// <summary>Hybrids heal from here when the group has no dedicated healer.</summary>
         private const int HybridHealPercent = 60;
-        /// <summary>A healer casts damage spells only above this much power.</summary>
-        private const int HealerNukeManaPercent = 75;
+        /// <summary>A healer casts damage spells only above this much power, keeping the rest for heals
+        /// (heals are always tried first, so this is only the reserve).</summary>
+        private const int HealerNukeManaPercent = 40;
         // How far a hurt groupmate can be and still get healed (the healer walks into range): a puller
         // hurt out at its pull is often more than 2000 away.
         private const int HealSearchRadius = 3500;

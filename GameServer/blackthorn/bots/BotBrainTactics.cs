@@ -284,6 +284,8 @@ namespace DOL.GS.Bots
             {
                 case BotRole.Caster:
                     return TryCasterTactics(target, elapsed);
+                case BotRole.Healer:
+                    return TryHealerTactics(target, elapsed);
                 case BotRole.Tank:
                     return TryTaunt(target);
                 case BotRole.Melee:
@@ -391,6 +393,21 @@ namespace DOL.GS.Bots
                 return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// Healers (clerics, bards, druids...) with nothing to heal: root or stun what reaches them like a
+        /// caster, and stun a monster hitting someone other than a tank. Healing always comes first, as
+        /// the brain heals before it picks a fight.
+        /// </summary>
+        private bool TryHealerTactics(GameLiving target, long elapsed)
+        {
+            if (TryCasterTactics(target, elapsed))
+                return true;
+            if (target.IsCrowdControlled || target.TargetObject is not GameLiving victim || victim == _bot
+                || victim is BotPlayer { Role: BotRole.Tank } || !GroupMembers().Contains(victim))
+                return false;
+            return TryCastAt(_stuns, target, elapsed, "stunned");
         }
 
         /// <summary>Tanks: pull back what turned on someone else with a taunt.</summary>
