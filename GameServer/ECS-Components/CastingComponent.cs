@@ -701,6 +701,27 @@ namespace DOL.GS
             _duringCastLosCheckListener.StopAndClear();
             SpellHandler = null;
             QueuedSpellHandler = null;
+
+            // A removed owner may never receive another casting tick. Release any
+            // requests that were waiting for that tick so they cannot retain spells,
+            // targets or LOS checkers through the service object.
+            if (_startSkillRequests.Count != 0)
+                ClearPendingRequests();
+        }
+
+        internal void ClearPendingRequests()
+        {
+            lock (_startSkillRequestsLock)
+            {
+                int pendingCount = _startSkillRequests.Count;
+                while (_startSkillRequests.TryDequeue(out StartSkillRequest request))
+                    request.ResetAndReturn();
+
+                // Do not keep a temporarily oversized backing array after a failed
+                // or interrupted cast burst. Normal empty queues do not allocate here.
+                if (pendingCount > 64)
+                    _startSkillRequests.TrimExcess();
+            }
         }
 
         public void ReturnToPool(CastSpellRequest request)

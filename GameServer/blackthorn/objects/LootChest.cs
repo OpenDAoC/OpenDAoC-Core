@@ -1135,6 +1135,9 @@ namespace DOL.GS
             StopEmptyAreaTimer();
             RemoveHiddenChest(this);
 
+            lock (_playerLootChoicesLock)
+                _playerLootChoices.Clear();
+
             return base.RemoveFromWorld();
         }
 

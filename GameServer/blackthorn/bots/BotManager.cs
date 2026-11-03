@@ -267,7 +267,14 @@ namespace DOL.GS.Bots
             Try("removing the group member", () => bot.Group?.RemoveMember(bot));
             Try("removing the group-size cache", () => GroupSizeCache.Forget(bot));
             Try("stopping the attack", () => bot.attackComponent?.StopAttack());
+            Try("clearing pending casting requests", () => bot.castingComponent?.ClearPendingRequests());
+            Try("discarding pending raid rewards", () => RaidEncounter.ForgetPendingRewards(bot));
             Try("deleting the player", () => bot.Delete());
+            Try("clearing bot temporary properties", () =>
+            {
+                bot.SpellQueue.Clear();
+                bot.TempProperties.RemoveAllProperties();
+            });
             Try("clearing deferred temporary properties", () =>
                 TempPropertiesManager.ClearForOwner(bot.DBCharacter.ObjectId));
 

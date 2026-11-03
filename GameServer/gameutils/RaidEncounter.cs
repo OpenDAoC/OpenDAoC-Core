@@ -23,6 +23,7 @@ namespace DOL.GS
         // Grants owed to participants who were logged out when their encounter died. Not persisted: a restart voids them.
         private static readonly Lock _pendingGrantsLock = new();
         private static readonly Dictionary<string, List<PendingGrant>> _pendingGrants = new();
+        private static readonly Timer _pendingGrantsCleanupTimer = new(CleanupPendingGrants, null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
 
         private readonly HashSet<string> _roster = new();
         private readonly Dictionary<string, long> _lastActivity = new();
@@ -308,6 +309,20 @@ namespace DOL.GS
             DeliverPendingRewards(player);
         }
 
+        /// <summary>
+        /// Removes rewards for an object that is being permanently discarded and will never
+        /// reconnect. Real players keep their grace-period rewards; bot despawn uses this
+        /// only after its fake character has been removed.
+        /// </summary>
+        internal static void ForgetPendingRewards(GamePlayer player)
+        {
+            if (player == null || string.IsNullOrEmpty(player.InternalID))
+                return;
+
+            lock (_pendingGrantsLock)
+                _pendingGrants.Remove(player.InternalID);
+        }
+
         private void RecordQuit(string internalId)
         {
             if (string.IsNullOrEmpty(internalId))
@@ -546,6 +561,17 @@ namespace DOL.GS
 
             foreach (string internalId in emptied)
                 _pendingGrants.Remove(internalId);
+        }
+
+        private static void CleanupPendingGrants(object state)
+        {
+            long threshold = GameLoop.GameLoopTime - Properties.RAID_SCALING_QUIT_GRACE_MINUTES * 60000L;
+
+            lock (_pendingGrantsLock)
+            {
+                if (_pendingGrants.Count > 0)
+                    SweepExpiredPendingGrants(threshold);
+            }
         }
 
         private static void DeliverPendingRewards(GamePlayer player)

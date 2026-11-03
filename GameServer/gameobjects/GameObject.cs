@@ -1166,6 +1166,17 @@ namespace DOL.GS
 
 			lock (_dataQuestCacheLock)
 			{
+				// A runtime refresh replaces by identity. Keep the same rule for callers
+				// that add a template directly so repeated initialization cannot retain
+				// duplicate templates and their attached NPC references.
+				if (_dataQuestCache.Any(existing => existing?.DBDataQuest != null && questTemplate.DBDataQuest != null &&
+					(existing.ID > 0 && existing.ID == questTemplate.ID ||
+						 !string.IsNullOrWhiteSpace(existing.DBDataQuest.UUID) &&
+						 string.Equals(existing.DBDataQuest.UUID, questTemplate.DBDataQuest.UUID, StringComparison.Ordinal))))
+				{
+					return;
+				}
+
 				_dataQuestCache.Add(questTemplate);
 				PublishDataQuestCacheSnapshotNoLock();
 			}

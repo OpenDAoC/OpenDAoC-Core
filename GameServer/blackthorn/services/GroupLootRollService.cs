@@ -1454,10 +1454,17 @@ namespace DOL.GS
             }
             finally
             {
-                if (!delivered)
-                    GroundUndeliveredItem(session, winner.Player);
-
-                Cleanup(session, removeWorldItem: delivered);
+                // Cleanup must still run if recovering the held item fails. Otherwise
+                // the static session table retains the item and every participant.
+                try
+                {
+                    if (!delivered)
+                        GroundUndeliveredItem(session, winner.Player);
+                }
+                finally
+                {
+                    Cleanup(session, removeWorldItem: delivered);
+                }
             }
         }
 

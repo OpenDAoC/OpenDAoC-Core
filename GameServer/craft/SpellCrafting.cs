@@ -1981,8 +1981,6 @@ namespace DOL.GS
 
 		#endregion
 
-		public static string SC_ENHANCE_PROPERTY (int tier, GameInventoryItem weapon) => $"SC_ENHANCE_PROPERTY_{weapon.Id_nb}_t:{tier}";
-
  
 		public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false, BTPlayer targetPlayer = null, bool allowDarknessFallsSeals = true)
         {
@@ -2128,10 +2126,6 @@ namespace DOL.GS
 
             if (addedStatValue <= 0) 
                 addedStatValue = 1;
-
-			// I think there is no point in setting this if we won't do anything with it in the next function
-            if (propertyToAdd != eProperty.Undefined)
-                player.TempProperties.SetProperty(SC_ENHANCE_PROPERTY(1, item), propertyToAdd);
 
 			return (propertyToAdd, SkillBase.GetPropertyName(propertyToAdd), addedStatValue);
         }

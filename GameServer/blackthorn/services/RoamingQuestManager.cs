@@ -447,14 +447,15 @@ namespace Blackthorn.GS
 
         public static bool TryGenerateQuestForNpc(GameNPC npc)
         {
+            if (npc == null || string.IsNullOrWhiteSpace(npc.InternalID))
+            {
+                log.Info($"TryGenerateQuestForNpc failed for {npc?.Name} - not saved into database yet?");
+                return false;
+            }
+
             if (!npc.SaveInDB)
             {
                 npc.SaveIntoDatabase();
-            }
-            if (npc == null || string.IsNullOrWhiteSpace(npc.InternalID))
-            {
-                log.Info($"TryGenerateQuestForNpc failed for {npc.Name} - not saved into database yet? {npc.SaveInDB}"); 
-                return false;
             }
 
             string key = npc.InternalID;
@@ -462,7 +463,7 @@ namespace Blackthorn.GS
             if (!_generationInFlightByNpc.TryAdd(key, now))
             {
                 log.Info($"Already trying to generate for this {npc.Name}");
-               // return false;
+                return false;
             }
 
             _ = GenerateAndAttachQuest(npc, key);
