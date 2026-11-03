@@ -17,7 +17,6 @@ namespace DOL.GS.Tests
             Properties.InitProperties();
             LanguageMgr.Init();
             GameLiving.LoadCalculators();
-            SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells, true);
             WorldMgr.Init([]);
 
             TickExecutor threadPool = new SerialTickExecutor(new TickExecutorInitParams(static _ => { }, static () => GameLoop.GameLoopTime));
