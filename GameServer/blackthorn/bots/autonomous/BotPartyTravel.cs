@@ -222,6 +222,50 @@ namespace DOL.GS.Bots
             return false;
         }
 
+        /// <summary>One bot takes a leg on its own, as a player would. False when it cannot be taken here.</summary>
+        internal static bool BoardAlone(BotPlayer bot, TravelLeg leg, out string why)
+        {
+            why = null;
+            bot.attackComponent.StopAttack();
+            switch (leg.Kind)
+            {
+                case TravelLegKind.Teleport:
+                {
+                    UnlockTeleporter porter = bot.GetNPCsInRadius(BoardRadius * 3).OfType<UnlockTeleporter>()
+                        .OrderBy(npc => bot.GetDistanceTo(npc)).FirstOrDefault();
+                    if (porter == null) { why = "no teleporter here"; return false; }
+                    bot.TargetObject = porter;
+                    porter.WhisperReceive(bot, leg.Option);
+                    return true;
+                }
+                case TravelLegKind.Horse:
+                {
+                    GameStableMaster master = bot.GetNPCsInRadius(BoardRadius * 3).OfType<GameStableMaster>()
+                        .OrderBy(npc => bot.GetDistanceTo(npc)).FirstOrDefault();
+                    MerchantRow row = master?.TradeItems?.GetAllMerchantData().FirstOrDefault(item => item?.DbItemTemplate?.Id_nb == leg.Option);
+                    if (row?.DbMerchantItem == null) { why = master == null ? "no stable master here" : "ticket not sold here"; return false; }
+                    bot.TargetObject = master;
+                    master.OnPlayerBuy(bot, row.DbMerchantItem.PageNumber * MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS + row.DbMerchantItem.SlotPosition, 1);
+                    return true;
+                }
+                case TravelLegKind.Recall:
+                {
+                    DbInventoryItem stone = BotTravelOptions.ReadyStone(bot);
+                    if (stone == null) { why = "no ready stone"; return false; }
+                    bot.UseSlot(stone.SlotPosition, (int) eUseType.Use1);
+                    return true;
+                }
+            }
+            why = "not a leg to board";
+            return false;
+        }
+
+        internal static bool Landed(BotPlayer bot, TravelLeg leg)
+            => bot.CurrentRegionID == leg.Landing.Region
+               && new WorldPoint(bot.CurrentRegionID, new Vector3(bot.X, bot.Y, bot.Z)).DistanceTo(leg.Landing) <= LandedRadius;
+
+        internal static long LegTimeoutFor(TravelLeg leg) => LegTimeout(leg);
+
         /// <summary>Teleporters unlock for players who walk up to them; bots passing by unlock them too.</summary>
         private void UnlockPassedTeleporters(long now)
         {
