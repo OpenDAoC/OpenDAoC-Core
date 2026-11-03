@@ -186,6 +186,24 @@ public sealed class BlackthornJwtHelperTests
     }
 
     [Fact]
+    public void RepeatedTokenIsNotDecodedAgainButStillGetsFreshClaims()
+    {
+        using var scope = new ApiKeyScope();
+        string token = Sign(Payload(), scope.Algorithm);
+        var first = Accept(token);
+        long allocated = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 100; i++)
+            Accept(token);
+        // A full RS256 verify and decode is several KB; a remembered token is only its claims object.
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - allocated, 0, 100 * 256);
+        var again = Accept(token);
+        Assert.NotSame(first, again);
+        Assert.Equal(first.AccountName, again.AccountName);
+        Assert.Equal(first.Version, again.Version);
+        Assert.Equal(first.PrivLevel, again.PrivLevel);
+    }
+
+    [Fact]
     public void RemovingKeyDoesNotFallBackToCachedKey()
     {
         using var scope = new ApiKeyScope();

@@ -1111,6 +1111,17 @@ namespace DOL.GS
         /// <summary>Request header with the quest state version the caller last read.</summary>
         internal const string QuestVersionHeader = "BT-Quest-Version";
 
+        /// <summary>Request header with the <see cref="CatalogStateToken"/> the caller last read.</summary>
+        internal const string CatalogVersionHeader = "BT-Catalog-Version";
+
+        /// <summary>
+        /// Everything a player's available-quest catalog is keyed on, as the human snapshot cache in
+        /// <see cref="GetPlayerAvailableQuestSnapshot"/> compares it. Read it before building the catalog.
+        /// </summary>
+        internal static string CatalogStateToken(BTPlayer player, bool capQuestXpToPlayerLevel) =>
+            string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                $"{player.QuestStateVersion}.{player.ExplorationStateVersion}.{AvailableQuestCatalogVersion}.{(int) player.Realm}.{player.Level}.{player.LevelToUse}.{(int) player.BolsterType}.{(capQuestXpToPlayerLevel ? 1 : 0)}");
+
         private sealed class GetQuestsResponse
         {
             public bool success { get; set; }

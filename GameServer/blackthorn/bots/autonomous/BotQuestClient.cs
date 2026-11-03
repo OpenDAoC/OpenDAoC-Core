@@ -55,11 +55,18 @@ namespace DOL.GS.Bots
             /// <summary>The journal is the same as at <see cref="QuestStateVersion"/>; no quests were sent.</summary>
             public bool Unchanged { get; set; }
             public long? QuestStateVersion { get; set; }
+            /// <summary>The catalog's state token; with <see cref="Unchanged"/>, the catalog this bot holds is current.</summary>
+            public string CatalogVersion { get; set; }
         }
 
         // The quest state version of the journal this bot holds, sent back so an unchanged journal
         // is not rebuilt, sent and read again on every poll.
         private long? _journalVersion;
+        // The same for the catalog. Its state token leaves out time (daily rotations, timed quests), so
+        // a full catalog is still fetched every ten minutes.
+        private string _catalogVersion;
+        private long _catalogFullAt;
+        private const int CatalogFullRefreshMilliseconds = 600_000;
 
         internal sealed class ActionResponse
         {
@@ -106,7 +113,16 @@ namespace DOL.GS.Bots
                 {
                     Response response = _pending.GetAwaiter().GetResult();
                     if (!response.Success) throw new HttpRequestException("Quest API rejected the request");
-                    if (_kind == RequestKind.Catalog) { Catalog = response.Quests ?? new(); Ready = true; }
+                    if (_kind == RequestKind.Catalog)
+                    {
+                        if (!response.Unchanged)
+                        {
+                            Catalog = response.Quests ?? new();
+                            _catalogFullAt = now;
+                        }
+                        _catalogVersion = response.CatalogVersion;
+                        Ready = true;
+                    }
                     else if (_kind == RequestKind.Journal)
                     {
                         if (!response.Unchanged)
@@ -176,7 +192,12 @@ namespace DOL.GS.Bots
             try
             {
                 _pending = SendAsync(path, _token, body, _stop.Token, admitted: true,
-                    questVersion: kind == RequestKind.Journal ? _journalVersion : null);
+                    knownVersion: kind switch
+                    {
+                        RequestKind.Journal => _journalVersion?.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        RequestKind.Catalog when now - _catalogFullAt < CatalogFullRefreshMilliseconds => _catalogVersion,
+                        _ => null
+                    });
                 return true;
             }
             catch
@@ -215,9 +236,9 @@ namespace DOL.GS.Bots
             => SendAsync(path, token, body, cancellation, admitted: false);
 
         private async Task<Response> SendAsync(string path, string token, object body, CancellationToken cancellation, bool admitted,
-            long? questVersion = null)
+            string knownVersion = null)
             => await SendAndReadAsync<Response>(path, token, body, cancellation,
-                path == "quests/catalog" ? ReadCatalogResponse : ReadQuestResponse, admitted, questVersion).ConfigureAwait(false);
+                path == "quests/catalog" ? ReadCatalogResponse : ReadQuestResponse, admitted, knownVersion).ConfigureAwait(false);
 
         internal void ReleaseAction(Task<ActionResponse> action)
         {
@@ -232,7 +253,7 @@ namespace DOL.GS.Bots
                 reader => ReadActionResponse(path, reader), admitted).ConfigureAwait(false);
 
         private async Task<T> SendAndReadAsync<T>(string path, string token, object body, CancellationToken cancellation,
-            Func<Stream, T> read, bool admitted = false, long? questVersion = null)
+            Func<Stream, T> read, bool admitted = false, string knownVersion = null)
         {
             bool admittedHere = admitted;
             bool inFlight = false;
@@ -250,9 +271,11 @@ namespace DOL.GS.Bots
                 inFlight = true;
                 using HttpRequestMessage request = new(body == null ? HttpMethod.Get : HttpMethod.Post, new Uri(_address, path));
                 request.Headers.Add("BT", token);
-                // Always ask for versioned replies on the journal; the first has no version to match.
+                // Always ask for versioned replies on the journal and catalog; the first has no version to match.
                 if (path == "quests/get")
-                    request.Headers.Add(GetQuests.QuestVersionHeader, questVersion?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "");
+                    request.Headers.Add(GetQuests.QuestVersionHeader, knownVersion ?? "");
+                else if (path == "quests/catalog")
+                    request.Headers.Add(GetQuests.CatalogVersionHeader, knownVersion ?? "");
                 if (body != null) request.Content = new StringContent(JsonConvert.SerializeObject(body), Encoding.UTF8, "application/json");
                 using HttpResponseMessage response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);
                 response.EnsureSuccessStatusCode();

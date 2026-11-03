@@ -200,7 +200,7 @@ public static class QuestDirectorNavigationService
             if (next == null) continue;
             if (QuestDirectorPersistenceService.HasCompleted(player, next.Id)) continue;
             if (QuestDirectorNpcBehaviorService.TryGetRuntime(player, next.Id, out _)) continue;
-            if (!QuestDirectorRegistry.CanStart(player, next, out _)) continue;
+            if (!QuestDirectorRegistry.CanStart(player, next)) continue;
             if (continuationSource == null || completed.MinLevel > continuationSource.MinLevel)
             {
                 continuationSource = completed;
@@ -215,7 +215,7 @@ public static class QuestDirectorNavigationService
             QuestDirectorDefinition candidate = epics[i];
             if (QuestDirectorPersistenceService.HasCompleted(player, candidate.Id)) continue;
             if (QuestDirectorNpcBehaviorService.TryGetRuntime(player, candidate.Id, out _)) continue;
-            if (!QuestDirectorRegistry.CanStart(player, candidate, out _)) continue;
+            if (!QuestDirectorRegistry.CanStart(player, candidate)) continue;
             if (earliest == null || candidate.MinLevel < earliest.MinLevel) earliest = candidate;
         }
         return earliest;

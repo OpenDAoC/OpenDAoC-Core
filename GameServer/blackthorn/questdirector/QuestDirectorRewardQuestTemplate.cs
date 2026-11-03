@@ -22,7 +22,7 @@ public sealed class QuestDirectorRewardQuestTemplate : RewardQuestTemplate
     public QuestDirectorDefinition DirectorDefinition { get; }
 
     public override bool CheckQuestQualification(DOL.GS.GameObject giver, DOL.GS.GamePlayer player) =>
-        QuestDirectorRegistry.CanStart(DirectorDefinition.Id, player, out _);
+        QuestDirectorRegistry.CanStart(DirectorDefinition.Id, player);
 
     public override long EffectiveRewardXP(DOL.GS.GamePlayer player)
     {

@@ -33,8 +33,8 @@ namespace DOL.GS.API
         private static JwtBuilder GetDecoder()
         {
 #if NET
-            // Reuse setup on this worker, never tokens or decoded claims. Decode still
-            // verifies the signature and current time on every call.
+            // Reuse setup on this worker. Decode verifies the signature and current time; TryDecode
+            // keeps only exact tokens it verified, bounded by their expiry and the current key.
             var algorithm = ApiHost.algorithm;
             if (_decoder == null || !ReferenceEquals(_decoderAlgorithm, algorithm))
             {
@@ -58,6 +58,19 @@ namespace DOL.GS.API
                 return false;
             }
 
+            // The same tokens come back thousands of times a second (every autobot API call), and a
+            // full RS256 verify and decode was ~7 KB of garbage each: the largest API allocation left
+            // in a production gc-verbose trace. A token verified under the current key is trusted again,
+            // byte for byte, until its own expiry (at most a minute); a new key forgets them all.
+            object currentAlgorithm = ApiHost.algorithm;
+            long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            if (currentAlgorithm != null && VerifiedTokens.TryGetValue(token, out VerifiedToken verified)
+                && ReferenceEquals(verified.Algorithm, currentAlgorithm) && nowMs < verified.ValidUntilMs)
+            {
+                claims = new BlackthornJwtClaims(verified.AccountName, verified.Version, verified.PrivLevel);
+                return true;
+            }
+
             try
             {
                 IDictionary<string, object> decodedClaims = GetDecoder()
@@ -77,6 +90,16 @@ namespace DOL.GS.API
                     : null;
 
                 claims = new BlackthornJwtClaims(accountName.Trim().ToLowerInvariant(), version, privLevel);
+
+                long validUntilMs = nowMs + VerifiedTokenMilliseconds;
+                if (TryGetIntClaim(decodedClaims, "exp", out int expires))
+                    validUntilMs = Math.Min(validUntilMs, expires * 1000L);
+                if (currentAlgorithm != null && ReferenceEquals(currentAlgorithm, ApiHost.algorithm) && validUntilMs > nowMs)
+                {
+                    if (VerifiedTokens.Count >= MaxVerifiedTokens)
+                        VerifiedTokens.Clear();
+                    VerifiedTokens[token] = new VerifiedToken(currentAlgorithm, claims.AccountName, version, privLevel, validUntilMs);
+                }
                 return true;
             }
             catch (Exception ex)
@@ -85,6 +108,11 @@ namespace DOL.GS.API
                 return false;
             }
         }
+
+        private const int VerifiedTokenMilliseconds = 60_000;
+        private const int MaxVerifiedTokens = 100_000;
+        private sealed record VerifiedToken(object Algorithm, string AccountName, string Version, int? PrivLevel, long ValidUntilMs);
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, VerifiedToken> VerifiedTokens = new(StringComparer.Ordinal);
 
         private static bool TryGetStringClaim(IDictionary<string, object> claims, string claimName, out string value)
         {

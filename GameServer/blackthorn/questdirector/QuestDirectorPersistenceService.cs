@@ -145,7 +145,10 @@ public static class QuestDirectorPersistenceService
         foreach (QuestDirectorRuntimeState runtime in QuestDirectorNpcBehaviorService.GetRuntimes(player)) Save(player, runtime);
     }
 
-    public static bool CanStart(GamePlayer player, QuestDirectorDefinition definition, out string error)
+    public static bool CanStart(GamePlayer player, QuestDirectorDefinition definition, out string error) =>
+        CanStart(player, definition, describe: true, out error);
+
+    internal static bool CanStart(GamePlayer player, QuestDirectorDefinition definition, bool describe, out string error)
     {
         error = null;
         if (player?.DBCharacter == null || definition == null) return true;
@@ -155,12 +158,12 @@ public static class QuestDirectorPersistenceService
         QuestDirectorRuntimeStatus status = (QuestDirectorRuntimeStatus)row.RuntimeStatus;
         if (status == QuestDirectorRuntimeStatus.Active || status == QuestDirectorRuntimeStatus.AwaitingRewardChoice || status == QuestDirectorRuntimeStatus.RewardsPending)
         {
-            error = $"Quest '{definition.Name}' is already active.";
+            error = describe ? $"Quest '{definition.Name}' is already active." : null;
             return false;
         }
         if (definition.RepeatLimit > 0 && row.CompletionCount >= definition.RepeatLimit)
         {
-            error = $"Quest '{definition.Name}' has already been completed {row.CompletionCount} time(s), reaching its repeat limit of {definition.RepeatLimit}.";
+            error = describe ? $"Quest '{definition.Name}' has already been completed {row.CompletionCount} time(s), reaching its repeat limit of {definition.RepeatLimit}." : null;
             return false;
         }
         return true;

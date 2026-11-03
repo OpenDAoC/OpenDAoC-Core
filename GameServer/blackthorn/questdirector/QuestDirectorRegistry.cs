@@ -594,10 +594,23 @@ public static class QuestDirectorRegistry
     }
 
     /// <summary>
+    /// The same answer without the reason. Catalog builds ask this for every definition of every
+    /// player and bot poll, and formatting a sentence per refused quest was a steady stream of garbage.
+    /// </summary>
+    public static bool CanStart(string id, GamePlayer player) =>
+        TryGet(id, out QuestDirectorDefinition definition) && CanStart(player, definition, describe: false, out _);
+
+    public static bool CanStart(GamePlayer player, QuestDirectorDefinition definition) =>
+        CanStart(player, definition, describe: false, out _);
+
+    /// <summary>
     /// Eligibility check against a supplied definition rather than the registry key. Shared by the
     /// catalog and by navigation so "can this player start it" is answered in exactly one place.
     /// </summary>
-    public static bool CanStart(GamePlayer player, QuestDirectorDefinition definition, out string error)
+    public static bool CanStart(GamePlayer player, QuestDirectorDefinition definition, out string error) =>
+        CanStart(player, definition, describe: true, out error);
+
+    private static bool CanStart(GamePlayer player, QuestDirectorDefinition definition, bool describe, out string error)
     {
         if (definition == null)
         {
@@ -606,23 +619,23 @@ public static class QuestDirectorRegistry
         }
         if (definition.Visibility != DirectorVisibility.Live)
         {
-            error = $"'{definition.Name}' is not live.";
+            error = describe ? $"'{definition.Name}' is not live." : null;
             return false;
         }
         if (QuestDirectorNpcBehaviorService.TryGetRuntime(player, definition.Id, out QuestDirectorRuntimeState pending) && pending.HasScheduledActions)
         {
-            error = $"Quest '{definition.Name}' still has pending actions.";
+            error = describe ? $"Quest '{definition.Name}' still has pending actions." : null;
             return false;
         }
-        if (!QuestDirectorPersistenceService.CanStart(player, definition, out error)) return false;
+        if (!QuestDirectorPersistenceService.CanStart(player, definition, describe, out error)) return false;
         if (player.Level < definition.MinLevel || player.Level > definition.MaxLevel)
         {
-            error = $"'{definition.Name}' is available from level {definition.MinLevel} through {definition.MaxLevel}.";
+            error = describe ? $"'{definition.Name}' is available from level {definition.MinLevel} through {definition.MaxLevel}." : null;
             return false;
         }
         if (!QuestDirectorConditionEvaluator.MatchesAll(player, definition.Eligibility, definition.InitialState))
         {
-            error = $"You do not meet the eligibility requirements for '{definition.Name}'.";
+            error = describe ? $"You do not meet the eligibility requirements for '{definition.Name}'." : null;
             return false;
         }
         error = null;

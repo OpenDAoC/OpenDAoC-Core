@@ -522,19 +522,38 @@ namespace DOL.GS
             if (string.IsNullOrWhiteSpace(orderStatsJson))
                 return false;
 
+            // An order's stats never change, and the open-order list asks this of every order on every
+            // rebuild: parsing the whole stats object each time was a top API allocation in a production
+            // trace. Remember the answer per stats text.
+            if (!RequiredCraftSkills.TryGetValue(orderStatsJson, out eCraftingSkill parsed))
+            {
+                parsed = ParseRequiredCraftSkill(orderStatsJson);
+                if (RequiredCraftSkills.Count >= MaxRequiredCraftSkills)
+                    RequiredCraftSkills.Clear();
+                RequiredCraftSkills[orderStatsJson] = parsed;
+            }
+
+            skill = parsed;
+            return parsed != eCraftingSkill.NoCrafting;
+        }
+
+        private const int MaxRequiredCraftSkills = 20_000;
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, eCraftingSkill> RequiredCraftSkills = new(StringComparer.Ordinal);
+
+        private static eCraftingSkill ParseRequiredCraftSkill(string orderStatsJson)
+        {
             try
             {
                 JToken token = JObject.Parse(orderStatsJson)["requiredCraftSkill"];
                 if (token == null || !int.TryParse(token.ToString(), out int value) ||
                     value <= (int)eCraftingSkill.NoCrafting || value > (int)eCraftingSkill._Last)
-                    return false;
+                    return eCraftingSkill.NoCrafting;
 
-                skill = (eCraftingSkill)value;
-                return true;
+                return (eCraftingSkill)value;
             }
             catch
             {
-                return false;
+                return eCraftingSkill.NoCrafting;
             }
         }
 

@@ -32,6 +32,18 @@ namespace DOL.GS
                 return;
             }
 
+            // As /quests/get: a caller that sends the catalog state it last read (autobots, every minute)
+            // gets "unchanged" while nothing the catalog depends on changed, instead of a rebuilt catalog
+            // with every Quest Director eligibility check and marker, sent and parsed again.
+            bool capQuestXpToPlayerLevel = player.BolsterType == EBolsterType.OldFrontiers && player.Level < player.LevelToUse;
+            bool versioned = c.Request.Headers.ContainsKey(GetQuests.CatalogVersionHeader);
+            string catalogVersion = versioned ? GetQuests.CatalogStateToken(player, capQuestXpToPlayerLevel) : null;
+            if (versioned && string.Equals(c.Request.Headers[GetQuests.CatalogVersionHeader], catalogVersion, System.StringComparison.Ordinal))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = true, unchanged = true, catalogVersion });
+                return;
+            }
+
             HashSet<int> ownedQuestIds;
             HashSet<int> finishedQuestIds;
             if (player is BotPlayer)
@@ -48,7 +60,6 @@ namespace DOL.GS
                 finishedQuestIds = questSnapshot.FinishedQuestIds;
             }
 
-            bool capQuestXpToPlayerLevel = player.BolsterType == EBolsterType.OldFrontiers && player.Level < player.LevelToUse;
             List<BTUIQuest> quests = GetQuests.GetAvailableQuests(
                 player.Realm,
                 player.Level,
@@ -57,12 +68,15 @@ namespace DOL.GS
                 ownedQuestIds,
                 finishedQuestIds);
 
-            await c.Response.WriteAsJsonAsync(new
-            {
-                success = true,
-                playerLevel = player.Level,
-                quests
-            });
+            if (versioned)
+                await c.Response.WriteAsJsonAsync(new { success = true, playerLevel = player.Level, quests, catalogVersion });
+            else
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = true,
+                    playerLevel = player.Level,
+                    quests
+                });
         }
     }
 }

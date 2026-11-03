@@ -141,7 +141,7 @@ public static class QuestDirectorOfferService
     /// <summary>Builds the launcher's available-quest row for an eligible Director quest.</summary>
     internal static BTUIQuest BuildAvailableCatalogQuest(BTPlayer player, QuestDirectorDefinition offer, bool capQuestXpToPlayerLevel)
     {
-        if (player == null || offer == null || !QuestDirectorRegistry.CanStart(offer.Id, player, out _)) return null;
+        if (player == null || offer == null || !QuestDirectorRegistry.CanStart(offer.Id, player)) return null;
 
         List<OfferLocation> locations = ResolveOfferLocations(player, offer);
         if (locations.Count == 0) return null;
@@ -381,7 +381,7 @@ public static class QuestDirectorOfferService
     private static void AddAvailable(GamePlayer player, string giverId, IReadOnlyList<QuestDirectorDefinition> definitions, List<QuestDirectorDefinition> result, HashSet<string> added)
     {
         for (int i = 0; i < definitions.Count; i++)
-            if (CanOfferFrom(definitions[i], giverId, player) && added.Add(definitions[i].Id) && QuestDirectorRegistry.CanStart(definitions[i].Id, player, out _)) result.Add(definitions[i]);
+            if (CanOfferFrom(definitions[i], giverId, player) && added.Add(definitions[i].Id) && QuestDirectorRegistry.CanStart(definitions[i].Id, player)) result.Add(definitions[i]);
     }
 
     private static bool CanOfferFrom(QuestDirectorDefinition definition, string giverId, GamePlayer player)

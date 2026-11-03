@@ -107,24 +107,26 @@ public sealed class BotQuestTests
     [Theory]
     [InlineData("quests/catalog")]
     [InlineData("quests/get")]
-    public async Task JournalPollsAskForVersionedRepliesAndReadUnchanged(string route)
+    public async Task QuestPollsAskForVersionedRepliesAndReadUnchanged(string route)
     {
+        bool journal = route == "quests/get";
         using HttpClient http = new(new Handler(request =>
         {
-            bool journal = route == "quests/get";
             Assert.Equal(journal, request.Headers.Contains("BT-Quest-Version"));
+            Assert.Equal(!journal, request.Headers.Contains("BT-Catalog-Version"));
             return new(HttpStatusCode.OK)
             {
                 Content = new StringContent(journal
                     ? """{"success":true,"unchanged":true,"questStateVersion":7}"""
-                    : """{"success":true,"quests":[]}""")
+                    : """{"success":true,"unchanged":true,"catalogVersion":"7.0.3.1.20.20.0.0"}""")
             };
         }));
         using BotQuestClient client = new(http, new Uri("http://127.0.0.1:5000/"));
         var response = await client.SendAsync(route, "bot-session", null, CancellationToken.None);
         Assert.True(response.Success);
-        Assert.Equal(route == "quests/get", response.Unchanged);
-        Assert.Equal(route == "quests/get" ? 7 : null, response.QuestStateVersion);
+        Assert.True(response.Unchanged);
+        Assert.Equal(journal ? 7 : null, response.QuestStateVersion);
+        Assert.Equal(journal ? null : "7.0.3.1.20.20.0.0", response.CatalogVersion);
         Assert.Empty(response.Quests);
     }
 
