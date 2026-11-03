@@ -1,17 +1,40 @@
 name: Build Solution
 
 on:
-  workflow_dispatch:
-  push:
-    paths-ignore:
-      - 'apps/launcher/**'
+  schedule:
+    - cron: '17 * * * *'
+
+permissions:
+  contents: read
 
 concurrency:
   group: build-solution-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  recent-commits:
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 5
+    outputs:
+      has-commits: ${{ steps.check.outputs.has-commits }}
+    steps:
+      - name: Check for commits in the past hour
+        id: check
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+            const { data: commits } = await github.rest.repos.listCommits({
+              ...context.repo,
+              sha: context.sha,
+              since,
+              per_page: 1,
+            });
+            core.setOutput('has-commits', commits.length > 0);
+
   build:
+    needs: recent-commits
+    if: needs.recent-commits.outputs.has-commits == 'true'
     runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 30
     steps:
