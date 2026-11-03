@@ -15,6 +15,8 @@ namespace DOL.GS.Bots
         private long _nextEnemyScan;
         private Vector3? _roamGoal;
         private long _roamUntil;
+        private const long StragglerWaitMilliseconds = 15_000;
+        private long _stragglerWaitSince;
         private GameNPC _orbConjurer;
         private long _nextOrbCheck;
 
@@ -68,10 +70,24 @@ namespace DOL.GS.Bots
                     return false;
                 if (member != _bot && member.CurrentRegion == _bot.CurrentRegion && !member.IsWithinRadius(_bot, 1500))
                 {
-                    StopMoving();
+                    // Wait a little, then go back for them: a straggler stuck on terrain never catches up on its own.
+                    if (_stragglerWaitSince == 0)
+                        _stragglerWaitSince = now;
+                    if (now - _stragglerWaitSince < StragglerWaitMilliseconds)
+                    {
+                        _lastDecision = $"thidranki roam: waiting for {member.Name}";
+                        StopMoving();
+                        return true;
+                    }
+                    _lastDecision = $"thidranki roam: walking back to {member.Name}";
+                    LastTactic = $"regrouping with {member.Name}";
+                    StandUp();
+                    WalkTo(new Vector3(member.X, member.Y, member.Z), 300, elapsed);
                     return true;
                 }
             }
+            _stragglerWaitSince = 0;
+            _lastDecision = "thidranki roam";
 
             Vector3 here = new(_bot.X, _bot.Y, _bot.Z);
             if (_roamGoal == null || now >= _roamUntil || Vector2.Distance(new Vector2(here.X, here.Y), new Vector2(_roamGoal.Value.X, _roamGoal.Value.Y)) <= 300)

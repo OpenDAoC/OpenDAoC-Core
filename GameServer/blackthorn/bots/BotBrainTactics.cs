@@ -25,7 +25,9 @@ namespace DOL.GS.Bots
         private readonly List<(Spell Spell, SpellLine Line)> _mezzes = new();
         private readonly List<(Spell Spell, SpellLine Line)> _stuns = new();
         private readonly List<(Spell Spell, SpellLine Line)> _taunts = new();
-        private readonly List<GameNPC> _crowdControlTargets = new();
+        /// <summary>Point blank mezzes and stuns, centred on the bot.</summary>
+        private readonly List<(Spell Spell, SpellLine Line)> _pbaeCrowdControl = new();
+        private readonly List<GameLiving> _crowdControlTargets = new();
         private (Spell Spell, SpellLine Line)? _pet;
         // Theurgist elementals: short-lived pets summoned at each target, one of each kind in turn.
         private readonly List<(Spell Spell, SpellLine Line)> _thrownPets = new();
@@ -51,7 +53,7 @@ namespace DOL.GS.Bots
         private static readonly float[] RetreatAngles = { 0f, 45f, -45f, 90f, -90f };
 
         /// <summary>What the bot's tactics found, for /autobot info and /bot debug.</summary>
-        public string TacticsSummary => $"{_snares.Count} snares, {_roots.Count} roots, {_mezzes.Count} mezzes, {_stuns.Count} stuns, {_taunts.Count} taunts, pet: {(_pet != null ? _pet.Value.Spell.Name : "none")}";
+        public string TacticsSummary => $"{_snares.Count} snares, {_roots.Count} roots, {_mezzes.Count} mezzes, {_stuns.Count} stuns, {_pbaeCrowdControl.Count} area cc, {_taunts.Count} taunts, pet: {(_pet != null ? _pet.Value.Spell.Name : "none")}";
 
         /// <summary>What the bot last did with its tactics, for /autobot info.</summary>
         public string LastTactic { get; private set; } = string.Empty;
@@ -62,6 +64,7 @@ namespace DOL.GS.Bots
             _roots.Clear();
             _mezzes.Clear();
             _stuns.Clear();
+            _pbaeCrowdControl.Clear();
             _taunts.Clear();
             _crowdControlTargets.Clear();
             _pet = null;
@@ -123,12 +126,10 @@ namespace DOL.GS.Bots
                     (spell.Value >= 99 ? _roots : _snares).Add((spell, line));
                     return true;
                 case eSpellType.Mesmerize:
-                    if (!spell.IsPBAoE)
-                        _mezzes.Add((spell, line));
+                    (spell.IsPBAoE ? _pbaeCrowdControl : _mezzes).Add((spell, line));
                     return true;
                 case eSpellType.Stun:
-                    if (!spell.IsPBAoE)
-                        _stuns.Add((spell, line));
+                    (spell.IsPBAoE ? _pbaeCrowdControl : _stuns).Add((spell, line));
                     return true;
                 case eSpellType.Taunt:
                     _taunts.Add((spell, line));
@@ -274,7 +275,7 @@ namespace DOL.GS.Bots
         {
             SendPet(target);
 
-            if (TryCrowdControlAdd(target))
+            if (TryCrowdControl(target))
                 return true;
 
             if (TryThrowPet(target, elapsed))
@@ -284,6 +285,8 @@ namespace DOL.GS.Bots
             {
                 case BotRole.Caster:
                     return TryCasterTactics(target, elapsed);
+                case BotRole.Healer:
+                    return TryHealerTactics(target, elapsed);
                 case BotRole.Tank:
                     return TryTaunt(target);
                 case BotRole.Melee:
@@ -393,6 +396,21 @@ namespace DOL.GS.Bots
             return false;
         }
 
+        /// <summary>
+        /// Healers (clerics, bards, druids...) with nothing to heal: root or stun what reaches them like a
+        /// caster, and stun a monster hitting someone other than a tank. Healing always comes first, as
+        /// the brain heals before it picks a fight.
+        /// </summary>
+        private bool TryHealerTactics(GameLiving target, long elapsed)
+        {
+            if (TryCasterTactics(target, elapsed))
+                return true;
+            if (target.IsCrowdControlled || target.TargetObject is not GameLiving victim || victim == _bot
+                || victim is BotPlayer { Role: BotRole.Tank } || !GroupMembers().Contains(victim))
+                return false;
+            return TryCastAt(_stuns, target, elapsed, "stunned");
+        }
+
         /// <summary>Tanks: pull back what turned on someone else with a taunt.</summary>
         private bool TryTaunt(GameLiving target)
         {
@@ -448,49 +466,117 @@ namespace DOL.GS.Bots
             return true;
         }
 
-        /// <summary>Crowd controllers in a group: mezz (or stun) an extra monster nobody is fighting yet.</summary>
-        private bool TryCrowdControlAdd(GameLiving target)
+        /// <summary>
+        /// Crowd controllers: mezz or stun every enemy near the group that isn't already held and isn't
+        /// immune, area spells first where they catch the most. Stuns hold anything, the monster being
+        /// fought included; mezzes only what nobody is hitting (a blow breaks them), and in PvE only an
+        /// add, since sleeping the only monster just stalls the fight.
+        /// </summary>
+        private bool TryCrowdControl(GameLiving target)
         {
-            if (_mezzes.Count == 0 || GameLoop.GameLoopTime < _nextCrowdControl || _bot.Group == null)
-                return false;
-            // A group that pulls packs kills them together with area damage, which would only break the mezz.
-            if (Party != null && Party.PackCapacity() > 1)
+            if ((_mezzes.Count == 0 && _stuns.Count == 0 && _pbaeCrowdControl.Count == 0) || GameLoop.GameLoopTime < _nextCrowdControl)
                 return false;
 
             List<GameLiving> members = GroupMembers();
-            List<GameNPC> onUs = _crowdControlTargets;
-            onUs.Clear();
-            foreach (GameNPC npc in _bot.GetNPCsInRadius(ThreatScanRadius))
-            {
-                if (npc.IsAlive && npc.InCombat && !npc.IsCrowdControlled && npc.TargetObject is GameLiving victim && members.Contains(victim))
-                    onUs.Add(npc);
-            }
-            // Only an add is mezzed: with one monster on the group, putting it to sleep just stalls the fight.
-            if (onUs.Count < 2)
+            List<GameLiving> enemies = CrowdControlCandidates(target, members);
+            if (enemies.Count == 0)
                 return false;
 
+            // Mezzing monsters only pays with an add on the group and no pack to burn down with area damage.
+            bool mayMezzMonsters = enemies.Count(enemy => enemy is GameNPC) >= 2 && (Party == null || Party.PackCapacity() <= 1);
             GameLiving leaderTarget = Party?.Leader?.TargetObject as GameLiving;
-            foreach (GameNPC npc in onUs)
-            {
-                // Never the monster being fought or brought back to camp: the pull, or what the leader is on.
-                if (npc == target || npc == leaderTarget || (Party != null && Party.IsPullTarget(npc)))
-                    continue;
-                if (npc.effectListComponent.ContainsEffectForEffectType(eEffect.MezImmunity))
-                    continue;
-                // Leave alone what someone is already beating on.
-                if (members.Any(member => member.TargetObject == npc && member.attackComponent.AttackState))
-                    continue;
-                if (!GameServer.ServerRules.IsAllowedToAttack(_bot, npc, true))
-                    continue;
 
-                if (TryCastAt(_mezzes, npc, 0, "mezzed", walk: false))
+            bool Holdable(GameLiving enemy, eSpellType type)
+            {
+                if (enemy.IsCrowdControlled || !enemy.IsAlive)
+                    return false;
+                if (type == eSpellType.Stun)
+                    return !enemy.effectListComponent.ContainsEffectForEffectType(eEffect.StunImmunity)
+                        && !enemy.effectListComponent.ContainsEffectForEffectType(eEffect.NPCStunImmunity);
+                if (enemy.effectListComponent.ContainsEffectForEffectType(eEffect.MezImmunity)
+                    || enemy.effectListComponent.ContainsEffectForEffectType(eEffect.NPCMezImmunity))
+                    return false;
+                if (members.Any(member => member.TargetObject == enemy && member.attackComponent.AttackState))
+                    return false;
+                if (enemy is GameNPC npc)
+                    return mayMezzMonsters && npc != target && npc != leaderTarget && (Party == null || !Party.IsPullTarget(npc));
+                return true;
+            }
+
+            int Caught(GameLiving centre, Spell spell)
+            {
+                if (spell.Radius <= 0)
+                    return Holdable(centre, spell.SpellType) ? 1 : 0;
+                return enemies.Count(enemy => enemy.IsWithinRadius(centre, spell.Radius) && Holdable(enemy, spell.SpellType));
+            }
+
+            (Spell Spell, SpellLine Line, GameLiving At)? best = null;
+            int bestCaught = 0;
+            foreach ((Spell spell, SpellLine line) in _pbaeCrowdControl)
+            {
+                if (!CanAfford(spell))
+                    continue;
+                int caught = Caught(_bot, spell);
+                if (caught > bestCaught)
                 {
-                    _nextCrowdControl = GameLoop.GameLoopTime + CrowdControlIntervalMilliseconds;
-                    return true;
+                    bestCaught = caught;
+                    best = (spell, line, _bot);
                 }
             }
-            return false;
+            foreach (List<(Spell Spell, SpellLine Line)> spells in new[] { _mezzes, _stuns })
+            {
+                if (FirstCastable(spells) is not { } choice)
+                    continue;
+                foreach (GameLiving enemy in enemies)
+                {
+                    if (!_bot.IsWithinRadius(enemy, Math.Max(300, choice.Spell.Range - 50)) || !Holdable(enemy, choice.Spell.SpellType))
+                        continue;
+                    int caught = Caught(enemy, choice.Spell);
+                    if (caught > bestCaught)
+                    {
+                        bestCaught = caught;
+                        best = (choice.Spell, choice.Line, enemy);
+                    }
+                }
+            }
+
+            if (best == null)
+                return false;
+
+            (Spell chosen, SpellLine chosenLine, GameLiving at) = best.Value;
+            StopMoving();
+            if (_bot.attackComponent.AttackState)
+                _bot.attackComponent.StopAttack();
+            if (at != _bot)
+                Face(at);
+            Cast(chosen, chosenLine, at == _bot ? target : at);
+            _nextCrowdControl = GameLoop.GameLoopTime + CrowdControlIntervalMilliseconds;
+            LastTactic = $"{(chosen.SpellType == eSpellType.Stun ? "stunned" : "mezzed")} {bestCaught} with {chosen.Name}";
+            return true;
         }
+
+        /// <summary>Enemies the bot may crowd-control: monsters on the group and enemy players nearby.</summary>
+        private List<GameLiving> CrowdControlCandidates(GameLiving target, List<GameLiving> members)
+        {
+            List<GameLiving> enemies = _crowdControlTargets;
+            enemies.Clear();
+            foreach (GameNPC npc in _bot.GetNPCsInRadius(ThreatScanRadius))
+            {
+                if (npc.IsAlive && (npc == target || (npc.InCombat && npc.TargetObject is GameLiving victim && members.Contains(victim)))
+                    && GameServer.ServerRules.IsAllowedToAttack(_bot, npc, true))
+                    enemies.Add(npc);
+            }
+            foreach (GamePlayer player in _bot.GetPlayersInRadius(ThreatScanRadius))
+            {
+                if (player != _bot && player.IsAlive && player.Realm != _bot.Realm && player.IsVisibleTo(_bot) && _bot.CanDetect(player)
+                    && (player == target || (player.TargetObject is GameLiving victim && members.Contains(victim))
+                        || (Party != null && Party.IsPlayerRetaliationTarget(player)) || (InThidranki && IsEnemyPlayer(player)))
+                    && GameServer.ServerRules.IsAllowedToAttack(_bot, player, true))
+                    enemies.Add(player);
+            }
+            return enemies;
+        }
+
 
         #endregion
 

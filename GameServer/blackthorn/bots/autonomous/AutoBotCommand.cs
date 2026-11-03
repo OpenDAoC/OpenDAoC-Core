@@ -25,9 +25,11 @@ namespace DOL.GS.Commands
         "/autobot diag [name|party id] [page] - movement diagnostics; defaults to your selected autobot",
         "/autobot goto <name> - go to a bot",
         "/autobot summon <name> - bring a party to you",
+        "/autobot attack - every bot within 3000 that can attack your target kills it first",
         "/autobot do <name> <hunt|quest|town|trial|idle> - make a party do something now",
         "/autobot objective set <realm> <dragon|npc|keep> - selected target; your position is the safe rally point, level 40+ bots gather then attack at 90%",
-        "/autobot objective status|clear <realm> - inspect or clear that realm's objective",
+        "/autobot objective status|force|clear <realm> - inspect or clear that realm's objective",
+        "/autobot objective force <realm> - stop waiting for the rally and attack now",
         "/autobot quests <name|all> <on|off> - toggle one party or persist the global quest switch",
         "/autobot economy <name> <on|off|crafter|adventurer> - economy activity and roles",
         "/autobot pause|resume <name> - stop or restart a party's plans (they still fight back)",
@@ -35,12 +37,15 @@ namespace DOL.GS.Commands
         "/autobot despawn <name|all> - take out of the world, keep saved (not respawned at startup)",
         "/autobot restore <name|all> - bring back one party, or queue all saved parties; restored parties return at startup",
         "/autobot delete <name> - remove a party for good",
+        "/autobot deletegroup - remove your targeted bot's whole party for good",
         "/autobot delete startedabove <level> - remove for good every party spawned above that level",
         "/autobot save - save every party now")]
     public class AutoBotCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         /// <summary>Parties tracked for less than this are left off the board: a lucky minute isn't a rate.</summary>
         private const int LeaderboardMinimumMilliseconds = 5 * 60_000;
+
+        private const int AttackOrderRadius = 3000;
 
         private void TimeBoard(GamePlayer player, string countArg)
         {
@@ -190,6 +195,24 @@ namespace DOL.GS.Commands
                         player.MoveTo(target.CurrentRegionID, target.X, target.Y, target.Z, target.Heading);
                     break;
 
+                case "attack":
+                    if (player.TargetObject is not GameLiving victim || !victim.IsAlive)
+                    {
+                        Message(player, "Select a living target first.");
+                        break;
+                    }
+                    int ordered = 0;
+                    foreach (BotPlayer bot in AutoBotManager.AllBots)
+                    {
+                        if (!bot.IsAlive || bot.CurrentRegion != victim.CurrentRegion || !bot.IsWithinRadius(player, AttackOrderRadius)
+                            || !GameServer.ServerRules.IsAllowedToAttack(bot, victim, true))
+                            continue;
+                        bot.Brain.OrderedTarget = victim;
+                        ordered++;
+                    }
+                    Message(player, $"{ordered} bots within {AttackOrderRadius} are going after {victim.Name}.");
+                    break;
+
                 case "summon":
                     if (TryFind(player, name, out BotParty summoned))
                     {
@@ -302,6 +325,16 @@ namespace DOL.GS.Commands
                     }
                     break;
 
+                case "deletegroup":
+                    if (player.TargetObject is not BotPlayer { Party: BotParty targetParty })
+                    {
+                        Message(player, "Target an autonomous bot first.");
+                        break;
+                    }
+                    AutoBotManager.Delete(targetParty);
+                    Message(player, $"Deleted {string.Join(", ", targetParty.Members.Select(bot => bot.Name))}.");
+                    break;
+
                 case "save":
                     foreach (BotParty party in AutoBotManager.Parties)
                         AutoBotManager.Save(party);
@@ -320,13 +353,18 @@ namespace DOL.GS.Commands
             string realmArg = Arg(args, 3);
             if (realmArg == null || !TryParseRealm(realmArg, out eRealm realm))
             {
-                Message(player, "/autobot objective set <alb|mid|hib> <dragon|npc|keep>, or /autobot objective status|clear <alb|mid|hib>");
+                Message(player, "/autobot objective set <alb|mid|hib> <dragon|npc|keep>, or /autobot objective status|force|clear <alb|mid|hib>");
                 return;
             }
             if (action == "clear")
             {
                 AutoBotObjectives.Clear(realm);
                 Message(player, $"{realm} objective clear queued; bots will resume normal activities.");
+            }
+            else if (action == "force")
+            {
+                AutoBotObjectives.Force(realm);
+                Message(player, $"{realm} objective forced; bots attack now without waiting for the rally.");
             }
             else if (action == "status")
                 Message(player, AutoBotObjectives.Status(realm));
@@ -336,7 +374,7 @@ namespace DOL.GS.Commands
                 Message(player, message);
             }
             else
-                Message(player, "/autobot objective set <realm> <dragon|npc|keep>, or /autobot objective status|clear <realm>");
+                Message(player, "/autobot objective set <realm> <dragon|npc|keep>, or /autobot objective status|force|clear <realm>");
         }
 
         private static void Spawn(GamePlayer player, string[] args)

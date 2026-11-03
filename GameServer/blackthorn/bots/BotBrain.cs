@@ -34,8 +34,9 @@ namespace DOL.GS.Bots
         private const int EmergencyHealPercent = 45;
         /// <summary>Hybrids heal from here when the group has no dedicated healer.</summary>
         private const int HybridHealPercent = 60;
-        /// <summary>A healer casts damage spells only above this much power.</summary>
-        private const int HealerNukeManaPercent = 75;
+        /// <summary>A healer casts damage spells only above this much power, keeping the rest for heals
+        /// (heals are always tried first, so this is only the reserve).</summary>
+        private const int HealerNukeManaPercent = 40;
         // How far a hurt groupmate can be and still get healed (the healer walks into range): a puller
         // hurt out at its pull is often more than 2000 away.
         private const int HealSearchRadius = 3500;
@@ -425,8 +426,27 @@ namespace DOL.GS.Bots
                 _bot.ControlledBrain.Disengage();
         }
 
+        /// <summary>Set by /autobot attack: kill this before anything else while it lives.</summary>
+        internal GameLiving OrderedTarget { get; set; }
+
+        private bool CanKillOrderedTarget(GameLiving target)
+        {
+            return target.IsAlive
+                && target.ObjectState == GameObject.eObjectState.Active
+                && target.CurrentRegion == _bot.CurrentRegion
+                && GameServer.ServerRules.IsAllowedToAttack(_bot, target, true);
+        }
+
         internal GameLiving PickTarget(GamePlayer owner)
         {
+            // A GM's attack order beats everything else until the target dies or can't be fought.
+            if (OrderedTarget != null)
+            {
+                if (CanKillOrderedTarget(OrderedTarget))
+                    return OrderedTarget;
+                OrderedTarget = null;
+            }
+
             // Enemy players spotted by the party or attacking any member take priority over PvE.
             if (Party?.PlayerRetaliationTarget(_bot) is GamePlayer aggressor)
                 return aggressor;
@@ -523,7 +543,8 @@ namespace DOL.GS.Bots
                 && target.ObjectState == GameObject.eObjectState.Active
                 && target.CurrentRegion == _bot.CurrentRegion
                 && (target is not GamePlayer player || (player.IsVisibleTo(_bot) && _bot.CanDetect(player)))
-                && (target.IsWithinRadius(owner, AssistRadius) || IsDefendingNearbyPlayer(target) || BotTrialMode.IsObjective(_bot, target) || (Party != null && (Party.IsObjective(target) || Party.IsPlayerRetaliationTarget(target) || Party.IsDefensiveThreat(target))))
+                && (target.IsWithinRadius(owner, AssistRadius) || IsDefendingNearbyPlayer(target) || BotTrialMode.IsObjective(_bot, target) || (Party != null && (Party.IsObjective(target) || Party.IsPlayerRetaliationTarget(target) || Party.IsDefensiveThreat(target)))
+                    || _realmObjective?.IsKeepTarget(target) == true)
                 && GameServer.ServerRules.IsAllowedToAttack(_bot, target, true);
         }
 
@@ -1591,7 +1612,8 @@ namespace DOL.GS.Bots
                     WorldPoint spot;
                     if (frontier)
                     {
-                        if (!BotFrontierRespawn.TryResolve(new WorldPoint(_bot.CurrentRegionID, new(_bot.X, _bot.Y, _bot.Z)), _bot.Realm, out spot))
+                        if (!BotFrontierRespawn.TryResolve(new WorldPoint(_bot.CurrentRegionID, new(_bot.X, _bot.Y, _bot.Z)), _bot.Realm, out spot)
+                            && !BotFrontierRespawn.TryBind(_bot, out spot))
                         {
                             WaitForFrontierRespawn();
                             return;

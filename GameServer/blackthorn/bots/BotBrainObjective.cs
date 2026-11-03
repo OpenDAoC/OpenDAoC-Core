@@ -1,6 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.Numerics;
+using DOL.GS.Keeps;
 using DOL.GS.Scripts;
+using OpenDAoC.Pathing;
 
 namespace DOL.GS.Bots
 {
@@ -37,9 +40,64 @@ namespace DOL.GS.Bots
             _bot.ControlledBrain?.FollowOwner();
             StopMoving();
             ClearPath();
+            _pathGateLord = null;
+            _pathGate = null;
             _suspendedWallPassage = null;
             if (clearing)
                 Party?.SetActivity(BotActivity.Idle, "realm objective cleared");
+        }
+
+        private GameKeepDoor _pathGate;
+        private GameLiving _pathGateLord;
+        private long _nextPathGateCheck;
+
+        /// <summary>The first closed gate on this bot's navmesh path to the keep lord, or null once the way
+        /// is open. Closed keep doors are BlockingDoor polygons, so the path through them shows which ones.</summary>
+        internal GameLiving GateOnPathTo(GameLiving lord, AutoBotObjective objective)
+        {
+            long now = GameLoop.GameLoopTime;
+            if (_pathGateLord == lord && now < _nextPathGateCheck
+                && (_pathGate == null || (_pathGate.IsAlive && _pathGate.State != eDoorState.Open)))
+                return _pathGate;
+            _pathGateLord = lord;
+            _nextPathGateCheck = now + 2000;
+            _pathGate = FindGateOnPath(lord, objective);
+            return _pathGate;
+        }
+
+        private GameKeepDoor FindGateOnPath(GameLiving lord, AutoBotObjective objective)
+        {
+            Zone zone = _bot.CurrentZone;
+            IPathfindingMgr pathing = PathfindingProvider.Instance;
+            if (zone == null || !pathing.IsAvailable || !pathing.HasNavmesh(zone))
+                return objective.ClosedGateTowards(_bot, lord);
+            Vector3 start = _bot.movementComponent.PacketPosition, end = new(lord.X, lord.Y, lord.Z);
+            Span<WrappedPathfindingNode> nodes = new WrappedPathfindingNode[512];
+            // Open way to the lord: no gate needs breaking.
+            PathfindingResult open = pathing.GetPathStraight(zone, start, end, pathing.BlockingDoorAvoidanceFilters, nodes);
+            if (open.Status == PathfindingStatus.PathFound && open.NodeCount > 0
+                && Vector3.DistanceSquared(nodes[open.NodeCount - 1].Position, end) <= 300 * 300)
+                return null;
+            PathfindingResult through = pathing.GetPathStraight(zone, start, end, pathing.DefaultFilters, nodes);
+            if (through.Status is PathfindingStatus.PathFound or PathfindingStatus.PartialPathFound or PathfindingStatus.BufferTooSmall)
+            {
+                int count = Math.Min(through.NodeCount, nodes.Length);
+                Vector3 previous = start;
+                for (int i = 0; i < count; i++)
+                {
+                    Vector3 node = nodes[i].Position;
+                    if ((nodes[i].Flags & EDtPolyFlags.BlockingDoor) != 0)
+                        return objective.ClosedGateNear(_bot, node, 400) ?? objective.ClosedGateNear(_bot, previous, 400)
+                            ?? objective.ClosedGateTowards(_bot, lord);
+                    // Straight paths only report corners: also catch a gate the segment runs through.
+                    if (objective.ClosedGateNear(_bot, (previous + node) * 0.5f, 120) is GameKeepDoor middle)
+                        return middle;
+                    previous = node;
+                }
+                if (through.Status == PathfindingStatus.PathFound)
+                    return null;
+            }
+            return objective.ClosedGateTowards(_bot, lord);
         }
 
         internal bool ReadyForRealmRaid(AutoBotObjective objective)
@@ -47,7 +105,7 @@ namespace DOL.GS.Bots
             if (_realmObjective != objective)
                 return false;
             // Warfront raiders go straight in, including those who fought their way past the rally or just released.
-            if (objective.Warfront)
+            if (objective.Warfront || objective.Forced)
                 return true;
             if (!_reachedRealmRally && objective.AtRally(_bot))
             {

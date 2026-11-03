@@ -266,7 +266,10 @@ namespace DOL.GS.Bots
         internal void AppendDiagnostics(List<string> lines, long now)
         {
             lines.Add($"Activity for {Math.Max(0, now - _activitySince) / 1000.0:0.0}s; leader: {Leader?.Name ?? "none"}; paused: {Paused}");
-            lines.Add($"Pull: {PullInfo}");
+            if (Planner.Activity == BotActivity.Questing)
+                lines.Add($"Quest: {QuestInfo}; no progress for {Math.Max(0, now - _questProgressAt) / 1000.0:0.0}s; combat pause: {AnyFighting}");
+            else
+                lines.Add($"Pull: {PullInfo}");
             Leader?.Brain.AppendLeaderDiagnostics(lines, now);
             if (Paused)
                 lines.Add("Party plans are paused by a GM; bots still defend themselves and heal.");
@@ -1078,6 +1081,7 @@ namespace DOL.GS.Bots
             switch (Planner.Activity)
             {
                 case BotActivity.Questing:
+                    PullInfo = "questing; see quest status";
                     ResetTravel();
                     break;
                 case BotActivity.ChoosingSpot:
@@ -1673,7 +1677,7 @@ namespace DOL.GS.Bots
         }
 
         /// <summary>
-        /// Still in a fight: attacking something alive, casting, or hit a moment ago. Not
+        /// Still in a fight: attacking something alive, casting a harmful spell, or hit a moment ago. Not
         /// <see cref="GameLiving.InCombat"/>, which stays set for ten seconds after the last blow and
         /// left the party standing idle after every kill.
         /// </summary>
@@ -1683,7 +1687,10 @@ namespace DOL.GS.Bots
                 return false;
             if (member.attackComponent.AttackState && member.TargetObject is GameLiving { IsAlive: true })
                 return true;
-            return member.IsCasting || GameLoop.GameLoopTime - member.LastAttackedByEnemyTick < FightingAfterHitMilliseconds;
+            // Idle buffs, heals and summons must not freeze the planner or continually reset the
+            // quest-stall deadline. Support during a fight is covered by the party's hostile actions.
+            return member.castingComponent?.SpellHandler?.Spell.IsHarmful == true
+                || GameLoop.GameLoopTime - member.LastAttackedByEnemyTick < FightingAfterHitMilliseconds;
         }
 
         private const int FightingAfterHitMilliseconds = 1500;
@@ -3029,9 +3036,12 @@ namespace DOL.GS.Bots
             Vector3 fell = new(bot.X, bot.Y, bot.Z);
             bool frontier = BotFrontierRespawn.IsFrontier(bot.CurrentZone);
             WorldPoint town;
+            bool toBinds = false;
             if (frontier)
             {
-                if (!BotFrontierRespawn.TryResolve(new WorldPoint(bot.CurrentRegionID, fell), bot.Realm, out town))
+                // No friendly keep here: everyone goes home to their own bind instead of waiting forever.
+                if (!BotFrontierRespawn.TryResolve(new WorldPoint(bot.CurrentRegionID, fell), bot.Realm, out town)
+                    && !(toBinds = BotFrontierRespawn.TryBind(bot, out town)))
                 {
                     bot.Brain.WaitForFrontierRespawn();
                     return true;
@@ -3047,7 +3057,7 @@ namespace DOL.GS.Bots
             BotLearning.Record(IncidentKind.Wipe, this, bot, null, $"camp {Spot?.ToString() ?? "none"}; {Context(bot)}");
             foreach (BotPlayer member in _members)
             {
-                member.Brain.RespawnAt(town, frontier);
+                member.Brain.RespawnAt(toBinds && BotFrontierRespawn.TryBind(member, out WorldPoint bind) ? bind : town, frontier);
             }
             SetActivity(BotActivity.Idle, "released after a wipe");
             return true;

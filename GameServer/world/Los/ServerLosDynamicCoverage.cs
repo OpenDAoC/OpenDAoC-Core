@@ -61,7 +61,8 @@ public static class ServerLosDynamicCoverage
     }
 
     /// <summary>Called once per region ray, so geometry protruding across a zone boundary is not missed.</summary>
-    internal static bool BlocksOrUnsupported(Region region, Vector3 source, Vector3 target, ServerLosKeepCatalog catalog)
+    /// <param name="ownGeometry">Target keep door or component; its own geometry is skipped.</param>
+    internal static bool BlocksOrUnsupported(Region region, Vector3 source, Vector3 target, ServerLosKeepCatalog catalog, GameObject ownGeometry = null)
     {
         Snapshot snapshot = Volatile.Read(ref _snapshot);
         if (region == null || !Finite(source) || !Finite(target)) return true;
@@ -76,19 +77,20 @@ public static class ServerLosDynamicCoverage
             if (!clipsZone && !group.Box.Overlaps(rayMin, rayMax)) continue;
             foreach (Entry entry in group.Entries)
             {
+                if (ownGeometry != null && ReferenceEquals(entry.Component, ownGeometry)) continue;
                 if (!clipsZone && !entry.Box.Overlaps(rayMin, rayMax)) continue;
                 // While the skin is unchanged, any template TryTemplate can pick lies in
                 // SkinBounds; the slab test is monotone, so missing it misses the template.
                 if (published && !entry.SkinBounds.Intersects(entry.Local(source), entry.Local(target)) &&
                     entry.SkinUnchanged() && (!clipsZone || entry.TemplateCertain()))
                     continue;
-                if (Blocks(entry, region, source, target, catalog, snapshot.Catalog)) return true;
+                if (Blocks(entry, region, source, target, catalog, snapshot.Catalog, ownGeometry)) return true;
             }
         }
         return false;
     }
 
-    private static bool Blocks(Entry entry, Region region, Vector3 source, Vector3 target, ServerLosKeepCatalog catalog, ServerLosKeepCatalog published)
+    private static bool Blocks(Entry entry, Region region, Vector3 source, Vector3 target, ServerLosKeepCatalog catalog, ServerLosKeepCatalog published, GameObject ownGeometry)
     {
         if (!ReferenceEquals(published, catalog) || !entry.TryTemplate(catalog, out var template, out bool destroyed, out bool climbing))
         {
@@ -115,6 +117,7 @@ public static class ServerLosDynamicCoverage
             GameDoorBase liveDoor = DoorMgr.GetDoorByID((int)id);
             if (liveDoor is not GameKeepDoor keepDoor || liveDoor.ObjectState != GameObject.eObjectState.Active || !ReferenceEquals(keepDoor.Component, entry.Component) ||
                 !ReferenceEquals(liveDoor.CurrentRegion, region)) return true;
+            if (ReferenceEquals(liveDoor, ownGeometry)) continue;
             long changedAt = liveDoor.CollisionStateChangedAt;
             eDoorState state = liveDoor.State;
             if (changedAt != liveDoor.CollisionStateChangedAt || Environment.TickCount64 - changedAt < 2000) return true;

@@ -36,6 +36,13 @@ namespace DOL.GS.Bots
             return selected.HasValue;
         }
 
+        /// <summary>Fallback when no friendly keep or border keep serves the region: the bot's own bind point.</summary>
+        internal static bool TryBind(GamePlayer bot, out WorldPoint destination)
+        {
+            destination = new WorldPoint((ushort) bot.BindRegion, new Vector3(bot.BindXpos, bot.BindYpos, bot.BindZpos), "bind");
+            return bot.BindRegion > 0 && WorldMgr.GetRegion(destination.Region) != null;
+        }
+
         private static readonly string[] AlbionBorders = { "Castle Sauvage", "Snowdonia Fortress" };
         private static readonly string[] MidgardBorders = { "Svasud Faste", "Vindsaul Faste" };
         private static readonly string[] HiberniaBorders = { "Druim Ligen", "Druim Cain" };

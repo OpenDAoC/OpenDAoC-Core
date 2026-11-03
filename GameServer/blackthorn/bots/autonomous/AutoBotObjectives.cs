@@ -18,6 +18,8 @@ namespace DOL.GS.Bots
         internal readonly bool Warfront;
         internal readonly long Started;
         internal BotObjectivePhase Phase;
+        /// <summary>Set by /autobot objective force: attack now, without waiting for the rally quorum.</summary>
+        internal bool Forced;
         internal int Participants;
         internal int Arrived;
         internal string Name => Keep?.Name ?? Target.Name;
@@ -62,31 +64,20 @@ namespace DOL.GS.Bots
             if (Keep == null)
                 return CanAttack(bot, Target) ? Target : null;
 
-            // Warfront raids rush the lord as soon as one gate is down.
-            if (Warfront)
-            {
-                bool breached = false;
-                GameLiving lord = null;
-                foreach (GameLiving target in KeepTargets)
-                {
-                    if (target is GameKeepDoor gate && (!gate.IsAlive || gate.State == eDoorState.Open))
-                        breached = true;
-                    else if (target is GuardLord && CanAttack(bot, target))
-                        lord = target;
-                }
-                if (breached && lord != null)
-                    return lord;
-            }
+            // Keep raids go for the lord: break only the closed gates on the way to him, then kill him.
+            GameLiving lord = Lord(bot);
+            if (lord != null)
+                return bot.Brain.GateOnPathTo(lord, this) ?? lord;
 
-            // Break the closed gates before proceeding to the defenders and lord.
+            // No lord to reach (dead, or the keep has none): break the closed gates, then the defenders.
             GameLiving best = null;
             long distance = long.MaxValue;
             foreach (GameLiving target in KeepTargets)
             {
-                if (target is not GameKeepDoor door || door.State == eDoorState.Open || !CanAttack(bot, door))
+                if (!IsClosedGate(bot, target))
                     continue;
-                long d = DistanceSquared(door, bot);
-                if (d < distance) { best = door; distance = d; }
+                long d = DistanceSquared(target, bot);
+                if (d < distance) { best = target; distance = d; }
             }
             if (best != null)
                 return best;
@@ -99,6 +90,49 @@ namespace DOL.GS.Bots
             }
             return best;
         }
+
+        internal bool IsKeepTarget(GameLiving target) => KeepTargets != null && System.Array.IndexOf(KeepTargets, target) >= 0;
+
+        private GameLiving Lord(BotPlayer bot)
+        {
+            foreach (GameLiving target in KeepTargets)
+                if (target is GuardLord && CanAttack(bot, target))
+                    return target;
+            return null;
+        }
+
+        /// <summary>The closed gate nearest <paramref name="point"/>, the door polygons of a path.</summary>
+        internal GameKeepDoor ClosedGateNear(BotPlayer bot, Vector3 point, float radius)
+        {
+            GameKeepDoor best = null;
+            float distance = radius * radius;
+            foreach (GameLiving target in KeepTargets)
+            {
+                if (!IsClosedGate(bot, target))
+                    continue;
+                float d = Vector3.DistanceSquared(new Vector3(target.X, target.Y, target.Z), point);
+                if (d < distance) { best = (GameKeepDoor) target; distance = d; }
+            }
+            return best;
+        }
+
+        /// <summary>Without a usable path, the closed gate nearest the bot among those nearer the lord than the bot.</summary>
+        internal GameKeepDoor ClosedGateTowards(BotPlayer bot, GameLiving lord)
+        {
+            GameKeepDoor best = null;
+            long distance = long.MaxValue, botToLord = DistanceSquared(bot, lord);
+            foreach (GameLiving target in KeepTargets)
+            {
+                if (!IsClosedGate(bot, target) || DistanceSquared(target, lord) >= botToLord)
+                    continue;
+                long d = DistanceSquared(target, bot);
+                if (d < distance) { best = (GameKeepDoor) target; distance = d; }
+            }
+            return best;
+        }
+
+        private static bool IsClosedGate(BotPlayer bot, GameLiving target) => target is GameKeepDoor door
+            && door.State != eDoorState.Open && door.IsAttackableDoor && CanAttack(bot, door);
 
         private static long DistanceSquared(GameObject first, GameObject second)
         {
@@ -130,6 +164,16 @@ namespace DOL.GS.Bots
             return objective == null ? $"{realm}: no objective."
                 : $"{realm}: {objective.Name}, {objective.Phase}; {objective.Arrived}/{objective.Participants} level 40+ bots at rally (90% required). Rally: region {objective.Rally.Region}, {objective.Rally.Position}.";
         }
+
+        internal static void Force(eRealm realm) => Commands.Enqueue(() =>
+        {
+            AutoBotObjective objective = Objectives[(int) realm];
+            if (objective is { Phase: BotObjectivePhase.Gathering })
+            {
+                objective.Forced = true;
+                objective.Phase = BotObjectivePhase.Attacking;
+            }
+        });
 
         internal static void Clear(eRealm realm) => Commands.Enqueue(() => { Objectives[(int) realm] = null; _nextCount = 0; });
 
