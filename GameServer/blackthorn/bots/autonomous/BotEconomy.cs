@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Numerics;
@@ -56,6 +57,13 @@ namespace DOL.GS.Bots
         private string _finishReason = "workshop visit finished";
         private int _vaultPage;
         private string _path;
+
+        // A craft's recipe list is server data, the same for every bot of a realm: about 0.5 MB of JSON,
+        // fetched and parsed by each crafter several times a minute and held through its visit. One bot
+        // fetches it through the real route and the others read that copy for ten minutes. Keyed by the
+        // API address too, so a test server's own recipes are never mixed with another's.
+        private static readonly ConcurrentDictionary<(Uri Api, eCraftingSkill Skill, eRealm Realm), (IReadOnlyList<CraftRecipeDto> Recipes, long At)> SharedRecipes = new();
+        internal const long SharedRecipesMilliseconds = 10 * 60_000;
 
         internal BotEconomy(BotPlayer bot) { _bot = bot; }
         public BotEconomyRole Role { get; set; }
@@ -148,9 +156,10 @@ namespace DOL.GS.Bots
                     }
                     if (_path == "craft/recipes")
                     {
-                        BotEconomyPolicy.ReadRecipes(reply.Catalog.recipes?.recipes, Role, _bot.GetCraftingSkillValue(_catalogSkill),
-                            _bot.Level, _reservedIds, _recipes, _ingredientIds);
-                        _prepared = true;
+                        List<CraftRecipeDto> recipes = reply.Catalog.recipes?.recipes;
+                        if (recipes is { Count: > 0 } && _bot.QuestClient.Address is Uri api)
+                            SharedRecipes[(api, _catalogSkill, _bot.Realm)] = (recipes, now);
+                        ReadRecipes(recipes);
                     }
                     else _completed?.Invoke(response);
                 }
@@ -226,7 +235,15 @@ namespace DOL.GS.Bots
                     break;
                 case Step.Recipes:
                     _catalogSkill = TrainingSkill != eCraftingSkill.NoCrafting ? TrainingSkill : Role == BotEconomyRole.Crafter ? Profession : DesiredCraft();
-                    Next("craft/recipes", new { type = (int)_catalogSkill, realm = (int)_bot.Realm }, Dedicated || TrainingSkill != eCraftingSkill.NoCrafting ? Step.SelectRecipe : Step.OpenOrders, now);
+                    Step afterRecipes = Dedicated || TrainingSkill != eCraftingSkill.NoCrafting ? Step.SelectRecipe : Step.OpenOrders;
+                    if (_bot.QuestClient.Address is Uri sharedApi && SharedRecipes.TryGetValue((sharedApi, _catalogSkill, _bot.Realm), out var shared)
+                        && now - shared.At < SharedRecipesMilliseconds)
+                    {
+                        ReadRecipes(shared.Recipes);
+                        _step = afterRecipes;
+                        break;
+                    }
+                    Next("craft/recipes", new { type = (int)_catalogSkill, realm = (int)_bot.Realm }, afterRecipes, now);
                     break;
                 case Step.OpenOrders:
                     if (Role == BotEconomyRole.Crafter)
@@ -363,6 +380,12 @@ namespace DOL.GS.Bots
             _pending = task; _completed = completed; _path = path; Requests++;
             Status = path; _nextAction = now + 1500 + Util.Random(0, 1000);
             return true;
+        }
+        private void ReadRecipes(IReadOnlyList<CraftRecipeDto> recipes)
+        {
+            BotEconomyPolicy.ReadRecipes(recipes, Role, _bot.GetCraftingSkillValue(_catalogSkill),
+                _bot.Level, _reservedIds, _recipes, _ingredientIds);
+            _prepared = true;
         }
         private bool HasBackpackSpace() => _bot.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) != eInventorySlot.Invalid;
         private bool ContinueRejectedOptionalAction()

@@ -649,30 +649,9 @@ namespace DOL.GS
                         player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.StartAttack.SpellCancelled"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                     }
 
-                    if (player.ActiveWeaponSlot is not eActiveWeaponSlot.Distance)
-                    {
-                        if (oldAttackState != AttackState)
-                            player.Out.SendAttackMode(AttackState);
-                    }
-                    else
-                    {
-                        string typeMsg = (eObjectType) attackWeapon.Object_Type is eObjectType.Thrown ? "throw" : "shot";
-                        string targetMsg;
-
-                        if (_startAttackTarget != null)
-                        {
-                            targetMsg = player.IsWithinRadius(_startAttackTarget, AttackRange)
-                                ? LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.StartAttack.TargetInRange")
-                                : LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.StartAttack.TargetOutOfRange");
-                        }
-                        else
-                            targetMsg = string.Empty;
-
-                        int speed = AttackSpeed(attackWeapon) / 100;
-
-                        if (!player.effectListComponent.ContainsEffectForEffectType(eEffect.Volley))
-                            player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.StartAttack.YouPrepare", typeMsg, speed / 10, speed % 10, targetMsg), eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                    }
+                    // The ranged prepare message is sent by PlayerAttackAction.SendRangedAttackPrepareMessage, once the effective draw time is known.
+                    if (player.ActiveWeaponSlot is not eActiveWeaponSlot.Distance && oldAttackState != AttackState)
+                        player.Out.SendAttackMode(AttackState);
 
                     StopSalvagingWhenUnsheathing(player);
                 }

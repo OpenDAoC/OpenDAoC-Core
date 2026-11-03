@@ -1202,15 +1202,16 @@ namespace DOL.GS.Bots
             List<List<HuntingSpot>> tiers = new();
 
             // Danger in the regions scanned (known killers, purple aggressive), to keep camps clear of.
-            CampDangerIndex danger = new(DangerClearRadius);
             phaseStarted = ECS.Debug.Diagnostics.BeginPerfCounter();
+            CampDangerIndex dangerHere = null, dangerElsewhere = null;
             foreach ((ushort regionId, _, List<SpotMob> mobs) in scans)
             {
-                foreach (Vector3 position in DangerIn(regionId, mobs, level, size))
-                    danger.Add(regionId, position);
+                if (dangerHere == null) dangerHere = DangerIn(regionId, mobs, level, size);
+                else dangerElsewhere = DangerIn(regionId, mobs, level, size);
             }
             ECS.Debug.Diagnostics.EndPerfCounter("Bots.Camp.Danger", phaseStarted);
-            bool Safe(HuntingSpot spot) => danger.IsSafe(spot.Region, spot.Center);
+            bool Safe(HuntingSpot spot) => (dangerHere?.IsSafe(spot.Region, spot.Center) ?? true)
+                && (dangerElsewhere?.IsSafe(spot.Region, spot.Center) ?? true);
 
             bool Near(HuntingSpot spot)
             {
@@ -2489,22 +2490,23 @@ namespace DOL.GS.Bots
         internal bool IsDanger(GameNPC npc) => IsDangerFor(npc);
 
         private readonly record struct CampDangerKey(ushort Region, List<SpotMob> Mobs, int Level, int Size, object Killers);
-        private static readonly BotSnapshotCache<CampDangerKey, List<Vector3>> _campDanger = new(15_000);
+        private static readonly BotSnapshotCache<CampDangerKey, CampDangerIndex> _campDanger = new(15_000);
 
         /// <summary>
         /// Where the danger is among a region's scanned monsters, for a party of this level and size.
         /// Parties of the same level and size choosing a camp from the same scan (the scan is shared for a
         /// while) and the same known killers get the same answer, so it is worked out once: each camp choice
-        /// looked at every monster in the region (3 ms on average, up to 25 ms in one tick).
+        /// looked at every monster in the region (3 ms on average, up to 25 ms in one tick). The index of
+        /// those monsters is shared too, read only: building it for each choice was 5 MB/s of garbage.
         /// </summary>
-        private static List<Vector3> DangerIn(ushort region, List<SpotMob> mobs, int level, int size) =>
+        private static CampDangerIndex DangerIn(ushort region, List<SpotMob> mobs, int level, int size) =>
             _campDanger.GetOrCreate(new CampDangerKey(region, mobs, level, size, BotLearning.KillersVersion), GameLoop.GameLoopTime,
-                (mobs, level, size), static request =>
+                (region, mobs, level, size), static request =>
                 {
-                    List<Vector3> found = new();
+                    CampDangerIndex found = new(DangerClearRadius);
                     foreach (SpotMob mob in request.mobs)
                         if (IsDangerFor(mob, request.level, request.size))
-                            found.Add(mob.Position);
+                            found.Add(request.region, mob.Position);
                     return found;
                 });
 

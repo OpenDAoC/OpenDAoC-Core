@@ -4,7 +4,10 @@ using System.Numerics;
 
 namespace DOL.GS.Bots
 {
-    /// <summary>One camp search's threats, indexed by region and exclusion-radius cells.</summary>
+    /// <summary>
+    /// Threats indexed by region and exclusion-radius cells. Built once, then shared read only by every
+    /// party choosing a camp from the same scan.
+    /// </summary>
     internal sealed class CampDangerIndex
     {
         private readonly float _radius;

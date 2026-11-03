@@ -88,6 +88,8 @@ namespace DOL.GS.Bots
         public double LastMilliseconds { get; private set; }
         public string Status { get; private set; } = "waiting for launcher API";
         internal bool Enabled => !_disposed && _address != null;
+        /// <summary>The launcher API this client talks to; null when bot API calls are off.</summary>
+        internal Uri Address => _address;
 
         private static Uri ReadAddress()
             => ResolveAddress(Environment.GetEnvironmentVariable("BLACKTHORN_BOT_QUEST_API_URL"),

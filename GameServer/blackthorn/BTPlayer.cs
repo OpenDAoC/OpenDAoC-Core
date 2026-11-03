@@ -1540,6 +1540,12 @@ namespace DOL.GS
         private long _questStateVersion;
         public long ExplorationStateVersion => Volatile.Read(ref _explorationStateVersion);
         private long _explorationStateVersion;
+        /// <summary>
+        /// Moves only when quests are taken, finished or dropped (<see cref="OnQuestsChanged"/>), not on
+        /// every kill or step: what the available-quest catalog depends on.
+        /// </summary>
+        public long QuestSetVersion => Volatile.Read(ref _questSetVersion);
+        private long _questSetVersion;
 
         public void OnQuestsChanged()
         {
@@ -1558,6 +1564,8 @@ namespace DOL.GS
         private void RefreshQuestState(bool notifyLauncher)
         {
             Interlocked.Increment(ref _questStateVersion);
+            if (notifyLauncher)
+                Interlocked.Increment(ref _questSetVersion);
            // this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is PlayerRewardQuestProgress).SelectMany(a => (a as PlayerRewardQuestProgress).Goals.Select(a => a.DBStepID)).ToList();
             HashSet<int> currentQuestStepIds = new();
             List<PlayerRewardQuestProgress> currentQuests = new();
