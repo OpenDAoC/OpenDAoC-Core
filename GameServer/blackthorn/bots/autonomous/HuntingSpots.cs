@@ -344,6 +344,7 @@ namespace DOL.GS.Bots
             _scans.Clear();
             _ranked.Clear();
             _geometry.Clear();
+            BotParty.ClearCampCaches();
         }
 
         /// <summary>

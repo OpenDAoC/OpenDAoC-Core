@@ -117,14 +117,16 @@ namespace DOL.GS
         {
             if (ActiveTaskmasterBt == null) return;
 
-            var activeTasks = GetActiveTaskmasterQuests();
-            if (!activeTasks.Any()) return;
-
+            // Enemies near the Taskmaster first: it is a radius lookup, while the active tasks are
+            // a look through every online player (19,000 at once, most of them bots).
             var enemiesNearTaskmaster = ActiveTaskmasterBt.GetPlayersInRadius(INTEL_RADIUS)
                 .Where(p => p.IsAttackable && p.Realm != ActiveTaskmasterBt.Realm)
                 .ToList();
 
             if (!enemiesNearTaskmaster.Any()) return;
+
+            var activeTasks = GetActiveTaskmasterQuests();
+            if (!activeTasks.Any()) return;
             
             foreach (var quest in activeTasks)
             {
@@ -183,10 +185,11 @@ namespace DOL.GS
             
             foreach (var player in ClientService.Instance.GetPlayers())
             {
-                var taskmasterQuest = player.QuestList.Keys
-                    .OfType<TaskmasterQuest>()
-                    .FirstOrDefault(q => q.CurrentTaskPoints < TaskmasterQuest.MAX_TASK_POINTS);
-                    
+                // Intel only goes to the Taskmaster's realm; QuestList copied every player's quests.
+                if (player.Realm != ActiveTaskmasterBt.Realm)
+                    continue;
+                var taskmasterQuest = player.FindActiveQuest<TaskmasterQuest>(static q => q.CurrentTaskPoints < TaskmasterQuest.MAX_TASK_POINTS);
+
                 if (taskmasterQuest != null)
                 {
                     activeQuests.Add(taskmasterQuest);
@@ -472,7 +475,7 @@ namespace DOL.GS
             if (!IsTaskmasterActive || CharacterModeRules.IsRaceTo50(player)) return;
             
             // Check if player already has a taskmaster quest
-            var existingQuest = player.QuestList.Keys.OfType<TaskmasterQuest>().FirstOrDefault();
+            var existingQuest = player.FindActiveQuest<TaskmasterQuest>();
             if (existingQuest != null)
             {
                 return;
@@ -494,7 +497,7 @@ namespace DOL.GS
         {
             if (player is BTPlayer btPlayer)
             {
-                return btPlayer.QuestList.Keys.OfType<TaskmasterQuest>().FirstOrDefault();
+                return btPlayer.FindActiveQuest<TaskmasterQuest>();
             }
             return null;
         }

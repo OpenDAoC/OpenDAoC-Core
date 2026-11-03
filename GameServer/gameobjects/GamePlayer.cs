@@ -14214,6 +14214,24 @@ namespace DOL.GS
             }
         }
 
+        /// <summary>
+        /// The first active quest of a type (that matches), read without copying the quest list:
+        /// services that look through every online player use this.
+        /// </summary>
+        public TQuest FindActiveQuest<TQuest>(Func<TQuest, bool> match = null) where TQuest : AbstractQuest
+        {
+            lock (_questListLock)
+            {
+                foreach (AbstractQuest quest in _questList.Keys)
+                {
+                    if (quest is TQuest typed && (match == null || match(typed)))
+                        return typed;
+                }
+            }
+
+            return null;
+        }
+
         public bool TryGetQuestIndex(AbstractQuest quest, out byte index)
         {
             lock (_questListLock)

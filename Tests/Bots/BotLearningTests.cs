@@ -103,4 +103,27 @@ public sealed class BotLearningTests
         Assert.False(BotLearning.IsKnownKiller("Bog Troll", 30, 8));
         Assert.False(BotLearning.IsKnownKiller("Bog Troll", 20, 1));
     }
+
+    [Fact]
+    public void AKillerStopsBeingOneOnceBotsWinMostFightsAndTheVersionMoves()
+    {
+        BotLearning.Forget();
+        object empty = BotLearning.KillersVersion;
+        for (int i = 0; i < 3; i++)
+            BotLearning.MobKilledABot("marsh wyrm", 20, 8);
+        Assert.True(BotLearning.IsKnownKiller("Marsh Wyrm", 20, 8));
+        object learned = BotLearning.KillersVersion;
+        Assert.NotSame(empty, learned);
+
+        // A kill that changes nothing keeps the published set (and what was worked out from it).
+        BotLearning.MobKilled("marsh wyrm", 20, 8);
+        Assert.Same(learned, BotLearning.KillersVersion);
+
+        // Three deaths against thirty wins is no more than one in ten: no longer a killer.
+        for (int i = 0; i < 29; i++)
+            BotLearning.MobKilled("marsh wyrm", 20, 8);
+        Assert.False(BotLearning.IsKnownKiller("Marsh Wyrm", 20, 8));
+        Assert.NotSame(learned, BotLearning.KillersVersion);
+        Assert.Empty(BotLearning.KnownKillers());
+    }
 }

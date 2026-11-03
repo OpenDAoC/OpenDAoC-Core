@@ -247,6 +247,31 @@ namespace DOL.GS.Bots
         private const int KillerAfterDeaths = 3;
         /// <summary>...and more than one in this many of the fights with it ended in a death.</summary>
         private const int KillerOneDeathIn = 10;
+        /// <summary>
+        /// The keys of the killers, replaced whole whenever one starts or stops being a killer (rare).
+        /// Every bot asks about every monster it targets or camps near, from parallel threads; one lock
+        /// around the whole table for each question made them queue for it.
+        /// </summary>
+        private static volatile HashSet<string> _killers = new();
+
+        /// <summary>Changes whenever the known killers change: a key for what was worked out from them.</summary>
+        internal static object KillersVersion => _killers;
+
+        private static bool IsKiller(DBAutoBotMob mob) => mob.Deaths >= KillerAfterDeaths && mob.Deaths * KillerOneDeathIn > mob.Kills;
+
+        /// <summary>Under <see cref="_mobs"/>: publish a change in whether this monster is a killer.</summary>
+        private static void UpdateKiller(DBAutoBotMob mob, bool known = true)
+        {
+            bool killer = known && IsKiller(mob);
+            if (killer == _killers.Contains(mob.MobKey))
+                return;
+            HashSet<string> killers = new(_killers);
+            if (killer)
+                killers.Add(mob.MobKey);
+            else
+                killers.Remove(mob.MobKey);
+            _killers = killers;
+        }
 
         private static string SizeKind(int size) => size switch { 1 => "Solo", 2 => "Duo", _ => "Group" };
 
@@ -285,6 +310,7 @@ namespace DOL.GS.Bots
                 }
 
                 _mobs.Remove(key);
+                UpdateKiller(mob, known: false);
             }
         }
 
@@ -293,7 +319,11 @@ namespace DOL.GS.Bots
             if (string.IsNullOrEmpty(name))
                 return;
             lock (_mobs)
-                Mob(name, partyLevel, partySize).Kills++;
+            {
+                DBAutoBotMob mob = Mob(name, partyLevel, partySize);
+                mob.Kills++;
+                UpdateKiller(mob);
+            }
         }
 
         internal static void MobKilledABot(string name, int partyLevel, int partySize)
@@ -301,7 +331,11 @@ namespace DOL.GS.Bots
             if (string.IsNullOrEmpty(name))
                 return;
             lock (_mobs)
-                Mob(name, partyLevel, partySize).Deaths++;
+            {
+                DBAutoBotMob mob = Mob(name, partyLevel, partySize);
+                mob.Deaths++;
+                UpdateKiller(mob);
+            }
         }
 
         /// <summary>
@@ -350,15 +384,14 @@ namespace DOL.GS.Bots
 
         private static bool IsKnownKillerKey(ReadOnlySpan<char> key)
         {
-            lock (_mobs)
-                return _mobs.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(key, out DBAutoBotMob mob)
-                    && mob.Deaths >= KillerAfterDeaths && mob.Deaths * KillerOneDeathIn > mob.Kills;
+            HashSet<string> killers = _killers;
+            return killers.Count > 0 && killers.GetAlternateLookup<ReadOnlySpan<char>>().Contains(key);
         }
 
         internal static List<DBAutoBotMob> KnownKillers()
         {
             lock (_mobs)
-                return _mobs.Values.Where(mob => mob.Deaths >= KillerAfterDeaths && mob.Deaths * KillerOneDeathIn > mob.Kills).ToList();
+                return _mobs.Values.Where(IsKiller).ToList();
         }
 
         #endregion
@@ -449,6 +482,7 @@ namespace DOL.GS.Bots
                         _mobs[mob.MobKey] = mob;
                         _mobEvictionOrder.Enqueue(mob.MobKey);
                     }
+                    _killers = new(_mobs.Values.Where(IsKiller).Select(mob => mob.MobKey));
                     TrimMobs();
                 }
             }
@@ -469,6 +503,7 @@ namespace DOL.GS.Bots
             lock (_mobs)
             {
                 _mobs.Clear();
+                _killers = new();
                 _dirtyMobs.Clear();
                 _mobEvictionOrder.Clear();
             }

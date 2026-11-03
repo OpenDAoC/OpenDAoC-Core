@@ -1206,11 +1206,8 @@ namespace DOL.GS.Bots
             phaseStarted = ECS.Debug.Diagnostics.BeginPerfCounter();
             foreach ((ushort regionId, _, List<SpotMob> mobs) in scans)
             {
-                foreach (SpotMob mob in mobs)
-                {
-                    if (IsDangerFor(mob, level, size))
-                        danger.Add(regionId, mob.Position);
-                }
+                foreach (Vector3 position in DangerIn(regionId, mobs, level, size))
+                    danger.Add(regionId, position);
             }
             ECS.Debug.Diagnostics.EndPerfCounter("Bots.Camp.Danger", phaseStarted);
             bool Safe(HuntingSpot spot) => danger.IsSafe(spot.Region, spot.Center);
@@ -1309,11 +1306,7 @@ namespace DOL.GS.Bots
             _wipedAt.RemoveAll(wipe => now - wipe.At > AvoidWipedCampMilliseconds);
             foreach ((ushort region, Vector3 center, _) in _wipedAt)
                 occupied.Add((region, center));
-            foreach (GamePlayer player in ClientService.Instance.GetPlayers())
-            {
-                if (player is not Commands.FakePlayer && player.ObjectState == GameObject.eObjectState.Active && player.CurrentRegion != null)
-                    occupied.Add((player.CurrentRegionID, new Vector3(player.X, player.Y, player.Z)));
-            }
+            occupied.AddRange(RealPlayerPositions());
             foreach (BotParty other in AutoBotManager.Parties)
             {
                 // A camp is taken the moment a party picks it, before it sets off: parties that spawned
@@ -1323,6 +1316,31 @@ namespace DOL.GS.Bots
             }
             return occupied;
         }
+
+        private static readonly BotSnapshotCache<int, List<(ushort, Vector3)>> _realPlayerPositions = new(1_000);
+
+        /// <summary>Forgets shared camp danger and real player positions (with <see cref="HuntingSpots.ClearCaches"/>).</summary>
+        internal static void ClearCampCaches()
+        {
+            _campDanger.Clear();
+            _realPlayerPositions.Clear();
+        }
+
+        /// <summary>
+        /// Where the real players are, shared for a second: finding the few among 19,000 online, nearly all
+        /// bots, took most of the 2 ms of each camp choice's occupied check. Other parties' camps stay live.
+        /// </summary>
+        private static List<(ushort, Vector3)> RealPlayerPositions() =>
+            _realPlayerPositions.GetOrCreate(0, GameLoop.GameLoopTime, 0, static _ =>
+            {
+                List<(ushort, Vector3)> found = new();
+                foreach (GamePlayer player in ClientService.Instance.GetPlayers())
+                {
+                    if (player is not Commands.FakePlayer && player.ObjectState == GameObject.eObjectState.Active && player.CurrentRegion != null)
+                        found.Add((player.CurrentRegionID, new Vector3(player.X, player.Y, player.Z)));
+                }
+                return found;
+            });
 
         /// <summary>
         /// While hunting with others, fights happen at camp: the puller brings monsters back and the
@@ -2469,6 +2487,26 @@ namespace DOL.GS.Bots
 
         /// <summary>For tests and diagnostics.</summary>
         internal bool IsDanger(GameNPC npc) => IsDangerFor(npc);
+
+        private readonly record struct CampDangerKey(ushort Region, List<SpotMob> Mobs, int Level, int Size, object Killers);
+        private static readonly BotSnapshotCache<CampDangerKey, List<Vector3>> _campDanger = new(15_000);
+
+        /// <summary>
+        /// Where the danger is among a region's scanned monsters, for a party of this level and size.
+        /// Parties of the same level and size choosing a camp from the same scan (the scan is shared for a
+        /// while) and the same known killers get the same answer, so it is worked out once: each camp choice
+        /// looked at every monster in the region (3 ms on average, up to 25 ms in one tick).
+        /// </summary>
+        private static List<Vector3> DangerIn(ushort region, List<SpotMob> mobs, int level, int size) =>
+            _campDanger.GetOrCreate(new CampDangerKey(region, mobs, level, size, BotLearning.KillersVersion), GameLoop.GameLoopTime,
+                (mobs, level, size), static request =>
+                {
+                    List<Vector3> found = new();
+                    foreach (SpotMob mob in request.mobs)
+                        if (IsDangerFor(mob, request.level, request.size))
+                            found.Add(mob.Position);
+                    return found;
+                });
 
         private static bool IsDangerFor(SpotMob mob, int level, int size) =>
             BotLearning.IsKnownKiller(mob.Name, level, size) || (mob.Aggressive && HuntingSpots.ConOf(level, mob.Level) >= 3);
