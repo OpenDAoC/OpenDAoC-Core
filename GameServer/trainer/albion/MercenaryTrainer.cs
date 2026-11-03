@@ -48,30 +48,30 @@ namespace DOL.GS.Trainer
 		/// <returns></returns>
  		public override bool Interact(GamePlayer player)
  		{		
- 			if (!base.Interact(player)) return false;
-								
-			// check if class matches.				
-			if (player.CharacterClass.ID == (int)TrainedClass)
-			{
-				OfferTraining(player);
-			}
-			else 
-			{
-				// perhaps player can be promoted
-				if (CanPromotePlayer(player)) 
-				{
-					player.Out.SendMessage(this.Name + " says, \"Do you wish to [join the Guild of Shadows] and seek your fortune as a Mercenary?\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
-					if (!player.IsLevelRespecUsed)
-					{
-						OfferRespecialize(player);
-					}
-				}
-				else
-				{
-					CheckChampionTraining(player);
-				}
-			}
-			return true;
+            if (!base.Interact(player)) return false;
+			
+            // check if class matches.
+            if (player.CharacterClass.ID == (int) TrainedClass)
+            {
+                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "MercenaryTrainer.Interact.Text2", this.Name,  player.GetName(0, false)), eChatType.CT_Say, eChatLoc.CL_ChatWindow);
+            }
+            else
+            {
+                // perhaps player can be promoted
+                if (CanPromotePlayer(player))
+                {
+                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "MercenaryTrainer.Interact.Text1", this.Name), eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                    if (!player.IsLevelRespecUsed)
+                    {
+                        OfferRespecialize(player);
+                    }
+                }
+                else
+                {
+                    CheckChampionTraining(player);
+                }
+            }
+            return true;
  		}
 
 		/// <summary>
@@ -82,38 +82,32 @@ namespace DOL.GS.Trainer
 		/// <returns></returns>
 		public override bool WhisperReceive(GameLiving source, string text)
 		{				
-			if (!base.WhisperReceive(source, text)) return false;			
-			GamePlayer player = source as GamePlayer;			
-	
-
-			if (CanPromotePlayer(player)) 
-			{
-				switch (text) 
-				{
-					case "join the Guild of Shadows":
-						player.Out.SendMessage(this.Name + " says, \"Very well. Choose a weapon, and you shall become one of us. Which would you have, [slashing], [crushing], or [thrusting]?\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
-						break;
-					case "slashing":
-					
-						PromotePlayer(player, (int)eCharacterClass.Mercenary, "Here is your Sword of the Initiate. Welcome to the Guild of Shadows.", null);
-						player.ReceiveItem(this,WEAPON_ID1);
-					
-						break;
-					case "crushing":
-					
-						PromotePlayer(player, (int)eCharacterClass.Mercenary, "Here is your Mace of the Initiate. Welcome to the Guild of Shadows.", null);
-						player.ReceiveItem(this,WEAPON_ID2);
-					
-						break;
-					case "thrusting":
-					
-						PromotePlayer(player, (int)eCharacterClass.Mercenary, "Here is your Rapier of the Initiate. Welcome to the Guild of Shadows.", null);
-						player.ReceiveItem(this,WEAPON_ID3);
-					
-						break;
-				}
-			}
-			return true;		
+			 if (!base.WhisperReceive(source, text)) return false;
+            GamePlayer player = source as GamePlayer;
+            
+                // promote player to other class
+                if (CanPromotePlayer(player)) 
+                {
+                    switch (text)
+                    {
+                        case "Path of War":
+                            player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "MercenaryTrainer.WhisperReceive.Text2"), eChatType.CT_Say, eChatLoc.CL_PopupWindow);
+                            break;
+                        case "slashing weapon":
+                            PromotePlayer(player, (int)eCharacterClass.Mercenary, LanguageMgr.GetTranslation(player.Client.Account.Language, "MercenaryTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
+                            player.ReceiveItem(this,WEAPON_ID1);
+                            break;
+                        case "thrusting weapon":
+                            PromotePlayer(player, (int)eCharacterClass.Mercenary, LanguageMgr.GetTranslation(player.Client.Account.Language, "MercenaryTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
+                            player.ReceiveItem(this,WEAPON_ID3);
+                            break;
+                        case "crushing weapon":
+                            PromotePlayer(player, (int)eCharacterClass.Mercenary, LanguageMgr.GetTranslation(player.Client.Account.Language, "MercenaryTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
+                            player.ReceiveItem(this,WEAPON_ID2);
+                            break;
+                    }
+                }
+			return true;	
 		}
 	}
 }

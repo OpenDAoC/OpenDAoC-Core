@@ -17,7 +17,7 @@ namespace DOL.GS
 			}
 			INpcTemplate npcTemplate = NpcTemplateMgr.GetTemplate(60159930);
 			LoadTemplate(npcTemplate);
-			KillsRequireToSpawn = Util.Random(20, 40);
+			KillsRequireToSpawn = Util.Random(10, 20);
 			//log.Warn("KillsRequireToSpawn = " + KillsRequireToSpawn);
 
 			DevelinBrain sbrain = new DevelinBrain();
@@ -46,7 +46,8 @@ namespace DOL.AI.Brain
 		public int DevelinAddsKilled = 0;
 		public override void Think()
 		{
-			if (Body is Develin develin && DevelinAddsKilled >= develin.KillsRequireToSpawn && Body.CurrentRegion.IsNightTime)
+			// [BT] Develin can now be revealed at any time
+			if (Body is Develin develin && DevelinAddsKilled >= develin.KillsRequireToSpawn /*&& Body.CurrentRegion.IsNightTime*/)
 			{
 				if (changed)
 				{
@@ -107,9 +108,10 @@ namespace DOL.GS
 			return true;
 		}
 		private DevelinBrain _develinBrain;
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
-			if (CurrentRegion.IsNightTime)
+			// [BT] Add kills now count at any time. Previously this block was restricted by:
+			// if (CurrentRegion.IsNightTime)
 			{
 				if (_develinBrain == null || _develinBrain.Body == null || _develinBrain.Body.Brain != _develinBrain || _develinBrain.Body.ObjectState is not eObjectState.Active)
 				{
@@ -126,7 +128,7 @@ namespace DOL.GS
 				if (_develinBrain != null)
 					++_develinBrain.DevelinAddsKilled;
 			}
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
 		}
 	}
 }
@@ -147,4 +149,3 @@ namespace DOL.AI.Brain
 		}
 	}
 }
-

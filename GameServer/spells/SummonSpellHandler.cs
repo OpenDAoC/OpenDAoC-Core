@@ -76,7 +76,15 @@ namespace DOL.GS.Spells
 			Point2D point = Caster.GetPointFromHeading(Caster.Heading, 64);
 			Zone zone = Caster.CurrentRegion.GetZone(point.X, point.Y);
 
-			if (zone.IsPathfindingEnabled)
+			// The spot in front of the caster can lie outside every zone (at the edge of the map): the
+			// pet appears at the caster's feet instead.
+			if (zone == null)
+			{
+				x = Caster.X;
+				y = Caster.Y;
+				z = Caster.Z;
+			}
+			else if (zone.IsPathfindingEnabled)
 			{
 				EDtPolyFlags[] filters = PathfindingProvider.Instance.DefaultFilters;
 				Vector3? closestPoint = PathfindingProvider.Instance.GetClosestPoint(zone, new(point.X, point.Y, Caster.Z), 32f, 32f, 64f, filters);
@@ -173,6 +181,7 @@ namespace DOL.GS.Spells
 			if (m_isSilent)
 				m_pet.IsSilent = true;
 
+			m_pet.SetPetLevel(); // [BT] ???
 			m_pet.AddToWorld();
 			AddHandlers();
 
@@ -185,11 +194,23 @@ namespace DOL.GS.Spells
 
 		public virtual void OnPetReleased()
 		{
-			if (Pet.Brain is not IControlledBrain petBrain)
-				return;
+			GameLiving petOwner;
 
-			GameLiving petOwner = petBrain.Owner;
-			petOwner.RemoveControlledBrain(petBrain);
+			// [BT] Stuff
+			if (Pet.Brain is IControlledBrain petBrain)
+			{
+				petOwner = petBrain.Owner;
+				petOwner.RemoveControlledBrain(petBrain);
+			}
+			else if (Pet.Brain is AttackOwnerBrain atkBrain)
+			{
+				petOwner = atkBrain.m_owner;
+
+				if (petOwner.ControlledBrain != null && petOwner.ControlledBrain.Body == atkBrain.Body)
+					petOwner.RemoveControlledBrain(petOwner.ControlledBrain);
+			}
+			else
+				return;
 		}
 
 		public override double CalculateSpellResistChance(GameLiving target)

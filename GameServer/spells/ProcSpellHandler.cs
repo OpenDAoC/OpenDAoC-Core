@@ -13,11 +13,45 @@ namespace DOL.GS.Spells
     {
         protected override bool ShortDescriptionIncludesFrequency => false;
 
+        // A proc whose Value points back at itself, or at another proc that points back here, would describe itself
+        // forever. That overflows the stack, which can't be caught, so the chain has to be broken here.
+        [ThreadStatic]
+        private static HashSet<int> _spellsBeingDescribed;
+
         protected readonly SpellLine _buffSpellLine;
         protected readonly Spell _procSpell;
         protected SpellLine _procSpellLine;
 
         protected abstract DOLEvent EventType { get; }
+
+        protected string GetProcShortDescription(string triggerDescription)
+        {
+            int subSpellId = (int) Spell.Value;
+            string description = $"Triggers the following spell with a {Spell.Frequency / 100}% chance {triggerDescription}{GetFrequencyAndDurationSuffix()}:\n\n";
+            Spell subSpell = SkillBase.GetSpellByID(subSpellId);
+
+            if (subSpell == null)
+                return $"{description}Spell with ID {subSpellId} not found.";
+
+            _spellsBeingDescribed ??= new HashSet<int>();
+
+            if (!_spellsBeingDescribed.Add(Spell.ID))
+                return $"{description}Spell with ID {subSpellId} triggers itself.";
+
+            try
+            {
+                ISpellHandler subSpellHandler = ScriptMgr.CreateSpellHandler(m_caster, subSpell, null);
+
+                if (subSpellHandler == null)
+                    return $"{description}Spell with ID {subSpellId} not found.";
+
+                return $"{description}{subSpellHandler.ShortDescription}";
+            }
+            finally
+            {
+                _spellsBeingDescribed.Remove(Spell.ID);
+            }
+        }
 
         protected BaseProcSpellHandler(GameLiving caster, Spell spell, SpellLine spellLine) : base(caster, spell, spellLine)
         {
@@ -41,6 +75,11 @@ namespace DOL.GS.Spells
             // If they're different, we can't really use the buff spell line, so we use the item effects spell line as a way to reduce variance.
             // Ideally, proc spells should use the buff spell line and the caster's specialization, stats, RAs, etc. But this isn't currently supported.
             _procSpellLine = initParams.Target == Caster ? _buffSpellLine : SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
+
+            // Use zone-restricted effect for Lost Soul spells
+            if (SpellLine.KeyName == GlobalSpellsLines.Lost_Soul)
+                return ECSGameEffectFactory.Create(initParams, static (in i) => new ZoneRestrictedProcECSEffect(i));
+
             return ECSGameEffectFactory.Create(initParams, static (in i) => new ProcECSGameEffect(i));
         }
 
@@ -151,23 +190,39 @@ namespace DOL.GS.Spells
                 list.Add(" ");
                 list.Add("Sub-spell information: ");
                 list.Add(" ");
-                ISpellHandler subSpellHandler = ScriptMgr.CreateSpellHandler(Caster, _procSpell, _procSpellLine);
 
-                if (subSpellHandler == null)
+                _spellsBeingDescribed ??= new HashSet<int>();
+
+                if (!_spellsBeingDescribed.Add(Spell.ID))
                 {
-                    list.Add($"unable to create sub-spell handler: '{_procSpellLine}', {m_spell.Value}");
+                    list.Add($"Spell with ID {(int) Spell.Value} triggers itself.");
                     return list;
                 }
 
-                IList<string> subSpellDelve = subSpellHandler.DelveInfo;
-
-                if (subSpellDelve.Count > 0)
+                try
                 {
-                    subSpellDelve.RemoveAt(0);
-                    list.AddRange(subSpellDelve);
-                }
+                    ISpellHandler subSpellHandler = ScriptMgr.CreateSpellHandler(Caster, _procSpell, _procSpellLine);
 
-                return list;
+                    if (subSpellHandler == null)
+                    {
+                        list.Add($"unable to create sub-spell handler: '{_procSpellLine}', {m_spell.Value}");
+                        return list;
+                    }
+
+                    IList<string> subSpellDelve = subSpellHandler.DelveInfo;
+
+                    if (subSpellDelve.Count > 0)
+                    {
+                        subSpellDelve.RemoveAt(0);
+                        list.AddRange(subSpellDelve);
+                    }
+
+                    return list;
+                }
+                finally
+                {
+                    _spellsBeingDescribed.Remove(Spell.ID);
+                }
             }
         }
     }
@@ -175,15 +230,7 @@ namespace DOL.GS.Spells
     [SpellHandler(eSpellType.OffensiveProc)]
     public class OffensiveProcSpellHandler : BaseProcSpellHandler
     {
-        public override string ShortDescription
-        {
-            get
-            {
-                ISpellHandler subSpell = ScriptMgr.CreateSpellHandler(m_caster, SkillBase.GetSpellByID((int)Spell.Value), null);
-                return $"Triggers the following spell with a {Spell.Frequency / 100}% chance on own melee attacks{GetFrequencyAndDurationSuffix()}:\n\n" +
-                    (subSpell != null ? subSpell.ShortDescription : $"Spell with ID {Spell.Value} not found.");
-            }
-        }
+        public override string ShortDescription => GetProcShortDescription("on own melee attacks");
 
         protected override DOLEvent EventType => GameLivingEvent.AttackFinished;
 
@@ -227,15 +274,7 @@ namespace DOL.GS.Spells
     {
         protected override DOLEvent EventType => GameLivingEvent.AttackedByEnemy;
 
-        public override string ShortDescription
-        {
-            get
-            {
-                ISpellHandler subSpell = ScriptMgr.CreateSpellHandler(m_caster, SkillBase.GetSpellByID((int)Spell.Value), null);
-                return $"Triggers the following spell with a {Spell.Frequency / 100}% chance when being hit by melee attacks{GetFrequencyAndDurationSuffix()}:\n\n" +
-                    (subSpell != null ? subSpell.ShortDescription : $"Spell with ID {Spell.Value} not found.");
-            }
-        }
+        public override string ShortDescription => GetProcShortDescription("when being hit by melee attacks");
 
         public DefensiveProcSpellHandler(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
 
@@ -260,7 +299,9 @@ namespace DOL.GS.Spells
             {
                 case eSpellTarget.ENEMY:
                 {
-                    handler.StartSpell(ad.Attacker);
+                    if (ad.Target.IsWithinRadius(ad.Attacker, GameLiving.ReactiveProcRange))
+                        handler.StartSpell(ad.Attacker);
+
                     break;
                 }
                 default:

@@ -44,7 +44,34 @@ namespace DOL.GS.Commands
 					info.Add($"BP Reward: {gl.BountyPointsValue}");
 					info.Add($"XP Reward: {gl.ExperienceValue}");
 				}
-				
+
+				if (client.Player.TargetObject is GameKeepGuard guard)
+				{
+					info.Add("--KEEP GUARD--");
+					info.Add(" ");
+					info.Add($"Guard Type: {guard.GetType().Name}");
+					info.Add($"Guard Level: {guard.Level}");
+
+					if (guard.Component != null && guard.Component.Keep != null)
+					{
+						info.Add(" ");
+						info.Add("--KEEP INFO--");
+						info.Add($"Keep Name: {guard.Component.Keep.Name}");
+						info.Add($"Keep ID: {guard.Component.Keep.KeepID}");
+						info.Add($"Keep Level: {guard.Component.Keep.Level}");
+						info.Add($"Keep BaseLevel: {guard.Component.Keep.BaseLevel}");
+						info.Add($"Keep Realm: {guard.Component.Keep.Realm}");
+						info.Add($"Original Realm: {guard.Component.Keep.OriginalRealm}");
+						info.Add($"Is Relic Keep: {guard.Component.Keep.IsRelic}");
+						info.Add($"Guild: {guard.Component.Keep.Guild?.Name ?? "None"}");
+					}
+					else
+					{
+						info.Add("Component: NULL (No keep attached!)");
+					}
+					info.Add(" ");
+				}
+
 				#region Mob
 				/********************* MOB ************************/
 				if (client.Player.TargetObject is GameNPC)
@@ -294,6 +321,7 @@ namespace DOL.GS.Commands
 					info.Add("  - Remote: " + target.Client.Socket.RemoteEndPoint);
 					info.Add("  - Priv. Level : " + target.Client.Account.PrivLevel);
 					info.Add("  - Client Version: " + target.Client.Account.LastClientVersion);
+					info.Add("  - BT Client Patch Version: " + target.Client.BTClientVersion);
 					info.Add(" ");
 					info.Add("  - Craftingskill : " + target.CraftingPrimarySkill + "");
 					info.Add("  - Model ID : " + target.Model);
@@ -303,6 +331,21 @@ namespace DOL.GS.Commands
 					info.Add("  - XPs : " + target.Experience);
 					info.Add("  - RPs : " + target.RealmPoints);
 					info.Add("  - BPs : " + target.BountyPoints);
+                    if (target is BTPlayer bt)
+                    {
+                        info.Add("  - Personal Bounty Points: " + bt.FrontierParticipant.PersonalBountyPool);
+                        info.Add("  - Stealable Bounty Points: " + bt.FrontierParticipant.StealableBountyPool);
+                    }
+					info.Add(" ");
+					info.Add("--FRONTIER PARTICIPATION--");
+					if (target is BTPlayer bt2)
+					{
+						info.Add("  - Total Effort: " + bt2.FrontierParticipant.TotalEffort);
+						info.Add("  - Player Kills: " + bt2.FrontierParticipant.PlayerKills);
+						info.Add("  - Lord Kills: " + bt2.FrontierParticipant.LordKills);
+						info.Add("  - Guard Kills: " + bt2.FrontierParticipant.GuardKills);
+						info.Add("  - Mob Kills: " + bt2.FrontierParticipant.MobKills);
+					}
 					info.Add(" ");
 					info.Add("--CUSTOM PARAMS-- ");
 					var customParams = target.Client.Account.CustomParams;
@@ -336,7 +379,7 @@ namespace DOL.GS.Commands
 					info.Add(" ");
 					info.Add(" ");
 					info.Add("  --------------------------------------");
-					info.Add("  -----  Inventory Equiped -----");
+					info.Add("  -----  Inventory Equipped -----");
 					info.Add("  --------------------------------------");
 					////////////// Inventaire /////////////
 					info.Add("  ----- Money:");

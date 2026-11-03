@@ -1,0 +1,30 @@
+{
+  "Runtime": ".NET 10.0.12",
+  "ProcessorCount": 12,
+  "Workers": 8,
+  "Accounts": 10000,
+  "Operations": 200000,
+  "Rounds": 3,
+  "Note": "Median of warmed Release runs. Detector only; JSON envelope matches AuditLogService.Record. No disk/network. Concurrent tails include scheduling/GC.",
+  "SingleThreadNsPerReward": 815.647,
+  "SingleThreadAllocatedBytes": 0.0,
+  "ContendedNsPerReward": 290.007,
+  "XpSingleThreadNsPerReward": 720.2245,
+  "XpSingleThreadAllocatedBytes": 0.0,
+  "XpContendedNsPerReward": 217.5735,
+  "SweepMs": 11.4845,
+  "SweepAllocatedBytes": 2022664.0,
+  "JsonMs": 59.9211,
+  "JsonAllocatedBytes": 79400136.0,
+  "NdjsonBytesPerMinute": 5394421.0,
+  "RecordDuringSweepP99Us": 1.3,
+  "RecordDuringSweepP999Us": 4.2,
+  "RecordDuringSweepMaxUs": 2199.5,
+  "RetainedBytes": 66567792,
+  "CraftingCosts": {
+    "PurchaseAndSaleNsPerPair": 1333.121,
+    "SteadyStateAllocatedBytes": 0.0
+  },
+  "Variant": "after",
+  "BaselineRevision": "7a8f5ce84c99d4ee1a9f3d1b089f4a7813585e62"
+}

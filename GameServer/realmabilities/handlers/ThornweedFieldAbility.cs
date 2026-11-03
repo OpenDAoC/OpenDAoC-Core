@@ -18,11 +18,6 @@ namespace DOL.GS.RealmAbilities
 			if (caster == null)
 				return;
 
-			if (caster.IsMoving)
-			{
-				caster.Out.SendMessage("You must be standing still to use this ability!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
 
 			if (!caster.GroundTarget.IsValid)
 			{
@@ -67,7 +62,7 @@ namespace DOL.GS.RealmAbilities
 				}
 			}*/
 
-			m_dmgValue = caster.Level * 2;
+			m_dmgValue = caster.Level * 3;
 			m_duration = 30;
 
 			foreach (GamePlayer i_player in caster.GetPlayersInRadius(WorldMgr.INFO_DISTANCE))

@@ -1,11 +1,11 @@
-using System;
-using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.GS.Spells;
 using DOL.Language;
+using System;
+using System.Collections.Generic;
 
 namespace DOL.GS.Styles
 {
@@ -28,8 +28,11 @@ namespace DOL.GS.Styles
 			if (living.TargetObject is not GameLiving target)
 				return false;
 
-			// Required attack result.
-			eAttackResult requiredAttackResult = eAttackResult.Any;
+            if (style == null)
+                return false;
+
+            // Required attack result.
+            eAttackResult requiredAttackResult = eAttackResult.Any;
 
 			switch (style.AttackResultRequirement)
 			{
@@ -79,6 +82,14 @@ namespace DOL.GS.Styles
 
 					break;
 				case Style.eOpening.Positional:
+                    // Check if shadowrun effect allows bypassing positional requirements
+                    if (living.effectListComponent.ContainsEffectForEffectType(eEffect.ShadowRun))
+                    {
+                        // If Shadow Run is active, bypass positional requirements
+                        // The effect will be consumed when the style executes
+                        break; // Skip positional checks
+                    }
+
 					if (!living.IsObjectInFront(target, 120))
 						return false;
 
@@ -88,24 +99,24 @@ namespace DOL.GS.Styles
 					{
 						case Style.eOpeningPosition.Back:
 						{
-							// Back Styles. 60 degree since 1.62.
-							if (angle is not (> 150 and < 210))
+							// Back Styles. 75 degrees.
+							if (!(angle > 142.5 && angle < 217.5))
 								return false;
 
 							break;
 						}
 						case Style.eOpeningPosition.Side:
 						{
-							// Side Styles. 105 degree since 1.62.
-							if (angle is not (>= 45 and <= 150) and not (>= 210 and <= 315))
+							// Side Styles. 100 degrees each side.
+							if (!(angle >= 42.5 && angle <= 142.5) && !(angle >= 217.5 && angle <= 317.5))
 								return false;
 
 							break;
 						}
 						case Style.eOpeningPosition.Front:
 						{
-							// Front Styles. 90 degrees.
-							if (angle is not (> 315 or < 45))
+							// Front Styles. 85 degrees.
+							if (!(angle > 317.5 || angle < 42.5))
 								return false;
 
 							break;
@@ -178,25 +189,32 @@ namespace DOL.GS.Styles
 			}
 
 			bool automaticStyleUsed = false;
-			if (Properties.AUTO_SELECT_OPENING_STYLE && style.OpeningRequirementType != Style.eOpening.Positional)
+            if (Properties.AUTO_SELECT_OPENING_STYLE && style.OpeningRequirementType != Style.eOpening.Positional)
 			{
-				AttackData lastAttackData = player.attackComponent.attackAction.LastAttackData;
-				Style styleToUse = style;
-
-				while (!CanUseStyle(lastAttackData, player, styleToUse, weapon))
-				{
-					styleToUse = SkillBase.GetStyleByID(style.OpeningRequirementValue, player.CharacterClass.ID);
-
-					if (styleToUse == null)
-						break;
-
-					style = styleToUse;
-					automaticStyleUsed = true;
-				}
+                style = FindNextValidStyleInChain(style, player.attackComponent.attackAction.LastAttackData, weapon, player, out automaticStyleUsed);
 			}
 
-			if (!CheckEnduranceCost(player, weapon, style))
-				return;
+			int fatCost = CalculateEnduranceCost(player, style, weapon.SPD_ABS);
+			if (player.Endurance < fatCost)
+			{
+                // Goal: They didn't have enough endurance, but if they have enough for their automatic backup style, use that.
+                bool keyFound = player.styleComponent.GetAutomaticBackupKey(out var styleKey, out var unused);
+                Style autoBackupStyle = keyFound ? player.styleComponent.GetAutomaticBackupStyle(styleKey) : null;
+                if (autoBackupStyle != null)
+                    autoBackupStyle = FindNextValidStyleInChain(autoBackupStyle, player.attackComponent.attackAction.LastAttackData, weapon, player, out automaticStyleUsed);
+
+                if (autoBackupStyle != null && CanUseStyle(player.attackComponent.attackAction.LastAttackData, player, autoBackupStyle, weapon) && player.Endurance >= CalculateEnduranceCost(player, autoBackupStyle, weapon.SPD_ABS))
+                {
+                    automaticStyleUsed = true;
+                    player.Out.SendMessage($"You didn't have enough endurance for {style.Name}, but you have enough for your backup style {autoBackupStyle.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    style = autoBackupStyle;
+                }
+                else
+                {
+                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "StyleProcessor.TryToUseStyle.Fatigued"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+			}
 
 			Style preRequireStyle = null;
 
@@ -276,7 +294,16 @@ namespace DOL.GS.Styles
 
 						// If no, set the secondary backup style.
 						player.styleComponent.NextCombatBackupStyle = style;
-						if(automaticStyleUsed || style == player.styleComponent.AutomaticBackupStyle)
+
+                        bool styleMatchesBackup = false;
+                        if (automaticStyleUsed == false) // avoid doing all this if the automatic style was used 
+                        {
+                            bool keyFound = player.styleComponent.GetAutomaticBackupKey(out var styleKey, out var unused);
+                            Style autoBackupStyle = keyFound ? player.styleComponent.GetAutomaticBackupStyle(styleKey) : null;
+							styleMatchesBackup = autoBackupStyle != null && autoBackupStyle.ID == style.ID;
+                        }
+
+                        if (automaticStyleUsed || styleMatchesBackup)
 							player.Out.SendMessage($"You automatically attempt {style.Name} style as a backup for {player.styleComponent.NextCombatStyle.Name}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 						else
 							player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "StyleProcessor.TryToUseStyle.BackupStyle", style.Name, player.styleComponent.NextCombatStyle.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -285,7 +312,26 @@ namespace DOL.GS.Styles
 			}
 		}
 
-		public static bool ExecuteStyle(AttackData attackData, double unstyledDamage, double unstyledDamageCap, out double styleDamage, out double styleDamageCap, out int animationId)
+        private static Style FindNextValidStyleInChain(Style style, AttackData lastAttackData, DbInventoryItem weapon, GamePlayer player, out bool automaticStyleUsed)
+        {
+            automaticStyleUsed = false;
+            Style styleToUse = style;
+
+            while (!CanUseStyle(lastAttackData, player, styleToUse, weapon))
+            {
+                styleToUse = SkillBase.GetStyleByID(style.OpeningRequirementValue, player.CharacterClass.ID);
+
+                if (styleToUse == null)
+                    break;
+
+                style = styleToUse;
+                automaticStyleUsed = true;
+            }
+
+            return style;
+        }
+
+		public static bool ExecuteStyle(AttackData attackData, double unstyledDamage, double unstyledDamageCap, out double styleDamage, out double styleDamageCap, out int animationId, bool successfulStyle)
 		{
 			styleDamage = 0;
 			styleDamageCap = 0;
@@ -304,40 +350,58 @@ namespace DOL.GS.Styles
 			if (weapon != null && player != null)
 				ApplyEnduranceCost(player, weapon, style, false);
 
-			AttackData lastAttackData = living.attackComponent.attackAction.LastAttackData;
-			bool perfect; // Whether this is a perfectly executed style or not.
-
-			if (!CanUseStyle(lastAttackData, living, style, weapon))
+			if (successfulStyle == false)
 			{
-				perfect = false;
 				player?.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "StyleProcessor.ExecuteStyle.ExecuteFail", style.Name), eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
 			}
 			else
 			{
-				perfect = true;
 				double spec = living.GetModifiedSpecLevel(style.Spec);
+
+				// [BT] Stuff
+				/*
+				 * commented out 28th march 2026 by empty. this is no longer needed, spec above is already scaled 
+				if (living is GamePlayer btp && btp.Bolstered)
+				{
+					int skillBonus = btp.BolsterLevel / 5 + 1;
+					spec = btp.BolsterLevel + skillBonus;
+				}*/
+
+
 
 				// Two-handed weapons received a damage bonus in 1.82.
 				// For Perforate Artery, the multiplier was 12 instead of 9. The multipliers for Backstab I and II are unknown.
 				// This apparently also worked on staves and benefited Nightshade and Infiltrator too.
 				if (style.StealthRequirement)
-				{
-					switch (style.ID)
+                {
+					// will only be true for non-staff 2hs
+                    bool twoHandBonusDamage = living.ActiveWeapon.Item_Type == Slot.TWOHAND && living.ActiveWeapon.Object_Type != (int)eObjectType.Staff;
+                    switch (style.ID)
 					{
 						case 335: // Backstab I.
 						{
-							styleDamage = Math.Min(5, spec / 10.0) + spec * 14 / 3.0;
+							if (twoHandBonusDamage)
+                                styleDamage = Math.Min(5, spec / 10.0) + spec * 6.22;
+                            else
+								styleDamage = Math.Min(5, spec / 10.0) + spec * 14 / 3.0;
 							break;
 						}
 						case 339: // Backstab II.
 						{
-							styleDamage = Math.Min(45, spec) + spec * 6;
-							break;
+							
+                            if (twoHandBonusDamage)
+                                styleDamage = Math.Min(45, spec) + spec * 8; // since Perf is 33% higher (9->12) I'll apply the same logic to BS
+                            else
+                                styleDamage = Math.Min(45, spec) + spec * 6;
+                            break;
 						}
 						case 343: // Perforate Artery.
 						{
-							styleDamage = Math.Min(75, spec * 1.5) + spec * 9;
-							break;
+                            if (twoHandBonusDamage)
+                                styleDamage = Math.Min(75, spec * 1.5) + spec * 12;
+                            else
+                                styleDamage = Math.Min(75, spec * 1.5) + spec * 9;
+                            break;
 						}
 					}
 
@@ -451,7 +515,7 @@ namespace DOL.GS.Styles
 			else
 				animationId = style.Icon;
 
-			return perfect;
+			return successfulStyle;
 		}
 
 		/// <summary>

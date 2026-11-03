@@ -16,7 +16,7 @@ namespace DOL.GS.PlayerClass
 			m_primaryStat = eStat.DEX;
 			m_secondaryStat = eStat.QUI;
 			m_tertiaryStat = eStat.STR;
-			m_baseHP = 720;
+			m_baseHP = 770;
             m_manaStat = eStat.DEX; 
 		}
 

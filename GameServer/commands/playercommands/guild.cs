@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 using DOL.GS.ServerProperties;
 using DOL.Language;
 using static DOL.GS.GuildMgr.GuildMemberView;
@@ -24,114 +24,83 @@ namespace DOL.GS.Commands
 	{
 		
 		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-		public long GuildFormCost = Money.GetMoney(0, 0, 1, 0, 0); //Cost to form guild : live = 1g : (mith/plat/gold/silver/copper)
-		/// <summary>
-		/// Checks if a guildname has valid characters
-		/// </summary>
-		/// <param name="guildName"></param>
-		/// <returns></returns>
-		public static bool IsValidGuildName(string guildName)
+		public static bool IsValidGuildName(string guildName) => GuildMgr.IsValidGuildName(guildName);
+
+        protected void CreateGuild(GamePlayer player, byte response)
+        {
+            if (player.Group == null)
+            {
+                player.Out.SendMessage("There was an issue processing guild request. Please try again.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            if (response != 0x01)
+            {
+                //remove all guild consider to enable re try
+                foreach (GamePlayer ply in player.Group.GetPlayersInTheGroup())
+                {
+                    ply.TempProperties.RemoveProperty("Guild_Consider");
+                }
+                player.Group.Leader.TempProperties.RemoveProperty("Guild_Name");
+                player.Group.SendMessageToGroupMembers(player, "Declines to form the guild", eChatType.CT_Group, eChatLoc.CL_ChatWindow);
+                return;
+            }
+
+            player.Group.SendMessageToGroupMembers(player, "Agrees to form the guild", eChatType.CT_Group, eChatLoc.CL_ChatWindow);
+            player.TempProperties.SetProperty("Guild_Consider", true);
+            var guildname = player.Group.Leader.TempProperties.GetProperty<string>("Guild_Name");
+
+            var memnum = player.Group.GetPlayersInTheGroup().Count(p => p.TempProperties.GetProperty<bool>("Guild_Consider"));
+
+            if (memnum != player.Group.MemberCount)
+                return;
+
+            Group group = player.Group;
+            Guild newGuild = GuildMgr.CreateGuild(player.Realm, guildname, player);
+
+            if (newGuild == null)
+            {
+                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Guild.UnableToCreateLead", guildname, player.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+            else
+            {
+                foreach (GamePlayer ply in group.GetPlayersInTheGroup())
+                {
+                    if (ply != group.Leader)
+                    {
+                        newGuild.AddPlayer(ply);
+                    }
+                    else
+                    {
+                        newGuild.AddPlayer(ply, newGuild.GetRankByID(0));
+                    }
+                    ply.TempProperties.RemoveProperty("Guild_Consider");
+                }
+                player.Group.Leader.TempProperties.RemoveProperty("Guild_Name");
+                player.Group.Leader.RemoveMoney(GuildMgr.GuildFormCost);
+                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Guild.GuildCreated", guildname, player.Group.Leader.Name), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+            }
+        }
+
+        /// <summary>
+        /// method to handle /gc commands from a client
+        /// </summary>
+        /// <param name="client"></param>
+        /// <param name="args"></param>
+        /// <returns></returns>
+        public void OnCommand(GameClient client, string[] args)
 		{
-			// "None" is a client reserved name.
-			return Regex.IsMatch(guildName, @"^[a-zA-Z àâäèéêëîïôœùûüÿçÀÂÄÈÉÊËÎÏÔŒÙÛÜŸÇ]+$") && !guildName.Equals("None", StringComparison.OrdinalIgnoreCase);
-		}
-		private static bool IsNearRegistrar(GamePlayer player)
-		{
-			foreach (GameNPC registrar in player.GetNPCsInRadius(500))
+			// Keep social-window refreshes independent from guild commands, while still limiting refresh spam.
+			bool isSocialWindowRefresh = args.Length >= 3
+				&& args[1].Equals("who", StringComparison.OrdinalIgnoreCase)
+				&& args[2].Equals("window", StringComparison.OrdinalIgnoreCase);
+
+			if (isSocialWindowRefresh)
 			{
-				if (registrar is GuildRegistrar)
-					return true;
+				if (IsSpammingCommand(client.Player, "gcsocial", 500))
+					return;
 			}
-			return false;
-		}
-		private static bool GuildFormCheck(GamePlayer leader)
-		{
-			Group group = leader.Group;
-			#region No group check - Ensure we still have a group
-			if (group == null)
-			{
-				leader.Out.SendMessage(LanguageMgr.GetTranslation(leader.Client.Account.Language, "Scripts.Player.Guild.FormNoGroup"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return false;
-			}
-			#endregion
-			#region Enough members to form Check - Ensure our group still has enough players in to form
-/*			if (group.MemberCount < Properties.GUILD_NUM)
-			{
-				leader.Out.SendMessage(LanguageMgr.GetTranslation(leader.Client.Account.Language, "Scripts.Player.Guild.FormNoMembers", Properties.GUILD_NUM), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return false;
-			}*/
-			#endregion
-
-			return true;
-		}
-
-		protected void CreateGuild(GamePlayer player, byte response)
-		{
-			if (player.Group == null)
-			{
-				player.Out.SendMessage("There was an issue processing guild request. Please try again.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
-			if (response != 0x01)
-			{
-				//remove all guild consider to enable re try
-				foreach (GamePlayer ply in player.Group.GetPlayersInTheGroup())
-				{
-					ply.TempProperties.RemoveProperty("Guild_Consider");
-				}
-				player.Group.Leader.TempProperties.RemoveProperty("Guild_Name");
-				player.Group.SendMessageToGroupMembers(player, "Declines to form the guild", eChatType.CT_Group, eChatLoc.CL_ChatWindow);
-				return;
-			}
-
-			player.Group.SendMessageToGroupMembers(player, "Agrees to form the guild", eChatType.CT_Group, eChatLoc.CL_ChatWindow);
-			player.TempProperties.SetProperty("Guild_Consider", true);
-			var guildname = player.Group.Leader.TempProperties.GetProperty<string>("Guild_Name");
-
-			var memnum = player.Group.GetPlayersInTheGroup().Count(p => p.TempProperties.GetProperty<bool>("Guild_Consider"));
-
-			if (!GuildFormCheck(player) || memnum != player.Group.MemberCount)
-				return;
-
-			Group group = player.Group;
-			Guild newGuild = GuildMgr.CreateGuild(player.Realm, guildname, player);
-
-			if (newGuild == null)
-			{
-				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Guild.UnableToCreateLead", guildname, player.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			}
-			else
-			{
-				foreach (GamePlayer ply in group.GetPlayersInTheGroup())
-				{
-					if (ply != group.Leader)
-					{
-						newGuild.AddPlayer(ply);
-					}
-					else
-					{
-						newGuild.AddPlayer(ply, newGuild.GetRankByID(0));
-					}
-					ply.TempProperties.RemoveProperty("Guild_Consider");
-				}
-				player.Group.Leader.TempProperties.RemoveProperty("Guild_Name");
-				player.Group.Leader.RemoveMoney(GuildFormCost);
-				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Guild.GuildCreated", guildname, player.Group.Leader.Name), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
-			}
-		}
-
-		/// <summary>
-		/// method to handle /gc commands from a client
-		/// </summary>
-		/// <param name="client"></param>
-		/// <param name="args"></param>
-		/// <returns></returns>
-		public void OnCommand(GameClient client, string[] args)
-		{
-			// Allow /gc info x to bypass the spam check.
-			// Ugly fix to allow the refresh button on the social window to work as intended, since it sends both /gc info and /gc who.
-			if (args.Length <= 2 || !args[1].Equals("info", StringComparison.OrdinalIgnoreCase))
+			else if (args.Length <= 2 || !args[1].Equals("info", StringComparison.OrdinalIgnoreCase))
 			{
 				if (IsSpammingCommand(client.Player, "gc", 500))
 					return;
@@ -324,6 +293,12 @@ namespace DOL.GS.Commands
 							return;
 						}
 
+						if (client.Player.Guild.IsStartingGuild)
+						{
+							client.Out.SendMessage("You cannot invite players to a starting guild.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
 						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Invite))
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -468,34 +443,50 @@ namespace DOL.GS.Commands
 							return;
 						}
 
-						string accountName = String.Join(" ", args, 2, args.Length - 2);
 						// Patch 1.84: look for offline players
-						var chs = DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("AccountName").IsEqualTo(accountName).And(DB.Column("GuildID").IsEqualTo(client.Player.GuildID)));
-						if (chs.Count > 0)
-						{
-							GameClient myclient = ClientService.Instance.GetClientFromAccountName(accountName);
-							string plys = string.Empty;
-							bool isOnline = (myclient != null);
-							foreach (DbCoreCharacter ch in chs)
-							{
-								plys += (plys != string.Empty ? "," : "") + ch.Name;
-								if (isOnline && ch.Name == myclient.Player.Name)
-									client.Player.Guild.RemovePlayer(client.Player.Name, myclient.Player);
-								else
-								{
-									ch.GuildID = string.Empty;
-									ch.GuildRank = 9;
-									GameServer.Database.SaveObject(ch);
-								}
-							}
+						RemoveAccountFromGuild(client, String.Join(" ", args, 2, args.Length - 2));
 
-							foreach (GamePlayer ply in client.Player.Guild.GetListOfOnlineMembers())
-							{
-								ply.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.AccountRemoved", client.Player.Name, plys), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							}
+						break;
+					}
+					case "kickaccount":
+					{
+						if (client.Player.Guild == null)
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NotMember"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
 						}
+
+						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Remove))
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						if (args.Length < 3)
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildKickAccount"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						string kickCharName = args[2];
+						string kickAccountName = null;
+						GamePlayer kickOnline = ClientService.Instance.GetPlayerByExactName(kickCharName);
+						if (kickOnline != null)
+							kickAccountName = kickOnline.Client.Account.Name;
 						else
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPlayersInAcc"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+						{
+							DbCoreCharacter kickChar = DOLDB<DbCoreCharacter>.SelectObject(DB.Column("Name").IsEqualTo(kickCharName));
+							if (kickChar != null)
+								kickAccountName = kickChar.AccountName;
+						}
+
+						if (kickAccountName == null)
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.PlayerNotFound"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						RemoveAccountFromGuild(client, kickAccountName);
 
 						break;
 					}
@@ -557,6 +548,7 @@ namespace DOL.GS.Commands
 
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InfoWebpage", client.Player.Guild.Webpage), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InfoCEmail", client.Player.Guild.Email), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+							client.Out.SendMessage($"Discord invite ID: {(string.IsNullOrEmpty(client.Player.Guild.DiscordID) ? "Not set" : client.Player.Guild.DiscordID)}", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 
 							string motd = client.Player.Guild.Motd;
 							if (!string.IsNullOrEmpty(motd) && client.Player.GuildRank.GcHear)
@@ -582,7 +574,8 @@ namespace DOL.GS.Commands
 							{
 								foreach (AbstractGameKeep keep in client.Player.Guild.ClaimedKeeps)
 								{
-									client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Keep", keep.Name), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+									byte maximumLevel = keep.TargetLevel > 0 ? keep.TargetLevel : (byte)ServerProperties.Properties.MAX_KEEP_LEVEL;
+									client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Keep", keep.Name, keep.Level, maximumLevel), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 								}
 							}
 						}
@@ -966,6 +959,9 @@ namespace DOL.GS.Commands
 								"GcHear: " + (rank.GcHear ? "y" : "n") + " GcSpeak: " + (rank.GcSpeak ? "y" : "n"),
 								eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							client.Out.SendMessage(
+								"Invite: " + (rank.Invite ? "y" : "n") + " SelfInvite: " + (rank.SelfInvite ? "y" : "n"),
+								eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							client.Out.SendMessage(
 								"Emblem: " + (rank.Emblem ? "y" : "n") + " Promote: " + (rank.Promote ? "y" : "n"),
 								eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							client.Out.SendMessage(
@@ -973,6 +969,12 @@ namespace DOL.GS.Commands
 								eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							client.Out.SendMessage(
 								"Dues: " + (rank.Dues ? "y" : "n") + " Withdraw: " + (rank.Withdraw ? "y" : "n"),
+								eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							client.Out.SendMessage(
+								"Alli: " + (rank.Alli ? "y" : "n") + " Buff: " + (rank.Buff ? "y" : "n"),
+								eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							client.Out.SendMessage(
+								"Claim: " + (rank.Claim ? "y" : "n") + " Upgrade: " + (rank.Upgrade ? "y" : "n") + " Release: " + (rank.Release ? "y" : "n"),
 								eChatType.CT_System, eChatLoc.CL_SystemWindow);
 						}
 
@@ -993,6 +995,99 @@ namespace DOL.GS.Commands
 						message = String.Join(" ", args, 2, args.Length - 2);
 						client.Player.Guild.Webpage = message;
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.WebpageSet", client.Player.Guild.Webpage), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+						break;
+					}
+					case "discord":
+					{
+						if (client.Player.Guild == null)
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NotMember"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Leader))
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+						if (args.Length < 3 || !DiscordInviteService.TryBuildInviteUrl(args[2], out _))
+						{
+							client.Out.SendMessage("Usage: /gc discord <Discord invite ID>", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						client.Player.Guild.DiscordID = args[2].Trim();
+						if (!client.Player.Guild.SaveIntoDatabase())
+						{
+							client.Out.SendMessage("The guild Discord invite could not be saved.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						client.Out.SendMessage($"Guild Discord invite ID set to {client.Player.Guild.DiscordID}.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+						break;
+					}
+					case "senddisc":
+					{
+						if (client.Player.Guild == null)
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NotMember"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.GcSpeak))
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+						if (!DiscordInviteService.TryBuildInviteUrl(client.Player.Guild.DiscordID, out _))
+						{
+							client.Out.SendMessage("Your guild has not configured a valid Discord invite ID. Use /gc discord <Discord invite ID> first.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						string targetName = args.Length > 2 ? String.Join(" ", args, 2, args.Length - 2) : null;
+						if (targetName?.StartsWith("target/", StringComparison.OrdinalIgnoreCase) == true)
+							targetName = targetName["target/".Length..];
+
+						GamePlayer targetPlayer = targetName != null
+							? ClientService.Instance.GetPlayerByExactName(targetName)
+							: client.Player.TargetObject as GamePlayer;
+						if (targetPlayer == null)
+						{
+							client.Out.SendMessage("Usage: /gc senddisc [playername] (or target a player)", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+							return;
+						}
+						if (targetPlayer == client.Player)
+						{
+							client.Out.SendMessage("You cannot send the guild Discord invite to yourself.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						GamePlayer sender = client.Player;
+						string guildName = sender.Guild.Name;
+						string guildDiscordId = sender.Guild.DiscordID;
+						targetPlayer.Out.SendCustomDialog(
+							$"{sender.Name} invites you to the \"{guildName}\" Discord. Do you want to open the invite in your browser?",
+							new CustomDialogResponse((respondingPlayer, response) =>
+							{
+								if (response == 0x01)
+								{
+									if (DiscordInviteService.TryOpenInvite(respondingPlayer, guildDiscordId, out string error))
+									{
+										respondingPlayer.Out.SendMessage($"You accepted the {guildName} Discord invite.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+										sender.Out.SendMessage($"{respondingPlayer.Name} accepted your {guildName} Discord invite.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+									}
+									else
+									{
+										respondingPlayer.Out.SendMessage(error, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+										sender.Out.SendMessage($"{respondingPlayer.Name} accepted the invite, but their launcher could not open it.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+									}
+								}
+								else
+								{
+									respondingPlayer.Out.SendMessage($"You declined the {guildName} Discord invite.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+									sender.Out.SendMessage($"{respondingPlayer.Name} declined your {guildName} Discord invite.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+								}
+							}));
+						client.Out.SendMessage($"Guild Discord invite sent to {targetPlayer.Name}.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 						break;
 					}
 					case "email":
@@ -1040,94 +1135,89 @@ namespace DOL.GS.Commands
 					}
 					case "form":
 					{
-						Group group = client.Player.Group;
 						if (args.Length < 3)
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildForm"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
-						#region Near Registrar
-						if (!IsNearRegistrar(client.Player))
-						{
-							client.Out.SendMessage("You must be near a guild registrar to use this command!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return;
-						}
-						#endregion
-						#region No group Check
-						if (group == null)
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.FormNoGroup"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return;
-						}
-						#endregion
-						#region Groupleader Check
-						if (group != null && client.Player != client.Player.Group.Leader)
-						{
-							client.Out.SendMessage("Only the group leader can create a guild", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return;
-						}
-						#endregion
-						#region Enough members to form Check
-						/*if (group.MemberCount < Properties.GUILD_NUM)
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.FormNoMembers", Properties.GUILD_NUM), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return;
-						}*/
-						#endregion
-						#region Player already in guild check and Cross Realm Check
 
-						foreach (GamePlayer ply in group.GetPlayersInTheGroup())
+						if (client.Player.Guild != null)
 						{
-							if (ply.Guild != null)
-							{
-								client.Player.Group.SendMessageToGroupMembers(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.AlreadyInGuildName", ply.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-								return;
-							}
-							if (ply.Realm != client.Player.Realm && ServerProperties.Properties.ALLOW_CROSS_REALM_GUILDS == false)
-							{
-								client.Out.SendMessage("All group members must be of the same realm in order to create a guild.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-								return;
-							}
-						}
-						#endregion
-						#region Guild Length Naming Checks
-						//Check length of guild name.
-						string guildname = String.Join(" ", args, 2, args.Length - 2);
-						if (guildname.Length > 30)
-						{
-							client.Out.SendMessage("Sorry, your guild name is too long.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.AlreadyInGuild"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
-						#endregion
-						#region Valid Characters Check
-						if (!IsValidGuildName(guildname))
+
+						string guildname = String.Join(" ", args, 2, args.Length - 2);
+
+						if (!GuildMgr.IsValidGuildName(guildname))
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InvalidLetters"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
-						#endregion
-						#region Guild Exist Checks
+
 						if (GuildMgr.DoesGuildExist(guildname))
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.GuildExists"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
-						#endregion
-						#region Enoguh money to form Check
-						if (client.Player.Group.Leader.GetCurrentMoney() < GuildFormCost)
+
+						if (client.Player.GetCurrentMoney() < GuildMgr.GuildFormCost)
 						{
-							client.Out.SendMessage("It cost 1 gold piece to create a guild", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							client.Out.SendMessage($"It costs {GuildMgr.GUILD_FORM_COST_GOLD} gold pieces to create a guild.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
-						#endregion
 
-						client.Player.Group.Leader.TempProperties.SetProperty("Guild_Name", guildname);
-						if (GuildFormCheck(client.Player))
+						Group group = client.Player.Group;
+
+						if (group != null && client.Player != group.Leader)
 						{
-							client.Player.Group.Leader.TempProperties.SetProperty("Guild_Consider", true);
-							foreach (GamePlayer p in group.GetPlayersInTheGroup().Where(p => p != @group.Leader))
+							client.Out.SendMessage("Only the group leader can create a guild.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						if (group != null)
+						{
+							foreach (GamePlayer ply in group.GetPlayersInTheGroup())
 							{
-								p.Out.SendCustomDialog(string.Format("Do you wish to create the guild {0} with {1} as Guild Leader", guildname, client.Player.Name), new CustomDialogResponse(CreateGuild));
+								if (ply.Guild != null)
+								{
+									client.Player.Group.SendMessageToGroupMembers(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.AlreadyInGuildName", ply.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+									return;
+								}
+								if (ply.Realm != client.Player.Realm && Properties.ALLOW_CROSS_REALM_GUILDS == false)
+								{
+									client.Out.SendMessage("All group members must be of the same realm in order to create a guild.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+									return;
+								}
+							}
+
+							client.Player.Group.Leader.TempProperties.SetProperty("Guild_Name", guildname);
+							client.Player.Group.Leader.TempProperties.SetProperty("Guild_Consider", true);
+
+							var membersToInvite = group.GetPlayersInTheGroup().Where(p => p != group.Leader).ToList();
+
+							foreach (GamePlayer p in membersToInvite)
+							{
+								p.Out.SendCustomDialog(string.Format("Do you wish to create the guild {0} with {1} as Guild Leader?", guildname, client.Player.Name), new CustomDialogResponse(CreateGuild));
+							}
+
+							if (membersToInvite.Count > 0)
+							{
+								client.Out.SendMessage($"Guild formation invitations have been sent to {membersToInvite.Count} group member{(membersToInvite.Count > 1 ? "s" : "")} for the guild '{guildname}'.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							}
+						}
+						else
+						{
+							Guild newGuild = GuildMgr.CreateGuild(client.Player.Realm, guildname, client.Player);
+							if (newGuild == null)
+							{
+								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.UnableToCreateLead", guildname, client.Player.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							}
+							else
+							{
+								newGuild.AddPlayer(client.Player, newGuild.GetRankByID(0));
+								client.Player.RemoveMoney(GuildMgr.GuildFormCost);
+								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.GuildCreated", guildname, client.Player.Name), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 							}
 						}
 
@@ -1469,10 +1559,15 @@ namespace DOL.GS.Commands
 								{
 									foreach (GamePlayer ply in guild.GetListOfOnlineMembers())
 									{
-										if (ply.Client.IsPlaying && !ply.IsAnonymous)
+										if (ply.Client.IsPlaying && !ply.IsAnonymousTo(client.Player))
 										{
 											ind++;
-											string mesg = $"{ind}) {ply.Name} <{guild.Name}> the Level {ply.Level} {ply.CharacterClass.Name} in {ply.CurrentZone?.Description ?? "(null)"}";
+											string allyZone = ply.GetVisibleZoneName(client.Player);
+											string mesg = $"{ind}) {ply.Name} <{guild.Name}> the Level {ply.Level} {ply.CharacterClass.Name}";
+
+											if (allyZone.Length > 0)
+												mesg += $" in {allyZone}";
+
 											client.Out.SendMessage(mesg, eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 										}
 									}
@@ -1491,17 +1586,18 @@ namespace DOL.GS.Commands
 
 						foreach (GamePlayer ply in onlineGuildMembers)
 						{
-							if (ply.Client.IsPlaying && !ply.IsAnonymous)
+							if (ply.Client.IsPlaying && !ply.IsAnonymousTo(client.Player))
 							{
 								if (startInd + ind > startInd + WhoCommandHandler.MAX_LIST_SIZE)
 									break;
 								ind++;
-								string zoneName = (ply.CurrentZone == null ? "(null)" : ply.CurrentZone.Description);
-								string mesg;
-								if (ply.GuildRank.Title != null)
-									mesg = ind.ToString() + ") " + ply.Name + " <" + ply.GuildRank.Title + "> the Level " + ply.Level.ToString() + " " + ply.CharacterClass.Name + " in " + zoneName;
-								else
-									mesg = ind.ToString() + ") " + ply.Name + " <" + ply.GuildRank.RankLevel.ToString() + "> the Level " + ply.Level.ToString() + " " + ply.CharacterClass.Name + " in " + zoneName;
+								string zoneName = ply.GetVisibleZoneName(client.Player);
+								string rankLabel = ply.GuildRank.Title ?? ply.GuildRank.RankLevel.ToString();
+								string mesg = ind.ToString() + ") " + ply.Name + " <" + rankLabel + "> the Level " + ply.Level.ToString() + " " + ply.CharacterClass.Name;
+
+								if (zoneName.Length > 0)
+									mesg += " in " + zoneName;
+
 								if (ServerProperties.Properties.ALLOW_CHANGE_LANGUAGE)
 									mesg += " <" + ply.Client.Account.Language + ">";
 								if (ind >= startInd)
@@ -2060,9 +2156,6 @@ namespace DOL.GS.Commands
 					}
 					case "upgrade":
 					{
-						client.Out.SendMessage("Keep upgrading is currently disabled!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-						return;
-						/* un-comment this to work on allowing keep upgrading
 						if (client.Player.Guild == null)
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NotMember"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -2073,21 +2166,21 @@ namespace DOL.GS.Commands
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoKeep"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
-						if (!client.Player.Guild.GotAccess(client.Player, Guild.eGuildRank.Upgrade))
+						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Upgrade))
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
 						if (args.Length != 3)
 						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.KeepNoLevel"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.UpgradeNoLevel"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
 						byte targetlevel = 0;
 						try
 						{
 							targetlevel = Convert.ToByte(args[2]);
-							if (targetlevel > 10 || targetlevel < 1)
+							if (targetlevel > ServerProperties.Properties.MAX_KEEP_LEVEL || targetlevel < 1)
 								return;
 						}
 						catch
@@ -2108,8 +2201,7 @@ namespace DOL.GS.Commands
 									((KeepArea)area).Keep.StartChangeLevel(targetlevel);
 							}
 						}
-						client.Player.Guild.UpdateGuildWindow();
-						break;*/
+						break;
 					}
 					case "type":
 					{
@@ -2277,14 +2369,31 @@ namespace DOL.GS.Commands
 							return;
 						}
 
-						if (args.Length == 2)
+						if (!CharacterModeRules.CanUseGuildSystems(client.Player))
+							return;
+
+						if (args.Length < 4)
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildDeposit"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
 
-						if (long.TryParse(args[2], out long result))
-							client.Player.Guild.DepositToBank(client.Player, result);
+						long multiplier;
+						switch (args[2].ToLower())
+						{
+							case "copp": multiplier = 1; break;
+							case "silv": multiplier = 100; break;
+							case "gold": multiplier = 10000; break;
+							case "plat": multiplier = 10000000; break;
+							default:
+								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildDeposit"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+								return;
+						}
+
+						if (long.TryParse(args[3], out long depositAmount) && depositAmount > 0)
+							client.Player.Guild.DepositToBank(client.Player, depositAmount * multiplier);
+						else
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildDeposit"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
 						break;
 					}
@@ -2295,6 +2404,9 @@ namespace DOL.GS.Commands
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NotMember"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
+
+						if (!CharacterModeRules.CanUseGuildSystems(client.Player))
+							return;
 
 						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Withdraw))
 						{
@@ -2325,6 +2437,85 @@ namespace DOL.GS.Commands
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.LoginsOff"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 						}
+
+						break;
+					}
+					case "selfinvite":
+					{
+						if (args.Length < 3)
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildSelfInvite"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						if (client.Player.Guild != null)
+						{
+							client.Out.SendMessage("You are already a member of a guild. Log in on the character you want to bring into the guild, then use /gc selfinvite on one of your characters already in it.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						string sourceName = args[2];
+
+						DbCoreCharacter sourceChar = client.Account.Characters?.FirstOrDefault(c => c.Name.Equals(sourceName, StringComparison.OrdinalIgnoreCase));
+						if (sourceChar == null)
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.SelfInviteNotYourAccount"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						if (string.IsNullOrEmpty(sourceChar.GuildID))
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.SelfInviteNotInGuild", sourceName), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						Guild sourceGuild = GuildMgr.GetGuildByGuildID(sourceChar.GuildID);
+						if (sourceGuild == null)
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.SelfInviteGuildNotFound"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						if (sourceGuild.IsStartingGuild)
+						{
+							client.Out.SendMessage("You cannot invite players to a starting guild.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						DbGuildRank sourceRank = sourceGuild.GetRankByID(sourceChar.GuildRank);
+						if (sourceRank == null || !sourceRank.SelfInvite)
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.SelfInviteNoPermission", sourceName), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						if (!GameServer.ServerRules.IsAllowedToJoinGuild(client.Player, sourceGuild))
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InviteNotThis"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						// Use a custom confirmation dialog so the player consciously accepts.
+						Guild guildToJoin = sourceGuild;
+						client.Out.SendCustomDialog(
+							LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.SelfInviteConfirm", guildToJoin.Name, sourceName),
+							(player, response) =>
+							{
+								if (response != 0x01)
+									return;
+
+								if (player.Guild != null)
+								{
+									player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Guild.AlreadyInGuild"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+									return;
+								}
+
+								if (guildToJoin.AddPlayer(player, sourceRank))
+								{
+									player.GuildNote = LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Guild.SelfInviteNote", sourceName);
+									player.SaveIntoDatabase();
+								}
+							});
 
 						break;
 					}
@@ -2485,6 +2676,8 @@ namespace DOL.GS.Commands
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildCancel"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildDecline"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildClaim"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildRelease"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildUpgrade"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildQuit"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildMotd"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildAMotd"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
@@ -2493,11 +2686,13 @@ namespace DOL.GS.Commands
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildDemote"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildRemove"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildRemAccount"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildKickAccount"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildEmblem"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildEdit"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildLeader"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildAccept"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildInvite"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildSelfInvite"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildWho"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildList"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildAlli"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
@@ -2514,9 +2709,45 @@ namespace DOL.GS.Commands
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildWithdraw"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildWebpage"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildEmail"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+			client.Out.SendMessage("/gc discord <Discord invite ID> - (Guild Leader) Sets the guild Discord invite", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+			client.Out.SendMessage("/gc senddisc [playername] - Sends the guild Discord invite for acceptance", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildBuff"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildBuyBanner"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildBannerSummon"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+		}
+
+		/// <summary>
+		/// Removes every character of the given account from the caller's guild.
+		/// </summary>
+		private static void RemoveAccountFromGuild(GameClient client, string accountName)
+		{
+			var chs = DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("AccountName").IsEqualTo(accountName).And(DB.Column("GuildID").IsEqualTo(client.Player.GuildID)));
+			if (chs.Count == 0)
+			{
+				client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPlayersInAcc"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			GameClient myclient = ClientService.Instance.GetClientFromAccountName(accountName);
+			string plys = string.Empty;
+			bool isOnline = (myclient?.Player != null);
+			foreach (DbCoreCharacter ch in chs)
+			{
+				plys += (plys != string.Empty ? "," : "") + ch.Name;
+				if (isOnline && ch.Name == myclient.Player.Name)
+					client.Player.Guild.RemovePlayer(client.Player.Name, myclient.Player);
+				else
+				{
+					ch.GuildID = string.Empty;
+					ch.GuildRank = 9;
+					GameServer.Database.SaveObject(ch);
+				}
+			}
+
+			foreach (GamePlayer ply in client.Player.Guild.GetListOfOnlineMembers())
+			{
+				ply.Out.SendMessage(LanguageMgr.GetTranslation(ply.Client.Account.Language, "Scripts.Player.Guild.AccountRemoved", client.Player.Name, plys), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
 		}
 
 		/// <summary>
@@ -2531,6 +2762,12 @@ namespace DOL.GS.Commands
 			{
 				DisplayEditHelp(client);
 				return 0;
+			}
+
+			if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Leader))
+			{
+				client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return 1;
 			}
 
 			bool reponse = true;
@@ -2550,8 +2787,11 @@ namespace DOL.GS.Commands
 			try
 			{
 				number = Convert.ToByte(args[2]);
-				if (number > 9 || number < 0)
+				if (number > 9)
+				{
+					client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankNumberInvalid"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 					return 0;
+				}
 			}
 			catch
 			{
@@ -2559,18 +2799,20 @@ namespace DOL.GS.Commands
 				return 0;
 			}
 
+			DbGuildRank editRank = client.Player.Guild.GetRankByID(number);
+			if (editRank == null)
+			{
+				client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankNumberInvalid"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return 0;
+			}
+
 			switch (args[3])
 			{
 				case "title":
 					{
-						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Leader))
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return 1;
-						}
 						string message = String.Join(" ", args, 4, args.Length - 4);
-						client.Player.Guild.GetRankByID(number).Title = message;
-						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankTitleSet", number.ToString()), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+						editRank.Title = message;
+						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankTitleSet", message), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 					}
 					break;
 				// Breaks guilds completely. Rank level is the index of the rank, we can't change that.
@@ -2596,200 +2838,115 @@ namespace DOL.GS.Commands
 
 				case "emblem":
 					{
-						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Leader))
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return 1;
-						}
-						client.Player.Guild.GetRankByID(number).Emblem = reponse;
+						editRank.Emblem = reponse;
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankEmblemSet", (reponse ? "enabled" : "disabled"), number.ToString()), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 					}
 					break;
 				case "gchear":
 					{
-						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Leader))
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return 1;
-						}
-						client.Player.Guild.GetRankByID(number).GcHear = reponse;
+						editRank.GcHear = reponse;
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankGCHearSet", (reponse ? "enabled" : "disabled"), number.ToString()), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 					}
 					break;
 				case "gcspeak":
 					{
-						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Leader))
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return 1;
-						}
-
-						client.Player.Guild.GetRankByID(number).GcSpeak = reponse;
+						editRank.GcSpeak = reponse;
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankGCSpeakSet", (reponse ? "enabled" : "disabled"), number.ToString()), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 					}
 					break;
 				case "ochear":
 					{
-						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Leader))
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return 1;
-						}
-						client.Player.Guild.GetRankByID(number).OcHear = reponse;
+						editRank.OcHear = reponse;
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankOCHearSet", (reponse ? "enabled" : "disabled"), number.ToString()), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 					}
 					break;
 				case "ocspeak":
 					{
-						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Leader))
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return 1;
-						}
-						client.Player.Guild.GetRankByID(number).OcSpeak = reponse;
+						editRank.OcSpeak = reponse;
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankOCSpeakSet", (reponse ? "enabled" : "disabled"), number.ToString()), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 					}
 					break;
 				case "achear":
 					{
-						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Leader))
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return 1;
-						}
-						client.Player.Guild.GetRankByID(number).AcHear = reponse;
+						editRank.AcHear = reponse;
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankACHearSet", (reponse ? "enabled" : "disabled"), number.ToString()), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 					}
 					break;
 				case "acspeak":
 					{
-						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Leader))
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return 1;
-						}
-						client.Player.Guild.GetRankByID(number).AcSpeak = reponse;
+						editRank.AcSpeak = reponse;
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankACSpeakSet", (reponse ? "enabled" : "disabled"), number.ToString()), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 					}
 					break;
 				case "invite":
 					{
-						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Leader))
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return 1;
-						}
-						client.Player.Guild.GetRankByID(number).Invite = reponse;
+						editRank.Invite = reponse;
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankInviteSet", (reponse ? "enabled" : "disabled"), number.ToString()), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+					}
+					break;
+				case "selfinvite":
+					{
+						editRank.SelfInvite = reponse;
+						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankSelfInviteSet", (reponse ? "enabled" : "disabled"), number.ToString()), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 					}
 					break;
 				case "promote":
 					{
-						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Leader))
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return 1;
-						}
-						client.Player.Guild.GetRankByID(number).Promote = reponse;
+						editRank.Promote = reponse;
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankPromoteSet", (reponse ? "enabled" : "disabled"), number.ToString()), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 					}
 					break;
 				case "remove":
 					{
-						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Leader))
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return 1;
-						}
-						client.Player.Guild.GetRankByID(number).Remove = reponse;
+						editRank.Remove = reponse;
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankRemoveSet", (reponse ? "enabled" : "disabled"), number.ToString()), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 					}
 					break;
 				case "alli":
 					{
-						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Leader))
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return 1;
-						}
-						client.Player.Guild.GetRankByID(number).Alli = reponse;
+						editRank.Alli = reponse;
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankAlliSet", (reponse ? "enabled" : "disabled"), number.ToString()), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 					}
 					break;
 				case "view":
 					{
-						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.View))
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return 1;
-						}
-						client.Player.Guild.GetRankByID(number).View = reponse;
+						editRank.View = reponse;
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankViewSet", (reponse ? "enabled" : "disabled"), number.ToString()), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 					}
 					break;
 				case "buff":
 					{
-						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Leader))
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return 1;
-						}
-						client.Player.Guild.GetRankByID(number).Buff = reponse;
+						editRank.Buff = reponse;
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankBuffSet", (reponse ? "enabled" : "disabled"), number.ToString()), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 					}
 					break;
 				case "claim":
 					{
-						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Claim))
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return 1;
-						}
-						client.Player.Guild.GetRankByID(number).Claim = reponse;
+						editRank.Claim = reponse;
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankClaimSet", (reponse ? "enabled" : "disabled"), number.ToString()), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 					}
 					break;
 				case "upgrade":
 					{
-						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Upgrade))
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return 1;
-						}
-						client.Player.Guild.GetRankByID(number).Upgrade = reponse;
+						editRank.Upgrade = reponse;
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankUpgradeSet", (reponse ? "enabled" : "disabled"), number.ToString()), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 					}
 					break;
 				case "release":
 					{
-						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Release))
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return 1;
-						}
-						client.Player.Guild.GetRankByID(number).Release = reponse;
+						editRank.Release = reponse;
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankReleaseSet", (reponse ? "enabled" : "disabled"), number.ToString()), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 					}
 					break;
 				case "dues":
 					{
-						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Dues))
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return 1;
-						}
-						client.Player.Guild.GetRankByID(number).Release = reponse;
+						editRank.Dues = reponse;
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankDuesSet", (reponse ? "enabled" : "disabled"), number.ToString()), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 					}
 					break;
 				case "withdraw":
 					{
-						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Withdraw))
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return 1;
-						}
-						client.Player.Guild.GetRankByID(number).Release = reponse;
+						editRank.Withdraw = reponse;
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.RankWithdrawSet", (reponse ? "enabled" : "disabled"), number.ToString()), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 					}
 					break;
@@ -2799,9 +2956,7 @@ namespace DOL.GS.Commands
 						return 0;
 					}
 			} //switch
-			DbGuildRank rank = client.Player.Guild.GetRankByID(number);
-			if (rank != null)
-				GameServer.Database.SaveObject(rank);
+			GameServer.Database.SaveObject(editRank);
 			return 1;
 		}
 
@@ -3053,6 +3208,7 @@ namespace DOL.GS.Commands
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildEditACHear"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildEditACSpeak"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildEditInvite"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildEditSelfInvite"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildEditPromote"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildEditRemove"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildEditView"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);

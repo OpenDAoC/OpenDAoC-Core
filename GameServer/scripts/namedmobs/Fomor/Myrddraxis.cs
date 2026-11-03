@@ -61,7 +61,7 @@ namespace DOL.GS
 			}
 			return count;
 		}
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			foreach (GameNPC heads in WorldMgr.GetNPCsFromRegion(CurrentRegionID))
 			{
@@ -90,7 +90,7 @@ namespace DOL.GS
 
 			AwardDragonKillPoint();
 
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
 			foreach (String message in m_deathAnnounce)
 			{
 				BroadcastMessage(String.Format(message, Name));
@@ -330,6 +330,7 @@ namespace DOL.AI.Brain
 		{
 			if (HasAggro)
 			{
+				PruneInactivePlayers(Enemys_To_DOT);
 				foreach (GamePlayer player in Body.GetPlayersInRadius(2000))
 				{
 					if (player != null)
@@ -390,6 +391,7 @@ namespace DOL.AI.Brain
 		{
 			if (HasAggro)
 			{
+				PruneInactivePlayers(Enemys_To_DD);
 				foreach (GamePlayer player in Body.GetPlayersInRadius(2000))
 				{
 					if (player != null)

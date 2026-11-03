@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="hibernia-harmony-epic-40-morvens-return"
+       version="6"
+       name="Epic - Morven's Return"
+       startNpcId="epic-hibernia-harmony-harkin"
+       minLevel="40"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="hibernia-harmony-epic-43-last-heir-i">
+    <summary>Summon Lucan, destroy Morven's three heirs, and hunt Morven himself.</summary>
+    <story>Druid Harkin warns that Morven's bloodline is returning. A soul gem can summon Lucan, the witness who knows the three heirs.</story>
+    <notes>Sources: Allakhazam quest 342, supplied Morven's Return DOCX, EpicVWMorvenReturn.log, and Mentalist capture. The runtime follows all 14 captured stages. Production verified every existing actor and the six surviving exact-name reward templates; absent Harkin and Uileog are restored at their source-described locations. The permanent Lucan remains at his verified world location; the Enchantress summons a passive quest-only Lucan apparition beside her for the archive's step 06 handoff. The Valewalker capture proves that Cathbad presents a filtered weapon choice and records 650,428,677 final XP plus the chosen Cathbad's Blade. The separately updated quest page also records later Bainshee and Vampiir additions, but those Catacombs classes are outside the Epic List roster and are excluded from this classic path.</notes>
+    <offer-npcs>
+        <npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64"
+             class="43" />
+        <npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0"
+             class="47" />
+        <npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959"
+             class="42" />
+        <npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd"
+             class="55" />
+        <npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6"
+             class="56" />
+        <npc npcId="epic-hibernia-harmony-harkin" />
+    </offer-npcs>
+    
+    <eligibility>
+        <realm value="Hibernia" />
+        <class-any value="43, 47, 42, 55, 56" />
+        <quest-completed questId="hibernia-harmony-epic-30-cad-goddeau-iv" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="harm40soul"
+                     count="1" />
+        <remove-item itemId="harm40ronat"
+                     count="1" />
+        <remove-item itemId="harm40-uileog"
+                     count="1" />
+        <remove-item itemId="harm40raemon"
+                     count="1" />
+        <remove-item itemId="harm40morven"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-harkin">
+            <title>Harkin's Warning</title>
+            <description>Harkin visits Lovernios in the Tir na Nog palace garden during the late hours. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Harkin in Tir na Nog.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-hibernia-harmony-harkin">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have followed the Path of Harmony far enough that I can no longer speak to you as a student who needs only another task. Morven's bloodline is stirring again, and the old danger is moving through Hibernia as though the years since Cad Goddeau were only a pause. The Druid Court needs a witness who can carry the truth from one keeper to the next without losing its meaning. Go first to Cathbad in Howth. He has studied the older roots of this threat and will tell you why the dead history of Morven now reaches toward the living.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-hibernia-harmony-harkin" />
+            </objectives>
+            <on-complete>
+                <message>Harkin sends you to Cathbad in Howth.</message>
+            </on-complete>
+        </step>
+        <step id="02-cathbad">
+            <title>The Howth Druid</title>
+            <description>Cathbad waits in Howth. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Cathbad in Howth.</goal>
+            <npc-behaviors>
+                <npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Harkin has sent you because Morven's return cannot be answered by strength alone. The old accounts speak of heirs who carry fragments of a will that should have ended generations ago, each one keeping the path open for the master who follows. I cannot name their hiding places from memory, but Sholto in Innis Carthaig has kept closer watch on the movements beneath the courts and roads. Seek him there. He will direct you to the Coruscating Mines, where a Gemclicker Horder guards the Soul Gem needed to call Lucan, the witness who can name the heirs.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be" />
+            </objectives>
+            <on-complete>
+                <message>Cathbad sends you to Sholto in Innis Carthaig.</message>
+            </on-complete>
+        </step>
+        <step id="03-sholto">
+            <title>The Innis Carthaig Druid</title>
+            <description>Sholto in Innis Carthaig knows how Morven's heirs may be found. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Sholto in Innis Carthaig.</goal>
+            <npc-behaviors>
+                <npc npcId="8172bbb5-6b13-42b8-addd-85241983876d">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Cathbad is right to send you here. The names that return with Morven are not idle ghosts from an old tale; they are living threats, and the strength that gathers around them will grow if no one breaks the sequence. A Gemclicker Horder in the Coruscating Mines has taken a Soul Gem whose power can summon Lucan across the boundary he guards. Defeat that horder and carry the gem to the Enchantress at the cluricaun camp in Connacht. She knows the rite that can draw Lucan near, and his account will give you the order in which the three heirs must be confronted.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="8172bbb5-6b13-42b8-addd-85241983876d" />
+            </objectives>
+            <on-complete>
+                <message>Sholto tells you to recover a soul gem from a Gemclicker Horder in the Coruscating Mines.</message>
+            </on-complete>
+        </step>
+        <step id="04-gem">
+            <title>The Gemclicker Horder</title>
+            <description>Hunt the named Gemclicker Horder in the Coruscating Mines. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat the Gemclicker Horder in the Coruscating Mines.</goal>
+            <objectives>
+                <kill mobId="100031204" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="harm40soul"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="05-enchantress">
+            <title>Summon Lucan</title>
+            <description>The Enchantress lives in Connacht at the cluricaun camp, beyond the Cluricaun village. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the Soul Gem to Enchantress in Connacht at the cluricaun camp.</goal>
+            <npc-behaviors>
+                <npc npcId="f228e1de-a055-4ea4-9102-911ddb465f93">
+                    <on-receive-item itemId="harm40soul">
+                        <actions>
+                            <say-to-player target="event-player">The Soul Gem has reached the Enchantress, and its summons have crossed the distance between the living world and the place where Lucan lingers. The gem cannot restore what was lost, but it can call a witness to stand here long enough to answer. Listen carefully, for the spirit it draws will speak of Morven's bloodline and of three heirs whose names must be followed in sequence. Once the voice has given its warning, the apparition will remain only as long as the unfinished thread requires.</say-to-player>
+                            <spawn-npc-director definitionId="epic-hibernia-harmony-lucan-summoned"
+                                                regionId="241"
+                                                x="296638"
+                                                y="453457"
+                                                z="7141"
+                                                heading="2978"
+                                                radius="0" />
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="f228e1de-a055-4ea4-9102-911ddb465f93"
+                              itemId="harm40soul"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="harm40soul"
+                             count="1" />
+            </on-complete>
+        </step>
+        <step id="06-lucan">
+            <title>Morven's Heirs</title>
+            <description>Lucan appears beside the Enchantress. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Lucan about Morven's heirs in the Enchantress.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-hibernia-harmony-lucan-summoned">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Your Soul Gem has drawn me from the stones where I keep my vigil, and I will spend this brief summons naming what Morven has set in motion. The first heir is Ronat, east of Dun Lamfhota in Cruachan Gorge. When Ronat falls, seek Uileog west of Bedwen Island; do not pursue the third name before the second has been silenced. Then travel to the cyclops tower south-west of Dun Bolg in Breifine, where Raemon waits. Hunt Ronat, Uileog, and Raemon in that order, carry each head to Lovernios in Tir na Nog, and only afterward face Morven himself. His return is not a rumor: every heir is a door through which his will may pass.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-hibernia-harmony-lucan-summoned" />
+            </objectives>
+            <on-complete>
+                <despawn-summons npcId="f228e1de-a055-4ea4-9102-911ddb465f93" />
+                <message>Lucan names Ronat, Uileog, and Raemon, who must be hunted in that order.</message>
+            </on-complete>
+        </step>
+        <step id="07-ronat">
+            <title>Ronat</title>
+            <description>Ronat waits east of Dun Lamfhota in Cruachan Gorge. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Ronat east of Dun Lamfhota.</goal>
+            <objectives>
+                <kill mobId="6b05774f-9aaa-4d45-9abf-0f6b6541c913" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="harm40ronat"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="08-uileog">
+            <title>Uileog</title>
+            <description>Uileog waits in Cruachan Gorge west of Bedwen Island. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Uileog in Cruachan Gorge.</goal>
+            <objectives>
+                <kill mobId="epic-hibernia-harmony-uileog" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="harm40-uileog"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="09-raemon">
+            <title>Raemon</title>
+            <description>Raemon waits in the cyclops tower south-west of Dun Bolg in Breifine. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Raemon south-west of Dun Bolg.</goal>
+            <objectives>
+                <kill mobId="6c10366b-334a-405e-8844-660002997cf1" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="harm40raemon"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="10-heads">
+            <title>The Three Heads</title>
+            <description>Lovernios waits in Tir na Nog for proof that every heir is dead. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Bring all three heads to Lovernios in Tir na Nog.</goal>
+            <npc-behaviors>
+                <npc npcId="7b71879b-6117-468a-b772-d98ab5d00b96">
+                    <on-receive-item itemId="harm40ronat">
+                        <actions>
+                            <say-to-player target="event-player">Ronat's death is more than one less enemy on the road. Each heir was a vessel for the pressure gathering behind Morven's return, and the first vessel has now been broken by your hand. Keep the proof with me while you continue the work; the Druid Court must be able to account for every name before it can face what comes after them. Bring Uileog's and Raemon's heads as well, and let no distance or fear persuade you that one victory has ended the threat.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="harm40-uileog">
+                        <actions>
+                            <say-to-player target="event-player">Uileog has fallen, and the silence left by that heir is not yet peace. Morven's design was built in stages, each life binding the next part of the return to the world, so the remaining proof matters as much as the first. Leave this head with me and seek Raemon at the cyclops tower south-west of Dun Bolg in Breifine. When all three names have been answered, I can tell Cathbad that the road to Morven himself is open and that your part in this grim accounting is not finished.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="harm40raemon">
+                        <actions>
+                            <say-to-player target="event-player">Raemon's death closes another passage through which Morven's will could reach Hibernia, but the three heirs must be accounted for together before the danger can be judged. Your proof belongs here, where the Court can hold the record and measure what has changed. If Ronat and Uileog have not yet been brought to me, return with them; once every heir is named and dead, the trail will lead back into Breifine. There Morven waits, and his defeat will decide whether this return becomes a second age of fear.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="7b71879b-6117-468a-b772-d98ab5d00b96"
+                              itemId="harm40ronat"
+                              count="1" />
+                <deliver-item npcId="7b71879b-6117-468a-b772-d98ab5d00b96"
+                              itemId="harm40-uileog"
+                              count="1" />
+                <deliver-item npcId="7b71879b-6117-468a-b772-d98ab5d00b96"
+                              itemId="harm40raemon"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="harm40ronat"
+                             count="1" />
+                <remove-item itemId="harm40-uileog"
+                             count="1" />
+                <remove-item itemId="harm40raemon"
+                             count="1" />
+            </on-complete>
+        </step>
+        <step id="11-morven">
+            <title>Morven Returns</title>
+            <description>Morven roams Breifine north-east of Dun da Behnn. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Morven north-east of Dun da Behnn.</goal>
+            <objectives>
+                <kill mobId="778a547e-7a36-459a-890c-6b6618adeb88" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="harm40morven"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="12-cathbad">
+            <title>Morven's End</title>
+            <description>Return Morven's head to Cathbad in Howth. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Morven's Head to Cathbad in Howth.</goal>
+            <npc-behaviors>
+                <npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be">
+                    <on-receive-item itemId="harm40morven">
+                        <actions>
+                            <say-to-player target="event-player">So Morven has fallen, and the bloodline that tried to return through Ronat, Uileog, and Raemon has been severed before it could become a new calamity. I will accept this proof, but I will not pretend that victory makes the old darkness harmless. You carried the warning from Harkin, found the witness Lucan, endured the heirs' roads, and brought the final answer back to Howth. The Path of Harmony recognizes what you have done. Choose the weapon suited to your calling, and carry its memory into the next chapter, where the shadow behind Morven still has work to reveal.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="cd649779-60b3-4e99-bb69-4fd66ded19be"
+                              itemId="harm40morven"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="harm40morven"
+                             count="1" />
+            </on-complete>
+        </step>
+    </steps>
+        <rewards experience="650428677" money="10000" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_412643" count="1" class="43" choice="true" />
+        <item itemId="dbe_183962" count="1" class="43" choice="true" />
+        <item itemId="dbe_695203" count="1" class="43" choice="true" />
+        <item itemId="dbe_344274" count="1" class="42" />
+        <item itemId="dbe_431573" count="1" class="55" />
+        <item itemId="dbe_896870" count="1" class="56" />
+        <item itemId="dbe_587230" count="1" class="47" />
+    </rewards>
+</quest>

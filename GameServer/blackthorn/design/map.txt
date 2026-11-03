@@ -1,0 +1,14 @@
+WebSocket.SendMapObjects
+
+response:
+[
+	{
+		id
+		type: "quest_accept",
+		name: "Available Quest,
+		x,
+		y,
+		z,
+		zoneId
+	}
+]

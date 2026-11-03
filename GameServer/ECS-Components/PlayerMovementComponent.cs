@@ -29,6 +29,8 @@ namespace DOL.GS
         public int MaxSpeedPercent => MaxSpeed * 100 / GamePlayer.PLAYER_BASE_SPEED;
         public long LastPositionUpdatePacketReceivedTime { get; set; }
         public bool UseSafePosition { get; set; }
+        // The integer GameObject coordinates are only a projection of the last client position.
+        internal Vector3 PacketPosition => _ownerPosition;
 
         public PlayerMovementComponent(GameLiving owner) : base(owner)
         {

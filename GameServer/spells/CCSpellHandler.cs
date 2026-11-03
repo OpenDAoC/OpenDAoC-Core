@@ -1,7 +1,9 @@
 using System;
+using DOL.AI.Brain;
 using DOL.Events;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Spells
 {
@@ -20,11 +22,23 @@ namespace DOL.GS.Spells
                 return;
             }
 
-            if (target.EffectList.GetOfType<ChargeEffect>() != null || target.TempProperties.GetProperty<bool>("Charging"))
+            // Check for Shadow Run CC immunity
+            if (target.effectListComponent.ContainsEffectForEffectType(eEffect.ShadowRunCCImmunity))
             {
-                MessageToCaster("Your target is moving too fast for this spell to have any effect!", eChatType.CT_SpellResisted);
+                MessageToCaster("The shadows surrounding your target absorb the effect!", eChatType.CT_SpellResisted);
+                MessageToLiving(target, "The shadows surrounding you absorb the effect!", eChatType.CT_SpellResisted);
                 return;
             }
+
+            // Check for Speed of Sound CC immunity
+            if (target.effectListComponent.ContainsEffectForEffectType(eEffect.SpeedOfSound))
+            {
+                MessageToCaster("Your target's incredible speed allows them to avoid the effect!", eChatType.CT_SpellResisted);
+                MessageToLiving(target, "Your incredible speed allows you to avoid the effect!", eChatType.CT_SpellResisted);
+                return;
+            }
+
+            // Charge no longer provides CC immunity
 
             base.ApplyEffectOnTarget(target);
         }
@@ -89,6 +103,13 @@ namespace DOL.GS.Spells
                 }
             }
 
+            if (Caster is BTPlayer p && p.BolsterType == EBolsterType.Thidranki)
+            {
+                // not sure if this brain check is there for a reason, like to exclude guards, but if we want it to only affect pets then probably ControlledMobBrain is what should be used
+                if (target is GamePlayer || target is GameNPC n && n.Brain is StandardMobBrain)
+                    duration = Math.Min(Properties.THID_MAX_CC_DURATION, duration);
+            }
+
             return (int)duration;
         }
 
@@ -104,8 +125,9 @@ namespace DOL.GS.Spells
             }*/
 
             // Bonedancer RR5.
-            if (target.EffectList.GetOfType<AllureofDeathEffect>() != null)
-                return AllureofDeathEffect.ccchance;
+            // cc effect Removed in BT
+            //if (target.EffectList.GetOfType<AllureofDeathEffect>() != null)
+            //    return AllureofDeathEffect.ccchance;
 
             if (m_spellLine.KeyName == GlobalSpellsLines.Combat_Styles_Effect)
                 return 0;
@@ -163,7 +185,7 @@ namespace DOL.GS.Spells
                 isImmune = true;
             else
             {
-                if (target is GamePlayer)
+                if (target is GamePlayer || target is NecromancerPet)
                     isImmune = target.effectListComponent.ContainsEffectForEffectType(eEffect.Mez);
                 else if (EffectListService.GetEffectOnTarget(target, eEffect.NPCMezImmunity) is NpcMezImmunityEffect immunityEffect)
                     isImmune = !immunityEffect.CanApplyNewEffect(base.CalculateEffectDuration(target));
@@ -273,11 +295,11 @@ namespace DOL.GS.Spells
         {
             bool isImmune = false;
 
-            if ((this is not UnresistableStunSpellHandler && target.effectListComponent.ContainsEffectForEffectType(eEffect.StunImmunity)) || target.HasAbility(Abilities.StunImmunity))
+            if (this is not UnresistableStunSpellHandler && (target.effectListComponent.ContainsEffectForEffectType(eEffect.StunImmunity) || target.HasAbility(Abilities.StunImmunity)))
                 isImmune = true;
             else
             {
-                if (target is GamePlayer)
+                if (target is GamePlayer || target is NecromancerPet)
                     isImmune = target.effectListComponent.ContainsEffectForEffectType(eEffect.Stun);
                 else if (EffectListService.GetEffectOnTarget(target, eEffect.NPCStunImmunity) is NpcStunImmunityEffect immunityEffect)
                     isImmune = !immunityEffect.CanApplyNewEffect(base.CalculateEffectDuration(target));

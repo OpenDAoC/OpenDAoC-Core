@@ -1,0 +1,91 @@
+{
+  "id": "midgard_lore_16_the_campfire_witness",
+  "name": "The Campfire Witness",
+  "storytext": "Arnleif says the Blodfelag have built a loud campfire over an older guest-right mark, boasting that any flame they seize becomes their hearth. To answer them, you must stand at their campfire, break the oathbreakers who feed it, and speak the old word that makes a fire witness instead of property.",
+  "summary": "Arnleif sends you to the Blodfelag Campfire to prove guest-right cannot be stolen by shouting around someone else's flame.",
+  "acceptText": "Arnleif says fire has laws older than pride: warm the guest, witness the word, and remember who fed it honestly.",
+  "finishText": "Arnleif says the Blodfelag fire no longer claims every shadow around it. The ledger now points below ground, where stolen welcome becomes a door.",
+  "minLevel": 14,
+  "maxLevel": 18,
+  "recommendedLevel": 16,
+  "moneyReward": 0,
+  "expReward": 18000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_12_audlitens_kept_fire",
+  "startNpcNames": [
+    "Arnleif"
+  ],
+  "metadata": {
+    "chain": "The Hearth-Rune Ledger",
+    "chapterRole": "Guest-right challenged by raiders",
+    "overarchingStory": "The oldest Midgard hearth-runes are being rewritten so welcome can be claimed by force.",
+    "dbAnchors": "Verified in production: Arnleif Realm=2 Region=240; Blodfelag Campfire and Blodfelag Encampment area controllers Realm=0 Region=240; blodfelag oathbreaker, blodfelag partisan, blodfelag soothsayer Realm=0 Region=240."
+  },
+  "steps": [
+    {
+      "stepId": "mid-hearth-16-arnleif",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Arnleif what the Blodfelag fire has stolen.",
+      "targetCount": 1,
+      "npcName": "Arnleif",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The Blodfelag have found an old guest-right mark and built a campfire over it. Now they brag that the flame remembers them as rightful hosts. A stolen fire can warm hands, but it cannot witness truth unless someone reminds it what witness means. When the false hosts are broken, bring me the old word: [fire witnesses the guest]."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-16-fire",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to the Blodfelag Campfire.",
+      "targetCount": 1,
+      "areaName": "Blodfelag Campfire",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The campfire burns too high, as if fed by claims rather than wood."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-16-oathbreakers",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat Blodfelag oathbreakers feeding stolen words to the fire.",
+      "targetCount": 5,
+      "mobName": "blodfelag oathbreaker"
+    },
+    {
+      "stepId": "mid-hearth-16-partisans",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat Blodfelag partisans guarding the false hearth.",
+      "targetCount": 3,
+      "mobName": "blodfelag partisan"
+    },
+    {
+      "stepId": "mid-hearth-16-word",
+      "order": 5,
+      "type": "whisper_to_npc",
+      "description": "Speak the old word of guest-right to Arnleif.",
+      "targetCount": 1,
+      "npcName": "Arnleif",
+      "regionId": 240,
+      "phrase": "fire witnesses the guest",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then the fire has heard correctly. A host who steals the hearth is only a thief with better lighting."
+        }
+      ]
+    }
+  ]
+}

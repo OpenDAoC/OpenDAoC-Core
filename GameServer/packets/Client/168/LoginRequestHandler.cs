@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Net;
-using System.Net.Http;
+using System.Diagnostics;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -53,7 +52,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 		private static readonly Logger Log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
 		private static DateTime _lastAccountCreateTime;
-		private static HttpClient _httpClient = new();
 		private static HashSet<string> _clientsLoggingIn = new();
 		private static Lock _lock = new();
 
@@ -368,10 +366,12 @@ namespace DOL.GS.PacketHandler.Client.v168
 							playerAccount.Password = CryptPassword(playerAccount.Password);
 						}
 
-						if (!CryptPassword(password).Equals(playerAccount.Password))
-						{
-							if (Log.IsInfoEnabled)
-								Log.Info("(" + client.TcpEndpointAddress + ") Wrong password!");
+
+							var oneTimePassword = BTCache.Get<string>($"{playerAccount.Name.ToLower()}_otp");
+							if (!CryptPassword(password).Equals(playerAccount.Password) && oneTimePassword != password)
+							{
+								if (Log.IsInfoEnabled)
+									Log.Info("(" + client.TcpEndpointAddress + ") Wrong password!");
 
 							client.Out.SendLoginDenied(eLoginError.IncorrectPassword);
 							success = false;
@@ -379,32 +379,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 							// Log failure
 							AuditMgr.AddAuditEntry(client, AuditType.Account, AuditSubtype.AccountFailedLogin, "", username);
 							return;
-						}
-
-						// QUEUE SERVICE :^)
-						if (!playerAccount.IsTester && playerAccount.PrivLevel == 1 && !string.IsNullOrEmpty(Properties.QUEUE_API_URI))
-						{
-							var data = new Dictionary<string, string>()
-							{
-								{ "name", playerAccount.Name }
-							};
-							var payload = new FormUrlEncodedContent(data);
-							var webRequest = new HttpRequestMessage(HttpMethod.Post, Properties.QUEUE_API_URI + "/api/v1/whitelist/check")
-							{
-								Content = payload
-							};
-							var response = _httpClient.Send(webRequest);
-							var statusCode = response.StatusCode;
-
-							if (statusCode != HttpStatusCode.OK)
-							{
-								if (Log.IsInfoEnabled)
-									Log.Info("No such account found in queue service whitelist!");
-
-								client.Out.SendLoginDenied(eLoginError.AccountNoAccessThisGame);
-								success = false;
-								return;
-							}
 						}
 
 						// save player infos
@@ -423,10 +397,11 @@ namespace DOL.GS.PacketHandler.Client.v168
 				//Save the account table
 				client.Account = playerAccount;
 
-				if (ClientService.Instance.ClientCount > Properties.MAX_PLAYERS)
+				bool bypassQueue = LauncherQueueService.IsQueueBypassAccount(playerAccount);
+				if (!LauncherQueueService.Instance.TryAuthorizeLogin(playerAccount.Name, bypassQueue))
 				{
 					if (Log.IsInfoEnabled)
-						Log.InfoFormat("Too many clients connected, denied login to " + playerAccount.Name);
+						Log.InfoFormat("Queue/capacity denied login to " + playerAccount.Name);
 
 					client.Out.SendLoginDenied(eLoginError.TooManyPlayersLoggedIn);
 					success = false;
@@ -446,8 +421,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 				// 		var message = $"DUAL IP LOGIN: {client.Account.Name} is connecting from the same IP {clIP} as {cl.Account.Name} ({cl.Player?.Name} - L{cl.Player?.Level} {cl.Player?.CharacterClass.Name})";
 				// 		GameServer.Instance.LogDualIPAction(message);
 				// 	}
-				// }
-
+				// } 
+					
 				// Log entry
 				AuditMgr.AddAuditEntry(client, AuditType.Account, AuditSubtype.AccountSuccessfulLogin, "", username);
 			}
@@ -469,6 +444,9 @@ namespace DOL.GS.PacketHandler.Client.v168
 			}
 			finally
 			{
+				if (!success)
+					LauncherQueueService.Instance.ReleaseLoginAdmission(username, preserveReconnectReservation: true);
+
 				client.PacketProcessor?.SendPendingPackets();
 
 				if (!success)

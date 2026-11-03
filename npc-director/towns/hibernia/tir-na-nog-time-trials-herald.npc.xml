@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="tir-na-nog-time-trials-herald"
+     version="2"
+     name="Aisling of the Sands"
+     model="169"
+     level="50"
+     size="50"
+     realm="3"
+     speed="0"
+     guild="Keeper of the Trials"
+     thinkInterval="1000">
+    <!-- Sends Hibernia's heroes to their Time Trials Portal in Shannon Estuary. -->
+    <spawn regionId="201"
+           x="34320"
+           y="31950"
+           z="8048"
+           heading="2048" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <emote name="Bow" />
+            <say-to-player target="event-player">Well met, {player.name}. Our people treasure deeds done swiftly and well, and the Time Trials test exactly that: your company against the turning glass.</say-to-player>
+            <say-to-player target="event-player">Travel to the Time Trials Portal in Shannon Estuary. The Trial Guide who waits beside it will open the way.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>

@@ -1,0 +1,140 @@
+{
+  "id": "darkness_falls_lore_20_names_taught_to_kneel",
+  "name": "Names Taught to Kneel",
+  "storytext": "The emerald scratch proved the dungeon starts with accounting. Apprentice necyomancers reveal the next step: a count is more useful once the counted thing can answer. They rehearse on scraps and remnant-names, teaching obedience until a dead echo sounds almost like consent.",
+  "summary": "Following the emerald scratch, speak the first refusal, interrupt the apprentices, and recover a kneeling name-fragment.",
+  "acceptText": "The seal merchant says the scratch from the familiar is a beginning, not proof. The proof lies with apprentices who teach names to kneel until counting begins to sound like command.",
+  "finishText": "The seal merchant says the name-fragment is a bridge into the next horror: duty hollowed until armor can walk without a bearer.",
+  "minLevel": 18,
+  "maxLevel": 23,
+  "recommendedLevel": 20,
+  "moneyReward": 0,
+  "expReward": 1800000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 0,
+  "questDependency": "darkness_falls_lore_15_the_first_price_of_shadow",
+  "startObject": {
+    "AssignableClassType": "DOL.GS.GameItemCurrencyMerchant"
+  },
+  "metadata": {
+    "chain": "The Seal Beneath All Banners",
+    "chapterRole": "Names taught to answer",
+    "overarchingStory": "Darkness Falls appears to reward frontier victory with access to seal merchants, but the dungeon is older and crueler than trade. EmeraldSeal, SapphireSeal, and DiamondSeal work as item currency for wargear, yet the chain reveals the darker meaning beneath that economy: the demonic court turns names, oaths, and losses into countable seals. Each chapter leaves behind a mark, phrase, shard, or writ that forces the next chapter open, until the player can answer the court's doctrine instead of merely killing its servants.",
+    "dbAnchors": "Verified in production MariaDB: EmeraldSeal, SapphireSeal, and DiamondSeal itemtemplates exist; Region 249 seal merchants use DOL.GS.GameEmeraldSealsMerchant, DOL.GS.GameSapphireSealsMerchant, and DOL.GS.GameDiamondSealsMerchant; apprentice necyomancer Realm=0 Region=249 level 18-23 count 93; demoniac familiar Realm=0 Region=249 level 15-35 count 195; Darkness Falls zone 249 InGame=1."
+  },
+  "steps": [
+    {
+      "stepId": "df-lore-20-seal merchant",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask a Darkness Falls seal merchant what the apprentice necyomancers are learning.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "They are learning manners, in the ugliest sense. How to make a remnant-name answer politely. How to make a dead echo bow before it remembers that it once stood upright. That is how a soul becomes a mark, and how a mark becomes a seal someone will later spend on a blade. Strike the apprentices before their lessons become doctrine."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-20-refusal",
+      "type": "whisper_to_npc",
+      "description": "Repeat the refusal the emerald scratch taught you.",
+      "targetCount": 1,
+      "phrase": "obedience is not memory",
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Good. Say it before the apprentices make you forget it. Obedience is not memory. A name that answers under torment has not agreed to be spent."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The phrase steadies the lesson from the first quest and turns it into a weapon against the apprentices."
+        }
+      ],
+      "order": 2
+    },
+    {
+      "stepId": "df-lore-20-apprentices",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat apprentice necyomancers schooling stolen names.",
+      "targetCount": 4,
+      "mobName": "apprentice necyomancer",
+      "regionId": 249
+    },
+    {
+      "stepId": "df-lore-20-name-fragment",
+      "type": "recover_item_from_enemy",
+      "description": "Recover a kneeling name-fragment from an apprentice necyomancer.",
+      "targetCount": 1,
+      "mobName": "apprentice necyomancer",
+      "regionId": 249,
+      "itemId": "DF_Kneeling_Name_Fragment",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The fragment does not speak. It almost bows. That almost is the cruelty the apprentices were practicing."
+        }
+      ],
+      "order": 4
+    },
+    {
+      "stepId": "df-lore-20-familiars",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat demoniac familiars carrying the lesson between apprentices.",
+      "targetCount": 2,
+      "mobName": "demoniac familiar",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The lesson breaks unevenly: obedience is not memory, and a name that answers under torment has not consented."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-20-return",
+      "order": 6,
+      "type": "give_item_to_npc",
+      "description": "Give the kneeling name-fragment to a Darkness Falls seal merchant.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "This is what comes after the scratch: a name trained to bend. You stopped the lesson early, but the court has already learned to put obedience inside armor. Follow that shape next."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The name-fragment points the chain toward plated fiends and the first soultorn."
+        }
+      ],
+      "itemId": "DF_Kneeling_Name_Fragment"
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "DF_Kneeling_Name_Fragment",
+      "Name": "Kneeling Name Fragment",
+      "Level": 20,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 488,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    }
+  ]
+}

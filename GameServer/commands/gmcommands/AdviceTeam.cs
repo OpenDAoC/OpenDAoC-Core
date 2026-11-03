@@ -6,7 +6,7 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&adviceteam",
-         new [] { "&advt" },
+         new[] { "&advt" },
         ePrivLevel.GM,
         // Displays next to the command when '/cmd' is entered
         "Lists all flagged Advisors, sends advisors questions, and sends messages to the Advice channel as STAFF.")]

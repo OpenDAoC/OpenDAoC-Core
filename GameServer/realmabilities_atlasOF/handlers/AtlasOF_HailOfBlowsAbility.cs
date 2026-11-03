@@ -11,7 +11,7 @@ namespace DOL.GS.RealmAbilities
         public const int duration = 60000; // 60 seconds
         public override int MaxLevel { get { return 3; } }
         public override int GetReUseDelay(int level) { return 900; } // 15 mins
-        public override bool CheckRequirement(GamePlayer player) { return AtlasRAHelpers.GetAugDexLevel(player) >= 3; }
+
         public override int CostForUpgrade(int currentLevel) { return AtlasRAHelpers.GetCommonUpgradeCostFor3LevelsRA(currentLevel); }
         
         private DbSpell m_dbspell;
@@ -43,7 +43,7 @@ namespace DOL.GS.RealmAbilities
             m_dbspell.PulsePower = 0;
             m_dbspell.Power = 0;
             m_dbspell.CastTime = 0;
-            m_dbspell.EffectGroup = 100;
+            m_dbspell.EffectGroup = 0;
             m_dbspell.Range = 0;
             m_spell = new Spell(m_dbspell, 0); // make spell level 0 so it bypasses the spec level adjustment code
             m_spellline = GlobalSpellsLines.RealmSpellsSpellLine;

@@ -33,37 +33,40 @@ namespace DOL.GS.Trainer
 			get { return eCharacterClass.Infiltrator; }
 		}
 
-		/// <summary>
-		/// Interact with trainer
-		/// </summary>
-		/// <param name="player"></param>
-		/// <returns></returns>
-		public override bool Interact(GamePlayer player)
+        private const string WEAPON_ID1 = "slash_sword_item";
+        private const string WEAPON_ID2 = "thrust_sword_item";
+
+        /// <summary>
+        /// Interact with trainer
+        /// </summary>
+        /// <param name="player"></param>
+        /// <returns></returns>
+        public override bool Interact(GamePlayer player)
 		{
-			if (!base.Interact(player)) return false;
+            if (!base.Interact(player)) return false;
 			
-			// check if class matches.
-			if (player.CharacterClass.ID == (int)TrainedClass)
-			{
-				OfferTraining(player);
-			}
-			else
-			{
-				// perhaps player can be promoted
-				if (CanPromotePlayer(player))
-				{
-					player.Out.SendMessage(this.Name + " says, \"You have come far to find us! Is it your wish to [join the Guild of Shadows] and become our dagger of the night? An Infiltrator!\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
-					if (!player.IsLevelRespecUsed)
-					{
-						OfferRespecialize(player);
-					}
-				}
-				else
-				{
-					CheckChampionTraining(player);
-				}
-			}
-			return true;
+            // check if class matches.
+            if (player.CharacterClass.ID == (int) TrainedClass)
+            {
+                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "InfiltratorTrainer.Interact.Text2", this.Name,  player.GetName(0, false)), eChatType.CT_Say, eChatLoc.CL_ChatWindow);
+            }
+            else
+            {
+                // perhaps player can be promoted
+                if (CanPromotePlayer(player))
+                {
+                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "InfiltratorTrainer.Interact.Text1", this.Name), eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                    if (!player.IsLevelRespecUsed)
+                    {
+                        OfferRespecialize(player);
+                    }
+                }
+                else
+                {
+                    CheckChampionTraining(player);
+                }
+            }
+            return true;
 		}
 
 		/// <summary>
@@ -74,18 +77,29 @@ namespace DOL.GS.Trainer
 		/// <returns></returns>
 		public override bool WhisperReceive(GameLiving source, string text)
 		{
-			if (!base.WhisperReceive(source, text)) return false;
-			GamePlayer player = source as GamePlayer;
-			
-			switch (text) {
-				case "join the Guild of Shadows":
-					// promote player to other class
-					if (CanPromotePlayer(player)) {
-						PromotePlayer(player, (int)eCharacterClass.Infiltrator, "TODO: (correct text) You joined the Guild of Shadows as an Infiltrator.", null);	// TODO: gifts
-					}
-					break;
-			}
-			return true;
+            if (!base.WhisperReceive(source, text)) return false;
+            GamePlayer player = source as GamePlayer;
+
+                
+                // promote player to other class
+                if (CanPromotePlayer(player)) 
+                {
+                    switch (text)
+                    {
+                        case "Path of Shadows":
+                            player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "InfiltratorTrainer.WhisperReceive.Text2"), eChatType.CT_Say, eChatLoc.CL_PopupWindow);
+                            break;
+                        case "slashing weapon":
+                            PromotePlayer(player, (int)eCharacterClass.Infiltrator, LanguageMgr.GetTranslation(player.Client.Account.Language, "InfiltratorTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
+                            player.ReceiveItem(this,WEAPON_ID1);
+                            break;
+                        case "thrusting weapon":
+                            PromotePlayer(player, (int)eCharacterClass.Infiltrator, LanguageMgr.GetTranslation(player.Client.Account.Language, "InfiltratorTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
+                            player.ReceiveItem(this,WEAPON_ID2);
+                            break;
+                    }
+                }
+            return true;
 		}
 	}
 }

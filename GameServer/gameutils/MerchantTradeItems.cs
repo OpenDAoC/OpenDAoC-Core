@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Collections.Specialized;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using DOL.Database;
@@ -16,6 +18,20 @@ namespace DOL.GS
 		LastInPage = MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS - 1,
 	}
 
+	public class MerchantRow
+	{
+		
+		public DbMerchantItem DbMerchantItem
+		{
+			get;
+			set;
+		}
+        public DbItemTemplate DbItemTemplate
+		{
+			get;
+			set;
+		}
+	}
 	/// <summary>
 	/// This class represents a full merchant item list
 	/// and contains functions that can be used to
@@ -38,20 +54,68 @@ namespace DOL.GS
 		/// </summary>
 		public const int MAX_PAGES_IN_TRADEWINDOWS = 5;
 
-		#region Constructor/Declaration
+        #region Constructor/Declaration
 
-		// for client one page is 30 items, just need to use scrollbar to see them all
-		// item30 will be on page 0
-		// item31 will be on page 1
+        // for client one page is 30 items, just need to use scrollbar to see them all
+        // item30 will be on page 0
+        // item31 will be on page 1
 
-		/// <summary>
-		/// Constructor
-		/// </summary>
-		/// <param name="itemsListId"></param>
-		public MerchantTradeItems(string itemsListId)
+
+
+        protected List<MerchantRow> MerchantItems
+        {
+            get;
+            set;
+        } = null;
+
+
+        /// <summary>
+        /// Constructor
+        /// </summary>
+        /// <param name="itemsListId"></param>
+        public MerchantTradeItems(string itemsListId)
 		{
 			m_itemsListID = itemsListId;
-		}
+			if (!string.IsNullOrEmpty(m_itemsListID))
+			{
+				LoadMerchantData();
+
+            }
+        }
+		public void LoadMerchantData()
+		{
+            MerchantItems = new();
+
+            List<DbMerchantItem> dbMerchantItems = DOLDB<DbMerchantItem>.SelectObjects(DB.Column("ItemListID").IsEqualTo(m_itemsListID)).ToList();
+            foreach (DbMerchantItem merchantItem in dbMerchantItems)
+            {
+                DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(merchantItem.ItemTemplateID);
+                if (item != null)
+                {
+                    MerchantItems.Add(new MerchantRow()
+                    {
+                        DbMerchantItem = merchantItem,
+                        DbItemTemplate = item
+                    });
+                }
+                else if (merchantItem.ItemTemplateID.Contains("#") || merchantItem.ItemTemplateID.StartsWith("Unique_")) //uniqueitem
+                {
+                    item = GameServer.Database.FindObjectByKey<DbItemUnique>(merchantItem.ItemTemplateID);
+					if (item != null)
+					{
+						MerchantItems.Add(new MerchantRow()
+						{
+							DbMerchantItem = merchantItem,
+							DbItemTemplate = item
+						});
+					} else
+					{
+						log.Error($"LoadMerchantData - missing item to add - {merchantItem.ItemTemplateID}");
+					}
+                }
+
+            }
+        }
 
 		/// <summary>
 		/// Item list id
@@ -69,7 +133,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Holds item template instances defined with script
 		/// </summary>
-		protected HybridDictionary m_usedItemsTemplates = new HybridDictionary();
+		//protected HybridDictionary m_usedItemsTemplates = new HybridDictionary();
 		private readonly Lock _lock = new();
 
 		#endregion
@@ -98,27 +162,39 @@ namespace DOL.GS
 					log.ErrorFormat("Invalid slot {0} specified for page {1} of TradeItemList {2}", slot, page, ItemsListID);
 					return false;
 				}
+				//todo implement
+               // MerchantItems.Add(())
 
-				m_usedItemsTemplates[(page*MAX_ITEM_IN_TRADEWINDOWS)+(int)pageSlot] = item;
-			}
+            }
 
 			return true;
 		}
+        public virtual bool AddTradeItem( MerchantRow row)
+        {
+            lock (_lock)
+            {
+				MerchantItems.Add(row);
+                //todo implement
+                // MerchantItems.Add(())
 
-		/// <summary>
-		/// Removes an item from trade window
-		/// </summary>
-		/// <param name="page">Zero-based page number</param>
-		/// <param name="slot">Zero-based slot number</param>
-		/// <returns>true if removed</returns>
-		public virtual bool RemoveTradeItem(int page, eMerchantWindowSlot slot)
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Removes an item from trade window
+        /// </summary>
+        /// <param name="page">Zero-based page number</param>
+        /// <param name="slot">Zero-based slot number</param>
+        /// <returns>true if removed</returns>
+        public virtual bool RemoveTradeItem(int page, eMerchantWindowSlot slot)
 		{
 			lock (_lock)
 			{
 				slot = GetValidSlot(page, slot);
 				if (slot == eMerchantWindowSlot.Invalid) return false;
-				if (!m_usedItemsTemplates.Contains((page*MAX_ITEM_IN_TRADEWINDOWS)+(int)slot)) return false;
-				m_usedItemsTemplates.Remove((page*MAX_ITEM_IN_TRADEWINDOWS)+(int)slot);
+				MerchantItems.RemoveAll(A => A.DbMerchantItem.PageNumber == page && A.DbMerchantItem.SlotPosition == (int)slot);
 				return true;
 			}
 		}
@@ -128,63 +204,25 @@ namespace DOL.GS
 		#region Get Inventory Informations
 
 		/// <summary>
-		/// Get the list of all items in the specified page
+		/// Get the list of all items in the specified page by slot
 		/// </summary>
-		public virtual IDictionary GetItemsInPage(int page)
+		public virtual Dictionary<int, MerchantRow> GetItemsInPage(int page)
 		{
-			try
+			Dictionary<int, MerchantRow> pageItems = new Dictionary<int, MerchantRow>();
+			foreach (var row in MerchantItems.Where(a => a.DbMerchantItem.PageNumber == page))
 			{
-				HybridDictionary itemsInPage = new HybridDictionary(MAX_ITEM_IN_TRADEWINDOWS);
-				if (m_itemsListID != null && m_itemsListID.Length > 0)
-				{
-					var itemList = DOLDB<DbMerchantItem>.SelectObjects(DB.Column("ItemListID").IsEqualTo(m_itemsListID).And(DB.Column("PageNumber").IsEqualTo(page)));
-					foreach (DbMerchantItem merchantitem in itemList)
-					{
-						DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(merchantitem.ItemTemplateID);
-                        if (item != null)
-                        {
-                            DbItemTemplate slotItem = (DbItemTemplate)itemsInPage[merchantitem.SlotPosition];
-                            if (slotItem == null)
-                            {
-                                itemsInPage.Add(merchantitem.SlotPosition, item);
-                            }
-                            else
-                            {
-                                log.ErrorFormat("two merchant items on same page/slot: listID={0} page={1} slot={2}", m_itemsListID, page, merchantitem.SlotPosition);
-                            }
-                        }
-                        else
-                        {
-                            log.ErrorFormat("Item template with ID = '{0}' not found for merchant item list '{1}'", 
-                                merchantitem.ItemTemplateID, ItemsListID);
-                        }
-					}
-				}
-				lock (_lock)
-				{
-					foreach (DictionaryEntry de in m_usedItemsTemplates)
-					{
-						if ((int)de.Key >= (MAX_ITEM_IN_TRADEWINDOWS*page) && (int)de.Key < (MAX_ITEM_IN_TRADEWINDOWS*page+MAX_ITEM_IN_TRADEWINDOWS))
-							itemsInPage[(int)de.Key%MAX_ITEM_IN_TRADEWINDOWS] = (DbItemTemplate)de.Value;
-					}
-				}
-				return itemsInPage;
+				pageItems[row.DbMerchantItem.SlotPosition] = row;
 			}
-			catch (Exception e)
-			{
-				if (log.IsErrorEnabled)
-					log.Error("Loading merchant items list (" + m_itemsListID + ") page (" + page + "): ", e);
-				return new HybridDictionary();
-			}
-		}
+			return pageItems;
+        }
 
-		/// <summary>
-		/// Get the item in the specified page and slot
-		/// </summary>
-		/// <param name="page">The item page</param>
-		/// <param name="slot">The item slot</param>
-		/// <returns>Item template or null</returns>
-		public virtual DbItemTemplate GetItem(int page, eMerchantWindowSlot slot)
+        /// <summary>
+        /// Get the item in the specified page and slot
+        /// </summary>
+        /// <param name="page">The item page</param>
+        /// <param name="slot">The item slot</param>
+        /// <returns>Item template or null</returns>
+        public virtual DbItemTemplate GetItem(int page, eMerchantWindowSlot slot)
 		{
 			try
 			{
@@ -194,19 +232,8 @@ namespace DOL.GS
 				DbItemTemplate item;
 				lock (_lock)
 				{
-					item = m_usedItemsTemplates[(int)slot+(page*MAX_ITEM_IN_TRADEWINDOWS)] as DbItemTemplate;
-					if (item != null) return item;
+					return MerchantItems.FirstOrDefault(a => a.DbMerchantItem.SlotPosition == (int)slot && a.DbMerchantItem.PageNumber == page)?.DbItemTemplate;
 				}
-
-				if (m_itemsListID != null && m_itemsListID.Length > 0)
-				{
-					var itemToFind = DOLDB<DbMerchantItem>.SelectObject(DB.Column("ItemListID").IsEqualTo(m_itemsListID).And(DB.Column("PageNumber").IsEqualTo(page)).And(DB.Column("SlotPosition").IsEqualTo((int)slot)));
-					if (itemToFind != null)
-					{
-						item = GameServer.Database.FindObjectByKey<DbItemTemplate>(itemToFind.ItemTemplateID);
-					}
-				}
-				return item;
 			}
 			catch (Exception e)
 			{
@@ -219,57 +246,24 @@ namespace DOL.GS
 		/// <summary>
 		/// Gets a copy of all intems in trade window
 		/// </summary>
-		/// <returns>A list where key is the slot position and value is the ItemTemplate</returns>
-		public virtual IDictionary GetAllItems()
+		/// <returns>A list where key is the slot position and value is the DbItemTemplate</returns>
+		public virtual List<DbItemTemplate> GetAllItems()
 		{
-			try
-			{
-				Hashtable allItems = new Hashtable();
-				if (m_itemsListID != null && m_itemsListID.Length > 0)
-				{
-					var itemList = DOLDB<DbMerchantItem>.SelectObjects(DB.Column("ItemListID").IsEqualTo(m_itemsListID));
-					foreach (DbMerchantItem merchantitem in itemList)
-					{
-						DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(merchantitem.ItemTemplateID);
-						if (item != null)
-						{
-							DbItemTemplate slotItem = (DbItemTemplate)allItems[merchantitem.SlotPosition];
-							if (slotItem == null)
-							{
-								allItems.Add(merchantitem.SlotPosition, item);
-							}
-							else
-							{
-								log.ErrorFormat("two merchant items on same page/slot: listID={0} page={1} slot={2}", m_itemsListID, merchantitem.PageNumber, merchantitem.SlotPosition);
-							}
-						}
-					}
-				}
-
-				lock (_lock)
-				{
-					foreach (DictionaryEntry de in m_usedItemsTemplates)
-					{
-						allItems[(int)de.Key] = (DbItemTemplate)de.Value;
-					}
-				}
-				return allItems;
-			}
-			catch (Exception e)
-			{
-				if (log.IsErrorEnabled)
-					log.Error("Loading merchant items list (" + m_itemsListID + "):", e);
-				return new HybridDictionary();
-			}
+			return MerchantItems.Select(a => a.DbItemTemplate).ToList();
 		}
 
-		/// <summary>
-		/// Check if the slot is valid
-		/// </summary>
-		/// <param name="page">Zero-based page number</param>
-		/// <param name="slot">SlotPosition to check</param>
-		/// <returns>the slot if it's valid or eMerchantWindowSlot.Invalid if not</returns>
-		public virtual eMerchantWindowSlot GetValidSlot(int page, eMerchantWindowSlot slot)
+        public virtual List<MerchantRow> GetAllMerchantData()
+        {
+			return MerchantItems.ToList();
+        }
+
+        /// <summary>
+        /// Check if the slot is valid
+        /// </summary>
+        /// <param name="page">Zero-based page number</param>
+        /// <param name="slot">SlotPosition to check</param>
+        /// <returns>the slot if it's valid or eMerchantWindowSlot.Invalid if not</returns>
+        public virtual eMerchantWindowSlot GetValidSlot(int page, eMerchantWindowSlot slot)
 		{
 			if (page < 0 || page >= MAX_PAGES_IN_TRADEWINDOWS) return eMerchantWindowSlot.Invalid;
 

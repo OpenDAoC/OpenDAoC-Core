@@ -369,7 +369,7 @@ namespace DOL.GS.PacketHandler
 				for (int i = 0; i < updateResists.Length; i++)
 				{
 					int buff = m_gameClient.Player.GetModifiedFromBuffs((eProperty) updateResists[i]);
-					pak.WriteShort((ushort) buff);
+					pak.WriteShort((ushort) (buff));
 				}
 
 				// item bonuses

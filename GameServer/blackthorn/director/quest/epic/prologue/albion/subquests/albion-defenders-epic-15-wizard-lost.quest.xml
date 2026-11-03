@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-defenders-epic-15-wizard-lost"
+       version="7"
+       name="Epic - Wizard Lost"
+       startNpcId="99992215"
+       nativeOffer="false"
+       minLevel="15"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Follow the surviving trail of Merlin from Lady Nimue through the Lethantis Association, Adibard's Retreat, and the Black Mtns. North border keep, then recover a Wizard Locked Box from the Green Witch for Magess Islia.</summary>
+    <story>Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. Olorustos, Scribe Eril, Cynwik the Wizard, and Magess Islia each hold one part of the trail. What the Green Witch guards in Campacorentin Forest may preserve the Wisdom of Legends, but the truth must be carried back to Islia before it can return to Lady Nimue's greater search.</story>
+    <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=182 and linked item citem=5427, with the linked parent Legend of the Lake (level 15) source cquest=142 and its reward pages citem=976, 1475, 2281, and 2452. The archive route is Lady Nimue, Olorustos at the Lethantis Association, Scribe Eril at Adibard's Retreat, Cynwik the Wizard at the Snowdonia border keep, Olorustos again, and Magess Islia in Camelot. Islia's conversation is ordered as Merlin, then plane, followed by one Green Witch kill and delivery of the Wizard Locked Box to Islia. The archive's patch 1.76 note moves the Green Witch to Salisbury Plains; the live database still contains two level-14 neutral Green Witch rows in region 239, one in Campacorentin Forest at 539085/621371/1790. The required ordinary-mob objective therefore uses one global match='name' target, as supported by Quest Director; it intentionally accepts either same-name row and cannot express the historical Salisbury-only restriction. Live MariaDB verification on 2026-09-29: Lady Nimue is the level-95 Albion NPC at 489609/628984/1792 in region 239, Campacorentin Forest, template 60163064; Olorustos is level 1 at 496777/587597/2292 in region 239, Campacorentin Forest, Lethantis Association, template -1; Scribe Eril is level 28 at 472606/628050/3085 in region 239, Avalon Marsh, Adibard's Retreat, template 60165689; Cynwik the Wizard is level 48 at 515581/373748/8021 in region 239, Black Mtns. North, template 60159594; and Magess Islia is level 50 at 36629/22327/9192 in region 10, City of Camelot, inside the live Camelot Bind Area. A second live Lady Nimue exists in Camelot Hills at 574097/498308/2427, but the parent chapter and this nested route use the Campacorentin Forest row. The archive lists Armsman, Scout, Friar, and Theurgist; the live numeric class IDs are 2, 3, 10, and 5, and this child is correctly a fixed Lady Nimue route rather than a class-trainer opening. The quest-local carried item keeps its existing ID for active-character compatibility, now uses the verified Wizard_Locked_Box base template (level 15, quality 95, weight 0, model 488, inventory minor item, Albion realm), and is given after the kill, delivered once to Islia, consumed by the generic delivery handler, and removed on abandonment. The archive states that the experience and class reward are for completing Legend of the Lake, not this nested chapter; repository policy gives nested chapters a smaller balancing payout, so the existing 91920 XP and 300 copper remain, with 0 realm points and 0 bounty points. The parent chapter supplies the class rewards: Sleeves of the Stoic for Armsman, Soft Leather Traveler's Leggings for Friar, Gauntlets of Archery for Scout, and Necklace of Elemental Influence for Theurgist, then the level-20 Legend of the Lake II begins with Lady Nimue. The archive reward pages and live templates differ in historical level/stat presentation; no reward item is authored by this nested quest, so no class reward-stat override belongs here. Historical notes also mention alternate Lady Nimue locations, an old Campacorentin route for the witch, and a player report that one older client was sent directly to Eril; the canonical route implemented here follows the archive's full Olorustos/Eril/Cynwik path and the live parent anchor.</notes>
+    
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="2, 10, 3, 5" />
+        <quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="Wizard_Locked_Box"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="ask-about-merlin">
+            <title>The Wizard Lost</title>
+            <description>Lady Nimue's first lead concerns Merlin, the wizard who received Excalibur from her hand. Begin the search by learning why his fate matters to the Lady's greater purpose.</description>
+            <goal>Speak with Lady Nimue in Camelot Hills about Merlin.</goal>
+            <npc-behaviors>
+                <npc npcId="99992215">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The first road follows the wizard who received Excalibur from my hand. Ask me about [Merlin], for his disappearance is not an old tale safely buried beneath the years. Morgana's designs have touched the secrets he guarded, and until we know whether Merlin was slain, hidden, or carried beyond our world, the path to Excalibur remains shrouded. Carry this question to those who still study the old mysteries; the answer will draw you from this shore toward scholars who may know what the Lady cannot yet speak aloud.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Merlin">
+                        <actions>
+                            <say-to-player target="event-player">Merlin understood the burden of Arthur's sword, but Morgana's shadow obscures what became of him. Leave this water and seek Olorustos at the Lethantis Association in Campacorentin Forest. He will not volunteer the truth merely because you ask politely, so speak his name and make clear that you seek the wizard's fate for Lady Nimue's search. If Olorustos trusts your purpose, he will send you onward to Scribe Eril, whose records may point toward a witness at the border keep. This child road was accepted directly from Nimue; return to her immediately after accepting it if you are ready to choose the one second road allowed by the parent quest.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="99992215"
+                             phrase="Merlin"
+                             prompt="Lady Nimue asks you to follow the trail of [Merlin]. Her question carries the weight of Excalibur's lost history: learn what became of the wizard who once bore the sword's wisdom, then bring that knowledge to the scholars and witnesses who may still remember his passage. Speak the name plainly so she knows you understand which mystery you have accepted, and listen for the first living guide who can move the search beyond the lake. This child road was accepted directly from Nimue; return to her immediately afterward if you are ready to choose the one second road allowed by the parent quest." />
+            </objectives>
+            <transitions>
+                <transition to="speak-with-olorustos" />
+            </transitions>
+        </step>
+        <step id="speak-with-olorustos">
+            <title>The Lethantis Association</title>
+            <description>Olorustos guards the first living link in the Merlin inquiry. Find him at the Lethantis Association in Campacorentin Forest and ask what he knows.</description>
+            <goal>Speak with Olorustos at the Lethantis Association about Merlin.</goal>
+            <npc-behaviors>
+                <npc npcId="5a9b08ca-7514-40b5-898e-edd112e5e2c1">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have reached the Lethantis Association, where old names are weighed more carefully than ordinary rumours. Ask me about [Merlin] if you truly carry Lady Nimue's concern, because the wizard's trail is entangled with secrets that have survived only in guarded conversations. I will not send you toward a stranger without reason: if your question is sincere, Scribe Eril at Adibard's Retreat may know which account was preserved and which was deliberately left unfinished. Hear him before you seek the border keep.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Merlin">
+                        <actions>
+                            <say-to-player target="event-player">Merlin's name still opens doors, though not every door welcomes the light. Go to Scribe Eril at Adibard's Retreat in Avalon Marsh and ask him to separate the wizard's true trail from the stories Morgana allowed to spread. Eril has the patience to compare fragments that others dismiss, and he may identify the mage who saw the final sign of Merlin's passage. When Eril has spoken, take his direction to Cynwik the Wizard at the border keep; only then will the road return here with meaning.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="5a9b08ca-7514-40b5-898e-edd112e5e2c1"
+                             phrase="Merlin"
+                             prompt="Olorustos will discuss [Merlin] only when he understands why you seek the wizard. Ask him directly at the Lethantis Association, then carry his answer to Scribe Eril at Adibard's Retreat. The trail is not a single clue but a chain of guarded memories: Olorustos knows where to begin, Eril knows which account matters, and the border mage Cynwik the Wizard may know what happened after the last reliable witness vanished." />
+            </objectives>
+            <transitions>
+                <transition to="speak-with-eril" />
+            </transitions>
+        </step>
+        <step id="speak-with-eril">
+            <title>The Scribe's Account</title>
+            <description>Scribe Eril keeps the next account of Merlin's passage at Adibard's Retreat in Avalon Marsh. Ask him to name the mage who can carry the inquiry farther.</description>
+            <goal>Speak with Scribe Eril at Adibard's Retreat about Merlin.</goal>
+            <npc-behaviors>
+                <npc npcId="129b46a0-c653-4276-a694-aad94c137353">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Adibard's Retreat has sheltered more histories than its quiet walls suggest, and some of them still point toward the vanished wizard. Ask me about [Merlin], but understand that a scribe cannot turn a rumour into truth by repeating it. I can give you the name of a mage stationed where Albion watches the northern road. Cynwik the Wizard has studied the boundary between known paths and stranger realms; his answer will tell you whether Merlin's trail ends in death or crosses into a place ordinary travellers cannot reach.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Merlin">
+                        <actions>
+                            <say-to-player target="event-player">The account you need is held by Cynwik the Wizard at the border keep in Black Mtns. North. Travel there and ask him about Merlin without dressing the question in needless ceremony. Cynwik has seen how a powerful mind can leave behind silence rather than a body, and he may know whether Morgana's reach pushed Merlin beyond the plane we call home. Once you have heard Cynwik, return to Olorustos at the Lethantis Association; the first answer will not be complete until the Association receives the mage's word.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="129b46a0-c653-4276-a694-aad94c137353"
+                             phrase="Merlin"
+                             prompt="Scribe Eril will tell you which witness can deepen the question of [Merlin]. Hear his account at Adibard's Retreat in Avalon Marsh, then travel to Cynwik the Wizard in Black Mtns. North. The road is long because the knowledge is scattered: Eril preserves the account, Cynwik tested its meaning at the border, and Olorustos must hear the result before the inquiry can be placed in Magess Islia's hands." />
+            </objectives>
+            <transitions>
+                <transition to="speak-with-cynwik" />
+            </transitions>
+        </step>
+        <step id="speak-with-cynwik">
+            <title>The Border Mage</title>
+            <description>Cynwik the Wizard stands at the border keep in Black Mtns. North. His knowledge decides whether Merlin's trail remains within Albion or reaches beyond it.</description>
+            <goal>Speak with Cynwik the Wizard in Black Mtns. North about Merlin.</goal>
+            <npc-behaviors>
+                <npc npcId="829c7123-4cbf-4656-b4d0-b317d8c6aa16">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The border keep sees travellers arrive with many versions of the same fear. Ask me about [Merlin] and I will answer what can be answered without pretending that every silence has an ordinary cause. I have traced the signs left by a mind too powerful to vanish cleanly, and the trail does not end at an unmarked grave or a common battlefield. Take what I tell you back to Olorustos at the Lethantis Association. He must hear that Merlin's fate may belong to another plane before he can direct you to Magess Islia in Camelot.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Merlin">
+                        <actions>
+                            <say-to-player target="event-player">Merlin was not simply lost along an Albion road. The evidence points toward a passage beyond the plane we know, a boundary shaped by powers Morgana has coveted for years. Return to Olorustos at the Lethantis Association and give him this conclusion; do not replace it with a guess of your own. Olorustos will send you to Magess Islia in Camelot, where the Academy's knowledge and Merlin's tower may reveal what the border keep can only measure from afar.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="829c7123-4cbf-4656-b4d0-b317d8c6aa16"
+                             phrase="Merlin"
+                             prompt="Cynwik the Wizard will speak of [Merlin] at the border keep in Black Mtns. North. Ask him what the surviving evidence means, then carry his conclusion back to Olorustos at the Lethantis Association. Cynwik's answer is the turning point: the trail does not merely fade in Albion, but may pass beyond the plane known to ordinary travellers. Olorustos must hear that distinction before he sends you to Magess Islia in Camelot." />
+            </objectives>
+            <transitions>
+                <transition to="return-to-olorustos" />
+            </transitions>
+        </step>
+        <step id="return-to-olorustos">
+            <title>The Way to Camelot</title>
+            <description>Cynwik's conclusion returns the inquiry to Olorustos. Bring the border mage's answer to the Lethantis Association before seeking Magess Islia.</description>
+            <goal>Return to Olorustos at the Lethantis Association.</goal>
+            <npc-behaviors>
+                <npc npcId="5a9b08ca-7514-40b5-898e-edd112e5e2c1">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Cynwik's conclusion confirms what the Association feared: Merlin's trail bends toward a place that cannot be reached by following ordinary roads. You have done well to bring the answer back instead of letting the border keep's uncertainty become another careless legend. Now go to Magess Islia in Camelot, in the tower where Merlin's name still carries authority. Ask her about the wizard and listen for the second question she requires, because only then will she trust you with the task of recovering what Morgana's secret has left behind.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="5a9b08ca-7514-40b5-898e-edd112e5e2c1" />
+            </objectives>
+            <transitions>
+                <transition to="consult-magess-islia" />
+            </transitions>
+        </step>
+        <step id="consult-magess-islia">
+            <title>Merlin's Other Plane</title>
+            <description>Magess Islia in Camelot holds the next part of the inquiry. Ask her about Merlin before you ask what lies beyond the plane known to Albion.</description>
+            <goal>Ask Magess Islia in Camelot about Merlin.</goal>
+            <npc-behaviors>
+                <npc npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have followed Merlin's trail farther than most would endure. Ask me about [Merlin], and I will tell you why his disappearance troubles every keeper of Albion's oldest knowledge. The border evidence is not enough by itself; a wizard can leave echoes that resemble a crossing when they are only a deception. If you want the truth, you must understand what kind of boundary could carry Merlin away and why Morgana would guard the answer. Speak carefully, for the next question will decide whether I reveal the danger waiting in the woods.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Merlin">
+                        <actions>
+                            <say-to-player target="event-player">Merlin was a guardian of wisdom before he became a name wrapped in mourning. The evidence brought from Olorustos and Cynwik suggests that his fate reached beyond the limits of our familiar world, but suspicion is not understanding. Ask me about another [plane], and I will explain why Morgana's hidden work matters to the search and why the Green Witch has become the keeper of a final proof. Without that answer, you would enter Campacorentin Forest chasing a shadow with no reason to know what must be recovered.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8"
+                             phrase="Merlin"
+                             prompt="Magess Islia needs you to ask about [Merlin] before she can explain the boundary that may have taken him. Hear her account in Camelot, then ask the second question about another plane. The order matters because Islia is testing whether you understand the difference between a missing wizard and a wizard whose path crossed beyond Albion. Her answer will name the Green Witch and the proof you must recover." />
+            </objectives>
+            <transitions>
+                <transition to="ask-islia-about-plane" />
+            </transitions>
+        </step>
+        <step id="ask-islia-about-plane">
+            <title>Beyond Albion</title>
+            <description>Islia has named the question that remains. Ask her about another plane so she can direct you to the Green Witch and the proof Morgana left in her keeping.</description>
+            <goal>Ask Magess Islia in Camelot about another plane.</goal>
+            <npc-behaviors>
+                <npc npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The question of another [plane] is the hinge on which Merlin's story turns. What lies beyond Albion can shelter a mind, distort a memory, or conceal a weapon from every seeker who remains within the ordinary world. Morgana has used that uncertainty as protection, and the Green Witch in Campacorentin Forest carries a locked proof of the connection. Ask me about the plane, then go to the witch after nightfall if the world permits it. If she fights, defeat her and bring her Wizard Locked Box back to me unopened.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="plane">
+                        <actions>
+                            <say-to-player target="event-player">The Green Witch is the next living threat in this chain of knowledge. Find her at night in Campacorentin Forest, where the old accounts place her beneath the shadow of Morgana's hidden dealings. Do not waste time trying to pry open what she guards or inventing a sign where none is needed: defeat the Green Witch, recover the Wizard Locked Box that comes from her defeat, and return it to me in Camelot. I will secure it and decide whether its wards can restore a fragment of Merlin's wisdom to Albion.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8"
+                             phrase="plane"
+                             prompt="Ask Magess Islia about another [plane] so she can finish the route to the Green Witch. She will explain why the witch matters, where the current live population is found, and what proof must return to Camelot. Once Islia has answered, travel to Campacorentin Forest after nightfall, defeat the Green Witch, recover the Wizard Locked Box, and bring it back unopened. The box is the bridge between this chapter and Lady Nimue's wider search." />
+            </objectives>
+            <transitions>
+                <transition to="confront-green-witch" />
+            </transitions>
+        </step>
+        <step id="confront-green-witch">
+            <title>The Witching Hour</title>
+            <description>Find the Green Witch in Campacorentin Forest soutth east of Caer Ulfwych after nightfall and defeat her. Her defeat provides the Wizard Locked Box that Magess Islia needs.</description>
+            <goal>Defeat the Green Witch in Campacorentin Forest.</goal>
+            <objectives>
+                <kill mobId="Green Witch"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="Wizard_Locked_Box"
+                           count="1" />
+                <message>You recover a Wizard Locked Box from the Green Witch.</message>
+            </on-complete>
+            <transitions>
+                <transition to="return-the-box" />
+            </transitions>
+        </step>
+        <step id="return-the-box">
+            <title>The Wisdom Preserved</title>
+            <description>You carry the Wizard Locked Box recovered from the Green Witch. Deliver it unopened to Magess Islia in Camelot so she can secure the evidence for Lady Nimue's search.</description>
+            <goal>Deliver the Wizard Locked Box to Magess Islia in Camelot.</goal>
+            <objectives>
+                <deliver-item npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8"
+                              itemId="Wizard_Locked_Box" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="91920"
+             money="300"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

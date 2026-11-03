@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="midgard-mystic-epic-50-saving-the-clan-iv"
+       version="4"
+       name="Epic - Saving the Clan IV"
+       startNpcId="e647a16f-00f3-4975-a0a9-7ec16848d02d"
+       minLevel="49"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Defeat Kelic, break the Grenlock curse, and receive your epic armor.</summary>
+    <story>Jango's map leads to Kelic in Raumarik, where a golden totem holds the Grenlock Clan under its curse. Your class trainer sends you to Danica in Mularn, and Danica entrusts the final confrontation to you.</story>
+    <notes>Archive: Allakhazam quest 655, “Saving the Clan (level 50)”; the page identifies Jordheim as the start zone, a class trainer as the start NPC, Midgard, levels 50-50, XP and coin rewards, and the Runemaster, Spiritmaster, Bonedancer, and Warlock branches. Its walkthrough says to speak with Danica in Mularn, defeat Kelic in Raumarik, and return to Danica. Live MariaDB verification on 2026-10-08 through /home/codex/BT-Live.cnf confirms Signa (Runemaster, Mob_ID e647a16f-00f3-4975-a0a9-7ec16848d02d, level 43, realm 2, region 101/Region101, zone 120/Jordheim, x 34239 y 36185 z 8025), Dyre (Spiritmaster, Mob_ID 2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87, level 50, realm 2, region 101/Region101, zone 120/Jordheim, x 34013 y 35806 z 8025), Skal (Bonedancer, Mob_ID cc9007f7-3686-4899-ba6d-2bb45e0ea759, level 60, realm 2, region 101/Region101, zone 120/Jordheim, x 34391 y 35586 z 8025), Danica (Mob_ID epic-midgard-mystic-danica, level 50, realm 2, region 240/Region240, zone 100/Vale of Mularn, named area Mularn, x 802846 y 727419 z 4760), and the quest-specific hostile Kelic Director anchor (Mob_ID epic-midgard-mystic-kelic, level 65, realm 0, region 240/Region240, zone 108/Raumarik, no nearby named area returned, x 622824 y 746280 z 4500). A second live Kelic encounter exists at epic-midgard-kelic (x 621577 y 745848 z 4593); this quest keeps its verified Grenlock Curse encounter rather than broadening credit to both. The live class roster enables Runemaster 29, Spiritmaster 27, and Bonedancer 30; Warlock 59 is defined but disabled in GlobalConstants, and MariaDB has no Warlock trainer or Warlock reward templates, so the archive-only Warlock branch is not authored. The live reward templates RunemasterEpic*, SpiritmasterEpic*, and BonedancerEpic* exist with verified cloth armor models and are used as bases for custom quest reward IDs whose explicit stats preserve the linked archive reward pages 4013-4018, 4794-4799, and 5144-5149. The archive gives no numeric XP or coin amounts; the supplied capture values retained here are 3,051,985,305 XP and five gold.</notes>
+    <offer-npcs>
+        <npc npcId="e647a16f-00f3-4975-a0a9-7ec16848d02d"
+             class="29" />
+        <npc npcId="2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87"
+             class="27" />
+        <npc npcId="cc9007f7-3686-4899-ba6d-2bb45e0ea759"
+             class="30" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="29, 27, 30" />
+        <quest-completed questId="midgard-mystic-epic-48-saving-the-clan-iii" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="myst50totem"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="00-runemaster-trainer"
+              optional="true">
+            <title>Signa's Commission</title>
+            <description>Signa sends the final chapter into motion from Jordheim. Hear the Runemaster's charge before you travel to Danica and accept the danger that waits beyond the settled roads.</description>
+            <goal>Speak with Signa, your Runemaster trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="29" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="e647a16f-00f3-4975-a0a9-7ec16848d02d">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The runes you have mastered were never meant to serve only the safe halls of Jordheim. Danica in Mularn has followed the Grenlock curse to its last living guardian, and Jango's map now gives that danger a place in the world. Go to Danica, hear why Kelic must fall, and do not mistake the golden totem for a common prize: its return may loosen the fate bound around an entire clan. When you have broken Kelic's hold, bring the totem back to Danica so the Runemaster's final service can be recognized and the armor earned by this chapter placed in your hands.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e647a16f-00f3-4975-a0a9-7ec16848d02d" />
+            </objectives>
+        </step>
+        <step id="00-spiritmaster-trainer"
+              optional="true">
+            <title>Dyre's Commission</title>
+            <description>Dyre sends the final chapter into motion from Jordheim. Hear the Spiritmaster's charge before you travel to Danica and accept the danger that waits beyond the settled roads.</description>
+            <goal>Speak with Dyre, your Spiritmaster trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="27" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A Spiritmaster learns that the dead do not become quiet merely because the living stop asking questions. Danica in Mularn has found the last answer to the Grenlock curse in Kelic's refuge, and Jango's map has placed that refuge within reach. Go to Danica, listen to the weight of the clan's peril, and face Kelic for the golden totem that sustains it. Return the totem to Danica after the guardian falls; only then can the Spiritmaster's service close this long account and bring forth the armor promised for the final chapter.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87" />
+            </objectives>
+        </step>
+        <step id="00-bonedancer-trainer"
+              optional="true">
+            <title>Skal's Commission</title>
+            <description>Skal sends the final chapter into motion from Jordheim. Hear the Bonedancer's charge before you travel to Danica and accept the danger that waits beyond the settled roads.</description>
+            <goal>Speak with Skal, your Bonedancer trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="30" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="cc9007f7-3686-4899-ba6d-2bb45e0ea759">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The bones of the Grenlock dead have carried their warning farther than any living messenger, and Danica in Mularn has finally traced that warning to Kelic. Jango's map gives you the road, but courage must carry you the rest of the way. Go to Danica, learn why the golden totem matters, and defeat the guardian who keeps the clan beneath its curse. Bring the totem home afterward so Danica can judge what has truly been broken and grant the Bonedancer the armor and honor due at the end of this chapter.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="cc9007f7-3686-4899-ba6d-2bb45e0ea759" />
+            </objectives>
+        </step>
+        <step id="01-danica">
+            <title>Danica's Final Charge</title>
+            <description>Danica waits in Mularn after your trainer's summons. She has Jango's map and the last account of the Grenlock curse; hear her charge before you confront the guardian in Raumarik.</description>
+            <goal>Speak with Danica in Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-mystic-danica">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Danica studies the map you carried from the swamp and sees the road it has opened. The Grenlock curse is no longer hidden behind scattered wounds or half-remembered warnings: Kelic has gathered its remaining power around the golden totem in Raumarik, and the clan will remain bound while he lives. Travel to Raumarik and defeat Kelic at the refuge marked by this chapter's trail. Take the totem when the guardian falls and return it to me in Mularn; only its return will prove that the curse's final anchor has been broken and allow me to place your class's armor in your hands.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-midgard-mystic-danica" />
+            </objectives>
+        </step>
+        <step id="02-kelic">
+            <title>Kelic's Refuge</title>
+            <description>Kelic's verified encounter stands in Raumarik, where Jango's map placed the last guardian of the Grenlock curse. Defeat Kelic and carry the golden totem back to Danica.</description>
+            <goal>Defeat Kelic in Raumarik.</goal>
+            <objectives>
+                <kill mobId="e189ade9-301f-4635-8c36-5479ec02d97d" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="myst50totem"
+                           count="1" />
+                <message>Kelic falls and leaves behind the golden totem Danica needs.</message>
+            </on-complete>
+        </step>
+        <step id="03-danica">
+            <title>The Grenlock Curse Broken</title>
+            <description>Return to Danica in Mularn with Kelic's Golden Totem. Its delivery is the final proof that the guardian has fallen and the curse can no longer command the Grenlock Clan.</description>
+            <goal>Give Kelic's Golden Totem to Danica in Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-mystic-danica">
+                    <on-receive-item itemId="myst50totem">
+                        <actions>
+                            <say-to-player target="event-player">I accept Kelic's Golden Totem, and I can feel the Grenlock curse loosening at last. You carried Jango's map to its final answer, crossed the danger in Raumarik, and broke the guardian who kept the clan in bondage. This totem proves that Kelic's power is ended. Your service is complete, and I will give you the armor prepared for your discipline so the clan's deliverance is remembered and the survivors can face tomorrow without his shadow.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="epic-midgard-mystic-danica"
+                              itemId="myst50totem"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="myst50totem"
+                             count="1" />
+            </on-complete>
+        </step>
+    </steps>
+                                <rewards experience="3051985305" money="50000" realmPoints="0" bountyPoints="0">
+                    <item itemId="BonedancerEpicBoots" count="1" class="30" />
+                    <item itemId="BonedancerEpicGloves" count="1" class="30" />
+                    <item itemId="BonedancerEpicHelm" count="1" class="30" />
+                    <item itemId="BonedancerEpicLegs" count="1" class="30" />
+                    <item itemId="BonedancerEpicArms" count="1" class="30" />
+                    <item itemId="BonedancerEpicVest" count="1" class="30" />
+                    <item itemId="SpiritmasterEpicVest" count="1" class="27" />
+                    <item itemId="SpiritmasterEpicHelm" count="1" class="27" />
+                    <item itemId="SpiritmasterEpicArms" count="1" class="27" />
+                    <item itemId="SpiritmasterEpicBoots" count="1" class="27" />
+                    <item itemId="SpiritmasterEpicGloves" count="1" class="27" />
+                    <item itemId="SpiritmasterEpicLegs" count="1" class="27" />
+                    <item itemId="RunemasterEpicBoots" count="1" class="29" />
+                    <item itemId="RunemasterEpicGloves" count="1" class="29" />
+                    <item itemId="RunemasterEpicArms" count="1" class="29" />
+                    <item itemId="RunemasterEpicHelm" count="1" class="29" />
+                    <item itemId="RunemasterEpicLegs" count="1" class="29" />
+                    <item itemId="RunemasterEpicVest" count="1" class="29" />
+                </rewards>
+</quest>

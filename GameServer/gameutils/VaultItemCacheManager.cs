@@ -11,7 +11,7 @@ namespace DOL.GS
 
         public static VaultItemCache GetCache(GameVault vault)
         {
-            string ownerId = vault.GetOwner();
+            string ownerId = vault.GetOwner(null);
             return string.IsNullOrEmpty(ownerId) ? null : GetCache(new VaultItemCacheKey(ownerId, vault.FirstDbSlot));
         }
 
@@ -24,6 +24,18 @@ namespace DOL.GS
         {
             if (!_caches.TryRemove(new(key, cache)) && log.IsDebugEnabled)
                 log.Debug($"Cache was already replaced before removal, or never existed. (key: {key})");
+        }
+
+        public static void InvalidateOwner(string ownerId)
+        {
+            if (string.IsNullOrEmpty(ownerId))
+                return;
+
+            foreach (var pair in _caches)
+            {
+                if (pair.Key.OwnerId == ownerId)
+                    _caches.TryRemove(pair);
+            }
         }
 
         public readonly record struct VaultItemCacheKey(string OwnerId, int FirstDbSlot);

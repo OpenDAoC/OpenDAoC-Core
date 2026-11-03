@@ -38,13 +38,20 @@ namespace DOL.Events
 		/// <param name="source">the source that executed the command</param>
 		/// <param name="command">the command which was executed.</param>
 		/// <param name="pars">the pars given!</param>
-		public ExecuteCommandEventArgs(GamePlayer source, ScriptMgr.GameCommand command, string[] pars)
-		{
+		public ExecuteCommandEventArgs(GamePlayer source, ScriptMgr.GameCommand command, string[] pars, string fullCmdTxt)
+
+        {
 			this.source = source;
 			this.command = command;
 			this.pars = pars;
-		}
 
+            this.CommandText = fullCmdTxt;
+
+        }
+		public string CommandText
+		{
+			get;set;
+		}
 		/// <summary>
 		/// Gets the GamePlayer source who executed the command.
 		/// </summary>

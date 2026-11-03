@@ -1,0 +1,81 @@
+{
+  "id": "hibernia_lore_06_the_mossroof_listening",
+  "name": "The Mossroof Listening",
+  "storytext": "Jahan says the first murmur at the standing stones has begun troubling ordinary roofs. In Mag Mell, the northern mossroof hut feels less like shelter and more like an ear pressed to the earth. Hibernia's oldest warnings often enter by small domestic things first: threshold, roof, hearth, and water jar.",
+  "summary": "Jahan asks you to test whether Mag Mell's mossroof has begun listening like the standing stones.",
+  "acceptText": "Jahan tells you not to laugh at a roof that listens. In Hibernia, a house can remember courtesy before its owner does.",
+  "finishText": "Jahan says the mossroof did not threaten you. It asked whether the household still knew how to answer. That is a gentler warning than most, and therefore worth taking seriously.",
+  "minLevel": 5,
+  "maxLevel": 9,
+  "recommendedLevel": 6,
+  "moneyReward": 0,
+  "expReward": 300,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 3,
+  "questDependency": "hibernia_lore_05_first_murmur",
+  "startObject": {
+    "Name": "Jahan",
+    "RegionID": 241
+  },
+  "metadata": {
+    "chain": "The Green Ledger",
+    "chapterRole": "household omen",
+    "overarchingStory": "After the first veil-courtesy is heard at sacred places, Hibernia begins finding the same old bargain written in smaller sites: roofs, wells, roads, farms, caves, and frontier towers. The Green Ledger is not a book, but the land's habit of recording who answered correctly.",
+    "dbAnchors": "Verified in production MariaDB: Jahan Realm=3 Region=241; Mag Mell Northern Mossroof Hut is an exploration area controller Realm=0 Region=241."
+  },
+  "steps": [
+    {
+      "stepId": "hib-lore-06-jahan",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Jahan why a roof has become a warning.",
+      "targetCount": 1,
+      "npcName": "Jahan",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The standing stones were first because stone remembers loudly. Roofs remember more politely. A mossroof in Mag Mell has begun holding silence the way a cup holds water. Go there, stand beneath it, and if the hush asks for an answer, give it [a house keeps both guest and host]."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Jahan believes the old courtesy is moving from sacred places into ordinary households."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-06-hut",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Stand at the Mag Mell Northern Mossroof Hut and listen to the household silence.",
+      "targetCount": 1,
+      "areaName": "Mag Mell Northern Mossroof Hut",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Under the mossroof, the air feels held in place, not trapped. It waits for words that belong to host and guest alike."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-06-whisper",
+      "order": 3,
+      "type": "whisper_to_npc",
+      "description": "Return to Jahan and speak the household answer.",
+      "targetCount": 1,
+      "npcName": "Jahan",
+      "regionId": 241,
+      "phrase": "a house keeps both guest and host",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Good. That is the old domestic half of the bargain. A house protects the guest from the night, yes, but it also protects the host from becoming cruel. If even roofs are asking after that, the ledger has opened in earnest."
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 using DOL.Database;
@@ -9,6 +10,19 @@ using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Keeps
 {
+	public class FakeTargetKeepComponent : GameNPC
+	{
+        public override eFlags Flags { get => GameNPC.eFlags.INVISIBLETOPLAYERS | GameNPC.eFlags.FLYING; set => base.Flags = value; }
+
+		public GameKeepComponent Component
+		{
+			get;
+			set;
+		}
+
+        public override int Health { get => Component != null ? Component.Health : 0; set => base.Health = value; }
+        public override byte HealthPercent => Component != null ? Component.HealthPercent : (byte)0;
+    }
 	//TODO : find all skin of keep door to load it from here
 	/// <summary>
 	/// A keepComponent
@@ -16,6 +30,8 @@ namespace DOL.GS.Keeps
 	public class GameKeepComponent : GameLiving, IComparable, IGameKeepComponent, ITickPooledList<GameKeepComponent>
 	{
 		private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+		internal const string GuardLordKey = "DOL.GS.Keeps.GuardLord";
+		internal const string RelicPadKey = "DOL.GS.GameRelicPad";
 
 		protected readonly ushort INVISIBLE_MODEL = 150;
 
@@ -60,16 +76,70 @@ namespace DOL.GS.Keeps
 
 		public override eGameObjectType GameObjectType => eGameObjectType.KEEP_COMPONENT;
 
+		public override bool AddToWorld()
+		{
+			if (!base.AddToWorld())
+				return false;
+
+			ServerLosDynamicCoverage.Register(this, CurrentZone);
+			return true;
+		}
+
+		public override bool RemoveFromWorld()
+		{
+			if (!base.RemoveFromWorld())
+				return false;
+
+			ServerLosDynamicCoverage.Unregister(this);
+			return true;
+		}
+
 		public int ID { get; set; }
 
 		public int Height => Keep.Height;
 
 		public int Skin { get; set; }
 
+		public bool AllowClimbing { get; set; }
+
+		public override int Health
+		{
+			get => base.Health;
+			set
+			{
+				bool wasBreached = base.Health <= 0;
+				base.Health = value;
+				if (wasBreached != (base.Health <= 0) && Properties.ENABLE_KEEP_WALL_PATHFINDING && IsPathingKeepWall)
+				{
+					bool updated = PathfindingProvider.Instance.UpdateKeepWallFlags(this);
+					if (log.IsInfoEnabled)
+						log.Info($"Keep-wall pathing state changed (KeepId: {Keep?.KeepID}) (ComponentId: {ID}) " +
+							$"(ZoneId: {CurrentZone?.ID}) (State: {(base.Health <= 0 ? "breached" : "intact")}) " +
+							$"(FlagsUpdated: {updated})");
+					ForceNearbyNpcReplots();
+				}
+			}
+		}
+
+		private bool IsPathingKeepWall => Skin is
+			(int)eComponentSkin.WallInclined or
+			(int)eComponentSkin.WallInclined2 or
+			(int)eComponentSkin.WallAngle2 or
+			(int)eComponentSkin.WallAngle or
+			(int)eComponentSkin.WallAngleInternal or
+			(int)eComponentSkin.WallHalfAngle or
+			(int)eComponentSkin.Wall or
+			(int)eComponentSkin.WallWithDoorLow or
+			(int)eComponentSkin.WallWithDoorHigh or
+			(int)eComponentSkin.WallInclinedLow;
+
 		public bool Climbing
 		{
 			get
 			{
+				if (AllowClimbing && !Keep.IsPortalKeep)
+					return true;
+
 				if (Properties.ALLOW_TOWER_CLIMB)
 				{
 					if (Skin == (int)eComponentSkin.Wall || Skin == (int)eComponentSkin.NewSkinClimbingWall || Skin == (int)eComponentSkin.Tower || Skin == (int)eComponentSkin.NewSkinTower && !Keep.IsPortalKeep) return true;
@@ -149,11 +219,15 @@ namespace DOL.GS.Keeps
 			m_healthRegenerationTimer.Start(REPAIR_INTERVAL);
 		}
 
-		public GameKeepComponent()
+
+		public FakeTargetKeepComponent FakeTargetNPC = null;
+        public GameKeepComponent()
 		{
 			HookPoints = new Dictionary<int, GameKeepHookPoint>(41);
 			Positions = new Hashtable();
-		}
+
+
+        }
 
 		/// <summary>
 		/// load component from db object
@@ -168,8 +242,8 @@ namespace DOL.GS.Keeps
 			base.LoadFromDatabase(component);
 			//this x and y is for get object in radius
 			double angle = keep.Heading * ((Math.PI * 2) / 360); // angle*2pi/360;
-			X = (int)(keep.X + ((sbyte)component.X * 148 * Math.Cos(angle) + (sbyte)component.Y * 148 * Math.Sin(angle)));
-			Y = (int)(keep.Y - ((sbyte)component.Y * 148 * Math.Cos(angle) - (sbyte)component.X * 148 * Math.Sin(angle)));
+			X = (int)(keep.X + ((sbyte)component.X * 150 * Math.Cos(angle) + (sbyte)component.Y * 150 * Math.Sin(angle)));
+			Y = (int)(keep.Y - ((sbyte)component.Y * 150 * Math.Cos(angle) - (sbyte)component.X * 150 * Math.Sin(angle)));
 			Z = keep.Z;
 			// and this one for packet sent
 			ComponentX = component.X;
@@ -182,6 +256,7 @@ namespace DOL.GS.Keeps
 			Name = keep.Name;
 			Model = INVISIBLE_MODEL;
 			Skin = component.Skin;
+			AllowClimbing = component.AllowClimbing;
 			m_oldMaxHealth = MaxHealth;
 			Health = MaxHealth;
 			//			this.Health = component.Health;
@@ -192,9 +267,40 @@ namespace DOL.GS.Keeps
 			IsRaized = false;
 			LoadPositions();
 			AddToWorld();
+			if (Properties.ENABLE_KEEP_WALL_PATHFINDING && IsPathingKeepWall &&
+				!PathfindingProvider.Instance.RegisterKeepWall(this) && log.IsWarnEnabled)
+			{
+				log.Warn($"Keep-wall pathing registration found no breach polygons " +
+					$"(KeepId: {Keep.KeepID}) (ComponentId: {ID}) (ZoneId: {CurrentZone?.ID}) " +
+					$"(Loc: {X},{Y},{Z})");
+			}
 			FillPositions();
 			m_CreateInfo = component.CreateInfo;
 			StartHealthRegeneration();
+
+			/*
+            FakeTargetNPC = new FakeTargetKeepComponent();
+            FakeTargetNPC.Component = this;
+			FakeTargetNPC.X = X;
+			FakeTargetNPC.Y = Y;
+			FakeTargetNPC.Z = Z + 1500;
+			FakeTargetNPC.Level = 50;
+			FakeTargetNPC.Name = this.Name + " controller";
+
+            FakeTargetNPC.CurrentRegionID = CurrentRegion.ID;
+			FakeTargetNPC.AddToWorld();*/
+
+        }
+
+		internal void ForceNearbyNpcReplots()
+		{
+			if (CurrentRegion == null)
+				return;
+
+			List<GameNPC> nearby = new();
+			CurrentRegion.GetInRadius(this, eGameObjectType.NPC, 2048, nearby);
+			foreach (GameNPC npc in nearby)
+				npc.movementComponent.ForcePathReplot();
 		}
 
 		public virtual void LoadPositions()
@@ -221,13 +327,30 @@ namespace DOL.GS.Keeps
 			}
 			var DBPositions = DOLDB<DbKeepPosition>.SelectObjects(whereClause);
 
+			List<string> classTypeIgnoreList = new List<string>()
+			{
+				// Legacy filter disabled so core keep guards from KeepPosition can load again.
+				// "DOL.GS.Keeps.GuardLord",
+				// "DOL.GS.Keeps.GuardArcher",
+				// "DOL.GS.Keeps.GuardFighter",
+				// "DOL.GS.Keeps.GuardHealer",
+				// "DOL.GS.Keeps.GuardCaster",
+				"DOL.GS.Keeps.Patrol",
+			};
 			foreach (DbKeepPosition position in DBPositions)
 			{
-				DbKeepPosition[] list = this.Positions[position.TemplateID] as DbKeepPosition[];
+				if (classTypeIgnoreList.Contains(position.ClassType)) continue;
+				if (position.KeepType != (int)AbstractGameKeep.eKeepType.Any
+					&& position.KeepType != (int)Keep.KeepType)
+					continue;
+				string positionGroupKey = position.ClassType == GuardLordKey || position.ClassType == RelicPadKey
+					? position.ClassType
+					: position.TemplateID;
+				DbKeepPosition[] list = this.Positions[positionGroupKey] as DbKeepPosition[];
 				if (list == null)
 				{
 					list = new DbKeepPosition[4];
-					this.Positions[position.TemplateID] = list;
+					this.Positions[positionGroupKey] = list;
 				}
 
 				list[position.Height] = position;
@@ -246,7 +369,15 @@ namespace DOL.GS.Keeps
 					if (positionGroup[i] is DbKeepPosition position)
 					{
 						bool create = false;
-						string sKey = position.TemplateID + ID;
+						bool isLordPosition = position.ClassType == GuardLordKey;
+						bool isRelicPadPosition = position.ClassType == RelicPadKey;
+						string sKey = isLordPosition || isRelicPadPosition
+							? position.ClassType
+							: position.TemplateID + ID;
+						if (position.ClassType == typeof(GameKeepDoor).FullName)
+						{
+							sKey = position.TemplateID;
+						}
 
 						switch (position.ClassType)
 						{
@@ -256,7 +387,13 @@ namespace DOL.GS.Keeps
 								break;
 							case "DOL.GS.Keeps.GameKeepDoor":
 								if (Keep.Doors.ContainsKey(sKey) == false)
+								{
+									
 									create = true;
+								} else
+								{
+									
+								}
 								break;
 							case "DOL.GS.Keeps.FrontierTeleportStone":
 								if (Keep.TeleportStone == null)
@@ -292,15 +429,16 @@ namespace DOL.GS.Keeps
 									create = true;
 								}
 								break;
-							case "DOL.GS.Keeps.GuardLord":
-								if (Keep.HasLord && log.IsWarnEnabled)
-									log.Warn($"FillPositions(): KeepComponent_ID {InternalID}, KeepPosition_ID {position.ObjectId}: There is already a {position.ClassType} on Keep {Keep.KeepID}");
-
+							case GuardLordKey:
 								if (Keep.Guards.ContainsKey(sKey) == false)
 								{
 									Keep.HasLord = true;
 									create = true;
 								}
+								break;
+							case RelicPadKey:
+								if (Keep.RelicPad == null)
+									create = true;
 								break;
 							default:
 								if (Keep.Guards.ContainsKey(sKey) == false)
@@ -350,13 +488,35 @@ namespace DOL.GS.Keeps
 										guard.MoveToPosition(position);
 									break;
 							}*/
-							if (log.IsWarnEnabled)
+							if (isLordPosition && Keep.Guards.TryGetValue(sKey, out GameKeepGuard lord))
+							{
+								if (!ReferenceEquals(lord.Position, position))
+									lord.MoveToPosition(position);
+							}
+							else if (isRelicPadPosition && Keep.RelicPad != null)
+							{
+								if (!ReferenceEquals(Keep.RelicPad.Position, position))
+								{
+									Keep.RelicPad.Component = this;
+									Keep.RelicPad.MoveToPosition(position);
+								}
+							}
+							else if (log.IsWarnEnabled)
 								log.Warn($"FillPositions(): Keep {Keep.KeepID} already has a {position.ClassType} assigned to Position {position.ObjectId} on Component {InternalID}");
 					}
 						break; // We found the highest item for that position, move onto the next one
 					}// if (positionGroup[i] is DBKeepPosition position)
 				}// for (int i = this.Height; i >= 0; i--)
 			}// foreach (DBKeepPosition[] positionGroup in this.Positions.Values)
+
+			foreach (GameKeepHookPoint hookPoint in HookPoints.Values)
+			{
+				if (!hookPoint.IsAvailable && !hookPoint.IsFree)
+					hookPoint.RemoveObject();
+			}
+
+			if (GameServer.KeepManager is DefaultKeepManager keepManager)
+				keepManager.RefreshHookPoints(this);
 
 			foreach (var guard in Keep.Guards.Values)
 			{
@@ -386,6 +546,15 @@ namespace DOL.GS.Keeps
 						banner.AddToWorld();
 				}
 			}
+
+			DOL.GS.GameRelicPad relicPad = Keep.RelicPad;
+			if (relicPad != null && relicPad.Component == this && relicPad.Position != null)
+			{
+				if (relicPad.Position.Height > Height)
+					relicPad.RemoveFromWorld();
+				else if (relicPad.ObjectState != GameObject.eObjectState.Active)
+					relicPad.AddToWorld();
+			}
 		}
 
 		/// <summary>
@@ -402,13 +571,14 @@ namespace DOL.GS.Keeps
 				obj = new DbKeepComponent();
 				New = true;
 			}
-			obj.KeepID = Keep.KeepID;
+			obj.KeepTemplateID = (int)Keep.KeepType;
 			obj.Heading = ComponentHeading;
 			obj.Health = Health;
 			obj.X = ComponentX;
 			obj.Y = ComponentY;
 			obj.ID = ID;
 			obj.Skin = Skin;
+			obj.AllowClimbing = AllowClimbing;
 			obj.CreateInfo = m_CreateInfo;
 
 			if (New)
@@ -428,7 +598,7 @@ namespace DOL.GS.Keeps
 		{
 			if (damageAmount > 0)
 			{
-				Keep.LastAttackedByEnemyTick = CurrentRegion.Time;
+				Keep.RecordCombatDamage(this, damageAmount, criticalAmount);
 				base.TakeDamage(source, damageType, damageAmount, criticalAmount);
 
 				//only on hp change
@@ -450,7 +620,8 @@ namespace DOL.GS.Keeps
 			if (attackData.DamageType is eDamageType.GM)
 				return;
 
-			int toughness = Properties.SET_STRUCTURES_TOUGHNESS;
+			// Thidranki uses its own wall toughness setting
+			int toughness = CurrentZone is { ID: 299 } ? Properties.THIDRANKI_WALL_TOUGHNESS : Properties.SET_STRUCTURES_TOUGHNESS;
 			GameLiving source = attackData.Attacker;
 			int baseDamage = attackData.Damage;
 			int styleDamage = attackData.StyleDamage;

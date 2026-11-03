@@ -139,10 +139,12 @@ namespace DOL.Events
 		/// The QuestRewardChosen event is fired whenever the player finishes a RewardQuest.
 		/// </summary>
 		public static readonly GamePlayerEvent QuestRewardChosen = new GamePlayerEvent("GamePlayer.QuestRewardChosen");
-		/// <summary>
-		/// The ModelChanged event is fired whenever the player model changes.
-		/// </summary>
-		public static readonly GamePlayerEvent ModelChanged = new GamePlayerEvent("GamePlayer.ModelChanged");
+        public static readonly GamePlayerEvent SalvageItem = new GamePlayerEvent("GamePlayer.SalvageItem");
+        public static readonly GamePlayerEvent EnhanceItem = new GamePlayerEvent("GamePlayer.EnhanceItem");
+        /// <summary>
+        /// The ModelChanged event is fired whenever the player model changes.
+        /// </summary>
+        public static readonly GamePlayerEvent ModelChanged = new GamePlayerEvent("GamePlayer.ModelChanged");
 		/// <summary>
 		/// The AcceptGroup event is fired whenever the player accept a Group invitation.
 		/// </summary>
@@ -195,6 +197,11 @@ namespace DOL.Events
 		/// The KillsTotalSoloChanged event is fired when KillsAlbionSolo, KillsMidgardSolo or KillsHiberniaSolo properties changes.
 		/// </summary>
 		public static readonly GamePlayerEvent KillsTotalSoloChanged = new GamePlayerEvent("GamePlayer.KillsTotalSoloChanged");
+		/// <summary>
+		/// The AgainstOddsWinsChanged event is fired when the player's cumulative
+		/// Against the Odds victory count changes.
+		/// </summary>
+		public static readonly GamePlayerEvent AgainstOddsWinsChanged = new GamePlayerEvent("GamePlayer.AgainstOddsWinsChanged");
 		/// <summary>
 		/// The CapturedKeepsChanged event is fired when CapturedKeeps properties changes.
 		/// </summary>

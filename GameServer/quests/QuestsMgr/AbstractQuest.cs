@@ -13,6 +13,16 @@ using DOL.Language;
 namespace DOL.GS.Quests
 {
     /// <summary>
+    /// Allows several live instances of one quest implementation type to coexist in
+    /// a player's journal. Scripted quests that do not implement this retain their
+    /// traditional one-active-instance-per-type behavior.
+    /// </summary>
+    public interface IQuestInstanceIdentity
+    {
+        string QuestInstanceIdentity { get; }
+    }
+
+    /// <summary>
     /// Declares the abstract quest class from which all user created
     /// quests must derive!
     /// </summary>
@@ -70,7 +80,9 @@ namespace DOL.GS.Quests
             m_questPlayer = questingPlayer;
             m_dbQuest = dbQuest;
             ParseCustomProperties();
-            SaveIntoDatabase();
+
+            if (m_dbQuest is { IsPersisted: false })
+                SaveIntoDatabase();
         }
 
         public static AbstractQuest LoadFromDatabase(GamePlayer targetPlayer, DbQuest dbQuest)
@@ -127,16 +139,39 @@ namespace DOL.GS.Quests
                 m_dbQuest.Character_ID = QuestPlayer.QuestPlayerID;
             }
         }
+        string m_name = "undefined name";
+        public virtual string Name
+        {
+            get
+            {
+                return m_name;
+            }
+            set
+            {
+                m_name = value;
+            }
+        }
 
-        public virtual string Name => "QUEST NAME UNDEFINED!";
-
+        /*
         public virtual string Description => Step switch
         {
             -2 => "You have completed the quest!",
             -1 => "You have failed the quest!",
             _ => "QUEST DESCRIPTION UNDEFINED!",
         };
-
+        */
+        string m_description = "no description";
+        public virtual string QuestLogDescription
+        {
+            get
+            {
+                return m_description;
+            }
+            set
+            {
+                m_description = value;
+            }
+        }
         public virtual int Level
         {
             get => m_questLevel;
@@ -163,9 +198,19 @@ namespace DOL.GS.Quests
             return Step != -1;
         }
 
-        public abstract bool CheckQuestQualification(GamePlayer player);
+        public abstract bool CheckQuestQualification(GameObject giver, GamePlayer player);
 
         public virtual void FinishQuest()
+        {
+            CompleteQuestLifecycle();
+        }
+
+        /// <summary>
+        /// Completes the ordinary player-facing quest lifecycle. Alternate quest
+        /// engines may call this after they have resolved their own objectives and
+        /// rewards instead of duplicating journal, notification, and persistence work.
+        /// </summary>
+        protected void CompleteQuestLifecycle()
         {
             Step = -2; // -2 indicates quest finished, -1 indicates aborted quests etc, they won't show up in the list.
             m_questPlayer.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(m_questPlayer.Client, "AbstractQuest.FinishQuest.Completed", Name)), eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
@@ -177,9 +222,19 @@ namespace DOL.GS.Quests
                 m_questPlayer.AddFinishedQuest(this);
 
             m_questPlayer.SaveIntoDatabase();
+            m_questPlayer.RefreshQuestIndicators();
         }
 
         public virtual void AbortQuest()
+        {
+            AbortQuestLifecycle();
+        }
+
+        /// <summary>
+        /// Runs the ordinary abandonment lifecycle after an alternate objective
+        /// engine has updated its canonical state.
+        /// </summary>
+        protected void AbortQuestLifecycle()
         {
             Step = -1;
 
@@ -193,7 +248,9 @@ namespace DOL.GS.Quests
 
         public virtual void OnQuestAssigned(GamePlayer player)
         {
-            player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractQuest.OnQuestAssigned.GetQuest", Name)), eChatType.CT_System, eChatLoc.CL_ChatWindow);
+            if (Name != "Treasure Chest") {
+                player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractQuest.OnQuestAssigned.GetQuest", Name)), eChatType.CT_System, eChatLoc.CL_ChatWindow);
+            }
         }
 
         #region Quest Commands
@@ -358,6 +415,9 @@ namespace DOL.GS.Quests
                 {
                     player.Inventory.RemoveItem(item);
                     InventoryLogging.LogInventoryAction(player, target, eInventoryActionType.Quest, item.Template, item.Count);
+                    
+                    // Mark item as deleted in database
+                    QualityAssessmentService.MarkItemAsDeleted(item);
 
                     if (target != null)
                         player.Out.SendMessage($"You give the {itemTemplate.Name} to {target.GetName(0, false)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -381,6 +441,9 @@ namespace DOL.GS.Quests
                 {
                     player.Inventory.RemoveItem(item);
                     InventoryLogging.LogInventoryAction(player, target, eInventoryActionType.Quest, item.Template, item.Count);
+                    
+                    // Mark item as deleted in database
+                    QualityAssessmentService.MarkItemAsDeleted(item);
 
                     if (target != null)
                         player.Out.SendMessage($"You give the {item.Name} to {target.GetName(0, false)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -408,6 +471,10 @@ namespace DOL.GS.Quests
                 {
                     player.Inventory.RemoveItem(item);
                     InventoryLogging.LogInventoryAction(player, target, eInventoryActionType.Quest, item.Template, item.Count);
+                    
+                    // Mark item as deleted in database
+                    QualityAssessmentService.MarkItemAsDeleted(item);
+                    
                     itemsRemoved++;
                     item = player.Inventory.GetFirstItemByID(itemTemplate.Id_nb, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
                 }

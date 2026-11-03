@@ -6,9 +6,7 @@ using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.RealmAbilities;
-using DOL.GS.ServerProperties;
 using DOL.Language;
-using OpenDAoC.Pathing;
 
 namespace DOL.GS.Effects
 {
@@ -59,6 +57,13 @@ namespace DOL.GS.Effects
 
         public override void OnStopEffect()
         {
+            // Apply cooldown if at least one shot was fired
+            if (_remainingShots < MAX_SHOTS)
+            {
+                AtlasOF_Volley volley = OwnerPlayer.GetAbility<AtlasOF_Volley>();
+                OwnerPlayer.DisableSkill(volley, AtlasOF_Volley.DISABLE_DURATION);
+            }
+
             ECSGameTimer readyTimer = OwnerPlayer.TempProperties.GetProperty<ECSGameTimer>("volley_readyTimer");
 
             if (readyTimer != null)
@@ -142,51 +147,7 @@ namespace DOL.GS.Effects
 
         protected List<GameLiving> SelectTargets()
         {
-            List<GameLiving> potentialTargets = GameLoop.GetListForTick<GameLiving>();
-
-            foreach (GamePlayer playerTarget in WorldMgr.GetPlayersCloseToSpot(OwnerPlayer.CurrentRegionID, OwnerPlayer.GroundTarget, EFFECT_RADIUS))
-            {
-                if (IsValidTarget(OwnerPlayer, playerTarget))
-                    potentialTargets.Add(playerTarget);
-            }
-
-            foreach (GameNPC npcTarget in WorldMgr.GetNPCsCloseToSpot(OwnerPlayer.CurrentRegionID, OwnerPlayer.GroundTarget, EFFECT_RADIUS))
-            {
-                if (npcTarget is GameSiegeWeapon)
-                    continue;
-
-                if (IsValidTarget(OwnerPlayer, npcTarget))
-                    potentialTargets.Add(npcTarget);
-            }
-
-            return potentialTargets;
-
-            static bool IsValidTarget(GameLiving attacker, GameLiving target)
-            {
-                const int TARGET_SELECTION_CHANCE = 50;
-                const float ROOF_SEARCH_MAX_HEIGHT = 1024f;
-
-                if (!Util.Chance(TARGET_SELECTION_CHANCE))
-                    return false;
-
-                if (!GameServer.ServerRules.IsAllowedToAttack(attacker, target, true))
-                    return false;
-
-                if (Properties.VOLLEY_ROOF_CHECK)
-                {
-                    Zone zone = target.CurrentZone;
-
-                    if (zone.IsPathfindingEnabled)
-                    {
-                        EDtPolyFlags[] filters = PathfindingProvider.Instance.DefaultFilters;
-
-                        if (PathfindingProvider.Instance.GetRoofAbove(zone, new(target.X, target.Y, target.Z), ROOF_SEARCH_MAX_HEIGHT, filters).HasValue)
-                            return false;
-                    }
-                }
-
-                return true;
-            }
+            return VolleyTargeting.SelectTargets(OwnerPlayer, EFFECT_RADIUS);
         }
 
         public void DecideNextShoot()
@@ -381,11 +342,6 @@ namespace DOL.GS.Effects
 
         private void Cancel()
         {
-            AtlasOF_Volley volley = OwnerPlayer.GetAbility<AtlasOF_Volley>();
-
-            if (_remainingShots < MAX_SHOTS)
-                OwnerPlayer.DisableSkill(volley, AtlasOF_Volley.DISABLE_DURATION);
-
             End();
 
             foreach (GamePlayer playerInRadius in OwnerPlayer.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))

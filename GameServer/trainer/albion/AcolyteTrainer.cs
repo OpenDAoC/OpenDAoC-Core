@@ -27,8 +27,8 @@ namespace DOL.GS.Trainer
 	/// Acolyte Trainer
 	/// </summary>
 	[NPCGuildScript("Acolyte Trainer", eRealm.Albion)]		// this attribute instructs DOL to use this script for all "Acolyte Trainer" NPC's in Albion (multiple guilds are possible for one script)
-	public class AcolyteTrainer : GameTrainer
-	{
+	public class AcolyteTrainer : BaseTrainer
+    {
 		public override eCharacterClass TrainedClass
 		{
 			get { return eCharacterClass.Acolyte; }
@@ -57,7 +57,7 @@ namespace DOL.GS.Trainer
 				// player can be promoted
 				if (player.Level >= 5)
 				{
-					player.Out.SendMessage(this.Name + " says, \"You must now seek your training elsewhere. Which path would you like to follow? [Cleric], [Heretic], or [Friar]?\"", eChatType.CT_Say, eChatLoc.CL_PopupWindow);
+					player.Out.SendMessage(this.Name + " says, \"You must now seek your training elsewhere. Which path would you like to follow? [Cleric] or [Friar]?\"", eChatType.CT_Say, eChatLoc.CL_PopupWindow);
 				}
 				else
 				{
@@ -97,7 +97,7 @@ namespace DOL.GS.Trainer
 				case "Cleric":
 					if (player.Race == (int)eRace.Avalonian || player.Race == (int)eRace.Briton || player.Race == (int)eRace.Highlander)
 					{
-						this.SayTo(player, "So, you wish to serve the Church as healer, defender and leader of our faith. The Church of Albion will welcome one of your skill. Perhaps in time, your commitment will lead others to join our order.");
+						this.SayTo(player, "So, you wish to serve the Church as healer, defender and leader of our faith. The Church of Albion will welcome one of your skill. Perhaps in time, your commitment will lead others to join our order.\n\nThe Cleric shields Albion’s soul. In the sacred northern halls of the Church of Albion, you will bind divine power into wards, blessings, and righteous fury. You will heal the wounded, turn aside death, and cast judgment upon the corrupt. The light is your weapon, and your faith, unbreakable.");
 					}
 					else
 					{
@@ -107,17 +107,7 @@ namespace DOL.GS.Trainer
 				case "Friar":
 					if (player.Race == (int)eRace.Briton)
 					{
-						this.SayTo(player, "Members of a brotherhood, you will find more than a community should you join ranks with the Defenders of Albion. Deadly with a Quarterstaff, and proficient with the healing of wounds, the army is in constant need of new recruits such as you.");
-					}
-					else
-					{
-						this.SayTo(player, "The path of a Friar is not available to your race. Please choose another.");
-					}
-					return true;
-				case "Heretic":
-					if (player.Race == (int)eRace.Briton || player.Race == (int)eRace.Avalonian || player.Race == (int)eRace.Inconnu || player.Race == (int)eRace.AlbionMinotaur)
-					{
-						this.SayTo(player, "Members of a brotherhood, you will find more than a community should you join ranks with the Defenders of Albion. Deadly with a Quarterstaff, and proficient with the healing of wounds, the army is in constant need of new recruits such as you.");
+						this.SayTo(player, "Members of a brotherhood, you will find more than a community should you join ranks with the Defenders of Albion. Deadly with a Quarterstaff, and proficient with the healing of wounds, the army is in constant need of new recruits such as you.\n\nThe path of the Friar is one of discipline, faith, and ferocity. In the southeastern quarter of Camelot, among the Defenders of Albion, you will learn to walk in both worlds. One of devotion and one of battle. With staff in hand and the blessings of the divine, you will strike down the wicked and mend the broken. Your strength lies not in armor, but in unshakable conviction.");
 					}
 					else
 					{

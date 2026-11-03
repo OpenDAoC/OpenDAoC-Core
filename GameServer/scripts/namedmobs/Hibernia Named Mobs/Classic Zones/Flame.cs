@@ -10,9 +10,15 @@ using static DOL.GS.Pathfinder;
 #region Epic Flame Mob
 namespace DOL.GS
 {
-	public class Flame : GameEpicNPC
+	public class Flame : GameGroupBoss
 	{
-		public Flame() : base() { }
+		public Flame() : base()
+		{
+			DamageFactor = 1.5;
+		}
+
+		public override short MaxSpeedBase => (short) (191 + Level * 2);
+		public override int RespawnInterval { get => ServerProperties.Properties.SET_EPIC_QUEST_ENCOUNTER_RESPAWNINTERVAL * 60000; set { } }
 
 		[ScriptLoadedEvent]
 		public static void ScriptLoaded(DOLEvent e, object sender, EventArgs args)
@@ -181,10 +187,10 @@ namespace DOL.GS
 			base.AddToWorld();
 			return true;
 		}
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			SpawnFlame();
-            base.ProcessDeath(killer);
+            base.ProcessDeath(killer, measure);
         }
 		private void SpawnFlame()
         {

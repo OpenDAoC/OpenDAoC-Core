@@ -41,7 +41,7 @@ namespace DOL.GS.Commands
 
 			GameStaticItem targetObject = client.Player.TargetObject as GameStaticItem;
 
-			if (targetObject == null && args[1] != "create" && args[1] != "fastcreate" && args[1] != "target" && args[1] != "quests")
+			if (targetObject == null && args[1] != "create" && args[1] != "fastcreate" && args[1] != "target" && args[1] != "quests" && args[1] != "fixnear")
 			{
 				client.Out.SendMessage("Type /object for command overview", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
@@ -49,6 +49,23 @@ namespace DOL.GS.Commands
 
 			switch (args[1])
 			{
+				case "fixnear":
+					ushort newModel = 145;
+					int objectsFixed = 0;
+					foreach (GameStaticItem item in client.Player.GetItemsInRadius(100))
+                    {
+
+						client.Player.Out.SendMessage($"{item.Name} changed from model {item.Model} to {newModel}!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+
+                        item.Model = newModel;
+						item.SaveIntoDatabase();
+						objectsFixed += 1;
+					}
+					if (objectsFixed == 0)
+					{
+						client.Player.Out.SendMessage($"No objects have been fixed, are you sure you're on top of one that needs to be changed?", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+					}
+					break;
 				case "info":
 					{
 						List<string> info = new List<string>();
@@ -246,6 +263,16 @@ namespace DOL.GS.Commands
 						}
 						break;
 					}
+                case "loot":
+                    {
+                        if (param != "")
+                        {
+                            targetObject.LootTableName = param;
+                            targetObject.SaveIntoDatabase();
+                            DisplayMessage(client, "Object loot changed to: " + targetObject.LootTableName);
+                        }
+                        break;
+                    }
 				case "noname":
 					{
 						targetObject.Name = string.Empty;
@@ -316,7 +343,8 @@ namespace DOL.GS.Commands
 						break;
 					}
 				case "quests":
-					{
+				case "refreshquests":
+                    {
 						try
 						{
 							GameObject.FillDataQuestCache();
@@ -330,7 +358,7 @@ namespace DOL.GS.Commands
 								}
 							}
 
-							client.Out.SendMessage(targetObject.DataQuestList.Count + " Data Quests loaded for this object.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							client.Out.SendMessage(targetObject.RewardQuestTemplates.Count + " reward quest templates loaded for this object.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 						}
 						catch (Exception)
 						{

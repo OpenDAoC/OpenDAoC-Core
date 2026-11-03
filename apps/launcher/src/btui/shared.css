@@ -1,0 +1,6052 @@
+@import "tailwindcss";
+
+/* Companion renderers use Electron 22's Chromium 108, which cannot parse
+   Tailwind v4's OKLCH custom properties. The main stylesheet has a legacy
+   fallback, but this BTUI stylesheet is loaded as a later lazy CSS chunk and
+   would otherwise overwrite it with invalid colors. Keep the compatibility
+   values in this bundle so dark border utilities stay dark in companion mode. */
+@supports not (color: oklch(0% 0 0)) {
+  :root {
+    --color-neutral-100: #f5f5f5;
+    --color-neutral-200: #e5e5e5;
+    --color-neutral-300: #d4d4d4;
+    --color-neutral-400: #a3a3a3;
+    --color-neutral-500: #737373;
+    --color-neutral-600: #525252;
+    --color-neutral-700: #404040;
+    --color-neutral-800: #262626;
+    --color-neutral-900: #171717;
+    --color-neutral-950: #0a0a0a;
+
+    --color-yellow-50: #fefce8;
+    --color-yellow-100: #fef9c3;
+    --color-yellow-200: #fef08a;
+    --color-yellow-300: #fde047;
+    --color-yellow-400: #facc15;
+    --color-yellow-500: #eab308;
+    --color-yellow-600: #ca8a04;
+    --color-yellow-700: #a16207;
+    --color-yellow-800: #854d0e;
+    --color-yellow-900: #713f12;
+    --color-yellow-950: #422006;
+
+    --color-red-100: #fee2e2;
+    --color-red-200: #fecaca;
+    --color-red-300: #fca5a5;
+    --color-red-400: #f87171;
+    --color-red-500: #ef4444;
+    --color-red-600: #dc2626;
+    --color-red-700: #b91c1c;
+    --color-red-800: #991b1b;
+    --color-red-900: #7f1d1d;
+    --color-red-950: #450a0a;
+
+    --color-purple-100: #f3e8ff;
+    --color-purple-200: #e9d5ff;
+    --color-purple-300: #d8b4fe;
+    --color-purple-400: #c084fc;
+    --color-purple-500: #a855f7;
+    --color-purple-600: #9333ea;
+    --color-purple-800: #6b21a8;
+    --color-purple-900: #581c87;
+    --color-purple-950: #3b0764;
+
+    --color-amber-50: #fffbeb;
+    --color-amber-100: #fef3c7;
+    --color-amber-200: #fde68a;
+    --color-amber-300: #fcd34d;
+    --color-amber-400: #fbbf24;
+    --color-amber-500: #f59e0b;
+    --color-amber-600: #d97706;
+    --color-amber-700: #b45309;
+    --color-amber-800: #92400e;
+    --color-amber-900: #78350f;
+    --color-amber-950: #451a03;
+
+    --color-blue-200: #bfdbfe;
+    --color-blue-300: #93c5fd;
+    --color-blue-400: #60a5fa;
+    --color-blue-500: #3b82f6;
+    --color-blue-600: #2563eb;
+    --color-blue-800: #1e40af;
+    --color-blue-900: #1e3a8a;
+
+    --color-cyan-50: #ecfeff;
+    --color-cyan-100: #cffafe;
+    --color-cyan-200: #a5f3fc;
+    --color-cyan-300: #67e8f9;
+    --color-cyan-400: #22d3ee;
+    --color-cyan-500: #06b6d4;
+    --color-cyan-900: #164e63;
+    --color-cyan-950: #083344;
+
+    --color-emerald-100: #d1fae5;
+    --color-emerald-200: #a7f3d0;
+    --color-emerald-300: #6ee7b7;
+    --color-emerald-400: #34d399;
+    --color-emerald-500: #10b981;
+    --color-emerald-700: #047857;
+    --color-emerald-950: #022c22;
+
+    --color-gray-100: #f3f4f6;
+    --color-gray-200: #e5e7eb;
+    --color-gray-300: #d1d5db;
+    --color-gray-400: #9ca3af;
+    --color-gray-500: #6b7280;
+    --color-gray-600: #4b5563;
+
+    --color-green-100: #dcfce7;
+    --color-green-200: #bbf7d0;
+    --color-green-300: #86efac;
+    --color-green-400: #4ade80;
+    --color-green-500: #22c55e;
+    --color-green-600: #16a34a;
+    --color-green-700: #15803d;
+    --color-green-800: #166534;
+    --color-green-900: #14532d;
+    --color-green-950: #052e16;
+
+    --color-indigo-200: #c7d2fe;
+    --color-indigo-900: #312e81;
+
+    --color-lime-200: #d9f99d;
+    --color-lime-300: #bef264;
+    --color-lime-800: #4d7c0f;
+    --color-lime-900: #365314;
+    --color-lime-950: #1a2e05;
+
+    --color-orange-200: #fed7aa;
+    --color-orange-300: #fdba74;
+    --color-orange-400: #fb923c;
+    --color-orange-500: #f97316;
+    --color-orange-950: #431407;
+
+    --color-pink-200: #fbcfe8;
+
+    --color-rose-300: #fda4af;
+    --color-rose-400: #fb7185;
+    --color-rose-500: #f43f5e;
+    --color-rose-950: #4c0519;
+
+    --color-sky-100: #e0f2fe;
+    --color-sky-200: #bae6fd;
+    --color-sky-300: #7dd3fc;
+    --color-sky-400: #38bdf8;
+    --color-sky-500: #0ea5e9;
+    --color-sky-600: #0284c7;
+    --color-sky-700: #0369a1;
+    --color-sky-950: #082f49;
+
+    --color-slate-100: #f1f5f9;
+    --color-slate-200: #e2e8f0;
+    --color-slate-300: #cbd5e1;
+    --color-slate-400: #94a3b8;
+    --color-slate-500: #64748b;
+    --color-slate-600: #475569;
+    --color-slate-700: #334155;
+    --color-slate-800: #1e293b;
+    --color-slate-950: #020617;
+  }
+}
+
+/* Shared BTUI border language: square corners, neutral grey edges — the look
+   the pattern window and the design-system primitives already have. Reach for
+   these instead of hand-rolling an edge per window, so the whole BTUI can be
+   retuned from one place.
+
+   Unlike the rest of this file these live in @layer components, so a Tailwind
+   border utility on the same element still wins: a row can add
+   `border-cyan-200/60` when selected, or `border-dashed` for a placeholder.
+   Unlayered rules would outrank those utilities and make such states
+   impossible — the same trap `.btui-text-button` documents for h-*. */
+:root {
+  --bt-border-color: rgba(64, 64, 64, 0.65);
+  --bt-border-color-strong: rgba(82, 82, 82, 0.85);
+  --bt-border-color-subtle: rgba(64, 64, 64, 0.55);
+}
+
+@layer components {
+  .bt-border {
+    border: 1px solid var(--bt-border-color);
+    border-radius: 0;
+  }
+
+  /* Brighter edge for surfaces that read as inset: slots, fields, wells. */
+  .bt-border-strong {
+    border: 1px solid var(--bt-border-color-strong);
+    border-radius: 0;
+  }
+
+  /* Divider under a panel header or between list rows. */
+  .bt-border-b {
+    border-bottom: 1px solid var(--bt-border-color-subtle);
+  }
+
+  /* Shared BTUI text box: the keep reforge stat Assignments look (Value / Util).
+     One height and one edge for every <input>, <BTSelect> trigger, and
+     read-only value box, so a row of them lines up. Width stays with the call
+     site — a numeric box matching keep reforge's Value column takes w-[52px].
+
+     Prefer this over `.lfg-field`, which is unlayered and therefore silently
+     beats the utilities a call site sets beside it: `.lfg-field rounded-none`
+     still renders an 8px radius. Being in this layer, .bt-field loses to
+     `text-center`, `w-*`, and `hover:border-*` the way a call site expects. */
+  .bt-field {
+    box-sizing: border-box;
+    height: 38px;
+    min-width: 0;
+    border: 1px solid var(--bt-border-color);
+    border-radius: 0;
+    background: rgba(0, 0, 0, 0.4);
+    padding: 0 8px;
+    color: #e5e5e5;
+    font-size: 15px;
+    line-height: 1;
+    outline: none;
+    box-shadow: none;
+  }
+
+  .bt-field:focus {
+    border-color: var(--bt-border-color-strong);
+  }
+
+  .bt-field::placeholder {
+    color: rgba(163, 163, 163, 0.5);
+  }
+}
+
+/* Shared BTUI toast: one notification look for every window.
+
+   react-toastify v11 is driven entirely by --toastify-* custom properties, so
+   overriding them here restyles every toast in the app at once — a window only
+   has to render a plain <ToastContainer /> and gets this for free.
+
+   These rules sit outside @layer components on purpose. ReactToastify.css is
+   unlayered, and an unlayered rule beats a layered one at any specificity, so a
+   @layer components block here would silently lose. The doubled :root:root and
+   the compound class selectors below outrank Toastify's own :root and
+   single-class rules whichever stylesheet the bundler emits last — import order
+   differs per window, so ties are not safe to rely on. */
+:root:root {
+  --toastify-toast-background: rgba(10, 10, 10, 0.96);
+  --toastify-color-light: rgba(10, 10, 10, 0.96);
+  --toastify-color-dark: rgba(10, 10, 10, 0.96);
+  --toastify-text-color-light: #e5e5e5;
+  --toastify-text-color-dark: #e5e5e5;
+
+  --toastify-toast-bd-radius: 0;
+  --toastify-toast-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+  --toastify-toast-min-height: 0;
+  --toastify-toast-padding: 10px 12px;
+  --toastify-font-family: inherit;
+
+  /* Above the z-[99990] modals windows portal over their own content. */
+  --toastify-z-index: 999999;
+
+  --toastify-color-error: #f87171;
+  --toastify-color-success: #94ef7b;
+  --toastify-color-warning: #fe8331;
+  --toastify-color-info: #6363fb;
+
+  --toastify-color-progress-light: var(--toastify-color-info);
+  --toastify-color-progress-dark: var(--toastify-color-info);
+  --toastify-spinner-color: #a3a3a3;
+  --toastify-spinner-color-empty-area: var(--bt-border-color);
+}
+
+.Toastify__toast.Toastify__toast {
+  border: 1px solid var(--bt-border-color-strong);
+  color: #e5e5e5;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+/* Type reads off a left accent stripe rather than a filled panel, so the toast
+   keeps the same dark surface as every other floating BTUI popup. */
+.Toastify__toast.Toastify__toast--error {
+  border-left: 3px solid var(--toastify-color-error);
+}
+
+.Toastify__toast.Toastify__toast--success {
+  border-left: 3px solid var(--toastify-color-success);
+}
+
+.Toastify__toast.Toastify__toast--warning {
+  border-left: 3px solid var(--toastify-color-warning);
+}
+
+.Toastify__toast.Toastify__toast--info {
+  border-left: 3px solid var(--toastify-color-info);
+}
+
+.Toastify__toast .Toastify__toast-body {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+}
+
+.Toastify__toast .Toastify__close-button {
+  color: #e5e5e5;
+  opacity: 0.55;
+}
+
+.Toastify__toast .Toastify__close-button:hover,
+.Toastify__toast .Toastify__close-button:focus {
+  opacity: 1;
+}
+
+/* Every BTUI native surface is a fixed logical/DIP viewport.  Keep its box
+   model explicit so borders, padding, and scaled children cannot silently
+   increase the painted surface beyond the native window bounds.  The
+   individual window layouts still own their overflow policy. */
+.btui-window-root,
+.btui-window-surface {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+}
+
+#root {
+  text-align: center;
+}
+
+/* CEF OSR has to publish the finished surface to the game, so keep ordinary
+   scroll containers on Chromium's compositor scroll path. Without this hint
+   a wheel gesture can invalidate and re-raster the full React subtree before
+   the next OSR paint, which is noticeably slower than a native Explorer pane.
+   Scope it to in-game surfaces: launcher pages should keep their normal layer
+   budgeting and do not need this extra hint. */
+body.is-cef-ingame .btui-window-surface [class~="overflow-y-auto"],
+body.is-cef-ingame .btui-window-surface [class~="overflow-y-scroll"],
+body.is-cef-ingame .btui-window-surface [class~="overflow-auto"] {
+  /* scroll-position keeps the thumb responsive; transform asks Blink to keep
+     the scrolled content in its own composited layer too. The former alone
+     can make the scrollbar look fluid while the layer behind it still waits
+     for a software repaint. */
+  will-change: scroll-position, transform;
+}
+
+.logo {
+  height: 6em;
+  padding: 1.5em;
+  will-change: filter;
+  transition: filter 300ms;
+}
+
+.trans {
+  transition: all 0.3s ease-in-out;
+}
+.logo:hover {
+  filter: drop-shadow(0 0 2em #646cffaa);
+}
+
+.logo.react:hover {
+  filter: drop-shadow(0 0 2em #61dafbaa);
+}
+
+@keyframes logo-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a:nth-of-type(2) .logo {
+    animation: logo-spin infinite 20s linear;
+  }
+}
+
+.card {
+  padding: 2em;
+}
+
+.read-the-docs {
+  color: #888;
+}
+
+.daocbutton {
+  background-image: url("/button_normal.png");
+  background-size: contain;
+  width: 120px;
+  height: 32px;
+  line-height: 16px !important;
+}
+
+.daocbutton:hover {
+  background-image: url("/button_hover.png");
+}
+
+.daocbuttonSelected {
+  background-image: url("/button_hover.png");
+  background-size: contain;
+  width: 120px;
+  height: 32px;
+  line-height: 16px !important;
+}
+
+.daocInput {
+  background-image: url("/client//input.webp");
+  background-size: contain;
+  width: 204px;
+  height: 44px;
+  line-height: 18px !important;
+  border: none;
+  outline: none;
+  background-color: transparent;
+}
+
+.daocInputSmall {
+  background-image: url("/client//inputsmall.webp");
+  background-size: contain;
+  width: 80px;
+  height: 44px;
+  line-height: 18px !important;
+  border: none;
+  outline: none;
+  background-color: transparent;
+}
+
+.daocInputSmaller {
+  background-image: url("/client//inputsmaller.webp");
+  text-align: center;
+  padding: 0px 5px;
+  background-size: contain;
+  width: 50px;
+  height: 44px;
+  line-height: 18px !important;
+  border: none;
+  outline: none;
+  background-color: transparent;
+}
+
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Firefox */
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.silver {
+  color: rgb(192, 192, 192);
+}
+
+.outlineText {
+  -webkit-text-stroke: 0.01em black;
+}
+
+/* The window shell is focusable (tabIndex -1) so the webview has somewhere to
+   put focus when a window is clicked. Nothing should be drawn for that — on a
+   transparent window a focus ring reads as a border around the whole thing. */
+#mainBTUI:focus,
+#mainBTUI:focus-visible {
+  outline: none;
+}
+
+/* The countdown on an effect icon is read against whatever the sprite happens
+   to be, so it carries its own outline rather than relying on the icon behind
+   it being dark. Drawn as four offset shadows instead of a text stroke: a
+   stroke thick enough to be seen at this size eats into the glyphs. */
+.btui-effect-timer {
+  text-shadow:
+    -1px -1px 0 #000,
+    1px -1px 0 #000,
+    -1px 1px 0 #000,
+    1px 1px 0 #000,
+    0 0 3px rgba(0, 0, 0, 0.95);
+}
+
+/* An effect in its last seconds. One second lit, one second dark. */
+@keyframes btui-effect-blink {
+  0%,
+  49.9% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.25;
+  }
+}
+
+.btui-effect-blink {
+  animation: btui-effect-blink 1s infinite;
+}
+
+.daocCheckbox {
+  background: url(/client/unchecked.webp);
+  background-size: cover;
+  width: 20px;
+  height: 20px;
+  content: " ";
+}
+
+.daocCheckbox.toggled {
+  background: url(/client/checked.webp);
+  background-size: cover;
+}
+
+.charCreationButton {
+  @apply cursor-pointer;
+  line-height: 0px;
+  aspect-ratio: 4.636 / 1;
+  background: url(/client/charbutton_normalups.webp) 0 0 / 100% 100%;
+  color: rgb(192, 192, 192);
+
+  .text {
+    position: relative;
+    top: -1px;
+  }
+}
+
+.charCreationButton.current {
+  color: rgb(255, 192, 0);
+  background: url(/client/charbutton_pressedups.webp) 0 0 / 100% 100%;
+}
+
+.charCreationButton:hover {
+  color: #ff0000;
+  background: url(/client/charbutton_normalhighlightups.webp) 0 0 / 100% 100%;
+}
+
+.charCreationButton:disabled {
+  background: url(/client/charbutton_disabledups.webp) 0 0 / 100% 100%;
+  color: rgb(128, 128, 128);
+}
+
+.toggleButton {
+  @apply cursor-pointer text-xs bg-neutral-800 shadow-lg border border-neutral-700 h-8 text-neutral-300;
+  line-height: 0px;
+
+  .text {
+    position: relative;
+  }
+}
+
+.toggleButton.current {
+  color: rgb(255, 192, 0) !important;
+  background: url(/client/charbutton_pressedups.webp);
+  background-size: cover;
+}
+
+.toggleButton:hover {
+  color: #ff0000;
+}
+
+.toggleButton:disabled {
+  background: url(/client/charbutton_disabledups.webp);
+  background-size: cover;
+  color: rgb(128, 128, 128);
+}
+
+.slot {
+  background: url(/client/slot.png);
+  background-size: cover;
+  aspect-ratio: 1 / 1;
+}
+
+/* Entity Influences Styles */
+.entity-influences-container {
+  background-color: rgba(0, 0, 0, 0.7);
+  border-radius: 5px;
+  padding: 10px;
+  margin: 10px;
+  color: white;
+  max-width: 300px;
+}
+
+.entity-influences-container h3 {
+  margin-top: 0;
+  margin-bottom: 10px;
+  font-size: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+  padding-bottom: 5px;
+}
+
+.entity-influences-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.entity-influence-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+
+.entity-name {
+  font-weight: bold;
+}
+
+.entity-value {
+  color: #4caf50;
+}
+
+/* Custom scrollbar for rustic theme */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(50, 48, 46, 0.2);
+  border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(100, 96, 92, 0.7);
+  border-radius: 4px;
+  border: 1px solid rgba(70, 67, 64, 0.5);
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(130, 125, 118, 0.8);
+}
+
+.btui-roleplay-slider {
+  width: 100%;
+  height: 18px;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.btui-roleplay-slider:focus {
+  outline: none;
+}
+
+.btui-roleplay-slider::-webkit-slider-runnable-track {
+  height: 8px;
+  border: 1px solid rgba(100, 96, 92, 0.72);
+  background:
+    linear-gradient(180deg, rgba(220, 212, 204, 0.12), rgba(20, 19, 18, 0.1)),
+    linear-gradient(90deg, #141312, #4a4540 55%, #ac9f93);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.9),
+    0 1px 0 rgba(220, 212, 204, 0.08);
+}
+
+.btui-roleplay-slider::-webkit-slider-thumb {
+  width: 14px;
+  height: 18px;
+  margin-top: -6px;
+  appearance: none;
+  border: 1px solid rgba(210, 204, 196, 0.7);
+  background:
+    linear-gradient(
+      90deg,
+      transparent 45%,
+      rgba(0, 0, 0, 0.5) 45% 55%,
+      transparent 55%
+    ),
+    linear-gradient(180deg, #dad4cc, #6b6560 58%, #232120);
+  box-shadow:
+    inset 0 1px 0 rgba(240, 236, 230, 0.35),
+    0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+.btui-roleplay-slider::-moz-range-track {
+  height: 8px;
+  border: 1px solid rgba(100, 96, 92, 0.72);
+  background:
+    linear-gradient(180deg, rgba(220, 212, 204, 0.12), rgba(20, 19, 18, 0.1)),
+    linear-gradient(90deg, #141312, #4a4540 55%, #ac9f93);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.9),
+    0 1px 0 rgba(220, 212, 204, 0.08);
+}
+
+.btui-roleplay-slider::-moz-range-thumb {
+  width: 14px;
+  height: 18px;
+  border: 1px solid rgba(210, 204, 196, 0.7);
+  border-radius: 0;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 45%,
+      rgba(0, 0, 0, 0.5) 45% 55%,
+      transparent 55%
+    ),
+    linear-gradient(180deg, #dad4cc, #6b6560 58%, #232120);
+  box-shadow:
+    inset 0 1px 0 rgba(240, 236, 230, 0.35),
+    0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+/* Patch-note media uses a YouTube-like player surface rather than Chromium's
+   native video chrome. Keep the controls deliberately compact and icon-led so
+   they remain legible at both normal and fullscreen sizes. */
+.patch-notes-youtube-player:fullscreen {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: #000;
+}
+
+.youtube-player-control {
+  display: flex;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 15px;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.youtube-player-control:hover,
+.youtube-player-control:focus-visible {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  outline: none;
+}
+
+.patch-notes-youtube-scrubber {
+  position: relative;
+  height: 16px;
+  margin-bottom: 3px;
+  cursor: pointer;
+  outline: none;
+}
+
+.patch-notes-youtube-scrubber-track,
+.patch-notes-youtube-scrubber-progress {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  height: 4px;
+  border-radius: 9999px;
+}
+
+.patch-notes-youtube-scrubber-track {
+  right: 0;
+  background: rgba(255, 255, 255, 0.38);
+}
+
+.patch-notes-youtube-scrubber-progress {
+  right: auto;
+  background: #d9b770;
+  will-change: width;
+}
+
+.patch-notes-youtube-scrubber-thumb {
+  position: absolute;
+  top: 2px;
+  width: 12px;
+  height: 12px;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: #d9b770;
+  will-change: left, transform;
+  opacity: 0;
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease;
+}
+
+.patch-notes-youtube-scrubber:hover .patch-notes-youtube-scrubber-track,
+.patch-notes-youtube-scrubber:hover .patch-notes-youtube-scrubber-progress,
+.patch-notes-youtube-scrubber:focus-visible .patch-notes-youtube-scrubber-track,
+.patch-notes-youtube-scrubber:focus-visible
+  .patch-notes-youtube-scrubber-progress,
+.patch-notes-youtube-scrubber.is-seeking .patch-notes-youtube-scrubber-track,
+.patch-notes-youtube-scrubber.is-seeking
+  .patch-notes-youtube-scrubber-progress {
+  top: 5px;
+  height: 6px;
+}
+
+.patch-notes-youtube-scrubber:hover .patch-notes-youtube-scrubber-thumb,
+.patch-notes-youtube-scrubber:focus-visible .patch-notes-youtube-scrubber-thumb,
+.patch-notes-youtube-scrubber.is-seeking .patch-notes-youtube-scrubber-thumb {
+  transform: translateX(-50%) scale(1.15);
+  opacity: 1;
+}
+
+.patch-notes-youtube-volume::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  appearance: none;
+  border: 0;
+  border-radius: 9999px;
+  background: #d9b770;
+}
+
+.patch-notes-youtube-volume::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 9999px;
+  background: #d9b770;
+}
+
+.patch-notes-youtube-volume {
+  height: 4px;
+  appearance: none;
+  cursor: pointer;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.45);
+  outline: none;
+}
+
+.bg2 {
+  background: url(/client/bg2.jpg);
+  background-size: cover;
+}
+
+.baseButton {
+  @apply bg-neutral-800 border border-neutral-600 rounded-md cursor-pointer;
+}
+
+.baseButton:disabled {
+  @apply opacity-30;
+}
+
+/* Square icon button (gear/settings look). Title is set per-element via the
+   title attribute so any element can reuse this style. */
+.settings-icon-button {
+  display: flex;
+  height: 28px;
+  width: 28px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #404040;
+  background-color: rgba(0, 0, 0, 0.8);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.85),
+    0 2px 8px rgba(0, 0, 0, 0.8);
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    color 150ms;
+}
+
+.settings-icon-button:hover {
+  background-color: #171717;
+}
+
+.daoc-gray {
+  color: #a5a5a5;
+}
+
+.daoc-yellow {
+  color: #f6ef00;
+}
+
+.daoc-green {
+  color: #94ef7b;
+}
+
+.daoc-blue {
+  color: #6363fb;
+}
+
+.daoc-orange {
+  color: #fe8331;
+}
+
+.daoc-red {
+  color: #f50000;
+}
+
+.daoc-purple {
+  color: #ad29f2;
+}
+
+/* bgs */
+.bg-daoc-gray {
+  background-color: #a5a5a5;
+}
+
+.bg-daoc-yellow {
+  background-color: #f6ef00;
+}
+
+.bg-daoc-green {
+  background-color: #94ef7b;
+}
+
+.bg-daoc-blue {
+  background-color: #6363fb;
+}
+
+.bg-daoc-orange {
+  background-color: #fe8331;
+}
+
+.bg-daoc-red {
+  background-color: #f50000;
+}
+
+.bg-daoc-purple {
+  background-color: #ad29f2;
+}
+
+.text-btgold {
+  background: linear-gradient(180deg, #dad4cc 0%, #ac9f93 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transition: filter 160ms ease;
+}
+.text-btgold:hover {
+  filter: brightness(1.2);
+}
+/* Hover INTO btgold (for items that are neutral by default) */
+.hover-text-btgold:hover {
+  background: linear-gradient(180deg, #dad4cc 0%, #ac9f93 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* Group hover into btgold */
+.group:hover .group-hover-text-btgold {
+  background: linear-gradient(180deg, #dad4cc 0%, #ac9f93 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.bg_61p {
+  background: url(/client/bg_61p.webp);
+  background-size: cover;
+}
+.bg_inv {
+  background: url(/client/bg_inv.webp);
+  background-size: cover;
+}
+/* 9-slice frame that stretches cleanly to any inventory layout size.
+   Slice/width numbers are tuned to the frame art's corner size. The frame
+   lives in the border area; content sits in the content box, so border-width
+   replaces the old pl-[11px] pr-[34px] padding. */
+.nine-slice-frame {
+  box-sizing: border-box;
+  isolation: isolate;
+  border-style: solid;
+  /* Reserved border/gap on every side. Now that the frame art is a thin line,
+     individual windows can shrink this (e.g. --nine-slice-border: 24px) to pull
+     their content closer to the edge without changing the shared default. */
+  border-width: var(--nine-slice-border, 8px);
+  /* Keep a transparent border so the box model / content inset / positioning
+     of children is identical to a real border of that width. The frame art is
+     drawn by the ::before layer below. */
+  border-color: transparent;
+  position: relative;
+}
+/* Draw the nine-slice art on an isolated compositor layer. Promoting it with a
+   3D transform makes the window's fractional scale() transform scale this as a
+   single texture instead of re-rasterizing each of the 9 slices independently.
+   That per-slice re-rasterization is what leaves the hairline seams between the
+   slices at non-integer scales. */
+.nine-slice-frame::before {
+  content: "";
+  position: absolute;
+  /* Expand out to the element's border box. An absolutely-positioned child is
+     laid out against the padding box, which sits inside the border, so inset:0
+     would shrink the frame art inward by the border width on every side.
+     Negative insets equal to the border width pull it back out to the full box. */
+  inset: calc(-1 * var(--nine-slice-border, 8px));
+  box-sizing: border-box;
+  border: var(--nine-slice-border, 4px) solid transparent;
+  /* Shared slim frame art. A tiny 4px slice keeps the corners crisp while the
+     thin edge lines stretch cleanly across the border of any window. */
+  border-image-source: url(/client/ui/slim_window_9slice.webp);
+  border-image-slice: 32 fill;
+  border-image-repeat: stretch;
+  pointer-events: none;
+  z-index: -1;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  will-change: transform;
+}
+
+/* BTMap keeps a dense fixed layout that already fills the whole window, so it
+   uses the same frame art as an overlay instead of consuming 32px of content
+   space on every edge like .nine-slice-frame does. */
+.btmap-nine-slice-shell {
+  isolation: isolate;
+  position: relative;
+}
+
+/* The source texture has a pale one-pixel outer matte. Companion windows sit on
+   the desktop compositor rather than over the game, where border-image stretches
+   that matte into a bright line, so they crop it. In-game windows keep the full
+   frame art: cropping there would eat the outer grey edge line entirely. */
+.btui-companion-window .nine-slice-frame::before,
+.btui-companion-window .btmap-nine-slice-shell::before {
+  clip-path: inset(2px);
+}
+
+.btmap-nine-slice-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: 8px solid transparent;
+  border-image-source: url(/client/ui/slim_window_9slice.webp);
+  border-image-slice: 32 fill;
+  border-image-repeat: stretch;
+  pointer-events: none;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  will-change: transform;
+}
+
+.bg_bug {
+  background: url(/client/bug.webp);
+  background-size: 100% 100%;
+}
+.bg_bug_cover {
+  background: url(/client/bug.webp);
+  background-size: cover;
+  background-position: top center;
+}
+
+.btui-button {
+  --btui-button-height: 32px;
+  --btui-button-min-width: 116px;
+  --btui-button-font-size: 15px;
+  --btui-button-icon-size: 14px;
+  --btui-button-idle-image: url("/client/btui/buttons/idle/bt_button_idle_source_full.webp");
+  --btui-button-hover-image: url("/client/btui/buttons/hover/bt_button_hover_source_full.webp");
+  --btui-button-active-image: url("/client/btui/buttons/active/bt_button_active_source_full.webp");
+  --btui-button-disabled-image: url("/client/btui/buttons/disabled/bt_button_disabled_source_full.webp");
+  --btui-button-text-color: #cfc6ba;
+  --btui-button-hover-text-color: #f2efe8;
+  --btui-button-active-text-color: #fff7ef;
+  --btui-button-disabled-text-color: #77716b;
+  --btui-button-hover-filter: drop-shadow(0 0 3px rgba(213, 158, 48, 0.18));
+  --btui-button-active-filter: drop-shadow(0 0 4px rgba(213, 158, 48, 0.22));
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  height: var(--btui-button-height);
+  min-width: 0px; /*var(--btui-button-min-width);*/
+  align-items: center;
+  justify-content: center;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 3px;
+  border-image: var(--btui-button-idle-image) 24 24 24 24 fill / 3px / 0 stretch;
+  background: transparent;
+  padding: 0 13px;
+  color: var(--btui-button-text-color);
+  /*font-family: "Ysabeau Office", Georgia, serif;*/
+  font-size: var(--btui-button-font-size);
+  font-weight: 700;
+  line-height: 1;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.98),
+    0 0 6px rgba(0, 0, 0, 0.92);
+  white-space: nowrap;
+  outline: none;
+  transition:
+    color 120ms ease,
+    filter 120ms ease,
+    transform 80ms ease;
+}
+
+.btui-button-compact {
+  --btui-button-height: 26px;
+  --btui-button-min-width: 92px;
+  --btui-button-font-size: 13px;
+  --btui-button-icon-size: 12px;
+  border-width: 3px;
+  border-image: var(--btui-button-idle-image) 24 24 24 24 fill / 3px / 0 stretch;
+  padding: 0 10px;
+}
+
+.btui-button-large {
+  --btui-button-height: 40px;
+  --btui-button-min-width: 136px;
+  --btui-button-font-size: 17px;
+  --btui-button-icon-size: 16px;
+  border-width: 4px;
+  border-image: var(--btui-button-idle-image) 24 24 24 24 fill / 4px / 0 stretch;
+  padding: 0 16px;
+}
+
+.btui-button-icon-variant {
+  /*
+  --btui-button-height: 34px;
+  --btui-button-min-width: 34px;*/
+  --btui-button-height: unset;
+  --btui-button-min-width: 0px;
+  --btui-button-icon-size: 18px;
+  width: var(--btui-button-height);
+  min-width: var(--btui-button-min-width);
+  padding: 0;
+}
+
+.btui-button-full {
+  width: 100%;
+}
+
+/* Shared treatment for text-only action buttons (no icon slot) — the keep
+   reforge Check / Add / Place / Save look. The height here is the default that
+   keeps these lined up across windows; a one-off overrides it with
+   BTTextButton's `height` prop. Width is deliberately left to the call site, so
+   a button either fits its own text or takes a w-* / .btui-button-full class
+   when a row of them has to match.
+   Height must be set through --btui-button-height rather than a Tailwind h-*
+   class: this file is unlayered and therefore outranks Tailwind's
+   @layer utilities, so an h-* class on .btui-button never applies. */
+.btui-text-button {
+  --btui-button-height: 32px;
+  letter-spacing: 0.02em;
+}
+
+.btui-button-content {
+  width: 100%;
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.btui-button-content-icon {
+  width: auto;
+  height: 100%;
+  gap: 0;
+}
+
+.btui-button-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.5;
+}
+
+.btui-button-icon {
+  width: var(--btui-button-icon-size);
+  height: var(--btui-button-icon-size);
+  flex: 0 0 auto;
+  object-fit: contain;
+}
+
+.btui-button-icon-variant .btui-button-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.btui-button-primary,
+.btui-button-secondary,
+.btui-button-toolbar {
+  --btui-button-text-color: #d8d0c4;
+}
+
+.btui-button-danger {
+  --btui-button-text-color: #d9a099;
+}
+
+.btui-button-yellow {
+  --btui-button-idle-image: url("/client/btui/buttons-yellow/idle/bt_button_yellow_idle_source_full.webp");
+  --btui-button-hover-image: url("/client/btui/buttons-yellow/hover/bt_button_yellow_hover_source_full.webp");
+  --btui-button-active-image: url("/client/btui/buttons-yellow/active/bt_button_yellow_active_source_full.webp");
+  --btui-button-disabled-image: url("/client/btui/buttons-yellow/disabled/bt_button_yellow_disabled_source_full.webp");
+  --btui-button-text-color: #f1d08a;
+  --btui-button-hover-text-color: #fff0bd;
+  --btui-button-active-text-color: #ffefb4;
+  --btui-button-disabled-text-color: #9d8465;
+  --btui-button-hover-filter: drop-shadow(0 0 4px rgba(236, 181, 58, 0.24));
+  --btui-button-active-filter: drop-shadow(0 0 5px rgba(228, 164, 39, 0.28));
+}
+
+.btui-button-hover:not(:disabled),
+.btui-button:not(:disabled):hover {
+  z-index: 2;
+  border-image: var(--btui-button-hover-image) 24 24 24 24 fill / 3px / 0
+    stretch;
+  color: var(--btui-button-hover-text-color);
+  filter: var(--btui-button-hover-filter);
+}
+
+.btui-button-compact.btui-button-hover:not(:disabled),
+.btui-button-compact:not(:disabled):hover {
+  border-image: var(--btui-button-hover-image) 24 24 24 24 fill / 3px / 0
+    stretch;
+}
+
+.btui-button-large.btui-button-hover:not(:disabled),
+.btui-button-large:not(:disabled):hover {
+  border-image: var(--btui-button-hover-image) 24 24 24 24 fill / 4px / 0
+    stretch;
+}
+
+.btui-button-active,
+.btui-button:not(:disabled):active {
+  z-index: 3;
+  border-image: var(--btui-button-active-image) 24 24 24 24 fill / 3px / 0
+    stretch;
+  color: var(--btui-button-active-text-color);
+  filter: var(--btui-button-active-filter);
+}
+
+.btui-button-compact.btui-button-active,
+.btui-button-compact:not(:disabled):active {
+  border-image: var(--btui-button-active-image) 24 24 24 24 fill / 3px / 0
+    stretch;
+}
+
+.btui-button-large.btui-button-active,
+.btui-button-large:not(:disabled):active {
+  border-image: var(--btui-button-active-image) 24 24 24 24 fill / 4px / 0
+    stretch;
+}
+
+.btui-button:not(:disabled):active .btui-button-content {
+  transform: translateY(1px);
+}
+
+.btui-button:disabled {
+  cursor: default;
+  border-image: var(--btui-button-disabled-image) 24 24 24 24 fill / 3px / 0
+    stretch;
+  color: var(--btui-button-disabled-text-color);
+  filter: none;
+}
+
+.btui-button-compact:disabled {
+  border-image: var(--btui-button-disabled-image) 24 24 24 24 fill / 3px / 0
+    stretch;
+}
+
+.btui-button-large:disabled {
+  border-image: var(--btui-button-disabled-image) 24 24 24 24 fill / 4px / 0
+    stretch;
+}
+
+.btui-button:focus-visible {
+  filter: drop-shadow(0 0 7px rgba(230, 218, 190, 0.25));
+}
+
+.btui-tabs {
+  --btui-tab-height: 56px;
+  --btui-tab-min-width: 104px;
+  --btui-tab-font-size: 17px;
+  --btui-tab-icon-size: 18px;
+  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/medium/tab_bar_medium_source_full.webp");
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-height: 70px;
+  gap: 0;
+  padding: 7px 10px;
+  isolation: isolate;
+}
+
+.btui-tabs::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: 16px solid transparent;
+  border-width: 16px 40px 14px;
+  border-image-source: var(--btui-tab-bar-image);
+  border-image-slice: 32 80 28 80 fill;
+  border-image-repeat: stretch;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.btui-tabs-short {
+  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/short/tab_bar_short_source_full.webp");
+}
+
+.btui-tabs-medium {
+  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/medium/tab_bar_medium_source_full.webp");
+}
+
+.btui-tabs-long {
+  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/long/tab_bar_long_source_full.webp");
+}
+
+.btui-tabs-bare::before {
+  display: none;
+}
+
+.btui-tabs.btui-tabs-bare {
+  min-height: auto;
+  gap: 0;
+  padding: 0;
+}
+
+.btui-tabs-compact {
+  --btui-tab-height: 40px;
+  --btui-tab-min-width: 86px;
+  --btui-tab-font-size: 14px;
+  --btui-tab-icon-size: 15px;
+  min-height: 50px;
+  gap: 0;
+  padding: 5px 8px;
+}
+
+.btui-tab-compact.btui-tab {
+  --btui-tab-height: 40px;
+  --btui-tab-min-width: 86px;
+  --btui-tab-font-size: 14px;
+  --btui-tab-icon-size: 15px;
+}
+
+.btui-tabs-fill .btui-tab {
+  flex: 1 1 0;
+}
+
+.btui-tabs-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: inherit;
+}
+
+.btui-tabs-tabs {
+  flex: 0 1 auto;
+}
+
+.btui-tabs-tabs .btui-tab + .btui-tab {
+  margin-left: -8px;
+}
+
+.btui-tabs-spacer {
+  position: relative;
+  z-index: 1;
+  min-width: 8px;
+  flex: 1 1 auto;
+}
+
+.btui-tabs-action {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.btui-vertical-tabs {
+  --btui-tab-height: 48px;
+  --btui-tab-min-width: 188px;
+  --btui-tab-font-size: 16px;
+  --btui-tab-icon-size: 17px;
+  display: inline-flex;
+  width: var(--btui-tab-min-width);
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  isolation: isolate;
+}
+
+.btui-vertical-tabs-compact {
+  --btui-tab-height: 38px;
+  --btui-tab-min-width: 160px;
+  --btui-tab-font-size: 14px;
+  --btui-tab-icon-size: 15px;
+  gap: 2px;
+}
+
+.btui-vertical-tabs-list {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: inherit;
+}
+
+.btui-vertical-tabs .btui-tab {
+  width: 100%;
+  min-width: 0;
+  justify-content: flex-start;
+  padding-left: 18px;
+  padding-right: 16px;
+}
+
+.btui-vertical-tabs .btui-tab-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.btui-vertical-tabs-fill,
+.btui-vertical-tabs-fill .btui-vertical-tabs-list {
+  height: 100%;
+}
+
+.btui-vertical-tabs-fill .btui-tab {
+  flex: 1 1 0;
+}
+
+.btui-tab {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 auto;
+  z-index: 1;
+  height: var(--btui-tab-height);
+  min-width: var(--btui-tab-min-width);
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 14px 24px 10px;
+  border-image: url("/client/btui/tabs/default_tabs/idle/tab_idle_source_full.webp")
+    28 48 20 48 fill / 14px 24px 10px 24px / 0 stretch;
+  background: transparent;
+  padding: 0 20px;
+  color: #b9b0a6;
+  /*font-family: "Ysabeau Office", Georgia, serif;*/
+  font-size: var(--btui-tab-font-size);
+  font-weight: 600;
+  line-height: 1;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.95),
+    0 0 5px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+  outline: none;
+  transition:
+    color 120ms ease,
+    filter 120ms ease;
+}
+
+.btui-tabs-compact .btui-tab,
+.btui-tab-compact.btui-tab {
+  border-width: 11px 20px 8px;
+  border-image: url("/client/btui/tabs/compact_tabs/idle/tab_compact_idle_source_full.webp")
+    22 40 16 40 fill / 11px 20px 8px 20px / 0 stretch;
+  padding: 0 16px;
+}
+
+/* A disabled tab is marked with aria-disabled rather than the `disabled`
+   attribute: Chromium fires no mouse events on a disabled control, so a tab
+   explaining why it is unavailable could never show its tooltip. Wrapping it in
+   a hover target instead is not an option — the tab is a flex child that
+   `.btui-tabs-n-fill` sizes and the `+` rule overlaps, and an extra element
+   breaks both. */
+.btui-tab:not([aria-disabled="true"]):not(.btui-tab-active):hover {
+  z-index: 2;
+  border-image: url("/client/btui/tabs/default_tabs/hover/tab_hover_source_full.webp")
+    28 48 20 48 fill / 14px 24px 10px 24px / 0 stretch;
+  color: #f2efe8;
+}
+
+.btui-tabs-compact
+  .btui-tab:not([aria-disabled="true"]):not(.btui-tab-active):hover,
+.btui-tab-compact.btui-tab:not([aria-disabled="true"]):not(
+    .btui-tab-active
+  ):hover {
+  border-image: url("/client/btui/tabs/compact_tabs/hover/tab_compact_hover_source_full.webp")
+    22 40 16 40 fill / 11px 20px 8px 20px / 0 stretch;
+}
+
+.btui-tab-active {
+  z-index: 3;
+  border-image: url("/client/btui/tabs/default_tabs/active/tab_active_source_full.webp")
+    28 48 20 48 fill / 14px 24px 10px 24px / 0 stretch;
+  color: #fff7ef;
+  filter: drop-shadow(0 0 5px rgba(213, 158, 48, 0.34));
+}
+
+.btui-tabs-compact .btui-tab-active,
+.btui-tab-compact.btui-tab-active {
+  border-image: url("/client/btui/tabs/compact_tabs/active/tab_compact_active_source_full.webp")
+    22 40 16 40 fill / 11px 20px 8px 20px / 0 stretch;
+}
+
+.btui-tab[aria-disabled="true"] {
+  cursor: default;
+  border-image: url("/client/btui/tabs/default_tabs/disabled/tab_disabled_source_full.webp")
+    28 48 20 48 fill / 14px 24px 10px 24px / 0 stretch;
+  color: #706b66;
+}
+
+.btui-tabs-compact .btui-tab[aria-disabled="true"],
+.btui-tab-compact.btui-tab[aria-disabled="true"] {
+  border-image: url("/client/btui/tabs/compact_tabs/disabled/tab_compact_disabled_source_full.webp")
+    22 40 16 40 fill / 11px 20px 8px 20px / 0 stretch;
+}
+
+.btui-tab:focus-visible {
+  filter: drop-shadow(0 0 6px rgba(230, 218, 190, 0.22));
+}
+
+.btui-tab-icon {
+  width: var(--btui-tab-icon-size);
+  height: var(--btui-tab-icon-size);
+  flex: 0 0 auto;
+  object-fit: contain;
+  image-rendering: auto;
+}
+
+.btui-tab-label {
+  min-width: 0;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.btui-tabs-close {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: var(--btui-tab-height);
+  height: var(--btui-tab-height);
+  flex: 0 0 var(--btui-tab-height);
+  border-style: solid;
+  border-color: transparent;
+  border-width: 14px;
+  border-image-source: url("/client/btui/tabs/close_buttons/idle/close_button_idle_source_full.webp");
+  border-image-slice: 28 28 28 28 fill;
+  border-image-repeat: stretch;
+  background: transparent;
+  color: transparent;
+  font-size: 0;
+}
+
+.btui-tabs-close:disabled {
+  border-image-source: url("/client/btui/tabs/close_buttons/disabled/close_button_disabled_source_full.webp");
+}
+
+.btui-tabs-n {
+  --btui-tabs-n-height: 48px;
+  --btui-tabs-n-tab-height: 31px;
+  --btui-tabs-n-tab-font-size: 13px;
+  --btui-tabs-n-tab-icon-size: 14px;
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  height: var(--btui-tabs-n-height);
+  min-height: var(--btui-tabs-n-height);
+  width: max-content;
+  align-items: center;
+  gap: 0;
+  padding: 8px 7px 9px;
+  isolation: isolate;
+}
+
+.btui-tabs-n::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 10px 12px 9px;
+  border-image-source: url("/client/btui/tabs-n/tab_bar/tab_bar_n_source_full.webp");
+  border-image-slice: 40 48 36 48 fill;
+  border-image-repeat: stretch;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.btui-tabs-n-bare {
+  height: var(--btui-tabs-n-tab-height);
+  min-height: var(--btui-tabs-n-tab-height);
+  padding: 0;
+}
+
+.btui-tabs-n-bare::before {
+  display: none;
+}
+
+.btui-tabs-n-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: inherit;
+}
+
+.btui-tabs-n-tabs {
+  flex: 0 0 auto;
+}
+
+.btui-tabs-n-tabs .btui-tabs-n-tab + .btui-tabs-n-tab {
+  margin-left: -1px;
+}
+
+.btui-tabs-n-spacer {
+  position: relative;
+  z-index: 1;
+  min-width: 4px;
+  flex: 0 0 4px;
+}
+
+.btui-tabs-n-action {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.btui-tabs-n-fill .btui-tabs-n-tab {
+  flex: 1 1 0;
+}
+
+.btui-tabs-n-tab {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  display: inline-flex;
+  height: var(--btui-tabs-n-tab-height);
+  min-width: 0;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 7px 8px 7px;
+  border-image: url("/client/btui/tabs-n/tabs/idle/tab_n_idle_source_full.webp")
+    28 32 28 32 fill / 7px 8px 7px 8px / 0 stretch;
+  background: transparent;
+  padding: 0 13px;
+  color: #968f89;
+  color: #474441;
+  /*font-family: "Ysabeau Office", Georgia, serif;*/
+  font-size: var(--btui-tabs-n-tab-font-size);
+  font-weight: 500;
+  line-height: 1;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.95),
+    0 0 5px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+  outline: none;
+  transition:
+    color 120ms ease,
+    filter 120ms ease;
+}
+
+.btui-tabs-n-tab:not([aria-disabled="true"]):not(
+    .btui-tabs-n-tab-active
+  ):hover {
+  z-index: 2;
+  border-image: url("/client/btui/tabs-n/tabs/hover/tab_n_hover_source_full.webp")
+    28 32 28 32 fill / 7px 8px 7px 8px / 0 stretch;
+  color: #c9c2ba;
+}
+
+.btui-tabs-n-tab-active {
+  z-index: 3;
+  border-image: url("/client/btui/tabs-n/tabs/active/tab_n_active_source_full.webp")
+    28 32 28 32 fill / 7px 8px 7px 8px / 0 stretch;
+  color: #eee8e2;
+  filter: drop-shadow(0 0 4px rgba(174, 119, 72, 0.24));
+}
+
+.btui-tabs-n-tab[aria-disabled="true"] {
+  cursor: default;
+  border-image: url("/client/btui/tabs-n/tabs/disabled/tab_n_disabled_source_full.webp")
+    28 32 28 32 fill / 7px 8px 7px 8px / 0 stretch;
+  color: #5a5551;
+}
+
+.btui-tabs-n-tab:focus-visible {
+  filter: drop-shadow(0 0 5px rgba(230, 218, 190, 0.2));
+}
+
+.btui-tabs-n-tab-icon {
+  width: var(--btui-tabs-n-tab-icon-size);
+  height: var(--btui-tabs-n-tab-icon-size);
+  flex: 0 0 auto;
+  object-fit: contain;
+  image-rendering: auto;
+}
+
+.btui-tabs-n-tab-label {
+  min-width: 0;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+/* Shared attention markers, raised by the BTUI menu buttons and by tabs at
+   every depth so one notification follows the player inward. Two meanings, and
+   the corner carries them as much as the colour does: a review dot is always
+   top-right, an active-work dot always top-left, so which one is showing reads
+   without having to tell amber from green. */
+.btui-badge-dot {
+  display: block;
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border: 1px solid rgba(0, 0, 0, 0.6);
+  border-radius: 9999px;
+}
+
+/* Bids waiting on the player's decision. */
+.btui-badge-dot-review {
+  background: #fbbf24;
+  box-shadow: 0 0 4px rgba(251, 191, 36, 0.55);
+}
+
+/* Orders the player has taken on and owes. */
+.btui-badge-dot-active {
+  background: #4ade80;
+  box-shadow: 0 0 4px rgba(74, 222, 128, 0.55);
+}
+
+/* Offsets are measured against each variant's own border-image, which is what
+   the absolute corner is inset by: 7px/8px on the N tabs, far more on the
+   default ones, so the latter stays at its padding-box corner. */
+.btui-tab-badge-review,
+.btui-tab-badge-active {
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+}
+
+.btui-tab-badge-review {
+  right: 0;
+}
+
+.btui-tab-badge-active {
+  left: 0;
+}
+
+.btui-tabs-n-tab-badge-review,
+.btui-tabs-n-tab-badge-active {
+  position: absolute;
+  top: -4px;
+  pointer-events: none;
+}
+
+.btui-tabs-n-tab-badge-review {
+  right: -4px;
+}
+
+.btui-tabs-n-tab-badge-active {
+  left: -4px;
+}
+
+.btui-tabs-n-close {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 26px;
+  height: var(--btui-tabs-n-tab-height);
+  flex: 0 0 26px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 7px;
+  border-image-source: url("/client/btui/tabs-n/close_buttons/idle/close_button_n_idle_source_full.webp");
+  border-image-slice: 28 28 28 28 fill;
+  border-image-repeat: stretch;
+  background: transparent;
+  color: transparent;
+  font-size: 0;
+}
+
+.btui-tabs-n-close:disabled {
+  border-image-source: url("/client/btui/tabs-n/close_buttons/disabled/close_button_n_disabled_source_full.webp");
+}
+
+.craft-order-refresh-icon {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 5;
+  display: inline-flex;
+  height: 30px;
+  width: 30px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(79, 73, 66, 0.92);
+  background:
+    linear-gradient(180deg, rgba(19, 18, 16, 0.98), rgba(6, 6, 6, 0.98)),
+    #050505;
+  color: #cfc5b6;
+  font-size: 12px;
+  text-shadow:
+    0 1px 1px rgba(0, 0, 0, 1),
+    0 0 4px rgba(0, 0, 0, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 229, 164, 0.04),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.82),
+    0 4px 10px rgba(0, 0, 0, 0.42);
+}
+
+.craft-order-refresh-icon:hover {
+  border-color: rgba(139, 118, 80, 0.95);
+  color: #ffffff;
+  background:
+    linear-gradient(180deg, rgba(32, 28, 22, 0.98), rgba(10, 10, 9, 0.98)),
+    #0b0b0b;
+}
+
+.craft-order-refresh-icon:active {
+  transform: translateY(1px);
+}
+
+.craft-order-tabs {
+  --btui-tabs-n-height: 48px;
+  --btui-tabs-n-tab-height: 31px;
+  --btui-tabs-n-tab-font-size: 13px;
+}
+
+/* The order bar spans the panel so New Order / Refresh sit at its right edge. */
+.craft-order-tabs {
+  width: 100%;
+}
+
+.craft-order-tabs .btui-tabs-n-tabs {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.craft-order-tabs .btui-tabs-n-spacer {
+  flex: 1 1 auto;
+}
+
+/* Content-sized rather than a fixed track: the order bar has to fit My Orders,
+   New Order and Refresh alongside four tabs. */
+.craft-order-tabs .btui-tabs-n-tab {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0 7px;
+  color: #c9b99f;
+  font-weight: 700;
+}
+
+.craft-order-tabs .btui-tabs-n-tab-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.craft-order-tabs .btui-tabs-n-tab-active {
+  color: #fff0dc;
+}
+
+.craft-order-tabs .btui-tabs-n-action {
+  flex: 0 0 auto;
+  padding-left: 6px;
+}
+
+/* The realm standing tabs carry the same treatment as the craft order bar: the
+   shared idle colour is dark enough against the tab art that an unselected
+   realm is hard to read, and a realm the player is about to click has to be
+   legible before they click it. */
+.standing-realm-tabs .btui-tabs-n-tab {
+  color: #c9b99f;
+  font-weight: 700;
+}
+
+.standing-realm-tabs .btui-tabs-n-tab-active {
+  color: #fff0dc;
+}
+
+.craft-order-board-surface {
+  margin: 3px 4px 0;
+  border: 1px solid rgba(72, 66, 58, 0.82);
+  background:
+    linear-gradient(180deg, rgba(9, 9, 8, 0.98), rgba(3, 3, 3, 0.99)),
+    rgba(0, 0, 0, 0.94);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 168, 0.04),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.82);
+}
+
+.craft-order-board-toolbar {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  border: 1px solid rgba(72, 66, 58, 0.82);
+  background:
+    linear-gradient(180deg, rgba(21, 20, 18, 0.96), rgba(7, 7, 7, 0.98)),
+    rgba(0, 0, 0, 0.92);
+  padding: 7px 9px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 168, 0.04),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.72);
+}
+
+.craft-order-board-toolbar .lfg-field {
+  width: 220px !important;
+  flex: 0 0 220px;
+}
+
+.craft-order-skill-select {
+  flex: 0 0 auto;
+  text-align: left;
+}
+
+.craft-order-skill-button {
+  position: relative;
+  height: 28px;
+  width: 154px;
+  min-width: 154px !important;
+  justify-content: space-between !important;
+  gap: 0 !important;
+  border-color: rgba(76, 71, 64, 0.98) !important;
+  background:
+    linear-gradient(180deg, rgba(20, 19, 17, 0.98), rgba(4, 4, 4, 0.98)),
+    rgba(0, 0, 0, 0.88) !important;
+  padding: 0 0 0 10px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.86),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.7);
+  color: #d8d0c4 !important;
+  /*font-family: "Ysabeau Office", Georgia, serif;*/
+  font-size: 12px !important;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.95);
+}
+
+.craft-order-skill-button:hover:not(:disabled) {
+  border-color: rgba(98, 92, 82, 0.98) !important;
+  background:
+    linear-gradient(180deg, rgba(28, 26, 23, 0.98), rgba(8, 8, 7, 0.98)),
+    rgba(0, 0, 0, 0.88) !important;
+}
+
+.craft-order-skill-label {
+  min-width: 0;
+  max-width: 116px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.craft-order-skill-arrow {
+  position: relative;
+  display: flex;
+  height: 100%;
+  width: 28px;
+  flex: 0 0 28px;
+  align-items: center;
+  justify-content: center;
+  border-left: 1px solid rgba(63, 59, 53, 0.95);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.craft-order-skill-arrow::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid #bcb4a8;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.95));
+}
+
+.craft-order-skill-menu {
+  width: 154px;
+  border-color: rgba(76, 71, 64, 0.98) !important;
+  background:
+    linear-gradient(180deg, rgba(10, 10, 9, 0.99), rgba(0, 0, 0, 0.99)), #000 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.035),
+    0 12px 22px rgba(0, 0, 0, 0.55) !important;
+}
+
+.craft-order-skill-option.bt-menu-item-button {
+  justify-content: flex-start;
+  height: 24px;
+  padding: 0 9px;
+  text-align: left;
+  font-size: 12px;
+}
+
+.craft-town-board {
+  gap: 8px;
+}
+
+.craft-town-scroll {
+  padding: 0 3px 8px 0;
+}
+
+.craft-town-npc-card {
+  border-color: rgba(48, 45, 40, 0.95) !important;
+  background:
+    linear-gradient(180deg, rgba(10, 10, 9, 0.94), rgba(3, 3, 3, 0.96)),
+    rgba(0, 0, 0, 0.72) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 168, 0.035),
+    0 5px 12px rgba(0, 0, 0, 0.26);
+}
+
+.craft-town-npc-card.is-focused {
+  border-color: rgba(70, 66, 59, 0.98) !important;
+  box-shadow:
+    inset 3px 0 0 rgba(96, 90, 80, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.035),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.82),
+    0 5px 12px rgba(0, 0, 0, 0.3);
+}
+
+.craft-town-npc-header {
+  min-height: 44px;
+  border-bottom-color: rgba(33, 31, 28, 0.96) !important;
+  background:
+    linear-gradient(90deg, rgba(22, 20, 17, 0.96), rgba(11, 11, 10, 0.92)),
+    rgba(0, 0, 0, 0.72) !important;
+  padding: 7px 10px !important;
+}
+
+.craft-town-npc-mark {
+  display: flex;
+  height: 26px;
+  width: 26px;
+  flex: 0 0 26px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(70, 66, 59, 0.96);
+  background: rgba(0, 0, 0, 0.68);
+  color: #d8d0c0;
+  font-size: 13px;
+  line-height: 1;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.82);
+}
+
+.craft-town-needs {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 8px 8px;
+}
+
+.craft-town-need-row {
+  display: grid;
+  min-height: 44px;
+  grid-template-columns: 36px minmax(0, 1fr) 104px 72px;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid rgba(30, 29, 27, 0.95);
+  background:
+    linear-gradient(180deg, rgba(8, 8, 7, 0.9), rgba(0, 0, 0, 0.78)),
+    rgba(0, 0, 0, 0.62);
+  padding: 5px 8px;
+}
+
+.craft-town-need-row:hover {
+  border-color: rgba(76, 72, 66, 0.96);
+  background:
+    linear-gradient(180deg, rgba(15, 14, 12, 0.94), rgba(2, 2, 2, 0.82)),
+    rgba(0, 0, 0, 0.72);
+}
+
+.craft-town-item-slot {
+  border-color: rgba(79, 73, 66, 0.92) !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.82),
+    0 2px 5px rgba(0, 0, 0, 0.45);
+}
+
+.craft-town-reward {
+  width: 104px;
+}
+
+.craft-town-craft-button.btui-button {
+  --btui-button-height: 30px;
+  --btui-button-min-width: 82px;
+  --btui-button-font-size: 13px;
+  flex: 0 0 82px;
+}
+
+.craft-order-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 6px;
+}
+
+.craft-order-card-grid > * {
+  margin: 0 !important;
+}
+
+.craft-order-player-row {
+  min-height: 46px;
+  border-color: rgba(61, 57, 52, 0.88) !important;
+  background:
+    linear-gradient(180deg, rgba(14, 13, 12, 0.86), rgba(7, 7, 7, 0.82)),
+    rgba(0, 0, 0, 0.55) !important;
+}
+
+.craft-order-player-row:hover {
+  border-color: rgba(139, 118, 80, 0.95) !important;
+}
+
+.craft-bottom-tabs {
+  --btui-tabs-n-height: 48px;
+  --btui-tabs-n-tab-height: 31px;
+  --btui-tabs-n-tab-font-size: 14px;
+}
+
+.craft-bottom-tabs .btui-tabs-n-content {
+  gap: 4px;
+}
+
+.craft-bottom-tabs .btui-tabs-n-tab {
+  min-width: 142px;
+  padding: 0 10px;
+  color: #c9b99f;
+  font-weight: 700;
+}
+
+.craft-bottom-tabs .btui-tabs-n-tab-active {
+  color: #fff0dc;
+}
+
+.craft-top-tabs {
+  --btui-tabs-n-height: 32px;
+  --btui-tabs-n-tab-height: 28px;
+  --btui-tabs-n-tab-font-size: 14px;
+}
+
+.craft-top-tabs .btui-tabs-n-content {
+  gap: 0;
+}
+
+.craft-top-tabs .btui-tabs-n-tab {
+  min-width: 100px;
+  padding: 0 8px;
+}
+
+/* Short-labelled tabs give width back to the header row, which also has to fit
+   the tradeskill selector and its skill bar. */
+.craft-top-tabs .craft-top-tab-narrow {
+  min-width: 78px;
+  padding: 0 4px;
+}
+
+.craft-top-tabs .btui-tabs-n-tab-active {
+  color: #fff0dc;
+}
+
+.craft-recipe-sheet {
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(153, 117, 54, 0.08),
+      transparent 38%
+    ),
+    rgba(0, 0, 0, 0.08);
+}
+
+.craft-recipe-hero {
+  position: relative;
+  background:
+    radial-gradient(
+      140px 140px at 50px 46px,
+      rgba(211, 163, 72, 0.1),
+      transparent 70%
+    ),
+    linear-gradient(180deg, rgba(20, 19, 17, 0.94), rgba(8, 8, 7, 0.96)),
+    rgba(0, 0, 0, 0.9);
+  padding: 10px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 229, 164, 0.05),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.82);
+}
+
+.craft-recipe-main-slot {
+  box-shadow:
+    inset 0 0 8px rgba(0, 0, 0, 0.75),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.9),
+    0 0 0 3px rgba(4, 4, 3, 0.92),
+    0 0 0 4px rgba(120, 101, 71, 0.48),
+    0 0 16px rgba(211, 163, 72, 0.14);
+}
+
+.craft-recipe-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(0, 0, 0, 0.32);
+  padding: 3px 8px;
+  line-height: 1;
+}
+
+.craft-ingredients-table {
+  background: rgba(0, 0, 0, 0.55);
+  overflow-x: hidden;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.025),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.75);
+}
+
+.craft-ingredient-row {
+  display: grid;
+  min-height: 40px;
+  grid-template-columns: 26px minmax(0, 1fr) 94px minmax(58px, max-content);
+  align-items: center;
+  gap: 10px;
+  background: rgba(7, 7, 7, 0.68);
+  padding: 10px 11px;
+}
+
+.craft-total-price,
+.craft-ingredient-owned,
+.craft-ingredient-price {
+  min-width: 0;
+}
+
+/* Wrap a long price onto a second line rather than clipping its leading
+   platinum/gold off the left edge. */
+.craft-total-price > div,
+.craft-ingredient-price > div {
+  min-width: 0;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  row-gap: 2px;
+  font-size: 14px;
+  line-height: 16px;
+}
+
+.craft-ingredient-owned {
+  overflow: hidden;
+  justify-self: center;
+}
+
+.craft-ingredient-row:nth-child(even) {
+  background: rgba(14, 13, 12, 0.72);
+}
+
+.craft-ingredient-row:last-child {
+  border-bottom: 0;
+}
+
+.craft-command-bar {
+  border-top: 1px solid rgba(72, 66, 58, 0.82);
+  background:
+    linear-gradient(180deg, rgba(21, 20, 18, 0.96), rgba(7, 7, 7, 0.98)),
+    rgba(0, 0, 0, 0.92);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 168, 0.04),
+    0 -8px 16px rgba(0, 0, 0, 0.18);
+}
+
+.craft-quantity-stepper {
+  background: rgba(0, 0, 0, 0.52);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.025),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.72);
+}
+
+.craft-quantity-stepper .craft-stepper-input {
+  border-left: 0;
+  border-right: 0;
+  background: rgba(0, 0, 0, 0.88);
+}
+
+.craft-materials-menu {
+  border: 1px solid rgba(74, 68, 60, 0.96);
+  background: #050505;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 231, 171, 0.05),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.9),
+    0 12px 22px rgba(0, 0, 0, 0.75);
+}
+
+.craft-materials-menu .bt-menu-item-button {
+  border-bottom: 1px solid rgba(48, 44, 39, 0.92);
+  background:
+    linear-gradient(180deg, rgba(17, 16, 15, 0.98), rgba(6, 6, 6, 0.98)),
+    #050505;
+}
+
+.craft-materials-menu .bt-menu-item-button:hover,
+.craft-materials-menu .bt-menu-item-button:focus,
+.craft-materials-menu .bt-menu-item-button[data-focus] {
+  background:
+    linear-gradient(180deg, rgba(35, 31, 25, 0.98), rgba(12, 11, 10, 0.98)),
+    #0b0b0b;
+}
+
+.craft-materials-menu .bt-menu-item-button:last-child {
+  border-bottom: 0;
+}
+
+.bg_81p {
+  background: url(/client/bg_81p.webp);
+  background-size: cover;
+}
+.bg_91p {
+  background: url(/client/bg_91p.webp);
+  background-size: cover;
+}
+.bg_152p {
+  background: url(/client/bg_152pn.webp);
+  background-size: cover;
+}
+.bg_craft_enhance {
+  background: url(/client/craft_enhance.webp);
+  background-size: 100% 100%;
+}
+
+.lfg-panel {
+  background: linear-gradient(
+    180deg,
+    rgba(24, 24, 24, 0.9) 0%,
+    rgba(10, 10, 10, 0.92) 100%
+  );
+  border: 1px solid rgba(115, 115, 115, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 10px 24px rgba(0, 0, 0, 0.28);
+  border-radius: 6px;
+  backdrop-filter: blur(3px);
+}
+
+.lfg-main-grid {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.lfg-window-shell {
+  font-size: 0.95rem;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.02) 0%,
+      rgba(0, 0, 0, 0.08) 100%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(148, 163, 184, 0.04) 0%,
+      transparent 6%,
+      transparent 94%,
+      rgba(148, 163, 184, 0.04) 100%
+    ),
+    radial-gradient(
+      circle at top left,
+      rgba(100, 116, 139, 0.08) 0%,
+      transparent 30%
+    );
+}
+
+.lfg-topbar {
+  background: linear-gradient(
+    180deg,
+    rgba(20, 20, 20, 0.48) 0%,
+    rgba(12, 12, 12, 0.18) 100%
+  );
+}
+
+.lfg-reference-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.lfg-reference-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.lfg-reference-compass {
+  width: 58px;
+  height: 58px;
+  border-radius: 9999px;
+  border: 1px solid rgba(209, 169, 104, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: transparent;
+  font-size: 0;
+  background:
+    radial-gradient(circle, rgba(255, 224, 160, 0.16) 0%, transparent 55%),
+    rgba(9, 8, 7, 0.42);
+  box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.45);
+}
+
+.lfg-reference-compass::before {
+  content: "✦";
+  color: rgba(226, 191, 129, 0.9);
+  font-size: 1.55rem;
+  line-height: 1;
+}
+
+.lfg-reference-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  border-top: 1px solid rgba(115, 115, 115, 0.24);
+  margin: 0 -20px;
+  padding: 0 20px;
+}
+
+.lfg-reference-tab {
+  min-width: 168px;
+  padding: 0.82rem 1.15rem;
+  text-align: left;
+  color: rgba(163, 163, 163, 0.86);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.84rem;
+  border-right: 1px solid rgba(82, 82, 82, 0.36);
+  border-left: 1px solid rgba(82, 82, 82, 0.16);
+  background: rgba(10, 9, 8, 0.16);
+}
+
+.lfg-reference-tab.active {
+  color: #f5f5f5;
+  background: linear-gradient(
+    180deg,
+    rgba(38, 38, 38, 0.5) 0%,
+    rgba(18, 18, 18, 0.24) 100%
+  );
+  box-shadow: inset 0 -2px 0 rgba(203, 213, 225, 0.85);
+}
+
+.lfg-reference-primary,
+.lfg-reference-secondary {
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 0 1.1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.76rem;
+  border: 1px solid rgba(115, 115, 115, 0.4);
+  color: #e5e7eb;
+  background: linear-gradient(
+    180deg,
+    rgba(38, 38, 38, 0.94) 0%,
+    rgba(18, 18, 18, 0.94) 100%
+  );
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04),
+    0 0 0 1px rgba(15, 11, 8, 0.65);
+}
+
+.lfg-reference-secondary {
+  background: linear-gradient(
+    180deg,
+    rgba(30, 30, 30, 0.92) 0%,
+    rgba(14, 14, 14, 0.92) 100%
+  );
+}
+
+.lfg-reference-plus {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: 1px solid rgba(238, 205, 149, 0.48);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.lfg-subpanel {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.025) 0%,
+    rgba(255, 255, 255, 0.01) 100%
+  );
+  border: 1px solid rgba(115, 115, 115, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  border-radius: 6px;
+}
+
+.lfg-hero-panel {
+  background:
+    radial-gradient(
+      circle at top right,
+      rgba(148, 163, 184, 0.08) 0%,
+      transparent 32%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(24, 24, 24, 0.92) 0%,
+      rgba(12, 12, 12, 0.9) 100%
+    );
+}
+
+.lfg-tab {
+  border-radius: 9999px;
+  border: 1px solid rgba(115, 115, 115, 0.18);
+  padding: 0.55rem 1.05rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: rgba(212, 212, 212, 0.78);
+  transition:
+    color 0.18s ease,
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.lfg-tab:hover {
+  color: rgba(245, 245, 245, 0.96);
+  border-color: rgba(148, 163, 184, 0.24);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.lfg-tab.active {
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.34);
+  background: linear-gradient(
+    180deg,
+    rgba(71, 85, 105, 0.32) 0%,
+    rgba(30, 41, 59, 0.3) 100%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.lfg-toolbar-button {
+  height: 34px;
+  min-width: 76px;
+  border-radius: 9999px;
+  border: 1px solid rgba(115, 115, 115, 0.22);
+  background: rgba(18, 18, 18, 0.5);
+  color: rgba(229, 231, 235, 0.86);
+  padding: 0 0.95rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.lfg-toolbar-button:hover {
+  background: rgba(30, 30, 30, 0.66);
+  border-color: rgba(148, 163, 184, 0.26);
+  color: #f8fafc;
+}
+
+.lfg-chip {
+  border-radius: 9999px;
+  border: 1px solid rgba(115, 115, 115, 0.18);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(229, 231, 235, 0.92);
+  padding: 0.25rem 0.65rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.lfg-chip-soft {
+  border-color: rgba(115, 115, 115, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  color: rgba(212, 212, 212, 0.74);
+}
+
+.lfg-chip-highlight {
+  border-color: rgba(148, 163, 184, 0.28);
+  background: rgba(71, 85, 105, 0.2);
+  color: #e2e8f0;
+}
+
+.lfg-summary-card {
+  border-radius: 6px;
+  border: 1px solid rgba(115, 115, 115, 0.22);
+  background: linear-gradient(
+    180deg,
+    rgba(45, 45, 45, 0.3) 0%,
+    rgba(14, 14, 14, 0.72) 100%
+  );
+  padding: 0.85rem 1rem;
+  text-align: left;
+}
+
+.lfg-summary-label {
+  color: rgba(203, 213, 225, 0.76);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  margin-bottom: 0.2rem;
+}
+
+.lfg-summary-value {
+  color: #f8fafc;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.lfg-detail-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.lfg-detail-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 246px;
+  gap: 0.9rem;
+  align-items: stretch;
+  border: 1px solid rgba(115, 115, 115, 0.22);
+  background: linear-gradient(
+    180deg,
+    rgba(28, 28, 28, 0.58) 0%,
+    rgba(10, 10, 10, 0.72) 100%
+  );
+  border-radius: 6px;
+  padding: 0.85rem;
+}
+
+.lfg-detail-identity {
+  min-width: 0;
+  text-align: left;
+}
+
+.lfg-detail-title-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.2rem;
+}
+
+.lfg-detail-title {
+  min-width: 0;
+  overflow: hidden;
+  color: #f8fafc;
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lfg-detail-subtitle {
+  margin-top: 0.2rem;
+  color: rgba(212, 212, 212, 0.72);
+  font-size: 0.78rem;
+}
+
+.lfg-detail-objective {
+  margin-top: 0.55rem;
+  color: rgba(248, 250, 252, 0.92);
+  font-size: 0.84rem;
+  line-height: 1.25rem;
+}
+
+.lfg-detail-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.lfg-detail-fact {
+  min-width: 0;
+  border: 1px solid rgba(115, 115, 115, 0.2);
+  background: rgba(0, 0, 0, 0.24);
+  border-radius: 5px;
+  padding: 0.55rem 0.5rem;
+  text-align: left;
+}
+
+.lfg-detail-fact span,
+.lfg-detail-fact small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lfg-detail-fact span {
+  color: rgba(203, 213, 225, 0.7);
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.lfg-detail-fact strong {
+  display: block;
+  margin-top: 0.12rem;
+  color: #f8fafc;
+  font-size: 1rem;
+  line-height: 1.15;
+}
+
+.lfg-detail-fact small {
+  margin-top: 0.1rem;
+  color: rgba(163, 163, 163, 0.74);
+  font-size: 0.68rem;
+}
+
+.lfg-detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.lfg-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 0.9rem;
+  align-items: start;
+}
+
+.lfg-detail-main,
+.lfg-detail-sidebar {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.lfg-detail-role-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+}
+
+.lfg-detail-role-row {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border: 1px solid rgba(115, 115, 115, 0.2);
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 5px;
+  padding: 0.45rem 0.6rem;
+  color: rgba(229, 231, 235, 0.88);
+  font-size: 0.8rem;
+}
+
+.lfg-detail-role-row strong {
+  color: #f8fafc;
+  font-size: 0.84rem;
+}
+
+.lfg-detail-signup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.8rem;
+}
+
+.lfg-detail-signup-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.lfg-detail-signup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+
+.lfg-detail-error {
+  width: 100%;
+  border: 1px solid rgba(248, 113, 113, 0.42);
+  background: rgba(80, 18, 18, 0.42);
+  border-radius: 5px;
+  color: #fecaca;
+  font-size: 0.78rem;
+  line-height: 1.1rem;
+  padding: 0.55rem 0.65rem;
+  text-align: left;
+}
+
+.lfg-detail-notice {
+  width: 100%;
+  border: 1px solid rgba(74, 222, 128, 0.34);
+  background: rgba(18, 68, 38, 0.38);
+  border-radius: 5px;
+  color: #bbf7d0;
+  font-size: 0.78rem;
+  line-height: 1.1rem;
+  padding: 0.55rem 0.65rem;
+  text-align: left;
+}
+
+.lfg-kicker {
+  color: rgba(203, 213, 225, 0.74);
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+}
+
+.lfg-empty-state {
+  border-radius: 6px;
+  border: 1px dashed rgba(115, 115, 115, 0.26);
+  background: rgba(0, 0, 0, 0.18);
+  color: rgba(212, 212, 212, 0.74);
+  padding: 1.25rem;
+}
+
+.lfg-empty-state-large {
+  text-align: center;
+  padding: 2rem 1.5rem;
+}
+
+.lfg-empty-title {
+  color: #f8fafc;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.lfg-form-shell {
+  max-width: 100%;
+}
+
+.lfg-mini-label {
+  color: rgba(203, 213, 225, 0.72);
+  font-size: 0.58rem;
+  line-height: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin-bottom: 0.22rem;
+  text-align: left;
+}
+
+.lfg-create-flow {
+  max-width: 100%;
+}
+
+.lfg-step-track {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.lfg-step-tab {
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border: 1px solid rgba(115, 115, 115, 0.18);
+  background: rgba(0, 0, 0, 0.2);
+  color: rgba(212, 212, 212, 0.76);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.lfg-step-tab span {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(115, 115, 115, 0.24);
+  background: rgba(0, 0, 0, 0.24);
+  font-size: 0.72rem;
+}
+
+.lfg-step-tab.is-active,
+.lfg-step-tab.is-complete {
+  border-color: rgba(148, 163, 184, 0.34);
+  background: rgba(71, 85, 105, 0.24);
+  color: #f8fafc;
+}
+
+.lfg-step-panel {
+  border: 1px solid rgba(115, 115, 115, 0.18);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.025) 0%,
+    rgba(0, 0, 0, 0.12) 100%
+  );
+  padding: 1rem;
+  min-height: 342px;
+}
+
+.lfg-character-option,
+.lfg-role-option {
+  min-height: 54px;
+  border: 1px solid rgba(115, 115, 115, 0.18);
+  background: rgba(0, 0, 0, 0.2);
+  color: rgba(229, 231, 235, 0.8);
+  padding: 0.65rem 0.75rem;
+  text-align: left;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.lfg-character-option {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.lfg-character-option span:last-child {
+  color: rgba(212, 212, 212, 0.64);
+  font-size: 0.76rem;
+}
+
+.lfg-role-option {
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.lfg-character-option:hover,
+.lfg-character-option.is-active,
+.lfg-role-option:hover,
+.lfg-role-option.is-active {
+  border-color: rgba(148, 163, 184, 0.36);
+  background: rgba(71, 85, 105, 0.22);
+  color: #f8fafc;
+}
+
+.lfg-editor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(250px, 0.8fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.lfg-field {
+  width: 100%;
+  border-radius: 6px;
+  border: 1px solid rgba(115, 115, 115, 0.2);
+  background: rgba(0, 0, 0, 0.2);
+  color: #f8fafc;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.92rem;
+  outline: none;
+}
+
+.lfg-field::placeholder {
+  color: rgba(163, 163, 163, 0.5);
+}
+
+.lfg-field:focus {
+  border-color: rgba(148, 163, 184, 0.34);
+  box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.12);
+}
+
+.lfg-action-button {
+  border-radius: 6px;
+  border: 1px solid rgba(115, 115, 115, 0.2);
+  background: rgba(0, 0, 0, 0.2);
+  color: #f8fafc;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.lfg-action-button:hover {
+  background: rgba(0, 0, 0, 0.32);
+  border-color: rgba(148, 163, 184, 0.26);
+}
+
+.lfg-action-button-primary {
+  min-width: 150px;
+  border-color: rgba(148, 163, 184, 0.58);
+  background: linear-gradient(
+    180deg,
+    rgba(58, 71, 86, 0.88) 0%,
+    rgba(20, 28, 37, 0.94) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 0 1px rgba(0, 0, 0, 0.38);
+  color: #f8fafc;
+  font-weight: 700;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.85);
+}
+
+.lfg-action-button-primary:hover {
+  border-color: rgba(203, 213, 225, 0.76);
+  background: linear-gradient(
+    180deg,
+    rgba(71, 86, 103, 0.96) 0%,
+    rgba(27, 38, 50, 0.98) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0 0 1px rgba(0, 0, 0, 0.42);
+}
+
+.lfg-action-button-danger {
+  border-color: rgba(248, 113, 113, 0.36);
+  color: #fecaca;
+}
+
+.lfg-action-button-danger:hover {
+  border-color: rgba(248, 113, 113, 0.6);
+  background: linear-gradient(
+    180deg,
+    rgba(82, 34, 34, 0.9) 0%,
+    rgba(31, 18, 18, 0.94) 100%
+  );
+  color: #fee2e2;
+}
+
+.lfg-list-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.lfg-list-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(181, 121, 54, 0.08) 0%,
+    transparent 28%
+  );
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.lfg-list-card:hover::after,
+.lfg-list-card.is-selected::after {
+  opacity: 1;
+}
+
+.lfg-sticky-footer {
+  background: linear-gradient(
+    180deg,
+    rgba(10, 12, 18, 0.08) 0%,
+    rgba(8, 10, 14, 0.78) 28%,
+    rgba(7, 9, 13, 0.92) 100%
+  );
+  backdrop-filter: blur(4px);
+}
+
+.lfg-reference-board {
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.lfg-reference-board-header {
+  padding: 1.25rem 1.4rem 0.7rem;
+}
+
+.lfg-reference-board-title {
+  color: #e9cca1;
+  font-size: 1.48rem;
+  line-height: 1;
+  text-transform: uppercase;
+  font-family:
+    Ysabeau Office,
+    serif;
+}
+
+.lfg-reference-realm-pill {
+  border-radius: 9999px;
+  border: 1px solid rgba(126, 144, 170, 0.34);
+  color: #b9cadf;
+  background: rgba(20, 33, 48, 0.7);
+  padding: 0.32rem 0.85rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.lfg-reference-preview {
+  border-radius: 9999px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  color: rgba(226, 232, 240, 0.82);
+  background: rgba(30, 41, 59, 0.3);
+  padding: 0.28rem 0.8rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lfg-board-pulse {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: rgba(203, 213, 225, 0.78);
+  font-size: 0.74rem;
+}
+
+.lfg-board-pulse span {
+  border: 1px solid rgba(100, 116, 139, 0.24);
+  background: rgba(2, 6, 23, 0.24);
+  padding: 0.28rem 0.65rem;
+}
+
+.lfg-upcoming-strip {
+  border-top: 1px solid rgba(100, 116, 139, 0.14);
+  border-bottom: 1px solid rgba(100, 116, 139, 0.16);
+  background: linear-gradient(
+    180deg,
+    rgba(30, 41, 59, 0.16) 0%,
+    rgba(8, 10, 14, 0.24) 100%
+  );
+  padding: 0.9rem 1.4rem 1rem;
+}
+
+.lfg-upcoming-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.lfg-upcoming-view-all {
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  color: rgba(226, 232, 240, 0.84);
+  background: rgba(9, 12, 18, 0.32);
+  padding: 0.42rem 0.85rem;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.lfg-upcoming-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.lfg-upcoming-card {
+  text-align: left;
+  border: 1px solid rgba(100, 116, 139, 0.22);
+  background: rgba(5, 8, 14, 0.28);
+  padding: 0.75rem;
+  min-height: 112px;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.lfg-upcoming-card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(148, 163, 184, 0.36);
+  background: rgba(30, 41, 59, 0.18);
+}
+
+.lfg-upcoming-time {
+  color: #cbd5e1;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.lfg-upcoming-title {
+  color: #f5f5f5;
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-top: 0.35rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lfg-upcoming-meta,
+.lfg-upcoming-need {
+  color: rgba(212, 212, 212, 0.72);
+  font-size: 0.74rem;
+  margin-top: 0.28rem;
+}
+
+.lfg-upcoming-need {
+  color: rgba(148, 163, 184, 0.88);
+}
+
+.lfg-reference-filter-bar {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 120px 120px 178px;
+  gap: 0.65rem;
+  padding: 0 1.4rem 0.9rem;
+}
+
+.lfg-reference-search,
+.lfg-reference-select {
+  height: 42px;
+  border: 1px solid rgba(82, 82, 91, 0.82);
+  background: rgba(8, 10, 14, 0.72);
+  color: #e5e7eb;
+  padding: 0 0.95rem;
+  outline: none;
+  font-size: 0.84rem;
+}
+
+.lfg-reference-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: rgba(212, 212, 212, 0.88);
+  font-size: 0.78rem;
+  grid-column: 1 / -1;
+  min-height: 26px;
+}
+
+.lfg-reference-checkbox input {
+  width: 20px;
+  height: 20px;
+  accent-color: #94a3b8;
+}
+
+.lfg-timing-segment {
+  height: 42px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid rgba(82, 82, 91, 0.82);
+  background: rgba(8, 10, 14, 0.68);
+}
+
+.lfg-timing-segment button {
+  color: rgba(212, 212, 212, 0.76);
+  font-size: 0.78rem;
+  border-right: 1px solid rgba(63, 63, 70, 0.9);
+}
+
+.lfg-timing-segment button:last-child {
+  border-right: 0;
+}
+
+.lfg-timing-segment button.is-active {
+  color: #f5f5f5;
+  background: rgba(51, 65, 85, 0.62);
+}
+
+.lfg-reference-row {
+  display: grid;
+  grid-template-columns:
+    42px minmax(180px, 1fr) 64px 72px minmax(120px, 0.8fr)
+    76px;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.52rem 0.75rem;
+  border-radius: 8px;
+}
+
+.lfg-reference-row-interactive {
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.lfg-reference-row-interactive:hover {
+  transform: translateY(-1px);
+  border-color: rgba(148, 163, 184, 0.34);
+  background: rgba(30, 41, 59, 0.14);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 234, 198, 0.03),
+    0 8px 18px rgba(0, 0, 0, 0.18);
+}
+
+.lfg-reference-crest {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid rgba(140, 151, 168, 0.32);
+  background: linear-gradient(
+    180deg,
+    rgba(43, 56, 71, 0.8) 0%,
+    rgba(23, 30, 39, 0.85) 100%
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+
+.lfg-reference-crest-mark {
+  color: #e3c089;
+  font-size: 1.05rem;
+  font-family:
+    Ysabeau Office,
+    serif;
+}
+
+.lfg-reference-main {
+  padding-right: 0.45rem;
+}
+
+.lfg-reference-meta,
+.lfg-reference-size {
+  color: rgba(230, 214, 189, 0.88);
+  font-size: 0.82rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.lfg-reference-size {
+  font-size: 1rem;
+  font-family:
+    Ysabeau Office,
+    serif;
+}
+
+.lfg-reference-meta-icon {
+  display: none;
+}
+
+.lfg-reference-status {
+  font-size: 0.78rem;
+  line-height: 1.2;
+}
+
+.lfg-reference-action {
+  height: 38px;
+  border: 1px solid rgba(216, 174, 97, 0.42);
+  background: linear-gradient(
+    180deg,
+    rgba(79, 54, 25, 0.85) 0%,
+    rgba(35, 25, 14, 0.92) 100%
+  );
+  color: #efd3a3;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.74rem;
+}
+
+.lfg-reference-action-cell {
+  height: 30px;
+  border: 1px solid rgba(100, 116, 139, 0.34);
+  background: rgba(15, 23, 42, 0.52);
+  color: #cbd5e1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.66rem;
+}
+
+.lfg-listing-section {
+  min-width: 0;
+}
+
+.lfg-listing-section-header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.2rem 0.2rem 0.5rem;
+}
+
+.lfg-listing-section-title {
+  color: #f5f5f5;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.lfg-listing-section-description {
+  color: rgba(163, 163, 163, 0.7);
+  font-size: 0.74rem;
+}
+
+.lfg-listing-section-count {
+  color: rgba(203, 213, 225, 0.74);
+  font-size: 0.72rem;
+}
+
+.lfg-schedule-preset {
+  min-height: 36px;
+  border: 1px solid rgba(71, 85, 105, 0.72);
+  background: linear-gradient(
+    180deg,
+    rgba(20, 26, 36, 0.92) 0%,
+    rgba(8, 11, 18, 0.94) 100%
+  );
+  color: rgba(226, 232, 240, 0.84);
+  box-shadow:
+    inset 0 1px 0 rgba(226, 232, 240, 0.05),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  font-size: 0.82rem;
+}
+
+.lfg-schedule-preset:hover,
+.lfg-schedule-preset.is-active {
+  border-color: rgba(148, 163, 184, 0.42);
+  background: linear-gradient(
+    180deg,
+    rgba(51, 65, 85, 0.92) 0%,
+    rgba(30, 41, 59, 0.96) 100%
+  );
+  color: #f5f5f5;
+  box-shadow:
+    inset 0 1px 0 rgba(241, 245, 249, 0.08),
+    0 0 0 1px rgba(148, 163, 184, 0.08);
+}
+
+.lfg-schedule-summary {
+  border: 1px solid rgba(82, 82, 91, 0.5);
+  background: rgba(5, 8, 14, 0.22);
+  padding: 0.75rem;
+}
+
+.lfg-reminder-note {
+  margin-top: 0.6rem;
+  border-top: 1px solid rgba(82, 82, 91, 0.42);
+  padding-top: 0.55rem;
+  color: rgba(148, 163, 184, 0.82);
+  font-size: 0.72rem;
+  line-height: 1.25;
+}
+
+.lfg-reference-results {
+  text-align: center;
+  color: rgba(203, 213, 225, 0.84);
+  padding: 0.8rem 1.4rem 0.9rem;
+  font-size: 0.88rem;
+}
+
+.lfg-reference-note {
+  border-top: 1px solid rgba(82, 82, 91, 0.42);
+  color: rgba(163, 163, 163, 0.74);
+  padding: 0.95rem 1.4rem 1.1rem;
+  font-size: 0.85rem;
+}
+
+.lfg-search-input {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid rgba(82, 82, 91, 0.5);
+  background: rgba(5, 8, 14, 0.22);
+  color: #f5f5f5;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.92rem;
+  outline: none;
+}
+
+.lfg-search-input::placeholder {
+  color: rgba(163, 163, 163, 0.42);
+}
+
+.lfg-search-input:focus {
+  border-color: rgba(148, 163, 184, 0.34);
+  box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.12);
+}
+
+.lfg-window-shell .p-5 {
+  padding: 0.55rem;
+}
+
+.lfg-window-shell .p-4 {
+  padding: 0.46rem;
+}
+
+.lfg-window-shell .p-3 {
+  padding: 0.4rem;
+}
+
+.lfg-window-shell .px-5 {
+  padding-left: 0.65rem;
+  padding-right: 0.65rem;
+}
+
+.lfg-window-shell .py-4 {
+  padding-top: 0.4rem;
+  padding-bottom: 0.4rem;
+}
+
+.lfg-window-shell .pt-5 {
+  padding-top: 0.45rem;
+}
+
+.lfg-window-shell .pb-4 {
+  padding-bottom: 0.38rem;
+}
+
+.lfg-window-shell .mt-5 {
+  margin-top: 0.42rem;
+}
+
+.lfg-window-shell .mt-4 {
+  margin-top: 0.36rem;
+}
+
+.lfg-window-shell .mt-3 {
+  margin-top: 0.3rem;
+}
+
+.lfg-window-shell .mt-2 {
+  margin-top: 0.2rem;
+}
+
+.lfg-window-shell .mb-4 {
+  margin-bottom: 0.55rem;
+}
+
+.lfg-window-shell .mb-3 {
+  margin-bottom: 0.45rem;
+}
+
+.lfg-window-shell .mb-2 {
+  margin-bottom: 0.3rem;
+}
+
+.lfg-window-shell .gap-5 {
+  gap: 0.5rem;
+}
+
+.lfg-window-shell .gap-4 {
+  gap: 0.42rem;
+}
+
+.lfg-window-shell .gap-3 {
+  gap: 0.32rem;
+}
+
+.lfg-window-shell .gap-2 {
+  gap: 0.24rem;
+}
+
+.lfg-window-shell .space-y-4 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0.36rem;
+}
+
+.lfg-window-shell .space-y-3 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0.3rem;
+}
+
+.lfg-window-shell .space-y-2 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0.22rem;
+}
+
+.lfg-window-shell label,
+.lfg-window-shell .text-sm {
+  font-size: 0.78rem;
+  line-height: 1.15rem;
+}
+
+.lfg-window-shell .text-xs {
+  font-size: 0.68rem;
+  line-height: 0.95rem;
+}
+
+.lfg-window-shell .text-lg {
+  font-size: 1rem;
+  line-height: 1.2rem;
+}
+
+.lfg-window-shell .text-xl {
+  font-size: 1.12rem;
+  line-height: 1.28rem;
+}
+
+.lfg-window-shell .charCreationButton {
+  padding-top: 0.42rem;
+  padding-bottom: 0.42rem;
+  min-height: 30px;
+  line-height: 1;
+}
+
+.lfg-window-shell input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+}
+
+.lfg-window-shell .border-t {
+  border-top-width: 1px;
+}
+
+.lfg-window-shell .lfg-step-panel > .flex:first-child {
+  align-items: center;
+}
+
+.lfg-window-shell .lfg-step-panel > .flex:first-child .lfg-kicker {
+  display: none;
+}
+
+.lfg-window-shell .lfg-step-panel > .flex:first-child .lfg-summary-card {
+  padding-top: 0.35rem;
+  padding-bottom: 0.35rem;
+}
+
+.lfg-window-shell .lfg-step-panel > .mt-5 {
+  margin-top: 0.35rem;
+}
+
+.lfg-window-shell .lfg-subpanel .lfg-mini-label + .lfg-field,
+.lfg-window-shell .lfg-subpanel .lfg-mini-label + button,
+.lfg-window-shell .lfg-subpanel .lfg-mini-label + input {
+  margin-top: 0;
+}
+
+.lfg-main-grid {
+  gap: 0.65rem;
+}
+
+.lfg-reference-header {
+  gap: 0.65rem;
+}
+
+.lfg-reference-title-row {
+  gap: 0.55rem;
+}
+
+.lfg-reference-tabs {
+  padding: 0 14px;
+  margin: 0 -14px;
+}
+
+.lfg-reference-tab {
+  min-width: 138px;
+  padding: 0.46rem 0.8rem;
+  font-size: 0.72rem;
+}
+
+.lfg-reference-primary,
+.lfg-reference-secondary {
+  height: 34px;
+  padding: 0 0.82rem;
+  gap: 0.42rem;
+  font-size: 0.68rem;
+}
+
+.lfg-reference-plus {
+  width: 18px;
+  height: 18px;
+  font-size: 0.75rem;
+}
+
+.lfg-toolbar-button {
+  height: 28px;
+  min-width: 64px;
+  padding: 0 0.7rem;
+  font-size: 0.68rem;
+}
+
+.lfg-chip {
+  padding: 0.12rem 0.45rem;
+  font-size: 0.68rem;
+  line-height: 0.9rem;
+}
+
+.lfg-summary-card {
+  padding: 0.55rem 0.65rem;
+}
+
+.lfg-summary-label {
+  font-size: 0.6rem;
+  margin-bottom: 0.1rem;
+}
+
+.lfg-summary-value {
+  font-size: 0.95rem;
+}
+
+.lfg-kicker {
+  font-size: 0.58rem;
+}
+
+.lfg-empty-state {
+  padding: 0.75rem;
+}
+
+.lfg-empty-state-large {
+  padding: 1.15rem 1rem;
+}
+
+.lfg-empty-title {
+  font-size: 0.95rem;
+}
+
+.lfg-step-track {
+  gap: 0.35rem;
+}
+
+.lfg-step-tab {
+  height: 32px;
+  gap: 0.32rem;
+  font-size: 0.66rem;
+}
+
+.lfg-step-tab span {
+  width: 16px;
+  height: 16px;
+  font-size: 0.62rem;
+}
+
+.lfg-step-panel {
+  padding: 0.48rem;
+  min-height: 250px;
+}
+
+.lfg-character-option,
+.lfg-role-option {
+  min-height: 34px;
+  padding: 0.32rem 0.42rem;
+}
+
+.lfg-character-option span:last-child {
+  font-size: 0.68rem;
+  line-height: 0.9rem;
+}
+
+.lfg-role-option {
+  font-size: 0.72rem;
+}
+
+.lfg-editor-grid {
+  gap: 0.38rem;
+}
+
+.lfg-field {
+  border-radius: 8px;
+  padding: 0.34rem 0.5rem;
+  font-size: 0.78rem;
+  line-height: 0.95rem;
+  color-scheme: dark;
+}
+
+/* The drop-down triggers, which are buttons rather than the inputs sharing
+   this class. */
+button.lfg-field {
+  background-color: rgba(12, 8, 5, 0.96);
+}
+
+.lfg-action-button {
+  border-radius: 8px;
+  min-height: 30px;
+}
+
+.lfg-sticky-footer {
+  padding-top: 0.28rem;
+  margin-top: 0.28rem;
+}
+
+.lfg-reference-board-header {
+  padding: 0.7rem 0.9rem 0.45rem;
+}
+
+.lfg-reference-board-title {
+  font-size: 1.15rem;
+}
+
+.lfg-reference-realm-pill,
+.lfg-reference-preview {
+  padding: 0.18rem 0.55rem;
+  font-size: 0.6rem;
+}
+
+.lfg-board-pulse {
+  gap: 0.3rem;
+  font-size: 0.66rem;
+}
+
+.lfg-board-pulse span {
+  padding: 0.18rem 0.45rem;
+}
+
+.lfg-upcoming-strip {
+  padding: 0.5rem 0.9rem 0.6rem;
+}
+
+.lfg-upcoming-heading {
+  gap: 0.55rem;
+  margin-bottom: 0.45rem;
+}
+
+.lfg-upcoming-view-all {
+  padding: 0.28rem 0.58rem;
+  font-size: 0.64rem;
+}
+
+.lfg-upcoming-grid {
+  gap: 0.45rem;
+}
+
+.lfg-upcoming-card {
+  padding: 0.48rem;
+  min-height: 82px;
+}
+
+.lfg-upcoming-time {
+  font-size: 0.7rem;
+}
+
+.lfg-upcoming-title {
+  font-size: 0.8rem;
+  margin-top: 0.18rem;
+}
+
+.lfg-upcoming-meta,
+.lfg-upcoming-need {
+  font-size: 0.66rem;
+  margin-top: 0.16rem;
+}
+
+.lfg-reference-filter-bar {
+  gap: 0.42rem;
+  padding: 0 0.9rem 0.55rem;
+}
+
+.lfg-reference-search,
+.lfg-reference-select,
+.lfg-timing-segment {
+  height: 32px;
+}
+
+.lfg-reference-search,
+.lfg-reference-select {
+  padding: 0 0.65rem;
+  font-size: 0.72rem;
+}
+
+.lfg-reference-checkbox {
+  gap: 0.42rem;
+  font-size: 0.68rem;
+  min-height: 20px;
+}
+
+.lfg-reference-checkbox input {
+  width: 15px;
+  height: 15px;
+}
+
+.lfg-timing-segment button {
+  font-size: 0.68rem;
+}
+
+.lfg-reference-row {
+  grid-template-columns:
+    34px minmax(170px, 1fr) 54px 62px minmax(100px, 0.8fr)
+    64px;
+  gap: 0.38rem;
+  padding: 0.42rem 0.52rem;
+}
+
+.lfg-reference-crest {
+  width: 32px;
+  height: 32px;
+}
+
+.lfg-reference-crest-mark {
+  font-size: 0.9rem;
+}
+
+.lfg-reference-meta,
+.lfg-reference-size {
+  font-size: 0.72rem;
+  gap: 0.22rem;
+}
+
+.lfg-reference-size {
+  font-size: 0.86rem;
+}
+
+.lfg-reference-status {
+  font-size: 0.68rem;
+}
+
+.lfg-reference-action,
+.lfg-reference-action-cell {
+  height: 28px;
+  font-size: 0.62rem;
+}
+
+.lfg-listing-section-header {
+  padding: 0.1rem 0.1rem 0.3rem;
+}
+
+.lfg-listing-section-title {
+  font-size: 0.82rem;
+}
+
+.lfg-listing-section-description,
+.lfg-listing-section-count {
+  font-size: 0.64rem;
+}
+
+.lfg-schedule-preset {
+  min-height: 24px;
+  font-size: 0.72rem;
+}
+
+.lfg-schedule-summary {
+  padding: 0.34rem;
+}
+
+.lfg-reference-results {
+  padding: 0.45rem 0.9rem 0.5rem;
+  font-size: 0.74rem;
+}
+
+.lfg-reference-note {
+  padding: 0.55rem 0.9rem 0.65rem;
+  font-size: 0.72rem;
+}
+
+.realm-war-shell {
+  position: relative;
+  color: #efe0bd;
+  background:
+    linear-gradient(180deg, rgba(6, 6, 5, 0.1), rgba(0, 0, 0, 0.02)),
+    radial-gradient(
+      circle at 18% 8%,
+      rgba(162, 112, 42, 0.055),
+      transparent 34%
+    );
+  box-shadow:
+    inset 0 0 24px rgba(0, 0, 0, 0.42),
+    inset 0 0 0 1px rgba(238, 196, 116, 0.035);
+  text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.95);
+}
+
+.realm-war-shell::before,
+.realm-war-shell::after {
+  display: none;
+}
+
+.realm-war-topbar {
+  position: relative;
+  min-height: 72px;
+  border-bottom: 0;
+  background:
+    linear-gradient(180deg, rgba(10, 9, 8, 0.24), rgba(10, 8, 6, 0.06)),
+    linear-gradient(90deg, rgba(83, 56, 25, 0.055), transparent 42%);
+  box-shadow:
+    inset 0 -1px 0 rgba(255, 227, 165, 0.022),
+    0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.realm-war-title {
+  color: #fff5da;
+  font-family: "Ysabeau Office", serif;
+  letter-spacing: 0.035em;
+  font-size: 1.24rem;
+  text-shadow:
+    1px 1px 0 #000,
+    0 0 8px rgba(205, 148, 54, 0.25);
+}
+
+.realm-war-subtitle,
+.realm-war-shell .lfg-mini-label {
+  color: #c8a46a;
+  letter-spacing: 0.18em;
+}
+
+.realm-war-grid {
+  position: relative;
+  z-index: 2;
+}
+
+.realm-war-left-column,
+.realm-war-right-column {
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.16));
+}
+
+.realm-war-panel {
+  border-radius: 0;
+  border: 0;
+  background: linear-gradient(180deg, rgba(12, 9, 7, 0.15), rgba(5, 4, 3, 0.1));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 220, 150, 0.018),
+    inset 0 0 12px rgba(0, 0, 0, 0.3);
+  backdrop-filter: none;
+}
+
+.realm-war-panel.frameminimal2 {
+  background-size: 100% 100%;
+}
+
+.realm-war-panel-header {
+  min-height: 50px;
+  border-bottom: 0;
+  background:
+    linear-gradient(180deg, rgba(26, 19, 13, 0.18), rgba(15, 11, 8, 0.07)),
+    linear-gradient(90deg, rgba(119, 78, 25, 0.045), transparent 70%);
+  box-shadow: inset 0 -1px 0 rgba(255, 225, 159, 0.02);
+}
+
+.realm-war-section-title {
+  color: #fff3d4;
+  letter-spacing: 0.01em;
+}
+
+.realm-war-row,
+.realm-war-feed-row,
+.realm-war-relic-row {
+  border-radius: 0;
+  border-color: rgba(153, 104, 42, 0.055);
+  background:
+    linear-gradient(180deg, rgba(42, 30, 20, 0.16), rgba(12, 9, 7, 0.22)),
+    linear-gradient(90deg, rgba(128, 82, 25, 0.03), transparent 34%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 225, 168, 0.016),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.15);
+}
+
+.realm-war-left-column .realm-war-row,
+.realm-war-right-column .realm-war-feed-row,
+.realm-war-right-column .realm-war-relic-row {
+  border-left-color: transparent;
+  border-right-color: transparent;
+}
+
+.realm-war-feed-row {
+  position: relative;
+  padding-left: 0.58rem;
+}
+
+.realm-war-feed-row::before {
+  display: none;
+}
+
+.realm-war-map-panel {
+  background:
+    linear-gradient(180deg, rgba(20, 14, 9, 0.16), rgba(5, 5, 4, 0.1)),
+    radial-gradient(circle at 50% 42%, rgba(100, 71, 38, 0.04), transparent 44%);
+}
+
+.realm-war-map-frame {
+  border-top: 0;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(71, 54, 30, 0.12), transparent 44%),
+    #040302;
+  box-shadow:
+    inset 0 0 0 1px rgba(218, 166, 76, 0.025),
+    inset 0 0 20px rgba(0, 0, 0, 0.72);
+}
+
+.realm-war-map-frame > div {
+  border: 0;
+  background:
+    radial-gradient(circle at 48% 48%, rgba(64, 47, 28, 0.2), transparent 44%),
+    rgba(0, 0, 0, 0.88);
+}
+
+.realm-war-map-frame button.bg-gray-800 {
+  width: 30px;
+  height: 30px;
+  border-radius: 2px;
+  border: 1px solid rgba(190, 141, 65, 0.24);
+  color: #f2d59a;
+  background: linear-gradient(
+    180deg,
+    rgba(56, 37, 17, 0.82),
+    rgba(18, 16, 14, 0.9)
+  );
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 224, 158, 0.04),
+    0 0 0 1px rgba(0, 0, 0, 0.48);
+}
+
+.realm-war-map-frame button.bg-gray-800:hover {
+  background: linear-gradient(180deg, #5a3717, #1c1510);
+}
+
+.realm-war-button {
+  min-height: 30px;
+  border: 1px solid rgba(210, 155, 64, 0.18);
+  border-radius: 0;
+  background:
+    linear-gradient(180deg, rgba(79, 49, 17, 0.72), rgba(33, 21, 10, 0.76)),
+    linear-gradient(90deg, transparent, rgba(255, 217, 135, 0.05), transparent);
+  color: #f4dca7;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.66rem;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 218, 140, 0.025),
+    0 0 0 1px rgba(0, 0, 0, 0.28);
+}
+
+.realm-war-button:hover {
+  background:
+    linear-gradient(180deg, rgba(113, 71, 23, 0.98), rgba(43, 28, 13, 0.98)),
+    linear-gradient(90deg, transparent, rgba(255, 217, 135, 0.1), transparent);
+  color: #fff0bf;
+}
+
+.realm-war-filter-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+  border-color: rgba(155, 104, 35, 0.16);
+  background: rgba(7, 6, 5, 0.52);
+  color: #d9c398;
+  box-shadow: inset 0 0 0 1px rgba(255, 224, 158, 0.04);
+}
+
+.realm-war-filter-button:hover,
+.realm-war-filter-button.is-active {
+  border-color: rgba(222, 166, 73, 0.42);
+  background: linear-gradient(
+    180deg,
+    rgba(89, 56, 19, 0.85),
+    rgba(25, 16, 8, 0.88)
+  );
+  color: #fff0c2;
+}
+
+.realm-war-filter-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: cover;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 1px rgba(255, 230, 170, 0.1);
+}
+
+.realm-war-badge {
+  border-radius: 0;
+  height: 24px;
+  width: 24px;
+  min-width: 24px;
+  padding: 0;
+  overflow: hidden;
+  background: rgba(6, 5, 4, 0.62);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+.realm-war-badge-icon {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.realm-war-shell .lfg-reference-crest {
+  border-radius: 0;
+  border-color: rgba(159, 114, 54, 0.14);
+  background: linear-gradient(
+    180deg,
+    rgba(42, 45, 47, 0.58),
+    rgba(14, 15, 16, 0.72)
+  );
+}
+
+.realm-war-shell .lfg-reference-row {
+  grid-template-columns: 34px minmax(0, 1fr) 58px;
+}
+
+.realm-war-shell .lfg-empty-state {
+  border-radius: 0;
+  border-color: rgba(151, 101, 38, 0.12);
+  background: linear-gradient(
+    180deg,
+    rgba(20, 13, 8, 0.3),
+    rgba(5, 4, 3, 0.48)
+  );
+  color: #cdbb94;
+}
+
+.realm-war-shell .lfg-chip,
+.realm-war-shell .lfg-reference-preview {
+  border-radius: 0;
+  border-color: rgba(181, 127, 49, 0.18);
+  background: rgba(10, 8, 6, 0.44);
+  color: #ecd4a3;
+}
+
+.guild-window-shell {
+  position: relative;
+  color: #ead7ae;
+  text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.96);
+}
+
+.guild-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  height: 72px;
+  padding: 4px 10px 5px 6px;
+  background:
+    linear-gradient(180deg, rgba(16, 11, 7, 0.26), rgba(6, 5, 4, 0.14)),
+    linear-gradient(90deg, rgba(131, 88, 35, 0.06), transparent 58%);
+  box-shadow: inset 0 -1px 0 rgba(255, 226, 160, 0.03);
+}
+
+.guild-title {
+  max-width: 430px;
+  color: #fff4d5;
+  font-family: "Ysabeau Office", serif;
+  font-size: 1.34rem;
+  line-height: 1.15;
+  letter-spacing: 0;
+}
+
+.guild-heading {
+  color: #fff1c8;
+  font-family: "Ysabeau Office", serif;
+  font-size: 0.98rem;
+  line-height: 1.05;
+}
+
+.guild-kicker {
+  color: #c49c5d;
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.guild-motd,
+.guild-small {
+  color: #cdbb94;
+  font-size: 0.72rem;
+  line-height: 1.25;
+}
+
+.guild-motd {
+  max-width: 520px;
+  margin-top: 4px;
+  color: #e6cf98;
+}
+
+.guild-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 58px);
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.guild-stat {
+  height: 44px;
+  border: 1px solid rgba(177, 124, 47, 0.16);
+  background: linear-gradient(
+    180deg,
+    rgba(40, 26, 12, 0.52),
+    rgba(10, 8, 6, 0.58)
+  );
+  color: #cdbb94;
+  text-align: center;
+  text-transform: uppercase;
+  font-size: 0.54rem;
+  letter-spacing: 0.08em;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+button.guild-stat {
+  cursor: pointer;
+}
+
+button.guild-stat:hover,
+button.guild-stat.is-active {
+  border-color: rgba(226, 190, 112, 0.36);
+  color: #fff0bf;
+}
+
+.guild-stat span {
+  color: #fff0bf;
+  font-size: 1rem;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.guild-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(153, 104, 42, 0.085);
+  background:
+    linear-gradient(180deg, rgba(25, 18, 12, 0.2), rgba(5, 4, 3, 0.36)),
+    linear-gradient(90deg, rgba(128, 82, 25, 0.03), transparent 36%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 220, 150, 0.02),
+    inset 0 0 14px rgba(0, 0, 0, 0.32);
+}
+
+.guild-section-title {
+  height: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 9px 7px;
+  border-bottom: 1px solid rgba(255, 224, 158, 0.025);
+  background: linear-gradient(
+    180deg,
+    rgba(37, 25, 13, 0.28),
+    rgba(10, 8, 6, 0.08)
+  );
+}
+
+.guild-section-title.is-centered {
+  position: relative;
+  justify-content: center;
+  text-align: center;
+}
+
+.guild-section-title.is-centered > div {
+  min-width: 0;
+}
+
+.guild-section-title.is-centered > :last-child:not(:first-child) {
+  position: absolute;
+  right: 9px;
+}
+
+.guild-mini-button,
+.guild-window-tabs button,
+.guild-center-tabs button,
+.guild-compact-actions button,
+.guild-rsvp,
+.guild-pin-editor button,
+.guild-event-form button,
+.guild-invite-row button,
+.guild-event-actions button,
+.guild-prompt-row button,
+.guild-filter-strip button,
+.guild-time-presets button {
+  height: 24px;
+  min-width: 58px;
+  border: 1px solid rgba(210, 155, 64, 0.2);
+  background: linear-gradient(
+    180deg,
+    rgba(81, 50, 17, 0.82),
+    rgba(26, 18, 9, 0.88)
+  );
+  color: #f5dfab;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.58rem;
+}
+
+.guild-mini-button:hover,
+.guild-window-tabs button:hover,
+.guild-center-tabs button:hover,
+.guild-compact-actions button:hover,
+.guild-rsvp:hover,
+.guild-pin-editor button:hover,
+.guild-event-form button:hover,
+.guild-invite-row button:hover,
+.guild-event-actions button:hover,
+.guild-prompt-row button:hover,
+.guild-filter-strip button:hover,
+.guild-time-presets button:hover {
+  border-color: rgba(222, 166, 73, 0.46);
+  color: #fff1c6;
+}
+
+.guild-window-tabs button.is-active,
+.guild-center-tabs button.is-active,
+.guild-compact-actions button.is-active,
+.guild-filter-strip button.is-active,
+.guild-event-actions button.is-active {
+  border-color: rgba(128, 188, 100, 0.42);
+  color: #c7f0ae;
+}
+
+.guild-roster-list,
+.guild-feed-list,
+.guild-event-list,
+.guild-pin-list {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.guild-roster-list {
+  flex: 1 1 auto;
+  padding: 7px;
+}
+
+.guild-roster-row {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) 42px;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 42px;
+  margin-bottom: 5px;
+  padding: 0 7px;
+  border: 1px solid rgba(155, 104, 35, 0.12);
+  background: rgba(8, 7, 6, 0.36);
+  color: #ead7ae;
+}
+
+.guild-roster-row:hover,
+.guild-roster-row.is-selected {
+  border-color: rgba(222, 166, 73, 0.38);
+  background: linear-gradient(
+    180deg,
+    rgba(75, 47, 17, 0.62),
+    rgba(18, 13, 8, 0.64)
+  );
+}
+
+.guild-roster-row > span:first-child {
+  width: 7px;
+  height: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #554538;
+}
+
+.guild-roster-row > span:first-child.is-online {
+  background: #78bc65;
+  box-shadow: 0 0 5px rgba(120, 188, 101, 0.55);
+}
+
+.guild-selected-member {
+  height: 118px;
+  min-height: 118px;
+  padding: 9px;
+  border-top: 1px solid rgba(255, 224, 158, 0.025);
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.guild-selected-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px;
+  align-items: start;
+  gap: 8px;
+}
+
+.guild-selected-head span {
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(155, 104, 35, 0.12);
+  color: #a98f68;
+  font-size: 0.54rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.guild-selected-head span.is-online {
+  border-color: rgba(128, 188, 100, 0.24);
+  color: #b8df9f;
+}
+
+.guild-pin-list {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 64px;
+  gap: 6px;
+  padding: 7px;
+}
+
+.guild-pin-row,
+.guild-feed-row,
+.guild-event-row {
+  border: 1px solid rgba(155, 104, 35, 0.12);
+  background: linear-gradient(
+    180deg,
+    rgba(34, 23, 13, 0.28),
+    rgba(7, 6, 5, 0.44)
+  );
+}
+
+.guild-pin-row {
+  min-width: 0;
+  padding: 6px 7px;
+}
+
+.guild-pin-author,
+.guild-feed-actor,
+.guild-event-title {
+  color: #fff0bf;
+  font-weight: 700;
+}
+
+.guild-pin-author {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.guild-pin-author svg {
+  color: #e3bf69;
+  font-size: 0.56rem;
+}
+
+.guild-pin-row.is-mine {
+  border-color: rgba(128, 188, 100, 0.28);
+}
+
+.guild-pin-message {
+  height: 28px;
+  overflow: hidden;
+  color: #eee0c2;
+  font-size: 0.76rem;
+  line-height: 1.18;
+}
+
+.guild-pin-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px;
+  gap: 6px;
+  height: 34px;
+  padding: 5px 7px;
+  border-top: 1px solid rgba(255, 224, 158, 0.025);
+}
+
+.guild-pin-editor input,
+.guild-event-form input,
+.guild-event-form textarea {
+  min-width: 0;
+  border: 1px solid rgba(155, 104, 35, 0.18);
+  background: rgba(0, 0, 0, 0.42);
+  color: #fff3d4;
+  font-size: 0.72rem;
+  outline: none;
+}
+
+.guild-pin-editor input {
+  height: 24px;
+  padding: 0 7px;
+}
+
+.guild-pin-meter {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  height: 16px;
+  padding: 0 7px 4px;
+  color: #bda982;
+  font-size: 0.56rem;
+}
+
+.guild-pin-meter > div {
+  height: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(155, 104, 35, 0.12);
+  background: rgba(0, 0, 0, 0.42);
+}
+
+.guild-pin-meter i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    rgba(128, 188, 100, 0.48),
+    rgba(226, 190, 112, 0.72)
+  );
+}
+
+.guild-prompt-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  height: 30px;
+  padding: 0 7px 6px;
+}
+
+.guild-prompt-row button {
+  min-width: 0;
+  height: 24px;
+  overflow: hidden;
+  padding: 0 5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.62rem;
+}
+
+.guild-feed-list {
+  flex: 1 1 auto;
+  padding: 7px;
+}
+
+.guild-feed-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 8px;
+  min-height: 47px;
+  margin-bottom: 6px;
+  padding: 7px;
+}
+
+.guild-feed-mark {
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(181, 127, 49, 0.28);
+  background: rgba(7, 6, 5, 0.56);
+  color: #f4dca7;
+  font-size: 0.62rem;
+}
+
+.guild-filter-strip {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: #c49c5d;
+  font-size: 0.62rem;
+}
+
+.guild-window-tabs,
+.guild-center-tabs {
+  height: 28px;
+  min-height: 28px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.guild-window-tabs {
+  width: 250px;
+  justify-self: center;
+  align-self: center;
+  gap: 4px;
+  padding: 2px;
+  border: 1px solid rgba(155, 104, 35, 0.14);
+  background: rgba(0, 0, 0, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 224, 158, 0.035);
+}
+
+.guild-window-tabs button,
+.guild-center-tabs button {
+  min-width: 0;
+  width: 100%;
+  height: 28px;
+  font-size: 0.6rem;
+}
+
+.guild-window-tabs button {
+  height: 22px;
+  border-color: rgba(155, 104, 35, 0.12);
+  background: rgba(9, 7, 5, 0.46);
+  color: #cdbb94;
+}
+
+.guild-window-tabs button.is-active {
+  border-color: rgba(226, 190, 112, 0.36);
+  background: linear-gradient(
+    180deg,
+    rgba(69, 43, 15, 0.72),
+    rgba(20, 14, 8, 0.82)
+  );
+  box-shadow: inset 0 -2px 0 rgba(226, 190, 112, 0.42);
+  color: #fff0bf;
+}
+
+.guild-compact-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.guild-compact-actions button {
+  min-width: 54px;
+  height: 22px;
+  padding: 0 7px;
+}
+
+.guild-compact-actions button:disabled {
+  border-color: rgba(155, 104, 35, 0.1);
+  background: rgba(23, 17, 10, 0.42);
+  color: #7f6d54;
+}
+
+.guild-invite-row {
+  height: 52px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px 76px;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 8px;
+}
+
+.guild-invite-row.is-menu {
+  height: 44px;
+  grid-template-columns: minmax(0, 1fr) 180px 62px;
+  padding: 6px 7px;
+  border: 1px solid rgba(155, 104, 35, 0.12);
+  background: rgba(0, 0, 0, 0.14);
+}
+
+.guild-invite-copy {
+  min-width: 0;
+}
+
+.guild-invite-copy div {
+  overflow: hidden;
+  color: #fff0bf;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.72rem;
+}
+
+.guild-invite-copy span {
+  display: block;
+  overflow: hidden;
+  margin-top: 2px;
+  color: #bda982;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.6rem;
+}
+
+.guild-invite-row input {
+  min-width: 0;
+  height: 28px;
+  border: 1px solid rgba(155, 104, 35, 0.18);
+  background: rgba(0, 0, 0, 0.42);
+  color: #fff3d4;
+  font-size: 0.72rem;
+  outline: none;
+  padding: 0 8px;
+}
+
+.guild-invite-row button {
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+}
+
+.guild-invite-row input:disabled,
+.guild-invite-row button:disabled {
+  color: #8d7a5f;
+}
+
+.guild-invite-row button:disabled {
+  border-color: rgba(155, 104, 35, 0.1);
+  background: rgba(23, 17, 10, 0.42);
+}
+
+.guild-rank-capability {
+  height: 20px;
+  min-width: 72px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(128, 188, 100, 0.26);
+  color: #c7f0ae;
+  background: rgba(8, 18, 8, 0.32);
+  font-size: 0.52rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.guild-member-rank-view {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 54px 42px 92px minmax(0, 1fr);
+  gap: 7px;
+  padding: 7px;
+}
+
+.guild-member-rank-view.is-wide {
+  grid-template-rows: 70px 44px 42px minmax(0, 1fr);
+}
+
+.guild-member-rank-view.is-compact {
+  flex: 1 1 auto;
+  grid-auto-rows: min-content;
+  grid-template-rows: none;
+  align-content: start;
+  gap: 7px;
+}
+
+.guild-member-rank-card {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid rgba(222, 166, 73, 0.18);
+  background: linear-gradient(
+    180deg,
+    rgba(64, 38, 12, 0.36),
+    rgba(9, 7, 5, 0.48)
+  );
+}
+
+.guild-member-rank-card.is-command {
+  grid-template-columns: 38px minmax(0, 1fr) 118px;
+  padding-right: 10px;
+}
+
+.guild-rank-emblem {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(181, 127, 49, 0.28);
+  background: rgba(7, 6, 5, 0.56);
+  color: #f4dca7;
+}
+
+.guild-rank-name {
+  color: #fff0bf;
+  font-family: "Ysabeau Office", serif;
+  font-size: 1rem;
+  line-height: 1.05;
+}
+
+.guild-rank-badge {
+  min-width: 0;
+  height: 45px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-left: 1px solid rgba(255, 224, 158, 0.05);
+  padding-left: 9px;
+}
+
+.guild-rank-badge span {
+  color: #c49c5d;
+  font-size: 0.54rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.guild-rank-badge strong {
+  overflow: hidden;
+  color: #fff0bf;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.guild-member-rank-card.is-command .guild-rank-name {
+  text-align: center;
+}
+
+.guild-member-rank-card.is-command .guild-small {
+  text-align: center;
+}
+
+.guild-rank-control {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border: 1px solid rgba(155, 104, 35, 0.12);
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.guild-rank-control label {
+  color: #c49c5d;
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.guild-rank-control select {
+  min-width: 0;
+  height: 26px;
+  border: 1px solid rgba(155, 104, 35, 0.2);
+  background: rgba(0, 0, 0, 0.56);
+  color: #fff3d4;
+  font-size: 0.68rem;
+  outline: none;
+}
+
+.guild-rank-control select:disabled {
+  color: #8d7a5f;
+}
+
+.guild-member-note {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid rgba(155, 104, 35, 0.12);
+  background: rgba(0, 0, 0, 0.14);
+}
+
+.guild-member-note span {
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(155, 104, 35, 0.16);
+  color: #cdbb94;
+  font-size: 0.54rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.guild-member-note p {
+  min-width: 0;
+  overflow: hidden;
+  margin: 0;
+  color: #d8c6a1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.64rem;
+}
+
+.guild-rank-permission-list {
+  min-height: 0;
+  display: flex;
+  align-content: flex-start;
+  flex-wrap: wrap;
+  gap: 5px;
+  overflow-y: auto;
+  padding: 7px;
+  border: 1px solid rgba(155, 104, 35, 0.12);
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.guild-rank-permission-list span {
+  height: 21px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 7px;
+  border: 1px solid rgba(181, 127, 49, 0.22);
+  background: rgba(37, 25, 13, 0.34);
+  color: #e8d2a6;
+  font-size: 0.58rem;
+}
+
+.guild-rank-roster {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 7px;
+}
+
+.guild-rank-roster.is-large {
+  flex: 1 1 auto;
+}
+
+.guild-rank-roster button {
+  width: 100%;
+  height: 38px;
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) 38px;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 5px;
+  padding: 0 8px;
+  border: 1px solid rgba(155, 104, 35, 0.12);
+  background: rgba(8, 7, 6, 0.36);
+  color: #ead7ae;
+  text-align: left;
+}
+
+.guild-rank-roster button > i {
+  width: 7px;
+  height: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #554538;
+}
+
+.guild-rank-roster button > i.is-online {
+  background: #78bc65;
+  box-shadow: 0 0 5px rgba(120, 188, 101, 0.55);
+}
+
+.guild-rank-roster button:hover,
+.guild-rank-roster button.is-selected {
+  border-color: rgba(222, 166, 73, 0.38);
+  background: linear-gradient(
+    180deg,
+    rgba(75, 47, 17, 0.58),
+    rgba(18, 13, 8, 0.64)
+  );
+}
+
+.guild-rank-roster span,
+.guild-rank-roster em {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.guild-rank-roster span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.guild-rank-roster strong {
+  overflow: hidden;
+  color: #fff2cc;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.guild-rank-roster small {
+  overflow: hidden;
+  color: #bda982;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.58rem;
+}
+
+.guild-rank-roster em {
+  color: #cdbb94;
+  font-size: 0.62rem;
+  font-style: normal;
+  text-align: right;
+}
+
+.guild-rank-ladder {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 7px;
+}
+
+.guild-rank-ladder.is-compact {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  overflow-y: visible;
+  padding: 7px;
+  border: 1px solid rgba(155, 104, 35, 0.12);
+  background: rgba(0, 0, 0, 0.14);
+}
+
+.guild-rank-ladder button {
+  width: 100%;
+  height: 34px;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 5px;
+  padding: 0 7px;
+  border: 1px solid rgba(155, 104, 35, 0.12);
+  background: rgba(8, 7, 6, 0.34);
+  color: #ead7ae;
+  text-align: left;
+}
+
+.guild-rank-ladder.is-compact button {
+  height: 30px;
+  margin-bottom: 0;
+}
+
+.guild-rank-ladder button.is-selected strong {
+  border-color: rgba(128, 188, 100, 0.34);
+  color: #c7f0ae;
+}
+
+.guild-rank-ladder button:hover,
+.guild-rank-ladder button.is-selected {
+  border-color: rgba(222, 166, 73, 0.38);
+  background: linear-gradient(
+    180deg,
+    rgba(75, 47, 17, 0.58),
+    rgba(18, 13, 8, 0.64)
+  );
+}
+
+.guild-rank-ladder strong {
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(181, 127, 49, 0.2);
+  background: rgba(0, 0, 0, 0.28);
+  color: #f5dfab;
+  font-size: 0.64rem;
+}
+
+.guild-rank-ladder span {
+  min-width: 0;
+  overflow: hidden;
+  color: #d8c6a1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.68rem;
+}
+
+.guild-filter-strip button {
+  min-width: 27px;
+  width: 27px;
+  height: 22px;
+  padding: 0;
+  font-size: 0.52rem;
+}
+
+.guild-event-list {
+  flex: 1 1 auto;
+  padding: 7px;
+}
+
+.guild-event-row {
+  min-height: 128px;
+  margin-bottom: 7px;
+  padding: 8px;
+}
+
+.guild-event-description {
+  height: 34px;
+  margin: 6px 0;
+  overflow: hidden;
+  color: #eee0c2;
+  font-size: 0.72rem;
+  line-height: 1.18;
+}
+
+.guild-rsvp {
+  min-width: 50px;
+}
+
+.guild-rsvp.is-active {
+  border-color: rgba(128, 188, 100, 0.42);
+  color: #c7f0ae;
+}
+
+.guild-event-spotlight {
+  height: 58px;
+  min-height: 58px;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin: 7px 7px 0;
+  padding: 7px;
+  border: 1px solid rgba(222, 166, 73, 0.2);
+  background: linear-gradient(
+    180deg,
+    rgba(64, 38, 12, 0.42),
+    rgba(12, 9, 6, 0.5)
+  );
+}
+
+.guild-event-spotlight.is-live {
+  border-color: rgba(128, 188, 100, 0.38);
+}
+
+.guild-spotlight-icon {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(181, 127, 49, 0.28);
+  background: rgba(7, 6, 5, 0.56);
+  color: #f4dca7;
+}
+
+.guild-event-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.guild-event-actions button {
+  min-width: 0;
+  width: 100%;
+  height: 22px;
+}
+
+.guild-attendance-bar {
+  height: 5px;
+  margin-top: 5px;
+  overflow: hidden;
+  border: 1px solid rgba(155, 104, 35, 0.12);
+  background: rgba(0, 0, 0, 0.42);
+}
+
+.guild-attendance-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    rgba(128, 188, 100, 0.6),
+    rgba(226, 190, 112, 0.7)
+  );
+}
+
+.guild-event-form {
+  display: grid;
+  grid-template-rows: 28px 28px 24px 78px 28px;
+  gap: 7px;
+  padding: 8px;
+}
+
+.guild-event-form input,
+.guild-event-form textarea {
+  padding: 5px 7px;
+}
+
+.guild-event-form textarea {
+  resize: none;
+}
+
+.guild-time-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.guild-time-presets button {
+  min-width: 0;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 0.54rem;
+}
+
+.guild-empty-state {
+  height: 100%;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(151, 101, 38, 0.1);
+  background: rgba(0, 0, 0, 0.18);
+  color: #bda982;
+  font-size: 0.74rem;
+  text-align: center;
+}
+
+.guild-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 9px;
+  color: #bda982;
+  font-size: 0.68rem;
+}
+
+@media (max-width: 760px) {
+  .lfg-main-grid,
+  .lfg-editor-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1100px) {
+  .lfg-reference-filter-bar {
+    grid-template-columns: minmax(0, 1fr) 120px 120px;
+  }
+
+  .lfg-timing-segment,
+  .lfg-reference-checkbox {
+    grid-column: 1 / -1;
+  }
+
+  .lfg-reference-row {
+    grid-template-columns:
+      42px minmax(0, 1fr) 62px 68px minmax(100px, 0.7fr)
+      70px;
+  }
+
+  .lfg-upcoming-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.alignMiddle {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.alignMiddle2 {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.alignMiddle3 {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.menuButton {
+  z-index: 900;
+}
+.selectedCraftItem {
+  background: linear-gradient(
+    90deg,
+    rgba(79, 105, 187, 0.35) 0%,
+    rgba(79, 105, 187, 1) 25%,
+    rgba(79, 105, 187, 1) 75%,
+    rgba(79, 105, 187, 0.35) 100%
+  );
+}
+.leading-zero {
+  line-height: 0;
+}
+.menuButton:hover {
+  filter: sepia(100%);
+}
+.hoverChangeColor:hover {
+  filter: sepia(150%);
+}
+
+@keyframes flameAnim {
+  0% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.5);
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+
+.flameAnim {
+  animation-name: flameAnim;
+  animation-duration: 1.5s;
+  animation-iteration-count: infinite;
+}
+@keyframes handInAnim {
+  0% {
+    transform: scale(0.95) translateX(-50%) translateY(-50%);
+  }
+  50% {
+    transform: scale(1.05) translateX(-50%) translateY(-50%);
+  }
+  100% {
+  }
+}
+.handInAnim {
+  transform: scale(0.9) translateX(-50%) translateY(-50%);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  animation-name: handInAnim;
+  animation-duration: 0.5s;
+  animation-iteration-count: infinite;
+}
+.handInAnim2 {
+  transform: scale(1) translateX(-50%) translateY(-50%);
+  animation-name: handInAnim;
+  animation-duration: 1s;
+  animation-iteration-count: infinite;
+}
+
+.blackshadow {
+  text-shadow: -1px -1px 1px black;
+}
+
+.participation-icon {
+}
+.icon-helmet {
+  background: url("/client/participation_icons.webp") no-repeat -12px -8px;
+  background-size: 60px 140px;
+  width: 36px;
+  height: 40px;
+}
+
+.icon-sword {
+  background: url("/client/participation_icons.webp") no-repeat -15px -50px;
+  background-size: 58px 135px;
+  width: 34px;
+  height: 33px;
+}
+.icon-swordold {
+  background: url("/client/participation_icons.webp") no-repeat -14px -53px;
+  background-size: 60px 140px;
+  width: 36px;
+  height: 35px;
+}
+
+.frame2 {
+  background-image: url("/client/frame2.webp");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+.frameminimal2 {
+  background-image: url("/client/frameminimal2.webp");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+.skulllarge {
+  background: url("imgs/image-removebg-preview.png") no-repeat -20px -130px;
+  background-size: 78px 192px;
+  width: 41px;
+  height: 54px;
+}
+
+.icon-skull {
+  background: url("/client/participation_icons.webp") no-repeat -14px -84px;
+  background-size: auto;
+  background-size: 54px 126px;
+  width: 28px;
+  height: 36px;
+  margin-left: 4px;
+}
+.textshadow {
+  text-shadow: 0px 3px black;
+}
+
+.redbar {
+  background-image: url("/client/redbar2.webp");
+  background-repeat: repeat-x;
+  background-size: 100% 100%;
+}
+
+.quest-log-overlay {
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 11px;
+  line-height: 1.12;
+  pointer-events: none;
+  text-shadow:
+    1px 1px 1px rgba(0, 0, 0, 0.95),
+    0 0 5px rgba(0, 0, 0, 0.9);
+}
+
+.quest-log-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: auto;
+  cursor: move;
+  border-bottom: 1px solid rgba(255, 220, 102, 0.38);
+  background: linear-gradient(
+    90deg,
+    rgba(20, 16, 4, 0.64) 0%,
+    rgba(30, 24, 5, 0.34) 72%,
+    transparent 100%
+  );
+  box-shadow: 0 1px 0 rgba(255, 242, 190, 0.08);
+  padding: 0 7px;
+}
+
+.quest-log-title {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #ffd84f;
+  cursor: pointer;
+  font-family:
+    Ysabeau Office,
+    serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: auto;
+}
+
+.quest-log-count {
+  color: rgba(255, 244, 210, 0.78);
+  font-size: 10px;
+}
+
+.quest-log-list {
+  padding-right: 4px;
+}
+
+.quest-log-entry {
+  margin-bottom: 6px;
+  padding: 5px 7px;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.5) 0%,
+    rgba(0, 0, 0, 0.28) 58%,
+    rgba(0, 0, 0, 0.04) 100%
+  );
+  border-left: 2px solid rgba(255, 216, 79, 0.68);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 2px 6px rgba(0, 0, 0, 0.22);
+}
+
+.quest-log-entry.is-complete {
+  border-left-color: rgba(255, 237, 138, 0.92);
+}
+
+.quest-log-entry-title-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 13px;
+  gap: 4px;
+  align-items: start;
+}
+
+.quest-log-entry-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.96);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.quest-log-ready {
+  color: #ffd84f;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 12px;
+  text-align: right;
+}
+
+.quest-log-progress {
+  width: 100%;
+  height: 3px;
+  margin-top: 4px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.quest-log-progress > div {
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 216, 79, 0.78) 0%,
+    rgba(255, 255, 255, 0.9) 100%
+  );
+}
+
+.quest-log-steps {
+  margin-top: 3px;
+}
+
+.quest-log-step {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  gap: 3px;
+  align-items: start;
+  min-height: 14px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 10px;
+}
+
+.quest-log-step.is-complete {
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.quest-log-step-or {
+  padding-left: 11px;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.quest-log-bullet {
+  width: 4px;
+  height: 4px;
+  margin-top: 5px;
+  background: #ffd84f;
+  box-shadow: 0 0 4px rgba(255, 216, 79, 0.56);
+}
+
+.quest-log-step-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quest-log-step-count {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 10px;
+  padding-left: 3px;
+}
+
+.quest-log-empty {
+  margin-top: 8px;
+  padding: 7px;
+  color: rgba(255, 255, 255, 0.76);
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.42) 0%,
+    rgba(0, 0, 0, 0.08) 100%
+  );
+}
+/* Medieval Progress Bar Animations */
+@keyframes medievalGlow {
+  0% {
+    opacity: 0.3;
+    transform: translateX(-100%);
+  }
+  50% {
+    opacity: 0.8;
+    transform: translateX(0%);
+  }
+  100% {
+    opacity: 0.3;
+    transform: translateX(100%);
+  }
+}
+
+@keyframes gemSparkle {
+  0%,
+  100% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+    filter: brightness(1.4);
+  }
+}
+
+/* Enhanced medieval progress bar styling */
+.medieval-progress-gem {
+  animation: gemSparkle 4s ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+.medieval-progress-gem:nth-child(1) {
+  --delay: 0s;
+}
+
+.medieval-progress-gem:nth-child(2) {
+  --delay: 1s;
+}
+
+.medieval-progress-gem:nth-child(3) {
+  --delay: 2s;
+}
+
+.medieval-progress-gem:nth-child(4) {
+  --delay: 3s;
+}
+
+/* width goes down, background size goes down same % */
+
+.daocbutton-normal {
+  background: url("/client/buttons.webp") no-repeat 61.538% 48.81%;
+  background-size: 108px 103px;
+  width: 99px;
+  height: 30px;
+  border-radius: 4px;
+  @apply text-neutral-400;
+}
+.daocbutton-normal:hover {
+  background: url("/client/buttons.webp") no-repeat 61.538% 1.983%;
+  background-size: 108px 103px;
+  width: 99px;
+  height: 30px;
+  @apply text-neutral-200;
+}
+.daocbutton-normal:active {
+  background: url("/client/buttons.webp") no-repeat 61.538% 97.406%;
+  background-size: 108px 103px;
+  width: 99px;
+  height: 30px;
+  @apply text-yellow-500;
+}
+
+.daocbutton-normal-sm {
+  background: url("/client/buttons.webp") no-repeat 58.84% 48.85%;
+  background-size: 92px 88px;
+  width: 84px;
+  height: 26px;
+  border-radius: 4px;
+  @apply text-neutral-400;
+}
+.daocbutton-normal-sm:hover {
+  background: url("/client/buttons.webp") no-repeat 58.84% 1.985%;
+  background-size: 92px 88px;
+  width: 84px;
+  height: 26px;
+  @apply text-neutral-200;
+}
+.daocbutton-normal-sm:active {
+  background: url("/client/buttons.webp") no-repeat 58.84% 97.48%;
+  background-size: 92px 88px;
+  width: 84px;
+  height: 26px;
+  @apply text-yellow-500;
+}
+
+.char-k {
+  width: 16px;
+  height: 16px;
+  background-image: url("/client/button_12.webp");
+  background-position: -176px -96px;
+  display: inline-block;
+}
+
+.char-l {
+  width: 16px;
+  height: 16px;
+  background-image: url("/client/button_12.webp");
+  background-position: -192px -96px;
+  display: inline-block;
+}
+
+.char-m {
+  width: 16px;
+  height: 16px;
+  background-image: url("/client/button_12.webp");
+  background-position: -208px -96px;
+  display: inline-block;
+}
+
+.char-n {
+  width: 16px;
+  height: 16px;
+  background-image: url("/client/button_12.webp");
+  background-position: -224px -96px;
+  display: inline-block;
+}
+
+.char-o {
+  width: 16px;
+  height: 16px;
+  background-image: url("/client/button_12.webp");
+  background-position: -240px -96px;
+  display: inline-block;
+}
+
+.char-p {
+  width: 16px;
+  height: 16px;
+  background-image: url("/client/button_12.webp");
+  background-position: 0px -112px;
+  display: inline-block;
+}
+
+.char-q {
+  width: 16px;
+  height: 16px;
+  background-image: url("/client/button_12.webp");
+  background-position: -16px -112px;
+  display: inline-block;
+}
+
+.char-r {
+  width: 16px;
+  height: 16px;
+  background-image: url("/client/button_12.webp");
+  background-position: -32px -112px;
+  display: inline-block;
+}
+
+.char-s {
+  width: 16px;
+  height: 16px;
+  background-image: url("/client/button_12.webp");
+  background-position: -48px -112px;
+  display: inline-block;
+}
+
+.char-t {
+  width: 16px;
+  height: 16px;
+  background-image: url("/client/button_12.webp");
+  background-position: -64px -112px;
+  display: inline-block;
+}
+/*
+.charCreationButton.current {
+  color: rgb(255, 192, 0);
+  background: url(/client/charbutton_pressedups.webp);
+  background-size: cover;
+}
+
+.charCreationButton:hover {
+  color: #FF0000;
+  background: url(/client/charbutton_normalhighlightups.webp);
+  background-size: cover;
+}
+
+.charCreationButton:disabled {
+  background: url(/client/charbutton_disabledups.webp);
+  background-size: cover;
+  color: rgb(128, 128, 128);
+}
+*/
+
+.daocbutton-normalah2 {
+  background: url("/client/buttons.webp") no-repeat 61.538% 1.983%;
+  background-size: 256px 247px;
+  width: 237px;
+  height: 71px;
+}
+.daocbutton-normalah {
+  background: url("/client/buttons.webp") no-repeat -24px -164px;
+  width: 473px;
+  height: 158px;
+}
+/*dark red
+filter: brightness(0) saturate(100%) invert(17%) sepia(100%) saturate(7500%) hue-rotate(356deg) brightness(97%) contrast(97%);*/
+
+.sprite-E {
+  background: url("/client/button_characters.webp") no-repeat 35.872% 8.409%;
+  background-size: 512px 512px;
+  width: 13px;
+  height: 19px;
+}
+.sprite-N {
+  background: url("/client/button_characters.webp") no-repeat 70.523% 8.409%;
+  background-size: 512px 512px;
+  width: 15px;
+  height: 20px;
+}
+.sprite-H {
+  background: url("/client/button_characters.webp") no-repeat 47.629% 8.409%;
+  background-size: 512px 512px;
+  width: 17px;
+  height: 20px;
+}
+
+.sprite-J {
+  background: url("/client/button_characters.webp") no-repeat -543px -80px;
+  width: 17px;
+  height: 40px;
+  /*dark red*/
+}
+.sprite-O {
+  background: url("/client/button_characters.webp") no-repeat -744px -83px;
+  width: 32px;
+  height: 37px;
+  /*dark red
+	filter: brightness(0) saturate(100%) invert(17%) sepia(100%) saturate(7500%) hue-rotate(356deg) brightness(97%) contrast(97%);*/
+}
+
+.mapShadow {
+  text-shadow: 2px 2px black;
+}
+
+@keyframes btmapFocusedMarkerPulse {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.86);
+  }
+  55% {
+    opacity: 0.62;
+    transform: translate(-50%, -50%) scale(1.14);
+  }
+  100% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.86);
+  }
+}
+
+.btmap-focused-marker {
+  animation: btmapFocusedMarkerPulse 1.15s ease-in-out infinite;
+  background: radial-gradient(
+    circle,
+    rgba(15, 23, 42, 0) 0%,
+    rgba(15, 23, 42, 0.18) 46%,
+    rgba(2, 6, 23, 0.72) 78%,
+    rgba(2, 6, 23, 0) 100%
+  );
+  border: 1px solid rgba(148, 163, 184, 0.92);
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 2px rgba(0, 0, 0, 0.85),
+    0 0 10px rgba(15, 23, 42, 0.95),
+    inset 0 0 12px rgba(226, 232, 240, 0.16);
+  pointer-events: none;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 4500;
+}
+
+.btmap-focused-marker-ring {
+  border: 1px solid rgba(203, 213, 225, 0.72);
+  border-radius: 999px;
+  box-shadow: inset 0 0 7px rgba(0, 0, 0, 0.9);
+  inset: 8px;
+  position: absolute;
+}
+
+.btmap-focused-marker-corner {
+  border-color: rgba(226, 232, 240, 0.88);
+  height: 12px;
+  position: absolute;
+  width: 12px;
+}
+
+.btmap-focused-marker-corner-tl {
+  border-left: 2px solid;
+  border-top: 2px solid;
+  left: 7px;
+  top: 7px;
+}
+
+.btmap-focused-marker-corner-tr {
+  border-right: 2px solid;
+  border-top: 2px solid;
+  right: 7px;
+  top: 7px;
+}
+
+.btmap-focused-marker-corner-bl {
+  border-bottom: 2px solid;
+  border-left: 2px solid;
+  bottom: 7px;
+  left: 7px;
+}
+
+.btmap-focused-marker-corner-br {
+  border-bottom: 2px solid;
+  border-right: 2px solid;
+  bottom: 7px;
+  right: 7px;
+}
+
+.btmap-marker-label {
+  color: rgba(246, 238, 210, 0.98);
+  left: 50%;
+  line-height: 1.1;
+  pointer-events: none;
+  position: absolute;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 1),
+    0 0 4px rgba(0, 0, 0, 0.95),
+    -1px -1px 1px rgba(0, 0, 0, 0.9);
+  top: calc(100% + 2px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  z-index: 2;
+}
+
+/* Markers hard against the bottom of the map would otherwise clip their name. */
+.btmap-marker-label-above {
+  bottom: calc(100% + 2px);
+  top: auto;
+}
+
+/* Towns collect quest icons on top of them, so their name hangs further off. */
+.btmap-marker-label-town {
+  top: calc(100% + 10px);
+}
+
+.btmap-marker-label-town.btmap-marker-label-above {
+  bottom: calc(100% + 10px);
+  top: auto;
+}
+
+.btmap-town-cluster-count {
+  align-items: center;
+  background: rgba(10, 9, 6, 0.92);
+  border: 1px solid rgba(208, 188, 128, 0.7);
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.85),
+    0 1px 3px rgba(0, 0, 0, 0.9);
+  color: rgba(246, 238, 210, 0.98);
+  display: flex;
+  justify-content: center;
+  line-height: 1;
+  min-width: 15px;
+  padding: 1px 4px;
+  pointer-events: none;
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.goldBorder {
+  border: 1px solid rgba(222, 166, 73, 0.2);
+}
+.gold {
+  color: rgb(173, 129, 55);
+}
+
+.middleT {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translateX(-50%) translateY(-50%);
+}
+
+/* Companion windows are composited as separate desktop surfaces. The original
+   tab sprites contain bright silver edge pixels which are correct in the CEF
+   game surface, but read as white seams after Electron composites and scales
+   them. Keep the same tab structure while using stable dark companion edges. */
+.btui-window-surface.btui-companion-window .btui-button {
+  border: 1px solid rgba(36, 36, 36, 0.96);
+  border-image: none;
+  background: rgba(7, 7, 7, 0.94);
+  box-shadow: none;
+  filter: none;
+}
+
+.btui-window-surface.btui-companion-window .btui-button:not(:disabled):hover {
+  border-color: rgba(58, 58, 58, 0.98);
+  background: rgba(16, 16, 16, 0.96);
+}
+
+.btui-window-surface.btui-companion-window .btui-button:not(:disabled):active,
+.btui-window-surface.btui-companion-window .btui-button-active {
+  border-color: rgba(74, 74, 74, 0.98);
+  background: rgba(23, 23, 23, 0.98);
+}
+
+.btui-window-surface.btui-companion-window .btui-button:disabled {
+  border-color: rgba(30, 30, 30, 0.96);
+  background: rgba(4, 4, 4, 0.94);
+}
+
+.btui-window-surface.btui-companion-window .btui-button-yellow {
+  border-color: rgba(112, 78, 24, 0.95);
+  background: rgba(32, 20, 6, 0.94);
+}
+
+/* A bare Tailwind `border` has currentColor as its edge. In companion
+   Chromium that can become a bright text-coloured seam. Only target the bare
+   utility; explicitly coloured borders (red, amber, neutral, etc.) remain
+   available for status and selection states. */
+.btui-window-surface.btui-companion-window
+  [class~="border"]:not([class*="border-"]) {
+  border-color: rgba(36, 36, 36, 0.96);
+}
+
+.btui-tabs-companion::before,
+.btui-tabs-n-companion::before {
+  display: none;
+}
+
+.btui-tabs-companion .btui-tab,
+.btui-vertical-tabs-companion .btui-tab,
+.btui-tabs-companion .btui-tabs-close,
+.btui-tabs-n-companion .btui-tabs-n-tab,
+.btui-tabs-n-companion .btui-tabs-n-close {
+  border: 1px solid rgba(36, 36, 36, 0.96);
+  border-image: none;
+  background: rgba(7, 7, 7, 0.94);
+  box-shadow: none;
+  filter: none;
+}
+
+.btui-tabs-companion
+  .btui-tab:not([aria-disabled="true"]):not(.btui-tab-active):hover,
+.btui-vertical-tabs-companion
+  .btui-tab:not([aria-disabled="true"]):not(.btui-tab-active):hover,
+.btui-tabs-n-companion
+  .btui-tabs-n-tab:not([aria-disabled="true"]):not(
+    .btui-tabs-n-tab-active
+  ):hover {
+  border-color: rgba(58, 58, 58, 0.98);
+  background: rgba(16, 16, 16, 0.96);
+}
+
+.btui-tabs-companion .btui-tab-active,
+.btui-vertical-tabs-companion .btui-tab-active,
+.btui-tabs-n-companion .btui-tabs-n-tab-active {
+  border-color: rgba(74, 74, 74, 0.98);
+  background: rgba(23, 23, 23, 0.98);
+}
+
+.btui-tabs-companion .btui-tab[aria-disabled="true"],
+.btui-vertical-tabs-companion .btui-tab[aria-disabled="true"],
+.btui-tabs-n-companion .btui-tabs-n-tab[aria-disabled="true"] {
+  border-color: rgba(30, 30, 30, 0.96);
+  background: rgba(4, 4, 4, 0.94);
+}

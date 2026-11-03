@@ -96,10 +96,8 @@ namespace DOL.GS
                 {
                     m_health = maxHealth;
 
-                    lock (XpGainersLock)
-                    {
-                        m_xpGainers.Clear();
-                    }
+                    ClearXPGainers();
+                    m_AoEDotDamageReceived = 0;
                 }
                 else
                     m_health = value > 0 ? value : 0;

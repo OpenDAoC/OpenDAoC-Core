@@ -1,0 +1,119 @@
+{
+  "id": "albion_fun_lore_17_prydwens_pompous_pickle",
+  "name": "Prydwen's Pompous Pickle",
+  "storytext": "Barkeep Broec's fears have come true: the turnip affair has inspired a public ceremonial contest near Prydwen Keep. Competitors are dressing ordinary food in titles, claiming sacred courtesy protects it, and insisting that no one may laugh until a qualified witness has cleared their throat.",
+  "summary": "Barkeep Broec sends you toward Prydwen Keep to stop the turnip grievance from becoming a market festival of pompous produce.",
+  "acceptText": "Broec says Albion cannot ban festivals merely because fools attend them, but it can interrupt any ceremony where a pickle demands heraldry.",
+  "finishText": "Sir Merin accepts your account and says the prank has revealed a real weakness: ceremony without humility can be hijacked by any fool with a loud enough title.",
+  "minLevel": 15,
+  "maxLevel": 19,
+  "recommendedLevel": 17,
+  "moneyReward": 0,
+  "expReward": 480000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "questDependency": "albion_fun_lore_10_the_boar_who_witnessed_too_much",
+  "startNpcNames": [
+    "Barkeep Broec"
+  ],
+  "metadata": {
+    "chain": "The Most Noble Order of the Suspicious Turnip",
+    "chapterRole": "Public performance and interpretive turn",
+    "overarchingStory": "Albion's law of oath, witness, and courtesy has been pranked by something small, muddy, and alarmingly good at exploiting ceremony. Each chapter proves that the king's peace needs humility as much as grandeur, because a realm that cannot laugh at its own procedures may eventually be ruled by a root vegetable."
+  },
+  "steps": [
+    {
+      "stepId": "alb-fun-17-broec",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Barkeep Broec how the turnip affair reached Prydwen.",
+      "targetCount": 1,
+      "npcName": "Barkeep Broec",
+      "regionId": 10,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "It has become a contest. Of course it has. Albion can make a contest out of sharpening boots if someone promises a ribbon. Near Prydwen Keep, people are presenting vegetables, sauces, and one pickle of impossible arrogance as candidates for ceremonial protection. The turnip began as a joke against law, but now the joke is against courtesy: if a thing wears enough title, everyone hesitates to call it ridiculous. Go there, break up the worst of the shouting, and answer me with [Courtesy is not a pickle]."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-fun-17-oath",
+      "order": 2,
+      "type": "whisper_to_npc",
+      "description": "Give Broec the proper answer to pompous food.",
+      "targetCount": 1,
+      "npcName": "Barkeep Broec",
+      "regionId": 10,
+      "phrase": "Courtesy is not a pickle",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "It pains me that I understand you perfectly. Prydwen is a good place for this to go wrong, because keeps collect ceremony the way cellars collect damp. Speak to no vegetable as if it outranks you. If men are using banditry to defend a titled garnish, correct the men. If the garnish seems wounded, ignore it. Then report to Sir Merin. He has enough knightly dignity to survive hearing the words pompous pickle, though it may leave marks upon his soul."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-fun-17-prydwen",
+      "order": 3,
+      "type": "travel_to_area",
+      "description": "Reach Prydwen Keep and find the ceremonial produce contest.",
+      "targetCount": 1,
+      "areaName": "Prydwen Keep",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Prydwen Keep carries its usual martial dignity, which makes the imagined pickle pageantry feel even worse."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-fun-17-tomb-raiders",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat tomb raiders hired as ceremonial guards for the pompous pickle.",
+      "targetCount": 5,
+      "mobName": "tomb raider",
+      "regionId": 239
+    },
+    {
+      "stepId": "alb-fun-17-hobgoblins",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat Welsh hobgoblins heckling the contest into a riot.",
+      "targetCount": 4,
+      "mobName": "Welsh hobgoblin",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The contest collapses before the pickle can be granted ceremonial custody of anything important."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-fun-17-merin",
+      "order": 6,
+      "type": "talk_to_npc",
+      "description": "Report the collapse of the produce contest to Sir Merin.",
+      "targetCount": 1,
+      "npcName": "Sir Merin",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "I had hoped the report would be exaggerated. I now see that hope was cowardice in ceremonial clothing. You have done Albion a service, not because pickles threaten the realm, but because false dignity does. A knight bows to law, protects the helpless, and honors good custom; he does not freeze before a loud title pasted onto nonsense. The turnip prank is teaching us where our manners have grown brittle. The next question is who benefits when good people become too polite to say that a thing is foolish."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Sir Merin says the vegetable ceremonies are exposing a deeper weakness in Albion's public dignity."
+        }
+      ]
+    }
+  ]
+}

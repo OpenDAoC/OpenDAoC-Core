@@ -1,0 +1,105 @@
+{
+  "id": "hibernia_lore_34_moss_hillside_breath",
+  "name": "Moss Hillside Breath",
+  "storytext": "Aingeal says Moss Hillside breathes like a sleeper about to wake. It lies between harmless green and old hunger, and pookha have begun circling it as if waiting to hear which way the dream will turn.",
+  "summary": "Aingeal sends you to Moss Hillside to steady the breath of a waking place.",
+  "acceptText": "Aingeal says waking places are not automatically wise. Some must be greeted before they mistake fear for a name.",
+  "finishText": "Aingeal says the hillside accepted greeting before hunger. That is a victory quieter than battle, and perhaps more durable.",
+  "minLevel": 32,
+  "maxLevel": 36,
+  "recommendedLevel": 34,
+  "moneyReward": 0,
+  "expReward": 20000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 3,
+  "questDependency": "hibernia_lore_31_lough_gurs_second_shadow",
+  "startObject": {
+    "Name": "Aingeal",
+    "RegionID": 241
+  },
+  "metadata": {
+    "chain": "The Green Ledger",
+    "chapterRole": "waking place",
+    "dbAnchors": "Verified in production MariaDB: Aingeal Realm=3 Region=241; Moss Hillside is an exploration area controller Realm=0 Region=241; pookha Realm=0 Region=241 level 33-35 count 141."
+  },
+  "steps": [
+    {
+      "stepId": "hib-lore-34-aingeal",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Aingeal why Moss Hillside is waking.",
+      "targetCount": 1,
+      "npcName": "Aingeal",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Moss Hillside has begun to breathe in its sleep. That could mean renewal. It could mean hunger. Go there and greet it with care before the pookha teach it the wrong first word."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-34-hillside",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to Moss Hillside and listen to the sleeping breath.",
+      "targetCount": 1,
+      "areaName": "Moss Hillside",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The hillside rises and falls almost imperceptibly beneath the moss. Something old is choosing how to wake."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-34-whisper",
+      "order": 3,
+      "type": "whisper_to_npc",
+      "description": "Return to Aingeal and speak the greeting the hillside needed.",
+      "targetCount": 1,
+      "npcName": "Aingeal",
+      "regionId": 241,
+      "phrase": "wake as green, not hunger",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "A good greeting. Now prove the pookha cannot make a louder one."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-34-pookha",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Drive away pookha circling Moss Hillside.",
+      "targetCount": 4,
+      "mobName": "pookha",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The hillside's breath steadies. It does not wake fully, but it no longer dreams in panic."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-34-return",
+      "order": 5,
+      "type": "talk_to_npc",
+      "description": "Tell Aingeal the hillside's breath has steadied.",
+      "targetCount": 1,
+      "npcName": "Aingeal",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then it woke enough to hear and slept enough not to lash out. That balance is harder than it sounds."
+        }
+      ]
+    }
+  ]
+}

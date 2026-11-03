@@ -27,8 +27,8 @@ namespace DOL.GS.Trainer
 	/// Magician Trainer
 	/// </summary>
 	[NPCGuildScript("Magician Trainer", eRealm.Hibernia)]		// this attribute instructs DOL to use this script for all "Magician Trainer" NPC's in Albion (multiple guilds are possible for one script)
-	public class MagicianTrainer : GameTrainer
-	{
+	public class MagicianTrainer : BaseTrainer
+    {
 		public override eCharacterClass TrainedClass
 		{
 			get { return eCharacterClass.Magician; }
@@ -90,7 +90,7 @@ namespace DOL.GS.Trainer
 			switch (text) {
 				case "Eldritch":
 					if(player.Race == (int) eRace.Elf || player.Race == (int) eRace.Lurikeen){
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"The Eldritch is a master of arcane manipulation — twisting reality through void, mana, and energy. With devastating magical force and dark control, they unravel their foes from a distance, warping space and time with ancient power. Theirs is a path of precision and focus, not brute strength.\n\nThe Eldritch do not follow the laws of nature. They rewrite them. In the Chamber of Magic, nestled in the arcane towers of east Tir na Nog, raw power meets forbidden lore. You will peer into the unknown and it will look back. Harness the chaos, or be consumed by it.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Eldritch is not available to your race. Please choose another.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
@@ -98,7 +98,7 @@ namespace DOL.GS.Trainer
 					return true;
 				case "Enchanter":
 					if(player.Race == (int) eRace.Elf || player.Race == (int) eRace.Lurikeen){
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"The Enchanter commands illusions, light, and the minds of others. With summoned creatures and mesmerization spells, they control the battlefield through cleverness and confusion. Though fragile in body, their mastery over light magic and charm makes them dangerous and unpredictable foes.\n\nBeneath the radiant glyphs of the Chamber of Magic, in the eastern wing of Tir na Nog, the Enchanter begins their craft. To twist power and shape illusions is to toy with the very breath of reality. But beware: the arcane takes as much as it gives. Only those with clarity of mind and strength of spirit survive its grip.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Enchanter is not available to your race. Please choose another.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
@@ -107,7 +107,7 @@ namespace DOL.GS.Trainer
 				case "Mentalist":
 					if(player.Race == (int) eRace.Celt || player.Race == (int) eRace.Elf || player.Race == (int) eRace.Lurikeen || player.Race == (int) eRace.Shar)
 					{
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"The Mentalist bends the forces of mind and nature through raw concentration. Using enchantments that burn, confuse, heal, or sap, they walk a razor's edge between support and destruction. Mentalists are valued in both warbands and solitude, for few understand the mind’s true power.\n\nWhere others wield swords and spells, the Mentalist reaches directly into the soul. The Chamber of Magic, resting in Tir na Nog’s eastern quarter, calls to those with unshakable minds. Thought becomes weapon, will becomes armor. There, your training begins, if your sanity can endure the cost of true understanding.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 					}
 					else
 					{

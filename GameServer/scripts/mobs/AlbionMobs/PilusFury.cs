@@ -9,7 +9,7 @@ namespace DOL.GS
 {
 	public class PilusFury : GameNPC
 	{
-		public PilusFury() : base() { }
+		public PilusFury() : base() { IsNamed = true; }
 		#region Stats
 		public override short Intelligence { get => base.Intelligence; set => base.Intelligence = 200; }
 		public override short Dexterity { get => base.Dexterity; set => base.Dexterity = 200; }
@@ -214,7 +214,7 @@ namespace DOL.AI.Brain
 			ad.Target = target;
 			ad.DamageType = eDamageType.Heat;
 			ad.IsSpellResisted = false;
-			ad.Damage = Util.Random(100,250);
+			ad.Damage = Util.Random(25,150);
 			ad.CausesCombat = true;
 
 			foreach (GamePlayer p in target.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))

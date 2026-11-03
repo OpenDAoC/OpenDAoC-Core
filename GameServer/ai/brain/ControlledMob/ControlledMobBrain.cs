@@ -412,7 +412,7 @@ namespace DOL.AI.Brain
 					case Abilities.ChargeAbility:
 					{
 						if (Body.TargetObject is GameLiving target &&
-							GameServer.ServerRules.IsAllowedToAttack(Body, target, true) &&
+                            GameServer.ServerRules.IsAllowedToAttack(Body, target, true) &&
 							!Body.IsWithinRadius(target, 500))
 						{
 							ChargeAbility charge = Body.GetAbility<ChargeAbility>();
@@ -548,7 +548,36 @@ namespace DOL.AI.Brain
 
 		protected override GameLiving CalculateNextAttackTarget()
 		{
+			// Check for forced taunt from Battle Yell first - this overrides all other targeting
+			GameLiving forcedTauntTarget = CheckForcedTauntTarget();
+			if (forcedTauntTarget != null)
+				return forcedTauntTarget;
+
 			return CheckAttackOrderTarget() ?? base.CalculateNextAttackTarget();
+		}
+
+		/// <summary>
+		/// Checks if this pet has a forced taunt effect (e.g., from Battle Yell)
+		/// Returns the forced target if the effect exists and is valid
+		/// </summary>
+		protected virtual GameLiving CheckForcedTauntTarget()
+		{
+			if (Body?.effectListComponent == null)
+				return null;
+
+			// Check for Battle Yell taunt effect
+			BattleYellTauntECSEffect tauntEffect = (BattleYellTauntECSEffect)EffectListService.GetEffectOnTarget(Body, eEffect.BattleYellTaunt);
+			if (tauntEffect != null)
+			{
+				GameLiving forcedTarget = tauntEffect.GetForcedTarget();
+				if (forcedTarget != null)
+					return forcedTarget;
+
+				// Taunt source is no longer valid, stop the effect
+				tauntEffect.End();
+			}
+
+			return null;
 		}
 
 		/// <summary>

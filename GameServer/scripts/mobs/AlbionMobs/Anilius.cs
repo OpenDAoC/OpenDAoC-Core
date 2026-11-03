@@ -20,7 +20,7 @@ namespace DOL.GS
 			SaveIntoDatabase();
 			return base.AddToWorld();
 		}
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			if (Brain is AniliusBrain brain)
 			{
@@ -31,7 +31,7 @@ namespace DOL.GS
 				}
 				brain.Adds.Clear();
 			}
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
 		}
 	}
 }

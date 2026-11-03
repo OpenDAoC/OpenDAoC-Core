@@ -93,6 +93,7 @@ namespace DOL.Database
 			this.KillsAlbionDeathBlows = character.KillsAlbionDeathBlows;
 			this.KillsAlbionPlayers = character.KillsAlbionPlayers;
 			this.KillsAlbionSolo = character.KillsAlbionSolo;
+			this.AgainstOddsWins = character.AgainstOddsWins;
 			this.KillsDragon = character.KillsDragon;
 			this.KillsEpicBoss = character.KillsEpicBoss;
 			this.KillsHiberniaDeathBlows = character.KillsHiberniaDeathBlows;
@@ -105,6 +106,7 @@ namespace DOL.Database
 			this.LastFreeLevel = character.LastFreeLevel;
 			this.LastFreeLeveled = character.LastFreeLeveled;
 			this.LastName = character.LastName;
+			this.LastPrimaryCraftingSkillChange = character.LastPrimaryCraftingSkillChange;
 			this.LastPlayed = character.LastPlayed;
 			this.Level = character.Level;
 			this.LipSize = character.LipSize;

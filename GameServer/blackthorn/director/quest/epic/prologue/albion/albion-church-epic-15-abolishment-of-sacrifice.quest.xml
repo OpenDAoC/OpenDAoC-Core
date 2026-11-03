@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-church-epic-15-abolishment-of-sacrifice"
+       version="10"
+       name="Epic - Abolishment of Sacrifice"
+       startNpcId="f7732987-a055-4f00-a88e-7996baaba927"
+       minLevel="15"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-church-epic-20-deserter-amano">
+    <summary>Answer Humberton's appeal, ask a guard at the twin towers where Harish hides, defeat Sacrificer Harish, then carry Humberton's Tithe back to your trainer in Camelot.</summary>
+    <story>A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. The council in Humberton has asked the Church for aid. Harish hides among filidhs in the northern Black Mountains; when his mortal body falls, the curse may still gather into a shade, but your charge is to end Harish's mortal hold and report to Belef. Your trainer sends you to end the sacrifice, return the tithe, and carry Humberton's hard-won freedom into the next chapter.</story>
+    <notes>Archive audit: the Allakhazam quest page identifies this as an Albion Paladin and Cleric quest, level 15-50, started by the class trainer, following Traveler's Way and List of Denial. Its legacy cclass links use different numeric values from this server, so the XML uses the verified server class IDs: Paladin 1 and Cleric 6. The live MariaDB confirms Lady Triss is the Paladin trainer, Lady Winchell is the Cleric trainer, Belef is in Humberton Castle, and Sacrificer Harish is a unique level-15 mob in region 239. The live map anchors include Twin Tower East, Twin Tower West, Bridge of the Black Mountains, and Harish Huge Tree. No original named tower guard or Shade of Harish is present in the mob table, so the quest-scoped tower guard and the transient Shade spawn are retained, but the Shade is not a required quest objective. The archive metadata says the quest grants experience and coin while a walkthrough comment reports receiving neither; the established repository balance adaptation of 367680 experience and 3000 money is retained. Archive reward pages verify Redoubled Leggings for Paladins and Faithbound Shield for Clerics; local item copies preserve those stats and server class restrictions without changing shared production templates.</notes>
+    <offer-npcs>
+        <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5"
+             class="1" />
+        <npc npcId="f7732987-a055-4f00-a88e-7996baaba927"
+             class="6" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="1, 6" />
+        <quest-completed questId="albion-church-epic-11-list-of-denial" />
+    </eligibility>
+    
+    <on-abandon>
+        <remove-item itemId="quest_humberton_tithe"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="speak-with-lady-triss"
+              optional="true"
+              requiredObjectives="1">
+            <title>Lady Triss's Charge</title>
+            <description>Your Paladin trainer has heard Humberton's appeal and entrusts its answer to you.</description>
+            <goal>Speak with Lady Triss, your Paladin trainer, in City of Camelot.</goal>
+            <conditions>
+                <class value="1" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Humberton's council has sent word that a filidh named Harish is turning fear and grief into a sacrificial cult. The Church cannot answer such a summons with a sermon alone, and the people trapped in that fear need someone who will stand where the curse is strongest. Go to Belef in Humberton Castle, listen to the council's account, and carry their charge beyond the walls. You will be tested by steel before this is over, but remember that the lives behind the accusation matter more than the glory of the victory. When the curse is broken, bring Humberton's tithe back to me so the Church can answer their trust with action.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" />
+            </objectives>
+        </step>
+        <step id="speak-with-lady-winchell"
+              optional="true"
+              requiredObjectives="1">
+            <title>Lady Winchell's Charge</title>
+            <description>Your Cleric trainer has heard Humberton's appeal and entrusts its answer to you.</description>
+            <goal>Speak with Lady Winchell, your Cleric trainer, in City of Camelot.</goal>
+            <conditions>
+                <class value="6" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="f7732987-a055-4f00-a88e-7996baaba927">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Humberton's council has sent word that a filidh named Harish is turning fear and grief into a sacrificial cult. The Church cannot answer such a summons with a prayer spoken safely behind Camelot's walls, because the people caught in that darkness need a witness who will meet it with courage and compassion. Go to Belef in Humberton Castle, hear what the council has learned, and carry their charge into the northern Black Mountains. When the curse is broken and the tithe is offered, return to me so the Church can honour the trust Humberton has placed in us.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+            </objectives>
+        </step>
+        <step id="speak-with-belef">
+            <title>Humberton's Council</title>
+            <description>Speak with Belef inside Humberton Castle in the South Black Mountains.</description>
+            <goal>Speak with Belef in Black Mtns. South.</goal>
+            <objectives>
+                <interact-npc npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5" />
+            </objectives>
+            <on-complete>
+                <say npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5">You have come from the Church, and that means Humberton has not been forgotten. Harish has wrapped frightened families in a promise of protection, then demanded sacrifice until obedience felt like the only shelter left to them. His followers gather beyond the twin towers, where the road crosses the Bridge of the Black Mountains and climbs into the northern hills. Go to the tower guard and ask about Harish. The answer will send you toward the filidh camp, but do not mistake the first victory for the end: when Harish's mortal shape falls, the curse will try to survive through the shade that rises after him. Break both halves of this evil, then return to me so Humberton can repay the Church with its tithe.</say>
+            </on-complete>
+        </step>
+        <step id="ask-the-tower-guard">
+            <title>The Guard at the Twin Towers</title>
+            <description>Go beyond the Bridge of the Black Mountains to the twin towers and ask the tower guard about Harish.</description>
+            <goal>Ask the tower guard about Harish in Black Mtns. South.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-albion-humberton-tower-guard">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The council warned me that someone from Camelot would come asking about Harish, and I can hear the urgency in your voice. Say the name [Harish] when you are ready, and I will tell you what the watch has learned. The filidhs do not linger beside the towers; they use the hills beyond them, where the road rises toward the great tree and the camp disappears into the slope. Do not expect a single conversation to end this danger. If you reach Harish, remember that his mortal body may be only the outer shell of the curse, and return to the council only after you have faced whatever follows its fall.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Harish">
+                        <actions>
+                            <say-to-player target="event-player">Then listen carefully. Climb north through the Black Mountains and keep to the high ground beyond the twin towers. You will meet a band of devout filidhs before you reach the one who commands them, but Sacrificer Harish keeps his distance from the first gathering, off to the left and behind their camp near the Harish Huge Tree. He has taught his followers to mistake surrender for faith, so do not let their numbers or their chants turn you aside. When Harish falls, the curse may draw itself together as the Shade of Harish. If that shade appears, treat it as a danger born from the battle, but your charge is to end Harish's mortal hold and return to Belef with the truth of what happened.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-albion-humberton-tower-guard"
+                             phrase="Harish"
+                             prompt="The tower guard has promised to explain where Harish hides. Ask about [Harish] to hear the route beyond the twin towers and the warning about what may rise after the sacrificer falls. This is not a password offered for its own sake: it is the guard's way of confirming that you understand the council's charge and are prepared to carry it into the hills. The answer will point you toward the filidh camp, the Harish Huge Tree, and the danger that remains after Harish's mortal form is defeated." />
+            </objectives>
+        </step>
+        <step id="defeat-sacrificer-harish">
+            <title>Sacrificer Harish</title>
+            <description>Climb north through the Black Mountains to the Harish Huge Tree and defeat Sacrificer Harish among the devout filidhs.</description>
+            <goal>Defeat Sacrificer Harish in Black Mtns. North.</goal>
+            <npc-behaviors>
+                <npc npcId="8936a73c-c65f-4252-bd10-60d24ca0ce6d">
+                    <on-death>
+                        <actions>
+                            <broadcast radius="1400">Sacrificer Harish cries, "Now see my true power as I continue to battle after death!"</broadcast>
+                            <play-effect effectId="208"
+                                         target="self"
+                                         radius="1400" />
+                            <spawn-npc-director definitionId="epic-albion-shade-of-harish"
+                                                target="event-player"
+                                                count="1"
+                                                radius="0" />
+                        </actions>
+                    </on-death>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <kill mobId="8936a73c-c65f-4252-bd10-60d24ca0ce6d" />
+            </objectives>
+            <on-complete>
+                <message>Harish's mortal form is dead, and the Shade of Harish rises in its place. The mortal hold is broken; return to Belef and report what you witnessed.</message>
+            </on-complete>
+        </step>
+        <step id="return-to-belef">
+            <title>Humberton Freed</title>
+            <description>Harish has been defeated and the Shade has risen from the curse. Return to Belef in Humberton Castle and report what happened.</description>
+            <goal>Speak with Belef in Black Mtns. South.</goal>
+            <objectives>
+                <interact-npc npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5" />
+            </objectives>
+            <on-complete>
+                <say npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5">The silence after Harish fell tells me more than any report could, and the shape that rose from the curse proves how deeply his influence had entered Humberton's fear. His followers were not born monsters; they were frightened people taught to believe that pain was proof of devotion and that the Church had abandoned them. By facing the source of that lie, you have given them a chance to choose their own lives again. Humberton owes a debt it cannot repay with thanks alone. Carry this Humberton Tithe back to your trainer in Camelot, and tell the Church that its aid reached us before the curse could claim another family. Your journey has ended one sacrifice, but the struggle that fed on our fear is not yet forgotten.</say>
+                <give-item itemId="quest_humberton_tithe"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="return-the-tithe-paladin"
+              optional="true"
+              requiredObjectives="1">
+            <title>Humberton's Thanks</title>
+            <description>Carry Humberton's Tithe back to Lady Triss in City of Camelot so the Church can answer Humberton's trust.</description>
+            <goal>Give Humberton Tithe to Lady Triss in City of Camelot.</goal>
+            <conditions>
+                <class value="1" />
+            </conditions>
+            <objectives>
+                <deliver-item npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5"
+                              itemId="quest_humberton_tithe" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="quest_humberton_tithe"
+                             count="1" />
+                <say npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">You have returned with Humberton's tithe, and I can hear in your account how costly that victory was. The people there were not merely guarding a purse; they were offering proof that fear did not own them after Harish fell. The Church will use this gift where it is needed, but its greater value is the trust carried with it from the castle to Camelot. Remember the families you freed when the next darkness presents itself as certainty, and remember that courage without mercy can become another kind of sacrifice. You have answered this chapter well, and the Church will call on you again when the wider threat shows its face.</say>
+            </on-complete>
+        </step>
+        <step id="return-the-tithe"
+              optional="true"
+              requiredObjectives="1">
+            <title>Humberton's Thanks</title>
+            <description>Carry Humberton's Tithe back to Lady Winchell in City of Camelot so the Church can answer Humberton's trust.</description>
+            <goal>Give Humberton Tithe to Lady Winchell in City of Camelot.</goal>
+            <conditions>
+                <class value="6" />
+            </conditions>
+            <objectives>
+                <deliver-item npcId="f7732987-a055-4f00-a88e-7996baaba927"
+                              itemId="quest_humberton_tithe" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="quest_humberton_tithe"
+                             count="1" />
+                <say npcId="f7732987-a055-4f00-a88e-7996baaba927">You have returned with Humberton's tithe, and I can hear in your account how costly that victory was. The people there were not merely guarding a purse; they were offering proof that fear did not own them after Harish fell. The Church will use this gift where it is needed, but its greater value is the trust carried with it from the castle to Camelot. Remember the families you freed when the next darkness presents itself as certainty, and remember that compassion must stand beside conviction if the Church is to remain a refuge. You have answered this chapter well, and the Church will call on you again when the wider threat shows its face.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="367680"
+             money="3000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="dbe_135916"
+              count="1"
+              class="1" />
+        <item itemId="dbe_716348"
+              count="1"
+              class="6" />
+    </rewards>
+</quest>

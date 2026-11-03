@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="draft"
+       id="spraggon-02-yaddas-gift-exchange"
+       version="1"
+       name="Epic - Yadda's Gift Exchange"
+       startNpcId="brannoc-spraggon"
+       minLevel="26"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="spraggon-03-tabor-temporarily-alive">
+    <summary>Interrupt Yadda's explosive diplomacy and untie its three-way bargain.</summary>
+    <story>Yadda, Eraliwyr, and Ruckus have each promised the same stolen path to the other two. Their treaty is impressively dishonest.</story>
+    <items>
+        <item id="spraggon_gift_knot"
+              name="Three-Way Gift Knot"
+              model="504" />
+        <item id="spraggon_untied_knot"
+              name="Untied Gift Cord"
+              model="504" />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <quest-completed questId="spraggon-01-icks-excellent-map" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="spraggon_gift_knot"
+                     count="1" />
+        <remove-item itemId="spraggon_untied_knot"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="define-gift">
+            <title>No One Asked for Fire</title>
+            <description>Tell Brannoc [a gift needs a willing hand].</description>
+            <npc-behaviors>
+                <npc npcId="brannoc-spraggon">
+                    <on-whisper phrase="a gift needs a willing hand">
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">Then close the hands of Yadda, Eraliwyr, and Ruckus.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="brannoc-spraggon"
+                             phrase="a gift needs a willing hand" />
+            </objectives>
+        </step>
+        <step id="stop-exchange">
+            <title>Three Givers, No Gifts</title>
+            <description>Defeat Yadda, Eraliwyr, and Ruckus.</description>
+            <objectives>
+                <kill mobId="f4130b35-e341-4d72-9c87-2aef33421ee8" />
+                <kill mobId="35827d6f-f266-430b-bca0-90e48b488245" />
+                <kill mobId="52371805-1126-4aa0-b82d-37405b7a5860" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="spraggon_gift_knot"
+                           count="1" />
+                <message>Each end of the cord is tied to a different lie.</message>
+            </on-complete>
+        </step>
+        <step id="untie-bargain">
+            <title>Return to No Sender</title>
+            <description>Use the Three-Way Gift Knot.</description>
+            <objectives>
+                <use-item itemId="spraggon_gift_knot" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="spraggon_gift_knot"
+                             count="1" />
+                <give-item itemId="spraggon_untied_knot"
+                           count="1" />
+                <play-effect effectId="7011" />
+                <dialogue>The bargain unravels. A hidden fourth end bears Tabor's name and tomorrow's date.</dialogue>
+            </on-complete>
+        </step>
+        <step id="report-fourth">
+            <title>A Gift from Tomorrow</title>
+            <description>Bring the Untied Gift Cord to Brannoc.</description>
+            <objectives>
+                <deliver-item npcId="brannoc-spraggon"
+                              itemId="spraggon_untied_knot" />
+            </objectives>
+            <on-complete>
+                <say npcId="brannoc-spraggon">Tabor signed this tomorrow. Either the cord lies, or he has borrowed time he cannot repay.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="10000000"
+             money="19000"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

@@ -1,0 +1,157 @@
+{
+    "id":  "hibernia_lore_50_hall_of_the_half_geas",
+    "name":  "Hall of the Half-Geas",
+    "category":  "lore",
+    "realm":  3,
+    "questDependency":  "hibernia_lore_45_the_queens_courtesy",
+    "storytext":  "Aziliz\u0027s tower-reading leaves only one proper descent. Tur Suil is not merely another dangerous place below Hibernia. It is a hall where command has had time, ceremony, and depth enough to forget that answer was ever part of the old bargain. Scryer Muwn calls it the most dangerous chamber in the whole chain for exactly that reason: half-memory grows hardest there, because it has architecture, repetition, and dread to support it. If the frayed geas is to be answered completely, someone must go below with the whole courtesy still intact, open it against the Balorian order kept there, and come back with words strong enough to close the chain at last.",
+    "summary":  "Take Aziliz\u0027s last charm into Tur Suil, answer the deep hall with the whole courtesy, break the Balorian servants and sluaghan enforcing the one-sided geas, and return to Aziliz with the chain\u0027s final Hibernian answer.",
+    "acceptText":  "Go down into Tur Suil and do not let the hall teach you its habits. Use the charm below where the deep court listens hardest. Then break the Balorian servants and the sluaghan carrying the half-geas as settled law. When you return, you will speak not merely of what you saw, but of what Hibernia must keep alive against it.",
+    "finishText":  "Aziliz says the chain has reached its last and clearest lesson. The hidden side is most dangerous when it remembers beauty, burden, and invitation only halfway. Hibernia\u0027s answer is not to forget the courts, but to remember them more fully than their harshest servants do.",
+    "minLevel":  50,
+    "maxLevel":  50,
+    "recommendedLevel":  50,
+    "moneyReward":  0,
+    "expReward":  520000000,
+    "repeatable":  false,
+    "startObject":  {
+                        "Name":  "Aziliz",
+                        "RegionID":  241
+                    },
+    "metadata":  {
+                     "chapterRole":  "the half-geas is refused in its deepest hall",
+                     "overarchingStory":  "An old geas that once kept courtesy between Hibernia, its sacred places, and the hidden courts is fraying. Stone, water, tomb, hill, and mine are beginning to remember only half the bargain, and the realm must learn the full song again before the veil turns hostile.",
+                     "chain":  "The Courtesy Beneath the Veil",
+                     "dbAnchors":  "Verified in production MariaDB: Aziliz Realm=3 Region=241; Tur Suil zone Region=190 InGame=1; zonepoint 174/175 links Region=181 and Tur Suil Region=190; balorian conall Realm=0 Region=190 level 50 count 16; balorian sluaghan Realm=0 Region=190 level 54 count 21."
+                 },
+    "steps":  [
+                  {
+                      "stepId":  "hib-lore-50-aziliz",
+                      "order":  1,
+                      "type":  "talk_to_npc",
+                      "description":  "Hear Aziliz explain why Tur Suil is the chain\u0027s final descent.",
+                      "targetCount":  1,
+                      "npcName":  "Aziliz",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "Tur Suil is where half-courtesy becomes hardest to challenge, because it has had time to grow walls around itself. Below, command sounds ancient enough to pass for custom. You must carry the whole exchange there and answer it before the hall convinces you that obedience is the natural end of every invitation."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Aziliz frames the final Hibernia chapter as a descent against doctrine. Tur Suil matters because the broken geas has had time to become ritualized there."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-50-whisper-aziliz",
+                      "order":  2,
+                      "type":  "whisper_to_npc",
+                      "description":  "Give Aziliz the answer that proves you will carry the whole courtesy below.",
+                      "targetCount":  1,
+                      "npcName":  "Aziliz",
+                      "regionId":  241,
+                      "phrase":  "Invitation and answer must remain whole.",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "Good. Remember that when the hall tries to sound older than mercy."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-50-charm",
+                      "order":  3,
+                      "type":  "receive_item_from_npc",
+                      "description":  "Receive Aziliz\u0027s final charm.",
+                      "targetCount":  1,
+                      "npcName":  "Aziliz",
+                      "regionId":  241,
+                      "itemId":  "Black_Onyx_Focus_Charm"
+                  },
+                  {
+                      "stepId":  "hib-lore-50-tur-suil",
+                      "order":  4,
+                      "type":  "travel_to_zone",
+                      "description":  "Descend into Tur Suil and go where the deep court listens hardest.",
+                      "targetCount":  1,
+                      "zoneName":  "Tur Suil",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Tur Suil feels less like a ruin than a verdict still being spoken. Every chamber encourages the same mistake: command first, answer never."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-50-use-charm",
+                      "order":  5,
+                      "type":  "use_item",
+                      "description":  "Use Aziliz\u0027s charm in the deep hall and answer the half-geas with the whole old courtesy.",
+                      "targetCount":  1,
+                      "itemId":  "Black_Onyx_Focus_Charm",
+                      "regionId":  190,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The charm flares warmly for a heartbeat, and the hall recoils as if reminded that invitation once required answer, burden, and consent together."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-50-conall",
+                      "order":  6,
+                      "type":  "kill_enemies",
+                      "description":  "Defeat Balorian conall enforcing the deep hall\u0027s one-sided command.",
+                      "targetCount":  4,
+                      "mobName":  "balorian conall",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "These servants do not merely guard the hall. They police memory, striking at every reminder that the old bargain once required more than obedience."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-50-sluaghan",
+                      "order":  7,
+                      "type":  "kill_enemies",
+                      "description":  "Defeat Balorian sluaghan carrying the half-geas deeper through the hall.",
+                      "targetCount":  4,
+                      "mobName":  "balorian sluaghan",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "With the sluaghan broken, the hall\u0027s doctrine sounds thinner. It still has force, but no longer the confidence of a law left unanswered."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-50-return-charm",
+                      "order":  8,
+                      "type":  "give_item_to_npc",
+                      "description":  "Return Aziliz\u0027s charm and speak the chain\u0027s final answer.",
+                      "targetCount":  1,
+                      "npcName":  "Aziliz",
+                      "regionId":  241,
+                      "itemId":  "Black_Onyx_Focus_Charm",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "Then Tur Suil has answered and been answered in turn. Good. Let that be the close of it. The hidden side is not conquered by forgetting it, nor by flattering it, but by remembering the whole old courtesy more faithfully than its harshest courts do. That is Hibernia\u0027s answer from first stone to final hall."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The Hibernia chain closes on a complete answer to the half-geas. The realm keeps itself by remembering both sides of the old exchange more fully than the breach does."
+                                             }
+                                         ]
+                  }
+              ]
+}

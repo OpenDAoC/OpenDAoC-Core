@@ -206,8 +206,8 @@ namespace DOL.AI.Brain
 			db.SpellID = 11988;
 			db.Target = eSpellTarget.SELF.ToString();
 			db.Type = eSpellType.Heal.ToString();
-			db.Uninterruptible = true;
-			db.MoveCast = true;
+			db.Uninterruptible = false;
+			db.MoveCast = false;
 		});
 		#endregion
 	}

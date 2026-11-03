@@ -1,17 +1,71 @@
+using Blackthorn.GS;
+using DOL.Database;
+using DOL.GS;
+using DOL.GS.API;
+using DOL.GS.Keeps;
+using DOL.GS.Movement;
+using DOL.GS.PacketHandler;
+using DOL.GS.Quests;
+using DOL.GS.ServerProperties;
+using DOL.GS.Services;
+using DOL.GS.SkillHandler;
+using DOL.GS.Spells;
+using DOL.Language;
+using DOL.Timing;
+using log4net;
 using System;
 using System.Buffers;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Threading;
-using DOL.GS;
-using DOL.GS.PacketHandler;
-using DOL.GS.ServerProperties;
-using DOL.GS.SkillHandler;
-using DOL.GS.Spells;
-using DOL.Language;
 
 namespace DOL.AI.Brain
 {
+    public class TownInvasionAssignment
+    {
+        public NPCArea_TownInfluence Town { get; private set; }
+        public string OriginalPathID { get; private set; }
+        public PathPoint OriginalPathPoint { get; private set; }
+        public int OriginalRoamingRange { get; private set; }
+        public int AttackRadius { get; set; } = 750;
+        public int RoamRadius { get; set; } = 1200;
+        public int LocalAggroRadius { get; set; } = 900;
+        public int TargetAggroRadius { get; set; } = 2500;
+        public long NextRoamTick { get; set; }
+        public bool IsActive => Town != null;
+
+        public void Assign(NPCArea_TownInfluence town, string originalPathID, PathPoint originalPathPoint, int originalRoamingRange)
+        {
+            Town = town;
+            OriginalPathID = originalPathID;
+            OriginalPathPoint = originalPathPoint;
+            OriginalRoamingRange = originalRoamingRange;
+            NextRoamTick = 0;
+        }
+    }
+
+    public class TownDefenseAssignment
+    {
+        public NPCArea_TownInfluence Town { get; private set; }
+        public string OriginalPathID { get; private set; }
+        public PathPoint OriginalPathPoint { get; private set; }
+        public int OriginalRoamingRange { get; private set; }
+        public int DefenseRadius { get; set; } = 2500;
+        public int HelpRadius { get; set; } = 1500;
+        public long NextScanTick { get; set; }
+        public bool IsActive => Town != null;
+
+        public void Assign(NPCArea_TownInfluence town, string originalPathID, PathPoint originalPathPoint, int originalRoamingRange)
+        {
+            Town = town;
+            OriginalPathID = originalPathID;
+            OriginalPathPoint = originalPathPoint;
+            OriginalRoamingRange = originalRoamingRange;
+            NextScanTick = 0;
+        }
+    }
+
     /// <summary>
     /// Standard brain for standard mobs
     /// </summary>
@@ -34,6 +88,8 @@ namespace DOL.AI.Brain
             FSM.Add(new StandardMobState_RETURN_TO_SPAWN(this));
             FSM.Add(new StandardMobState_PATROLLING(this));
             FSM.Add(new StandardMobState_ROAMING(this));
+            FSM.Add(new StandardMobState_ATTACKING_TOWN(this));
+            FSM.Add(new StandardMobState_TOWN_DEFENSE(this));
             _aggroLosCheckListener = new(this);
             _aggroTable = BuildAggroTable();
         }
@@ -48,11 +104,15 @@ namespace DOL.AI.Brain
 
         public override bool Stop()
         {
+            if (RaidEncounter?.Owner == this)
+                RaidEncounter.Clear();
+
             // tolakram - when the brain stops, due to either death or no players in the vicinity, clear the aggro list
             if (!base.Stop())
                 return false;
 
             ClearAggroList();
+            PlayersSeen.Clear();
             return true;
         }
 
@@ -65,10 +125,77 @@ namespace DOL.AI.Brain
         protected int _playerAggroIndex;
         protected int _npcAggroIndex;
 
+        // [BT]
+        long m_nextTownCraftPromptTick = 0;
+        long m_totalThinks = 0;
+
         public override void Think()
         {
+            m_totalThinks += 1;
+
             FSM.Think();
+            ThinkTownCraftPrompt();
+
+            #region Blackthorn Stuff
+            //None of this stuff should be in standardmobbrain.. refactor
+            //empty, 24th September 2025. I'm signing this, because this is cheap code, yell at me. Slap me. Spit on me.
+            if (!Body.AfterAddToWorldHook)
+            {
+                Body.OnAfterAddToWorld();
+            }
+            /*
+             *
+             * empty - disabling echo messages 19th april, as they're now on the map
+            if (this.Body.CurrentZone != null && this.Body.Realm == 0 && this.Body.EchoCamp != null)
+            {
+                foreach (GamePlayer player in this.Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE * 8))
+                {
+                    if (player.CurrentZone.ID != this.Body.CurrentZone.ID) continue;
+                    var conDifference = CharacterConLevelGrid.GetConColor(player.GetConLevel(this.Body));
+                    if (conDifference <= ConColor.Green) continue;
+                    if (conDifference >= ConColor.Purple) continue;
+
+                    var tempPropKey = $"echoshout_{Body.Name}";
+                    long lastShoutKey = player.TempProperties.GetProperty<long>(tempPropKey);
+                    if ((lastShoutKey == 0 || GameLoop.GameLoopTime - lastShoutKey > 1000 * 60 * 3))
+                    {
+                        ushort heading = player.GetHeading(this.Body);
+                        string msg = $"You hear the cries of a lost soul, echoing from the {EchoService.Instance.GetDirectionFromHeading(heading)}. {Body.X - Body.CurrentZone.XOffset}, {Body.Y - Body.CurrentZone.YOffset}"; 
+                        player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
+                        player.TempProperties.SetProperty(tempPropKey, GameLoop.GameLoopTime);
+                    }
+                }
+            } */
+
+            // Quest objective alerts are sent when the NPC is added to a player's object cache.
+            #endregion Blackthorn Stuff
         }
+
+        private void ThinkTownCraftPrompt()
+        {
+            if (Body == null || Body.ObjectState != GameObject.eObjectState.Active || Body is GameKeepGuard)
+                return;
+
+            if (m_nextTownCraftPromptTick == 0)
+            {
+                m_nextTownCraftPromptTick = GameLoop.GameLoopTime + Util.Random(5000, GameNPC.TownCraftPromptInterval);
+                return;
+            }
+
+            if (GameLoop.GameLoopTime < m_nextTownCraftPromptTick)
+                return;
+
+            m_nextTownCraftPromptTick = GameLoop.GameLoopTime + GameNPC.TownCraftPromptInterval;
+
+			if (!Body.IsAlive)
+				return;
+
+			if (!Body.HasTownCraftPromptNeed())
+				return;
+
+			foreach (GamePlayer player in Body.GetPlayersInRadius(GameNPC.TownCraftPromptRange))
+				Body.TrySendTownCraftPromptTo(player);
+		}
 
         public virtual bool CheckProximityAggro()
         {
@@ -89,23 +216,263 @@ namespace DOL.AI.Brain
             return HasAggro;
         }
 
+        public TownInvasionAssignment TownInvasion { get; private set; }
+        public bool IsAttackingTown => TownInvasion?.IsActive == true;
+        public TownDefenseAssignment TownDefense { get; private set; }
+        public bool IsDefendingTown => TownDefense?.IsActive == true;
+
+        public void AssignTownInvasion(NPCArea_TownInfluence town)
+        {
+            if (town == null || Body == null)
+                return;
+
+            TownInvasion ??= new TownInvasionAssignment();
+            TownInvasion.Assign(town, Body.PathID, Body.CurrentPathPoint, Body.RoamingRange);
+
+            Body.StopMoving();
+            Body.StopAttack();
+            Body.StopCurrentSpellcast();
+            Body.TargetObject = null;
+            ClearAggroList();
+
+            Body.PathID = null;
+            Body.CurrentPathPoint = null;
+            Body.RoamingRange = 0;
+
+            FSM.SetCurrentState(eFSMStateType.ATTACKING_TOWN);
+            Body.PathTo(new Point3D(town.X, town.Y, town.Z), Body.MaxSpeed);
+            NextThinkTick = GameLoop.GameLoopTime;
+        }
+
+        public void ClearTownInvasion(bool restoreMovement)
+        {
+            TownInvasionAssignment assignment = TownInvasion;
+
+            if (assignment == null)
+                return;
+
+            if (restoreMovement && Body != null)
+            {
+                Body.PathID = assignment.OriginalPathID;
+                Body.CurrentPathPoint = assignment.OriginalPathPoint;
+                Body.RoamingRange = assignment.OriginalRoamingRange;
+            }
+
+            TownInvasion = null;
+        }
+
+        public void AssignTownDefense(NPCArea_TownInfluence town)
+        {
+            if (town == null || Body == null)
+                return;
+
+            TownDefense ??= new TownDefenseAssignment();
+            TownDefense.Assign(town, Body.PathID, Body.CurrentPathPoint, Body.RoamingRange);
+
+            Body.StopMoving();
+            Body.StopAttack();
+            Body.StopCurrentSpellcast();
+            Body.TargetObject = null;
+            ClearAggroList();
+
+            Body.PathID = null;
+            Body.CurrentPathPoint = null;
+            Body.RoamingRange = 0;
+
+            FSM.SetCurrentState(eFSMStateType.TOWN_DEFENSE);
+            NextThinkTick = GameLoop.GameLoopTime;
+        }
+
+        public void ClearTownDefense(bool restoreMovement)
+        {
+            TownDefenseAssignment assignment = TownDefense;
+
+            if (assignment == null)
+                return;
+
+            if (restoreMovement && Body != null)
+            {
+                Body.PathID = assignment.OriginalPathID;
+                Body.CurrentPathPoint = assignment.OriginalPathPoint;
+                Body.RoamingRange = assignment.OriginalRoamingRange;
+            }
+
+            TownDefense = null;
+        }
+
+        public bool CheckTownDefenseAggro()
+        {
+            if (!IsDefendingTown || Body == null || !Body.IsAlive)
+                return false;
+
+            TownDefenseAssignment defense = TownDefense;
+            NPCArea_TownInfluence town = defense.Town;
+
+            if (town == null || town.ObjectState is not GameObject.eObjectState.Active)
+            {
+                ClearTownDefense(true);
+                return false;
+            }
+
+            if (!Body.IsWithinRadius(town, defense.DefenseRadius))
+                return false;
+
+            GameLiving target = FindTownDefenseTarget();
+
+            if (target == null)
+                return false;
+
+            AddToAggroList(target, 10000, true);
+            return true;
+        }
+
+        private GameLiving FindTownDefenseTarget()
+        {
+            GameLiving bestTarget = null;
+            double bestDistance = double.MaxValue;
+
+            foreach (GameNPC friendly in Body.GetNPCsInRadius((ushort) TownDefense.HelpRadius))
+            {
+                if (!IsValidTownDefenseFriendly(friendly))
+                    continue;
+
+                if (friendly.Brain is not StandardMobBrain friendlyBrain || !friendlyBrain.HasAggro)
+                    continue;
+
+                foreach (GameLiving target in friendlyBrain.GetOrderedAggroList())
+                {
+                    if (!IsValidTownDefenseTarget(target))
+                        continue;
+
+                    double distance = Body.GetDistanceTo(target);
+
+                    if (distance >= bestDistance)
+                        continue;
+
+                    bestTarget = target;
+                    bestDistance = distance;
+                    break;
+                }
+            }
+
+            return bestTarget;
+        }
+
+        private bool IsValidTownDefenseFriendly(GameNPC friendly)
+        {
+            if (friendly == null || friendly == Body || !friendly.IsAlive || friendly.ObjectState is not GameObject.eObjectState.Active)
+                return false;
+
+            if (friendly.Realm != Body.Realm)
+                return false;
+
+            if (TownDefense?.Town == null || !friendly.IsWithinRadius(TownDefense.Town, TownDefense.DefenseRadius))
+                return false;
+
+            return true;
+        }
+
+        private bool IsValidTownDefenseTarget(GameLiving target)
+        {
+            if (target == null || target == Body || !target.IsAlive || target.CurrentRegion != Body.CurrentRegion)
+                return false;
+
+            if (target is GameNPC npc && npc.Realm == Body.Realm)
+                return false;
+
+            if (TownDefense?.Town == null || !target.IsWithinRadius(TownDefense.Town, TownDefense.DefenseRadius + TownDefense.HelpRadius))
+                return false;
+
+            return true;
+        }
+
+        public bool CheckTownInvasionAggro()
+        {
+            if (!IsAttackingTown || Body == null || !Body.IsAlive)
+                return false;
+
+            NPCArea_TownInfluence town = TownInvasion.Town;
+
+            if (town == null || town.ObjectState is not GameObject.eObjectState.Active)
+            {
+                ClearTownInvasion(true);
+                return false;
+            }
+
+            GameNPC target = FindTownInvasionTarget(Body.GetNPCsInRadius((ushort) TownInvasion.LocalAggroRadius));
+            target ??= FindTownInvasionTarget(town.GetNPCsInRadius((ushort) TownInvasion.TargetAggroRadius));
+
+            if (target != null)
+            {
+                AddToAggroList(target, 10000, true);
+                return true;
+            }
+
+            return false;
+        }
+
+        private GameNPC FindTownInvasionTarget(IEnumerable<GameNPC> npcs)
+        {
+            GameNPC bestTarget = null;
+            double bestDistance = double.MaxValue;
+
+            foreach (GameNPC npc in npcs)
+            {
+                if (!IsValidTownInvasionTarget(npc))
+                    continue;
+
+                double distance = Body.GetDistanceTo(npc);
+
+                if (distance >= bestDistance)
+                    continue;
+
+                bestTarget = npc;
+                bestDistance = distance;
+            }
+
+            return bestTarget;
+        }
+
+        private bool IsValidTownInvasionTarget(GameNPC npc)
+        {
+            if (npc == null || npc == Body || !npc.IsAlive || npc.ObjectState is not GameObject.eObjectState.Active)
+                return false;
+
+            if (npc.Realm == eRealm.None)
+                return false;
+
+            if (npc.Flags.HasFlag(GameNPC.eFlags.PEACE))
+                return false;
+
+            if (npc is NPCArea or GameTaxi or GameTrainingDummy)
+                return false;
+
+            if (TownInvasion?.Town == null || !npc.IsWithinRadius(TownInvasion.Town, TownInvasion.TargetAggroRadius))
+                return false;
+
+            return true;
+        }
+
         protected virtual void CheckPlayerAggro()
         {
             foreach (var player in BuildPlayerAggroCandidateLoop())
             {
-                if (!CanAggroTarget(player))
+                if (player.IsStealthed)
                     continue;
 
-                if (player.IsStealthed || player.Steed != null)
+                if (player.Steed != null && player.Steed is GameTaxi)
+                    continue;
+
+                if (!CanAggroTarget(player))
                     continue;
 
                 if (player.effectListComponent.ContainsEffectForEffectType(eEffect.Shade))
                     continue;
 
-                if (Properties.CHECK_LOS_BEFORE_AGGRO)
-                    SendPlayerAggroLosCheck(player, player);
-                else
+                if (!Properties.CHECK_LOS_BEFORE_AGGRO)
                     AddToAggroList(player);
+                else
+                    SendPlayerAggroLosCheck(player, player);
 
                 // We don't know if the LoS check will be positive, so we have to ask other players
             }
@@ -127,9 +494,19 @@ namespace DOL.AI.Brain
                 if (npc is GameTaxi or GameTrainingDummy)
                     continue;
 
+                if (npc.Brain is ControlledMobBrain controlledBrain && controlledBrain.GetPlayerOwner() is GamePlayer owner && 
+                    owner.IsRiding && owner.Steed is GameTaxi)
+                    continue;
+
                 if (Properties.CHECK_LOS_BEFORE_AGGRO)
                 {
-                    // Check LoS if either the target or the current mob is a pet
+                    if (ServerLineOfSight.IsAuthoritative(Body, npc))
+                    {
+                        SendNpcAggroLosCheck(null, npc);
+                        continue;
+                    }
+
+                    // Client LoS: check if either the target or the current mob is a pet.
                     if (npc.Brain is ControlledMobBrain theirControlledNpcBrain && theirControlledNpcBrain.GetPlayerOwner() is GamePlayer theirOwner)
                     {
                         SendNpcAggroLosCheck(theirOwner, npc);
@@ -155,10 +532,9 @@ namespace DOL.AI.Brain
 
         private void SendAggroLosCheck(GamePlayer losChecker, GameLiving target)
         {
-            if (!losChecker.Out.SendLosCheckRequest(Body, target, _aggroLosCheckListener))
-                return;
-
             _aggroLosCheckListener.OnLosCheckStarted();
+            if (!LosCheckHandler.Request(Body, target, _aggroLosCheckListener, losChecker))
+                _aggroLosCheckListener.HandleLosCheckResponse(losChecker, LosCheckResponse.False, target.ObjectID);
         }
 
         protected void SendPlayerAggroLosCheck(GamePlayer losChecker, GamePlayer target)
@@ -235,6 +611,49 @@ namespace DOL.AI.Brain
 
         #endregion
 
+        private bool _hasLeashReset;
+
+        /// <summary>
+        /// Scaling and roster state of the raid encounter this body is part of. Null unless the body opts in.
+        /// Linked adds share the encounter of the body that owns it, and only the owner drives its lifecycle.
+        /// </summary>
+        public RaidEncounter RaidEncounter { get; set; }
+
+        /// <summary>
+        /// Opts a linked add's MaxHealth into the encounter's HpMultiplier, for thematically fixed-count adds. Count-scaled
+        /// adds must leave this off. Default false.
+        /// </summary>
+        public bool RaidEncounterScalesHealth { get; set; }
+
+        /// <summary>
+        /// Sends the body back to its spawn point at full health and without aggro if it was dragged out of its tether range.
+        /// Fires once per pull, and is re-armed once we have aggro and a target again.
+        /// </summary>
+        /// <returns>True if the body was reset.</returns>
+        public bool TryLeashReset()
+        {
+            if (!_hasLeashReset && Body.IsAlive && HasAggro && Body.IsOutOfTetherRange)
+            {
+                Body.MoveInRegion(Body.CurrentRegionID, Body.SpawnPoint.X, Body.SpawnPoint.Y, Body.SpawnPoint.Z, Body.SpawnHeading);
+                Body.Health = Body.MaxHealth;
+
+                foreach (ECSGameEffect effect in Body.effectListComponent.GetEffects())
+                {
+                    if (effect.SpellHandler?.Spell.IsHarmful == true)
+                        effect.End();
+                }
+
+                FSM.SetCurrentState(eFSMStateType.IDLE);
+                _hasLeashReset = true;
+                return true;
+            }
+
+            if (HasAggro && Body.TargetObject != null)
+                _hasLeashReset = false;
+
+            return false;
+        }
+
         #region Aggro
 
         protected int _aggroRange;
@@ -248,10 +667,27 @@ namespace DOL.AI.Brain
             set => _aggroRange = value;
         }
 
+        //[bt]
+        private int m_aggroLevel;
+
         /// <summary>
         /// Aggressive Level in % 0..100, 0 means not Aggressive
         /// </summary>
-        public virtual int AggroLevel { get; set; }
+        public virtual int AggroLevel
+        {
+            get
+            {
+                if (Body?.EchoCamp != null)
+                {
+                    return 100;
+                }
+                return m_aggroLevel;
+            }
+            set
+            {
+                m_aggroLevel = value;
+            }
+        }
 
         private readonly AggroTable _aggroTable;
 
@@ -334,7 +770,12 @@ namespace DOL.AI.Brain
                     {
                         aggroAmount -= protectAmount;
 
-                        if (protectSource is GamePlayer playerProtectSource)
+                        AggroTable.AddResult protectAggroResult = _aggroTable.AddOrUpdate(protectSource, protectAmount);
+
+                        // The protection message describes the initial aggro redirection.
+                        // Do not repeat it for every subsequent damage/threat update.
+                        if ((protectAggroResult is AggroTable.AddResult.First or AggroTable.AddResult.New) &&
+                            protectSource is GamePlayer playerProtectSource)
                         {
                             string message = LanguageMgr.GetTranslation(
                                 playerProtectSource.Client.Account.Language,
@@ -343,8 +784,6 @@ namespace DOL.AI.Brain
                                 Body.GetName(0, false, playerProtectSource.Client.Account.Language, Body));
                             playerProtectSource.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         }
-
-                        _aggroTable.AddOrUpdate(protectSource, protectAmount);
                     }
                 }
             }
@@ -411,6 +850,8 @@ namespace DOL.AI.Brain
         public virtual void ClearAggroList()
         {
             CanBaf = true; // Mobs that drop out of combat can BAF again.
+            _hasCalledForHelp = false;
+            _wasPulledByAoEDot = false;
             _aggroTable.Clear();
         }
 
@@ -429,7 +870,6 @@ namespace DOL.AI.Brain
 
             if (Body.TargetObject == null)
             {
-                BringFriends(newTarget);
                 Body.FireAmbientSentence(GameNPC.eAmbientTrigger.aggroing, newTarget);
 
                 // Don't immediately cast instant harmful spells. It's annoying.
@@ -544,7 +984,30 @@ namespace DOL.AI.Brain
 
         public virtual void OnAttackedByEnemy(AttackData ad)
         {
+            // Once combat has started, intrinsically non-damaging spells should neither add
+            // threat nor refresh the combat timer. The AGGRO-state check also covers confusion,
+            // which temporarily replaces the visible aggro table while preserving the real one.
+            if (IsNonDamagingSpellAgainstEngagedMob(ad))
+                ad.CausesCombat = false;
+
+            if (ad.CausesCombat &&
+                ad.SpellHandler?.Spell is { Radius: > 0 } spell &&
+                spell.SpellType is eSpellType.DamageOverTime or eSpellType.DamageOverTimeNoVariance)
+            {
+                _wasPulledByAoEDot = true;
+            }
+
             ConvertAttackToAggroAmount(ad);
+        }
+
+        public void OnAggroStateEntered()
+        {
+            _hasCalledForHelp = false;
+
+            GameLiving puller = CalculateNextAttackTarget();
+
+            if (puller != null)
+                BringFriends(puller);
         }
 
         /// <summary>
@@ -556,6 +1019,11 @@ namespace DOL.AI.Brain
                 return;
 
             int damage = Math.Max(0, ad.Damage + ad.CriticalDamage);
+
+            // Explicit threat mechanics such as taunts add their aggro separately.
+            if (IsNonDamagingSpellAgainstEngagedMob(ad))
+                return;
+
             GameLiving attacker = ad.Attacker;
 
             if (attacker is GameNPC npcAttacker && npcAttacker.Brain is ControlledMobBrain controlledBrain)
@@ -574,6 +1042,18 @@ namespace DOL.AI.Brain
             AddToAggroList(attacker, damage);
             PropagateAggroToGroupMembers(attacker);
         }
+
+        public bool ShouldIgnoreNonDamagingSpellForCombat(ISpellHandler spellHandler, int damage)
+        {
+            bool isEngaged = HasAggro || FSM.GetCurrentState() == FSM.GetState(eFSMStateType.AGGRO);
+            return isEngaged &&
+                   damage <= 0 &&
+                   spellHandler?.Spell.Damage == 0;
+        }
+
+        private bool IsNonDamagingSpellAgainstEngagedMob(AttackData ad) =>
+            ad.AttackType is AttackData.eAttackType.Spell &&
+            ShouldIgnoreNonDamagingSpellForCombat(ad.SpellHandler, ad.Damage + ad.CriticalDamage);
 
         private void PropagateAggroToGroupMembers(GameLiving attacker)
         {
@@ -641,11 +1121,14 @@ namespace DOL.AI.Brain
         #region Bring a Friend
 
         private bool _canBaf = true;
+        private bool _hasCalledForHelp;
+        private bool _wasPulledByAoEDot;
 
         public int BafAddCount { get; private set; } // Used for experience bonus. Reset anytime `CanBaf` is modified.
         protected static ushort BAF_MIN_RADIUS => 450; // BaF radius for a solo player (assuming solo players are allowed to trigger BaF).
         protected static ushort BAF_EXTRA_RADIUS_PER_OTHER_PLAYER => 150; // Caps at 8 players.
         protected static double BAF_RADIUS_DUNGEON_MODIFIER => 0.5;
+        private const int BAF_CALL_MAX_DELAY = 10_000;
 
         public virtual bool CanBaf
         {
@@ -660,17 +1143,48 @@ namespace DOL.AI.Brain
 
         protected virtual void BringFriends(GameLiving puller)
         {
-            // BaF only happens once.
-            if (!CanBaf)
+            // Both social mobs and callers bring friends when combat begins.
+            if (!CanBaf || !HasSocialOrCallBaf)
                 return;
 
-            // BaF only happens if the NPC has a faction, and if it was attacked (no BAF on body pull).
-            if (Body.Faction == null || Body.attackComponent.AttackerTracker.Count == 0)
+            TryBringFriends(puller, false);
+        }
+
+        protected virtual bool HasSocialOrCallBaf => Body.NPCTemplate?.BAF is eBAF.Social or eBAF.Call;
+
+        internal void TryCallForHelp(ref long? callForHelpAt)
+        {
+            int callHealthPercent = Properties.BAF_CALL_HEALTH_PERCENT;
+
+            if (_hasCalledForHelp ||
+                Body.NPCTemplate?.BAF != eBAF.Call ||
+                callHealthPercent <= 0 ||
+                GameLoop.GameLoopTime - GameNPC.CHARMED_NOEXP_TIMEOUT < Body.TempProperties.GetProperty<long>(GameNPC.CHARMED_TICK_PROP))
             {
-                _canBaf = false;
                 return;
             }
 
+            if (Body.HealthPercent >= Math.Min(100, callHealthPercent))
+            {
+                callForHelpAt = null;
+                return;
+            }
+
+            callForHelpAt ??= GameLoop.GameLoopTime + Util.Random(0, BAF_CALL_MAX_DELAY);
+
+            if (!GameServiceUtils.ShouldTick(callForHelpAt.Value) || Body.IsCrowdControlled)
+                return;
+
+            GameLiving puller = Body.TargetObject as GameLiving ?? CalculateNextAttackTarget();
+
+            if (puller == null)
+                return;
+
+            TryBringFriends(puller, true);
+        }
+
+        private void TryBringFriends(GameLiving puller, bool isCallForHelp)
+        {
             GamePlayer playerPuller;
 
             // Only BAF on players and pets of players
@@ -691,9 +1205,42 @@ namespace DOL.AI.Brain
                  return;
 
             _ = new ResetBafPropertyAction(playerPuller);
-            CanBaf = false; // Mobs only BAF once per fight.
+
+            if (isCallForHelp)
+            {
+                _hasCalledForHelp = true; // Consume the call before messaging or recruiting.
+
+                foreach (GamePlayer nearbyPlayer in Body.GetPlayersInRadius(WorldMgr.YELL_DISTANCE))
+                    nearbyPlayer.Out.SendMessage($"{Body.GetName(0, true, nearbyPlayer.Client.Account.Language, Body)} calls for help!", eChatType.CT_Say, eChatLoc.CL_ChatWindow);
+            }
+            else
+                CanBaf = false;
+
             int maxAdds = GetMaxAddsCountFromBaf(playerPuller, out List<GamePlayer> otherTargets, out int attackersCount);
+
+            // Area DoT pulls deliberately put nearby lower-level players at risk. Keep this
+            // separate from ordinary BAF targeting so direct AoE and normal pulls retain
+            // their existing group / battlegroup behavior.
+            if (_wasPulledByAoEDot)
+            {
+                List<GamePlayer> lowerLevelTargets = GetNearbyLowerLevelTargets(playerPuller);
+
+                if (lowerLevelTargets.Count > 0)
+                    otherTargets = lowerLevelTargets;
+            }
+
+            // Calls always recruit at least one friend.
+            if (isCallForHelp)
+                maxAdds = Math.Max(1, maxAdds);
+
+            // Discourage solo mass pulling by making an AoE DoT recruit at least two or three friends.
+            if (_wasPulledByAoEDot && attackersCount == 1)
+                maxAdds = Math.Max(Util.Random(2, 3), maxAdds);
+
             int bafRadius = BAF_MIN_RADIUS + (Math.Min(8, attackersCount) - 1) * BAF_EXTRA_RADIUS_PER_OTHER_PLAYER;
+
+            if (isCallForHelp)
+                bafRadius += 300;
 
             if (Body.CurrentZone.IsDungeon)
                 bafRadius = (int) (bafRadius * BAF_RADIUS_DUNGEON_MODIFIER);
@@ -709,12 +1256,34 @@ namespace DOL.AI.Brain
                 brain.BafAddCount = addCount;
                 GameLiving target;
 
-                if (otherTargets != null && otherTargets.Count > 1)
+                if (otherTargets != null && otherTargets.Count > 0)
                     target = otherTargets[Util.Random(0, otherTargets.Count - 1)];
                 else
                     target = puller;
 
                 brain.AddToAggroList(target);
+            }
+
+            List<GamePlayer> GetNearbyLowerLevelTargets(GamePlayer puller)
+            {
+                List<GamePlayer> targets = GameLoop.GetListForTick<GamePlayer>();
+
+                foreach (GamePlayer nearbyPlayer in Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                {
+                    if (nearbyPlayer == puller ||
+                        !nearbyPlayer.IsAlive ||
+                        nearbyPlayer.ObjectState is not GameObject.eObjectState.Active ||
+                        puller.LevelToUse - nearbyPlayer.LevelToUse <= 10 ||
+                        nearbyPlayer.effectListComponent.ContainsEffectForEffectType(eEffect.Shade) ||
+                        !GameServer.ServerRules.IsAllowedToAttack(Body, nearbyPlayer, true))
+                    {
+                        continue;
+                    }
+
+                    targets.Add(nearbyPlayer);
+                }
+
+                return targets;
             }
 
             static int GetMaxAddsCountFromBaf(GamePlayer puller, out List<GamePlayer> otherTargets, out int attackersCount)
@@ -775,6 +1344,9 @@ namespace DOL.AI.Brain
                         }
                     }
                 }
+                // Duo's count as solo players.
+                if (attackersCount == 2)
+                    attackersCount = 1;
 
                 // Player is alone.
                 if (attackersCount == 0)
@@ -1332,11 +1904,31 @@ namespace DOL.AI.Brain
                 return false;
             }
 
-            // True if the target has the effect, or the immunity effect for this effect.
+            // True if the target has the effect and our spell wouldn't improve it, or the immunity effect for this effect.
             // Treat NPC immunity effects as full immunity effects.
-            return EffectListService.GetEffectOnTarget(target, spellEffect) != null ||
+            return HasSameOrStrongerEffect(target, spellEffect, spell) ||
                 HasImmunityEffect(target, EffectHelper.GetImmunityEffectFromSpell(spell)) ||
                 HasImmunityEffect(target, EffectHelper.GetNpcImmunityEffectFromSpell(spell));
+
+            static bool HasSameOrStrongerEffect(GameLiving target, eEffect spellEffect, Spell spell)
+            {
+                foreach (ECSGameSpellEffect effect in target.effectListComponent.GetSpellEffects(spellEffect))
+                {
+                    Spell existingSpell = effect.SpellHandler.Spell;
+
+                    if (existingSpell.ID == spell.ID || (spell.EffectGroup > 0 && existingSpell.EffectGroup == spell.EffectGroup))
+                        return true;
+
+                    bool isBetter = spell.Value > 0 && existingSpell.Value > 0 ?
+                        spell.Value > existingSpell.Value * effect.Effectiveness :
+                        spell.Damage > existingSpell.Damage * effect.Effectiveness;
+
+                    if (!isBetter)
+                        return true;
+                }
+
+                return false;
+            }
 
             static bool HasImmunityEffect(GameLiving target, eEffect immunityEffect)
             {
@@ -1404,14 +1996,38 @@ namespace DOL.AI.Brain
 
             public virtual bool ShouldBeRemoved(GameLiving target)
             {
+                // [BT]
+                if (_owner is StandardMobBrain brain)
+                {
+                    if (brain.IsAttackingTown &&
+                        target is GameNPC npc &&
+                        npc.Realm != eRealm.None &&
+                        npc.IsAlive &&
+                        npc.CurrentRegion == brain.Body.CurrentRegion &&
+                        brain.TownInvasion?.Town != null &&
+                        npc.IsWithinRadius(brain.TownInvasion.Town, brain.TownInvasion.TargetAggroRadius))
+                    {
+                        return false;
+                    }
+                }
+
                 // Keep Necromancer shades so that we can attack them if their pets die.
-                return !target.IsAlive ||
+                // An object can remain associated with its old region after it leaves
+                // the world, so ObjectState must be checked explicitly. Otherwise a
+                // despawned bot can stay strongly referenced by this aggro table until
+                // the NPC is stopped.
+                return target.ObjectState is not GameObject.eObjectState.Active ||
+                    !target.IsAlive ||
                     target.CurrentRegion != _owner.Body.CurrentRegion ||
                     (!GameServer.ServerRules.IsAllowedToAttack(_owner.Body, target, true) && !target.effectListComponent.ContainsEffectForEffectType(eEffect.Shade));
             }
 
             public virtual bool ShouldBeIgnored(GameLiving target)
             {
+                // [BT]
+                if (target.effectListComponent.ContainsEffectForEffectType(eEffect.Stealth))
+                    return true;
+
                 // We're keeping shades in the aggro list so that mobs attack them after their pet dies, so they need to be filtered out here.
                 // We also keep entities outside MAX_AGGRO_LIST_DISTANCE in case they come back.
                 const int MAX_AGGRO_LIST_DISTANCE = 6000;

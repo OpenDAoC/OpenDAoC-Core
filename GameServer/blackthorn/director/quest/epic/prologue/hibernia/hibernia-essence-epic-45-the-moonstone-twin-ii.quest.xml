@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="hibernia-essence-epic-45-the-moonstone-twin-ii"
+       version="6"
+       name="Epic - The Moonstone Twin II"
+       startNpcId="epic-hibernia-brigit"
+       minLevel="45"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="hibernia-essence-epic-47-the-moonstone-twin-iii">
+    <summary>Learn the Veil Steeds' route from the Tree Faerie, confront Darkmare at night, and recover the second Half-Stone.</summary>
+    <story>The Faerie Queen's broken gem draws strange herds through the Cursed Forest. By night, the dark steeds run with Darkmare, whose defeat can release the second Half-Stone.</story>
+    <notes>Sources: Allakhazam quest 298 and the supplied Moonstone Twin capture. The archive identifies Brigit as the giver, then Maudalin, the Tree Faerie, the day-running Veil Steeds, the nighttime Darkmare, and Brigit again. Live MariaDB verifies Maudalin (c0c5523c-edb4-4731-8a61-61c4b8a52179, level 50, realm Hibernia, region 241, Valley of Bri Leith) and Darkmare (100030839, level 58, neutral realm, region 241, Cursed Forest), plus two level-56 dark steeds and one level-51 veil steed in the Cursed Forest. Brigit, the Tree Faerie, and next-chapter Harper Robena have no matching production mob rows; the existing Director actors are deliberate source-NPC runtime adapters, not database records. Their source-derived spawn points are therefore not presented as live database coordinates. The capture records 2,731,212,567 XP and six gold plus unspecified silver; the exact silver amount is unresolved. Allakhazam reward pages confirm the four class jewels and their listed stats. Live templates dbe_701829, dbe_948482, and dbe_241042 exist; ringofarawn is the verified generic jewelry base for the Nightshade variant. Explicit overrides preserve the archived level, jewelry type, class, realm, bonuses, utility, and jewel appearance model where the live bases differ or the archive gives no numeric model.</notes>
+    <offer-npcs>
+        <npc npcId="epic-hibernia-brigit" />
+    </offer-npcs>
+    
+    <eligibility>
+        <realm value="Hibernia" />
+        <class-any value="48, 45, 41, 49" />
+        <quest-completed questId="hibernia-essence-epic-43-the-moonstone-twin-i" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="e45half"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-maudalin">
+            <title>Brigit Sent You</title>
+            <description>Maudalin waits on the road to Caille in the Valley of Bri Leith. Hear what he knows about the strange herds before you cross into the Cursed Forest.</description>
+            <goal>Speak with Maudalin in the Valley of Bri Leith.</goal>
+            <npc-behaviors>
+                <npc npcId="c0c5523c-edb4-4731-8a61-61c4b8a52179">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Brigit's search concerns the second half of the Faerie Queen's stone, carried through the Cursed Forest by the magical herds that cross the river course. One herd travels by day and another by night. Seek the tree faerie close to the boundary of Bri Leith and the Cursed Forest; the creature delights in riddles, yet it knows where the steeds run and when the harmless guide gives way to the dangerous hunt. Follow the day herd without harming it, learn the route it reveals, and return when darkness gathers. Then the dark steeds will run with Darkmare. The beast guards the Half Stone Brigit seeks, and only defeating it will release the relic for your journey home.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="c0c5523c-edb4-4731-8a61-61c4b8a52179" />
+            </objectives>
+        </step>
+        <step id="02-faerie">
+            <title>Where the Steeds Roam</title>
+            <description>The Tree Faerie waits near the boundary between Bri Leith and the Cursed Forest. Ask how the day and night herds divide the hunt.</description>
+            <goal>Speak with the Tree Faerie in the Cursed Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-hibernia-tree-faerie">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Looking for a tree, silly mortal, or looking for the herds that carry the Faerie Queen's broken magic through the forest? One herd runs by day and one by night, and the river is the only road broad enough for either. Follow the Veil Steeds from end to end while the sun holds; leave them unharmed, for they are guides rather than your quarry, and their route teaches you where the night danger will pass. When darkness gathers, the dark steeds take the same course with Darkmare among them. That creature guards the second Half Stone. Defeat the beast, not the innocent day herd, and carry the recovered relic back to Brigit before the forest closes around the trail.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-hibernia-tree-faerie" />
+            </objectives>
+        </step>
+        <step id="03-darkmare">
+            <title>The Night Hunt</title>
+            <description>When night falls, Darkmare runs with the dark steeds. Defeat the beast in the Cursed Forest to claim the second Half Stone.</description>
+            <goal>Defeat Darkmare in the Cursed Forest.</goal>
+            <objectives>
+                <kill mobId="100030839" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e45half"
+                           count="1" />
+                <message>Darkmare dissolves into Otherworld mist, leaving the second Half Stone.</message>
+            </on-complete>
+        </step>
+        <step id="04-brigit">
+            <title>The Two Halves</title>
+            <description>Carry the second Half Stone back to Brigit in Tir na Nog. She will join the two halves and point you toward the next chapter of the hunt.</description>
+            <goal>Give the Half Stone to Brigit in Tir na Nog.</goal>
+            <objectives>
+                <deliver-item npcId="epic-hibernia-brigit"
+                              itemId="e45half"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e45half"
+                             count="1" />
+            </on-complete>
+        </step>
+    </steps>
+        <rewards experience="2731212567" money="60000" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_701829" count="1" class="48" />
+        <item itemId="dbe_948482" count="1" class="45" />
+        <item itemId="dbe_241042" count="1" class="41" />
+        <item itemId="e45shade" count="1" class="49" />
+    </rewards>
+</quest>

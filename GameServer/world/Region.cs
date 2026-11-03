@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -50,6 +51,12 @@ namespace DOL.GS
         /// Total number of objects in this region
         /// </summary>
         public int TotalNumberOfObjects => _objectsInRegion;
+
+        // [BT] That's kinda dangerous.
+        public override int GetHashCode()
+        {
+            return ID;
+        }
 
         /// <summary>
         /// This array holds a bit array
@@ -245,15 +252,19 @@ namespace DOL.GS
                 {
                     case 163: //new frontiers
                     case 165: //Cathal Valley
-                    case 233: //Summoners Hall
+                    case 277: // Hall of the Corrrupt [BT]
+                    case 276: // Marfach Caverns [BT]
+                    case 246: // Doden's Gruva [BT]
+                    //case 233: //Summoners Hall
+                    case 248: //Summoners Hall [BT]
                     case 234: //1to4BG
                     case 235: //5to9BG
                     case 236: //10to14BG
                     case 237: //15to19BG
                     case 238: //20to24BG
-                    case 239: //25to29BG
-                    case 240: //30to34BG
-                    case 241: //35to39BG
+                    // case 239: //25to29BG
+                    // case 240: //30to34BG
+                    // case 241: //35to39BG
                     case 242: //40to44BG and Test BG
                     case 244: //Frontiers RvR dungeon
                     case 249: //Darkness Falls - RvR dungeon
@@ -677,6 +688,7 @@ namespace DOL.GS
                         }
 
                         myMob.AddToWorld();
+                        myMob.ResumePersistedRespawn();
                     }
                 });
             }
@@ -890,6 +902,9 @@ namespace DOL.GS
 
                     if (obj is GamePlayer)
                         ++_numPlayer;
+
+                    if (obj is GameNPC npc)
+                        NpcMgr.AddNPC(npc);
                 }
                 else
                 {
@@ -958,6 +973,9 @@ namespace DOL.GS
 
                 obj.ObjectID = 0; // invalidate object id
                 _objectsInRegion--;
+
+                if (obj is GameNPC npc)
+                    NpcMgr.RemoveNPC(npc);
             }
         }
 
@@ -1025,6 +1043,23 @@ namespace DOL.GS
                         return true; // Tir na Nog
                     default:
                         return false;
+                }
+            }
+        }
+
+        public virtual ushort CompassHeadingOffset
+        {
+            get
+            {
+                switch (Skin)
+                {
+                    case 10: // Camelot City
+                        return 1024;
+                    case 101: // Jordheim
+                    case 201: // Tir na Nog
+                        return 2048;
+                    default:
+                        return 0;
                 }
             }
         }

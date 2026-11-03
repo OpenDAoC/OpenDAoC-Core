@@ -63,14 +63,14 @@ namespace DOL.GS
 			base.AddToWorld();
 			return true;
 		}
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			foreach (GameNPC npc in GetNPCsInRadius(8000))
 			{
 				if (npc != null && npc.IsAlive && npc.Brain is CurengkurNestBrain)
 					npc.RemoveFromWorld();
 			}
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
         }
         private void SpawnNest()
         {

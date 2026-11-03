@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-defenders-epic-30-hands-of-fate"
+       version="12"
+       name="Epic - Hands of Fate"
+       startNpcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22"
+       minLevel="30"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-defenders-epic-40-the-craft-of-retribution">
+    <summary>Bring the three relics of the Defenders to Loremaster Alain, then face the Shade of Ambrosius Aurelianus in Stonehenge Barrows.</summary>
+    <story>The Scrolls of Fate, the Tome of the Dead, and the Ebony Collar of the Dead have followed you from the earlier chapters of the Defenders story. At level thirty, Loremaster Alain can finally read what their separate histories conceal. He sends you to the Stonehenge Barrows, where the Shade of Ambrosius Aurelianus waits for the written relics and for the old fate to close around them. Give Alain all three relics, reclaim them after his deciphering, and carry the Scrolls and Tome to the Shade. When the final handoff is made, Morgana intervenes, destroys the Shade, reclaims the written relics, and leaves you with the consequence that opens The Craft of Retribution.</story>
+    <notes>
+        Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=184. The archive identifies Loremaster Alain in Camelot as the start NPC, level 30 to 50, and says the Scrolls of Fate, Tome of the Dead, and Ebony Collar of the Dead are brought to him. It then sends the player to the entrance of Stonehenge Barrows while wearing the collar, where the player gives the Scrolls and Tome to Shade of Ambrosius Aurelianus and the encounter concludes. The archive lists class rewards Armsman Glowing Gauntlets of Battle, Friar Haze, Scout Mantle of Bowmaster, and Theurgist Staff of Tempest Wind, followed by The Craft of Retribution.
+
+        Live database verification through /home/codex/BT-Live.cnf: Loremaster Alain is Mob_ID 85b3468b-5b92-4c69-80fa-790bf0ae3d22 in region 10 at 33490, 30944, 8194, inside the City of Camelot zone. The nearest meaningful area record is Camelot Bind Area, which is used only as database provenance; the player-facing location remains Camelot. Shade of Ambrosius Aurelianus is Mob_ID 8ae4dc04-ddf9-454c-acfe-7c4b363f1094, level 54, named, in region 20 at 27606, 33156, 15647, heading 3059, inside the Stonehenge Barrows zone. The Shade Director definition uses that exact existing Mob_ID and binds to the live database row; it does not create a second Shade NPC. The existing persistent Morgana row is in region 239 in Lyonesse and is already bound to the Legione quest's Lunaris encounter, so it is intentionally not reused here. A separate quest-specific Morgana definition is summoned at the final relic handoff, attacks the Director-bound Shade, casts the authored fireball spell, and speaks after the encounter ends; there is no player kill objective for the Shade or Morgana.
+
+        The inherited relic definitions use IDs from the preceding Defenders chapters: dbe_483289, albion_defenders_epic_25_scrolls_of_fate, and albion_defenders_epic_25_tome_of_the_dead. Delivery consumes each relic at the receiving NPC, and Alain returns all three after deciphering them. The written relics are consumed when they are delivered to the Shade, while the Ebony Collar is removed when the final encounter completes. Abandoning the quest normalizes the inherited relic set by removing and reissuing all three items, so a failed Shade encounter can be restarted without permanently losing the items. The archive does not publish numeric experience or coin values, so the existing server values of 76562168 experience and 20000 coin are retained. The named reward templates are absent from the live itemtemplate table. Reward bases are therefore limited to live verified templates: Boogieman_Mantle for the cloth back item, Tribunus_Staff_of_the_Damned for the two staffs, and BT_Bloodforged_Gauntlets332 for the plate gauntlets. All archive-published reward stats, class restrictions, level requirements, realm, quality, weight, and utility are explicit overrides. The live base models are 57, 19, and 49 respectively; the archive does not publish model identifiers. The Stonehenge Barrows step includes a real equip-item objective for the archive's required worn-collar condition before either written relic can be delivered.
+    </notes>
+    <offer-npcs>
+        <npc npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22" />
+    </offer-npcs>
+    <legacy-repair-items>
+        <item itemId="dbe_483289" count="1" />
+        <item itemId="albion_defenders_epic_25_scrolls_of_fate" count="1" />
+        <item itemId="albion_defenders_epic_25_tome_of_the_dead" count="1" />
+    </legacy-repair-items>
+
+    <on-abandon>
+        <remove-item itemId="dbe_483289"
+                     count="1" />
+        <remove-item itemId="albion_defenders_epic_25_scrolls_of_fate"
+                     count="1" />
+        <remove-item itemId="albion_defenders_epic_25_tome_of_the_dead"
+                     count="1" />
+        <give-item itemId="dbe_483289"
+                   count="1" />
+        <give-item itemId="albion_defenders_epic_25_scrolls_of_fate"
+                   count="1" />
+        <give-item itemId="albion_defenders_epic_25_tome_of_the_dead"
+                   count="1" />
+    </on-abandon>
+    
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="2, 10, 3, 5" />
+        <quest-completed questId="albion-defenders-epic-25-legend-of-the-lake-iii" />
+    </eligibility>
+    <steps>
+        <step id="alain-deciphers-the-relics">
+            <title>Let Alain Decipher the Relics</title>
+            <description>In Camelot, Loremaster Alain can now read the meaning hidden in the three relics you carried from the preceding Defenders chapter.</description>
+            <goal>Give the Collar, Scrolls, and Tome to Loremaster Alain in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22">
+                    <on-receive-item itemId="dbe_483289">
+                        <actions>
+                            <say-to-player target="event-player">The Loremaster accepts the Ebony Collar of the Dead with both hands, yet he does not put it aside with ordinary relics. He studies the dark material, remembers the warnings carried through the earlier Defenders chapters, and tells you that this collar is the condition that lets the dead recognize the living bearer. The Scrolls and Tome will supply the names and the history, but the collar is what joins those accounts to a person standing before the Shade. He asks you to trust him with all three pieces, because reading them separately would leave the old fate broken into misleading fragments.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="albion_defenders_epic_25_scrolls_of_fate">
+                        <actions>
+                            <say-to-player target="event-player">Alain unfolds the Scrolls of Fate only far enough to compare their sequence with the memory preserved in the Tome. He explains that the earlier signs were never a promise of safety, and that the word fate in these pages means an obligation carried forward by whoever survives the chapter before it. The scrolls point toward the Stonehenge Barrows, but they do not name a victory there. They describe a meeting in which the living must return what the dead believe was taken from them, while the Ebony Collar allows the bearer to remain part of that conversation.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="albion_defenders_epic_25_tome_of_the_dead">
+                        <actions>
+                            <say-to-player target="event-player">When Alain sets the Tome of the Dead beside the other relics, the three histories finally agree. He tells you that the Shade of Ambrosius Aurelianus is not a nameless creature to be hunted through the Barrows, but a single keeper of a grievance that began before your oath was spoken. Carry the Scrolls and Tome to the Shade at the entrance to Stonehenge Barrows, and keep the Ebony Collar with you as the old account requires. Once the Shade receives the two written relics, the unfinished encounter will reveal what remains of the fate binding them together.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22"
+                              itemId="dbe_483289" />
+                <deliver-item npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22"
+                              itemId="albion_defenders_epic_25_scrolls_of_fate" />
+                <deliver-item npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22"
+                              itemId="albion_defenders_epic_25_tome_of_the_dead" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="dbe_483289"
+                           count="1" />
+                <give-item itemId="albion_defenders_epic_25_scrolls_of_fate"
+                           count="1" />
+                <give-item itemId="albion_defenders_epic_25_tome_of_the_dead"
+                           count="1" />
+                <message>Alain returns the three relics after deciphering their shared history.</message>
+            </on-complete>
+        </step>
+        <step id="face-the-shade">
+            <title>Return the Written Relics</title>
+            <description>At the entrance to Stonehenge Barrows, the Shade of Ambrosius Aurelianus waits for the written relics. Keep the Ebony Collar with you as you approach.</description>
+            <goal>Wear the Ebony Collar, then give the Scrolls and Tome to the Shade in Stonehenge Barrows.</goal>
+            <npc-behaviors>
+                <npc npcId="8ae4dc04-ddf9-454c-acfe-7c4b363f1094">
+                    <on-receive-item itemId="albion_defenders_epic_25_scrolls_of_fate">
+                        <actions>
+                            <say-to-player target="event-player">The Shade receives the Scrolls of Fate, and the air around the Barrows seems to draw inward around the words they preserve. He does not praise your courage or accuse you of trespass. Instead, he recalls the long chain of choices that brought these pages from the hands of the living to the hands of the dead, and he makes clear that the scrolls are only half of the answer. Their sequence tells him that the promise was carried forward, but the Tome must confirm whose memory was denied and why the bearer of the Ebony Collar has been permitted to stand here.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="albion_defenders_epic_25_tome_of_the_dead">
+                        <actions>
+                            <say-to-player target="event-player">The Shade accepts the Tome, and the three relics have at last reached the witness named by the old account. The words are no longer scattered between the living scholar, the dead keeper, and the bearer of the collar; they form one judgment, and that judgment closes the road behind you. Before the Shade can speak the final sentence, a storm of heat tears through the Barrows. Morgana steps from the flame, turns her wrath upon the dead keeper, and makes it clear that this meeting was never yours to settle. Stand ready to witness what follows, because the Shade's death will be the proof that the fate surrounding these relics has been seized by a power far older and more dangerous than your errand suggested.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <equip-item itemId="dbe_483289" />
+                <deliver-item npcId="8ae4dc04-ddf9-454c-acfe-7c4b363f1094"
+                              itemId="albion_defenders_epic_25_scrolls_of_fate" />
+                <deliver-item npcId="8ae4dc04-ddf9-454c-acfe-7c4b363f1094"
+                              itemId="albion_defenders_epic_25_tome_of_the_dead" />
+            </objectives>
+            <on-complete>
+                <spawn-npc-director definitionId="epic-albion-hands-of-fate-morgana"
+                                    count="1"
+                                    radius="100" />
+            </on-complete>
+        </step>
+        <step id="morgana-judgment">
+            <title>Witness Morgana's Judgment</title>
+            <description>Morgana has turned her fire upon the Shade. Remain nearby and witness the dead keeper's final defeat; the encounter must end before Alain's chapter can be closed.</description>
+            <goal>Witness Morgana defeat the Shade.</goal>
+            <objectives>
+                <encounter npcId="8ae4dc04-ddf9-454c-acfe-7c4b363f1094" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="8ae4dc04-ddf9-454c-acfe-7c4b363f1094" />
+            </npc-behaviors>
+            <on-complete>
+                <remove-item itemId="dbe_483289"
+                             count="1" />
+            </on-complete>
+        </step>
+    </steps>
+        <rewards experience="76562168" money="20000" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_defenders_epic_30_hands_of_fate_reward_2" count="1" class="2" />
+        <item itemId="albion_defenders_epic_30_hands_of_fate_reward_10" count="1" class="10" />
+        <item itemId="albion_defenders_epic_30_hands_of_fate_reward_3" count="1" class="3" />
+        <item itemId="albion_defenders_epic_30_hands_of_fate_reward_5" count="1" class="5" />
+    </rewards>
+</quest>

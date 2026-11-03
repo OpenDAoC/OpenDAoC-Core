@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="midgard-seer-epic-20-visions-of-darkness"
+       version="8"
+       name="Epic - Visions of Darkness"
+       startNpcId="04023759-fe1c-4662-9366-c515c8520467"
+       minLevel="20"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-seer-epic-25-decoding-the-map">
+    <summary>Help Inaksha interpret the Rod of Mimir by consulting Corath in Huginfell, then confront Fressen and the drifting spirits at the shipwreck near Nalliten.</summary>
+    <story>Inaksha's meditation upon the Rod of Mimir has darkened her visions. Before searching for the relic itself, she must learn what dangers guard it and why the ancient Thul still cast shadows across Midgard. Corath, a young shaman who studies the Thul, may hold the first answer—but another figure waits within the vision beside a broken ship.</story>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="26, 28" />
+        <quest-completed questId="midgard-seer-epic-15-wisdom-of-time" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="midgard_seer_epic_20_fressens_journal"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="ask-what-must-be-learned">
+            <title>Before the Search Begins</title>
+            <description>Before the search can descend into the realm's depths, Inaksha must learn more about the Rod and the obstacles guarding it.</description>
+            <goal>Speak with Inaksha in Haggerfel about what must be learned.</goal>
+            <npc-behaviors>
+                <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hail! It is good you have returned. I have meditated long on what action we must take to secure the Rod of Mimir. Before we can journey into the depths of the realm, we must [learn] more of the rod and what obstacles may lay in our path.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="learn">
+                        <actions>
+                            <say-to-player target="event-player">I know of a young shaman. Corath, I believe is his name. He knows much of the thul. Perhaps he could enlighten us on what we should expect. He was last seen adventuring within the western part of Svealand. Seek him out and inquire about the rod and the Thul.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="04023759-fe1c-4662-9366-c515c8520467"
+                             phrase="learn"
+                             prompt="Inaksha says you must [learn] more about the Rod before seeking it." />
+            </objectives>
+        </step>
+        <step id="ask-corath-about-the-rod">
+            <title>The Young Thul Scholar</title>
+            <description>Inaksha names Corath, a young shaman who knows much of the Thul. Find him in the tavern at Huginfell.</description>
+            <goal>Speak with Corath in Huginfel about Rod of Mimir.</goal>
+            <npc-behaviors>
+                <npc npcId="22f28ea4-1016-4b6e-b1cd-8066e6f96ccf">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Inaksha sent you, did she? Then her visions concern the Thul and the [Rod of Mimir].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Rod of Mimir">
+                        <actions>
+                            <say-to-player target="event-player">The Thul sought wisdom, but not every seeker remained worthy. I have heard of a dark kobold called Fressen studying their relics near Nalliten. Return to Inaksha north of Mularn.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="22f28ea4-1016-4b6e-b1cd-8066e6f96ccf"
+                             phrase="Rod of Mimir"
+                             prompt="Corath believes Inaksha sent you to ask about the [Rod of Mimir]." />
+            </objectives>
+        </step>
+        <step id="report-coraths-warning">
+            <title>The Figure Beside the Wreck</title>
+            <description>Corath explains that the Thul sought wisdom, but not every seeker remained worthy. He has heard of a dark kobold called Fressen studying their relics near Nalliten.</description>
+            <goal>Speak with Inaksha in Haggerfel about Fressen.</goal>
+            <npc-behaviors>
+                <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Yes—the name brings the vision into focus. A broken ship, spirits adrift around it, and [Fressen] standing at their center.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Fressen">
+                        <actions>
+                            <say-to-player target="event-player">I send you to the shipwreck near Nalliten in Gotar. Confront Fressen there, survive the drifting spirits bound to him, and recover whatever record he carries.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="04023759-fe1c-4662-9366-c515c8520467"
+                             phrase="Fressen"
+                             prompt="Inaksha recognizes the name [Fressen] from her dark vision." />
+            </objectives>
+        </step>
+        <step id="confront-and-defeat-fressen">
+            <title>Spirits at the Shipwreck</title>
+            <description>Inaksha sends you to the shipwreck near Nalliten in Gotar. Confront Fressen there, survive the drifting spirits bound to him, and recover whatever record he carries.</description>
+            <goal>Speak with Fressen and defeat him at the shipwreck near Nalliten.</goal>
+            <npc-behaviors>
+                <npc npcId="8ee1d1e5-0c6f-41a8-a557-ceedb6ff0314">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have followed a seer's dream into your grave. Spirits—rise and drag this intruder beneath the wreck!</say-to-player>
+                            <spawn-npc-director definitionId="epic-midgard-fressen-drifting-spirit"
+                                                target="event-player"
+                                                count="4"
+                                                radius="160" />
+                            <start-attack target="event-player" />
+                        </actions>
+                    </on-interact>
+                    <on-death>
+                        <actions>
+                            <broadcast radius="1000">Fressen's hold breaks; the drifting spirits dissolve into the cold air.</broadcast>
+                            <despawn-summons />
+                        </actions>
+                    </on-death>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="8ee1d1e5-0c6f-41a8-a557-ceedb6ff0314" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="midgard_seer_epic_20_fressens_journal"
+                             count="1" />
+            </on-complete>
+        </step>
+        <step id="deliver-fressens-journal">
+            <title>The Darkness Given Words</title>
+            <description>What you carry now bears the weight of The Darkness Given Words. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Fressen's Journal to Inaksha in Haggerfel.</goal>
+            <npc-behaviors>
+                <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have returned to me, but I can see the weight of Fressen's encounter still follows you. If you recovered his journal from the shipwreck near Nalliten, give it to me. I need to study the record before the vision fades and the trail toward the Rod of Mimir darkens again. Until the journal is in my hands, I can only guess what Fressen learned and why the drifting spirits guarded his secret.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="midgard_seer_epic_20_fressens_journal">
+                        <actions>
+                            <say-to-player target="event-player">Yes, this is Fressen's Journal. Its account may turn a vision into a trail, but it is more than proof that you defeated him. I shall study every mark he left behind, compare his words with what Corath told you of the Thul, and determine whether the darkness around the Rod of Mimir is a warning or a summons. You have carried the danger back to me; now let me learn what Fressen tried to hide.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467"
+                              itemId="midgard_seer_epic_20_fressens_journal" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_seer_epic_20_fressens_journal"
+                             count="1" />
+            </on-complete>
+        </step>
+    </steps>
+        <rewards experience="2583696" money="6000" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_39328" count="1" class="26" />
+        <item itemId="dbe_974018" count="1" class="28" />
+    </rewards>
+</quest>

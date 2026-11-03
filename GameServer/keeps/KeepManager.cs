@@ -18,10 +18,16 @@ namespace DOL.GS.Keeps
 		/// list of all keeps
 		/// </summary>
 		protected Dictionary<int, AbstractGameKeep> m_keepList = new();
+		private static readonly HashSet<int> DisabledKeepIds = new()
+		{
+			124, 126, 125, 134, 127, 128
+			// Lamfhota, Dagda, Mjollner, Grallarhorn, Excalibur, Myrddin
+		};
 
 		public virtual Dictionary<int, AbstractGameKeep> Keeps => m_keepList;
 
 		protected List<DbBattleground> m_battlegrounds = new List<DbBattleground>();
+		private readonly Dictionary<string, List<DbKeepHookPoint>> m_hookPointDefinitions = new();
 
 		public const int DEFAULT_FRONTIERS_REGION = 163; // New Frontiers
 
@@ -37,6 +43,19 @@ namespace DOL.GS.Keeps
 		public Logging.Logger Log
 		{
 			get { return log; }
+		}
+        
+        private static DefaultKeepManager _instance;
+        
+        public static DefaultKeepManager Instance 
+		{ 
+			get 
+			{
+				if (_instance == null)
+					_instance = new DefaultKeepManager();
+				return _instance;
+			}
+			private set { _instance = value; }
 		}
 
 		/// <summary>
@@ -69,6 +88,12 @@ namespace DOL.GS.Keeps
 			var keeps = GameServer.Database.SelectAllObjects<DbKeep>();
 			foreach (DbKeep datakeep in keeps)
 			{
+				if (DisabledKeepIds.Contains(datakeep.KeepID))
+				{
+					log.Info($"Skipping keep {datakeep.KeepID} ({datakeep.Name}) because it is hardcoded as disabled.");
+					continue;
+				}
+
 				Region keepRegion = WorldMgr.GetRegion(datakeep.Region);
 				if (keepRegion == null)
 					continue;
@@ -124,6 +149,26 @@ namespace DOL.GS.Keeps
 
 			if (keepcomponents != null)
 			{
+
+				foreach (DbKeep datakeep in keeps)
+				{
+					var templateComponents = keepcomponents.Where(a => a.KeepTemplateID == datakeep.KeepTemplateID).ToList();
+					foreach (var component in templateComponents)
+					{
+						AbstractGameKeep keep = GetKeepByID(datakeep.KeepID);
+						if (keep == null)
+						{
+							//missingKeeps = true;
+							continue;
+						}
+
+						component.Health = 34000;
+						GameKeepComponent gamecomponent = keep.CurrentRegion.CreateGameKeepComponent();
+						gamecomponent.LoadFromDatabase(component, keep);
+						keep.KeepComponents.Add(gamecomponent);
+					}
+				}
+				/*
 				keepcomponents
 				.GroupBy(x => x.KeepID)
 				.AsParallel()
@@ -142,7 +187,16 @@ namespace DOL.GS.Keeps
 						gamecomponent.LoadFromDatabase(component, keep);
 						keep.KeepComponents.Add(gamecomponent);
 					}
-				});
+				});*/
+			}
+
+			// The navmesh is initialized before keeps are loaded and starts on the
+			// baked default appearance. Apply the live database level now that all
+			// keep components have registered their wall claims.
+			foreach (AbstractGameKeep keep in m_keepList.Values)
+			{
+				if (keep.KeepComponents.Count != 0)
+					PathfindingProvider.Instance.UpdateKeepAppearance(keep);
 			}
 
 			/*if (missingKeeps && log.IsWarnEnabled)
@@ -180,60 +234,219 @@ namespace DOL.GS.Keeps
 			return false;
 		}
 
+		public virtual bool ShowAllHookPointsForDebug { get; private set; }
+
+		public virtual void ReloadHookPointsFromDatabase(out int removedHookPointCount, out int loadedHookPointCount, out int loadedHookPointItemCount)
+		{
+			removedHookPointCount = 0;
+			loadedHookPointCount = 0;
+			loadedHookPointItemCount = 0;
+
+			if (!ServerProperties.Properties.LOAD_KEEPS || !ServerProperties.Properties.LOAD_HOOKPOINTS)
+				return;
+
+			foreach (AbstractGameKeep keep in m_keepList.Values)
+			{
+				foreach (GameKeepComponent component in keep.KeepComponents)
+				{
+					foreach (GameKeepHookPoint hookPoint in component.HookPoints.Values)
+					{
+						if (hookPoint.Object == null)
+							continue;
+
+						if (hookPoint.Object is GameSiegeWeapon siegeWeapon)
+							siegeWeapon.ReleaseControl();
+
+						if (hookPoint.Object.ObjectState != GameObject.eObjectState.Deleted)
+							hookPoint.Object.Delete();
+					}
+
+					removedHookPointCount += component.HookPoints.Count;
+					component.HookPoints.Clear();
+				}
+			}
+
+			LoadHookPoints();
+
+			foreach (AbstractGameKeep keep in m_keepList.Values)
+			{
+				foreach (GameKeepComponent component in keep.KeepComponents)
+				{
+					loadedHookPointCount += component.HookPoints.Count;
+					loadedHookPointItemCount += component.HookPoints.Values.Count(hp => hp.Object != null);
+				}
+			}
+		}
+
+		public virtual void SetShowAllHookPointsForDebug(bool enabled, out int addedCount, out int removedCount, out int skippedOccupiedCount)
+		{
+			ShowAllHookPointsForDebug = enabled;
+			addedCount = 0;
+			removedCount = 0;
+			skippedOccupiedCount = 0;
+
+			if (!ServerProperties.Properties.LOAD_KEEPS || !ServerProperties.Properties.LOAD_HOOKPOINTS)
+				return;
+
+			if (enabled)
+			{
+				foreach (AbstractGameKeep keep in m_keepList.Values)
+				{
+					foreach (GameKeepComponent component in keep.KeepComponents)
+					{
+						for (int type = 0; type <= 5; type++)
+						{
+							for (int index = 1; index <= 31; index++)
+							{
+								int hookpointId = (type << 5) | index;
+								if (component.HookPoints.ContainsKey(hookpointId))
+									continue;
+
+								component.HookPoints[hookpointId] = new GameKeepHookPoint(hookpointId, component);
+								addedCount++;
+							}
+						}
+					}
+				}
+
+				return;
+			}
+
+			HashSet<string> dbHookpointKeys = new HashSet<string>();
+			foreach (DbKeepHookPoint dbHookPoint in GameServer.Database.SelectAllObjects<DbKeepHookPoint>())
+			{
+				dbHookpointKeys.Add($"{dbHookPoint.KeepComponentSkinID}:{dbHookPoint.Height}:{dbHookPoint.HookPointID}");
+			}
+
+			foreach (AbstractGameKeep keep in m_keepList.Values)
+			{
+				foreach (GameKeepComponent component in keep.KeepComponents)
+				{
+					foreach (int hookpointId in component.HookPoints.Keys.ToList())
+					{
+						if (!IsShowAllHookPointId(hookpointId))
+							continue;
+
+						if (dbHookpointKeys.Contains($"{component.Skin}:{component.Height}:{hookpointId}"))
+							continue;
+
+						GameKeepHookPoint hookPoint = component.HookPoints[hookpointId];
+						if (hookPoint.Object != null)
+						{
+							skippedOccupiedCount++;
+							continue;
+						}
+
+						component.HookPoints.Remove(hookpointId);
+						removedCount++;
+					}
+				}
+			}
+		}
+
+		private static bool IsShowAllHookPointId(int hookpointId)
+		{
+			if (hookpointId <= 0)
+				return false;
+
+			int type = hookpointId >> 5;
+			int index = hookpointId & 0x1F;
+
+			return type <= 5 && index >= 1 && index <= 31;
+		}
+
+		private static string GetHookPointDefinitionKey(int skin, int height)
+		{
+			return skin + "H:" + height;
+		}
+
+		public virtual void RefreshHookPoints(GameKeepComponent component)
+		{
+			if (!ServerProperties.Properties.LOAD_KEEPS || !ServerProperties.Properties.LOAD_HOOKPOINTS)
+				return;
+
+			string key = GetHookPointDefinitionKey(component.Skin, component.Height);
+			m_hookPointDefinitions.TryGetValue(key, out List<DbKeepHookPoint> definitions);
+
+			List<int> hookpointsToRemove = new();
+			foreach (KeyValuePair<int, GameKeepHookPoint> entry in component.HookPoints)
+			{
+				if (entry.Value.IsFree && entry.Value.RequiredHeight != component.Height)
+					hookpointsToRemove.Add(entry.Key);
+			}
+
+			foreach (int hookpointId in hookpointsToRemove)
+				component.HookPoints.Remove(hookpointId);
+
+			if (definitions == null)
+				return;
+
+			foreach (DbKeepHookPoint definition in definitions)
+			{
+				if (!component.HookPoints.ContainsKey(definition.HookPointID))
+					component.HookPoints.Add(definition.HookPointID, new GameKeepHookPoint(definition, component));
+			}
+		}
 
 		protected virtual void LoadHookPoints()
 		{
 			if (!ServerProperties.Properties.LOAD_KEEPS || !ServerProperties.Properties.LOAD_HOOKPOINTS)
 				return;
 
-			Dictionary<string, List<DbKeepHookPoint>> hookPointList = new Dictionary<string, List<DbKeepHookPoint>>();
+			m_hookPointDefinitions.Clear();
 
 			var dbkeepHookPoints = GameServer.Database.SelectAllObjects<DbKeepHookPoint>();
 			foreach (DbKeepHookPoint dbhookPoint in dbkeepHookPoints)
 			{
-				List<DbKeepHookPoint> currentArray;
-				string key = dbhookPoint.KeepComponentSkinID + "H:" + dbhookPoint.Height;
+				string key = GetHookPointDefinitionKey(dbhookPoint.KeepComponentSkinID, dbhookPoint.Height);
 
-				if (!hookPointList.TryGetValue(key, out List<DbKeepHookPoint> hookPoints))
+				if (!m_hookPointDefinitions.TryGetValue(key, out List<DbKeepHookPoint> definitions))
 				{
-					currentArray = [];
-					hookPointList.Add(key, currentArray);
+					definitions = [];
+					m_hookPointDefinitions.Add(key, definitions);
 				}
-				else
-					currentArray = hookPoints;
 
-				currentArray.Add(dbhookPoint);
+				definitions.Add(dbhookPoint);
 			}
 			foreach (AbstractGameKeep keep in m_keepList.Values)
 			{
 				foreach (GameKeepComponent component in keep.KeepComponents)
 				{
-					string key = component.Skin + "H:" + component.Height;
-
-					if (hookPointList.TryGetValue(key, out List<DbKeepHookPoint> hookPoints))
-					{
-						if (hookPoints != null && hookPoints.Count != 0)
-						{
-							foreach (DbKeepHookPoint dbhookPoint in hookPoints)
-							{
-								GameKeepHookPoint myhookPoint = new GameKeepHookPoint(dbhookPoint, component);
-								component.HookPoints.Add(dbhookPoint.HookPointID, myhookPoint);
-							}
-
-							continue;
-						}
-					}
+					RefreshHookPoints(component);
 
 					//add this to keep hookpoint system until DB is not full
-					for (int i = 0; i < 38; i++)
-						component.HookPoints.Add(i, new GameKeepHookPoint(i, component));
+					//for (int i = 0; i < 38; i++)
+					//	component.HookPoints.Add(i, new GameKeepHookPoint(i, component));
 
-					component.HookPoints.Add(65, new GameKeepHookPoint(0x41, component));
-					component.HookPoints.Add(97, new GameKeepHookPoint(0x61, component));
-					component.HookPoints.Add(129, new GameKeepHookPoint(0x81, component));
+					//component.HookPoints.Add(65, new GameKeepHookPoint(0x41, component));
+					//component.HookPoints.Add(97, new GameKeepHookPoint(0x61, component));
+					//component.HookPoints.Add(129, new GameKeepHookPoint(0x81, component));
+
+					/*if (ShowAllHookPointsForDebug)
+					{
+						for (int type = 0; type <= 5; type++)
+						{
+							for (int index = 1; index <= 31; index++)
+							{
+								int hookpointId = (type << 5) | index;
+								component.HookPoints[hookpointId] = new GameKeepHookPoint(hookpointId, component);
+							}
+						}
+					}*/
 				}
 			}
 
+			// [BT] Guards and siege bought on hookpoints are cleared on server restart
+			log.Info("Clearing HookPoint items (guards/siege despawn on server restart)");
+
+			IList<DbKeepHookPointItem> items = GameServer.Database.SelectAllObjects<DbKeepHookPointItem>();
+			if (items.Count > 0)
+			{
+				GameServer.Database.DeleteObject(items);
+				log.Info($"Deleted {items.Count} stale HookPoint item(s) from database.");
+			}
+
+			/*
 			log.Info("Loading HookPoint items");
 
 			//fill existing hookpoints with objects
@@ -251,11 +464,16 @@ namespace DOL.GS.Keeps
 					}
 				}
 			}
+			*/
 		}
 
 		public virtual void RegisterKeep(int keepID, AbstractGameKeep keep)
 		{
 			m_keepList.Add(keepID, keep);
+
+			// [BT]
+			if (keepID == 129)
+				m_thidrankiKeep = keep;
 
 			if (log.IsDebugEnabled)
 				log.Debug($"Registered keep: {keep.Name}");
@@ -363,18 +581,40 @@ namespace DOL.GS.Keeps
 
 			return null;
 		}
+        
+        
+        public static ICollection<AbstractGameKeep> GetFrontierKeeps()
+        {
+            return Instance.GetFrontierKeepsInternal();
+        }
+        
+        ICollection<AbstractGameKeep> IKeepManager.GetFrontierKeeps()
+        {
+            return GetFrontierKeepsInternal();
+        }
 
-		public virtual ICollection<AbstractGameKeep> GetFrontierKeeps()
-		{
-			List<AbstractGameKeep> keepList = new List<AbstractGameKeep>();
-
-			foreach (ushort regionID in m_frontierRegionsList)
+		AbstractGameKeep m_thidrankiKeep = null;
+        public AbstractGameKeep ThidrankiCK
+        {
+			get
 			{
-				keepList.AddRange(GetKeepsOfRegion(regionID));
+				return m_thidrankiKeep;
 			}
+        }
 
-			return keepList;
-		}
+
+
+        private ICollection<AbstractGameKeep> GetFrontierKeepsInternal()
+        {
+            List<AbstractGameKeep> keepList = new List<AbstractGameKeep>();
+
+            foreach (ushort regionID in m_frontierRegionsList)
+            {
+                keepList.AddRange(GetKeepsOfRegion(regionID));
+            }
+
+            return keepList;
+        }
 
 		public virtual ICollection<AbstractGameKeep> GetKeepsOfRegion(ushort region)
 		{
@@ -388,7 +628,24 @@ namespace DOL.GS.Keeps
 			}
 
 			return regionKeeps;
-		}
+        }
+
+        public virtual ICollection<AbstractGameKeep> GetPortalKeepsOfRegion(ushort region)
+        {
+            List<AbstractGameKeep> regionKeeps = new List<AbstractGameKeep>();
+            foreach (AbstractGameKeep keep in m_keepList.Values)
+            {
+                if (keep.CurrentRegion.ID != region)
+                    continue;
+
+                if (!keep.Name.Contains("Portal"))
+                    continue;
+
+                regionKeeps.Add(keep);
+            }
+
+            return regionKeeps;
+        }
 
 		/// <summary>
 		/// get the keep with minimum distance close to spot
@@ -497,7 +754,7 @@ namespace DOL.GS.Keeps
 		/// </summary>
 		/// <param name="realm"></param>
 		/// <returns></returns>
-		public virtual int GetKeepCountByRealm(eRealm realm)
+		public virtual int GetKeepCountByRealm(eRealm realm, bool debug = false)
 		{
 			int index = 0;
 
@@ -522,6 +779,10 @@ namespace DOL.GS.Keeps
 					keep.Name.Contains("portal", StringComparison.OrdinalIgnoreCase))
 				{
 					continue;
+				}
+				if (debug)
+				{
+					log.Info($"Counting {keep.Name} towards keepcount for {GlobalConstants.RealmToName(realm)}");
 				}
 
 				index++;
@@ -794,6 +1055,8 @@ namespace DOL.GS.Keeps
 					player.MoveTo((ushort)t.RegionID, t.X, t.Y, t.Z, (ushort)t.Heading);
 			}
 		}
+
+		public virtual List<DbBattleground> Battlegrounds => m_battlegrounds;
 		
 		public virtual AbstractGameKeep GetKeepByShortName(string shortname)
 		{

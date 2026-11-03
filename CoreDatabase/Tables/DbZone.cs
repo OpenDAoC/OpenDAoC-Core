@@ -241,5 +241,12 @@ namespace DOL.Database
                 m_realm = value;
             }
         }
+
+		[DataElement(AllowDbNull =false)]
+		public bool InGame
+		{
+			get;
+			set;
+		}
     }
 }

@@ -112,7 +112,7 @@ namespace DOL.GameServerConsole
         public void SendUpdateMaxSpeed() { }
         public void SendCombatAnimation(GameObject attacker, GameObject defender, ushort weaponID, ushort shieldID, int style, byte stance, byte result, byte targetHealthPercent) { }
         public void SendStatusUpdate() { }
-        public void SendDelveInfo(string info){ }
+        public void SendDelveInfo(string info, string from = "") { }
         public void SendStatusUpdate(byte sittingFlag) { }
         public void SendSpellCastAnimation(GameLiving spellCaster, ushort spellID, ushort castingTime) { }
         public void SendSpellEffectAnimation(GameObject spellCaster, GameObject spellTarget, ushort spellid, ushort boltTime, bool noSound, byte success) { }
@@ -123,10 +123,8 @@ namespace DOL.GameServerConsole
         public void SendGuildLeaveCommand(GamePlayer invitingPlayer, string inviteMessage) { }
         public void SendGuildInviteCommand(GamePlayer invitingPlayer, string inviteMessage) { }
         public void SendQuestSubscribeCommand(GameNPC invitingNPC, ushort questid, string inviteMessage) { }
-        public void SendQuestOfferWindow(GameNPC questNPC, GamePlayer player, RewardQuest quest) { }
-        public void SendQuestRewardWindow(GameNPC questNPC, GamePlayer player, RewardQuest quest) { }
-        public void SendQuestOfferWindow(GameNPC questNPC, GamePlayer player, DataQuest quest) { }
-        public void SendQuestRewardWindow(GameNPC questNPC, GamePlayer player, DataQuest quest) { }
+        public void SendQuestOfferWindow(GameObject questNPC, GamePlayer player, RewardQuestTemplate quest) { }
+        public void SendQuestRewardWindow(GameObject questNPC, GamePlayer player, PlayerRewardQuestProgress quest) { }
         public void SendQuestAbortCommand(GameNPC abortingNPC, ushort questid, string abortMessage) { }
         public void SendGroupWindowUpdate() { }
         public void SendGroupMembersUpdate(ReadOnlySpan<GameLiving> livings) { }
@@ -159,6 +157,7 @@ namespace DOL.GameServerConsole
         public void SendDisableSkill(List<(Skill, int)> skills) { }
         public void SendUpdateIcons(IList changedEffects, ref int lastUpdateEffectsCount) { }
         public void SendUpdateIcons(ref int lastUpdateEffectsCount, bool forced) { }
+        public void SendClearAllIcons(ref int lastUpdateEffectsCount) { }
         public void SendLevelUpSound() { }
         public void SendRegionEnterSound(byte soundId) { }
         public void SendSoundEffect(ushort soundId, ushort zoneId, ushort x, ushort y, ushort z, ushort radius) { }

@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.Logging;
 
@@ -48,6 +50,30 @@ namespace DOL.Language
         public static void LoadTestDouble(LanguageMgr testDouble)
         {
             _soleInstance = testDouble;
+        }
+
+        /// <summary>
+        /// Installs a language provider for a scoped, serialized test run and restores
+        /// the previous provider when the scope is disposed.
+        /// </summary>
+        public static IDisposable UseTestDouble(LanguageMgr testDouble)
+        {
+            ArgumentNullException.ThrowIfNull(testDouble);
+            LanguageMgr previous = _soleInstance;
+            _soleInstance = testDouble;
+            return new TestDoubleScope(previous);
+        }
+
+        private sealed class TestDoubleScope(LanguageMgr previous) : IDisposable
+        {
+            private LanguageMgr _previous = previous;
+
+            public void Dispose()
+            {
+                LanguageMgr value = System.Threading.Interlocked.Exchange(ref _previous, null);
+                if (value is not null)
+                    _soleInstance = value;
+            }
         }
 
         protected virtual bool TryGetRawTranslation(out DbLanguageSystem translationObject, string language, string translationId)
@@ -294,7 +320,7 @@ namespace DOL.Language
 
         public static LanguageDataObject GetLanguageDataObject(string language, string translationId, LanguageDataObject.eTranslationIdentifier translationIdentifier)
         {
-            if (string.IsNullOrEmpty(translationId))
+            if (string.IsNullOrEmpty(translationId) || string.IsNullOrEmpty(language))
                 return null;
 
             if (!Translations.TryGetValue(language, out var languages) && language != DefaultLanguage)
@@ -395,6 +421,25 @@ namespace DOL.Language
         {
             _ = TryGetTranslation(out string t, language, translationId, arg1, arg2, arg3);
             return t;
+        }
+
+        // [BT]
+        public static void SendMessage(IEnumerable<GamePlayer> players, string translationId, eChatType chatType, eChatLoc chatLoc, params ReadOnlySpan<object> args)
+        {
+            Dictionary<string, string> languageXMessage = new();
+            foreach (GamePlayer player in players) 
+            {
+                string msg;
+                if (languageXMessage.ContainsKey(player.Client.Account.Language))
+                {
+                    msg = languageXMessage[player.Client.Account.Language];
+                } else
+                {
+                    msg = GetTranslation(player.Client.Account.Language, translationId, args);
+                    languageXMessage.Add(player.Client.Account.Language, msg);
+                }
+                player.Out.SendMessage(msg, chatType, chatLoc);
+            }
         }
 
         public static string GetTranslation(string language, string translationId, params ReadOnlySpan<object> args)

@@ -1,4 +1,4 @@
-using DOL.Database;
+using DOL.GS.PacketHandler;
 using DOL.Language;
 
 namespace DOL.GS
@@ -19,47 +19,34 @@ namespace DOL.GS
             if (Util.Chance(CalculateChanceToGainPoint(player, recipe.Level)))
             {
                 player.GainCraftingSkill(eCraftingSkill.SiegeCrafting, 1);
+                
+                // Check for extra craft points spell and grant bonus
+                CheckForExtraCraftPointsSpell(player, eCraftingSkill.SiegeCrafting);
+                
                 player.Out.SendUpdateCraftingSkills();
             }
         }
 
         public override void BuildCraftedItem(GamePlayer player, Recipe recipe)
         {
-            DbItemTemplate product = recipe.Product;
-            GameSiegeWeapon siegeWeapon;
+            var product = recipe.Product;
+            var objectType = (eObjectType)product.Object_Type;
 
-            switch ((eObjectType) product.Object_Type)
+            if (objectType < eObjectType.SiegeBalista || objectType > eObjectType.SiegeTrebuchet)
             {
-                case eObjectType.SiegeBalista:
-                    siegeWeapon = new GameSiegeBallista();
-                    break;
-                case eObjectType.SiegeCatapult:
-                    siegeWeapon = new GameSiegeCatapult();
-                    break;
-                case eObjectType.SiegeCauldron:
-                    siegeWeapon = new GameSiegeCauldron();
-                    break;
-                case eObjectType.SiegeRam:
-                    siegeWeapon = new GameSiegeRam();
-                    break;
-                case eObjectType.SiegeTrebuchet:
-                    siegeWeapon = new GameSiegeTrebuchet();
-                    break;
-                default:
-                    base.BuildCraftedItem(player, recipe);
-                    return;
+                base.BuildCraftedItem(player, recipe);
+                return;
             }
 
-            // Actually stores the Id_nb of the siege weapon.
-            siegeWeapon.ItemId = product.Id_nb;
-            siegeWeapon.LoadFromDatabase(product);
-            siegeWeapon.CurrentRegion = player.CurrentRegion;
-            siegeWeapon.Heading = player.Heading;
-            siegeWeapon.X = player.X;
-            siegeWeapon.Y = player.Y;
-            siegeWeapon.Z = player.Z;
-            siegeWeapon.Realm = player.Realm;
-            siegeWeapon.AddToWorld();
+            var blueprintItem = GameSiegeBlueprint.Create(objectType);
+
+            if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, blueprintItem))
+            {
+                player.Out.SendMessage("Your inventory is full!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            player.Out.SendMessage($"You crafted a {blueprintItem.Name}. Use it to place a build site.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
     }
 }

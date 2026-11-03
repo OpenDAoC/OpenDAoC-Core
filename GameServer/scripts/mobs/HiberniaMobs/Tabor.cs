@@ -34,11 +34,11 @@ namespace DOL.GS
 			return true;
 		}
 
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			Message.MessageToArea(this, $"As {Name} falls to the ground, you feel a breeze in the air.\nA swirl of dirt covers the area.", eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);
 			SpawnSwirlDirt();
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
 		}
 
 		private void SpawnSwirlDirt()
@@ -82,18 +82,18 @@ namespace DOL.GS
 			return true;
 		}
 
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			if (killer != null)
 				Message.MessageToArea(this, $"{Name} says, \"I will return some day.Be warned!\"", eChatType.CT_Say, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);
 
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
 		}
 	}
 
 	public class SwirlDirt : GameNPC
 	{
-		public SwirlDirt() : base() { }
+		public SwirlDirt() : base() { IsNamed = true; }
 
 		public override bool AddToWorld()
 		{

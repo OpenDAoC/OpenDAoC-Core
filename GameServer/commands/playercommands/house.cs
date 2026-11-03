@@ -114,7 +114,7 @@ namespace DOL.GS.Commands
 					(houses[0] as House).SendUpdate();
 
 					DisplayMessage(player.Client, "House model changed to " + newModel + "!");
-					GameServer.Instance.LogGMAction(player.Name + " changed house #" + (houses[0] as House).HouseNumber + " model to " + newModel);
+					GameServer.Instance.LogGMAction(player.Name + " changed house #" + (houses[0] as House).HouseNumber + " model to " + newModel, player.Client.Account.Name);
 				}
 
 				return;
@@ -135,9 +135,9 @@ namespace DOL.GS.Commands
 
 				if (houses.Count == 1)
 				{
-					HouseMgr.RemoveHouse(houses[0] as House);
+					HouseMgr.RemoveHouse(houses[0] as House, player, "gm_removed");
 					DisplayMessage(player.Client, "House removed!");
-					GameServer.Instance.LogGMAction(player.Name + " removed house #" + (houses[0] as House).HouseNumber);
+					GameServer.Instance.LogGMAction(player.Name + " removed house #" + (houses[0] as House).HouseNumber, player.Client.Account.Name);
 				}
 
 				return;

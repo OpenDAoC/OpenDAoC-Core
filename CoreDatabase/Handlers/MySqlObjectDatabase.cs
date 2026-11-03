@@ -46,7 +46,11 @@ namespace DOL.Database.Handlers
         {
             string type = null;
             // Check Value Type
-            if (bind.ValueType == typeof(char))
+            if (bind.IsJson)
+            {
+                type = "LONGTEXT";
+            }
+            else if (bind.ValueType == typeof(char))
             {
                 type = "SMALLINT(5) UNSIGNED";
             }
@@ -98,6 +102,10 @@ namespace DOL.Database.Handlers
             else if (bind.ValueType == typeof(bool))
             {
                 type = "TINYINT(1)";
+            }
+            else if (bind.ValueType == typeof(object))
+            {
+                type = "LONGTEXT";
             }
             else if (bind.ValueType == typeof(string))
             {
@@ -608,6 +616,8 @@ namespace DOL.Database.Handlers
                 return MySqlDbType.Double;
             if (typeof(double).IsAssignableFrom(type))
                 return MySqlDbType.Double;
+            if (typeof(object).IsAssignableFrom(type)) // [BT]
+                return MySqlDbType.JSON;
 
             return MySqlDbType.Blob;
         }

@@ -1,0 +1,32 @@
+name: Notify Discord of build failures
+
+on:
+  workflow_run:
+    workflows:
+      - Build Solution
+      - Deploy Discord agent
+    types:
+      - completed
+
+jobs:
+  notify:
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    steps:
+      - name: Send failure notification
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+          WORKFLOW_URL: ${{ github.event.workflow_run.html_url }}
+          BRANCH_NAME: ${{ github.event.workflow_run.head_branch }}
+        shell: bash
+        run: |
+          payload=$(jq -n \
+            --arg workflow "$WORKFLOW_NAME" \
+            --arg url "$WORKFLOW_URL" \
+            --arg branch "$BRANCH_NAME" \
+            '{embeds: [{title: ("[blackthorn] " + $workflow + " failed on " + $branch), url: $url, color: 15158332}]}')
+          curl --fail-with-body \
+            -H "Content-Type: application/json" \
+            -d "$payload" \
+            "$DISCORD_WEBHOOK_URL"

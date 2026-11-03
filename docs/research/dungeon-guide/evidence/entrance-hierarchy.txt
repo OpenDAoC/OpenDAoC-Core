@@ -1,0 +1,60 @@
+NiNode Scene Root
+  NiNode Camera01
+  NiNode Camera01.Target
+  NiNode Omni01
+  NiNode Omni02
+  NiNode Omni05
+  NiNode dungswitch
+    NiNode Attachpoints
+      NiNode Attachpoint01
+      NiNode Attachpoint02
+    NiNode bounding
+      NiNode portal02
+        NiTriShape Editable Mesh
+      NiNode portal01
+        NiTriShape Editable Mesh
+      NiNode br01
+        NiTriShape Editable Mesh
+    NiNode collidee
+      NiNode coll1
+        NiTriShape Editable Mesh
+      NiNode coll2
+        NiTriShape Editable Mesh
+      NiNode coll3
+        NiTriShape Editable Mesh
+      NiNode coll4
+        NiTriShape Editable Mesh
+      NiNode coll5
+        NiTriShape Editable Mesh
+    NiNode visible
+      NiNode barrel
+        NiNode __NDL_MultiMtl_Node
+          NiTriShape barrel:7
+      NiNode blders
+        NiNode __NDL_MultiMtl_Node
+          NiTriShape blders:1
+          NiTriShape blders:8
+      NiNode Line01
+        NiNode __NDL_MultiMtl_Node
+          NiTriShape Line01:2
+      NiNode pole01
+        NiNode __NDL_MultiMtl_Node
+          NiTriShape pole01:3
+      NiNode room
+        NiNode __NDL_MultiMtl_Node
+          NiTriShape room:0
+          NiTriShape room:2
+          NiTriShape room:4
+          NiTriShape room:5
+          NiTriShape room:6
+      NiNode smallrock01
+        NiNode __NDL_MultiMtl_Node
+          NiTriShape smallrock01:1
+      NiNode stone back for entrance
+        NiNode __NDL_MultiMtl_Node
+          NiTriShape stone back for entrance:1
+      NiNode stone wall01
+        NiTriShape Editable Mesh
+      NiNode top, platform
+        NiNode __NDL_MultiMtl_Node
+          NiTriShape top, platform:3

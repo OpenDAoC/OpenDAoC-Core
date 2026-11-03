@@ -1,0 +1,83 @@
+{
+  "id": "hibernia_lore_42_marfachean_breath",
+  "name": "Marfachean Breath",
+  "storytext": "Druid Harkin says Marfach Caverns breathe cold even when the day is warm. The breath is not merely air from below. It is an old refusal exhaling through stone, and it carries the taste of bargains made without witnesses.",
+  "summary": "Druid Harkin sends you to Marfach Caverns to test the cold breath at its mouth.",
+  "acceptText": "Druid Harkin says caves exhale what they cannot safely swallow. He asks you to listen before others mistake the breath for ordinary chill.",
+  "finishText": "Druid Harkin says Marfach's breath carries a warning about bargains made in secret. The ledger is turning toward hidden courts now.",
+  "minLevel": 40,
+  "maxLevel": 44,
+  "recommendedLevel": 42,
+  "moneyReward": 0,
+  "expReward": 160000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 3,
+  "questDependency": "hibernia_lore_39_the_mine_entrance_tithe",
+  "startObject": {
+    "Name": "Druid Harkin",
+    "RegionID": 241
+  },
+  "metadata": {
+    "chain": "The Green Ledger",
+    "chapterRole": "hidden bargain",
+    "dbAnchors": "Verified in production MariaDB: Druid Harkin Realm=3 Region=241; Marfach Caverns is an exploration area controller Realm=0 Region=241; fomorian underling Realm=0 Region=241 level 40-41 count 53."
+  },
+  "steps": [
+    {
+      "stepId": "hib-lore-42-harkin",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Druid Harkin what Marfach Caverns are exhaling.",
+      "targetCount": 1,
+      "npcName": "Druid Harkin",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Marfach breathes like a witness who has held silence too long. Go to the caverns and stand where the cold leaves the stone. If the breath tastes of hidden bargain, answer it with [no bargain is whole without witness]."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-42-marfachean",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Stand at Marfach Caverns and listen to the cold breath.",
+      "targetCount": 1,
+      "areaName": "Marfach Caverns",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The cold from Marfach Caverns does not flow like wind. It arrives in careful phrases, as though a buried agreement is practicing testimony."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-42-fomorians",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat fomorian underlings gathering near the cold breath.",
+      "targetCount": 4,
+      "mobName": "fomorian underling"
+    },
+    {
+      "stepId": "hib-lore-42-whisper",
+      "order": 4,
+      "type": "whisper_to_npc",
+      "description": "Return to Druid Harkin and speak the witness answer.",
+      "targetCount": 1,
+      "npcName": "Druid Harkin",
+      "regionId": 241,
+      "phrase": "no bargain is whole without witness",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Yes. A bargain made in secret may still bind, but it binds like a snare. The ledger is warning us about hidden courts now, not merely wounded places."
+        }
+      ]
+    }
+  ]
+}

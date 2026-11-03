@@ -1,8 +1,11 @@
-﻿using System;
+﻿using DOL.Database;
+using DOL.Language;
+using System;
 using System.Buffers;
 using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
+using DOL.GS.ServerProperties;
 using DOL.GS.Styles;
 using DOL.Language;
 
@@ -131,6 +134,12 @@ namespace DOL.GS
                             
                     return area.Description;
                 }
+
+                string explorationAreaDescription = ExplorationAreaControllerNPC.GetAreaDescriptionAtSpot(reg, x, y, z);
+                if (!string.IsNullOrEmpty(explorationAreaDescription))
+                {
+                    return explorationAreaDescription;
+                }
                 
                 var zone = reg.GetZone(x, y);
                 
@@ -213,11 +222,44 @@ namespace DOL.GS
         /// <summary>
         /// Updates all disabled skills to player
         /// </summary>
-        public static void UpdateDisabledSkills(this GamePlayer player)
+        public static void UpdateDisabledSkills(this GamePlayer player, List<Ability> newAbilities = null)
         {
-            player.Out.SendDisableSkill(player.GetAllUsableSkills().Select(skt => skt.Item1).Where(sk => sk is not Specialization)
-                     .Union(player.GetAllUsableListSpells().SelectMany(sl => sl.Item2))
-                     .Select(sk => (sk, player.GetSkillDisabledDuration(sk))).ToList());
+            // [BT] Rewritten
+            // Collect all usable skills (excluding Specialization)
+            List<Skill> skills = new List<Skill>();
+            var allUsableSkills = player.GetAllUsableSkills();
+            foreach (var skt in allUsableSkills)
+            {
+                if (!(skt.Item1 is Specialization))
+                {
+                    skills.Add(skt.Item1);
+                }
+            }
+
+            // Collect all usable list spells
+            var allUsableListSpells = player.GetAllUsableListSpells();
+            foreach (var sl in allUsableListSpells)
+            {
+                foreach (var spell in sl.Item2)
+                {
+                    skills.Add(spell);
+                }
+            }
+
+            List<(Skill, int)> result = new();
+            foreach (var sk in skills)
+            {
+                if (sk is Ability ability && newAbilities != null && newAbilities.Contains(ability))
+                {
+                    // resets the duration to what is saved in the db, then adds the current game loop time to it.
+                    player.UpdateDisabledSkillDuration(ability);
+                }
+
+                int duration = player.GetSkillDisabledDuration(sk);
+                result.Add(new(sk, duration));
+            }
+
+            player.Out.SendDisableSkill(result);
         }
 
         /// <summary>
@@ -337,11 +379,16 @@ namespace DOL.GS
             info.Add(" ");
             info.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "PlayerBonusesListRequestHandler.HandlePacket.Relic"));
 
-            int meleeRelicBonus = (int) Math.Round((RelicMgr.GetRelicBonusModifier(player, eRelicType.Strength) - 1.0) * 100);
-            int magicRelicBonus = (int) Math.Round((RelicMgr.GetRelicBonusModifier(player, eRelicType.Magic) - 1.0) * 100);
+            RealmRelicState relicState = RelicMgr.GetRealmState(player.Realm);
+            int meleeRelicBonus = (int) Math.Round((RelicBonusPolicy.GetMonsterDamageMultiplier(relicState, eRelicType.Strength) - 1.0) * 100);
+            int magicRelicBonus = (int) Math.Round((RelicBonusPolicy.GetMonsterDamageMultiplier(relicState, eRelicType.Magic) - 1.0) * 100);
+            int structureRelicBonus = (int) Math.Round((RelicBonusPolicy.GetStructureDamageMultiplier(relicState) - 1.0) * 100);
+            int standingRelicBonus = (int) Math.Round((relicState.StandingFactor - 1.0) * 100);
 
-            info.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "PlayerBonusesListRequestHandler.HandlePacket.Melee", meleeRelicBonus));
-            info.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "PlayerBonusesListRequestHandler.HandlePacket.Magic", magicRelicBonus));
+            info.Add($" Weapon damage to monsters: {meleeRelicBonus}%");
+            info.Add($" Spell damage to monsters: {magicRelicBonus}%");
+            info.Add($" Damage to structures: {structureRelicBonus}%");
+            info.Add($" Realm standing bonuses: {standingRelicBonus}%");
 
             // info.Add(" ");
             // info.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "PlayerBonusesListRequestHandler.HandlePacket.Outpost"));
@@ -555,6 +602,18 @@ namespace DOL.GS
                 {
                     foreach (var pair in spellLines)
                     {
+                        // [BT] The hybrid archery spell lines ride along on real bow specs (Longbows/Composite
+                        // Bow/Recurve Bow, via LiveSpellHybridSpecialization) since they're auto-granted by spec
+                        // level rather than trained separately - while the kill switch is off they must stay
+                        // fully out of the spell list, not just uncastable. Every other hybrid spec (Augmentation,
+                        // Enhancement, Nurture, Soulrending, etc.) is untouched by this check. GMs/Admins bypass
+                        // this, same as the casting-time and trainer-preview checks.
+                        if (!Properties.ENABLE_HYBRID_ARCHERY && pair.Key.KeyName.StartsWith("HybridArchery_") &&
+                            player.Client.Account.PrivLevel < (uint) ePrivLevel.GM)
+                        {
+                            continue;
+                        }
+
                         spellSlots.TryGetValue(pair.Key.ID, out Queue<int> availableIndices);
 
                         foreach (Skill skill in pair.Value)

@@ -20,6 +20,7 @@ namespace DOL.GS
         SummonTheurgistPet,
         CombatHeal,
         DamageAdd,
+        ResistBasedDamageAdd,
         Resurrect,
         BodyResistBuff,
         SpiritResistBuff,
@@ -43,6 +44,7 @@ namespace DOL.GS
         Bomber,
         SummonAnimistFnFCustom,
         DamageOverTime,
+        NjessiVenom,
         DamageOverTimeNoVariance,
         PowerRegenBuff,
         CombatSpeedBuff,
@@ -124,6 +126,7 @@ namespace DOL.GS
         EternalPlant,
         PowerHealthEnduranceRegenBuff,
         GatewayPersonalBind,
+        Tinderbox,
         UniPortal,
         FrontalPulseConeDD,
 
@@ -202,9 +205,14 @@ namespace DOL.GS
         FatigueConsumptionDebuff,
         NaturesShield,
         AllStatsBarrel,
+        AllStatsBarrelWeak,
         DexterityConstitutionDebuff,
         ComfortingFlames,
         AllRegenBuff,
+        SummonMerchant,
+        BeadRegen,
+        SummonVaultkeeper,
+        SummonAccountVaultkeeper,
         OffhandDamage,
         OffhandChance,
         SummonSiegeRam,
@@ -426,6 +434,38 @@ namespace DOL.GS
         StylePowerDrain,
         UniPortalKeep,
         ValkyrieOffensiveProc,
-        BuffCommand
+        HeatColdMatterDebuff,
+        BodyEnergySpiritDebuff,
+        SummonRecharger,
+        BuffCommand, // [BT] Buff command
+        Macro,
+        Sequence,
+        ExtraCraftPoints, // [BT] Extra craft points spell
+        SpeedGem,
+        SpellcraftSpeedEnhancement,
+        SimpleUseItem,
+        WrathOfChampion, // [BT] Wrath of Champion with no distance falloff
+
+        ThidrankiRelicXPBuff, // [BT] Thidranki Relic XP Buff
+        TinderboxCampfireBuff, // [BT] Tinderbox campfire aura buff
+        ArcheryReduction, // [BT] Critical Shot follow-up archery damage reduction
+
+        // [BT] Hybrid archery abilities: spell wrapper around the normal ranged-attack shot pipeline.
+        HybridStandardShot,
+        HybridCriticalShot,
+        HybridLongshot,
+        HybridVolley,
+        HybridRapidFire,
+        HybridShoot,
+        HybridThrow,
+
+        // Cure nearsight with a cast time that is not modified by Dexterity or casting speed.
+        CureNearsightFixed,
+
+        // [BT] Realm standing "Summon NPC" bonus: temporary services called into the field.
+        SummonStandingMerchant,
+        SummonStandingVaultKeeper,
+        SummonStandingAccountVaultKeeper,
+        BannerlordScoutReport,
     }
 }

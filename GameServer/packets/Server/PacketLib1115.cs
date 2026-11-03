@@ -262,6 +262,7 @@ namespace DOL.GS.PacketHandler
 					pak.WriteByte((byte)flag);
 					pak.WritePascalString(name);
 				}
+
 				SendTCP(pak);
 			}
 		}

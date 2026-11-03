@@ -1,0 +1,1567 @@
+import {
+  useDeferredValue,
+  useEffect,
+  useRef,
+  useState,
+  useCallback,
+} from "react";
+import "./../shared.css";
+import "./../components/tooltip.css";
+
+import "react-toastify/dist/ReactToastify.css";
+
+import { getCurrentWebviewWindow } from "../../runtime";
+import { isCompanionWindow } from "../../http/http";
+
+import { useListen } from "../../hooks/useListen";
+import {
+  distinctSpellIcons,
+  iconBackground,
+  iconSprite,
+  type IconKind,
+} from "../../icons";
+import { MessageType } from "../../websockets/MessageType";
+import { BORDER_COLOR, WindowType, type IconVersion } from "../../util";
+import DAoCButton from "../components/DAoCButton";
+import BTUIWindow from "../components/BTUIWindow";
+import ConfirmDialog from "../components/ConfirmDialog";
+import IconVersionPicker from "../components/IconVersionPicker";
+import { useIconVersion } from "../hooks/useIconVersion";
+import { useCharacterChange } from "../hooks/useCharacterChange";
+import {
+  getSequenceEditorData,
+  SequenceEditorCharge,
+  SequenceEditorItem,
+  SequenceEditorSequence,
+  SequenceEditorSkill,
+} from "../api/macroEditor";
+import { createSequence, deleteSequence } from "../api/macros";
+import { usePlayerInfo } from "../components/PlayerInfoProvider";
+import { SEQUENCES_WINDOW_SIZE } from "./windowSize";
+import { BTTooltip } from "../design-system";
+
+export class Sequence {
+  objectId?: string;
+  name!: string;
+  icon!: number;
+  command!: string;
+  dirty?: boolean;
+}
+
+type PageTab = "sequences" | "popular";
+type ActionBuilderTab =
+  | "spells"
+  | "styles"
+  | "abilities"
+  | "weapons"
+  | "charges"
+  | "command";
+
+interface PopularSequenceTemplate {
+  id: string;
+  name: string;
+  description: string;
+  icon: number;
+  command: string;
+  tags: string[];
+}
+
+interface BuilderSkillOption extends SequenceEditorSkill {
+  builderType: ActionBuilderTab;
+  weaponSlot?: string; // set for weapons: "righthand" | "lefthand" | "twohand"
+  chargeIndex?: 1 | 2; // set for charges
+}
+
+/**
+ * Which table a skill's `icon` is a row in.
+ *
+ * The server says so on every row it sends, which is the only reliable answer —
+ * an ability icon is usually an icons.csv row but is a spell id when it is too
+ * large to be one. The builder type is the fallback for the rows the launcher
+ * makes up locally (the weapon slots) and for a server too old to say.
+ */
+const skillIconKind = (skill: BuilderSkillOption): IconKind =>
+  skill.iconKind ?? (skill.builderType === "styles" ? "style" : "spell");
+
+// ── Spell overlay badge (bottom-right corner of spell icons) ─────────────────
+function SpellBadgeOverlay({
+  skill,
+  size,
+}: {
+  skill: BuilderSkillOption;
+  size: number;
+}) {
+  const overlay = iconSprite(skillIconKind(skill), skill.icon, size)?.overlay;
+  if (overlay === undefined || overlay < 100) return null;
+  const COLS = 7;
+  const SCALE = size / 36;
+  const CELL_W = 20 * SCALE;
+  const CELL_H = 12 * SCALE;
+  const localIdx = overlay - 100;
+  const oCol = localIdx % COLS;
+  const oRow = Math.floor(localIdx / COLS);
+  return (
+    <div
+      style={{
+        position: "absolute",
+        bottom: 2,
+        right: 2,
+        width: CELL_W,
+        height: CELL_H,
+        backgroundImage: "url(/icons/wglg_100.webp)",
+        backgroundPosition: `-${oCol * CELL_W}px -${oRow * CELL_H}px`,
+        backgroundSize: `${140 * SCALE}px ${156 * SCALE}px`,
+        backgroundRepeat: "no-repeat",
+        imageRendering: "pixelated",
+        pointerEvents: "none",
+      }}
+    />
+  );
+}
+
+/** The border colour a skill's icon carries, or -1 for none. */
+const getSkillBorderId = (skill: BuilderSkillOption): number =>
+  iconSprite(skillIconKind(skill), skill.icon, 1)?.borderId ?? -1;
+
+// ICON_VERSION_KEY moved to useIconVersion hook (bt_icon_version)
+
+const DEFAULT_ICON = 14347;
+const SEQUENCE_SLOT_COUNT = 13;
+/** One entry per distinct sprite, for the icon picker grid. */
+const ICON_CHOICES = distinctSpellIcons();
+const POPULAR_SEQUENCES: PopularSequenceTemplate[] = [
+  {
+    id: "burst-sequence",
+    name: "Burst Sequence",
+    description: "A burst sequence that chains two named spells.",
+    icon: 3764,
+    command: "/cast Greater Fireball\n/cast Heat Lance",
+    tags: ["caster", "burst"],
+  },
+  {
+    id: "melee-open",
+    name: "Melee Opener",
+    description: "A mocked style chain starter for melee characters.",
+    icon: 3834,
+    command: "/style Stunning Blow\n/style Follow Through",
+    tags: ["melee", "styles"],
+  },
+  {
+    id: "panic-button",
+    name: "Panic Button",
+    description: "A panic sequence that chains an ability with a spell.",
+    icon: 3904,
+    command: "/ability Ignore Pain\n/cast Greater Heal",
+    tags: ["survival", "ability"],
+  },
+  {
+    id: "triple-threat",
+    name: "Triple Threat",
+    description: "A three-step sequence with a spell, style, and ability.",
+    icon: 4024,
+    command: "/cast Heat Lance\n/style Follow Through\n/ability Determination",
+    tags: ["hybrid", "three-slot"],
+  },
+];
+
+const BUILDER_LABELS: Record<Exclude<ActionBuilderTab, "command">, string> = {
+  spells: "Spell",
+  abilities: "Ability",
+  styles: "Style",
+  weapons: "Weapon",
+  charges: "Charge",
+};
+
+const WEAPON_SLOTS: Array<{
+  slot: string;
+  label: string;
+  sub: string;
+  symbol: string;
+}> = [
+  {
+    slot: "righthand",
+    label: "Right Hand Weapon",
+    sub: "Main hand weapon",
+    symbol: "R",
+  },
+  {
+    slot: "lefthand",
+    label: "Left Hand Weapon",
+    sub: "Off hand weapon",
+    symbol: "L",
+  },
+  {
+    slot: "twohand",
+    label: "Two-Hand Weapon",
+    sub: "Two-handed weapon",
+    symbol: "2H",
+  },
+  {
+    slot: "ranged",
+    label: "Ranged Weapon",
+    sub: "Ranged / Distance",
+    symbol: "D",
+  },
+];
+
+const getSequenceLines = (command: string) =>
+  command
+    .split(/\r?\n/g)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+
+const buildSequenceCommand = (lines: string[]) => lines.join("\n");
+
+const getEditableSequenceSlots = (command: string) => {
+  const lines = getSequenceLines(command);
+  return Array.from(
+    { length: SEQUENCE_SLOT_COUNT },
+    (_, index) => lines[index] ?? "",
+  );
+};
+
+/** A sequence's own icon, which is stored as a spell id. */
+const getIconBackground = (
+  spellId?: number,
+  sizeInPx: number = 32,
+  version: IconVersion = "old",
+) =>
+  spellId === undefined
+    ? undefined
+    : iconBackground("spell", spellId, sizeInPx, version);
+
+const getSkillIconBackground = (
+  skill: BuilderSkillOption,
+  sizeInPx: number,
+  version: IconVersion = "old",
+) => iconBackground(skillIconKind(skill), skill.icon, sizeInPx, version);
+
+// Resolves an icon for any sequence line (skill, useitem, itemcharge)
+const getSlotIconBackground = (
+  slot: string,
+  skill: BuilderSkillOption | undefined,
+  items: SequenceEditorItem[],
+  charges: SequenceEditorCharge[],
+  sizeInPx: number,
+  version: IconVersion = "old",
+): string | undefined => {
+  if (skill) return getSkillIconBackground(skill, sizeInPx, version);
+  const trimmed = slot.trim();
+  // useitem|itemId — item.icon is a model id, not an icon id
+  if (trimmed.startsWith("useitem|")) {
+    const itemId = trimmed.slice("useitem|".length);
+    const item = items.find((i) => i.id === itemId);
+    if (item) return iconBackground("item", item.icon, sizeInPx, version);
+  }
+  // itemcharge|itemId|chargeIndex — show the charge's spell icon
+  if (trimmed.startsWith("itemcharge|")) {
+    const parts = trimmed.split("|");
+    const itemId = parts[1];
+    const chargeIndex =
+      parts.length >= 3 ? (parseInt(parts[2], 10) as 1 | 2) : 1;
+    const charge = charges.find(
+      (c) => c.itemId === itemId && c.chargeIndex === chargeIndex,
+    );
+    if (charge) return getIconBackground(charge.icon, sizeInPx, version);
+    // fallback to item icon if charge not found
+    const item = items.find((i) => i.id === itemId);
+    if (item) return iconBackground("item", item.icon, sizeInPx, version);
+  }
+  return undefined;
+};
+
+const getLineTone = (line: string) => {
+  if (line.startsWith("spell|")) return "Spell";
+  if (line.startsWith("ability|")) return "Ability";
+  if (line.startsWith("style|")) return "Style";
+  if (line.startsWith("itemcharge|")) return "Charge";
+  if (line.startsWith("useitem|")) return "Item";
+  if (line.startsWith("cmd|")) return "Command";
+  return "Action";
+};
+
+const getItemChargeName = (
+  line: string,
+  charges?: SequenceEditorCharge[],
+): string | undefined => {
+  // Format: itemcharge|ITEM_ID|CHARGE_INDEX
+  if (!line.startsWith("itemcharge|")) return undefined;
+  const parts = line.split("|");
+  if (parts.length < 2) return undefined;
+  if (charges && charges.length > 0) {
+    const itemId = parts[1];
+    const chargeIndex =
+      parts.length >= 3 ? (parseInt(parts[2], 10) as 1 | 2) : 1;
+    const charge = charges.find(
+      (c) => c.itemId === itemId && c.chargeIndex === chargeIndex,
+    );
+    if (charge) return charge.spellName;
+  }
+  // Fallback: parse name from ID
+  const rawId = parts[1].replace(/^\d+_/, "");
+  return rawId.replace(/_/g, " ");
+};
+
+const getDisplayTextForSequenceLine = (
+  line: string,
+  actions?: BuilderSkillOption[],
+  charges?: SequenceEditorCharge[],
+  items?: SequenceEditorItem[],
+) => {
+  const trimmedLine = line.trim();
+  if (!trimmedLine) return "";
+
+  // spell|lineKey|spellId
+  if (trimmedLine.startsWith("spell|")) {
+    const parts = trimmedLine.split("|");
+    if (actions) {
+      const spellId = parseInt(parts[2], 10);
+      const lineKey = parts[1];
+      const match = actions.find(
+        (a) =>
+          a.builderType === "spells" &&
+          a.id === spellId &&
+          a.lineKey === lineKey,
+      );
+      if (match) return match.name;
+    }
+    return parts[2] ? `${parts[1]} #${parts[2]}` : (parts[1] ?? trimmedLine);
+  }
+
+  // style|styleId
+  if (trimmedLine.startsWith("style|")) {
+    const parts = trimmedLine.split("|");
+    if (actions) {
+      const styleId = parseInt(parts[1], 10);
+      const match = actions.find(
+        (a) => a.builderType === "styles" && a.id === styleId,
+      );
+      if (match) return match.name;
+    }
+    return parts[1] ?? trimmedLine;
+  }
+
+  // ability|keyName
+  if (trimmedLine.startsWith("ability|")) {
+    const parts = trimmedLine.split("|");
+    if (actions) {
+      const keyName = parts[1];
+      const match = actions.find(
+        (a) => a.builderType === "abilities" && a.lineKey === keyName,
+      );
+      if (match) return match.name;
+    }
+    return parts[1] ?? trimmedLine;
+  }
+
+  // itemcharge|itemId|chargeIndex
+  const chargeName = getItemChargeName(trimmedLine, charges);
+  if (chargeName) return chargeName;
+
+  // useitem|itemId
+  if (trimmedLine.startsWith("useitem|")) {
+    const itemId = trimmedLine.slice("useitem|".length);
+    // Named weapon slots
+    if (itemId === "righthand") return "Right Hand Weapon";
+    if (itemId === "lefthand") return "Left Hand Weapon";
+    if (itemId === "twohand") return "Two-Hand Weapon";
+    if (itemId === "ranged") return "Ranged Weapon";
+    const item = items?.find((i) => i.id === itemId);
+    return item ? item.name : itemId;
+  }
+
+  // cmd|/verbatim command
+  if (trimmedLine.startsWith("cmd|")) {
+    return trimmedLine.slice("cmd|".length);
+  }
+
+  return trimmedLine;
+};
+
+const getSkillForSequenceLine = (
+  line: string,
+  actions: BuilderSkillOption[],
+) => {
+  const trimmed = line.trim();
+
+  if (trimmed.startsWith("spell|")) {
+    const parts = trimmed.split("|");
+    const spellId = parseInt(parts[2], 10);
+    const lineKey = parts[1];
+    return actions.find(
+      (a) =>
+        a.builderType === "spells" && a.id === spellId && a.lineKey === lineKey,
+    );
+  }
+
+  if (trimmed.startsWith("style|")) {
+    const styleId = parseInt(trimmed.split("|")[1], 10);
+    return actions.find((a) => a.builderType === "styles" && a.id === styleId);
+  }
+
+  if (trimmed.startsWith("ability|")) {
+    const keyName = trimmed.split("|")[1];
+    return actions.find(
+      (a) => a.builderType === "abilities" && a.lineKey === keyName,
+    );
+  }
+
+  if (trimmed.startsWith("itemcharge|")) {
+    const parts = trimmed.split("|");
+    const itemId = parts[1];
+    const chargeIndex =
+      parts.length >= 3 ? (parseInt(parts[2], 10) as 1 | 2) : 1;
+    return actions.find(
+      (a) =>
+        a.builderType === "charges" &&
+        a.lineKey === itemId &&
+        a.chargeIndex === chargeIndex,
+    );
+  }
+
+  if (trimmed.startsWith("useitem|")) {
+    const weaponSlot = trimmed.slice("useitem|".length);
+    return actions.find(
+      (a) => a.builderType === "weapons" && a.weaponSlot === weaponSlot,
+    );
+  }
+
+  return undefined;
+};
+
+function Sequences() {
+  const { setPlayerInfo, authStatus } = usePlayerInfo();
+
+  const handleWebsocketMsg = (wspayload: any) => {
+    const message = wspayload.payload;
+    if (message.Type == MessageType.ClientState && !isCompanionWindow) {
+      getCurrentWebviewWindow().destroy();
+    } else if (message.Type === MessageType.PlayerInfo) {
+      setPlayerInfo(message.Data);
+    }
+  };
+
+  useListen("btwebsocketmessage", handleWebsocketMsg);
+
+  const [existingSequences, setExistingSequences] = useState<Sequence[]>([]);
+  const [selectedSequenceId, setSelectedSequenceId] = useState<
+    string | undefined
+  >();
+  const [pageTab, setPageTab] = useState<PageTab>("sequences");
+  const [isChangingIcon, setIsChangingIcon] = useState(false);
+  const [iconSearch, setIconSearch] = useState("");
+  const [sequenceSearch, setSequenceSearch] = useState("");
+  const [builderSearch, setBuilderSearch] = useState("");
+  const [popularSearch, setPopularSearch] = useState("");
+  const [activeSlotIndex, setActiveSlotIndex] = useState(0);
+  const [builderTab, setBuilderTab] = useState<ActionBuilderTab>("spells");
+  const [commandInput, setCommandInput] = useState("");
+  const [visibleSlotCount, setVisibleSlotCount] = useState(3);
+  const [isLoading, setIsLoading] = useState(true);
+  const [abilities, setAbilities] = useState<SequenceEditorSkill[]>([]);
+  const [spells, setSpells] = useState<SequenceEditorSkill[]>([]);
+  const [styles, setStyles] = useState<SequenceEditorSkill[]>([]);
+  const [charges, setCharges] = useState<SequenceEditorCharge[]>([]);
+  const [items, setItems] = useState<SequenceEditorItem[]>([]);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [dragSlotIndex, setDragSlotIndex] = useState<number | null>(null);
+  const [dragOverSlotIndex, setDragOverSlotIndex] = useState<number | null>(
+    null,
+  );
+  const { iconVersion, setIconVersion, showPicker } = useIconVersion();
+  const dragTypeRef = useRef<"slot" | "skill" | null>(null);
+  const dragSkillRef = useRef<BuilderSkillOption | null>(null);
+
+  const deferredSequenceSearch = useDeferredValue(sequenceSearch);
+  const deferredBuilderSearch = useDeferredValue(builderSearch);
+  const deferredPopularSearch = useDeferredValue(popularSearch);
+
+  const currentSequence = existingSequences.find(
+    (seq) => seq.objectId === selectedSequenceId,
+  );
+  const currentSequenceSlots = currentSequence
+    ? getEditableSequenceSlots(currentSequence.command)
+    : Array.from({ length: SEQUENCE_SLOT_COUNT }, () => "");
+  const searchableActionItems: BuilderSkillOption[] = [
+    ...spells.map((item) => ({ ...item, builderType: "spells" as const })),
+    ...abilities.map((item) => ({
+      ...item,
+      builderType: "abilities" as const,
+    })),
+    ...styles.map((item) => ({
+      ...item,
+      builderType: "styles" as const,
+    })),
+    ...WEAPON_SLOTS.map((w) => ({
+      id: 0,
+      name: w.label,
+      icon: 0,
+      level: 0,
+      lineKey: w.slot,
+      lineName: w.sub,
+      builderType: "weapons" as const,
+      weaponSlot: w.slot,
+    })),
+    ...charges.map((charge) => {
+      const item = items.find((i) => i.id === charge.itemId);
+      return {
+        id: charge.icon,
+        name: charge.spellName,
+        icon: charge.icon,
+        level: 0,
+        lineKey: charge.itemId,
+        lineName: `${item?.name ?? charge.itemId} · Charge ${charge.chargeIndex}`,
+        builderType: "charges" as const,
+        chargeIndex: charge.chargeIndex,
+      };
+    }),
+  ];
+  const currentSequenceSlotSkills = currentSequenceSlots.map((slot) =>
+    getSkillForSequenceLine(slot, searchableActionItems),
+  );
+
+  const filteredSequences = existingSequences.filter((seq) => {
+    const query = deferredSequenceSearch.trim().toLowerCase();
+    if (!query) return true;
+    return (
+      seq.name.toLowerCase().includes(query) ||
+      seq.command.toLowerCase().includes(query)
+    );
+  });
+
+  const filteredActionItems = searchableActionItems.filter((item) => {
+    if (builderTab === "command") return false;
+    if (item.builderType !== builderTab) return false;
+    const query = deferredBuilderSearch.trim().toLowerCase();
+    if (!query) return true;
+
+    return (
+      item.name.toLowerCase().includes(query) ||
+      BUILDER_LABELS[item.builderType as Exclude<ActionBuilderTab, "command">]
+        .toLowerCase()
+        .includes(query) ||
+      item.category?.toLowerCase().includes(query) ||
+      item.lineName?.toLowerCase().includes(query)
+    );
+  });
+
+  const filteredPopularSequences = POPULAR_SEQUENCES.filter((template) => {
+    const query = deferredPopularSearch.trim().toLowerCase();
+    if (!query) return true;
+
+    return (
+      template.name.toLowerCase().includes(query) ||
+      template.description.toLowerCase().includes(query) ||
+      template.tags.some((tag) => tag.includes(query))
+    );
+  });
+
+  // Wrap loadData to use it in callbacks
+  const loadData = useCallback(async () => {
+    setIsLoading(true);
+
+    try {
+      const editorData = await getSequenceEditorData();
+      if (!editorData.success) {
+        alert(editorData.error || "Error loading sequence editor data");
+        setExistingSequences([]);
+        setAbilities([]);
+        setSpells([]);
+        setStyles([]);
+        setCharges([]);
+        setItems([]);
+        return;
+      }
+
+      const sequences = (editorData.macros || []).map((m) => ({
+        ...m,
+        dirty: false,
+      })) as SequenceEditorSequence[];
+      setExistingSequences(sequences);
+      setSelectedSequenceId(
+        (selectedId) => selectedId || sequences[0]?.objectId,
+      );
+      setAbilities(editorData.abilities || []);
+      setSpells(editorData.spells || []);
+      setStyles(editorData.styles || []);
+      setCharges(editorData.charges || []);
+      setItems(editorData.items || []);
+    } catch (error) {
+      console.error("[Sequences] Failed to load sequence editor data", error);
+      alert("Failed to load sequence editor data.");
+      setExistingSequences([]);
+      setAbilities([]);
+      setSpells([]);
+      setStyles([]);
+      setCharges([]);
+      setItems([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  // Load data on mount
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  // Reload data when character changes
+  useCharacterChange(() => {
+    void loadData();
+  });
+
+  useEffect(() => {
+    setActiveSlotIndex(0);
+    const filledCount = currentSequence
+      ? getSequenceLines(currentSequence.command).length
+      : 0;
+    setVisibleSlotCount(Math.max(3, filledCount));
+  }, [selectedSequenceId]);
+
+  // Trim trailing empty slots that aren't the currently active slot
+  useEffect(() => {
+    if (!currentSequence) return;
+    const slots = getEditableSequenceSlots(currentSequence.command);
+    setVisibleSlotCount((count) => {
+      let newCount = count;
+      while (
+        newCount > 3 &&
+        newCount - 1 !== activeSlotIndex &&
+        !slots[newCount - 1]
+      ) {
+        newCount--;
+      }
+      return newCount;
+    });
+  }, [activeSlotIndex, currentSequence]);
+
+  const updateSequence = (
+    sequenceId: string | undefined,
+    updater: (seq: Sequence) => Sequence,
+  ) => {
+    if (!sequenceId) return;
+
+    setExistingSequences((current) =>
+      current.map((seq) => (seq.objectId === sequenceId ? updater(seq) : seq)),
+    );
+  };
+
+  const updateSequenceSlots = (
+    sequenceId: string | undefined,
+    updater: (slots: string[]) => string[],
+  ) => {
+    if (!sequenceId) return;
+
+    updateSequence(sequenceId, (seq) => {
+      const currentSlots = getEditableSequenceSlots(seq.command);
+      const nextSlots = updater([...currentSlots])
+        .slice(0, SEQUENCE_SLOT_COUNT)
+        .map((slot) => slot.trim());
+
+      return {
+        ...seq,
+        command: buildSequenceCommand(
+          nextSlots.filter((slot) => slot.length > 0),
+        ),
+        dirty: true,
+      };
+    });
+  };
+
+  const assignActionToSlot = (
+    skill: BuilderSkillOption,
+    targetIndex?: number,
+  ) => {
+    if (!currentSequence?.objectId) return;
+    const slotIndex = targetIndex ?? activeSlotIndex;
+
+    let line: string;
+    if (skill.builderType === "spells") {
+      line = `spell|${skill.lineKey}|${skill.id}`;
+    } else if (skill.builderType === "styles") {
+      line = `style|${skill.id}`;
+    } else if (skill.builderType === "weapons" && skill.weaponSlot) {
+      line = `useitem|${skill.weaponSlot}`;
+    } else if (
+      skill.builderType === "charges" &&
+      skill.chargeIndex !== undefined
+    ) {
+      line = `itemcharge|${skill.lineKey}|${skill.chargeIndex}`;
+    } else {
+      // ability: lineKey holds Ability.KeyName
+      line = `ability|${skill.lineKey}`;
+    }
+
+    const nextSlots = [...currentSequenceSlots];
+    nextSlots[slotIndex] = line;
+
+    updateSequence(currentSequence.objectId, (seq) => ({
+      ...seq,
+      command: buildSequenceCommand(
+        nextSlots.filter((slot) => slot.length > 0),
+      ),
+      icon:
+        seq.icon === DEFAULT_ICON && skill.builderType === "spells"
+          ? skill.icon
+          : seq.icon,
+      dirty: true,
+    }));
+
+    const nextEmptyIndex = nextSlots.findIndex(
+      (slot, index) => index > slotIndex && slot.length === 0,
+    );
+
+    if (nextEmptyIndex !== -1) {
+      setVisibleSlotCount((c) => Math.max(c, nextEmptyIndex + 1));
+      setActiveSlotIndex(nextEmptyIndex);
+      return;
+    }
+
+    const nextIndex = Math.min(slotIndex + 1, SEQUENCE_SLOT_COUNT - 1);
+    setVisibleSlotCount((c) => Math.max(c, nextIndex + 1));
+    setActiveSlotIndex(nextIndex);
+  };
+
+  const reorderSlots = (fromIndex: number, toIndex: number) => {
+    if (!currentSequence?.objectId) return;
+    updateSequenceSlots(currentSequence.objectId, (slots) => {
+      const next = [...slots];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      return next;
+    });
+    setActiveSlotIndex(toIndex);
+  };
+
+  const clearSlot = (slotIndex: number) => {
+    if (!currentSequence?.objectId) return;
+    updateSequenceSlots(currentSequence.objectId, (slots) => {
+      slots[slotIndex] = "";
+      return slots;
+    });
+    setActiveSlotIndex(slotIndex);
+  };
+
+  const saveCurrentSequence = async () => {
+    if (!currentSequence) return;
+
+    const response = await createSequence(currentSequence);
+    if (response.error) {
+      alert("Failed to save sequence: " + response.error);
+      return;
+    }
+
+    updateSequence(currentSequence.objectId, (seq) => ({
+      ...seq,
+      dirty: false,
+    }));
+  };
+
+  const onCreateSequence = async (seed?: Partial<Sequence>) => {
+    const sequence: Sequence = {
+      objectId: "",
+      name: seed?.name ?? "New Sequence",
+      icon: seed?.icon ?? DEFAULT_ICON,
+      command: seed?.command ?? "",
+      dirty: false,
+    };
+
+    const response = await createSequence(sequence);
+    if (response.error) {
+      alert("Failed to create sequence: " + response.error);
+      return;
+    }
+
+    sequence.objectId = response.objectId;
+    setExistingSequences((current) => [...current, sequence]);
+    setSelectedSequenceId(sequence.objectId);
+    setPageTab("sequences");
+  };
+
+  const onDeleteSequence = async (sequenceId: string) => {
+    setPendingDeleteId(sequenceId);
+  };
+
+  const confirmDeleteSequence = async () => {
+    if (!pendingDeleteId) return;
+    const sequenceId = pendingDeleteId;
+    setPendingDeleteId(null);
+    const response = await deleteSequence(sequenceId);
+    if (response.error) {
+      alert("Failed to delete sequence: " + response.error);
+      return;
+    }
+    setExistingSequences((current) =>
+      current.filter((m) => m.objectId !== sequenceId),
+    );
+    if (selectedSequenceId === sequenceId) setSelectedSequenceId(undefined);
+  };
+
+  const onAddPopularSequence = async (template: PopularSequenceTemplate) => {
+    await onCreateSequence({
+      name: template.name,
+      icon: template.icon,
+      command: buildSequenceCommand(
+        getSequenceLines(template.command).slice(0, SEQUENCE_SLOT_COUNT),
+      ),
+    });
+  };
+
+  return (
+    <BTUIWindow
+      containerClassName="bg_152p w-[1092px] h-[756px]"
+      type={WindowType.Sequences}
+      width={SEQUENCES_WINDOW_SIZE.width}
+      height={SEQUENCES_WINDOW_SIZE.height}
+      authStatus={authStatus}
+    >
+      <div id="mainBTUI">
+        {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
+        {/* Right border overlay — bg_152p cover-scales to 1151×756 on this container,
+            clipping the right 59px. This div pins the right edge of the frame image. */}
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            right: 0,
+            bottom: 0,
+            width: "20px",
+            backgroundImage: "url(/client/bg_152pn.webp)",
+            backgroundPosition: "right top",
+            backgroundSize: "1151px 756px",
+            backgroundRepeat: "no-repeat",
+            pointerEvents: "none",
+            zIndex: 50,
+          }}
+        />
+        <main className="relative pl-[11px] pr-[20px] select-none text-base text-white">
+          {pendingDeleteId && (
+            <ConfirmDialog
+              title="Delete Sequence"
+              text="Are you sure you want to delete this sequence? This cannot be undone."
+              onConfirm={() => void confirmDeleteSequence()}
+              onCancel={() => setPendingDeleteId(null)}
+            />
+          )}
+          <div
+            data-tauri-drag-region
+            className="h-[42px] leading-[40px] absolute top-0 font-bold text-lg left-0 w-full text-center"
+          >
+            Sequences
+          </div>
+          <button
+            onClick={() => getCurrentWebviewWindow().hide()}
+            className="absolute right-0 top-0 w-[30px] h-[30px]"
+          ></button>
+
+          <div className="w-full pl-4 pr-1 pt-10 pb-6 h-[756px] flex flex-col">
+            <div className="flex items-center gap-2 mb-3">
+              <DAoCButton
+                onClick={() => setPageTab("sequences")}
+                className={`w-[160px] ${pageTab === "sequences" ? "current" : ""}`}
+              >
+                My Sequences
+              </DAoCButton>
+              <DAoCButton
+                onClick={() => setPageTab("popular")}
+                className={`w-[160px] ${pageTab === "popular" ? "current" : ""}`}
+              >
+                Popular Sequences
+              </DAoCButton>
+            </div>
+
+            {isLoading && (
+              <div className="flex-1 flex items-center justify-center text-lg text-neutral-200">
+                Loading sequence editor...
+              </div>
+            )}
+
+            {!isLoading && pageTab === "sequences" && (
+              <div className="flex-1 flex gap-4 min-h-0">
+                <section className="w-[260px] shrink-0 rounded-xl border border-neutral-700/50 bg-neutral-900/50 p-3 flex flex-col min-h-0">
+                  <div className="flex items-center justify-between mb-3 shrink-0">
+                    <span className="text-[10px] font-semibold uppercase text-neutral-300">
+                      My Sequences
+                    </span>
+                    <DAoCButton
+                      className="py-2.5 px-3 text-sm"
+                      onClick={() => void onCreateSequence()}
+                    >
+                      + New
+                    </DAoCButton>
+                  </div>
+                  <input
+                    value={sequenceSearch}
+                    onChange={(event) => setSequenceSearch(event.target.value)}
+                    placeholder="Search…"
+                    className="mb-3 shrink-0 bg-neutral-950/70 border border-neutral-700/60 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-amber-400/60 placeholder-neutral-500"
+                  />
+                  <div className="flex-1 overflow-y-auto flex flex-col gap-1.5 pr-0.5 min-h-0">
+                    {filteredSequences.map((seq) => {
+                      const lines = getSequenceLines(seq.command);
+                      const isSelected =
+                        currentSequence?.objectId === seq.objectId;
+                      return (
+                        <div
+                          key={seq.objectId}
+                          className={`group relative rounded-lg border transition-all ${
+                            isSelected
+                              ? "border-amber-400/60 bg-amber-950/25 shadow-[0_0_8px_rgba(251,191,36,0.1)]"
+                              : "border-neutral-800/60 bg-neutral-900/40 hover:border-neutral-600/60"
+                          }`}
+                        >
+                          <button
+                            onClick={() => setSelectedSequenceId(seq.objectId)}
+                            className="text-left w-full px-2.5 py-2"
+                          >
+                            <div className="flex items-center gap-2 pr-5">
+                              <div
+                                className="w-[28px] h-[28px] rounded-md shrink-0 border border-neutral-700/50 bg-neutral-800"
+                                style={{
+                                  background: getIconBackground(
+                                    seq.icon,
+                                    28,
+                                    iconVersion,
+                                  ),
+                                }}
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div
+                                  className={`text-sm font-semibold truncate ${
+                                    isSelected
+                                      ? "text-amber-200"
+                                      : "text-neutral-200"
+                                  }`}
+                                >
+                                  {seq.name}
+                                </div>
+                                <div className="text-xs text-neutral-400 truncate">
+                                  {lines.length} action
+                                  {lines.length !== 1 ? "s" : ""}
+                                  {seq.dirty ? " · unsaved" : ""}
+                                </div>
+                              </div>
+                            </div>
+                          </button>
+                          <BTTooltip tooltip="Delete sequence">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void onDeleteSequence(seq.objectId!);
+                              }}
+                              className="absolute right-1.5 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 w-[18px] h-[18px] rounded flex items-center justify-center text-neutral-500 hover:text-red-400 hover:bg-neutral-700/80 transition-all text-sm leading-none"
+                            >
+                              ×
+                            </button>
+                          </BTTooltip>
+                        </div>
+                      );
+                    })}
+                    {filteredSequences.length === 0 && (
+                      <div className="rounded-lg border border-dashed border-neutral-700/40 p-4 text-xs text-neutral-400 text-center">
+                        No sequences found.
+                      </div>
+                    )}
+                  </div>
+                </section>
+
+                <section className="w-[280px] shrink-0 flex flex-col gap-2.5 min-h-0">
+                  {!currentSequence ? (
+                    <div className="flex-1 rounded-xl border border-dashed border-neutral-700/40 flex items-center justify-center">
+                      <div className="text-center text-neutral-400 text-sm px-8">
+                        Select or create a sequence to begin building your
+                        sequence.
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {/* Sequence header */}
+                      <div className="rounded-xl border border-neutral-700/50 bg-neutral-900/50 px-3 py-2.5 flex items-center gap-3 shrink-0">
+                        <BTTooltip tooltip="Change icon">
+                          <button
+                            aria-label="Change icon"
+                            onClick={() => {
+                              setIconSearch("");
+                              setIsChangingIcon(true);
+                            }}
+                            className="w-[46px] h-[46px] rounded-lg border border-neutral-700/60 bg-neutral-800 shrink-0 hover:border-amber-400/50 transition-colors"
+                            style={{
+                              background: getIconBackground(
+                                currentSequence.icon,
+                                46,
+                                iconVersion,
+                              ),
+                              imageRendering: "pixelated",
+                            }}
+                          />
+                        </BTTooltip>
+                        <div className="flex-1 min-w-0">
+                          <input
+                            value={currentSequence.name}
+                            onChange={(event) =>
+                              updateSequence(
+                                currentSequence.objectId,
+                                (seq) => ({
+                                  ...seq,
+                                  name: event.target.value,
+                                  dirty: true,
+                                }),
+                              )
+                            }
+                            className="bg-transparent text-base font-semibold focus:outline-none w-full text-neutral-100"
+                          />
+                          <div className="text-xs text-neutral-400 uppercase mt-0.5">
+                            {getSequenceLines(currentSequence.command).length}{" "}
+                            actions
+                            {currentSequence.dirty ? " · unsaved" : ""}
+                          </div>
+                        </div>
+                        <DAoCButton
+                          className="py-2.5 px-3 text-sm"
+                          onClick={() => void saveCurrentSequence()}
+                        >
+                          Save
+                        </DAoCButton>
+                      </div>
+
+                      {/* Sequence slots */}
+                      <div className="flex-1 rounded-xl border border-neutral-700/50 bg-neutral-900/50 p-3 flex flex-col min-h-0">
+                        <div className="text-[10px] uppercase text-neutral-300 mb-2 shrink-0">
+                          Execution Sequence
+                        </div>
+                        <div className="flex-1 overflow-y-auto flex flex-col gap-1 pr-0.5 min-h-0">
+                          {currentSequenceSlots
+                            .slice(0, visibleSlotCount)
+                            .map((slot, index) => {
+                              const skill = currentSequenceSlotSkills[index];
+                              const isActive = activeSlotIndex === index;
+                              const isFilled = !!slot;
+                              const tone = isFilled ? getLineTone(slot) : null;
+                              const toneColor =
+                                tone === "Spell"
+                                  ? "text-sky-400"
+                                  : tone === "Ability"
+                                    ? "text-emerald-400"
+                                    : tone === "Style"
+                                      ? "text-orange-400"
+                                      : tone === "Charge"
+                                        ? "text-purple-400"
+                                        : tone === "Item"
+                                          ? "text-amber-400"
+                                          : tone === "Command"
+                                            ? "text-neutral-300"
+                                            : "text-neutral-400";
+
+                              return (
+                                <div
+                                  key={index}
+                                  draggable
+                                  onDragStart={(e) => {
+                                    dragTypeRef.current = "slot";
+                                    dragSkillRef.current = null;
+                                    setDragSlotIndex(index);
+                                    e.dataTransfer.effectAllowed = "move";
+                                    document.documentElement.style.cursor =
+                                      "grabbing";
+                                  }}
+                                  onDragOver={(e) => {
+                                    e.preventDefault();
+                                    e.dataTransfer.dropEffect =
+                                      dragTypeRef.current === "skill"
+                                        ? "copy"
+                                        : "move";
+                                    setDragOverSlotIndex(index);
+                                  }}
+                                  onDragLeave={() => setDragOverSlotIndex(null)}
+                                  onDrop={(e) => {
+                                    e.preventDefault();
+                                    if (
+                                      dragTypeRef.current === "skill" &&
+                                      dragSkillRef.current
+                                    ) {
+                                      assignActionToSlot(
+                                        dragSkillRef.current,
+                                        index,
+                                      );
+                                    } else if (
+                                      dragTypeRef.current === "slot" &&
+                                      dragSlotIndex !== null &&
+                                      dragSlotIndex !== index
+                                    ) {
+                                      reorderSlots(dragSlotIndex, index);
+                                    }
+                                    setDragSlotIndex(null);
+                                    setDragOverSlotIndex(null);
+                                    dragTypeRef.current = null;
+                                    dragSkillRef.current = null;
+                                  }}
+                                  onDragEnd={() => {
+                                    setDragSlotIndex(null);
+                                    setDragOverSlotIndex(null);
+                                    dragTypeRef.current = null;
+                                    dragSkillRef.current = null;
+                                    document.documentElement.style.cursor = "";
+                                  }}
+                                  onClick={() => setActiveSlotIndex(index)}
+                                  className={`flex items-center gap-3 rounded-lg px-3 py-2 border transition-all group text-left cursor-grab active:cursor-grabbing select-none ${
+                                    dragOverSlotIndex === index &&
+                                    dragSlotIndex !== index
+                                      ? "border-amber-400/60 bg-amber-950/20"
+                                      : isActive
+                                        ? "border-amber-400/70 bg-amber-950/25 shadow-[0_0_10px_rgba(251,191,36,0.1)]"
+                                        : isFilled
+                                          ? "border-neutral-700/60 bg-neutral-800/40 hover:border-neutral-600"
+                                          : "border-dashed border-neutral-700/40 bg-transparent hover:border-neutral-600/50"
+                                  } ${dragSlotIndex === index ? "opacity-40" : ""}`}
+                                >
+                                  <div
+                                    className={`w-[24px] h-[24px] rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                                      isActive
+                                        ? "bg-amber-400 text-neutral-900"
+                                        : "bg-neutral-800 text-neutral-300"
+                                    }`}
+                                  >
+                                    {index + 1}
+                                  </div>
+                                  {skill?.builderType === "weapons" ? (
+                                    <div className="w-[40px] h-[40px] rounded-md shrink-0 bg-neutral-800 border border-neutral-700/60 flex items-center justify-center text-[13px] font-bold text-yellow-400">
+                                      {WEAPON_SLOTS.find(
+                                        (w) => w.slot === skill.weaponSlot,
+                                      )?.symbol ?? "W"}
+                                    </div>
+                                  ) : (
+                                    <div
+                                      className="w-[40px] h-[40px] rounded-md shrink-0 bg-neutral-800/60"
+                                      style={{
+                                        background: getSlotIconBackground(
+                                          slot,
+                                          skill,
+                                          items,
+                                          charges,
+                                          40,
+                                          iconVersion,
+                                        ),
+                                        boxShadow: skill
+                                          ? `inset 0 0 0 2px ${BORDER_COLOR[getSkillBorderId(skill)] ?? BORDER_COLOR[-1]}`
+                                          : "inset 0 0 0 1px rgba(255,255,255,0.1)",
+                                        imageRendering: "pixelated",
+                                      }}
+                                    />
+                                  )}
+                                  {isFilled ? (
+                                    <div className="flex-1 min-w-0">
+                                      <div className="text-xs font-medium truncate text-neutral-100">
+                                        {skill?.name ||
+                                          getDisplayTextForSequenceLine(
+                                            slot,
+                                            searchableActionItems,
+                                            charges,
+                                            items,
+                                          )}
+                                      </div>
+                                      <div
+                                        className={`text-[9px] uppercase ${toneColor}`}
+                                      >
+                                        {tone}
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div className="flex-1 text-xs text-neutral-400 italic">
+                                      Empty — click an action to assign
+                                    </div>
+                                  )}
+                                  {isFilled && (
+                                    <BTTooltip tooltip="Remove from sequence">
+                                      <button
+                                        onClick={(event) => {
+                                          event.stopPropagation();
+                                          clearSlot(index);
+                                        }}
+                                        className="opacity-0 group-hover:opacity-100 w-[18px] h-[18px] rounded flex items-center justify-center text-red-500/70 hover:text-red-400 hover:bg-neutral-700/80 transition-all shrink-0 text-sm leading-none"
+                                      >
+                                        ×
+                                      </button>
+                                    </BTTooltip>
+                                  )}
+                                </div>
+                              );
+                            })}
+
+                          {visibleSlotCount < SEQUENCE_SLOT_COUNT && (
+                            <button
+                              onClick={() => {
+                                const next = visibleSlotCount;
+                                setVisibleSlotCount(visibleSlotCount + 1);
+                                setActiveSlotIndex(next);
+                              }}
+                              className="flex items-center gap-3 rounded-lg px-3 py-2 border border-dashed border-neutral-700/30 text-neutral-400 hover:text-neutral-200 hover:border-neutral-500/60 transition-all text-xs mt-0.5"
+                            >
+                              <div className="w-[24px] h-[24px] rounded-full flex items-center justify-center text-sm font-light shrink-0 bg-neutral-800/60 text-neutral-400">
+                                +
+                              </div>
+                              <span>Add slot</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </section>
+
+                {/* ── RIGHT: Action Library ── */}
+                <section className="flex-1 flex flex-col gap-2.5 min-w-0 min-h-0">
+                  {/* Filters + search */}
+                  <div className="rounded-xl border border-neutral-700/50 bg-neutral-900/50 px-3 py-2.5 shrink-0">
+                    <div className="flex items-center mb-2">
+                      <span className="text-[10px] font-semibold uppercase text-neutral-300">
+                        Action Library
+                      </span>
+                    </div>
+                    <div className="flex gap-1.5 mb-2.5">
+                      {(
+                        [
+                          "spells",
+                          "styles",
+                          "abilities",
+                          "weapons",
+                          "charges",
+                          "command",
+                        ] as const
+                      ).map((tab) => (
+                        <button
+                          key={tab}
+                          onClick={() => setBuilderTab(tab)}
+                          className={`px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase border transition-all ${
+                            builderTab === tab
+                              ? tab === "spells"
+                                ? "border-sky-500/60 bg-sky-950/40 text-sky-300"
+                                : tab === "abilities"
+                                  ? "border-emerald-500/60 bg-emerald-950/40 text-emerald-300"
+                                  : tab === "styles"
+                                    ? "border-orange-500/60 bg-orange-950/40 text-orange-300"
+                                    : tab === "weapons"
+                                      ? "border-yellow-500/60 bg-yellow-950/40 text-yellow-300"
+                                      : tab === "charges"
+                                        ? "border-purple-500/60 bg-purple-950/40 text-purple-300"
+                                        : "border-rose-500/60 bg-rose-950/40 text-rose-300"
+                              : "border-neutral-700/50 bg-neutral-900/40 text-neutral-400 hover:text-neutral-200 hover:border-neutral-600"
+                          }`}
+                        >
+                          {tab === "command"
+                            ? "Command"
+                            : tab === "charges"
+                              ? "Charges"
+                              : BUILDER_LABELS[
+                                  tab as Exclude<ActionBuilderTab, "command">
+                                ] + "s"}
+                        </button>
+                      ))}
+                    </div>
+                    {builderTab !== "command" && (
+                      <input
+                        value={builderSearch}
+                        onChange={(event) =>
+                          setBuilderSearch(event.target.value)
+                        }
+                        placeholder="Search actions…"
+                        className="w-full bg-neutral-950/70 border border-neutral-700/60 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-amber-400/60 placeholder-neutral-500"
+                      />
+                    )}
+                  </div>
+
+                  {/* Skill list or Command input */}
+                  {builderTab === "command" ? (
+                    <div className="flex-1 rounded-xl border border-neutral-700/50 bg-neutral-900/50 p-4 flex flex-col gap-3">
+                      <div className="text-[10px] uppercase text-neutral-300">
+                        Custom Command
+                      </div>
+                      <div className="text-xs text-neutral-400">
+                        Enter a raw command to assign to slot{" "}
+                        {activeSlotIndex + 1}.
+                      </div>
+                      <textarea
+                        value={commandInput}
+                        onChange={(e) => setCommandInput(e.target.value)}
+                        placeholder="e.g. /face\n/stick"
+                        rows={4}
+                        className="w-full bg-neutral-950/70 border border-neutral-700/60 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-rose-400/60 placeholder-neutral-500 resize-none font-mono"
+                      />
+                      <DAoCButton
+                        className="py-3 px-4 text-sm self-end"
+                        onClick={() => {
+                          const text = commandInput.trim();
+                          if (!text || !currentSequence?.objectId) return;
+                          const nextSlots = [...currentSequenceSlots];
+                          nextSlots[activeSlotIndex] = `cmd|${text}`;
+                          updateSequence(currentSequence.objectId, (seq) => ({
+                            ...seq,
+                            command: buildSequenceCommand(
+                              nextSlots.filter((s) => s.length > 0),
+                            ),
+                            dirty: true,
+                          }));
+                          setCommandInput("");
+                        }}
+                      >
+                        Assign
+                      </DAoCButton>
+                    </div>
+                  ) : (
+                    <div className="flex-1 rounded-xl border border-neutral-700/50 bg-neutral-900/50 p-3 flex flex-col min-h-0">
+                      <div className="flex-1 overflow-y-auto flex flex-col gap-1.5 pr-0.5 min-h-0">
+                        {filteredActionItems.map((skill, skillIndex) => {
+                          return (
+                            <div
+                              key={`${skill.builderType}-${skillIndex}-${skill.id}-${skill.lineKey || skill.name}`}
+                              role="button"
+                              tabIndex={0}
+                              draggable
+                              onDragStart={(e) => {
+                                dragTypeRef.current = "skill";
+                                dragSkillRef.current = skill;
+                                setDragSlotIndex(null);
+                                e.dataTransfer.effectAllowed = "copy";
+                                e.dataTransfer.setData(
+                                  "text/plain",
+                                  `skill:${skill.id}`,
+                                );
+                                document.documentElement.style.cursor =
+                                  "grabbing";
+                              }}
+                              onDragEnd={() => {
+                                dragTypeRef.current = null;
+                                dragSkillRef.current = null;
+                                setDragOverSlotIndex(null);
+                                document.documentElement.style.cursor = "";
+                              }}
+                              onClick={() => assignActionToSlot(skill)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ")
+                                  assignActionToSlot(skill);
+                              }}
+                              className="flex items-center gap-3 rounded-lg border border-neutral-800/60 bg-neutral-900/40 px-3 py-2 hover:border-amber-400/30 hover:bg-amber-950/10 transition-all text-left cursor-grab active:cursor-grabbing select-none"
+                            >
+                              <div className="relative w-[38px] h-[38px] shrink-0">
+                                {skill.builderType === "weapons" ? (
+                                  <div className="w-full h-full rounded-md bg-neutral-800 border border-neutral-700/60 flex items-center justify-center text-[11px] font-bold text-yellow-400">
+                                    {WEAPON_SLOTS.find(
+                                      (w) => w.slot === skill.weaponSlot,
+                                    )?.symbol ?? "W"}
+                                  </div>
+                                ) : (
+                                  <>
+                                    <div
+                                      className="w-full h-full rounded-md bg-neutral-800"
+                                      style={{
+                                        background:
+                                          getSkillIconBackground(
+                                            skill,
+                                            38,
+                                            iconVersion,
+                                          ) ?? "#1a1a1a",
+                                        boxShadow: `inset 0 0 0 2px ${BORDER_COLOR[getSkillBorderId(skill)] ?? BORDER_COLOR[-1]}`,
+                                        imageRendering: "pixelated",
+                                      }}
+                                    />
+                                    {skill.builderType === "spells" && (
+                                      <SpellBadgeOverlay
+                                        skill={skill}
+                                        size={38}
+                                      />
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <div className="text-sm font-medium truncate text-neutral-100">
+                                  {skill.name}
+                                </div>
+                                <div className="text-[11px] text-neutral-400 truncate">
+                                  {skill.lineName || skill.category || ""}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                        {filteredActionItems.length === 0 && (
+                          <div className="rounded-lg border border-dashed border-neutral-700/40 px-4 py-12 text-center text-sm text-neutral-400">
+                            No actions match your search.
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </section>
+              </div>
+            )}
+
+            {!isLoading && pageTab === "popular" && (
+              <div className="flex-1 rounded-lg border border-neutral-700 bg-neutral-950/65 p-4 flex flex-col min-h-0">
+                <div className="flex items-center justify-between gap-4 mb-4">
+                  <div>
+                    <div className="text-xl font-semibold">
+                      Popular Sequences
+                    </div>
+                    <div className="text-sm text-neutral-400 mt-1">
+                      Mocked starter sequences for now. Click one to copy it to
+                      your character instantly.
+                    </div>
+                  </div>
+
+                  <input
+                    value={popularSearch}
+                    onChange={(event) => setPopularSearch(event.target.value)}
+                    placeholder="Search templates"
+                    className="w-[240px] bg-neutral-950 border border-neutral-700 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-amber-300"
+                  />
+                </div>
+
+                <div className="overflow-y-auto pr-1 grid grid-cols-2 gap-3">
+                  {filteredPopularSequences.map((template) => (
+                    <div
+                      key={template.id}
+                      className="rounded-lg border border-neutral-800 bg-neutral-900/60 p-4 flex flex-col"
+                    >
+                      <div className="flex items-start gap-3 mb-3">
+                        <div
+                          className="w-[64px] h-[64px] rounded-md border border-neutral-700 bg-neutral-800 shrink-0"
+                          style={{
+                            background: getIconBackground(template.icon, 64),
+                          }}
+                        ></div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-lg font-semibold">
+                            {template.name}
+                          </div>
+                          <div className="text-sm text-neutral-400">
+                            {template.description}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2 mb-3">
+                        {template.tags.map((tag) => (
+                          <div
+                            key={tag}
+                            className="px-2 py-1 rounded-full bg-neutral-950 border border-neutral-700 text-[11px] uppercase text-neutral-300"
+                          >
+                            {tag}
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="rounded-md border border-neutral-800 bg-neutral-950/70 p-3 text-sm text-neutral-300 whitespace-pre-line mb-4 flex-1">
+                        {buildSequenceCommand(
+                          getSequenceLines(template.command)
+                            .slice(0, SEQUENCE_SLOT_COUNT)
+                            .map((line) => getDisplayTextForSequenceLine(line)),
+                        )}
+                      </div>
+
+                      <DAoCButton
+                        className="py-3 text-sm"
+                        onClick={() => void onAddPopularSequence(template)}
+                      >
+                        Add To Character
+                      </DAoCButton>
+                    </div>
+                  ))}
+
+                  {filteredPopularSequences.length === 0 && (
+                    <div className="col-span-2 rounded-lg border border-dashed border-neutral-700 px-4 py-16 text-center text-sm text-neutral-400">
+                      No popular sequences matched your search.
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </main>
+
+        {/* ── Icon Picker Overlay ── */}
+        {isChangingIcon && currentSequence && (
+          <div
+            className="absolute inset-0 z-50 flex items-center justify-center bg-black/70"
+            onClick={() => setIsChangingIcon(false)}
+          >
+            <div
+              className="w-[560px] max-h-[520px] rounded-2xl border border-neutral-700 bg-neutral-950 shadow-2xl flex flex-col overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between px-5 py-3.5 border-b border-neutral-800 shrink-0">
+                <div className="flex items-center gap-3">
+                  <div
+                    className="w-[36px] h-[36px] rounded-md border border-neutral-700 shrink-0"
+                    style={{
+                      background: getIconBackground(
+                        currentSequence.icon,
+                        36,
+                        iconVersion,
+                      ),
+                      imageRendering: "pixelated",
+                    }}
+                  />
+                  <div>
+                    <div className="text-sm font-semibold text-white">
+                      Choose Icon
+                    </div>
+                    <div className="text-[11px] text-neutral-400">
+                      {currentSequence.name}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setIsChangingIcon(false)}
+                  className="w-[28px] h-[28px] rounded-md flex items-center justify-center text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors text-lg leading-none"
+                >
+                  ×
+                </button>
+              </div>
+              {/* Grid */}
+              <div className="flex-1 overflow-y-auto p-4">
+                <div className="grid grid-cols-8 gap-2">
+                  {ICON_CHOICES.filter((choice) => {
+                    if (!iconSearch.trim()) return true;
+                    return String(choice.spellId).includes(iconSearch.trim());
+                  }).map((choice) => {
+                    const isSelected = currentSequence.icon === choice.spellId;
+                    return (
+                      <button
+                        key={choice.spellId}
+                        onClick={() => {
+                          updateSequence(currentSequence.objectId, (seq) => ({
+                            ...seq,
+                            icon: choice.spellId,
+                            dirty: true,
+                          }));
+                          setIsChangingIcon(false);
+                        }}
+                        className={`w-[52px] h-[52px] rounded-md border transition-all ${
+                          isSelected
+                            ? "border-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.4)]"
+                            : "border-neutral-700/60 hover:border-amber-400/50 hover:brightness-125"
+                        }`}
+                        style={{
+                          background: iconBackground(
+                            "spell",
+                            choice.spellId,
+                            52,
+                            iconVersion,
+                          ),
+                          imageRendering: "pixelated",
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </BTUIWindow>
+  );
+}
+
+export default Sequences;

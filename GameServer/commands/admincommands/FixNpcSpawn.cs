@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.Numerics;
 using System.Reflection;
+using DOL.AI.Brain;
+using DOL.GS.Keeps;
 using DOL.Logging;
 using OpenDAoC.Pathing;
 using static DOL.GS.GameNPC;
@@ -12,7 +14,7 @@ namespace DOL.GS.Commands
         "&fixnpcspawn",
         ePrivLevel.Admin,
         "Fix NPC positions and spawn points using navmesh.",
-        "/fixnpcspawn [target|visible|zone|region|world] <SnapDown> <SnapUp> <DryRun(true(default)/false)>",
+        "/fixnpcspawn [target|visible|zone|region|regionguards|director|world] <SnapDown> <SnapUp> <DryRun(true(default)/false)>",
         "/fixnpcspawn goto <index> - Teleport to a fixed NPC from the last run",
         "/fixnpcspawn result <page|clear> - Print results (2k per page) or clear memory")]
     public class FixNpcSpawnCommandHandler : AbstractCommandHandler, ICommandHandler
@@ -186,6 +188,27 @@ namespace DOL.GS.Commands
 
                     break;
                 }
+                case "regionguards":
+                {
+                    if (client.Player.CurrentRegion != null)
+                        list.AddRange(GetKeepGuardsOfRegion(client.Player.CurrentRegion.ID));
+
+                    break;
+                }
+                case "director":
+                {
+                    List<GameNPC> worldNpcs = WorldMgr.GetAllNPCs();
+
+                    for (int i = 0; i < worldNpcs.Count; i++)
+                    {
+                        GameNPC npc = worldNpcs[i];
+
+                        if (npc?.Brain is NpcDirectorBrain)
+                            list.Add(npc);
+                    }
+
+                    break;
+                }
                 case "world":
                 {
                     foreach (Region region in WorldMgr.GetAllRegions())
@@ -201,6 +224,22 @@ namespace DOL.GS.Commands
                     DisplayMessage(client, $"Unknown scope '{scope}'.");
                     return null;
                 }
+            }
+
+            return list;
+        }
+
+        private static List<GameNPC> GetKeepGuardsOfRegion(ushort regionID)
+        {
+            List<GameNPC> list = GameLoop.GetListForTick<GameNPC>();
+
+            foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(regionID))
+            {
+                if (keep?.Guards == null)
+                    continue;
+
+                foreach (GameKeepGuard guard in keep.Guards.Values)
+                    list.Add(guard);
             }
 
             return list;
@@ -336,7 +375,7 @@ namespace DOL.GS.Commands
                 (npc.Flags & (eFlags.FLYING | eFlags.SWIMMING)) != 0 ||
                 npc is GameConsignmentMerchant ||
                 npc.InHouse ||
-                npc.RespawnInterval == 0;
+                npc is not GameKeepGuard && npc.Brain is not NpcDirectorBrain && npc.RespawnInterval == 0;
         }
 
         private void Log(GameClient client, string message)

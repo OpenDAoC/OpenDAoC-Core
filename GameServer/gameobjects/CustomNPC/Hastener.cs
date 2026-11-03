@@ -12,8 +12,36 @@ namespace DOL.GS
 
 		public const int SPEEDOFTHEREALMID = 2430;
 
+		public override bool AddToWorld()
+		{
+			// Mob rows and shared templates can carry another realm's appearance.
+			// Apply this after template loading, including on respawn, before clients see us.
+			switch (Realm)
+			{
+				case eRealm.Albion:
+					Model = (ushort)eLivingModel.AlbionHastener;
+					Size = 45;
+					break;
+				case eRealm.Midgard:
+					Model = (ushort)eLivingModel.MidgardHastener;
+					Size = 50;
+					break;
+				case eRealm.Hibernia:
+					Model = (ushort)eLivingModel.HiberniaHastener;
+					Size = 45;
+					break;
+			}
+
+			HastenerEquipment.ApplyDefault(this);
+
+			return base.AddToWorld();
+		}
+
 		public override bool Interact(GamePlayer player)
 		{
+			if (player.Realm != Realm)
+				return false;
+
 			if (player.Client.Account.PrivLevel == 1 && !IsWithinRadius(player, WorldMgr.INTERACT_DISTANCE))
 			{
 				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameObject.Interact.TooFarAway", GetName(0, true)), eChatType.CT_System, eChatLoc.CL_SystemWindow);

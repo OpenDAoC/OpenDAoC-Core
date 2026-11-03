@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="midgard-rogue-epic-30-a-war-of-old-iv"
+       version="8"
+       name="Epic - A War of Old IV"
+       startNpcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"
+       minLevel="30"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-rogue-epic-40-the-war-continues">
+    <summary>Speak with Morlin Caan and Masrim, defeat Pellinistra in Skona Ravine, return her wand to Masrim, and report back to Morlin.</summary>
+    <story>Morlin and Masrim have traced an old danger to Pellinistra, a werewolf in Skona Ravine. Defeat her, return the wand she leaves behind to Masrim, and carry Masrim's report back to Morlin in Jordheim.</story>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="25, 23" />
+        <quest-completed questId="midgard-rogue-epic-25-a-war-of-old-iii" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="midgard_rogue_epic_30_pellinistras_wand"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="answer-morlins-discovery">
+            <title>Morlin's Direction</title>
+            <description>Return to Morlin Caan in Jordheim. He sends you to Masrim at Fort Atla to learn why Pellinistra must be hunted in Skona Ravine.</description>
+            <goal>Speak with Morlin Caan in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I have spoken with Masrim about the danger carried forward from your last journey, and the name she gives me is one Midgard has tried to forget: Pellinistra. Go to Masrim at Fort Atla and hear her account before you leave. She will tell you why Pellinistra, a werewolf hiding in Skona Ravine, must be hunted down. When Masrim gives you the word, travel to Skona Ravine, defeat Pellinistra, and return to Masrim with the proof her fall leaves behind. Do not mistake the surrounding werewolves for the heart of this danger; Pellinistra is the one whose defeat will answer the question that brought you back to my forge.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" />
+            </objectives>
+        </step>
+        <step id="ask-about-pellinistra">
+            <title>Pellinistra's Trail</title>
+            <description>Speak with Masrim in Fort Atla. She identifies Pellinistra and sends you to Skona Ravine.</description>
+            <goal>Speak with Masrim in Fort Atla.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-masrim">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Pellinistra is the danger Morlin described. I remember her name from the old accounts, when she was driven from Midgard after bringing ruin to those who trusted her power. She has returned as a werewolf in Skona Ravine, and I need you to end the threat before it reaches the roads again. Travel there, defeat Pellinistra, and bring her wand back to me in Fort Atla. That wand will prove the hunt is finished, and I will send your report back to Morlin when you return.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-midgard-masrim" />
+            </objectives>
+        </step>
+        <step id="defeat-pellinistra">
+            <title>Pellinistra</title>
+            <description>Travel to Skona Ravine and defeat Pellinistra. Take the wand she leaves behind to Masrim in Fort Atla.</description>
+            <goal>Defeat Pellinistra in Skona Ravine.</goal>
+            <objectives>
+                <kill mobId="61bfae72-2956-4732-9c9f-b50aedcdc9cf" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="midgard_rogue_epic_30_pellinistras_wand"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="deliver-pellinistras-wand">
+            <title>Return the Wand</title>
+            <description>Return to Masrim in Fort Atla and give her Pellinistra's Wand.</description>
+            <goal>Give Pellinistra's Wand to Masrim in Fort Atla.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-masrim">
+                    <on-receive-item itemId="midgard_rogue_epic_30_pellinistras_wand">
+                        <actions>
+                            <say-to-player target="event-player">I have received Pellinistra's wand, and its presence confirms that the threat in Skona Ravine has ended. I will keep this proof and send the report through the proper hands. Return to Morlin Caan in Jordheim and tell him that Pellinistra has fallen and that I hold the wand. Your task is complete, and Morlin will decide what this victory means for the next chapter of the old war. That duty now rests with Morlin.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="epic-midgard-masrim"
+                              itemId="midgard_rogue_epic_30_pellinistras_wand"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_rogue_epic_30_pellinistras_wand"
+                             count="1" />
+            </on-complete>
+        </step>
+        <step id="report-to-morlin">
+            <title>Report to Morlin</title>
+            <description>Return to Morlin Caan in Jordheim after Masrim accepts Pellinistra's wand.</description>
+            <goal>Speak with Morlin Caan in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have returned with Masrim's report and Pellinistra's danger behind you. One werewolf's fall cannot erase every shadow tied to Arthur's old war, but it breaks the threat that reached into Midgard's roads and gives us proof that cannot be dismissed as rumor. You followed the path from my forge to Fort Atla, into Skona Ravine, and back again. Accept the reward owed to your discipline; this chapter is complete, and the next duty will begin only when the old war calls again.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" />
+            </objectives>
+            <on-complete>
+                <complete-quest />
+            </on-complete>
+        </step>
+    </steps>
+        <rewards experience="76562168" money="20000" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_94594" count="1" class="23" />
+        <item itemId="midgard_rogue_epic_30_a_war_of_old_iv_reward_25" count="1" class="25" />
+    </rewards>
+</quest>

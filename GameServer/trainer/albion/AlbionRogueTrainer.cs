@@ -27,8 +27,8 @@ namespace DOL.GS.Trainer
 	/// Albion Rogue Trainer
 	/// </summary>
 	[NPCGuildScript("Rogue Trainer", eRealm.Albion)]		// this attribute instructs DOL to use this script for all "Rogue Trainer" NPC's in Albion (multiple guilds are possible for one script)
-	public class AlbionRogueTrainer : GameTrainer
-	{
+	public class AlbionRogueTrainer : BaseTrainer
+    {
 		public override eCharacterClass TrainedClass
 		{
 			get { return eCharacterClass.AlbionRogue; }
@@ -89,7 +89,7 @@ namespace DOL.GS.Trainer
 			switch (text) {
 				case "Infiltrator":
 					if(player.Race == (int) eRace.Briton || player.Race == (int) eRace.Saracen || player.Race == (int) eRace.Inconnu){
-						player.Out.SendMessage(this.Name + " says, \"You seek a tough life if you go that path. The life of an Infiltrator involves daily use of his special skills. The Guild of Shadows has made its fortune by using them to sneak, hide, disguise, backstab, and spy on the enemy. Without question they are an invaluable asset to Albion.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"You seek a tough life if you go that path. The life of an Infiltrator involves daily use of his special skills. The Guild of Shadows has made its fortune by using them to sneak, hide, disguise, backstab, and spy on the enemy. Without question they are an invaluable asset to Albion.\n\nCloaked in silence and trained beneath the streets of Camelot’s southern quarter, the Infiltrator lives in shadow. The Guild of Shadows teaches you to vanish in plain sight, strike unseen, and leave nothing behind but confusion and blood. This path is not for the bold. It is for the patient and the deadly.\"", eChatType.CT_Say,eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of an Infiltrator is not available to your race. Please choose another.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
@@ -97,7 +97,7 @@ namespace DOL.GS.Trainer
 					return true;
 				case "Minstrel":
 					if(player.Race == (int) eRace.Briton || player.Race == (int) eRace.Saracen || player.Race == (int) eRace.Highlander){
-						player.Out.SendMessage(this.Name + " says, \"Ah! To sing the victories of Albion! To give praise to those who fight to keep the light of Camelot eternal. Many have studied their skill within the walls of The Academy and come forth to defend this realm. Without their magical songs, many would not be here today.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Ah! To sing the victories of Albion! To give praise to those who fight to keep the light of Camelot eternal. Many have studied their skill within the walls of The Academy and come forth to defend this realm. Without their magical songs, many would not be here today.\n\nThe Minstrel walks between worlds. Part spy, part soldier, part myth. Trained within the Academy’s eastern wings, you will learn to turn song into magic, rhythm into speed, and melody into fear. You lead with music and follow with a sword. Where your tune plays, hope returns.\"", eChatType.CT_Say,eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Minstrel is not available to your race. Please choose another.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
@@ -105,7 +105,7 @@ namespace DOL.GS.Trainer
 					return true;
 				case "Scout":
 					if(player.Race == (int) eRace.Briton || player.Race == (int) eRace.Saracen || player.Race == (int) eRace.Highlander || player.Race == (int) eRace.Inconnu){
-						player.Out.SendMessage(this.Name + " says, \"Ah! You wish to join the Defenders of Albion eh? That is quite a good choice for a Rogue. A Scouts accuracy with a bow is feared by all our enemies and has won Albion quite a few battles.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Ah! You wish to join the Defenders of Albion eh? That is quite a good choice for a Rogue. A Scouts accuracy with a bow is feared by all our enemies and has won Albion quite a few battles.\n\nThe Scout sees what others miss and strikes before danger arrives. From the southeastern watchtowers of Camelot, the Defenders of Albion train you to master the longbow and tread silently. Distance is your ally. Patience is your blade. You do not seek glory. Only the perfect shot.\"", eChatType.CT_Say,eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Scout is not available to your race. Please choose another.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);

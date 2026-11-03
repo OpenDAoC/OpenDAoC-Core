@@ -666,7 +666,7 @@ namespace DOL.GS
 			{
 				if (m_powereg == null)
 				{
-					DBSpell spell = new DBSpell();
+					DbSpell spell = new DbSpell();
 					spell.AllowAdd = false;
 					spell.CastTime = 0;
 					spell.Concentration = 1;
@@ -695,7 +695,7 @@ namespace DOL.GS
 			{
 				if (m_dmgadd == null)
 				{
-					DBSpell spell = new DBSpell();
+					DbSpell spell = new DbSpell();
 					spell.AllowAdd = false;
 					spell.CastTime = 0;
 					spell.Concentration = 1;
@@ -725,7 +725,7 @@ namespace DOL.GS
 			{
 				if (m_hpRegen == null)
 				{
-					DBSpell spell = new DBSpell();
+					DbSpell spell = new DbSpell();
 					spell.AllowAdd = false;
 					spell.CastTime = 0;
 					spell.Concentration = 1;
@@ -754,7 +754,7 @@ namespace DOL.GS
 			{
 				if (m_heal == null)
 				{
-					DBSpell spell = new DBSpell();
+					DbSpell spell = new DbSpell();
 					spell.AllowAdd = false;
 					spell.CastTime = 0;
 					spell.Concentration = 1;
@@ -861,6 +861,9 @@ namespace DOL.GS
 
 		public override void OnPlayerBuy(GamePlayer player, int item_slot, int number)
 		{
+			if (TryHandleBuybackPurchase(player, item_slot, number))
+				return;
+
 			if (isBounty == true) //...pay with Bounty Points.
 			{
 				int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
@@ -1463,10 +1466,10 @@ namespace DOL.GS.Items
 			}
 			#region Non-live (commented out)
 			/*
-			item = (ItemTemplate)GameServer.Database.FindObjectByKey<ItemTemplate>("Otherline_Buffs_Token");
+			item = (DbItemTemplate)GameServer.Database.FindObjectByKey<DbItemTemplate>("Otherline_Buffs_Token");
 			if (item == null)
 			{
-				item = new ItemTemplate();
+				item = new DbItemTemplate();
 				item.Id_nb = "Otherline_Buffs_Token";
 				item.Name = "Extended Buffs Token";
 				item.Level = 50;
@@ -1482,10 +1485,10 @@ namespace DOL.GS.Items
 					log.Debug("Added " + item.Id_nb);
 			}
 			
-			item = (ItemTemplate)GameServer.Database.FindObjectByKey<ItemTemplate>("DmgAdd_Buff_Token");
+			item = (DbItemTemplate)GameServer.Database.FindObjectByKey<DbItemTemplate>("DmgAdd_Buff_Token");
 			if (item == null)
 			{
-				item = new ItemTemplate();
+				item = new DbItemTemplate();
 				item.Id_nb = "DmgAdd_Buff_Token";
 				item.Name = "Damage Add Buff Token";
 				item.Level = 50;
@@ -1501,10 +1504,10 @@ namespace DOL.GS.Items
 					log.Debug("Added " + item.Id_nb);
 			}
 			
-			item = (ItemTemplate)GameServer.Database.FindObjectByKey<ItemTemplate>("PowerReg_Buff_Token");
+			item = (DbItemTemplate)GameServer.Database.FindObjectByKey<DbItemTemplate>("PowerReg_Buff_Token");
 			if (item == null)
 			{
-				item = new ItemTemplate();
+				item = new DbItemTemplate();
 				item.Id_nb = "PowerReg_Buff_Token";
 				item.Name = "Power Regen Buff Token";
 				item.Level = 50;
@@ -1520,10 +1523,10 @@ namespace DOL.GS.Items
 					log.Debug("Added " + item.Id_nb);
 			}
 			
-			item = (ItemTemplate)GameServer.Database.FindObjectByKey<ItemTemplate>("HPReg_Buff_Token");
+			item = (DbItemTemplate)GameServer.Database.FindObjectByKey<DbItemTemplate>("HPReg_Buff_Token");
 			if (item == null)
 			{
-				item = new ItemTemplate();
+				item = new DbItemTemplate();
 				item.Id_nb = "HPReg_Buff_Token";
 				item.Name = "HP Regen Buff Token";
 				item.Level = 50;
@@ -1539,10 +1542,10 @@ namespace DOL.GS.Items
 					log.Debug("Added " + item.Id_nb);
 			}
  
-			item = (ItemTemplate)GameServer.Database.FindObjectByKey<ItemTemplate>("EnduReg_Buff_Token");
+			item = (DbItemTemplate)GameServer.Database.FindObjectByKey<DbItemTemplate>("EnduReg_Buff_Token");
 			if (item == null)
 			{
-				item = new ItemTemplate();
+				item = new DbItemTemplate();
 				item.Id_nb = "EnduReg_Buff_Token";
 				item.Name = "Endurance Regen Buff Token";
 				item.Level = 50;
@@ -1558,10 +1561,10 @@ namespace DOL.GS.Items
 					log.Debug("Added " + item.Id_nb);
 			}
 
-			item = (ItemTemplate)GameServer.Database.FindObjectByKey<ItemTemplate>("Heal_Buff_Token");
+			item = (DbItemTemplate)GameServer.Database.FindObjectByKey<DbItemTemplate>("Heal_Buff_Token");
 			if (item == null)
 			{
-				item = new ItemTemplate();
+				item = new DbItemTemplate();
 				item.Id_nb = "Heal_Buff_Token";
 				item.Name = "Heal Buff Token";
 				item.Level = 50;
@@ -1821,10 +1824,10 @@ namespace DOL.GS.Items
 			}
 			#region Non-live (commented out)
 			/*
-			item = (ItemTemplate)GameServer.Database.FindObjectByKey<ItemTemplate>("Otherline_Buffs_Token");
+			item = (DbItemTemplate)GameServer.Database.FindObjectByKey<DbItemTemplate>("Otherline_Buffs_Token");
 			if (item == null)
 			{
-				item = new ItemTemplate();
+				item = new DbItemTemplate();
 				item.Id_nb = "Otherline_Buffs_Token";
 				item.Name = "Extended Buffs Token";
 				item.Level = 50;
@@ -1840,10 +1843,10 @@ namespace DOL.GS.Items
 					log.Debug("Added " + item.Id_nb);
 			}
 			
-			item = (ItemTemplate)GameServer.Database.FindObjectByKey<ItemTemplate>("DmgAdd_Buff_Token");
+			item = (DbItemTemplate)GameServer.Database.FindObjectByKey<DbItemTemplate>("DmgAdd_Buff_Token");
 			if (item == null)
 			{
-				item = new ItemTemplate();
+				item = new DbItemTemplate();
 				item.Id_nb = "DmgAdd_Buff_Token";
 				item.Name = "Damage Add Buff Token";
 				item.Level = 50;
@@ -1859,10 +1862,10 @@ namespace DOL.GS.Items
 					log.Debug("Added " + item.Id_nb);
 			}
 			
-			item = (ItemTemplate)GameServer.Database.FindObjectByKey<ItemTemplate>("PowerReg_Buff_Token");
+			item = (DbItemTemplate)GameServer.Database.FindObjectByKey<DbItemTemplate>("PowerReg_Buff_Token");
 			if (item == null)
 			{
-				item = new ItemTemplate();
+				item = new DbItemTemplate();
 				item.Id_nb = "PowerReg_Buff_Token";
 				item.Name = "Power Regen Buff Token";
 				item.Level = 50;
@@ -1878,10 +1881,10 @@ namespace DOL.GS.Items
 					log.Debug("Added " + item.Id_nb);
 			}
 			
-			item = (ItemTemplate)GameServer.Database.FindObjectByKey<ItemTemplate>("HPReg_Buff_Token");
+			item = (DbItemTemplate)GameServer.Database.FindObjectByKey<DbItemTemplate>("HPReg_Buff_Token");
 			if (item == null)
 			{
-				item = new ItemTemplate();
+				item = new DbItemTemplate();
 				item.Id_nb = "HPReg_Buff_Token";
 				item.Name = "HP Regen Buff Token";
 				item.Level = 50;
@@ -1897,10 +1900,10 @@ namespace DOL.GS.Items
 					log.Debug("Added " + item.Id_nb);
 			}
  
-			item = (ItemTemplate)GameServer.Database.FindObjectByKey<ItemTemplate>("EnduReg_Buff_Token");
+			item = (DbItemTemplate)GameServer.Database.FindObjectByKey<DbItemTemplate>("EnduReg_Buff_Token");
 			if (item == null)
 			{
-				item = new ItemTemplate();
+				item = new DbItemTemplate();
 				item.Id_nb = "EnduReg_Buff_Token";
 				item.Name = "Endurance Regen Buff Token";
 				item.Level = 50;
@@ -1916,10 +1919,10 @@ namespace DOL.GS.Items
 					log.Debug("Added " + item.Id_nb);
 			}
 
-			item = (ItemTemplate)GameServer.Database.FindObjectByKey<ItemTemplate>("Heal_Buff_Token");
+			item = (DbItemTemplate)GameServer.Database.FindObjectByKey<DbItemTemplate>("Heal_Buff_Token");
 			if (item == null)
 			{
-				item = new ItemTemplate();
+				item = new DbItemTemplate();
 				item.Id_nb = "Heal_Buff_Token";
 				item.Name = "Heal Buff Token";
 				item.Level = 50;

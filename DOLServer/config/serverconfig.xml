@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+    <Server>
+        <Port>10300</Port>
+        <IP>192.168.0.171</IP>
+        <RegionIP>192.168.0.171</RegionIP>
+        <RegionPort>10400</RegionPort>
+        <UdpIP>0.0.0.0</UdpIP>
+        <UdpPort>10400</UdpPort>
+        <EnableUPnP>True</EnableUPnP>
+        <DetectRegionIP>True</DetectRegionIP>
+        <ServerName>Dawn Of Light</ServerName>
+        <ServerNameShort>DOLSERVER</ServerNameShort>
+        <LogConfigFile>./config/logconfig.xml</LogConfigFile>
+        <ScriptCompilationTarget>./lib/GameServerScripts.dll</ScriptCompilationTarget>
+        <ScriptAssemblies> </ScriptAssemblies>
+        <EnableCompilation>True</EnableCompilation>
+        <AutoAccountCreation>True</AutoAccountCreation>
+        <GameType>Normal</GameType>
+        <CheatLoggerName>cheats</CheatLoggerName>
+        <GMActionLoggerName>gmactions</GMActionLoggerName>
+        <InvalidNamesFile>./config/invalidnames.txt</InvalidNamesFile>
+        <DBType>MYSQL</DBType>
+        <DBConnectionString>server=192.168.0.171;port=3306;database=blackthorn;userid=root;password=w0rldD1sney!;treattinyasboolean=false</DBConnectionString>
+        <DBAutosave>True</DBAutosave>
+        <DBAutosaveInterval>10</DBAutosaveInterval>
+        <OpenAIApiKey></OpenAIApiKey>
+        <OpenAIQuestNarrativesEnabled>False</OpenAIQuestNarrativesEnabled>
+        <DiscordNotificationsEnabled>False</DiscordNotificationsEnabled>
+        <CpuUse>8</CpuUse>
+    </Server>
+</root>

@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-church-epic-45-passage-to-eternity-ii"
+       version="3"
+       name="Epic - Passage to Eternity II"
+       startNpcId="f7732987-a055-4f00-a88e-7996baaba927"
+       minLevel="45"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-church-epic-48-passage-to-eternity-iii">
+    <summary>Silence a Snowdonian cyhraeth, then kill the elusive Sockburn Worm before two hostile peoples press farther south.</summary>
+    <story>The Church suspects the cyhraeth's endless cries helped turn its members toward the Path of Purity. The investigation leads from those tormented spirits to a frontier crisis in the Pennines.</story>
+    <notes>Sources: Allakhazam quest 279, its linked reward pages, and the supplied Passage of Eternity DOCX/live log. Live MariaDB verification on 2026-09-28 through /home/codex/BT-Live.cnf confirms the Camelot trainer population: Lady Triss is Mob_ID d72edf22-b0b0-4026-858e-2a9aef82b4d5, level 50, realm 1, region 10 Region010, zone 26 City of Camelot, x 39283 y 27648 z 8318, NPCTemplateID 60163069, DOL.GS.Trainer.PaladinTrainer; Lady Winchell is Mob_ID f7732987-a055-4f00-a88e-7996baaba927, level 50, realm 1, region 10 Region010, zone 26 City of Camelot, x 39318 y 27094 z 8318, NPCTemplateID 60163070, DOL.GS.Trainer.ClericTrainer. The complete live query found two Paladin and two Cleric trainers in region 10 plus three of each in region 239; Lady Triss and Lady Winchell are the Camelot class-specific route used here. Mistress Ainsliee is Mob_ID f2006e5b-2d6d-4282-9878-6cb72b759471, level 50, realm 1, region 239 Albion, x 529475 y 359313 z 8320, at the verified Snowdonia Fortress area. Sockburn Worm is the unique Mob_ID beb8e56e-ae5b-4497-b39b-65f1498fccb8, level 55, realm 0, region 239 Albion, zone 14 Pennine Mountains, x 602728 y 368345 z 5017; the live Caer Sursbrooke named area controller is at x 582461 y 366270 z 4730, so player text uses only the verified Caer Sursbrooke location. The live population has 89 exact cyhraeth rows, all neutral in region 239 with template 60170002 and DOL.GS.GameNPC: 30 in Snowdonia at levels 50-51 and 59 in Pennine Mountains at levels 50-51. The normal named objective intentionally remains one global match-by-name objective rather than a UUID list. The supplied log records 3,294,206,361 completion XP; the archived page and comments separately report 1,881,701,916 from another character/version, so the direct supplied log remains the selected source value. The archive linked pages identify Cloak of Defiant Soul as Cleric and Cape of the Iron Will as Paladin, both level 47 back cloaks attained at 45 with 100 quality, 2.00 lb weight, and 35% default bonus; their stat mappings and class restrictions are explicit below. Live template Glimmering_Mantle exists with model 57, object type 41, item type 26, utility 28, but its level 26, quality 97, weight 5, bonus 28, unrelated bonuses, and realm 0 are not the quest rewards, so source-authored overrides are retained and realm 1 is explicit. The archive pages do not publish utility or bonus-level values; utility 28 is retained from the verified base template and bonusLevel 29/28 remains from the supplied reward capture. Next quest linkage is albion-church-epic-48-passage-to-eternity-iii, the level-48 Passage to Eternity chapter.</notes>
+    <offer-npcs>
+        <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5"
+             class="1" />
+        <npc npcId="f7732987-a055-4f00-a88e-7996baaba927"
+             class="6" />
+    </offer-npcs>
+    
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="6, 1" />
+        <quest-completed questId="albion-church-epic-43-passage-to-eternity-i" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="albion_church_epic_45_sockburn_wormtooth"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="00-paladin-trainer"
+              title="The Church's Commission"
+              optional="true">
+            <conditions>
+                <class value="1" />
+            </conditions>
+            <description>Begin with Lady Triss, your Paladin trainer, in the City of Camelot. She sends you toward a frontier where the Church's investigation has uncovered a new danger.</description>
+            <goal>Speak with Lady Triss, your Paladin trainer, in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lady Triss studies the wear in your armor before she speaks, as though the road itself has already begun asking what kind of Paladin you intend to become. The Church's inquiry into the Path of Purity has reached the border, where the cyhraeth's suffering may be feeding the same corruption that turned faithful Templars away from Camelot. You are involved because a sworn blade must meet danger where it gathers, not merely hear about it in a safe hall. Go into Snowdonia or the Pennine Mountains and defeat one cyhraeth. When the spirit falls, seek Mistress Ainsliee at Snowdonia Fortress; she will tell you why the frontier cannot wait for another report.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" />
+            </objectives>
+            <on-complete>
+                <message>Lady Triss sends you to confront a cyhraeth before reporting to Mistress Ainsliee.</message>
+            </on-complete>
+        </step>
+        <step id="00-cleric-trainer"
+              title="The Church's Commission"
+              optional="true">
+            <conditions>
+                <class value="6" />
+            </conditions>
+            <description>Begin with Lady Winchell, your Cleric trainer, in the City of Camelot. She sends you toward a frontier where the Church's investigation has uncovered a new danger.</description>
+            <goal>Speak with Lady Winchell, your Cleric trainer, in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="f7732987-a055-4f00-a88e-7996baaba927">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lady Winchell receives you with the grave attention of a priest who has watched too many good people mistake silence for peace. The Church's inquiry into the Path of Purity has reached the border, where the cyhraeth's endless suffering may be feeding the same corruption that drew faithful Templars away from Camelot. You are involved because healing the realm sometimes begins by facing the wound that others would rather name a rumor. Go into Snowdonia or the Pennine Mountains and defeat one cyhraeth. Then seek Mistress Ainsliee at Snowdonia Fortress; she will reveal why the frontier's next danger must be answered without delay.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+            </objectives>
+            <on-complete>
+                <message>Lady Winchell sends you to confront a cyhraeth before reporting to Mistress Ainsliee.</message>
+            </on-complete>
+        </step>
+        <step id="01-cyhraeth">
+            <title>The Tormented Cry</title>
+            <description>Cyhraeth roam Snowdonia and the Pennine Mountains; the source requires one to be slain. Their defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat one cyhraeth in Snowdonia or the Pennine Mountains.</goal>
+            <objectives>
+                <kill mobId="cyhraeth"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <message>The cyhraeth's last cry fades. Mistress Ainsliee awaits at Snowdonia Fortress.</message>
+            </on-complete>
+        </step>
+        <step id="02-ainsliee">
+            <title>A Worm Beneath the Pennines</title>
+            <description>Mistress Ainsliee stands at Snowdonia Fortress. Her report will direct you to the unique worm threatening the Pennine frontier.</description>
+            <goal>Speak with Mistress Ainsliee in Snowdonia.</goal>
+            <npc-behaviors>
+                <npc npcId="f2006e5b-2d6d-4282-9878-6cb72b759471">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Your service against the cyhraeth is known here, which is why I can entrust you with a matter of greater urgency. Ravenclan giants and Ellyllon press southward while both depend upon the worms of the Pennines: the giants hunt them for food and the Ellyllon work their skins into enchanted armor. One creature, the Sockburn Worm, anchors those broods. It hides underground and rises only at certain hours east of Caer Sursbrooke in the Pennine Mountains. Find and slay it. If the lesser worms scatter, both enemy hosts must turn north to replace what they have lost. Bring its tooth back to your own class trainer in Camelot so the Church can give Constantine proof and place the reward in the hands of the servant who began this chapter.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="f2006e5b-2d6d-4282-9878-6cb72b759471" />
+            </objectives>
+        </step>
+        <step id="03-worm">
+            <title>The Sockburn Worm</title>
+            <description>The unique Sockburn Worm emerges in the Pennine Mountains east of Caer Sursbrooke.</description>
+            <goal>Defeat the Sockburn Worm near Caer Sursbrooke.</goal>
+            <objectives>
+                <kill mobId="beb8e56e-ae5b-4497-b39b-65f1498fccb8" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_church_epic_45_sockburn_wormtooth"
+                           count="1" />
+                <message>You wrench the Sockburn Wormtooth from the fallen creature.</message>
+            </on-complete>
+        </step>
+        <step id="04-paladin-trainer"
+              title="Proof for Constantine"
+              optional="true">
+            <conditions>
+                <class value="1" />
+            </conditions>
+            <description>Lady Triss requires the Sockburn Wormtooth as evidence of the frontier victory and will place the Paladin reward in your hands.</description>
+            <goal>Give the Sockburn Wormtooth to Lady Triss in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">
+                    <on-receive-item itemId="albion_church_epic_45_sockburn_wormtooth">
+                        <actions>
+                            <say-to-player target="event-player">Lady Triss weighs the Sockburn Wormtooth in her palm, then looks past it toward the roads leading out of Camelot. The proof is enough for Constantine: the worm broods have begun withdrawing, and the Ravenclan and Ellyllon must turn north instead of closing upon Albion's settlements. You have answered the cyhraeth's torment and broken the creature that anchored the frontier threat, buying the Church precious time. Accept the Cape of the Iron Will as the record of your service. The Path of Purity still moves in darkness, and at your forty-eighth season the Church will need you to follow the Arawnites and rebuild the means of exposing hidden evil.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5"
+                              itemId="albion_church_epic_45_sockburn_wormtooth"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_church_epic_45_sockburn_wormtooth"
+                             count="1" />
+            </on-complete>
+        </step>
+        <step id="04-cleric-trainer"
+              title="Proof for Constantine"
+              optional="true">
+            <conditions>
+                <class value="6" />
+            </conditions>
+            <description>Lady Winchell requires the Sockburn Wormtooth as evidence of the frontier victory and will place the Cleric reward in your hands.</description>
+            <goal>Give the Sockburn Wormtooth to Lady Winchell in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="f7732987-a055-4f00-a88e-7996baaba927">
+                    <on-receive-item itemId="albion_church_epic_45_sockburn_wormtooth">
+                        <actions>
+                            <say-to-player target="event-player">Lady Winchell closes her fingers around the Sockburn Wormtooth and lets the silence after your report settle before she answers. The proof is enough for Constantine: the worm broods have begun withdrawing, and the Ravenclan and Ellyllon must turn north instead of closing upon Albion's settlements. You have answered the cyhraeth's torment and broken the creature that anchored the frontier threat, buying the Church precious time. Accept the Cloak of Defiant Soul as the record of your service. The Path of Purity still moves in darkness, and at your forty-eighth season the Church will need you to follow the Arawnites and rebuild the means of exposing hidden evil.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="f7732987-a055-4f00-a88e-7996baaba927"
+                              itemId="albion_church_epic_45_sockburn_wormtooth"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_church_epic_45_sockburn_wormtooth"
+                             count="1" />
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="3294206361"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="albion_church_epic_45_cloak_defiant_soul"
+              count="1"
+              class="6" />
+        <item itemId="albion_church_epic_45_cape_iron_will"
+              count="1"
+              class="1" />
+    </rewards>
+</quest>

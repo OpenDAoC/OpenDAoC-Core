@@ -1,0 +1,109 @@
+{
+  "id": "midgard_mularn_03_what_the_wood_eaters_kept",
+  "name": "What the Wood-Eaters Kept",
+  "storytext": "Carr says the missing tenth name has not vanished completely. Wood-eaters near the Ant King and Royal Guard repeat fragments of the old duty while tearing every other part of the song into boasts. If even hungry creatures preserve that fragment, the Vale itself may be resisting the lie.",
+  "summary": "Follow the broken counting-song west, test what the wood-eaters have preserved, and bring their answer to Thrand.",
+  "acceptText": "Carr sends you toward the Ant King and Royal Guard, where wood-eaters have carried the missing duty farther west through the Vale.",
+  "finishText": "Thrand hears a pattern in their behavior: the tenth name is not gone, but held beneath a louder boast that calls every keeper weak. The boast now points south toward Spat.",
+  "minLevel": 1,
+  "maxLevel": 5,
+  "recommendedLevel": 4,
+  "moneyReward": 0,
+  "expReward": 6100,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "Nine Names in the Snow",
+  "startNpcNames": [
+    "Carr"
+  ],
+  "metadata": {
+    "chain": "The Tenth Name of Mularn",
+    "chapterRole": "First proof",
+    "overarchingStory": "An old Mularn counting-song honored nine who went out to face danger and a tenth who remained to preserve guest-right, memory, and return. Snaebjorn's proud version has erased the keeper and taught the Vale that only conquest deserves a name.",
+    "levelMilestone": "Designed as chapter 2 of a fresh-character arc; its milestone XP carries a character from the level-3 band to the level-6 band.",
+    "dbAnchors": "Verified in production: Carr Realm=2 Region=240; Thrand Realm=2 Region=240; Ant King & Royal Guard exploration controller Realm=0 Region=240; wood-eater worker Realm=0 level 4 and wood-eater hunter Realm=0 level 5 spawn within roughly 0.5-3.7k units of the landmark."
+  },
+  "steps": [
+    {
+      "stepId": "mularn-tenth-name-03-carr",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask Carr why the wood-eaters matter to the missing tenth name.",
+      "targetCount": 1,
+      "npcName": "Carr",
+      "regionId": 240,
+      "phrase": "keeping is also courage",
+      "prompt": "The broken count has moved west, but not cleanly. The wood-eaters repeat the first nine names as if each were a challenge to seize more, yet between those boasts they fall into the cadence that once belonged to the keeper. That contradiction matters. A lie can command a frightened mind, but it cannot easily silence a truth the land has carried for generations. Go to the Ant King and Royal Guard and test which rhythm survives when the creatures are pressed. If you understand why this matters, answer with [keeping is also courage].",
+      "response": "Good. Do not go expecting the creatures to become skalds and explain themselves politely. Their behavior is the testimony: workers driven into frenzy by the nine-name boast, hunters defending the quieter cadence they cannot fully destroy. Defeat both, and attend to what remains when their noise is broken. Then take the answer to Thrand. Thrand has watched proud warriors confuse destruction with strength and may recognize the source of a boast that despises everyone whose courage is measured by endurance rather than conquest.",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Carr believes the wood-eaters preserve a fragment of the tenth name beneath the louder nine-name boast."
+        }
+      ]
+    },
+    {
+      "stepId": "mularn-tenth-name-03-ant-king",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to the Ant King and Royal Guard in the Vale of Mularn.",
+      "targetCount": 1,
+      "areaName": "Ant King & Royal Guard",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The wood-eaters around the Ant King and Royal Guard fall into two rhythms: a harsh count of nine and a quieter answer that refuses to disappear."
+        }
+      ]
+    },
+    {
+      "stepId": "mularn-tenth-name-03-workers",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat wood-eater workers driven by the nine-name boast.",
+      "targetCount": 5,
+      "mobName": "wood-eater worker",
+      "regionId": 240
+    },
+    {
+      "stepId": "mularn-tenth-name-03-hunters",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat wood-eater hunters and listen for what survives their clamor.",
+      "targetCount": 3,
+      "mobName": "wood-eater hunter",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Beneath the hunters' rage, the missing cadence returns as a stubborn answer: one remains so the others may return."
+        }
+      ]
+    },
+    {
+      "stepId": "mularn-tenth-name-03-thrand",
+      "order": 5,
+      "type": "talk_to_npc",
+      "description": "Tell Thrand the wood-eaters preserved the answer that one remains so the others may return.",
+      "targetCount": 1,
+      "npcName": "Thrand",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then the tenth name still lives, however faintly. One remains so the others may return: that is not surrender, but the discipline that keeps strength from devouring its own purpose. I know the boast trying to bury it. Spat has long made a game of measuring every creature by what it can chase down, and young grendelorms near that hunting ground now echo the same contempt. Yet Spat is only a loud mouth in this tale, not its first speaker. Break that boast where it is strongest, and the name beneath it may finally tell us who taught the Vale to sneer at keeping."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Thrand directs the next test toward Spat, whose hunting boast has carried the lie farther through the Vale."
+        }
+      ]
+    }
+  ]
+}

@@ -17,13 +17,17 @@ namespace DOL.GS.RealmAbilities
 		public AtlasOF_FirstAid(DbAbility dba, int level) : base(dba, level) { }
 
 		public override int MaxLevel { get { return 3; } }
-        public override int CostForUpgrade(int currentLevel) { return AtlasRAHelpers.GetCommonUpgradeCostFor3LevelsRA(currentLevel); }
-		
-        /// <summary>
-        /// Action
-        /// </summary>
-        /// <param name="living"></param>
-        public override void Execute(GameLiving living)
+		public override int CostForUpgrade(int currentLevel) { return AtlasRAHelpers.GetCommonUpgradeCostFor3LevelsRA(currentLevel); }
+
+		public override bool CheckRequirement(GamePlayer player)
+		{
+			return true;
+		}
+		/// <summary>
+		/// Action
+		/// </summary>
+		/// <param name="living"></param>
+		public override void Execute(GameLiving living)
 		{
 			if (CheckPreconditions(living, DEAD | SITTING | MEZZED | STUNNED | INCOMBAT)) return;
 
@@ -57,7 +61,7 @@ namespace DOL.GS.RealmAbilities
 
 		public override int GetReUseDelay(int level)
 		{
-			return 900;	// 900 = 15 min / 1800 = 30 min
+			return 300;	// 5 mins
 		}
 
 		public override void AddEffectsInfo(IList<string> list)

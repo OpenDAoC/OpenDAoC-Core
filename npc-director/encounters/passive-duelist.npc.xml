@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="draft"
+     id="passive-duelist"
+     version="1"
+     name="Sir Cadwallon the Restless"
+     model="40"
+     level="50"
+     size="50"
+     realm="0"
+     speed="200"
+     guild="The Challenger"
+     thinkInterval="500">
+    <!-- Cotswold, a short distance from the town guide. -->
+    <spawn regionId="239"
+           x="561145"
+           y="511430"
+           z="2295"
+           heading="2180" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <state>
+        <entity name="challenger" />
+    </state>
+    <on-interact>
+        <conditions>
+            <not-in-combat />
+        </conditions>
+        <actions>
+            <say-to-player target="event-player">
+                You carry yourself like a fighter, {player.name}. Whisper [accept] if you wish to test that confidence in a duel.
+            </say-to-player>
+        </actions>
+    </on-interact>
+    <on-whisper phrase="accept">
+        <conditions>
+            <not-in-combat />
+            <event-player-within radius="500" />
+        </conditions>
+        <actions>
+            <remember-event-player as="challenger" />
+            <say-to-player target="challenger">
+                Excellent. Defend yourself, {challenger.name}!
+            </say-to-player>
+            <start-attack target="challenger"
+                          delay="2s" />
+        </actions>
+    </on-whisper>
+    <cue id="half-health-taunt"
+         oncePerCombat="true">
+        <conditions>
+            <in-combat />
+            <health-at-or-below percent="50" />
+        </conditions>
+        <actions>
+            <say-to-player target="challenger">
+                Better than I expected. Do not become proud yet.
+            </say-to-player>
+        </actions>
+    </cue>
+    <on-combat-end>
+        <actions>
+            <say>Another useful lesson.</say>
+            <clear-state name="challenger" />
+            <restore-health percent="100" />
+            <return-to-spawn />
+        </actions>
+    </on-combat-end>
+</npc>

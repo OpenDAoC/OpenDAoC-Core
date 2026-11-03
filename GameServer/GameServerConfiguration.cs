@@ -133,6 +133,14 @@ namespace DOL.GS
 		protected int m_saveInterval;
 
 		#endregion
+		#region OpenAI
+
+		protected string m_openAiApiKey;
+		protected bool m_openAiQuestNarrativesEnabled;
+		protected string m_openAiQuestModel;
+		protected bool m_discordNotificationsEnabled;
+
+		#endregion
 		#region Load/Save
 
         /// <summary>
@@ -215,6 +223,10 @@ namespace DOL.GS
             m_dbConnectionString = root["Server"]["DBConnectionString"].GetString(m_dbConnectionString);
             m_autoSave = root["Server"]["DBAutosave"].GetBoolean(m_autoSave);
             m_saveInterval = root["Server"]["DBAutosaveInterval"].GetInt(m_saveInterval);
+            m_openAiApiKey = root["Server"]["OpenAIApiKey"].GetString(m_openAiApiKey);
+            m_openAiQuestNarrativesEnabled = root["Server"]["OpenAIQuestNarrativesEnabled"].GetBoolean(m_openAiQuestNarrativesEnabled);
+            m_openAiQuestModel = root["Server"]["OpenAIQuestModel"].GetString(m_openAiQuestModel);
+            m_discordNotificationsEnabled = root["Server"]["DiscordNotificationsEnabled"].GetBoolean(m_discordNotificationsEnabled);
 
             // Parse UDP out endpoint
             IPAddress address = null;
@@ -345,6 +357,10 @@ namespace DOL.GS
 			root["Server"]["DBConnectionString"].Set(m_dbConnectionString);
 			root["Server"]["DBAutosave"].Set(m_autoSave);
 			root["Server"]["DBAutosaveInterval"].Set(m_saveInterval);
+			root["Server"]["OpenAIApiKey"].Set(m_openAiApiKey);
+			root["Server"]["OpenAIQuestNarrativesEnabled"].Set(m_openAiQuestNarrativesEnabled);
+			root["Server"]["OpenAIQuestModel"].Set(m_openAiQuestModel);
+			root["Server"]["DiscordNotificationsEnabled"].Set(m_discordNotificationsEnabled);
 
 			// Store UDP out endpoint
 			if (m_udpOutEndpoint != null)
@@ -387,6 +403,10 @@ namespace DOL.GS
 			                                     Path.Combine(m_rootDirectory, "dol.sqlite3.db"));
 			m_autoSave = true;
 			m_saveInterval = 10;
+			m_openAiApiKey = string.Empty;
+			m_openAiQuestNarrativesEnabled = false;
+			m_openAiQuestModel = "gpt-4o";
+			m_discordNotificationsEnabled = false;
         }
 
 		#endregion
@@ -569,6 +589,30 @@ namespace DOL.GS
 		{
 			get { return m_saveInterval; }
 			set { m_saveInterval = value; }
+		}
+
+		public string OpenAIApiKey
+		{
+			get { return m_openAiApiKey; }
+			set { m_openAiApiKey = value; }
+		}
+
+		public bool OpenAIQuestNarrativesEnabled
+		{
+			get { return m_openAiQuestNarrativesEnabled; }
+			set { m_openAiQuestNarrativesEnabled = value; }
+		}
+
+		public string OpenAIQuestModel
+		{
+			get { return m_openAiQuestModel; }
+			set { m_openAiQuestModel = value; }
+		}
+
+		public bool DiscordNotificationsEnabled
+		{
+			get { return m_discordNotificationsEnabled; }
+			set { m_discordNotificationsEnabled = value; }
 		}
 	}
 }

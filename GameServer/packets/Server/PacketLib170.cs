@@ -68,6 +68,8 @@ namespace DOL.GS.PacketHandler
 
 		public override void SendKeepComponentInfo(IGameKeepComponent keepComponent)
 		{
+			if (keepComponent == null || keepComponent.Keep == null) return;
+
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.KeepComponentInfo)))
 			{
 				pak.WriteShort((ushort)keepComponent.Keep.KeepID);
@@ -198,7 +200,7 @@ namespace DOL.GS.PacketHandler
 				ArrayList freeHookpoints = new ArrayList();
 				foreach (GameKeepHookPoint hookPt in component.HookPoints.Values)
 				{
-					if (hookPt.IsFree) freeHookpoints.Add(hookPt);
+					if (hookPt.IsAvailable && hookPt.IsFree) freeHookpoints.Add(hookPt);
 				}
 				pak.WriteByte((byte)freeHookpoints.Count);
 				pak.WriteByte((byte)selectedHookPointIndex);
@@ -283,7 +285,7 @@ namespace DOL.GS.PacketHandler
 				else
 				{
 					ReadOnlySpan<char> nameSpan = quest.Name;
-					ReadOnlySpan<char> descSpan = quest.Description;
+					ReadOnlySpan<char> descSpan = quest.QuestLogDescription;
 
 					if (nameSpan.Length > byte.MaxValue)
 						nameSpan = nameSpan[..byte.MaxValue];

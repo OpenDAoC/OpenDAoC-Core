@@ -162,7 +162,14 @@ namespace DOL.GS.Commands
 										try
 										{
 											string templateID = args[3];
-											targetMerchant.TradeItems = new MerchantTradeItems(templateID);
+											if (targetMerchant is TeleportMerchant)
+											{
+												targetMerchant.TradeItems = new TeleportMerchantTradeItems(templateID);
+											}
+											else
+											{
+												targetMerchant.TradeItems = new MerchantTradeItems(templateID);
+											}
 											targetMerchant.SaveIntoDatabase();
 											DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.Merchant.Sell.Add.Loaded"));
 										}

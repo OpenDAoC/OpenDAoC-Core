@@ -1,0 +1,125 @@
+{
+  "id": "hibernia_lore_26_the_spraggon_door",
+  "name": "The Spraggon Door",
+  "storytext": "Amargein believes the next line of the Green Ledger is written at a threshold: Spraggon Den Entrance. A door into the earth is never merely a hole. It is a permission, a warning, and sometimes a joke told by roots to anyone too proud to ask before entering.",
+  "summary": "Amargein sends you to Spraggon Den Entrance to ask passage correctly before descending into spraggon law.",
+  "acceptText": "Amargein says the den door will not care how brave you are if you cannot be courteous.",
+  "finishText": "Amargein says the answer is old: a threshold opens cleanly only when entrance and leaving are both honored.",
+  "minLevel": 24,
+  "maxLevel": 28,
+  "recommendedLevel": 26,
+  "moneyReward": 0,
+  "expReward": 1600000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 3,
+  "questDependency": "hibernia_lore_23_amargeins_unwritten_song",
+  "startObject": {
+    "Name": "Amargein",
+    "RegionID": 241
+  },
+  "metadata": {
+    "chain": "The Green Ledger",
+    "chapterRole": "threshold rite",
+    "dbAnchors": "Verified in production MariaDB: Amargein Realm=3 Region=241; Spraggon Den Entrance is an exploration area controller Realm=0 Region=241; Spraggon Den zone Region=222 InGame=1; spraggonix Realm=0 Region=222 level 25-26 count 33."
+  },
+  "steps": [
+    {
+      "stepId": "hib-lore-26-brief",
+      "order": 1,
+      "type": "receive_item_from_npc",
+      "description": "Receive Amargein's charm for the Spraggon Den threshold.",
+      "targetCount": 1,
+      "npcName": "Amargein",
+      "regionId": 241,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Take the charm to Spraggon Den Entrance. Use it at the threshold and answer with [I enter owing a leaving]. If the den laughs, bow anyway."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-26-entrance",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to Spraggon Den Entrance and stand before the threshold.",
+      "targetCount": 1,
+      "areaName": "Spraggon Den Entrance",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Roots frame the entrance like fingers around a secret. The den feels less closed than amused."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-26-use",
+      "order": 3,
+      "type": "use_item",
+      "description": "Use Amargein's charm at Spraggon Den Entrance.",
+      "targetCount": 1,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "regionId": 241,
+      "prerequisite": {
+        "type": "BeInArea",
+        "areaName": "Spraggon Den Entrance",
+        "failMessage": "You must stand at Spraggon Den Entrance to ask passage."
+      },
+      "triggerResults": [
+        {
+          "type": "PlayerEmote",
+          "data": "Bow"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The threshold accepts the bow more readily than the charm. Some places prefer manners to magic."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-26-zone",
+      "order": 4,
+      "type": "travel_to_zone",
+      "description": "Enter Spraggon Den with the threshold's lesson still fresh.",
+      "targetCount": 1,
+      "zoneName": "Spraggon Den",
+      "zoneId": 222,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Inside the den, every turn feels like a question asked from below your feet."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-26-spraggonix",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Push back spraggonix that test your right to pass.",
+      "targetCount": 3,
+      "mobName": "spraggonix"
+    },
+    {
+      "stepId": "hib-lore-26-return",
+      "order": 6,
+      "type": "give_item_to_npc",
+      "description": "Return Amargein's charm and speak the threshold answer.",
+      "targetCount": 1,
+      "npcName": "Amargein",
+      "regionId": 241,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "I enter owing a leaving. Good. A threshold is not conquered by crossing it. That lesson will matter again before the ledger closes."
+        }
+      ]
+    }
+  ]
+}

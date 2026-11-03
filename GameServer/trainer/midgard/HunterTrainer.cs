@@ -34,6 +34,7 @@ namespace DOL.GS.Trainer
 		}
 
 		public const string WEAPON_ID = "hunter_item";
+		public const string ARROWS_ID = "rough_clout_blunt_arrows2_free";
 
 		/// <summary>
 		/// Interact with trainer
@@ -42,30 +43,35 @@ namespace DOL.GS.Trainer
 		/// <returns></returns>
 		public override bool Interact(GamePlayer player)
 		{
-			if (!base.Interact(player)) return false;
+            if (!base.Interact(player)) return false;
 			
-			// check if class matches.
-			if (player.CharacterClass.ID == (int)TrainedClass)
-			{
-				OfferTraining(player);
-			}
-			else
-			{
-				// perhaps player can be promoted
-				if (CanPromotePlayer(player))
-				{
-					player.Out.SendMessage(this.Name + " says, \"Do you desire to [join the House of Skadi] and defend our realm as a Hunter?\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
-					if (!player.IsLevelRespecUsed)
-					{
-						OfferRespecialize(player);
-					}
-				}
-				else
-				{
-					CheckChampionTraining(player);
-				}
-			}
-			return true;
+            // check if class matches.
+            if (player.CharacterClass.ID == (int)TrainedClass)
+            {
+                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "HunterTrainer.Interact.Text2", this.Name,  player.GetName(0, false)), eChatType.CT_Say, eChatLoc.CL_ChatWindow);
+
+                if (player.Level >= 5)
+                {
+                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "HunterTrainer.Interact.Text3", this.Name, player.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                }
+            }
+            else
+            {
+                // perhaps player can be promoted
+                if (CanPromotePlayer(player))
+                {
+                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "HunterTrainer.Interact.Text1", this.Name), eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                    if (!player.IsLevelRespecUsed)
+                    {
+                        OfferRespecialize(player);
+                    }
+                }
+                else
+                {
+                    CheckChampionTraining(player);
+                }
+            }
+            return true;
 		}
 
 		/// <summary>
@@ -78,17 +84,23 @@ namespace DOL.GS.Trainer
 		{
 			if (!base.WhisperReceive(source, text)) return false;
 			GamePlayer player = source as GamePlayer;
-			
-			switch (text) {
-				case "join the House of Skadi":
-					// promote player to other class
-					if (CanPromotePlayer(player)) {
-						PromotePlayer(player, (int)eCharacterClass.Hunter, "Welcome young Hunter! May your time in Midgard army be rewarding!", null);
-						player.ReceiveItem(this, WEAPON_ID);
-					}
-					break;
+			String lowerCase = text.ToLower();
+
+			if (lowerCase == LanguageMgr.GetTranslation(player.Client.Account.Language, "HunterTrainer.WhisperReceiveCase.Text1"))
+			{
+				// promote player to other class
+				if (CanPromotePlayer(player))
+				{
+					PromotePlayer(player, (int)eCharacterClass.Hunter, LanguageMgr.GetTranslation(player.Client.Account.Language, "HunterTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
+					player.ReceiveItem(this, WEAPON_ID);
+				}
 			}
-			return true;
+            else if (lowerCase == LanguageMgr.GetTranslation(player.Client.Account.Language, "HunterTrainer.WhisperReceiveCase.Text2") && player.CharacterClass.ID == (int)TrainedClass && player.Level >= 5)
+            {
+                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "HunterTrainer.WhisperReceive.Text2", player.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                player.ReceiveItem(this, ARROWS_ID);
+            }
+            return true;
 		}
 	}
 }

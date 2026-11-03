@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-shadows-epic-15-rebellion-accepted"
+       version="7"
+       name="Epic - Rebellion Accepted"
+       startNpcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"
+       minLevel="15"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-shadows-epic-20-path-of-the-renegade">
+    <summary>Begin with your Guild of Shadows trainer in Camelot, report to Captain Rhodri in Snowdonia, and carry Elrigh and Andri's witness trail back to the name Sir Dillus.</summary>
+    <story>Llyn Barfog has become a wound in Albion's authority. The people speak of danger, while the garrison assigned to protect them has become part of the fear. Captain Rhodri cannot condemn one of Albion's officers on a single rumour, so the Guild of Shadows must gather a chain of living witnesses. Your trainer sends you from Camelot to Rhodri in Snowdonia, then to Elrigh in the Black Mountains North and Andri in Camelot. When both accounts point toward the Renegade guards and Sir Dillus, you will have carried the first proof of a rebellion that cannot be answered by uniforms alone.</story>
+    <notes>
+        Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=181, Rebellion Accepted. The archive identifies an Albion regular quest beginning with a Camelot trainer for Cabalist, Infiltrator, Mercenary, Reaver, and Necromancer classes at levels 15 through 50. It sends the player to Captain Rhodri in Snowdonia, then Elrigh, then Andri in Camelot for the words locals, Barfog, and Renegade, before returning to Rhodri for Renegade and Sir Dillus. A legacy class link in the archive is intentionally unsupported here and is omitted from eligibility, offer NPCs, branch steps, and rewards.
+
+        Live MariaDB verification on 2026-10-02 through /home/codex/BT-Live.cnf: Magus Agyfen is the Cabalist trainer at 15d9eccd-1c32-44a6-9c2e-40ced10783da, level 50, realm 1, region 10, zone 26 City of Camelot, coordinates 32210,26804,7995. Master Eadig is the Infiltrator trainer at 3da67908-4a4c-47d9-90b7-d9cd9c76d5ed, level 50, realm 1, region 10, zone 26, coordinates 31749,28047,8000. Master Almund is the Mercenary trainer at 99992240, level 50, realm 1, region 10, zone 26, coordinates 31731,27150,8000. Tatia is the Necromancer trainer at 28981c35-381d-4600-a37f-d3ec378b7855, level 50, realm 1, region 10, zone 26, coordinates 31382,27259,7823. Charone is the Reaver trainer at 8a5ed225-fcfb-4c5b-94d9-29cf46e8a186, level 25, realm 1, region 10, zone 26, coordinates 32537,26741,7830. No unsupported legacy class branch is represented in this quest.
+
+        The live route anchors are Captain Rhodri at 45d3ac8c-b693-4acf-af70-e0f36585e1d4, level 50, realm 1, region 239, zone 12 Snowdonia, coordinates 527928,359821,9088; Elrigh at 18605038-b27f-40b6-8e44-d129f54d7a43, level 8, realm 1, region 239, zone 3 Black Mtns. North, coordinates 523912,408421,4399; and Andri at a6153163-10c7-4afd-89a2-139256ab7d1d, level 9, realm 1, region 10, zone 26 City of Camelot, coordinates 31849,28758,8337. The quest uses these verified zones and NPCs without inventing a landmark, prop, inspection, or kill objective.
+
+        The archive reward pages identify Boneshaper's Ring for Cabalists, Gem of Shadowy Intentions for Infiltrators, Fury for Mercenaries, Choker of Dark Deeds for Necromancers, and Sleeves of Despair for Reavers. The jewelry rewards use the verified BT_Cubs_Embrace913 appearance base, while the chain sleeves use the verified Incorporeal_Sleeves appearance base; all documented archive values are explicitly authored below. The archive confirms experience and coin but does not publish numeric amounts, so the existing server values of 367680 experience and 3000 copper are retained without claiming they are archive-exact. Realm points and bounty points remain zero. The next definition is albion-shadows-epic-20-path-of-the-renegade.
+    </notes>
+    <offer-npcs>
+        <npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"
+             class="13" />
+        <npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed"
+             class="9" />
+        <npc npcId="99992240"
+             class="11" />
+        <npc npcId="28981c35-381d-4600-a37f-d3ec378b7855"
+             class="12" />
+        <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186"
+             class="19" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="13, 9, 11, 12, 19" />
+        <quest-completed questId="albion-shadows-epic-11-entry-into-tomorrow" />
+    </eligibility>
+    <on-accept>
+        <message>Your Guild of Shadows trainer has entrusted you with a witness trail that reaches beyond Camelot. Carry the first charge to Captain Rhodri in Snowdonia, listen for the next name, and keep every answer in order. The report will take you to Elrigh in Black Mountains North, then back to Andri in Camelot before Rhodri can judge what the evidence means.</message>
+    </on-accept>
+    
+    <steps>
+        <step id="speak-with-cabalist-trainer"
+              optional="true">
+            <title>Begin with Magus Agyfen</title>
+            <description>Magus Agyfen waits in Camelot with the first instruction for a Cabalist who has completed the earlier Guild of Shadows charge.</description>
+            <goal>Speak with Magus Agyfen, your Cabalist trainer, in Camelot.</goal>
+            <conditions>
+                <class value="13" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Magus Agyfen: A Cabalist learns early that hidden knowledge is not the same as harmless knowledge. The Guild of Shadows has heard that Llyn Barfog is being silenced by the very garrison meant to protect it. Go first to Captain Rhodri in Snowdonia and listen before you judge. He will send you to Elrigh in Black Mountains North, then back to Andri in Camelot, because a charge this serious must be carried by witnesses rather than by your suspicion. Keep each name and answer in order; the truth will only become useful when you can bring its separate voices together.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da" />
+            </objectives>
+            <on-complete>
+                <message>Magus Agyfen has entrusted you with the witness trail and sent you to Captain Rhodri in Snowdonia.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-infiltrator-trainer"
+              optional="true">
+            <title>Begin with Master Eadig</title>
+            <description>Master Eadig waits in Camelot with the first instruction for an Infiltrator who has completed the earlier Guild of Shadows charge.</description>
+            <goal>Speak with Master Eadig, your Infiltrator trainer, in Camelot.</goal>
+            <conditions>
+                <class value="9" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Eadig: An Infiltrator survives by noticing the silence around a story as carefully as the words inside it. Llyn Barfog is surrounded by a silence that the Guild of Shadows does not trust, and Captain Rhodri in Snowdonia needs a report built with care. Go to Rhodri first. He will direct you to Elrigh in Black Mountains North and then to Andri in Camelot, where the separate accounts may reveal why the Renegade guards have turned against the people they were assigned to defend. Do not hurry the names; hidden truth is lost when a messenger cannot distinguish one witness from another.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed" />
+            </objectives>
+            <on-complete>
+                <message>Master Eadig has entrusted you with the witness trail and sent you to Captain Rhodri in Snowdonia.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-mercenary-trainer"
+              optional="true">
+            <title>Begin with Master Almund</title>
+            <description>Master Almund waits in Camelot with the first instruction for a Mercenary who has completed the earlier Guild of Shadows charge.</description>
+            <goal>Speak with Master Almund, your Mercenary trainer, in Camelot.</goal>
+            <conditions>
+                <class value="11" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="99992240">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Almund: A Mercenary is trusted with difficult work because strength is most valuable when it is governed by purpose. The purpose before you is not a simple fight. Llyn Barfog is suffering, and Captain Rhodri in Snowdonia needs the names behind that suffering before Albion can answer it. Go to Rhodri, then follow his direction to Elrigh in Black Mountains North and Andri in Camelot. Their reports must meet at the Renegade guards and Sir Dillus before the Guild can decide what action will protect the people without condemning an officer on hearsay.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="99992240" />
+            </objectives>
+            <on-complete>
+                <message>Master Almund has entrusted you with the witness trail and sent you to Captain Rhodri in Snowdonia.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-necromancer-trainer"
+              optional="true">
+            <title>Begin with Tatia</title>
+            <description>Tatia waits in Camelot with the first instruction for a Necromancer who has completed the earlier Guild of Shadows charge.</description>
+            <goal>Speak with Tatia, your Necromancer trainer, in Camelot.</goal>
+            <conditions>
+                <class value="12" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="28981c35-381d-4600-a37f-d3ec378b7855">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Tatia: The dead may preserve a memory, but only the living can tell you whether fear has become law. Llyn Barfog is caught in that uncertainty, and the Guild of Shadows needs a careful witness trail before anyone moves against Albion's own garrison. Go to Captain Rhodri in Snowdonia, then hear what Elrigh knows in Black Mountains North and what Andri has learned in Camelot. Carry their words faithfully, especially when they point toward the Renegade guards and Sir Dillus. A report that changes as it travels is another kind of corpse, and it cannot serve the living.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="28981c35-381d-4600-a37f-d3ec378b7855" />
+            </objectives>
+            <on-complete>
+                <message>Tatia has entrusted you with the witness trail and sent you to Captain Rhodri in Snowdonia.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-reaver-trainer"
+              optional="true">
+            <title>Begin with Charone</title>
+            <description>Charone waits in Camelot with the first instruction for a Reaver who has completed the earlier Guild of Shadows charge.</description>
+            <goal>Speak with Charone, your Reaver trainer, in Camelot.</goal>
+            <conditions>
+                <class value="19" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Charone: A Reaver knows that corruption rarely announces itself with a clean battle. It takes root in the duty people were promised and turns that duty against them. Llyn Barfog may be facing such a betrayal, so go to Captain Rhodri in Snowdonia before you draw conclusions. He will send you to Elrigh in Black Mountains North and Andri in Camelot. Return with the exact chain of names, from the locals to the Renegade guards and finally Sir Dillus, because the realm must know whether this is rebellion or only the shape fear gives to rumour.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186" />
+            </objectives>
+            <on-complete>
+                <message>Charone has entrusted you with the witness trail and sent you to Captain Rhodri in Snowdonia.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-captain-rhodri">
+            <title>Captain Rhodri's Briefing</title>
+            <description>Captain Rhodri waits in Snowdonia Fortress with the first verified direction in the investigation into Llyn Barfog.</description>
+            <goal>Speak with Captain Rhodri in Snowdonia Fortress.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Captain Rhodri: Your trainer has sent you because Llyn Barfog is no longer giving Albion a single, honest account of its own protection. The locals speak of danger, while the garrison assigned to defend them has become part of the fear. I will not accuse Sir Dillus on a rumour carried by one frightened voice. Go to Elrigh in Black Mountains North and ask what the locals have told him. Then take that answer to Andri in Camelot. If both witnesses lead us toward the same Renegade guards and the same officer, we will have the beginning of a case strong enough to carry forward.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
+            </objectives>
+            <on-complete>
+                <message>Captain Rhodri has sent you to Elrigh in Black Mountains North to begin the witness trail.</message>
+            </on-complete>
+        </step>
+        <step id="question-elrigh">
+            <title>What the Locals Say</title>
+            <description>Rhodri sent you, then? Those who command often hear reports before they hear people. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Elrigh in Black Mountains North about the locals.</goal>
+            <npc-behaviors>
+                <npc npcId="18605038-b27f-40b6-8e44-d129f54d7a43">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Rhodri sent you, then? Those who command often hear reports before they hear people. Travellers hear what official voices leave out. Ask me about the [locals] of Barfog.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="locals">
+                        <actions>
+                            <say-to-player target="event-player">The locals say the garrison denies aid while hobgoblins terrorise their homes. I heard the same accusation from Andri, who listens among Camelot's people. Ask him first about Barfog.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="18605038-b27f-40b6-8e44-d129f54d7a43"
+                             phrase="locals"
+                             prompt="Elrigh travels among the Black Mountains and listens to the [locals] within Llyn Barfog." />
+            </objectives>
+        </step>
+        <step id="ask-andri-about-barfog-and-renegades"
+              requiredObjectives="2">
+            <title>Andri's Witness Account</title>
+            <description>Keep your voice down and ask Andri about Barfog, then learn what became of the Renegade guards. This conversation may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Andri in Camelot about Barfog and the Renegade guards.</goal>
+            <npc-behaviors>
+                <npc npcId="a6153163-10c7-4afd-89a2-139256ab7d1d">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Keep your voice down. Elrigh should not have sent you unless this concerns [Barfog]. Once you have named Barfog, ask what became of the [Renegade] guards.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Barfog">
+                        <actions>
+                            <say-to-player target="event-player">Barfog's people are trapped between hobgoblins and the very garrison meant to defend them. The guards answer to Sir Dillus, but those wearing his colours now call themselves [Renegade].</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Renegade">
+                        <actions>
+                            <say-to-player target="event-player">They refuse aid, frighten witnesses away, and answer to Sir Dillus rather than Camelot. Take that name back to Captain Rhodri. He needs to hear both [Renegade] and Sir Dillus from you.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="a6153163-10c7-4afd-89a2-139256ab7d1d"
+                             phrase="Barfog"
+                             prompt="Andri listens among Camelot's people and has heard troubling news from [Barfog]." />
+                <whisper-npc npcId="a6153163-10c7-4afd-89a2-139256ab7d1d"
+                             phrase="Renegade"
+                             prompt="Andri says the guards who isolate Llyn Barfog have become [Renegade]." />
+            </objectives>
+        </step>
+        <step id="report-the-renegades-and-name-sir-dillus"
+              requiredObjectives="2">
+            <title>Rhodri's Case: Guards and Commander</title>
+            <description>Captain Rhodri has waited through your long crossing for proof about the Renegade guards and the officer directing them. Give him both parts of Andri's account before the case can begin.</description>
+            <goal>Speak with Captain Rhodri in Snowdonia about Renegade and Sir Dillus.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have crossed half the realm for this report. Tell me first of the [Renegade] guards, then name the officer behind them.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Renegade">
+                        <actions>
+                            <say-to-player target="event-player">Then the locals' silence was forced, not chosen. One name remains. Tell me what Andri said of [Sir Dillus].</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Sir Dillus">
+                        <actions>
+                            <say-to-player target="event-player">That is enough to begin, but not enough to condemn him. Continue your training. At level 20, return to me in Snowdonia and we will pursue the next proof in this case.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                             phrase="Renegade"
+                             prompt="Captain Rhodri needs your report concerning the [Renegade] guards in Llyn Barfog." />
+                <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                             phrase="Sir Dillus"
+                             prompt="Captain Rhodri has heard the report about the [Renegade] guards. Now name the officer Andri identified as their commander: [Sir Dillus]." />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="367680"
+             money="3000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="albion_shadows_epic_15_rebellion_accepted_reward_13"
+              count="1"
+              class="13" />
+        <item itemId="albion_shadows_epic_15_rebellion_accepted_reward_9"
+              count="1"
+              class="9" />
+        <item itemId="albion_shadows_epic_15_rebellion_accepted_reward_11"
+              count="1"
+              class="11" />
+        <item itemId="albion_shadows_epic_15_rebellion_accepted_reward_12"
+              count="1"
+              class="12" />
+        <item itemId="albion_shadows_epic_15_rebellion_accepted_reward_19"
+              count="1"
+              class="19" />
+    </rewards>
+</quest>

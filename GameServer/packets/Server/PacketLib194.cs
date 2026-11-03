@@ -14,7 +14,7 @@ namespace DOL.GS.PacketHandler
 		/// </summary>
 		private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
-
+		/*
 		public override void SendQuestOfferWindow(GameNPC questNPC, GamePlayer player, DataQuest quest)
 		{
 			SendQuestWindow(questNPC, player, quest, true);
@@ -23,11 +23,11 @@ namespace DOL.GS.PacketHandler
 		public override void SendQuestRewardWindow(GameNPC questNPC, GamePlayer player, DataQuest quest)
 		{
 			SendQuestWindow(questNPC, player, quest, false);
-		}
+		}*/
 
         const ushort MAX_STORY_LENGTH = 1000;   // Via trial and error, 1.108 client.
                                                 // Often will cut off text around 990 but longer strings do not result in any errors. -Tolakram
-
+/*
 		protected override void SendQuestWindow(GameNPC questNPC, GamePlayer player, DataQuest quest, bool offer)
 		{
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.Dialog)))
@@ -115,7 +115,8 @@ namespace DOL.GS.PacketHandler
 				SendTCP(pak);
 			}
 		}
-
+*/
+/*
 		protected override void SendQuestWindow(GameNPC questNPC, GamePlayer player, RewardQuest quest,	bool offer)
 		{
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.Dialog)))
@@ -188,7 +189,7 @@ namespace DOL.GS.PacketHandler
 				}
 				SendTCP(pak);
 			}
-		}
+		}*/
 
 		/// <summary>
 		/// Constructs a new PacketLib for Version 1.94 clients

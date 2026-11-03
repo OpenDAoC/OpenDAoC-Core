@@ -1,0 +1,109 @@
+{
+  "id": "hibernia_lore_37_the_druid_circle_silence",
+  "name": "The Druid Circle Silence",
+  "storytext": "Bidelia has been troubled by Druid Circle, not because it speaks, but because it refuses to echo. A circle that eats words may be guarding a secret, or hiding an accusation. She asks for a ritual done without pride.",
+  "summary": "Bidelia sends you to Druid Circle to offer a silent answer and learn whether the circle guards or accuses.",
+  "acceptText": "Bidelia gives you a charm and asks you to let silence do most of the work.",
+  "finishText": "Bidelia says the circle was guarding an accusation: those who use sacred shapes must still answer sacred obligations.",
+  "minLevel": 35,
+  "maxLevel": 39,
+  "recommendedLevel": 37,
+  "moneyReward": 0,
+  "expReward": 70000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 3,
+  "questDependency": "hibernia_lore_34_moss_hillside_breath",
+  "startObject": {
+    "Name": "Bidelia",
+    "RegionID": 241
+  },
+  "metadata": {
+    "chain": "The Green Ledger",
+    "chapterRole": "sacred silence",
+    "dbAnchors": "Verified in production MariaDB: Bidelia Realm=3 Region=241; Druid Circle is an exploration area controller Realm=0 Region=241; phaeghoul Realm=0 Region=241 level 38 count 179."
+  },
+  "steps": [
+    {
+      "stepId": "hib-lore-37-bidelia",
+      "order": 1,
+      "type": "receive_item_from_npc",
+      "description": "Receive Bidelia's charm for Druid Circle.",
+      "targetCount": 1,
+      "npcName": "Bidelia",
+      "regionId": 241,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Druid Circle is swallowing echoes. Take this charm, stand within the circle, and use it without boasting. If silence answers, do not interrupt it."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-37-circle",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Stand inside Druid Circle and feel the missing echo.",
+      "targetCount": 1,
+      "areaName": "Druid Circle",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "No footstep echoes here. The circle keeps every sound as though saving testimony."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-37-use",
+      "order": 3,
+      "type": "use_item",
+      "description": "Use Bidelia's charm inside Druid Circle.",
+      "targetCount": 1,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "regionId": 241,
+      "prerequisite": {
+        "type": "BeInArea",
+        "areaName": "Druid Circle",
+        "failMessage": "You must stand in Druid Circle before the charm can hear the silence."
+      },
+      "triggerResults": [
+        {
+          "type": "PlayerEmote",
+          "data": "Kneel"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The silence presses down, then loosens. It was not empty. It was waiting for humility."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-37-phaeghouls",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Drive off phaeghouls drawn to the circle's stored accusation.",
+      "targetCount": 4,
+      "mobName": "phaeghoul"
+    },
+    {
+      "stepId": "hib-lore-37-return",
+      "order": 5,
+      "type": "give_item_to_npc",
+      "description": "Return Bidelia's charm and report the circle's answer.",
+      "targetCount": 1,
+      "npcName": "Bidelia",
+      "regionId": 241,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Humility opened it. Good. A sacred circle is not decoration for power. It is a promise to answer power correctly."
+        }
+      ]
+    }
+  ]
+}

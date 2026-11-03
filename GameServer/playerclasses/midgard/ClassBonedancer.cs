@@ -29,13 +29,13 @@ namespace DOL.GS.PlayerClass
 		{
 			m_specializationMultiplier = 10;
 			m_wsbase = 280;
-			m_baseHP = 560;
+			m_baseHP = 610;
 			m_manaStat = eStat.PIE;
 
 			m_profession = "PlayerClass.Profession.HouseofBodgar";
 			m_primaryStat = eStat.PIE;
 			m_secondaryStat = eStat.DEX;
-			m_tertiaryStat = eStat.QUI;
+			m_tertiaryStat = eStat.CON;
 		}
 
 		public override eClassType ClassType

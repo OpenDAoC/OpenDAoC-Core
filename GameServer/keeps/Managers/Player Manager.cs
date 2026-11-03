@@ -145,20 +145,26 @@ namespace DOL.GS.Keeps
 			{
 				player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 				player.Out.SendMessage(message, eChatType.CT_ScreenCenter,  eChatLoc.CL_SystemWindow);
-				
-				switch (capturingrealm)
-				{
-					case eRealm.Albion:
-						player.Out.SendSoundEffect(220, 0, 0, 0, 0, 0);
-						break;
-					case eRealm.Midgard:
-						player.Out.SendSoundEffect(218, 0, 0, 0, 0, 0);
-						break;
-					case eRealm.Hibernia:
-						player.Out.SendSoundEffect(219, 0, 0, 0, 0, 0);
-						break;
-				}
+				PlayRealmHorn(player, capturingrealm);
 			}
+		}
+
+		/// <summary>
+		/// Sounds the horn of a realm for one player, the one a keep capture by that realm plays.
+		/// Nothing for a realm without one.
+		/// </summary>
+		public static void PlayRealmHorn(GamePlayer player, eRealm realm)
+		{
+			ushort soundId = realm switch
+			{
+				eRealm.Albion => 220,
+				eRealm.Midgard => 218,
+				eRealm.Hibernia => 219,
+				_ => 0
+			};
+
+			if (soundId != 0)
+				player.Out.SendSoundEffect(soundId, 0, 0, 0, 0, 0);
 		}
 
 		/// <summary>
@@ -254,11 +260,9 @@ namespace DOL.GS.Keeps
 							if (k.Guild == player.Guild)
 								return false;
 						}
-						if (player.Group == null)
+						if (ServerProperties.Properties.CLAIM_NUM > 1 && player.Group == null)
 							return false;
-						if (player.Group.Leader != player)
-							return false;
-						if (player.Group.MemberCount < ServerProperties.Properties.CLAIM_NUM)
+						if (player.Group != null && player.Group.MemberCount < ServerProperties.Properties.CLAIM_NUM)
 							return false;
 						if (!player.GuildRank.Claim)
 							return false;
@@ -301,7 +305,10 @@ namespace DOL.GS.Keeps
 					if (pair.Key is GamePlayer player)
 					{
 						if (lord.Component.Keep != null && lord.Component.Keep is GameKeep)
+						{
 							player.CapturedKeeps++;
+							player.Achieve(AchievementUtils.AchievementNames.Keeps_Taken);
+						}
 
 						else player.CapturedTowers++;
 					}

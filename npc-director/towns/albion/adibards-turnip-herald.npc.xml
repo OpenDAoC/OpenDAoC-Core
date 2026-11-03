@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="draft"
+     id="adibards-turnip-herald"
+     version="1"
+     name="Dame Turnipia"
+     model="68"
+     level="20"
+     size="50"
+     realm="1"
+     speed="180"
+     guild="Herald of Root Vegetables"
+     thinkInterval="500">
+    <!-- Production-grounded albion town spawn; fixed and fully script-owned. -->
+    <spawn regionId="239"
+           x="473165"
+           y="628021"
+           z="2048"
+           heading="454" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <emote name="Present" />
+            <say-random-to-player target="event-player">
+                <line>I herald the turnip: round, dependable, and less treasonous than a parsnip.</line>
+                <line>Adibard asked for a retreat. The turnips refused to yield.</line>
+            </say-random-to-player>
+        </actions>
+    </on-interact>
+</npc>

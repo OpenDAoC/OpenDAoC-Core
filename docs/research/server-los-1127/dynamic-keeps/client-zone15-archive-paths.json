@@ -1,0 +1,34 @@
+[
+  {
+    "path": "frontiers/zones/zone015/csv015.mpk",
+    "hashes": [
+      "21c821a1749b006a0cafdf5fc2661a54c9d180b2b30b22e69f513346f31e450b",
+      "21c821a1749b006a0cafdf5fc2661a54c9d180b2b30b22e69f513346f31e450b"
+    ],
+    "equal": true
+  },
+  {
+    "path": "zones/zone015/csv015.mpk",
+    "hashes": [
+      "588668354cd71e8a22e85f1ef3f9e2e17b31db992847bda5954c45ca8f183db7",
+      "588668354cd71e8a22e85f1ef3f9e2e17b31db992847bda5954c45ca8f183db7"
+    ],
+    "equal": true
+  },
+  {
+    "path": "frontiers/zones/zone015/dat015.mpk",
+    "hashes": [
+      "9794cfd2823eecbe7a11a820eabc2c1e728eac4dc3f7bcc37ccca4ee39e4bf78",
+      "9794cfd2823eecbe7a11a820eabc2c1e728eac4dc3f7bcc37ccca4ee39e4bf78"
+    ],
+    "equal": true
+  },
+  {
+    "path": "zones/zone015/dat015.mpk",
+    "hashes": [
+      "8d9b917618e2a68a66ffcf42566fa1d0c0a71bde6235c8c2be708c8464ea5be7",
+      "8d9b917618e2a68a66ffcf42566fa1d0c0a71bde6235c8c2be708c8464ea5be7"
+    ],
+    "equal": true
+  }
+]

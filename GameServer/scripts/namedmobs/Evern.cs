@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -95,7 +96,7 @@ namespace DOL.GS
         public static void ScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
             GameNPC[] npcs;
-            npcs = WorldMgr.GetNPCsByNameFromRegion("Evern", 200, (eRealm) 0);
+            npcs = WorldMgr.GetNPCsByNameFromRegion("Evern", 241, (eRealm) 0);
             if (npcs.Length == 0)
             {
                 log.Warn("Evern not found, creating it...");
@@ -107,7 +108,7 @@ namespace DOL.GS
                 CO.Realm = 0;
                 CO.Level = 75;
                 CO.Size = 120;
-                CO.CurrentRegionID = 200; //OF breifine
+                CO.CurrentRegionID = 241; //OF breifine
 
                 CO.Strength = 5;
                 CO.Intelligence = 150;
@@ -137,7 +138,7 @@ namespace DOL.GS
             else
                 log.Warn("Evern exist ingame, remove it and restart server if you want to add by script code.");
         }
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
             foreach (GameNPC npc in GetNPCsInRadius(8000))
             {
@@ -148,7 +149,7 @@ namespace DOL.GS
                         npc.Die(npc); //we kill all fairys if boss die
                 }
             }
-            base.ProcessDeath(killer);
+            base.ProcessDeath(killer, measure);
         }
     }
 }
@@ -226,15 +227,26 @@ namespace DOL.AI.Brain
         }
         public void Spawn() // We define here adds
         {
+            // Get list of players fighting Evern
+            var aggroList = GetOrderedAggroList();
+            var playerTargets = aggroList.Where(x => x is GamePlayer).ToList();
+
             for (int i = 0; i < Util.Random(2, 5); i++)
             {
                 EvernFairy Add = new EvernFairy();
-                Add.X = 429764 + Util.Random(-100, 100);
-                Add.Y = 380398 + Util.Random(-100, 100);
-                Add.Z = 2726;
-                Add.CurrentRegionID = 200;
-                Add.Heading = 3889;
+                Add.X = Body.X + Util.Random(-100, 100);
+                Add.Y = Body.Y + Util.Random(-100, 100);
+                Add.Z = Body.Z;
+                Add.CurrentRegionID = Body.CurrentRegionID;
+                Add.Heading = Body.Heading;
                 Add.AddToWorld();
+
+                // Assign random player targets from Evern's aggro list
+                if (playerTargets.Count > 0 && Add.Brain is EvernFairyBrain fairyBrain)
+                {
+                    var randomTarget = playerTargets[Util.Random(0, playerTargets.Count - 1)];
+                    fairyBrain.AddToAggroList(randomTarget, 100);
+                }
             }
         }
     }
@@ -288,6 +300,8 @@ namespace DOL.GS
             Level = (byte) Util.Random(50, 55);
             Gender = eGender.Female;
             EvernFairyBrain adds = new EvernFairyBrain();
+            adds.AggroLevel = 100;
+            adds.AggroRange = 800;
             SetOwnBrain(adds);
             base.AddToWorld();
             return true;
@@ -304,7 +318,7 @@ namespace DOL.AI.Brain
             : base()
         {
             AggroLevel = 100;
-            AggroRange = 0;
+            AggroRange = 800;
         }
         private protected void IsAtPillar(IPoint3D target)
         {

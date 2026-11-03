@@ -603,6 +603,8 @@ namespace DOL.GS.Commands
             }
 
             GameNPC pathNpc = npc;
+            if (npc.Brain is RelicSquadGuardBrain squadBrain && squadBrain.Leader != null)
+                pathNpc = squadBrain.Leader;
 
             PathPoint pathPoint = pathNpc.CurrentPathPoint;
             if (pathPoint == null)
@@ -666,6 +668,8 @@ namespace DOL.GS.Commands
                 if (client.Player.TargetObject is GameNPC target)
                 {
                     GameNPC pathNpc = target;
+                    if (target.Brain is RelicSquadGuardBrain squadBrain && squadBrain.Leader != null)
+                        pathNpc = squadBrain.Leader;
 
                     string targetPathName = string.IsNullOrEmpty(pathNpc.PathID) ? "none" : pathNpc.PathID;
                     string currentPath = pathNpc.CurrentPathPoint == null ? "not moving on a path" : "currently has a pathpoint";
@@ -738,7 +742,7 @@ namespace DOL.GS.Commands
             string pathName = string.Empty;
             if (merchant.TradeItems != null)
             {
-                foreach (DbItemTemplate template in merchant.TradeItems.GetAllItems().Values)
+                foreach (DbItemTemplate template in merchant.TradeItems.GetAllItems())
                 {
                     if (template != null && template.Name.Equals(ticket, StringComparison.OrdinalIgnoreCase))
                     {
@@ -790,6 +794,9 @@ namespace DOL.GS.Commands
         {
             if (client.Player.TargetObject is not GameNPC npc)
                 return client.Player.TempProperties.GetProperty<GameNPC>(TEMP_PATH_VISUALIZATION_NPC);
+
+            if (npc.Brain is RelicSquadGuardBrain squadBrain && squadBrain.Leader != null)
+                return squadBrain.Leader;
 
             return npc;
         }

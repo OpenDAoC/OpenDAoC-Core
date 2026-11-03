@@ -27,8 +27,8 @@ namespace DOL.GS.Trainer
 	/// Midgard Rogue Trainer
 	/// </summary>
 	[NPCGuildScript("Rogue Trainer", eRealm.Midgard)]		// this attribute instructs DOL to use this script for all "Rogue Trainer" NPC's in Midgard (multiple guilds are possible for one script)
-	public class MidgardRogueTrainer : GameTrainer
-	{
+	public class MidgardRogueTrainer : BaseTrainer
+    {
 		public override eCharacterClass TrainedClass
 		{
 			get { return eCharacterClass.MidgardRogue; }
@@ -90,7 +90,7 @@ namespace DOL.GS.Trainer
 			switch (text) {
 				case "Hunter":
 					if(player.Race == (int) eRace.Dwarf || player.Race == (int) eRace.Kobold || player.Race == (int) eRace.Frostalf || player.Race == (int) eRace.Norseman || player.Race == (int) eRace.Valkyn){
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Hunters are expert marksmen and trackers who combine deadly archery with stealth and cunning. They strike from afar with precision, using traps and patience to outwit their prey. Their bond with the wild is deep, making them unmatched guardians of the wilderness.\n\nThe wild does not wait. The Hunter lives by patience, precision, and primal instinct. In a quiet house northwest of Jordheim, near the ring of hammer and anvil, your training begins. You are never alone. With your beast beside you and your eye fixed on the kill, you strike before your enemies know they’re prey. You are tracker, stalker, and the final silence between heartbeats.\"", eChatType.CT_Say,eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of an Hunter is not available to your race. Please choose another.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
@@ -98,7 +98,7 @@ namespace DOL.GS.Trainer
 					return true;
 				case "Shadowblade":
 					if(player.Race == (int) eRace.Kobold || player.Race == (int) eRace.Norseman || player.Race == (int) eRace.Valkyn){
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Shadowblades are elusive assassins who blend stealth, subterfuge, and swift blade work. Masters of critical strikes and vanishing without a trace, they excel in striking fear and confusion into the hearts of their enemies. They weave darkness itself to mask their movements.\n\nThere is no honor in shadows. Only purpose. In the still corners northwest of Jordheim, near the forge’s glow, the Shadowblade steps unseen. You are a ghost in wolfskin, a whisper with a dagger. Honor is for those who die clean. You will not. Your path is quick, quiet, and cruel, just as it must be.\"", eChatType.CT_Say,eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Shadowblade is not available to your race. Please choose another.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);

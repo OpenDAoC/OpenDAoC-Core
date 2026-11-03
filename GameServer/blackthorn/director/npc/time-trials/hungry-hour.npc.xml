@@ -1,0 +1,60 @@
+<?xml version='1.0' encoding='utf-8'?>
+<npc id="tt-hungry-hour" name="The Hungry Hour" model="439" level="50" size="65" realm="0" speed="160" healthMultiplier="6" thinkInterval="250">
+  <behaviors>
+    <aggressive aggroRange="900" />
+  </behaviors>
+  <spells />
+  <on-aggro>
+    <actions>
+      <emote name="Roar" />
+      <play-effect effectId="6053" target="self" radius="4096" />
+      <broadcast radius="4096">You spend time. I eat it.</broadcast>
+    </actions>
+  </on-aggro>
+  <cue id="consume-distance">
+    <conditions>
+      <in-combat />
+      <has-target />
+    </conditions>
+    <repeat every="18s">
+      <emote name="Roar" />
+      <play-effect effectId="6053" target="self" radius="4096" />
+      <broadcast radius="4096">Hungry Hour: Too far! Come within 300 units before I consume the outer ring in four seconds!</broadcast>
+      <area-damage target="self" radius="1500" innerRadius="300" healthPercent="25" delay="4s" effectId="6058" />
+    </repeat>
+  </cue>
+  <cue id="reverse-clock" oncePerCombat="true">
+    <conditions>
+      <in-combat />
+      <has-target />
+      <health-at-or-below percent="50" />
+    </conditions>
+    <actions>
+      <emote name="Roar" />
+      <play-effect effectId="6053" target="self" radius="4096" />
+      <broadcast radius="4096">Hungry Hour: Reverse! Outside 450 units in three seconds, then inside 250 before seven seconds!</broadcast>
+      <area-damage target="self" radius="450" innerRadius="0" healthPercent="25" delay="3s" effectId="6058" />
+      <area-damage target="self" radius="1500" innerRadius="250" healthPercent="25" delay="7s" effectId="6058" />
+    </actions>
+  </cue>
+  <on-combat-end>
+    <actions>
+      <despawn-summons />
+      <set-size size="65" />
+      <restore-health />
+      <return-to-spawn />
+    </actions>
+  </on-combat-end>
+  <on-reset>
+    <actions>
+      <despawn-summons />
+    </actions>
+  </on-reset>
+  <on-death>
+    <actions>
+      <play-effect effectId="6058" target="self" radius="4096" />
+      <despawn-summons />
+      <broadcast radius="4096">The Hungry Hour is defeated. The clock keeps running!</broadcast>
+    </actions>
+  </on-death>
+</npc>

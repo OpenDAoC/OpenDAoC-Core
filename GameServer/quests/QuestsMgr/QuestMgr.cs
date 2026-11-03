@@ -317,6 +317,7 @@ namespace DOL.GS.Quests
 
             if (CanGiveQuest(questType, player, source) > 0)
             {
+				/*
                 if (questType.IsSubclassOf(typeof(RewardQuest)))
                 {
                     RewardQuest rquest = null;
@@ -337,9 +338,9 @@ namespace DOL.GS.Quests
                     player.Out.SendQuestOfferWindow(source, player, rquest);
                 }
                 else
-                {
-                    player.Out.SendQuestSubscribeCommand(source, QuestMgr.GetIDForQuestType(questType), sentence);
-                }
+                {*/
+                player.Out.SendQuestSubscribeCommand(source, QuestMgr.GetIDForQuestType(questType), sentence);
+                //}
                 return true;
             }
             else

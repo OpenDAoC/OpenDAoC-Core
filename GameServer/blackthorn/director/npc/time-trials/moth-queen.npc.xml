@@ -1,0 +1,49 @@
+<?xml version='1.0' encoding='utf-8'?>
+<npc id="tt-moth-queen" name="Lume the Lantern Moth" model="439" level="50" size="65" realm="0" speed="160" healthMultiplier="6" thinkInterval="250">
+  <behaviors>
+    <aggressive aggroRange="900" />
+  </behaviors>
+  <spells />
+  <on-aggro>
+    <actions>
+      <emote name="BlowKiss" />
+      <play-effect effectId="5931" target="self" radius="4096" />
+      <broadcast radius="4096">All bright things flutter toward the same ending.</broadcast>
+    </actions>
+  </on-aggro>
+  <cue id="lantern-dance">
+    <conditions>
+      <in-combat />
+      <has-target />
+    </conditions>
+    <repeat every="22s">
+      <emote name="BlowKiss" />
+      <play-effect effectId="5931" target="self" radius="4096" />
+      <remember-target as="lantern" />
+      <play-effect effectId="5931" target="lantern" radius="4096" />
+      <broadcast radius="4096">Lume marks the current fighter! Separate from them by 400 units before four seconds, then escape 600 units from Lume before eight seconds!</broadcast>
+      <area-damage target="lantern" radius="400" innerRadius="0" healthPercent="25" delay="4s" effectId="5944" />
+      <area-damage target="self" radius="600" innerRadius="0" healthPercent="25" delay="8s" effectId="5944" />
+    </repeat>
+  </cue>
+  <on-combat-end>
+    <actions>
+      <despawn-summons />
+      <set-size size="65" />
+      <restore-health />
+      <return-to-spawn />
+    </actions>
+  </on-combat-end>
+  <on-reset>
+    <actions>
+      <despawn-summons />
+    </actions>
+  </on-reset>
+  <on-death>
+    <actions>
+      <play-effect effectId="5944" target="self" radius="4096" />
+      <despawn-summons />
+      <broadcast radius="4096">Lume the Lantern Moth is defeated. The clock keeps running!</broadcast>
+    </actions>
+  </on-death>
+</npc>

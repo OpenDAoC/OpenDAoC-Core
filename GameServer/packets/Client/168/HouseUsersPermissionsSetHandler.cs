@@ -27,11 +27,11 @@ namespace DOL.GS.PacketHandler.Client.v168
 			// check if we're setting or removing permissions
 			if (newPermissionLevel == 100)
 			{
-				house.RemovePermission(permissionSlot);
+                house.RemovePermission(permissionSlot, client.Player);
 			}
 			else
 			{
-				house.AdjustPermissionSlot(permissionSlot, newPermissionLevel);
+                house.AdjustPermissionSlot(permissionSlot, newPermissionLevel, client.Player);
 			}
 		}
 	}

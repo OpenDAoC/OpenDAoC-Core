@@ -18,13 +18,34 @@ namespace DOL.GS.SkillHandler
 		/// <param name="player"></param>
 		public void Execute(Specialization spec, GamePlayer player)
 		{
+			if (player is BTPlayer btPlayer && btPlayer.IsRecording)
+			{
+				btPlayer.RecordSpec(Specs.Stealth, "Stealth");
+				return;
+			}
+
 			bool isStealthed = player.IsStealthed;
 
 			// Can't stealth while in combat
 			if(player.InCombat && !isStealthed && player.Client.Account.PrivLevel == (int)ePrivLevel.Player)
 			{
-                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Skill.Ability.Stealth.CannotUseInCombat"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
+				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Skill.Ability.Stealth.CannotUseInCombat"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			// Can't stealth if recently gathered resources
+			if (!isStealthed && player.Client.Account.PrivLevel == (int)ePrivLevel.Player)
+			{
+				long resourceGatherTick = player.TempProperties.GetProperty<long>(GamePlayer.RESOURCE_GATHER_TICK);
+				if (resourceGatherTick > 0)
+				{
+					long timeSinceGather = player.CurrentRegion.Time - resourceGatherTick;
+					if (timeSinceGather < 5000)
+					{
+						player.Out.SendMessage("You have recently collected valuable resources and can not enter stealth again.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+						return;
+					}
+				}
 			}
 			ECSGameEffect volley = EffectListService.GetEffectOnTarget(player, eEffect.Volley);
 			if (volley != null)
@@ -163,7 +184,7 @@ namespace DOL.GS.SkillHandler
 		/// <returns>true if object prevents player from hiding</returns>
 		private bool IsObjectTooClose(GameObject obj, GamePlayer player)
 		{
-			float enemyLevel = Math.Max(1f, obj.Level);
+			float enemyLevel = Math.Max(1f, obj.LevelToUse);
 			float stealthLevel = player.GetModifiedSpecLevel(Specs.Stealth);
 			if(stealthLevel > 50)
 				stealthLevel = 50;

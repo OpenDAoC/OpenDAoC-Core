@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-midgard-fressen-drifting-spirit" version="1" name="drifting spirit" model="91" level="18" size="45" realm="0" speed="235" guild="Fressen&apos;s Bound Dead">
+  <on-spawn><actions><start-attack target="event-player" /></actions></on-spawn>
+</npc>

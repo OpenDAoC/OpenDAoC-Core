@@ -17,6 +17,8 @@
  *
  */
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Commands
@@ -39,14 +41,21 @@ namespace DOL.GS.Commands
 			if (targetnpc != null && CheckTargetIsGuard(targetnpc))
 			{
 				string name = String.Join(" ", args, 1, args.Length - 1);
-				GameNPC[] npcs = WorldMgr.GetNPCsByNameFromRegion(name, client.Player.CurrentRegionID, (eRealm) client.Player.Realm);
-				if (npcs == null || npcs.Length <= 0)
+				List<GameNPC> npcs = new List<GameNPC>();
+				IList<GameNPC> regionNpcs = WorldMgr.GetNPCsFromRegion(client.Player.CurrentRegionID);
+
+                npcs = regionNpcs.Where(a => a.Realm == client.Player.Realm && a.Name.ToLower() == name.ToLower()).ToList();
+				if (npcs.Count == 0)
+				{
+					npcs = regionNpcs.Where(a => a.Realm == client.Player.Realm && a.Name.ToLower().Contains(name.ToLower())).ToList();
+				}
+				if (npcs == null || npcs.Count <= 0)
 				{
 					targetnpc.SayTo(client.Player, "Sorry, i do not know this person.");
 					return;
 				}
 				GameNPC npc = npcs[0];
-				ushort heading = targetnpc.GetHeading(npc);
+				ushort heading = (ushort)((targetnpc.GetHeading(npc) + 4096 - targetnpc.CurrentRegion.CompassHeadingOffset) % 4096);
 				string directionstring = GetDirectionFromHeading(heading);
 				targetnpc.SayTo(client.Player, eChatLoc.CL_SystemWindow, npc.Name + " is in the " + directionstring);
 				targetnpc.TurnTo(npc, 10000);

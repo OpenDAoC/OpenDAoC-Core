@@ -117,12 +117,12 @@ namespace DOL.GS.Spells
     [SpellHandler(eSpellType.AllSecondaryMagicResistsBuff)]
     public class AllMagicResistsAbilityBuff(GameLiving caster, Spell spell, SpellLine line) : AllMagicResistsBuff(caster, spell, line)
     {
-        public override eBuffBonusCategory BonusCategory1 => eBuffBonusCategory.AbilityBuff;
-        public override eBuffBonusCategory BonusCategory2 => eBuffBonusCategory.AbilityBuff;
-        public override eBuffBonusCategory BonusCategory3 => eBuffBonusCategory.AbilityBuff;
-        public override eBuffBonusCategory BonusCategory4 => eBuffBonusCategory.AbilityBuff;
-        public override eBuffBonusCategory BonusCategory5 => eBuffBonusCategory.AbilityBuff;
-        public override eBuffBonusCategory BonusCategory6 => eBuffBonusCategory.AbilityBuff;
+        public override eBuffBonusCategory BonusCategory1 => eBuffBonusCategory.OtherBuff;
+        public override eBuffBonusCategory BonusCategory2 => eBuffBonusCategory.OtherBuff;
+        public override eBuffBonusCategory BonusCategory3 => eBuffBonusCategory.OtherBuff;
+        public override eBuffBonusCategory BonusCategory4 => eBuffBonusCategory.OtherBuff;
+        public override eBuffBonusCategory BonusCategory5 => eBuffBonusCategory.OtherBuff;
+        public override eBuffBonusCategory BonusCategory6 => eBuffBonusCategory.OtherBuff;
 
         public override eProperty Property1 => eProperty.Resist_Heat;
         public override eProperty Property2 => eProperty.Resist_Cold;

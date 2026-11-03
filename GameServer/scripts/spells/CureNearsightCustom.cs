@@ -15,10 +15,5 @@ namespace DOL.GS.Scripts
             m_spellTypesToRemove = ["Nearsight", "Silence"];
             this._spell = spell;
         }
-
-        public override int CalculateCastingTime()
-        {
-            return _spell.CastTime;
-        }
     }
 }

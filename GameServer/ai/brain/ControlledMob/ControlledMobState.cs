@@ -49,7 +49,7 @@ namespace DOL.AI.Brain
             {
                 // See if the pet is too far away, if so release it!
                 if (brain.IsMainPet && !brain.Body.IsWithinRadius(brain.Owner, ControlledMobBrain.MAX_OWNER_FOLLOW_DIST))
-                    playerOwner.CommandNpcRelease();
+                    playerOwner.CommandNpcRelease(true);
             }
 
             // Handle state changes.
@@ -79,7 +79,7 @@ namespace DOL.AI.Brain
             {
                 // See if the pet is too far away, if so release it!
                 if (brain.IsMainPet && !brain.Body.IsWithinRadius(brain.Owner, ControlledMobBrain.MAX_OWNER_FOLLOW_DIST))
-                    playerOwner.CommandNpcRelease();
+                    playerOwner.CommandNpcRelease(true);
             }
 
             // Return to passive if requested, unless confused.
@@ -93,12 +93,23 @@ namespace DOL.AI.Brain
                 brain.CheckProximityAggro();
 
             // This was added in 1.88 : https://camelotherald.fandom.com/wiki/Patch_Notes:_Version_1.88
-            // Removing to conform to 1.65.
-            /*if (brain.Body.TargetObject is GamePlayer playerTarget && playerTarget.IsStealthed)
+
+            // [BT]
+            // Stop hunting a stealthed player only after they fully drop out of the owner's detection.
+            // Check applies regardless of whether the pet is currently attacking or casting - a melee pet that
+            // had its attack cancelled by NpcAttackAction is still in AGGRO state and will otherwise continue
+            // to follow (and re-attempt to attack) the stealthed target on every subsequent Think tick.
+            if (brain.Body.TargetObject is GamePlayer playerTarget && playerTarget.IsStealthed)
             {
-                brain.RemoveFromAggroList(playerTarget);
-                brain.OrderedAttackTarget = null;
-            }*/
+                GamePlayer petOwner = brain.GetPlayerOwner();
+
+                if (petOwner == null ||
+                    (((eCharacterClass) petOwner.CharacterClass.ID is not eCharacterClass.Hunter || brain.Body is not GameSummonedPet) && !petOwner.CanDetect(playerTarget)))
+                {
+                    brain.RemoveFromAggroList(playerTarget);
+                    brain.OrderedAttackTarget = null;
+                }
+            }
 
             brain.AttackMostWanted();
             brain.CheckAbilities();
@@ -136,7 +147,7 @@ namespace DOL.AI.Brain
             {
                 // See if the pet is too far away, if so release it!
                 if (brain.IsMainPet && !brain.Body.IsWithinRadius(brain.Owner, ControlledMobBrain.MAX_OWNER_FOLLOW_DIST))
-                    playerOwner.CommandNpcRelease();
+                    playerOwner.CommandNpcRelease(true);
             }
 
             // Handle state changes.

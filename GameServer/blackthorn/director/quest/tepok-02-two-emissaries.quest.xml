@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="draft"
+       id="tepok-02-two-emissaries"
+       version="1"
+       name="Epic - Two Emissaries, One Signature"
+       startNpcId="maelin-tepok"
+       minLevel="32"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="tepok-03-safety-inspection">
+    <summary>Compare two goblin emissaries' copies of the same stolen royal seal.</summary>
+    <story>Sebian and Sarel both swear they witnessed Tepok's deed, yet each carries half of the same forged seal.</story>
+    <items>
+        <item id="tepok_split_seal"
+              name="Split Royal Seal"
+              model="583" />
+        <item id="tepok_joined_forgery"
+              name="Joined Forged Seal"
+              model="583" />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <quest-completed questId="tepok-01-mine-filed-a-claim" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="tepok_split_seal"
+                     count="1" />
+        <remove-item itemId="tepok_joined_forgery"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="compare-the-oaths">
+            <title>Witnesses Disagree</title>
+            <description>Whisper [one seal cannot witness twice] to Maelin.</description>
+            <npc-behaviors>
+                <npc npcId="maelin-tepok">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Their statements are identical, down to the spelling mistake. Tell me the legal flaw: [one seal cannot witness twice].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="one seal cannot witness twice">
+                        <actions>
+                            <emote name="Yes" />
+                            <say-to-player target="event-player">Precisely. Collect both halves from the Sebians.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="maelin-tepok"
+                             phrase="one seal cannot witness twice" />
+            </objectives>
+        </step>
+        <step id="take-both-halves">
+            <title>The Sebian Testimony</title>
+            <description>Defeat Emissary Sebian and Sarel Sebian.</description>
+            <objectives>
+                <kill mobId="22de106d-01db-4cbe-93ef-0120a56cafb6" />
+                <kill mobId="b4971615-271e-43b6-9ea2-a3cd7e8a4454" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tepok_split_seal"
+                           count="1" />
+                <message>The two seal-halves fit too perfectly to be independent witnesses.</message>
+            </on-complete>
+        </step>
+        <step id="join-the-forgery">
+            <title>Make the Lie Whole</title>
+            <description>Use the Split Royal Seal and join the evidence.</description>
+            <objectives>
+                <use-item itemId="tepok_split_seal" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="tepok_split_seal"
+                             count="1" />
+                <give-item itemId="tepok_joined_forgery"
+                           count="1" />
+                <play-effect effectId="7011" />
+                <dialogue>The joined seal bears Morvel Glyne's private countermark and Director Botok's inspection number.</dialogue>
+            </on-complete>
+        </step>
+        <step id="return-the-seal">
+            <title>A Whole Forgery</title>
+            <description>Bring the joined forgery to Maelin.</description>
+            <objectives>
+                <deliver-item npcId="maelin-tepok"
+                              itemId="tepok_joined_forgery" />
+            </objectives>
+            <on-complete>
+                <say npcId="maelin-tepok">Morvel financed it; Botok certified it. Goblin bureaucracy is admirably self-incriminating.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="16000000"
+             money="35000"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

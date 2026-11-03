@@ -1,0 +1,121 @@
+{
+  "id": "midgard_lore_23_the_cursed_tomb_threshold",
+  "name": "The Cursed Tomb Threshold",
+  "storytext": "Dvaln says the Cursed Tomb is not merely a place of dead anger. It is a threshold where return, refusal, and remembrance have been argued too long by voices with no breath. The hearth-rune ledger names that entrance next, and Dvaln wants you to learn the difference between honoring the dead and obeying them blindly.",
+  "summary": "Dvaln sends you to the Cursed Tomb Entrance and into the tomb to answer draugr who have mistaken remembrance for command.",
+  "acceptText": "Dvaln says the dead deserve names, not ownership of the living.",
+  "finishText": "Dvaln says the tomb has yielded an old correction: return is a gift, not a chain.",
+  "minLevel": 21,
+  "maxLevel": 25,
+  "recommendedLevel": 23,
+  "moneyReward": 0,
+  "expReward": 68000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_19_nisses_door_laughs_last",
+  "startNpcNames": [
+    "Dvaln"
+  ],
+  "metadata": {
+    "chain": "The Hearth-Rune Ledger",
+    "chapterRole": "Dead witness corrected",
+    "overarchingStory": "The hearth-rune ledger must distinguish remembered duty from dead command before harsher forces rewrite Midgard's winter law.",
+    "dbAnchors": "Verified in production: Dvaln Realm=2 Region=240; Cursed Tomb Entrance area controller Realm=0 Region=240; Cursed Tomb zone Region=128 InGame=1; draugr hound, draugr warrior, Draugr Commander Realm=0 Region=128."
+  },
+  "steps": [
+    {
+      "stepId": "mid-hearth-23-dvaln",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Dvaln what the Cursed Tomb can teach the ledger.",
+      "targetCount": 1,
+      "npcName": "Dvaln",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The dead are owed memory. They are not owed our throats, our doors, or our children's futures. The Cursed Tomb has argued this badly for years. Go to its threshold and listen, then go below and silence the voices that have turned remembrance into command. If the tomb yields its correction, bring it back plainly: [return is not command]."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-23-entrance",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to the Cursed Tomb Entrance.",
+      "targetCount": 1,
+      "areaName": "Cursed Tomb Entrance",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At the tomb mouth, the air presses like a hand on your shoulder, asking whether memory may become command."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-23-zone",
+      "order": 3,
+      "type": "travel_to_zone",
+      "description": "Enter the Cursed Tomb.",
+      "targetCount": 1,
+      "zoneName": "Cursed Tomb",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The tomb's old return-runes are scratched over by angry hands. They read less like farewell than possession."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-23-hounds",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat draugr hounds that hunt the living back toward the dead.",
+      "targetCount": 4,
+      "mobName": "draugr hound"
+    },
+    {
+      "stepId": "mid-hearth-23-warriors",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat draugr warriors enforcing the tomb's false command.",
+      "targetCount": 5,
+      "mobName": "draugr warrior"
+    },
+    {
+      "stepId": "mid-hearth-23-commander",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat the Draugr Commander and break the tomb's claim over return.",
+      "targetCount": 1,
+      "mobName": "Draugr Commander",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The tomb's pressure eases. In the silence left behind, the old correction is plain: return is not command."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-23-return",
+      "order": 7,
+      "type": "whisper_to_npc",
+      "description": "Give Dvaln the tomb's correction.",
+      "targetCount": 1,
+      "npcName": "Dvaln",
+      "regionId": 240,
+      "phrase": "return is not command",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "That is a hard lesson, and a useful one. Now we ask the smiths what happens when a useful lesson is hammered into a weapon."
+        }
+      ]
+    }
+  ]
+}

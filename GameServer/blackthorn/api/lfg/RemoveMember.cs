@@ -1,0 +1,170 @@
+using DOL.Database;
+using DOL.GS.API;
+using DOL.GS.API.Routes;
+using DOL.GS.PacketHandler;
+using Microsoft.AspNetCore.Http;
+using Newtonsoft.Json;
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace DOL.GS
+{
+    [APIRoute(APIMethod.POST, "/lfg/remove-member", "Remove a member from an LFG posting")]
+    public class RemoveMember : InGameRouteHandler
+    {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        public override bool RequiresPlayerInGame => false;
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            await base.HandleRequest(c, taskCompletionSource);
+            using var reader = new StreamReader(c.Request.Body);
+            var body = await reader.ReadToEndAsync();
+
+            RemoveMemberDto dto;
+            try
+            {
+                dto = JsonConvert.DeserializeObject<RemoveMemberDto>(body);
+            }
+            catch (Exception ex)
+            {
+                log.Error($"[API] Failed to deserialize RemoveMemberDto: {ex.Message}");
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Invalid request data"
+                });
+                taskCompletionSource.SetResult();
+                return;
+            }
+
+            if (dto == null || string.IsNullOrEmpty(dto.PostingId) || string.IsNullOrEmpty(dto.CharacterId))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Missing posting ID or character ID"
+                });
+                taskCompletionSource.SetResult();
+                return;
+            }
+
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
+            {
+                var (player, accountName, responseCompletionSource, dto) = state;
+
+                try
+                {
+                    // Get the posting
+                    var posting = LFGPostingService.Instance.GetPostingById(dto.PostingId);
+                    if (posting == null)
+                    {
+                        responseCompletionSource.SetResult(new
+                        {
+                            success = false,
+                            error = "Posting not found"
+                        });
+                        return;
+                    }
+
+                    // Verify ownership
+
+                    var postingOwner = BTUtils.GetPlayer(posting.DBPosting.CreatorCharacterId);
+                    if (postingOwner == null || postingOwner.AccountName != accountName)
+                    {
+                        responseCompletionSource.SetResult(new
+                        {
+                            success = false,
+                            error = "You are not the owner of this posting"
+                        });
+                        return;
+                    }
+
+                    // Cannot remove self
+                    if (dto.CharacterId == posting.DBPosting.CreatorCharacterId)
+                    {
+                        responseCompletionSource.SetResult(new
+                        {
+                            success = false,
+                            error = "You cannot remove yourself from the group"
+                        });
+                        return;
+                    }
+
+                    // Find the accepted request for this character
+                    DbLfgJoinRequest targetRequest = null;
+                    LFGPostingRoleDto targetRole = null;
+
+                    foreach (var role in posting.Roles)
+                    {
+                        foreach (var request in role.JoinRequests)
+                        {
+                            if (request.CharacterId == dto.CharacterId && request.IsAccepted)
+                            {
+                                targetRequest = request;
+                                targetRole = role;
+                                break;
+                            }
+                        }
+                        if (targetRequest != null) break;
+                    }
+
+                    if (targetRequest == null)
+                    {
+                        responseCompletionSource.SetResult(new
+                        {
+                            success = false,
+                            error = "Member not found in this group"
+                        });
+                        return;
+                    }
+
+                    // "Remove" the member by rejecting the request
+                    targetRequest.AcceptedAt = default;
+                    targetRequest.RejectedAt = DateTime.UtcNow;
+                    targetRequest.Dirty = true;
+                    GameServer.Database.SaveObject(targetRequest);
+                    LFGPostingService.Instance.RebuildPostingSnapshots();
+
+                    // Notify the removed player if online
+                    var removedPlayer = ClientService.Instance.GetPlayerByID(dto.CharacterId);
+                    if (removedPlayer != null)
+                    {
+                        removedPlayer.Out.SendMessage($"You have been removed from {posting.DBPosting.CreatorName}'s group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
+
+                    responseCompletionSource.SetResult(new
+                    {
+                        success = true,
+                        message = "Member removed successfully"
+                    });
+
+                    log.Info($"[API] {player.Name} removed {targetRequest.CharacterName} from posting {dto.PostingId}");
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"[API] Error removing member: {ex.Message}", ex);
+                    responseCompletionSource.SetResult(new
+                    {
+                        success = false,
+                        error = "An error occurred while processing your request"
+                    });
+                }
+
+            }, (Player, AccountName, responseCompletionSource, dto));
+
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
+            await taskCompletionSource.Task;
+        }
+    }
+
+    public class RemoveMemberDto
+    {
+        public string PostingId { get; set; }
+        public string CharacterId { get; set; }
+    }
+}

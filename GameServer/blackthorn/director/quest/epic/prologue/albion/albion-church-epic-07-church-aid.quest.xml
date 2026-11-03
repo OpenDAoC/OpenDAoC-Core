@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-church-epic-07-church-aid"
+       version="11"
+       name="Epic - Traveler's Way - Church Aid"
+       startNpcId="f7732987-a055-4f00-a88e-7996baaba927"
+       minLevel="7"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-church-epic-11-list-of-denial">
+    <summary>Receive a Church Letter from Lady Triss or Lady Winchell, carry it to Captain Ryder in Humberton, then help Cemmeth Budgwold drive River Sprites from the banks near Cotswold.</summary>
+    <story>At seventh level, Lady Triss and Lady Winchell call their Paladin and Cleric students to service beyond Camelot. The Church Letter must reach Captain Ryder in Humberton, whose report sends the player to Cemmeth Budgwold in Cotswold Village. River Sprites, not River Spritelings, trouble the nearby banks, and Cemmeth asks for three toes before he can judge the danger contained.</story>
+    <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=8, Traveler's Way -- Church Aid, last updated 2006-09-14. The archive identifies an Albion regular quest beginning with a Trainer in Camelot for Paladins and Clerics at levels 7 through 50, grants XP, and lists no completion coin. Its walkthrough says the trainer gives a letter for the Captain in Humberton, Ryder sends the player to Cemmeth Budgwold by the Cotswold drawbridge and gives one silver plus unspecified copper, and Cemmeth requires three River Sprite toes, one at a time. The archive's legacy class codes differ from this server's class IDs, so live trainer rows determine class routing: class 1 is Paladin and class 6 is Cleric. Live MariaDB verification on 2026-09-28 through /home/codex/BT-Live.cnf: Lady Triss is Mob_ID d72edf22-b0b0-4026-858e-2a9aef82b4d5, level 50, realm 1, region 10 Region010, zone 26 City of Camelot, x 39283 y 27648 z 8318, NPCTemplateID 60163069, DOL.GS.Trainer.PaladinTrainer; Lady Winchell is Mob_ID f7732987-a055-4f00-a88e-7996baaba927, level 50, realm 1, region 10 Region010, zone 26 City of Camelot, x 39318 y 27094 z 8318, NPCTemplateID 60163070, DOL.GS.Trainer.ClericTrainer. Every production Paladin and Cleric trainer row was queried; the Camelot pair is selected because the archive explicitly starts in Camelot. Captain Ryder is Mob_ID 6698c218-a664-4151-8975-8c9537d344ed, level 20, realm 1, region 239 Albion, zone 2 Black Mtns. South, x 508391 y 477258 z 2284, in the verified Humberton Village area a9728bf6-e7c0-4e2e-a4c4-33bf7260c552 centered at x 508440 y 477188 z 2372 with radius 2000. Cemmeth Budgwold is Mob_ID 9af6b5d7-401d-40c2-ad53-0ff65be19090, level 50, realm 1, region 239 Albion, zone 0 Camelot Hills, x 560648 y 513725 z 2567, in the verified Cotswold Village area 48f137d8-771f-4c98-a3bd-a85505530b35 centered at x 560368 y 511740 z 2280 with radius 2500. The live population has 32 exact River Sprite rows, all level 6, realm 0, region 239: 29 in Camelot Hills using templates 12386 and 3 in Campacorentin Forest using template 12581. The runtime name match is intentionally one global target as required for a normal named mob; the unrelated Campacorentin population is documented rather than replaced with a UUID list. The live base reward templates are BT_Shadowfire_Amulet500, level 8 model 101 object type 41 item type 29, and BT_Whispering_Vow289, level 8 model 103 object type 41 item type 35; their production names and stats do not match the archive, so explicit overrides preserve the linked archive pages citem 422 Blessed Pendant and citem 444 Ring of Rejuvenation. The archive gives the Paladin pendant as magic level 8, Two Handed plus 1, Strength plus 4, Constitution plus 3, Quickness plus 3, quality 100, weight 1.20 pounds, utility 11.70, bonus level 5, and level 7 through 15 use; the Cleric ring is magic level 9, Rejuvenation plus 1, Constitution plus 3, Dexterity plus 3, Piety plus 4, quality 100, weight 1.00 pounds, utility 11.70, bonus level 5, and level 7 through 15 use. Weight uses the server's tenth-of-a-pound encoding. The primary source capture records 4,032 base experience before bonuses; the repository balance adaptation retains 4,600 completion XP. One silver is represented as 100 copper at Ryder; the archive does not preserve the copper remainder, and final completion coin remains zero to honor the archive's no-completion-coin field. The next quest is albion-church-epic-11-list-of-denial, which starts at level 11 with Lady Winchell and the same verified class-offer mapping.</notes>
+    <offer-npcs>
+        <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5"
+             class="1" />
+        <npc npcId="f7732987-a055-4f00-a88e-7996baaba927"
+             class="6" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="6, 1" />
+    </eligibility>
+    
+    <on-abandon>
+        <remove-item itemId="quest_church_letter"
+                     count="1" />
+        <remove-item itemId="quest_river_sprite_toe"
+                     count="3" />
+    </on-abandon>
+    <steps>
+        <step id="00-paladin-trainer"
+              title="Lady Triss's Commission"
+              optional="true">
+            <conditions>
+                <class value="1" />
+            </conditions>
+            <description>Begin with Lady Triss, your Paladin trainer, in the City of Camelot. She gives you the Church Letter and directs the first handoff.</description>
+            <goal>Speak with Lady Triss, your Paladin trainer, in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lady Triss studies you with the grave patience of a trainer who knows that a young knight's first victories can still carry the weight of a kingdom. The Church has entrusted me with a sealed Church Letter for Captain Ryder in Humberton, and I now place it in your hands. Carry it without delay, listen to Ryder's account, and follow the next instruction he gives you. Your part begins as a courier, but what Ryder sends you to Cotswold will place a real burden on your sword and your conscience.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="quest_church_letter"
+                           count="1" />
+                <message>Lady Triss gives you the Church Letter for Captain Ryder.</message>
+            </on-complete>
+        </step>
+        <step id="00-cleric-trainer"
+              title="Lady Winchell's Commission"
+              optional="true">
+            <conditions>
+                <class value="6" />
+            </conditions>
+            <description>Begin with Lady Winchell, your Cleric trainer, in the City of Camelot. She gives you the Church Letter and directs the first handoff.</description>
+            <goal>Speak with Lady Winchell, your Cleric trainer, in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="f7732987-a055-4f00-a88e-7996baaba927">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lady Winchell lowers her voice, as though the stone walls of Camelot might remember every careless word. The Church has entrusted me with a sealed Church Letter for Captain Ryder in Humberton, and I now place it in your hands. Carry it where it must go, hear Ryder's account, and obey the direction that follows. You are involved because service is more than prayer or battlefield strength; it is the willingness to carry a duty into danger and return with the truth of what you found.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="quest_church_letter"
+                           count="1" />
+                <message>Lady Winchell gives you the Church Letter for Captain Ryder.</message>
+            </on-complete>
+        </step>
+        <step id="deliver-letter-to-ryder">
+            <title>The Captain in Humberton</title>
+            <description>Carry the Church Letter to Captain Ryder in Humberton Village, where the road from Camelot becomes a report of trouble in Cotswold.</description>
+            <goal>Give the Church Letter to Captain Ryder in Humberton Village.</goal>
+            <objectives>
+                <deliver-item npcId="6698c218-a664-4151-8975-8c9537d344ed"
+                              itemId="quest_church_letter" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="quest_church_letter"
+                             count="1" />
+                <grant-money amount="100" />
+                <say npcId="6698c218-a664-4151-8975-8c9537d344ed">Captain Ryder breaks the seal and reads the Church Letter from beginning to end before looking back to you. The report is not a distant rumor: the riverbanks near Cotswold are being troubled by River Sprites, and the village guards are spending their strength keeping the roads safe. Ryder gives you a silver coin for the road and sends you to Cemmeth Budgwold in Cotswold Village. Speak with Cemmeth, hear what his patrol has endured, and let his request determine what you do next.</say>
+            </on-complete>
+        </step>
+        <step id="speak-with-cemmeth">
+            <title>Cemmeth Budgwold</title>
+            <description>Captain Ryder has sent you to Cemmeth Budgwold in Cotswold Village, where the local guard can explain the danger on the riverbanks.</description>
+            <goal>Speak with Cemmeth Budgwold in Cotswold Village.</goal>
+            <objectives>
+                <interact-npc npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090" />
+            </objectives>
+            <on-complete>
+                <say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">Captain Ryder sent you at the right time. The riverbanks near Cotswold have become dangerous because River Sprites gather there and wear down every guard who tries to keep them away. Do not mistake them for River Spritelings; those are not the creatures whose threat I need measured. Defeat three true River Sprites in Camelot Hills. Each kill will place one River Sprite Toe in your hands, so you will return with three separate proofs rather than a single trophy that tells us too little. You need not come back after every fight; finish all three victories, then bring me the toes one at a time so I can mark the danger's decline and make certain the patrol's report rests on the right creatures.</say>
+            </on-complete>
+        </step>
+        <step id="defeat-river-sprites">
+            <title>Three River Sprites</title>
+            <description>Cemmeth needs three true River Sprites defeated in Camelot Hills, and each kill provides one toe for his report.</description>
+            <goal>Defeat three River Sprites in Camelot Hills.</goal>
+            <objectives>
+                <kill target="river sprite"
+                      match="name"
+                      count="3" />
+            </objectives>
+            <on-progress>
+                <give-item itemId="quest_river_sprite_toe"
+                           count="1" />
+                <message>Each River Sprite kill provides one River Sprite Toe.</message>
+            </on-progress>
+        </step>
+        <step id="deliver-river-sprite-toes">
+            <title>The Three Toes</title>
+            <description>Bring all three River Sprite Toes to Cemmeth Budgwold in Cotswold Village so he can complete the patrol's report.</description>
+            <goal>Give three River Sprite Toes to Cemmeth Budgwold in Cotswold Village.</goal>
+            <objectives>
+                <deliver-item npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090"
+                              itemId="quest_river_sprite_toe"
+                              count="3" />
+            </objectives>
+            <on-complete>
+                <say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">Cemmeth receives the third and final toe, then places it beside the other two and compares the three proofs with the patrol's account. Every promised River Sprite has been defeated, and every kill has produced the evidence he needed to distinguish the true threat from the River Spritelings that were never part of his request. The riverbank may still remember the creatures that haunted it, but Cotswold's guards can now report that the immediate danger has been checked. You carried the Church's duty from Camelot to Humberton and then into the work that protected this village; Cemmeth will send the completed account onward and name your service when the Church asks what was done.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="4600"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="albion_church_epic_07_blessed_pendant"
+              count="1"
+              class="1" />
+        <item itemId="albion_church_epic_07_ring_of_rejuvenation"
+              count="1"
+              class="6" />
+    </rewards>
+</quest>

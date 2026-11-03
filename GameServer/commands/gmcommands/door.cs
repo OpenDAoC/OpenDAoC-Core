@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using DOL.Database;
+using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.PacketHandler.Client.v168;
 
@@ -108,8 +109,25 @@ namespace DOL.GS.Commands
 				case "sound":
 					sound(client, targetDoor, args);
 					break;
+                case "jump":
+					{
+						GameKeepDoor keepDoor = client.Player.TargetObject as GameKeepDoor;
+						client.Player.Debug($"ID: {keepDoor.KeepPositionID}");
+						client.Player.MoveTo(keepDoor.CurrentRegionID, keepDoor.X, keepDoor.Y, keepDoor.Z, keepDoor.Heading);
+						break;
+					}
+                case "reload":
+					{
+						client.Player.Say("reload");
+						GameKeepDoor keepDoor = client.Player.TargetObject as GameKeepDoor;
+						DbKeepPosition dbPosition = GameServer.Database.FindObjectByKey<DbKeepPosition>(keepDoor.KeepPositionID);
+						client.Player.Debug($"DbPosition {dbPosition.ObjectId} {dbPosition.XOff}, {dbPosition.YOff}, {dbPosition.ZOff}, {dbPosition.HOff}");
 
-				default:
+						PositionMgr.LoadKeepItemPosition(dbPosition, keepDoor);
+						client.Player.Debug($"Done");
+						break;
+					}
+                default:
 					DisplaySyntax(client);
 					return;
 			}
@@ -192,6 +210,8 @@ namespace DOL.GS.Commands
 			}
 			else
 				client.Out.SendMessage("This door didn't exist in the database", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+			DoorMgr.RemoveDbDoor(DoorID);
 
 			DoorMgr.UnregisterDoor(DoorID);
 			targetDoor.RemoveFromWorld();

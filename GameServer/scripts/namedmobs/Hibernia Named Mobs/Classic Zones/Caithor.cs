@@ -6,9 +6,16 @@ using DOL.GS;
 
 namespace DOL.GS
 {
-	public class Caithor : GameEpicNPC
+	public class Caithor : GameGroupBoss
 	{
-		public Caithor() : base() { }
+		public Caithor() : base()
+		{
+			IsNamed = true;
+			DamageFactor = 1.5;
+		}
+
+		public override short MaxSpeedBase => (short) (191 + Level * 2);
+		public override int RespawnInterval { get => -1; set { } }
 
 		[ScriptLoadedEvent]
 		public static void ScriptLoaded(DOLEvent e, object sender, EventArgs args)
@@ -54,14 +61,15 @@ namespace DOL.GS
 			INpcTemplate npcTemplate = NpcTemplateMgr.GetTemplate(50023);
 			LoadTemplate(npcTemplate);
 
-			SpawnDorochas();
 			if (GhostOwner?.Brain is GhostOfCaithorBrain brain)
 				brain.DorochaKilled = 0;
 			CaithorBrain sbrain = new CaithorBrain();
 			SetOwnBrain(sbrain);
+			(GhostOwner?.Brain as StandardMobBrain)?.RaidEncounter?.TransferOwnership(sbrain);
 			LoadedFromScript = true;
 			RespawnInterval = -1;
 			base.AddToWorld();
+			SpawnDorochas();
 			return true;
 		}
 		private void SpawnDorochas()
@@ -79,16 +87,24 @@ namespace DOL.GS
 				npc.PackageID = "RealCaithorDorocha";
 				npc.RespawnInterval = -1;
 				npc.AddToWorld();
+
+				if ((Brain as StandardMobBrain)?.RaidEncounter is RaidEncounter encounter)
+				{
+					encounter.RegisterAdd(npc);
+
+					if (npc.Brain is StandardMobBrain addBrain)
+						addBrain.RaidEncounter = encounter;
+				}
 			}
 		}
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			foreach(GameNPC npc in GetNPCsInRadius(8000))
             {
 				if (npc.IsAlive && npc != null && npc.PackageID == "RealCaithorDorocha")
 					npc.Die(this);
             }
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
         }
     }
 }
@@ -104,8 +120,33 @@ namespace DOL.AI.Brain
 			ThinkInterval = 1500;
 		}
 
+		private bool _encounterStarted;
+		private long _lastEncounterActivity;
+
 		public override void Think()
 		{
+			if (RaidEncounter is RaidEncounter encounter && encounter.Owner == this)
+			{
+				if (encounter.Active)
+				{
+					if (!_encounterStarted || HasAggro || encounter.GetActiveAttackerCount() > 0)
+					{
+						_encounterStarted = true;
+						_lastEncounterActivity = GameLoop.GameLoopTime;
+					}
+					else if (GameLoop.GameLoopTime - _lastEncounterActivity > GhostOfCaithorBrain.ENCOUNTER_RESET_DELAY)
+					{
+						ResetEncounter(encounter);
+						return;
+					}
+				}
+				else if (_encounterStarted)
+				{
+					ResetEncounter(encounter);
+					return;
+				}
+			}
+
 			if (!CheckProximityAggro())
 			{
 				//set state to RETURN TO SPAWN
@@ -134,6 +175,14 @@ namespace DOL.AI.Brain
 				}
             }
 			base.Think();
+		}
+
+		private void ResetEncounter(RaidEncounter encounter)
+		{
+			_encounterStarted = false;
+			Disengage();
+			encounter.Clear();
+			Body.Health = Body.MaxHealth;
 		}
 	}
 }
@@ -176,7 +225,26 @@ namespace DOL.GS
 		private Caithor _realCaithor;
 		public bool IsRealCaithorUp()
 		{
-			return _realCaithor != null && _realCaithor.IsAlive && _realCaithor.ObjectState is eObjectState.Active;
+			if (_realCaithor != null && _realCaithor.IsAlive && _realCaithor.ObjectState is eObjectState.Active)
+				return true;
+
+			foreach (GameNPC npc in WorldMgr.GetNPCsFromRegion(CurrentRegionID))
+			{
+				if (npc is Caithor caithor && caithor.IsAlive && caithor.ObjectState is eObjectState.Active)
+					return true;
+			}
+
+			return false;
+		}
+		public override int RespawnTimerCallback(ECSGameTimer respawnTimer)
+		{
+			// The real Caithor is the active encounter. Keep this Giant's respawn
+			// timer alive until that encounter is gone, otherwise the same dorocha
+			// wave could create a second real Caithor.
+			if (IsRealCaithorUp())
+				return 60000;
+
+			return base.RespawnTimerCallback(respawnTimer);
 		}
 		public override bool AddToWorld()
 		{
@@ -194,14 +262,22 @@ namespace DOL.GS
 			LoadEquipmentTemplateFromDatabase("65b95161-a813-41cb-be0c-a57d132f8173");
 
 			GhostOfCaithorBrain sbrain = new GhostOfCaithorBrain();
+			sbrain.RaidEncounter = new(sbrain);
 			SetOwnBrain(sbrain);
 			LoadedFromScript = false;
 			RespawnInterval = ServerProperties.Properties.SET_EPIC_QUEST_ENCOUNTER_RESPAWNINTERVAL * 60000;//1min is 60000 miliseconds
 			SaveIntoDatabase();
 			base.AddToWorld();
+
+			foreach (GameNPC npc in WorldMgr.GetNPCsFromRegion(CurrentRegionID))
+			{
+				if (npc.Brain is CaithorDorochaBrain dorochaBrain)
+					dorochaBrain.RaidEncounter = sbrain.RaidEncounter;
+			}
+
 			return true;
 		}
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			var despawnGiantCaithorTimer2 = TempProperties.GetProperty<ECSGameTimer>("giantcaithor_despawn2");
 			if (despawnGiantCaithorTimer2 != null)
@@ -216,10 +292,13 @@ namespace DOL.GS
 				TempProperties.RemoveProperty("giantcaithor_despawn");
 			}
 			SpawnCaithor();
-            base.ProcessDeath(killer);
+            base.ProcessDeath(killer, measure);
         }
 		private void SpawnCaithor()
 		{
+			if (IsRealCaithorUp())
+				return;
+
 			Caithor npc = new Caithor();
 			npc.X = 470547;
 			npc.Y = 531497;
@@ -244,37 +323,40 @@ namespace DOL.AI.Brain
 			ThinkInterval = 1500;
 		}
 		ushort oldModel;
-		GameNPC.eFlags oldFlags;
 		bool changed;
+		private const GameNPC.eFlags HIDDEN_FLAGS = GameNPC.eFlags.CANTTARGET | GameNPC.eFlags.DONTSHOWNAME | GameNPC.eFlags.PEACE;
 		public bool despawnGiantCaithor = false;
 		public int DorochaKilled = 0;
+		public const int ENCOUNTER_RESET_DELAY = 300000;
+		private bool _encounterStarted;
+		private long _lastEncounterActivity;
 		public override void Think()
 		{
+			if (RaidEncounter is RaidEncounter encounter && encounter.Owner == this)
+			{
+				if (encounter.Active)
+				{
+					if (!_encounterStarted || Body.InCombat || encounter.GetActiveAttackerCount() > 0)
+					{
+						_encounterStarted = true;
+						_lastEncounterActivity = GameLoop.GameLoopTime;
+					}
+					else if (GameLoop.GameLoopTime - _lastEncounterActivity > ENCOUNTER_RESET_DELAY)
+						ResetEncounter(encounter);
+				}
+				else if (_encounterStarted)
+					ResetEncounter(encounter);
+			}
+
 			bool realCaithorUp = Body is GhostOfCaithor ghost && ghost.IsRealCaithorUp();
 			if (DorochaKilled >= 5 && !realCaithorUp)
 			{
-				if (changed)
-				{
-					Body.Flags = oldFlags;
-					Body.Model = oldModel;
-					changed = false;
-				}
+				if (changed || (Body.Flags & HIDDEN_FLAGS) != 0 || Body.Model == 1)
+					RevealGiantCaithor();
 			}
 			else
 			{
-				if (changed == false)
-				{
-					oldFlags = Body.Flags;
-					Body.Flags ^= GameNPC.eFlags.CANTTARGET;
-					Body.Flags ^= GameNPC.eFlags.DONTSHOWNAME;
-					Body.Flags ^= GameNPC.eFlags.PEACE;
-
-					if (oldModel == 0)
-						oldModel = Body.Model;
-
-					Body.Model = 1;
-					changed = true;
-				}
+				HideGiantCaithor();
 			}
 			if (!Body.InCombatInLast(30000) && !despawnGiantCaithor && Body.Model == 339)//5min
             {
@@ -284,7 +366,15 @@ namespace DOL.AI.Brain
             }
 			base.Think();
 		}
-		
+
+		private void ResetEncounter(RaidEncounter encounter)
+		{
+			_encounterStarted = false;
+			encounter.Clear();
+			DorochaKilled = 0;
+			Body.Health = Body.MaxHealth;
+		}
+
 		private int DespawnGiantCaithor(ECSGameTimer timer)
 		{
 			if (!HasAggro)
@@ -296,19 +386,37 @@ namespace DOL.AI.Brain
 					Body.TempProperties.RemoveProperty("giantcaithor_despawn");
 				}				
 				DorochaKilled = 0;
-				oldFlags = Body.Flags;
-				Body.Flags ^= GameNPC.eFlags.CANTTARGET;
-				Body.Flags ^= GameNPC.eFlags.DONTSHOWNAME;
-				Body.Flags ^= GameNPC.eFlags.PEACE;
-
-				if (oldModel == 0)
-					oldModel = Body.Model;
-
-				Body.Model = 1;
-				changed = true;
+				HideGiantCaithor();
 			}
 			despawnGiantCaithor = false;
 			return 0;
+		}
+
+		private void HideGiantCaithor()
+		{
+			if (!changed && Body.Model != 1)
+				oldModel = Body.Model;
+
+			if (oldModel == 0)
+				oldModel = 339;
+
+			if ((Body.Flags & HIDDEN_FLAGS) != HIDDEN_FLAGS)
+				Body.Flags |= HIDDEN_FLAGS;
+
+			if (Body.Model != 1)
+				Body.Model = 1;
+
+			changed = true;
+		}
+
+		private void RevealGiantCaithor()
+		{
+			Body.Flags &= ~HIDDEN_FLAGS;
+			ushort visibleModel = oldModel == 0 ? (ushort)339 : oldModel;
+			if (Body.Model != visibleModel)
+				Body.Model = visibleModel;
+
+			changed = false;
 		}
 	}
 }
@@ -332,11 +440,12 @@ namespace DOL.GS
 			LoadedFromScript = false;
 			SaveIntoDatabase();
 			base.AddToWorld();
+			sbrain.RaidEncounter = GetGhostBrain()?.RaidEncounter;
 			return true;
 		}
 		private GhostOfCaithorBrain _ghostBrain;
-        public override void ProcessDeath(GameObject killer)
-        {
+		private GhostOfCaithorBrain GetGhostBrain()
+		{
 			if (_ghostBrain == null || _ghostBrain.Body == null || _ghostBrain.Body.Brain != _ghostBrain || _ghostBrain.Body.ObjectState is not eObjectState.Active)
 			{
 				_ghostBrain = null;
@@ -349,9 +458,14 @@ namespace DOL.GS
 					}
 				}
 			}
-			if (_ghostBrain != null && _ghostBrain.Body is GhostOfCaithor ghost && !ghost.IsRealCaithorUp())
-				++_ghostBrain.DorochaKilled;
-            base.ProcessDeath(killer);
+			return _ghostBrain;
+		}
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
+        {
+			GhostOfCaithorBrain ghostBrain = GetGhostBrain();
+			if (ghostBrain != null && ghostBrain.Body is GhostOfCaithor ghost && !ghost.IsRealCaithorUp())
+				++ghostBrain.DorochaKilled;
+            base.ProcessDeath(killer, measure);
         }
     }
 }
@@ -368,6 +482,9 @@ namespace DOL.AI.Brain
 		}
 		public override void Think()
 		{
+			if (HasAggro && RaidEncounter is { Active: false } encounter && encounter.Owner is GhostOfCaithorBrain)
+				encounter.Snapshot(Body, this);
+
 			base.Think();
 		}
 	}

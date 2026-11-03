@@ -1,0 +1,354 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-academy-epic-11-wisdom"
+       version="10"
+       name="Epic - Wisdom"
+       startNpcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a"
+       minLevel="11"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-academy-epic-15-scura-tragedia">
+    <summary>Speak with your class trainer in Camelot, carry the Ancient Three-Tongued Book to Sage Nelson, Sage Lissa, and Sage Crystal, answer Crystal's riddle, and return the book to your trainer.</summary>
+    <story>The Academy has entrusted an ancient book to its trainers, but its three languages cannot be understood by one scholar alone. Speak with the trainer of your own class, carry the book through Camelot Hills and Black Mtns. South to the three sages who can study it, and listen as each keeper passes the lesson onward. Sage Crystal's final riddle will test whether you understood the journey before you return the book to the trainer who placed it in your hands.</story>
+    <notes>Archive walkthrough supplied with the quest audit: begin with the player's own Academy trainer, carry the book to Sage Nelson, Sage Lissa, and Sage Crystal, answer Crystal's riddle, and return to the same trainer. Live MariaDB verification on 2026-09-26 confirms Master Dubri (class 4), Magess Cormac (class 8), and Master Grundelth (class 7) in City of Camelot, realm 1, region 10; Sage Nelson (level 8) in Camelot Hills, Sage Lissa (level 48) in Black Mtns. South, and Sage Crystal (level 39) in Black Mtns. South, all realm 1, region 239. Master Vismer, the next-quest NPC, is level 48 in City of Camelot, region 10. Reward templates BT_Spectral_Bracer709 and Tacticians_Ornamental_Honor_Bracer exist in MariaDB. No named database area or map-object row verifies the walkthrough's guard towers or Stonehenge landmark, so player-facing text uses the verified NPCs, zones, and named villages without adding inspectable landmark objectives.</notes>
+    <offer-npcs>
+        <npc npcId="9fb00784-644e-4773-924d-be327e04bdb7"
+             class="4" />
+        <npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a"
+             class="8" />
+        <npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b"
+             class="7" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="4, 8, 7" />
+        <quest-completed value="albion-academy-epic-07-stones-of-power" />
+    </eligibility>
+    
+    <steps>
+        <step id="speak-with-master-dubri"
+              title="Speak with Master Dubri"
+              optional="true">
+            <conditions>
+                <class value="4" />
+            </conditions>
+            <description>Begin the lesson with Master Dubri, your Minstrel trainer in Camelot. Follow his linked conversation and receive the ancient book only after the discussion.</description>
+            <goal>Speak with Master Dubri about the ancient book in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="9fb00784-644e-4773-924d-be327e04bdb7">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Well met. You look as though things are a bit slow, and you may be in need of some extra coin. How would you like [something to do]? I ask because the Academy has a matter suited to a Minstrel's listening, memory, and judgment rather than a soldier's strength. An ancient book has reached Camelot after being recovered far from the city's roads, and its author was wise enough to hide one lesson in three different tongues. If you are willing to give your attention as well as your time, I will explain why this work needs a careful voice and a patient ear, and what must be carried before you leave the Academy. The reward will be coin, but the greater test will be whether you can preserve another person's meaning while passing it from one keeper to the next.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="something to do">
+                        <actions>
+                            <say-to-player target="event-player">I require the use of your mind, your memory, and your ear more than the use of your brawn today. An ancient book was uncovered some days ago and brought to the Academy, where even the most patient readers have failed to untangle every voice within it. Whoever wrote it must have been wise, for the work has survived by refusing to speak plainly to a careless listener. This is not a fight to be won by force; it is a lesson to be carried without losing a single thread. Three women were dispatched to study the weather from three distant posts, and each knows something the Academy needs. If you wish to hear what they can add, ask me about the [Three sages].</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Three sages">
+                        <actions>
+                            <say-to-player target="event-player">It seems to be written in three languages, and I cannot seem to untangle the words within. I do know of three women who can help, because each has spent years learning how a foreign phrase changes when it is spoken, heard, and remembered by another person. The three sages were dispatched to study the weather at three distant posts, yet their true value to this errand lies in what they can read. A Minstrel should understand that meaning is not only ink; it is also tone, sequence, and memory. Each sage is a master of one of the book's [ancient languages], and you must let them examine it in turn.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="ancient languages">
+                        <actions>
+                            <say-to-player target="event-player">Each of them is also a master of a different ancient language, and each hears a part of the book that the others cannot yet recognize. I know enough to identify a language when I hear it, but understanding its meaning is a different matter, especially when a careless hand or hurried voice breaks the order of the lesson. You must first find the post in Camelot Hills assigned to Sage Nelson. She has studied the Lemnian tongue, spoken on the island of Lemnos, and she will tell you the location of the [other two] sages. Listen closely when she directs you onward; the next names are part of the work, not details to be forgotten between songs.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="other two">
+                        <actions>
+                            <say-to-player target="event-player">The other two sages are at different posts, and their order matters because each must hear what the previous keeper has already learned. Take the book to Sage Nelson first, then carry it onward to Sage Lissa and Sage Crystal in Black Mtns. South when Nelson and Lissa direct you there. Give each woman the volume, allow her to study her language, and receive it back before you travel on. I still know not what puzzled them about the [weather], but their observations may have given them the patience required to recognize the book's hidden pattern. A good Minstrel carries both words and intent, so do not treat these handoffs as ordinary deliveries.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="weather">
+                        <actions>
+                            <say-to-player target="event-player">The Academy has decided to watch the weather in hopes of someday seeing into the future and knowing whether rain will come in a few days. What a daft notion, perhaps, though even a foolish question can lead a wise listener toward an unexpected answer. Nelson, Lissa, and Crystal were sent to observe the sky, but their language studies have made them the only people who can judge the ancient book together. Carry it through Camelot Hills and Black Mtns. South, hear each sage, and return only after Crystal has tested your understanding. You have heard the road; now ask me [About that book] and I will tell you what you must carry.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="About that book">
+                        <actions>
+                            <say-to-player target="event-player">About that book, then. I place the Ancient Three-Tongued Book in your hands because a Minstrel knows that a message is safest when the bearer remembers not only the words but also the feeling and order behind them. Take it first to Sage Nelson in Camelot Hills, then follow the directions she and Sage Lissa give you to Sage Crystal in Black Mtns. South. Let each sage study the volume and return it to you, answer Crystal's riddle when she asks it, and bring the book back to Master Dubri in Camelot afterward. Guard it as carefully as you would guard a song entrusted to you by a friend; if you lose its sequence, you may carry the pages home while leaving their wisdom behind.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="9fb00784-644e-4773-924d-be327e04bdb7"
+                             phrase="About that book"
+                             prompt="Master Dubri is explaining the ancient book, the three sages, and the order in which their translations must be heard. Follow the linked conversation from [something to do] through [Three sages], [ancient languages], [other two], and [weather], then choose [About that book] when you are ready to receive the volume. The book must go first to Sage Nelson in Camelot Hills, then to Sage Lissa and Sage Crystal in Black Mtns. South, before you return it to Master Dubri. Speak the exact phrase [About that book] to finish the trainer's discussion." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_academy_epic_11_ancient_book"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="speak-with-magess-cormac"
+              title="Speak with Magess Cormac"
+              optional="true">
+            <conditions>
+                <class value="8" />
+            </conditions>
+            <description>Begin the lesson with Magess Cormac, your Sorcerer trainer in Camelot. Follow her linked conversation and receive the ancient book only after the discussion.</description>
+            <goal>Speak with Magess Cormac about the ancient book in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Well met. You look as though things are a bit slow, and you may be in need of some extra coin. How would you like [something to do]? I ask because the Academy has a matter suited to a Sorcerer's intellect rather than a soldier's strength. An ancient book has reached Camelot after being recovered far from the city's roads, and its author was wise enough to hide one lesson in three different tongues. If you are willing to give your mind and your time to the work, I will explain why this apparently simple errand requires patience, judgment, and a disciplined understanding of language, and what you must carry before you leave the Academy. The reward will be coin, but the greater test will be whether you can preserve another scholar's meaning while passing it from one keeper to the next.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="something to do">
+                        <actions>
+                            <say-to-player target="event-player">I require the use of your brain more than the use of your brawn today. A few days ago, an ancient book was uncovered and brought to the Academy, where even practiced scholars have failed to untangle every word within it. Whoever wrote this book must have been wise, because the work has survived by refusing to speak plainly to anyone who approaches it without care. It is not a battlefield commission, and no enemy waits for you at the end; the difficulty is learning which meaning belongs to which tongue and carrying that distinction safely across the realm. Three women were dispatched to study the weather from three distant posts, and each knows something the Academy needs. If you wish to hear what they can do, ask me about the [Three sages].</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Three sages">
+                        <actions>
+                            <say-to-player target="event-player">It seems to be written in three languages, and I cannot seem to untangle the words within. I do know of three women who can help, for each has spent years studying how a foreign tongue carries meaning that cannot be recovered by guessing at familiar sounds. The three sages were dispatched to study the weather at three distant posts, yet their real value to this errand lies in their command of the written and spoken forms that the Academy lacks. A Sorcerer should understand that identifying a language is only the first step toward mastering it. Each sage is a master of one of the book's [ancient languages], and the order of their work must be preserved.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="ancient languages">
+                        <actions>
+                            <say-to-player target="event-player">Each of them is also a master of a different ancient language. I know enough to determine what language I am hearing, but understanding a sentence, a warning, or a hidden lesson is a different matter altogether. Magic teaches you that a word can change the shape of an entire working when it is misunderstood, and this book demands the same discipline. You must first find the post in Camelot Hills assigned to Sage Nelson. She has studied the Lemnian tongue, spoken on the island of Lemnos, and she will tell you the location of the [other two] sages. Listen to her directions precisely, because the next names are part of the translation and not a detail to be discarded once you leave Camelot.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="other two">
+                        <actions>
+                            <say-to-player target="event-player">The other two sages are at different posts, and the book must reach them in the order Nelson gives you. Take it first to Sage Nelson, then carry it onward to Sage Lissa and Sage Crystal in Black Mtns. South. Give each woman the volume, let her examine the language she has mastered, and receive it back before you travel to the next keeper. I still know not what puzzled them about the [weather], yet their observations may have forced them to think patiently enough to recognize the hidden structure of the book. Treat the route as a sequence of translations: a spell is weakened when its parts are rearranged, and so is knowledge when its keepers are visited carelessly.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="weather">
+                        <actions>
+                            <say-to-player target="event-player">The Academy has decided to watch the weather in hopes of someday being able to see into the future and know if it will rain in a few days. What a daft notion, perhaps, though even a foolish inquiry can lead a trained mind toward a discovery its authors never expected. Nelson, Lissa, and Crystal were sent to observe the sky, but their study of ancient languages makes them the only people who can judge this book together. Carry it through Camelot Hills and Black Mtns. South, hear each sage, and return only after Crystal has tested your understanding. You have heard the route; now ask me [About that book], and I will tell you what must be placed in your hands.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="About that book">
+                        <actions>
+                            <say-to-player target="event-player">About that book, then. I place the Ancient Three-Tongued Book in your hands because a Sorcerer must know that knowledge is power only when its meaning is preserved accurately. Take it first to Sage Nelson in Camelot Hills, then follow the directions she and Sage Lissa give you to Sage Crystal in Black Mtns. South. Let each sage study the volume and return it to you, answer Crystal's riddle when she asks it, and bring the book back to Magess Cormac in Camelot afterward. Guard it as carefully as you would guard a difficult spell: do not lose its order, do not replace uncertainty with a guess, and do not mistake the first language you recognize for the whole truth. The book is yours to carry now, and the lesson begins when you leave the Academy.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a"
+                             phrase="About that book"
+                             prompt="Magess Cormac is explaining the ancient book, the three sages, and the order in which their translations must be understood. Follow the linked conversation from [something to do] through [Three sages], [ancient languages], [other two], and [weather], then choose [About that book] when you are ready to receive the volume. The book must go first to Sage Nelson in Camelot Hills, then to Sage Lissa and Sage Crystal in Black Mtns. South, before you return it to Magess Cormac. Speak the exact phrase [About that book] to finish the trainer's discussion." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_academy_epic_11_ancient_book"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="speak-with-master-grundelth"
+              title="Speak with Master Grundelth"
+              optional="true">
+            <conditions>
+                <class value="7" />
+            </conditions>
+            <description>Begin the lesson with Master Grundelth, your Wizard trainer in Camelot. Follow his linked conversation and receive the ancient book only after the discussion.</description>
+            <goal>Speak with Master Grundelth about the ancient book in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Well met. You look as though things are a bit slow, and you may be in need of some extra coin. How would you like [something to do]? I ask because the Academy has a matter suited to a Wizard's study, discipline, and judgment rather than a soldier's strength. An ancient book has reached Camelot after being recovered far from the city's roads, and its author was wise enough to hide one lesson in three different tongues. If you are willing to give your mind and your time to the work, I will explain why this apparently simple errand requires careful reasoning, and what must be carried before you leave the Academy. The reward will be coin, but the greater test will be whether you can preserve another scholar's meaning while passing it from one keeper to the next.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="something to do">
+                        <actions>
+                            <say-to-player target="event-player">I require the use of your brain more than the use of your brawn today. An ancient book was uncovered some days ago and brought to the Academy, where even experienced readers have failed to untangle every word within it. Whoever wrote the book must have been wise, because the work has survived by hiding its lesson from anyone who approaches it without discipline. This is not a contest of strength and no enemy waits at the end; the difficulty is discovering which meaning belongs to which tongue and carrying that knowledge without altering it. Three women were dispatched to study the weather from three distant posts, and each knows something the Academy needs. If you wish to hear what they can do, ask me about the [Three sages].</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Three sages">
+                        <actions>
+                            <say-to-player target="event-player">It seems to be written in three languages, and I cannot seem to untangle the words within. I do know of three women who can help, for each has spent years studying how meaning changes when a sentence crosses from one tongue into another. The three sages were dispatched to study the weather at three distant posts, yet their value to this errand lies in the languages they have mastered. A Wizard should understand that recognizing a pattern is only the beginning; the difficult work is proving that the pattern remains true when every part is tested. Each sage is a master of one of the book's [ancient languages], and the order of their study must be respected.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="ancient languages">
+                        <actions>
+                            <say-to-player target="event-player">Each of them is also a master of a different ancient language. I know enough to determine which language I am seeing, but understanding a sentence, a warning, or a hidden lesson is a different matter. A single mistaken symbol can turn a useful working into a useless one, and an impatient translation can do the same to this book. You must first find the post in Camelot Hills assigned to Sage Nelson. She has studied the Lemnian tongue, spoken on the island of Lemnos, and she will tell you the location of the [other two] sages. Remember her directions exactly, because the next names are part of the proof and not a detail to be forgotten once you leave Camelot.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="other two">
+                        <actions>
+                            <say-to-player target="event-player">The other two sages are at different posts, and the book must reach them in the order Nelson gives you. Take it first to Sage Nelson, then carry it onward to Sage Lissa and Sage Crystal in Black Mtns. South. Give each woman the volume, let her examine the language she has mastered, and receive it back before you travel to the next keeper. I still know not what puzzled them about the [weather], yet the question may have forced them to look beyond their first assumptions and recognize the book's hidden structure. Treat the route as a sequence of linked proofs: if one part is removed or rearranged, the conclusion cannot be trusted.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="weather">
+                        <actions>
+                            <say-to-player target="event-player">The Academy has decided to watch the weather in hopes of someday being able to see into the future and know if it will rain in a few days. What a daft notion, perhaps, though even an unlikely question can lead a disciplined scholar toward a discovery. Nelson, Lissa, and Crystal were sent to observe the sky, but their command of ancient languages makes them the only people who can judge this book together. Carry it through Camelot Hills and Black Mtns. South, hear each sage, and return only after Crystal has tested your understanding. You have heard the route; now ask me [About that book], and I will tell you what must be placed in your hands.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="About that book">
+                        <actions>
+                            <say-to-player target="event-player">About that book, then. I place the Ancient Three-Tongued Book in your hands because a Wizard must know that knowledge is useful only when it is carried accurately from one mind to another. Take it first to Sage Nelson in Camelot Hills, then follow the directions she and Sage Lissa give you to Sage Crystal in Black Mtns. South. Let each sage study the volume and return it to you, answer Crystal's riddle when she asks it, and bring the book back to Master Grundelth in Camelot afterward. Guard it as carefully as you would guard a difficult formula: do not lose its order, do not substitute a guess for a proof, and do not mistake the first language you recognize for the whole truth. The book is yours to carry now, and the lesson begins when you leave the Academy.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b"
+                             phrase="About that book"
+                             prompt="Master Grundelth is explaining the ancient book, the three sages, and the order in which their translations must be understood. Follow the linked conversation from [something to do] through [Three sages], [ancient languages], [other two], and [weather], then choose [About that book] when you are ready to receive the volume. The book must go first to Sage Nelson in Camelot Hills, then to Sage Lissa and Sage Crystal in Black Mtns. South, before you return it to Master Grundelth. Speak the exact phrase [About that book] to finish the trainer's discussion." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_academy_epic_11_ancient_book"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="sage-nelson"
+              title="Visit Sage Nelson"
+              optional="false">
+            <description>Carry the Ancient Three-Tongued Book to Sage Nelson in Camelot Hills. She studied the Lemnian tongue and will begin the chain of translations.</description>
+            <goal>Give the Ancient Three-Tongued Book to Sage Nelson in Camelot Hills.</goal>
+            <npc-behaviors>
+                <npc npcId="09b27bcd-1c44-4d54-a1a0-eaf275c1e56a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have reached Sage Nelson in Camelot Hills, and I can tell from your careful approach that the Academy entrusted you with more than an ordinary parcel. I have studied the Lemnian tongue, one of the three ancient languages carried by this book, but I cannot begin until the volume is placed in my hands. Give me the Ancient Three-Tongued Book when you are ready. I will study the first language, return the book to you, and explain which sage must receive it next. Do not leave the chain unfinished after my translation; the book must travel onward through Sage Lissa and Sage Crystal before its lesson can be carried back to your own trainer in Camelot.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="09b27bcd-1c44-4d54-a1a0-eaf275c1e56a"
+                              itemId="albion_academy_epic_11_ancient_book"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_academy_epic_11_ancient_book"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="sage-lissa"
+              title="Visit Sage Lissa"
+              optional="false">
+            <description>Carry the Ancient Three-Tongued Book to Sage Lissa in Black Mtns. South. She will continue the translation after Nelson's work.</description>
+            <goal>Give the Ancient Three-Tongued Book to Sage Lissa in Black Mtns. South.</goal>
+            <npc-behaviors>
+                <npc npcId="92066446-1b03-4826-ad5d-09f272b59fcc">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Sage Lissa has been waiting in Black Mtns. South for the book to arrive from Nelson. The first translation has opened a path, but the words will not hold their meaning unless the next keeper studies them in the proper order. Give me the Ancient Three-Tongued Book when you are ready, and I will examine the second language before returning the volume to you. Afterward, continue to Sage Crystal near Ludlow, listen to the last part of the lesson, and keep the book safe for the final answer. The Academy sent you because a traveler can connect the wisdom of distant scholars in a way that a scholar working alone cannot.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="92066446-1b03-4826-ad5d-09f272b59fcc"
+                              itemId="albion_academy_epic_11_ancient_book"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_academy_epic_11_ancient_book"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="sage-crystal"
+              title="Visit Sage Crystal"
+              optional="false">
+            <description>Carry the Ancient Three-Tongued Book to Sage Crystal in Black Mtns. South near Ludlow and hear the final question.</description>
+            <goal>Give the Ancient Three-Tongued Book to Sage Crystal in Black Mtns. South.</goal>
+            <npc-behaviors>
+                <npc npcId="2383aacf-a1ce-4ec3-ad98-303fe1732f86">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have carried the book through the first two translations and reached Sage Crystal in Black Mtns. South near Ludlow. I am the final keeper named by Nelson and Lissa, but I cannot judge the lesson until I have examined the volume myself. Give me the Ancient Three-Tongued Book, and I will read the last language before returning it to you. Then I will ask a simple riddle. The answer will not be another journey or another object; it will show whether you listened to the three sages and understood why the Academy asked you to carry their separate knowledge from one keeper to the next.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="2383aacf-a1ce-4ec3-ad98-303fe1732f86"
+                              itemId="albion_academy_epic_11_ancient_book"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_academy_epic_11_ancient_book"
+                           count="1" />
+                <say npcId="2383aacf-a1ce-4ec3-ad98-303fe1732f86">I have studied the final language and closed the book now that the three translations stand together. A hundred brothers lie beside one another, each bearing different words. They cannot speak their own thoughts, only another's voice. I hold them together, bound as one, while the meaning reaches the person who opens and hears them. What are they? Think about the thing you carried from Camelot: it allowed three sages to preserve many voices without forcing those voices to become the same. Do not answer because I have supplied a convenient word; answer only when the riddle's image and the journey's lesson meet in your own mind. When you know what the hundred brothers are, tell me your answer, and I will explain how to carry the book home. The final test is not whether you can repeat a phrase, but whether you understood how separate knowledge becomes wisdom when it is gathered with care.</say>
+            </on-complete>
+        </step>
+        <step id="answer-sage-crystals-riddle"
+              title="Answer Sage Crystal's Riddle"
+              optional="false">
+            <description>Answer Sage Crystal's simple riddle in Black Mtns. South. The correct answer shows that you understood the lesson carried by the book.</description>
+            <goal>Answer Sage Crystal's riddle in Black Mtns. South.</goal>
+            <npc-behaviors>
+                <npc npcId="2383aacf-a1ce-4ec3-ad98-303fe1732f86">
+                    <on-whisper phrase="books">
+                        <actions>
+                            <say-to-player target="event-player">Correct. Books are the hundred silent brothers I described: each carries its own words, yet each can lend another voice to the person willing to open it and listen. The three languages in this volume did not become one language; they became a lesson because three patient keepers allowed their knowledge to stand together. You remembered Nelson's first translation, Lissa's continuation, and the final question I placed before you. Keep the Ancient Three-Tongued Book now and return through Camelot Hills toward Camelot, passing the road through Humberton Village on your way. The final duty is to place the book back in the hands of the trainer who entrusted it to you, so that the Academy can judge the wisdom you carried home.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="2383aacf-a1ce-4ec3-ad98-303fe1732f86"
+                             phrase="books"
+                             prompt="Sage Crystal has asked you to name the hundred silent brothers that lie beside one another, each carrying different words and lending another voice to the reader. The clue points back to the Ancient Three-Tongued Book and to the lesson shared by Nelson, Lissa, and Crystal. Think through the image before answering rather than waiting for Crystal to provide the solution in conversation. When you are ready to submit the response, use the in-game command /whisper books while Sage Crystal is targeted, or select the journal's clickable [books] phrase. Once she accepts it, carry the book back toward Camelot, pass through Humberton Village, and return it to your own class trainer rather than to another sage or scholar." />
+            </objectives>
+        </step>
+        <step id="return-to-master-dubri"
+              title="Return the Book to Master Dubri"
+              optional="true">
+            <conditions>
+                <class value="4" />
+            </conditions>
+            <description>Return the Ancient Three-Tongued Book to Master Dubri in Camelot after Sage Crystal accepts your answer.</description>
+            <goal>Give the Ancient Three-Tongued Book to Master Dubri in Camelot.</goal>
+            <objectives>
+                <deliver-item npcId="9fb00784-644e-4773-924d-be327e04bdb7"
+                              itemId="albion_academy_epic_11_ancient_book"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <say npcId="9fb00784-644e-4773-924d-be327e04bdb7">Master Dubri accepts the Ancient Three-Tongued Book and listens while you recount the path from Camelot through Camelot Hills and Black Mtns. South. Nelson opened the Lemnian tongue, Lissa carried the next translation forward, and Crystal tested whether you had listened before asking you to return. You did not treat the book as a parcel to be abandoned at the first stop; you carried the work between its keepers and brought its meaning back to the teacher who trusted you. That patience, attention, and willingness to learn are the wisdom this chapter was meant to teach. The Academy recognizes your success.</say>
+            </on-complete>
+        </step>
+        <step id="return-to-magess-cormac"
+              title="Return the Book to Magess Cormac"
+              optional="true">
+            <conditions>
+                <class value="8" />
+            </conditions>
+            <description>Return the Ancient Three-Tongued Book to Magess Cormac in Camelot after Sage Crystal accepts your answer.</description>
+            <goal>Give the Ancient Three-Tongued Book to Magess Cormac in Camelot.</goal>
+            <objectives>
+                <deliver-item npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a"
+                              itemId="albion_academy_epic_11_ancient_book"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <say npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a">Magess Cormac accepts the Ancient Three-Tongued Book and listens while you recount the path from Camelot through Camelot Hills and Black Mtns. South. Nelson opened the Lemnian tongue, Lissa carried the next translation forward, and Crystal tested whether you had listened before asking you to return. You did not treat the book as a parcel to be abandoned at the first stop; you carried the work between its keepers and brought its meaning back to the teacher who trusted you. That patience, attention, and willingness to learn are the wisdom this chapter was meant to teach. The Academy recognizes your success.</say>
+            </on-complete>
+        </step>
+        <step id="return-to-master-grundelth"
+              title="Return the Book to Master Grundelth"
+              optional="true">
+            <conditions>
+                <class value="7" />
+            </conditions>
+            <description>Return the Ancient Three-Tongued Book to Master Grundelth in Camelot after Sage Crystal accepts your answer.</description>
+            <goal>Give the Ancient Three-Tongued Book to Master Grundelth in Camelot.</goal>
+            <objectives>
+                <deliver-item npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b"
+                              itemId="albion_academy_epic_11_ancient_book"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <say npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b">Master Grundelth accepts the Ancient Three-Tongued Book and listens while you recount the path from Camelot through Camelot Hills and Black Mtns. South. Nelson opened the Lemnian tongue, Lissa carried the next translation forward, and Crystal tested whether you had listened before asking you to return. You did not treat the book as a parcel to be abandoned at the first stop; you carried the work between its keepers and brought its meaning back to the teacher who trusted you. That patience, attention, and willingness to learn are the wisdom this chapter was meant to teach. The Academy recognizes your success.</say>
+            </on-complete>
+        </step>
+    </steps>
+                <rewards experience="76000" money="1500" realmPoints="0" bountyPoints="0">
+            <item itemId="dbe_92961" count="1" class="7" />
+            <item itemId="dbe_123092" count="1" class="4" />
+            <item itemId="dbe_98747" count="1" class="8" />
+        </rewards>
+    <on-abandon>
+        <remove-item itemId="albion_academy_epic_11_ancient_book"
+                     count="1" />
+    </on-abandon>
+</quest>

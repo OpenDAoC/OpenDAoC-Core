@@ -1,4 +1,6 @@
+using System;
 using System.Collections;
+using System.Numerics;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Keeps
@@ -26,6 +28,40 @@ namespace DOL.GS.Keeps
         }
 
         public override string Name => "Relic Gate";
+
+        public override eRealm Realm
+        {
+            get
+            {
+                switch (DoorId)
+                {
+                    case 12086304:
+                    case 12086305:
+                    case 12086306:
+                    case 11178405:
+                    case 11178406:
+                    case 11178404:
+                        return eRealm.Albion;
+                    case 112347604:
+                    case 112347605:
+                    case 112347606:
+                    case 111347604:
+                    case 111347605:
+                    case 111347606:
+                        return eRealm.Midgard;
+                    case 210347606:
+                    case 210347604:
+                    case 210347605:
+                    case 211347606:
+                    case 211347605:
+                    case 211347604:
+                        return eRealm.Hibernia;
+                    default:
+                        return base.Realm;
+                }
+            }
+            set { base.Realm = value; }
+        }
 
         #endregion
 
@@ -71,6 +107,9 @@ namespace DOL.GS.Keeps
                 return false;
             }
 
+            if (State == eDoorState.Open)
+                return false;
+
             if (GameServer.ServerRules.IsSameRealm(player, this, true) || player.Client.Account.PrivLevel != 1)
             {
                 Point2D point;
@@ -80,8 +119,19 @@ namespace DOL.GS.Keeps
                 else
                     point = this.GetPointFromHeading(this.Heading, 500);
 
+                // Snap the destination to the nearest walkable mesh surface — the same
+                // technique used by the ground target system (PlayerGroundTargetHandler).
+                // Falls back to the door's own Z when no navmesh is loaded for this zone.
+                int destZ = Z;
+                if (CurrentZone != null && CurrentZone.IsPathfindingEnabled)
+                {
+                    Vector3 snapPos = new(point.X, point.Y, Z);
+                    if (PathfindingProvider.Instance.TrySnapToMesh(CurrentZone, ref snapPos, 500f))
+                        destZ = (int) Math.Round(snapPos.Z);
+                }
+
                 //move player
-                player.MoveTo(CurrentRegionID, point.X, point.Y, player.Z, player.Heading);
+                player.MoveTo(CurrentRegionID, point.X, point.Y, destZ, player.Heading);
             }
             return base.Interact(player);
         }
@@ -113,7 +163,7 @@ namespace DOL.GS.Keeps
 
         public override string GetName(int article, bool firstLetterUppercase)
         {
-            return "the " + base.GetName(article, firstLetterUppercase);
+            return (firstLetterUppercase ? "The " : "the ") + base.GetName(article, firstLetterUppercase);
         }
 
         public override void StartHealthRegeneration()

@@ -34,6 +34,11 @@ namespace DOL.Network
             Configuration = config ?? throw new ArgumentNullException(nameof(config));
         }
 
+        public SessionId GetNewSessionId()
+        {
+            return new(_sessionIdAllocator);
+        }
+
         public static Encoder GetEncoder()
         {
             // Returns a thread static `Encoder` that must be reset after use.
@@ -45,7 +50,8 @@ namespace DOL.Network
             if (!InitializeListenSocket())
                 return false;
 
-            InitializeUdpSocket();
+            // [BT] Disable UDP to check if it helps NA players.
+            // InitializeUdpSocket();
 
             if (Configuration.EnableUPnP)
                 ConfigureUpnp();

@@ -11,7 +11,7 @@ namespace DOL.GS.RealmAbilities
         public SpellLine SpellLine { get { return m_spellline; } }
         public Ability Ability { get { return this; } }
 
-        private const int m_dmgValue = 350; //Unclear what the real OF value was. 
+        private const int m_dmgValue = 450; //Unclear what the real OF value was. 
         private const int m_range = 0; // pbaoe
         private const int m_radius = 350; //
         private const eDamageType m_damageType = eDamageType.Spirit;
@@ -23,6 +23,8 @@ namespace DOL.GS.RealmAbilities
         public override int MaxLevel { get { return 1; } }
         public override int CostForUpgrade(int level) { return 10; }
         public override int GetReUseDelay(int level) { return 900; } // 15 mins
+        
+        public override bool CheckRequirement(GamePlayer player) { return player.Level >= 40; }
 
         private void CreateSpell(GamePlayer caster)
         {

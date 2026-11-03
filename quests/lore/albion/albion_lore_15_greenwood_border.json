@@ -1,0 +1,110 @@
+{
+  "id": "albion_lore_15_greenwood_border",
+  "name": "Greenwood Border",
+  "storytext": "Laius' Spirit believes the listening dead are only the beginning. If the covenant that held Albion's roads is fraying, the western border will answer next. Campacorentin and the woodland margins do not argue like Salisbury's stones. They refuse, close over, mislead, and turn watchers into ambushers. Laius wants proof that the green border has begun to judge passage for itself.",
+  "summary": "Laius' Spirit sends you west to see whether Albion's border-woods have begun refusing the realm's peace.",
+  "acceptText": "The spirit tells you that stone remembers one way and wood another. The dead listen. The border refuses. If the same wrong is moving through both, then what began as insult has become pattern.",
+  "finishText": "Blair Aldar says the western marches no longer feel merely dangerous. They feel selective. Some paths are being hidden, some watched, and some held shut as though the land itself has begun deciding who belongs in the passage and who does not.",
+  "minLevel": 13,
+  "maxLevel": 18,
+  "recommendedLevel": 15,
+  "moneyReward": 0,
+  "expReward": 190000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "questDependency": "albion_lore_10_the_stones_remember",
+  "startNpcNames": [
+    "Laius' Spirit"
+  ],
+  "metadata": {
+    "chain": "The Broken King's Peace",
+    "chapterRole": "Border refusal",
+    "overarchingStory": "Albion's king's peace was once renewed by road, household, and holy witness. Now the land remembers the old words, but no longer yields easy obedience, and each chapter reveals another part of that covenant rising to judge the realm."
+  },
+  "steps": [
+    {
+      "stepId": "albion-lore-15-laius",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Laius' Spirit what answer he expects from the western border.",
+      "targetCount": 1,
+      "npcName": "Laius' Spirit",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Stones accuse by remembrance. Woods accuse by refusal. Go west and see whether the border still receives Albion as keeper, or whether it has begun to test us like strangers. If you accept that charge, answer with [I will hear the border]."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-15-laius-whisper",
+      "order": 2,
+      "type": "whisper_to_npc",
+      "description": "Answer Laius' Spirit and take the charge westward.",
+      "targetCount": 1,
+      "npcName": "Laius' Spirit",
+      "regionId": 239,
+      "phrase": "I will hear the border",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then do not mistake hostility for the whole truth. Sometimes a border closes because it has not been greeted properly in years."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-15-watchtower",
+      "order": 3,
+      "type": "travel_to_area",
+      "description": "Reach the Forest Watchtower and judge how the western paths are holding.",
+      "targetCount": 1,
+      "areaName": "Forest Watchtower",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The watchtower stands over roads that feel narrowed by intention, as though the trees have decided they no longer owe easy passage."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-15-spriggarns",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat spriggarn ambushers closing the approaches.",
+      "targetCount": 5,
+      "mobName": "spriggarn ambusher"
+    },
+    {
+      "stepId": "albion-lore-15-sacrificers",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat druid sacrificers working the refusal deeper into the woods.",
+      "targetCount": 3,
+      "mobName": "druid sacrificer"
+    },
+    {
+      "stepId": "albion-lore-15-blair",
+      "order": 6,
+      "type": "talk_to_npc",
+      "description": "Tell Blair Aldar what the border was doing.",
+      "targetCount": 1,
+      "npcName": "Blair Aldar",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "That fits too neatly with what the west has been suffering. Paths do not simply vanish here. They are withheld. If what began near Camelot has reached the border in this language, then Cornwall's households will be the next thing judged."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Blair Aldar believes the same broken peace is moving from road, to grave, to border, and now toward Cornwall's settled folk."
+        }
+      ]
+    }
+  ]
+}

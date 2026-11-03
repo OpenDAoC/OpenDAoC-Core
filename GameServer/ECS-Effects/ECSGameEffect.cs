@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -24,7 +25,6 @@ namespace DOL.GS
         public GameLiving Owner;
         public GamePlayer OwnerPlayer;
         public long NextTick;
-
         public ISpellHandler SpellHandler { get; protected set; }
         public virtual ushort Icon => SpellHandler != null ? SpellHandler.Spell.Icon : (ushort) 0;
         public virtual ushort TooltipId
@@ -49,7 +49,7 @@ namespace DOL.GS
         public virtual string Name => "Default Effect Name";
         public virtual string OwnerName => Owner != null ? Owner.Name : string.Empty;
         public virtual bool HasPositiveEffect => false;
-        public ImmunityType AppliedImmunityType => !TriggersImmunity ? ImmunityType.None : (Owner is GamePlayer ? ImmunityType.Player : ImmunityType.Npc);
+        public ImmunityType AppliedImmunityType => !TriggersImmunity ? ImmunityType.None : (Owner is GamePlayer or NecromancerPet ? ImmunityType.Player : ImmunityType.Npc);
         public bool TriggersImmunity { get; set; }
         public int ImmunityDuration { get; protected set; } = 60000;
         public bool IsBeingReplaced { get; set; } // Used externally to force an effect to be silent (no message, no immunity) when being refreshed.
@@ -71,9 +71,11 @@ namespace DOL.GS
 
         // Actionability properties.
         public bool CanStart => _state is State.None && CanChangeState;
+        public virtual bool AllowWhileDead => false;
         public bool CanBeDisabled => IsActive && CanChangeState;
         public bool CanBeEnabled => IsDisabled && CanChangeState;
         public bool CanBeEnded => (IsActive || IsDisabled) && CanChangeState;
+        public virtual bool CanBePlayerCanceled => true;
 
         public ECSGameEffect(in ECSGameEffectInitParams initParams)
         {
@@ -85,6 +87,7 @@ namespace DOL.GS
             ExpireTick = Duration + GameLoop.GameLoopTime;
             StartTick = GameLoop.GameLoopTime;
             SpellHandler = initParams.SpellHandler;
+            ImmunityDuration = 60000;
         }
 
         public virtual long GetNextTick()
@@ -94,7 +97,7 @@ namespace DOL.GS
 
         public bool Start()
         {
-            if (!CanStart || !Owner.IsAlive)
+            if (!CanStart || (!Owner.IsAlive && !AllowWhileDead))
                 return false;
 
             lock (_stateLock)
@@ -103,9 +106,10 @@ namespace DOL.GS
                     return false;
 
                 _transitionalState = TransitionalState.Starting;
-                Owner.effectListComponent.ProcessEffect(this);
-                return true;
             }
+
+            Owner.effectListComponent.ProcessEffect(this);
+            return true;
         }
 
         public virtual bool Enable()
@@ -119,9 +123,10 @@ namespace DOL.GS
                     return false;
 
                 _transitionalState = TransitionalState.Enabling;
-                Owner.effectListComponent.ProcessEffect(this);
-                return true;
             }
+
+            Owner.effectListComponent.ProcessEffect(this);
+            return true;
         }
 
         public bool Disable()
@@ -135,9 +140,10 @@ namespace DOL.GS
                     return false;
 
                 _transitionalState = TransitionalState.Disabling;
-                Owner.effectListComponent.ProcessEffect(this);
-                return true;
             }
+
+            Owner.effectListComponent.ProcessEffect(this);
+            return true;
         }
 
         public bool End(bool playerCanceled = false)
@@ -151,7 +157,7 @@ namespace DOL.GS
                     return false;
 
                 // Player can't remove negative or immunity effects.
-                if (playerCanceled && ((!HasPositiveEffect) || this is ECSImmunityEffect))
+                if (playerCanceled && (!HasPositiveEffect || !CanBePlayerCanceled || this is ECSImmunityEffect))
                 {
                     if (Owner is GamePlayer player)
                         player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client, "Effects.GameSpellEffect.CantRemoveEffect"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -160,9 +166,10 @@ namespace DOL.GS
                 }
 
                 _transitionalState = TransitionalState.Ending;
-                Owner.effectListComponent.ProcessEffect(this);
-                return true;
             }
+
+            Owner.effectListComponent.ProcessEffect(this);
+            return true;
         }
 
         /// <summary>
@@ -219,6 +226,12 @@ namespace DOL.GS
         public virtual void OnStopEffect() { }
         public virtual void OnEffectPulse() { }
         public virtual DbPlayerXEffect GetSavedEffect() { return null; }
+
+        // [BT]
+        public virtual List<string> DelveInfo()
+        {
+            return null;
+        }
 
         public virtual bool FinalizeState(EffectListComponent.AddEffectResult result)
         {

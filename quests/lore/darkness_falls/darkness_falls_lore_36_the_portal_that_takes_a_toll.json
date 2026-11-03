@@ -1,0 +1,158 @@
+{
+  "id": "darkness_falls_lore_36_the_portal_that_takes_a_toll",
+  "name": "The Portal That Takes a Toll",
+  "storytext": "The sapphire quill points back to the portal and the oldest mistake made there. The portal does not only admit the winning realm. It teaches that realm to spend as if spending proves ownership. The seal merchant asks you to test the quill's lesson against the passage itself, then tear a toll-mark from the necyomancers who teach dead coin to remember new masters.",
+  "summary": "Use the sapphire lesson at the portal, name the toll, and recover a toll-mark from the necyomancers below.",
+  "acceptText": "The seal merchant says the portal is where trade becomes appetite. If you can name the toll, you can follow it into the ledger of stolen names.",
+  "finishText": "The seal merchant says the toll-mark is an address: the ledger of stolen names is no metaphor, and its keepers can be found.",
+  "minLevel": 34,
+  "maxLevel": 38,
+  "recommendedLevel": 36,
+  "moneyReward": 0,
+  "expReward": 320000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 0,
+  "questDependency": "darkness_falls_lore_34_quills_for_the_black_ledger",
+  "startObject": {
+    "AssignableClassType": "DOL.GS.GameItemCurrencyMerchant"
+  },
+  "metadata": {
+    "chain": "The Seal Beneath All Banners",
+    "chapterRole": "Portal toll made portable",
+    "overarchingStory": "Darkness Falls appears to reward frontier victory with access to seal merchants, but the dungeon is older and crueler than trade. EmeraldSeal, SapphireSeal, and DiamondSeal work as item currency for wargear, yet the chain reveals the darker meaning beneath that economy: the demonic court turns names, oaths, and losses into countable seals. Each chapter leaves behind a mark, phrase, shard, or writ that forces the next chapter open, until the player can answer the court's doctrine instead of merely killing its servants.",
+    "dbAnchors": "Verified in production MariaDB: EmeraldSeal, SapphireSeal, and DiamondSeal itemtemplates exist; Region 249 seal merchants use DOL.GS.GameEmeraldSealsMerchant, DOL.GS.GameSapphireSealsMerchant, and DOL.GS.GameDiamondSealsMerchant; Region 249 Description=Darkness Falls; zone 249 Name=Darkness Falls InGame=1 Realm=0; rocot Realm=0 Region=249 level 36-42 count 53; experienced necyomancer Realm=0 Region=249 level 36-49 count 30."
+  },
+  "steps": [
+    {
+      "stepId": "df-lore-36-seal merchant",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask a Darkness Falls seal merchant what the dungeon takes from those who enter.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "phrase": "the portal takes a toll",
+      "prompt": "You think the frontier opens this place. That is only the topmost truth, and topmost truths are often the thinnest. The portal admits the winning realm, yes, but every realm that passes through the portal begins to spend as if spending proves ownership. Darkness Falls listens for that mistake. If you can hear the warning, answer with [the portal takes a toll].",
+      "response": "Good. Then go past the safe stone and learn the toll. The rocot gnaw at passage itself, and the necyomancers teach dead coin to remember new masters. Break enough of both to hear what the dungeon is trying to make us spend."
+    },
+    {
+      "stepId": "df-lore-36-sapphire-seal",
+      "order": 2,
+      "type": "receive_item_from_npc",
+      "description": "Receive a SapphireSeal to test against the portal's toll.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "itemId": "SapphireSeal",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Take another SapphireSeal for the test. Do not rely on what you carried from the last lesson; soldiers spend what keeps them alive. This one is for listening, not shopping."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "You receive a SapphireSeal set aside for the portal toll test."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-36-test-sapphire-at-portal",
+      "type": "use_item",
+      "description": "Use the SapphireSeal to test the portal's toll.",
+      "targetCount": 1,
+      "itemId": "SapphireSeal",
+      "zoneId": 249,
+      "zoneName": "Darkness Falls",
+      "prerequisite": {
+        "type": "BeInZone",
+        "failMessage": "The SapphireSeal must be tested within Darkness Falls."
+      },
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The SapphireSeal pulls toward the portal, then away, as if the passage is both mouth and purse. The toll is not entry. The toll is appetite."
+        }
+      ],
+      "order": 3
+    },
+    {
+      "stepId": "df-lore-36-rocot",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat rocot gnawing at the paths below the entrance.",
+      "targetCount": 4,
+      "mobName": "rocot",
+      "regionId": 249
+    },
+    {
+      "stepId": "df-lore-36-necyomancers",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat experienced necyomancers teaching the dead to count new masters.",
+      "targetCount": 3,
+      "mobName": "experienced necyomancer",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The broken lesson is clear: the dungeon wants each realm to say, 'This place is ours,' so the dark can answer, 'Then so are your dead.'"
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-36-toll-mark",
+      "type": "recover_item_from_enemy",
+      "description": "Recover a portal toll-mark from an experienced necyomancer.",
+      "targetCount": 1,
+      "mobName": "experienced necyomancer",
+      "regionId": 249,
+      "itemId": "DF_Portal_Toll_Mark",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The toll-mark is stamped with no realm symbol. That absence is the point: the dungeon wants every banner to become interchangeable once it starts spending."
+        }
+      ],
+      "order": 6
+    },
+    {
+      "stepId": "df-lore-36-return",
+      "order": 7,
+      "type": "give_item_to_npc",
+      "description": "Give the portal toll-mark to a Darkness Falls seal merchant.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "No realm symbol. Exactly. The portal makes winners feel chosen, then files their dead under the same blank mark. This toll-mark points to the ledger that keeps those names spendable."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The toll-mark opens the next chapter: the stolen-name ledger."
+        }
+      ],
+      "itemId": "DF_Portal_Toll_Mark"
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "DF_Portal_Toll_Mark",
+      "Name": "Portal Toll Mark",
+      "Level": 36,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 488,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    }
+  ]
+}

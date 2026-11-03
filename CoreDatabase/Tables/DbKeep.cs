@@ -1,3 +1,4 @@
+using System;
 using DOL.Database.Attributes;
 
 namespace DOL.Database
@@ -16,8 +17,11 @@ namespace DOL.Database
 		private ushort m_heading;
 		private byte m_realm;
 		private byte m_level;
+		private byte m_targetLevel;
 		private int m_keepID;
-		private string m_guildName;
+		private int m_KeepTemplateID;
+
+        private string m_guildName;
 		private int m_albionDifficultyLevel;
 		private int m_midgardDifficultyLevel;
 		private int m_hiberniaDifficultyLevel;
@@ -26,6 +30,7 @@ namespace DOL.Database
 		private byte m_baseLevel;
 		private string m_createInfo;
 		private byte m_skinType;
+		private DateTime m_capturedTime;
 
 
 		public DbKeep()
@@ -205,6 +210,23 @@ namespace DOL.Database
 		}
 
 		/// <summary>
+		/// The level selected by the guild for this keep
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public byte TargetLevel
+		{
+			get
+			{
+				return m_targetLevel;
+			}
+			set
+			{
+				Dirty = true;
+				m_targetLevel = value;
+			}
+		}
+
+		/// <summary>
 		/// The guild chich claim this keep
 		/// </summary>
 		[DataElement(AllowDbNull = true)]
@@ -366,5 +388,38 @@ namespace DOL.Database
 				Dirty = true; m_createInfo = value;
 			}
 		}
-	}
+
+
+        [DataElement(AllowDbNull = false)]
+        public int KeepTemplateID
+        {
+            get
+            {
+                return m_KeepTemplateID;
+            }
+            set
+            {
+                Dirty = true;
+                m_KeepTemplateID = value;
+            }
+        }
+
+        /// <summary>
+        /// The time when this keep was last captured
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public DateTime CapturedTime
+        {
+            get
+            {
+                return m_capturedTime;
+            }
+            set
+            {
+                Dirty = true;
+                m_capturedTime = value;
+            }
+        }
+
+    }
 }

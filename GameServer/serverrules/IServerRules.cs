@@ -44,7 +44,16 @@ namespace DOL.GS.ServerRules
 		/// <param name="defender">attacker's target</param>
 		/// <param name="quiet">should messages be sent</param>
 		/// <returns>true if attack is allowed</returns>
-		bool IsAllowedToAttack(GameLiving attacker, GameLiving defender, bool quiet);
+		bool IsAllowedToAttack(GameLiving attacker, GameLiving defender, bool quiet, bool ignoreAttackerDeath = false);
+
+		/// <summary>
+		/// Is caster allowed to perform a beneficial action on target
+		/// </summary>
+		/// <param name="caster">living that performs the action</param>
+		/// <param name="target">target of the action</param>
+		/// <param name="quiet">should messages be sent</param>
+		/// <returns>true if helping is allowed</returns>
+		bool IsAllowedToHelp(GameLiving caster, GameLiving target, bool quiet);
 
 		/// <summary>
 		/// Should the target be considered the same realm as the source?
@@ -204,19 +213,18 @@ namespace DOL.GS.ServerRules
 		/// </summary>
 		/// <param name="killedNPC">npc that died</param>
 		/// <param name="killer">killer</param>
-		void OnNpcKilled(GameNPC killedNPC, GameObject killer);
+		void OnNpcKilled(GameNPC killedNPC, GameObject killer, PerformanceMeasurer measure = null);
 
-		void DropLoot(GameNPC killedNPC, GameObject killer, SortedSet<ItemOwnerTotalDamagePair> itemOwners);
 
-		/// <summary>
-		/// Invoked on Player death and deals out
-		/// experience/realm points if needed
-		/// </summary>
-		/// <param name="killedPlayer">player that died</param>
-		/// <param name="killer">killer</param>
-		void OnPlayerKilled(GamePlayer killedPlayer, GameObject killer);
+		List<DbItemTemplate> DropLoot(GameNPC killedNPC, GameObject killer, SortedSet<ItemOwnerTotalDamagePair> itemOwners, PerformanceMeasurer performance);
 
-		long CalculateOutpostExperienceBonus(GamePlayer playerToAward, long baseXpReward);
+        /// <summary>
+        /// Invoked on Player death and deals out
+        /// experience/realm points if needed
+        /// </summary>
+        /// <param name="killedPlayer">player that died</param>
+        /// <param name="killer">killer</param>
+        void OnPlayerKilled(GamePlayer killedPlayer, GameObject killer);
 
 		/// <summary>
 		/// Invoked when a player teleports somewhere
@@ -436,6 +444,8 @@ namespace DOL.GS.ServerRules
 		/// Enable Handling Custom Player Level Up
 		/// </summary>
 		void OnPlayerLevelUp(GamePlayer player, int previousLevel);
+
+		int GetGroupCap(GameLiving leader, GameLiving playerToInvite);
 
 		public class EntityCountTotalDamagePair(int count, double damage, int highestLevel)
 		{

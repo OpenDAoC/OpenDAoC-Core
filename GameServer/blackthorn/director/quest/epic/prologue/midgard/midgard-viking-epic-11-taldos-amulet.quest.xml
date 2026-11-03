@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="midgard-viking-epic-11-taldos-amulet"
+       version="7"
+       name="Epic - Taldos' Amulet"
+       startNpcId="e6a8ac26-c34e-4536-bb02-41e7a047edc2"
+       minLevel="11"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-viking-epic-15-the-red-dagger-i">
+    <summary>Release Taldos by recovering his stolen amulet from Arakane.</summary>
+    <story>Katla tells of Taldos, a spirit bound by the theft of his amulet. A Thane seeking a good name must recover it from Arakane.</story>
+    <offer-npcs>
+        <npc npcId="e6a8ac26-c34e-4536-bb02-41e7a047edc2"
+             class="21" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Midgard" />
+        <class value="21" />
+        <quest-completed questId="midgard-epic-07-traveler-s-way" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="midgard_viking_epic_11_stolen_taldos_amulet"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="00-katla">
+            <title>Katla's Instruction</title>
+            <description>After reaching the eleventh level, speak with Katla, your Thane trainer, in Jordheim about Taldos and his stolen amulet.</description>
+            <goal>Speak with Katla, your Thane trainer, in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="e6a8ac26-c34e-4536-bb02-41e7a047edc2">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have reached the eleventh level, and now your training opens a greater path. A spirit named Taldos is bound by the loss of his amulet. Find him in East Svealand, recover the stolen amulet, and return it to him so he may finally be released.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e6a8ac26-c34e-4536-bb02-41e7a047edc2" />
+            </objectives>
+        </step>
+        <step id="meet-taldos">
+            <title>The Bound Spirit</title>
+            <description>Find Taldos in East Svealand and help him recover the amulet that binds his spirit. He tests whether you seek a good name rather than easy wealth before trusting you with the task.</description>
+            <goal>Tell Taldos you seek his amulet, then choose a good name over wealth at night.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-taldos-east-svealand">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Are you here to release me, or do you seek my [amulet]?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="amulet">
+                        <actions>
+                            <say-to-player target="event-player">Yes, my amulet. Its theft has chained my spirit to this shore, and I cannot pass beyond the veil without it. Tell me now: do you seek [wealth] for yourself, or will you earn a [good name] through honor?</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="wealth">
+                        <actions>
+                            <say-to-player target="event-player">Greed in a Thane? Then Thor may judge you. I will send you back to him quickly.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="good name">
+                        <actions>
+                            <say-to-player target="event-player">Then prove that honor still guides the living. Kill Arakane, the arachite priest who stole my amulet. He waits on the far side of Nisse's Lair island in East Svealand. Bring my amulet back to me, and I may finally leave this shore.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-midgard-taldos-east-svealand" />
+                <whisper-npc npcId="epic-midgard-taldos-east-svealand"
+                             phrase="amulet"
+                             prompt="Tell Taldos you seek his [amulet]." />
+                <whisper-npc npcId="epic-midgard-taldos-east-svealand"
+                             phrase="good name"
+                             prompt="Choose a [good name] over wealth." />
+            </objectives>
+        </step>
+        <step id="kill-arakane">
+            <title>Arakane</title>
+            <description>Arakane, an arachite priest near Nisse's Lair, holds the stolen amulet whose absence keeps Taldos bound.</description>
+            <goal>Defeat Arakane near Nisse's Lair in East Svealand.</goal>
+            <objectives>
+                <kill mobId="epic-midgard-arakane" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="midgard_viking_epic_11_stolen_taldos_amulet"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="return-amulet">
+            <title>Release Taldos</title>
+            <description>With the stolen amulet reclaimed, Taldos' long bondage can finally end if the relic is restored to its rightful keeper.</description>
+            <goal>Give Taldos' Stolen Amulet to Taldos in East Svealand at night.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-taldos-east-svealand">
+                    <on-receive-item itemId="midgard_viking_epic_11_stolen_taldos_amulet">
+                        <actions>
+                            <say-to-player target="event-player">You have returned my amulet. I can feel the chain that bound me breaking at last. You have given me back my freedom, Thane, and earned the good name you sought. May Thor remember your deed when my spirit crosses beyond this shore.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="epic-midgard-taldos-east-svealand"
+                              itemId="midgard_viking_epic_11_stolen_taldos_amulet" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_viking_epic_11_stolen_taldos_amulet"
+                             count="1" />
+            </on-complete>
+        </step>
+    </steps>
+        <rewards experience="32000" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_625460" count="1" />
+    </rewards>
+</quest>

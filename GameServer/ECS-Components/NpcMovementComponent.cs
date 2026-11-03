@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Numerics;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -16,6 +16,12 @@ namespace DOL.GS
         public static readonly Logger log = LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public const short DEFAULT_WALK_SPEED = 70;
+
+        /// <summary>
+        /// The fastest speed the client can be told about. NPC packets carry speed in the low 11 bits
+        /// and anything above spills into the bits the client reads as flags, making the NPC run backwards.
+        /// </summary>
+        public const short MAX_SPEED_FOR_CLIENT = 0x7FF;
 
         private MovementState _movementState;
         private Vector3 _velocity;
@@ -38,6 +44,12 @@ namespace DOL.GS
         private Path _path = Path.None;
         private AntiExploitImmunityTimer _antiExploitImmunity;
 
+        // Last follow destination snapped to the navmesh. Reused while the target stays put (or slides along flat ground).
+        private Zone _followSnapZone;
+        private long _followSnapRevision;
+        private Vector3 _followSnapSource;
+        private Vector3 _followSnapResult;
+
         public new GameNPC Owner { get; }
         public ref Vector3 Velocity => ref _velocity;
         public ref Vector3 Destination => ref _destination;
@@ -48,6 +60,13 @@ namespace DOL.GS
         public long MovementStartTick { get; set; }
         public long MovementElapsedTicks => IsMoving ? GameLoop.GameLoopTime - MovementStartTick : 0;
         public bool FixedSpeed { get; set; }
+
+        /// <summary>
+        /// Raises the speed limit each point of a path imposes, so an NPC that is meant to run a
+        /// route faster than the route was drawn for is not clamped back down to it. 1.0 keeps the
+        /// path's own limit.
+        /// </summary>
+        public double PathSpeedMultiplier { get; set; } = 1.0;
         public override short MaxSpeed => FixedSpeed ? MaxSpeedBase : base.MaxSpeed;
         public bool IsMovingOnPath => IsFlagSet(MovementState.OnPath);
         public bool IsDestinationValid { get; private set; }
@@ -55,9 +74,11 @@ namespace DOL.GS
         public bool CanRoam => Properties.ALLOW_ROAM && RoamingRange > 0 && !CanMoveOnPath;
         public bool CanMoveOnPath => !_path.IsNone;
         public double HorizontalVelocityForClient { get; private set; }
+        public short SpeedForClient => Math.Min(CurrentSpeed, MAX_SPEED_FOR_CLIENT);
         public bool HasActiveResetHeadingTimer => _resetHeadingTimer?.IsAlive == true;
         public bool IsPathVisualizationActive => _pathVisualization != null;
         public bool ShouldForceFlyingFlag => _pathfinder.IsJumping || IsPathVisualizationActive;
+        public void ForcePathReplot() => _pathfinder.ForceReplot = true;
         public ref Vector3 DestinationForClient => ref _destinationForClient;
         public ref Vector3 PositionForClient => ref _positionForClientTick == GameLoop.GameLoopTime ? ref _positionForClient : ref _ownerPosition;
 
@@ -155,6 +176,9 @@ namespace DOL.GS
 
         public void WalkTo(Vector3 destination, short speed)
         {
+            if (!IsFlagSet(MovementState.OnPath))
+                _pathfinder.ClearLookahead();
+
             _movementRequest.Set(MovementRequestType.Walk, destination, speed);
             SetFlag(MovementState.Request);
             AddToServiceObjectStore();
@@ -162,6 +186,9 @@ namespace DOL.GS
 
         public void PathTo(Vector3 destination, short speed)
         {
+            if (!IsFlagSet(MovementState.OnPath))
+                _pathfinder.ClearLookahead();
+
             _movementRequest.Set(MovementRequestType.Path, destination, speed);
             SetFlag(MovementState.Request);
             AddToServiceObjectStore();
@@ -226,7 +253,18 @@ namespace DOL.GS
                 }
 
                 SetFlag(MovementState.OnPath);
-                PathTo(new(CurrentPathPoint.X, CurrentPathPoint.Y, CurrentPathPoint.Z), Math.Min(_moveOnPathSpeed, CurrentPathPoint.MaxSpeed));
+
+                // A newly loaded path can start on the NPC's current position.
+                // A zero-distance request does not schedule an arrival tick, so
+                // advance only this initial waypoint before requesting movement.
+                if (Owner.IsWithinRadius(CurrentPathPoint, 10))
+                {
+                    MoveToNextPathPoint();
+                    return;
+                }
+
+                PathTo(new(CurrentPathPoint.X, CurrentPathPoint.Y, CurrentPathPoint.Z), GetPathPointSpeed(CurrentPathPoint));
+                PreparePathPointLookahead();
                 return;
             }
 
@@ -253,12 +291,24 @@ namespace DOL.GS
                 CurrentPathPoint.Prev ?? CurrentPathPoint;
             Vector3 destination = new(CurrentPathPoint.X, CurrentPathPoint.Y, CurrentPathPoint.Z);
             PathTo(destination, Owner.MaxSpeed);
+            PreparePathPointLookahead();
+        }
+
+        /// <summary>The speed a leg of a path is walked at: the requested speed, held down to what
+        /// the point allows once the multiplier has widened it, and never faster than the client can show.</summary>
+        private short GetPathPointSpeed(PathPoint point)
+        {
+            double allowed = Math.Min(point.MaxSpeed * PathSpeedMultiplier, MAX_SPEED_FOR_CLIENT);
+            return allowed >= _moveOnPathSpeed ? _moveOnPathSpeed : (short) allowed;
         }
 
         public void StopMovingOnPath()
         {
             if (!IsFlagSet(MovementState.OnPath))
+            {
+                _pathfinder.ClearLookahead();
                 return;
+            }
 
             UnsetFlag(MovementState.OnPath);
 
@@ -266,6 +316,8 @@ namespace DOL.GS
                 Owner.RemoveFromWorld();
             else
                 UpdateMovement(0);
+
+            _pathfinder.ClearLookahead();
 
             // We don't reset CurrentPathPoint here to allow the path to be resumed. This must be done manually if needed (on NPC death for example).
         }
@@ -482,7 +534,7 @@ namespace DOL.GS
                 _velocity = direction * scale;
             }
 
-            HorizontalVelocityForClient = _velocity.AsVector2().Length();
+            HorizontalVelocityForClient = Math.Min(_velocity.AsVector2().Length(), MAX_SPEED_FOR_CLIENT);
             return;
         }
 
@@ -554,7 +606,11 @@ namespace DOL.GS
                 return;
             }
 
-            PathingStep step = _pathfinder.GetNextStep(zone, _ownerPosition, destination);
+            PathingStep step = _pathfinder.GetNextStep(
+                zone,
+                _ownerPosition,
+                destination,
+                IsFlagSet(MovementState.OnPath));
             Vector3? snapPosition = step.SnapPosition;
 
             if (snapPosition.HasValue)
@@ -658,22 +714,34 @@ namespace DOL.GS
                 }
             }
 
+            // The way position is updated ensures that we never move past the destination, so we need to take potential small inaccuracies into account.
+            long minDistanceSquared = (MinFollowDistance + 1) * (MinFollowDistance + 1);
+            float distanceSquared = (targetPos - _ownerPosition).LengthSquared();
+
+            // Already close enough to the target itself, so there is no destination to snap or path to.
+            if (distanceSquared <= minDistanceSquared)
+                return HoldFollowPosition();
+
             // Snap the destination to the mesh with a generous search distance.
             Zone zone = Owner.CurrentRegion.GetZone((int) targetPos.X, (int) targetPos.Y);
 
+            // A follow target outside every zone (off the map) can't be reached.
+            if (zone == null)
+            {
+                HandleUnreachableDestination(targetPos);
+                return Properties.GAMENPC_FOLLOWCHECK_TIME;
+            }
+
             if (zone.IsPathfindingEnabled)
             {
-                const float MAX_SNAP_DISTANCE = 128f;
-
-                if (!PathfindingProvider.Instance.TrySnapToMesh(zone, ref targetPos, MAX_SNAP_DISTANCE))
+                if (!TrySnapFollowDestination(zone, ref targetPos))
                 {
                     HandleUnreachableDestination(targetPos);
                     return Properties.GAMENPC_FOLLOWCHECK_TIME;
                 }
-            }
 
-            Vector3 relative = targetPos - _ownerPosition;
-            float distanceSquared = relative.LengthSquared();
+                distanceSquared = (targetPos - _ownerPosition).LengthSquared();
+            }
 
             if (distanceSquared > MaxFollowDistance * MaxFollowDistance)
             {
@@ -681,18 +749,8 @@ namespace DOL.GS
                 return 0;
             }
 
-            // The way position is updated ensures that we never move past the destination, so we need to take potential small inaccuracies into account.
-            if (distanceSquared <= (MinFollowDistance + 1) * (MinFollowDistance + 1))
-            {
-                ClearAntiExploitImmunity();
-                TurnTo(FollowTarget);
-
-                if (IsMoving)
-                    UpdateMovement(0);
-
-                UnsetFlag(MovementState.Pathfinding); // Ensures the NPC doesn't try to reach remaining nodes.
-                return Properties.GAMENPC_FOLLOWCHECK_TIME;
-            }
+            if (distanceSquared <= minDistanceSquared)
+                return HoldFollowPosition();
 
             float distance = MathF.Sqrt(distanceSquared);
             short speed;
@@ -705,6 +763,62 @@ namespace DOL.GS
 
             PathToInternal(targetPos, Math.Max((short) 20, speed));
             return Properties.GAMENPC_FOLLOWCHECK_TIME;
+        }
+
+        private int HoldFollowPosition()
+        {
+            ClearAntiExploitImmunity();
+            TurnTo(FollowTarget);
+
+            if (IsMoving)
+                UpdateMovement(0);
+
+            UnsetFlag(MovementState.Pathfinding); // Ensures the NPC doesn't try to reach remaining nodes.
+            return Properties.GAMENPC_FOLLOWCHECK_TIME;
+        }
+
+        private bool TrySnapFollowDestination(Zone zone, ref Vector3 destination)
+        {
+            const float MAX_SNAP_DISTANCE = 128f;
+            const float RESNAP_DISTANCE = 16f;
+
+            // Snapping is a native navmesh query and follow checks run every few ticks for every fighting NPC and pet.
+            // Reuse the last result while the navmesh is unchanged and the target hasn't moved.
+            // A snap that only moved the target vertically (standing on or just above the mesh) is shifted along with the target for short moves.
+            long revision = PathfindingProvider.Instance.GetNavigationRevision(zone);
+
+            if (_followSnapZone == zone && _followSnapRevision == revision)
+            {
+                Vector3 moved = destination - _followSnapSource;
+
+                if (moved == Vector3.Zero)
+                {
+                    destination = _followSnapResult;
+                    return true;
+                }
+
+                Vector3 offset = _followSnapResult - _followSnapSource;
+
+                if (offset.X * offset.X + offset.Y * offset.Y <= 1f && moved.LengthSquared() <= RESNAP_DISTANCE * RESNAP_DISTANCE)
+                {
+                    destination += offset;
+                    return true;
+                }
+            }
+
+            Vector3 source = destination;
+
+            if (!PathfindingProvider.Instance.TrySnapToMesh(zone, ref destination, MAX_SNAP_DISTANCE))
+            {
+                _followSnapZone = null;
+                return false;
+            }
+
+            _followSnapZone = zone;
+            _followSnapRevision = revision;
+            _followSnapSource = source;
+            _followSnapResult = destination;
+            return true;
         }
 
         private void HandleUnreachableDestination(Vector3 destination)
@@ -781,7 +895,24 @@ namespace DOL.GS
 
         private void StartAntiExploitImmunity()
         {
-            _antiExploitImmunity ??= new(this);
+            if (_antiExploitImmunity != null)
+                return;
+
+            Zone zone = Owner.CurrentZone;
+            Point3D spawnPoint = Owner.SpawnPoint;
+
+            if (log.IsWarnEnabled)
+            {
+                log.Warn($"NPC pathing failed; applying anti-exploit damage immunity to mob " +
+                    $"'{Owner.Name}' (internal ID: {Owner.InternalID}, template: {Owner.NPCTemplate?.TemplateId ?? -1}) " +
+                    $"at ({Owner.X}, {Owner.Y}, {Owner.Z}) in region {Owner.CurrentRegionID}, " +
+                    $"zone {zone?.ID ?? 0} '{zone?.Description ?? "Unknown"}'. " +
+                    $"Destination: ({_destination.X:0}, {_destination.Y:0}, {_destination.Z:0}); " +
+                    $"spawn: ({spawnPoint.X}, {spawnPoint.Y}, {spawnPoint.Z}); " +
+                    $"path: '{PathId}'; follow target: '{FollowTarget?.Name ?? "none"}'.");
+            }
+
+            _antiExploitImmunity = new(this);
         }
 
         private void ClearAntiExploitImmunity()
@@ -865,16 +996,63 @@ namespace DOL.GS
             if (_path.Point != null)
             {
                 Vector3 destination = new(CurrentPathPoint.X, CurrentPathPoint.Y, CurrentPathPoint.Z);
-                short speed = Math.Min(_moveOnPathSpeed, _path.Point.MaxSpeed);
+                short speed = GetPathPointSpeed(_path.Point);
+
+                // A pathpoint is a new fixed destination. Do not reuse a nearby completed route.
+                _pathfinder.ForceReplot = true;
 
                 // Minor optimization allowing faster transitions if this is called from Tick.
                 if (ServiceObjectId.IsRunning)
                     PathToInternal(destination, speed);
                 else
                     PathTo(destination, speed);
+
+                PreparePathPointLookahead();
             }
             else
                 StopMovingOnPath();
+        }
+
+        private void PreparePathPointLookahead()
+        {
+            if (CurrentPathPoint == null || !_pathfinder.ShouldPath)
+                return;
+
+            PathPoint following = GetFollowingPathPoint(CurrentPathPoint);
+
+            if (following == null)
+                return;
+
+            Zone zone = Owner.CurrentRegion.GetZone(CurrentPathPoint.X, CurrentPathPoint.Y);
+
+            if (zone?.IsPathfindingEnabled != true)
+                return;
+
+            _pathfinder.PrepareLookahead(
+                zone,
+                new(CurrentPathPoint.X, CurrentPathPoint.Y, CurrentPathPoint.Z),
+                new(following.X, following.Y, following.Z));
+        }
+
+        private PathPoint GetFollowingPathPoint(PathPoint point)
+        {
+            PathPoint following = _path.IsReversing ? point.Prev : point.Next;
+
+            if (following != null)
+                return following;
+
+            switch (point.Type)
+            {
+                case EPathType.Loop:
+                    return MovementMgr.FindFirstPathPoint(point);
+                case EPathType.Path_Reverse:
+                {
+                    bool reversing = !_path.IsReversing;
+                    return reversing ? point.Prev : point.Next;
+                }
+                default:
+                    return null;
+            }
         }
 
         private void PrepareValuesForClient(bool wasMoving, double distanceToTarget)

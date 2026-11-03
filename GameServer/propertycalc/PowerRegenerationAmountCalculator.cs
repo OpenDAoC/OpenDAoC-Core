@@ -24,14 +24,21 @@ namespace DOL.GS.PropertyCalc
               - All health and power regeneration aids are now twice as effective.
              */
 
-            // Reverted 1.87 changes.
-            // From DoL's `5 + (living.Level / 2.75)`.
-            // 12 power per tick at level 50 instead of 23.18.
-            double regen = 2.5 + living.Level * 0.2;
+            // [BT] Regen rates increased from 1.65.
+            //double regen = living.LevelToUse / 10.0 + living.LevelToUse / 2.75;
+            double regen = 2 + living.LevelToUse * 0.425;
             int debuff = living.SpecBuffBonusCategory[property];
 
             if (debuff < 0)
                 debuff = -debuff;
+
+            if (living.InCombat)
+            {
+                regen /= 2;
+            } else if (!living.IsSitting)
+            {
+                regen /= 1.3;
+            }
 
             regen += living.BaseBuffBonusCategory[property] + living.AbilityBonus[property] + living.ItemBonus[property] - debuff;
 

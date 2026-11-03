@@ -133,6 +133,19 @@ namespace DOL.GS
             return DateTime.MinValue;
         }
 
+        public DateTime GetNextRollover(IntervalKey intervalKey)
+        {
+            foreach (IntervalTracker tracker in _trackers)
+            {
+                if (tracker.Key != intervalKey)
+                    continue;
+
+                return tracker.NextRollover;
+            }
+
+            return DateTime.MinValue;
+        }
+
         public void ForceExecute(IntervalKey intervalKey)
         {
             DateTime now = DateTime.Now;

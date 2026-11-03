@@ -1,3 +1,5 @@
+using DOL.GS;
+using DOL.GS.PlayerTitles;
 using DOL.Language;
 
 namespace DOL.GS.PlayerTitles

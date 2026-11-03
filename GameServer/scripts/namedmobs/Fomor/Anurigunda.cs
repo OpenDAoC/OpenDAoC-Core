@@ -48,7 +48,7 @@ namespace DOL.GS
 
 			return base.HasAbility(keyName);
 		}
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			foreach (GameNPC npc in WorldMgr.GetNPCsFromRegion(CurrentRegionID))
 			{
@@ -60,7 +60,7 @@ namespace DOL.GS
 					}
 				}
 			}
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
         }
         public override bool AddToWorld()
 		{

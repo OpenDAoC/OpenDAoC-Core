@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-academy-epic-45-symbol-of-the-broken-ii"
+       version="3"
+       name="Epic - Symbol of the Broken II"
+       startNpcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a"
+       minLevel="45"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-academy-epic-48-symbol-of-the-broken-iii">
+    <summary>Speak with your class trainer, recover Dathmul's dust, give it to Loremaster Alain, defeat Uther's shade, and return to your trainer for the Academy reward.</summary>
+    <story>The Academy believes Uther Pendragon knew where Morgana's necromantic work began. Speak with the trainer of your own class, recover Dathmul's dust in Snowdonia, give it to Loremaster Alain in Camelot, and then enter Stonehenge Barrows so Uther's shade can answer before you return to the trainer who sent you.</story>
+    <notes>Sources: Allakhazam quest 459 and its three linked reward records; Academy live log; legacy TW_SymbolOfTheBrokenII implementation. Live MariaDB verification on 2026-09-27 confirms Master Dubri (class 4, Mob_ID 9fb00784-644e-4773-924d-be327e04bdb7), Magess Cormac (class 8, Mob_ID e0a4ea3f-d279-47ee-becf-d4e0db87256a), and Master Grundelth (class 7, Mob_ID 78ca1b9f-e4af-4ad9-a998-f7bc0983b78b) in City of Camelot, realm 1, region 10. Dathmul (Mob_ID 60a6b1e0-1725-42fd-8ba4-9798972d1e0a) is a unique level-47 named mob in Snowdonia, region 239; Shade of Uther Pendragon (Mob_ID a59da764-aee8-4ca4-bf52-930a8b9547e3) is a unique level-55 named mob in Stonehenge Barrows, region 20. Loremaster Alain is in City of Camelot. The archive confirms 1,970,786,560 XP at level 49 and the three class rewards; it says coin is granted but gives no numeric amount, so the definition retains the existing source value of zero rather than inventing a payout. The three cloaks explicitly preserve their documented class, magic level, bonuses, quality, and level requirement. Dathmul's Dust is the only intermediate quest item: the delivery to Alain consumes it before the Uther step begins. No unsupported named Dathmul landmark or physical quest prop is referenced.</notes>
+    <offer-npcs>
+        <npc npcId="9fb00784-644e-4773-924d-be327e04bdb7"
+             class="4" />
+        <npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a"
+             class="8" />
+        <npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b"
+             class="7" />
+    </offer-npcs>
+    
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="4, 8, 7" />
+        <quest-completed questId="albion-academy-epic-43-symbol-of-the-broken-i" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="albion_academy_epic_45_dathmul_dust"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="00-trainer-minstrel"
+              title="Speak with Master Dubri"
+              optional="true">
+            <conditions>
+                <class value="4" />
+            </conditions>
+            <description>Begin with Master Dubri, your Minstrel trainer in Camelot. His account of Uther's broken symbol explains why Dathmul's dust must be carried through the Academy's next chapter.</description>
+            <goal>Speak with Master Dubri about the broken symbol.</goal>
+            <npc-behaviors>
+                <npc npcId="9fb00784-644e-4773-924d-be327e04bdb7">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have reached the point at which the Academy's old account can no longer remain a story told by other voices. The broken symbol recovered in the last chapter was not merely a warning; it was a fragment of the road Uther Pendragon once followed when Morgana's designs began to poison the kingdom's memory. Your Minstrel's ear may catch what a hurried soldier misses, so listen for the thread beneath the names. Go into Snowdonia and defeat the named Hollow Man called Dathmul. Bring the dust left by that victory to Loremaster Alain in Camelot, because he is the keeper who must receive the proof before the road continues. Then enter Stonehenge Barrows and face Uther's shade. Only the dead king can tell us whether the tower's shadow still reaches toward Lyonesse. When his answer is won, return to me, because this Academy entrusts its rewards to the trainer who first judged your part in the work.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="9fb00784-644e-4773-924d-be327e04bdb7" />
+            </objectives>
+        </step>
+        <step id="00-trainer-sorcerer"
+              title="Speak with Magess Cormac"
+              optional="true">
+            <conditions>
+                <class value="8" />
+            </conditions>
+            <description>Begin with Magess Cormac, your Sorcerer trainer in Camelot. Her account of Uther's broken symbol explains why Dathmul's dust must be carried through the Academy's next chapter.</description>
+            <goal>Speak with Magess Cormac about the broken symbol.</goal>
+            <npc-behaviors>
+                <npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Academy has reached the edge of a question that cannot be solved by reading one old report or repeating one trusted name. The broken symbol recovered in the last chapter is a surviving piece of the path Uther Pendragon followed before Morgana's work turned the kingdom's memory against itself. A Sorcerer should understand that residue carries history, and that a careless hand can destroy the evidence it means to preserve. Travel to Snowdonia and defeat the named Hollow Man Dathmul. Bring his dust to Loremaster Alain in Camelot, whose place in this chapter is to receive what Dathmul left behind and send the inquiry onward. Then travel to Stonehenge Barrows and confront Uther's shade. His answer may reveal whether Morgana's tower still matters in Lyonesse. Once the shade has spoken, return to me; the trainer who begins this inquiry must also judge what you have brought back.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a" />
+            </objectives>
+        </step>
+        <step id="00-trainer-wizard"
+              title="Speak with Master Grundelth"
+              optional="true">
+            <conditions>
+                <class value="7" />
+            </conditions>
+            <description>Begin with Master Grundelth, your Wizard trainer in Camelot. His account of Uther's broken symbol explains why Dathmul's dust must be carried through the Academy's next chapter.</description>
+            <goal>Speak with Master Grundelth about the broken symbol.</goal>
+            <npc-behaviors>
+                <npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The signs we recovered have the shape of a working whose final purpose was hidden when Uther's road broke apart. The Academy needs a Wizard who can respect the difference between an answer and the trace that makes an answer trustworthy. Go to Snowdonia and defeat the named Hollow Man Dathmul, then bring the dust of that victory to Loremaster Alain in Camelot. Alain must receive the dust before you travel to Stonehenge Barrows and confront the Shade of Uther Pendragon. Do not expect the dead king to speak kindly, for Morgana's design has left him with more torment than memory, but his testimony may tell us whether the ruined tower in Lyonesse remains part of the danger. After Uther has answered, return to me and receive the reward reserved for the Wizard who carried the inquiry to its end.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b" />
+            </objectives>
+        </step>
+        <step id="01-dathmul">
+            <title>Dathmul's Offering</title>
+            <description>Dathmul is a named Hollow Man north of Caer Hurbury in Snowdonia. Defeat him and recover the dust that the archive sends you to give to Loremaster Alain before you face the dead king in Stonehenge Barrows.</description>
+            <goal>Defeat Dathmul in Snowdonia.</goal>
+            <objectives>
+                <kill mobId="60a6b1e0-1725-42fd-8ba4-9798972d1e0a" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_academy_epic_45_dathmul_dust"
+                           count="1" />
+                <message>You gather a sample of dust from Dathmul.</message>
+            </on-complete>
+        </step>
+        <step id="02-alain">
+            <title>Give the Dust to Alain</title>
+            <description>Loremaster Alain receives Dathmul's dust in Camelot. Complete this handoff before traveling to Stonehenge Barrows to confront Uther's shade.</description>
+            <goal>Give Dathmul's dust to Loremaster Alain in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22">
+                    <on-receive-item itemId="albion_academy_epic_45_dathmul_dust">
+                        <actions>
+                            <say-to-player target="event-player">I have watched your progress with interest, and this is indeed the dust the Academy required. Dathmul's death has brought the investigation to the threshold where the living can no longer answer the question left by Uther Pendragon. I accept what you recovered, and with that handoff the Academy's account has passed from the roads of Snowdonia back into the keeping of Camelot. Now travel to Stonehenge Barrows and seek the Shade of Uther Pendragon. Do not expect a simple confession from a dead king who has endured Morgana's torment; you must defeat the shade before the memory buried within him can reach you. Return to your own trainer after the encounter, because the answer belongs to the chapter that began when the Academy sent you to Dathmul.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22"
+                              itemId="albion_academy_epic_45_dathmul_dust"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <message>Loremaster Alain receives Dathmul's dust and sends you onward to Stonehenge Barrows.</message>
+            </on-complete>
+        </step>
+        <step id="03-uther">
+            <title>Uther's Torment</title>
+            <description>Descend into Stonehenge Barrows and confront Uther's shade. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat the Shade of Uther Pendragon in Stonehenge Barrows.</goal>
+            <objectives>
+                <kill mobId="a59da764-aee8-4ca4-bf52-930a8b9547e3" />
+            </objectives>
+            <on-complete>
+                <message>Released briefly from Morgana's torment, Uther reveals that the ruined tower lies in Lyonesse, beyond his reach and within the road the Academy must follow next.</message>
+            </on-complete>
+        </step>
+        <step id="04-trainer-minstrel"
+              title="Return to Master Dubri"
+              optional="true">
+            <conditions>
+                <class value="4" />
+            </conditions>
+            <description>Return to Master Dubri in Camelot after Uther's shade has answered. The Minstrel trainer who began your inquiry now holds the Academy's reward.</description>
+            <goal>Return to Master Dubri for your reward.</goal>
+            <npc-behaviors>
+                <npc npcId="9fb00784-644e-4773-924d-be327e04bdb7">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have returned with the testimony of a king who should have been allowed to rest, and that testimony gives the Academy a direction rather than a comfort. Uther's warning places Morgana's ruined work within the reach of Lyonesse, but it also tells us that the path was broken before the tower could be made harmless. Your patience, your listening, and your willingness to carry meaning from one keeper to another have preserved the thread that Dathmul's dust began. Take the cloak prepared for a Minstrel and remember that its value is not only in the protection it offers. The next chapter will demand that you hear what others dismiss, recognize what the dead cannot explain twice, and bring the Academy's answer back before the shadow chooses a new shape.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="9fb00784-644e-4773-924d-be327e04bdb7" />
+            </objectives>
+        </step>
+        <step id="04-trainer-sorcerer"
+              title="Return to Magess Cormac"
+              optional="true">
+            <conditions>
+                <class value="8" />
+            </conditions>
+            <description>Return to Magess Cormac in Camelot after Uther's shade has answered. The Sorcerer trainer who began your inquiry now holds the Academy's reward.</description>
+            <goal>Return to Magess Cormac for your reward.</goal>
+            <npc-behaviors>
+                <npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have brought back more than a rumor: you carried Dathmul's dust to Alain, endured the presence of Uther's shade, and returned with a warning that can be tested. The Academy now knows that Morgana's ruined work in Lyonesse is not a dead subject, because the dead king still recognized the road that led toward it. Your discipline kept the evidence moving from Snowdonia to Camelot and your judgment kept the testimony from becoming another frightened tale. Accept the cloak prepared for a Sorcerer, and understand that its enchantment marks a responsibility as much as it grants a reward. The next chapter will ask you to turn this fragment of history into a method for breaking the tower's surviving power before it can be gathered by a new hand.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a" />
+            </objectives>
+        </step>
+        <step id="04-trainer-wizard"
+              title="Return to Master Grundelth"
+              optional="true">
+            <conditions>
+                <class value="7" />
+            </conditions>
+            <description>Return to Master Grundelth in Camelot after Uther's shade has answered. The Wizard trainer who began your inquiry now holds the Academy's reward.</description>
+            <goal>Return to Master Grundelth for your reward.</goal>
+            <npc-behaviors>
+                <npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The answer has survived the road because you treated every part of the working as meaningful: Dathmul's dust, Alain's receipt of it, the barrows, and the fractured testimony of Uther Pendragon. The shade confirms that Morgana's tower in Lyonesse remains tied to the danger we have been tracing, but it also reveals why raw force will not be enough. A Wizard must know when to preserve a pattern, when to unravel it, and when an old power has hidden its weakness inside the story of its own destruction. Accept the cloak prepared for your discipline. At the next stage, the Academy will need you to transform this warning into a way of breaking the tower without giving its surviving magic another vessel.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b" />
+            </objectives>
+        </step>
+    </steps>
+        <rewards experience="1970786560" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_academy_epic_45_cape_of_coruscating_harmony" count="1" class="4" />
+        <item itemId="albion_academy_epic_45_cloak_of_mental_acuity" count="1" class="8" />
+        <item itemId="albion_academy_epic_45_bernors_well_used_cloak" count="1" class="7" />
+    </rewards>
+</quest>

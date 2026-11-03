@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../GameServer/GameServer.csproj" />
+    <!-- GameLab builds real BTPlayers against an in-memory database, without starting a server. -->
+    <ProjectReference Include="../../GameLab/Blackthorn.GameLab.csproj" />
+  </ItemGroup>
+</Project>

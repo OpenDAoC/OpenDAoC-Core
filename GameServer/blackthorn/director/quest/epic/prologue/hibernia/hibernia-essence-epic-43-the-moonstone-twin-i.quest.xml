@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="hibernia-essence-epic-43-the-moonstone-twin-i"
+       version="5"
+       name="Epic - The Moonstone Twin I"
+       startNpcId="e3ddfd06-df60-49d7-89db-aed059867903"
+       minLevel="43"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="hibernia-essence-epic-45-the-moonstone-twin-ii">
+    <summary>Learn the Faerie Queen's tragedy, hunt her night-roaming court, and recover the first Half-Stone.</summary>
+    <story>Fagan concealed a second means of freeing Caithor. Brigit needs both halves of an Otherworld gem before the Moonstone's twin can be destroyed.</story>
+    <notes>Sources: Allakhazam quest 297 and the supplied Moonstone Twin capture. Live MariaDB verifies the four class trainers Selia (Bard, e3ddfd06-df60-49d7-89db-aed059867903), Lasairiona (Champion, 8691201a-2941-4afe-a4a5-b391ba6a3870), Anwar (Enchanter, 70a2771e-e66a-4b49-b6e9-bc96c0fc93bb), and Blathnaid (Nightshade, 24738032-094b-409d-aa75-d4b965c31b99), plus Seren (4ee0b488-d562-49e2-ad5d-abd9b92a38c6) and Blanche in region 201/Tir na Nog. Brigit and Harper Robena have no production mob rows; the existing live NPC Director actors are deliberate runtime adapters at the archive-described palace/home route. The live Cursed Forest is region 241, zone 208. Its Faerie Queen anchor is level 57, model 387, faction 81; the new Adviser, Jester, and Faerie Maiden are level-55 Faerie Court actors placed around that verified anchor, using server faction 81, which is hostile to the live Leprechauns faction 92. The capture records 2,263,839,294 XP, four gold plus an unspecified silver amount, and Lifter's Belt. Reward pages confirm the four class rewards; live templates are used as bases and explicit overrides preserve the archived level, utility, class, realm, and bonuses where the live templates differ.</notes>
+    <offer-npcs>
+        <npc npcId="e3ddfd06-df60-49d7-89db-aed059867903"
+             class="48" />
+        <npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870"
+             class="45" />
+        <npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb"
+             class="41" />
+        <npc npcId="24738032-094b-409d-aa75-d4b965c31b99"
+             class="49" />
+    </offer-npcs>
+    
+    <eligibility>
+        <realm value="Hibernia" />
+        <class-any value="48, 45, 41, 49" />
+        <quest-completed questId="hibernia-essence-epic-40-ilisas-trade" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="e43half"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-brigit">
+            <title>The Moonstone's Twin</title>
+            <description>Brigit waits in the Tir na Nog palace with a warning about a second danger tied to the Moonstone.</description>
+            <goal>Speak with Brigit in Tir na Nog.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-hibernia-brigit">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You aided Fagan by finding Rory and returning the Moonstone, but Fagan did not tell you the whole danger. Caithor can return by another road: the Moonstone has a twin, a conduit of darker magic, and three lesser stones could let him cross time with power greater than any mortal should hold. We must defeat him rather than merely delay him. First recover the two halves of the gem once used by a Faerie Queen to preserve her mortal lover. Harper Robena, an old teller of that tragedy, lives in one of Tir na Nog's quieter homes. Ask her about the half stones, then follow the history wherever it leads. Bring the first half to me intact; its magic is dangerous, but without it we cannot destroy the twin.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-hibernia-brigit" />
+            </objectives>
+        </step>
+        <step id="02-robena">
+            <title>The Immortal Queen</title>
+            <description>Harper Robena lives in a quiet Tir na Nog home. Her memory of the Faerie Queen may reveal where the first half of the twin stone lies.</description>
+            <goal>Ask Harper Robena in Tir na Nog about the Half-Stones.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-hibernia-harper-robena">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Long ago an immortal Faerie Queen loved a mortal man and became obsessed with holding back his age. When natural craft failed, she sought forbidden workings in Albion until the Elven Court commanded her to stop, but she refused. With a gem coveted from the Veil she bound her lover, herself, and her court between this world and the Otherworld, then broke the gem and kept one half while giving him the other. The Faerie Queen still exists in the old tales, and her night-roaming steeds remain part of the danger. Speak with Seren, the arrow merchant near Blanche in Tir na Nog; she has seen the steeds wander and can tell you where the first half-stone may be won. Return to Brigit with it, because the two halves must eventually be brought together before Caithor can be faced.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-hibernia-harper-robena" />
+            </objectives>
+        </step>
+        <step id="03-seren">
+            <title>The Night Court</title>
+            <description>Seren, the arrow merchant near Blanche, knows where the Faerie Court gathers in the Cursed Forest.</description>
+            <goal>Ask Seren in the tavern of Tir Na Nog about the Faerie Court.</goal>
+            <npc-behaviors>
+                <npc npcId="4ee0b488-d562-49e2-ad5d-abd9b92a38c6">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have heard Robena's account, so I will give you the part I know from the road. The Faerie Court does not keep a kindly home or a fixed camp that a traveler can simply approach; its servants gather in the Cursed Forest after darkness, bound together by the old queen's grief. The Adviser travels with the Jester, and the Faerie Maiden belongs to the same hostile company. They are not harmless witnesses to the tragedy: they are the court that guards the first Half-Stone and must be broken before the stone can be carried away. Find the three named servants in the forest, defeat the Adviser, the Jester, and the Faerie Maiden, then return to Brigit in Tir na Nog. What you bring her will be the first piece of a greater answer, and the next chapter will concern the other half.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="4ee0b488-d562-49e2-ad5d-abd9b92a38c6" />
+            </objectives>
+            <on-complete>
+                <message>Seren confirms that the separate members of the Faerie Court roam the Cursed Forest only at night.</message>
+            </on-complete>
+        </step>
+        <step id="04-court">
+            <title>The First Half-Stone</title>
+            <description>At night, enter the Cursed Forest and break the Faerie Court that guards the first Half-Stone.</description>
+            <goal>Defeat the Adviser, Jester, and Faerie Maiden in the Cursed Forest.</goal>
+            <objectives>
+                <kill mobId="epic-hibernia-faerie-court-adviser" />
+                <kill mobId="epic-hibernia-faerie-court-jester" />
+                <kill mobId="epic-hibernia-faerie-court-maiden" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e43half"
+                           count="1" />
+                <message>The three members of the Faerie Court have fallen, and the first Half-Stone is yours.</message>
+            </on-complete>
+        </step>
+        <step id="05-brigit">
+            <title>The Lover's Half</title>
+            <description>Return the first Half-Stone to Brigit in Tir na Nog so its power can be joined to the other half in the next chapter.</description>
+            <goal>Give the Half-Stone to Brigit in Tir na Nog.</goal>
+            <objectives>
+                <deliver-item npcId="epic-hibernia-brigit"
+                              itemId="e43half"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e43half"
+                             count="1" />
+            </on-complete>
+        </step>
+    </steps>
+        <rewards experience="2263839294" money="40000" realmPoints="0" bountyPoints="0">
+        <item itemId="e43bard" count="1" class="48" />
+        <item itemId="dbe_97763" count="1" class="45" />
+        <item itemId="dbe_107129" count="1" class="41" />
+        <item itemId="dbe_725669" count="1" class="49" />
+    </rewards>
+</quest>

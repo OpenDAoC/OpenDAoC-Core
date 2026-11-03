@@ -1,0 +1,166 @@
+{
+  "id": "albion_lore_20_yarleys_watch",
+  "name": "Yarley's Watch",
+  "storytext": "Blair Aldar fears the western marches are no longer testing only paths. The trouble is pushing into household ground now: farms, watch-posts, and the daily trust that lets ordinary people live under the peace without speaking of it. If Cornwall is being measured instead of plundered, then someone or something is preparing judgment, not appetite.",
+  "summary": "Blair Aldar sends you through Yarley's Farm and the nearby watch-sites to learn how Cornwall's household peace is being tested.",
+  "acceptText": "Blair says the first sign of a realm in danger is not always battle. Sometimes it is the moment honest folk begin to feel surveyed. He wants witness, not rumor.",
+  "finishText": "Commander Hayward says the pattern is no longer deniable. The west is studying who still lives by Albion's order and who merely shelters under it. He calls it the first household measure of a larger reckoning.",
+  "minLevel": 18,
+  "maxLevel": 23,
+  "recommendedLevel": 20,
+  "moneyReward": 0,
+  "expReward": 1600000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "questDependency": "albion_lore_15_greenwood_border",
+  "startNpcNames": [
+    "Blair Aldar"
+  ],
+  "metadata": {
+    "chain": "The Broken King's Peace",
+    "chapterRole": "Household test",
+    "overarchingStory": "Albion's king's peace was once renewed by road, household, and holy witness. Now the land remembers the old words, but no longer yields easy obedience, and each chapter reveals another part of that covenant rising to judge the realm."
+  },
+  "steps": [
+    {
+      "stepId": "albion-lore-20-blair",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Blair Aldar where Cornwall first felt the change.",
+      "targetCount": 1,
+      "npcName": "Blair Aldar",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Start with the Yarleys. Farms notice a wrong earlier than castles do, because they live by habit and weather. If the trouble is measuring households, the first honest account will be in their yard."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-20-yarley-farm",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Reach Yarley's Farm and hear what the household has seen.",
+      "targetCount": 1,
+      "areaName": "Yarley's Farm",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The farm feels unsettled in a patient way, as if something has been counting comings and goings rather than merely prowling for food."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-20-addard",
+      "order": 3,
+      "type": "talk_to_npc",
+      "description": "Speak with Addard Yarley about how the trouble first touched the farm.",
+      "targetCount": 1,
+      "npcName": "Addard Yarley",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "It started with missing hens and scratched gates, and I would have called it nuisance if it had stopped there. But the prints did not lead toward the coops. They led along the lanes, as though the beasts were learning the shape of our days."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Addard Yarley says the first signs looked like theft, but behaved more like deliberate study."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-20-john",
+      "order": 4,
+      "type": "talk_to_npc",
+      "description": "Ask John Yarley who has been watching the roads near the farm.",
+      "targetCount": 1,
+      "npcName": "John Yarley",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Not poachers. Not proper scouts either. Men and things that should have kept to wood or ruin have been pacing the lanes like reeves with the wrong lord behind them. Someone wants to know which farms still trust the king's road."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "John Yarley believes hostile watchers are studying which households still rely on Albion's order."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-20-muryan-camp",
+      "order": 5,
+      "type": "travel_to_area",
+      "description": "Follow the first proof-trail to Muryan Camp.",
+      "targetCount": 1,
+      "areaName": "Muryan Camp",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The camp is not arranged like a raider's rest. It feels like a place where routes were watched, remembered, and handed on."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-20-muryan",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat muryan watching the nearby lanes.",
+      "targetCount": 6,
+      "mobName": "muryan"
+    },
+    {
+      "stepId": "albion-lore-20-centurion-tower",
+      "order": 7,
+      "type": "travel_to_area",
+      "description": "Press on to the Tower of Centurion Legionnaires and see who keeps the measure there.",
+      "targetCount": 1,
+      "areaName": "Tower of Centurion Legionnaires",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The old tower feels less occupied than consulted, as though newer trouble has come to ask older discipline how to endure."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-20-centurions",
+      "order": 8,
+      "type": "kill_enemies",
+      "description": "Defeat skeletal centurions still holding the tower's order.",
+      "targetCount": 5,
+      "mobName": "skeletal centurion"
+    },
+    {
+      "stepId": "albion-lore-20-hayward",
+      "order": 9,
+      "type": "talk_to_npc",
+      "description": "Tell Commander Hayward what was being measured in Cornwall.",
+      "targetCount": 1,
+      "npcName": "Commander Hayward",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then we are past nuisance and into judgment. Farms, camps, tower, lane: all of it being read to see whether Albion still deserves the obedience it expects. If that is true, Cornwall is no longer the edge of the matter. It is one of the places where the verdict is being prepared."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Commander Hayward says the west is measuring whether Albion still deserves the order it claims to uphold."
+        }
+      ]
+    }
+  ]
+}

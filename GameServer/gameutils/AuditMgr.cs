@@ -45,6 +45,7 @@ namespace DOL.GS
 	{
 		private const int EventsPerInsertLimit = 1000; // 1000 events max per insert query
 		private const int PushUpdatesInterval = 5*1000; // 5 seconds (time in milliseconds)
+		private const int MaxQueuedAuditEntries = 10000;
 		private static readonly Timer PushTimer;
 		private static List<DbAuditEntry> _queuedAuditEntries;
 		private static SpinWaitLock _updateLock;
@@ -57,8 +58,8 @@ namespace DOL.GS
 			PushTimer.Elapsed += OnPushTimerElapsed;
 			PushTimer.AutoReset = false;
 
-			// tobz: this is not ready for prime-time yet.
-			// PushTimer.Start();
+			// The legacy writer is disabled by default, but when the property is enabled the
+			// queue must still have a bounded lifetime. It is started on the first queued entry.
 
 			// Graveen: indeed, AuditMgr is not activated. Nowadays GMActions.log is preferred, and Audit is not scaling correctly under heavy load
 			// it makes sense in some situation, eg querying by GM from ingame, or remove the need of Inventories.log.
@@ -88,6 +89,12 @@ namespace DOL.GS
 			finally
 			{
 				_updateLock.Exit();
+			}
+
+			if (oldQueue.Count == 0)
+			{
+				PushTimer.Start();
+				return;
 			}
 
 			// here we're doing some custom query generation to batch insert all of these entries.
@@ -183,17 +190,7 @@ namespace DOL.GS
 			                         		NewValue = newValue
 			                         	};
 
-			_updateLock.Enter();
-
-			try
-			{
-				// add it to the queue
-				_queuedAuditEntries.Add(transactionHistory);
-			}
-			finally
-			{
-				_updateLock.Exit();
-			}
+			QueueAuditEntry(transactionHistory);
 		}
 
 		public static void AddAuditEntry(AuditType type, AuditSubtype subType, string oldValue, string newValue)
@@ -225,12 +222,23 @@ namespace DOL.GS
 			// set the remote host
 			transactionHistory.RemoteHost = client.TcpEndpointAddress;
 
+			QueueAuditEntry(transactionHistory);
+		}
+
+		private static void QueueAuditEntry(DbAuditEntry entry)
+		{
 			_updateLock.Enter();
 
 			try
 			{
-				// add it to the queue
-				_queuedAuditEntries.Add(transactionHistory);
+				if (_queuedAuditEntries.Count >= MaxQueuedAuditEntries)
+				{
+					PushTimer.Start();
+					return;
+				}
+
+				_queuedAuditEntries.Add(entry);
+				PushTimer.Start();
 			}
 			finally
 			{

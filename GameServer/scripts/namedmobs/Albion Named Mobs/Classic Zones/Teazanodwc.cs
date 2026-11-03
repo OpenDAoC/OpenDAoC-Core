@@ -6,7 +6,7 @@ using DOL.GS;
 
 namespace DOL.GS
 {
-	public class Teazanodwc : GameEpicBoss
+	public class Teazanodwc : GameGroupBoss
 	{
 		public Teazanodwc() : base() { }
 
@@ -63,7 +63,7 @@ namespace DOL.GS
 			base.AddToWorld();
 			return true;
 		}
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			foreach (GameNPC npc in GetNPCsInRadius(5000))
 			{
@@ -73,7 +73,7 @@ namespace DOL.GS
 						npc.Die(npc);
 				}
 			}
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
         }
     }
 }
@@ -133,6 +133,7 @@ namespace DOL.AI.Brain
 				npc.Heading = Body.Heading;
 				npc.CurrentRegion = Body.CurrentRegion;
 				npc.AddToWorld();
+				(Body.Brain as StandardMobBrain)?.RaidEncounter?.RegisterAdd(npc);
 			}
 		}
 	}

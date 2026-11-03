@@ -18,11 +18,11 @@ namespace DOL.GS.RealmAbilities
 
 		public override int CostForUpgrade(int level) { return 14; }
 
-		public override bool CheckRequirement(GamePlayer player) { 
-				return AtlasRAHelpers.GetFirstAidLevel(player) >= 2;
+		public override bool CheckRequirement(GamePlayer player)
+		{
+			return player.Level >= 40 && player.GetAbility<AtlasOF_FirstAid>()?.Level >= 1;
 		}
-
-        public override void Execute(GameLiving living)
+		public override void Execute(GameLiving living)
 		{
 			if (CheckPreconditions(living, DEAD | SITTING | MEZZED | STUNNED)) return;
 
@@ -57,7 +57,7 @@ namespace DOL.GS.RealmAbilities
 				list.Add("Target: Self");
 				list.Add("Casting time: instant");
 				list.Add("Reuse Timer : 30 mins");
-				list.Add("Pre-Requisit : First Aid lvl 2");
+				list.Add("Pre-Requisit : First Aid lvl 1");
 			}
 		}
 	}

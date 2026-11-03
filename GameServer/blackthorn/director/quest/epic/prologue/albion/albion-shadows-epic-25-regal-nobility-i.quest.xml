@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-shadows-epic-25-regal-nobility-i"
+       version="10"
+       name="Epic - Regal Nobility I"
+       startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+       minLevel="25"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-shadows-epic-30-regal-nobility-ii">
+    <summary>Bring Sir Dillus to justice, prove his betrayal to Twr ap Alsig, and win Llyn Barfog's support by slaying a Cythraul.</summary>
+    <story>Sir Dillus's treason has isolated Llyn Barfog from the aid Camelot promised. Captain Rhodri sends you to hear the matter clearly, dispatch the renegade command, carry the Arawnite Orders Omis deciphered as proof, and earn Twr ap Alsig's trust through deeds rather than promises. When Twr demands proof of service, a Cythraul in Barfog will provide the test. Return its skull to the local outpost and let the people decide whether Albion's word is worth hearing again.</story>
+    <notes>Archive source: the supplied Regal Nobility walkthrough identifies the Cythraul route: slay a Cythraul in Llyn Barfog, return to Twr ap Alsig at the local outpost, hand him the Cythraul Skull, receive a Pain Threaded Cloak, and finish the chapter there. The archive gives Cythraul travel references at loc 51921, 44182 and 36350, 53887; these remain author notes rather than player-facing coordinate text. Live MariaDB verification through /home/codex/BT-Live.cnf confirms 90 exact cythraul rows in region 239 Llyn Barfog, levels 20 through 21, NPCTemplateID 13001, with coordinates spanning 450271-477841 on X and 391966-424235 on Y. Captain Rhodri, Sir Dillus, and Twr ap Alsig remain the verified live anchors from the preceding chapter audit. No exact Cythraul Skull or Pain Threaded Cloak itemtemplate exists in the live database, so the skull is a quest-created handoff item using the verified skull model 540 and the supplied cloak is a quest-local item using the verified Glimmering_Mantle cloak base. The Pain Threaded Cloak reward is class 12, matching the supplied Inconnu archive capture; experience, money, realm points, and bounty points retain the verified chapter values.</notes>
+    
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="13, 9, 11, 12, 19" />
+        <quest-completed questId="albion-shadows-epic-20-path-of-the-renegade" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="albion_shadows_epic_25_arawnite_orders"
+                     count="1" />
+        <remove-item itemId="albion_shadows_epic_25_cythraul_skull"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="speak-with-rhodri"
+              requiredObjectives="3">
+            <title>Rhodri's New Charge</title>
+            <description>Captain Rhodri has received the translation from Omis. Speak with him in Snowdonia Fortress, ask about the matter, and confirm that you will dispatch the renegades.</description>
+            <goal>Speak with Captain Rhodri about the matter and dispatch in Snowdonia Fortress.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">It is good to see that you are still alive and have come in good health. You carried the evidence through the hands of Captain Rhodri and Omis, and the translated Arawnite Orders now give Sir Bors a reason to act rather than merely suspect. I have been asked by Sir Bors to ensure this [matter] with the renegades is finished once and for all. Listen closely before you leave Snowdonia Fortress: the next duty will answer the betrayal that kept Llyn Barfog apart from Albion's aid, and the people there will judge us by what you do, not by what we promise.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="matter">
+                        <actions>
+                            <say-to-player target="event-player">Sir Bors would have the support of the locals within Barfog, and this situation offers the best way to win their trust. Therefore your mission is to return to the renegade post and [dispatch] the outcasts. Do not mistake this for a raid without consequence: Dillus's officers turned protection into isolation, and ending their hold is the proof that Albion can answer the harm exposed by Omis's translation. When the command has been broken, visit the local outpost and find Twr ap Alsig, for his judgment will decide whether the locals believe our purpose.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="dispatch">
+                        <actions>
+                            <say-to-player target="event-player">You must ensure that justice is delivered to both Dillus and the supporting officers who made his betrayal possible. When this is complete, visit the local outpost and speak with the named man Twr ap Alsig. We have it on good authority that if you win his support, the locals will follow. Take the Arawnite Orders with you as proof of Sir Dillus's betrayal; Rhodri's charge begins with the renegade command, but it will not be complete until Barfog's own representative can see that the case was built on evidence and answered with service.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
+                <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                             phrase="matter"
+                             prompt="Captain Rhodri has given you the first part of Sir Bors's charge. Ask about the [matter] with the renegades so he can set the translated Arawnite Orders beside the action now required in Llyn Barfog. This exchange follows the evidence you carried from the Arawnite Messenger to Omis and back to Rhodri; it is not a new rumor or an unrelated errand. Once you ask, Rhodri will tell you how to answer the outcasts and where to take the proof after the renegade command has fallen." />
+                <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                             phrase="dispatch"
+                             prompt="Captain Rhodri has described the duty that follows the translated orders. Tell him you will [dispatch] the outcasts at the renegade post, then carry the Arawnite Orders when you return to the field. Your answer confirms that you understand the purpose of the mission: justice must reach Sir Dillus's command, Twr ap Alsig must hear the truth at the local outpost, and the people of Barfog must be given a reason to judge Albion by a deed rather than another promise." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_shadows_epic_25_arawnite_orders"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="slay-sir-dillus">
+            <title>The Renegade Commander</title>
+            <description>Captain Rhodri has entrusted you with the Arawnite Orders as proof. End Sir Dillus's command at his post in Llyn Barfog.</description>
+            <goal>Defeat Sir Dillus in Llyn Barfog.</goal>
+            <npc-behaviors>
+                <npc npcId="d7820e21-fb70-47dc-9d38-89d866668d9b">
+                    <on-death>
+                        <actions>
+                            <broadcast radius="1200">Sir Dillus says, "In death, life shows its weakness, but the orders I carried have already done their work. The Arawnites paid for silence, and now the truth will travel farther than any renegade patrol could carry it. Let Barfog judge whether Albion comes as a rescuer or merely another power seeking obedience, for my fall cannot undo the harm my bargain caused, and no later court should pretend that the valley's suffering was an accident."</broadcast>
+                        </actions>
+                    </on-death>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <kill mobId="d7820e21-fb70-47dc-9d38-89d866668d9b" />
+            </objectives>
+            <on-complete>
+                <message>Sir Dillus has fallen. Take the Arawnite Orders to Twr ap Alsig at the local outpost in Llyn Barfog.</message>
+            </on-complete>
+        </step>
+        <step id="offer-bors-support"
+              requiredObjectives="2">
+            <title>The Local Outpost</title>
+            <description>Sir Dillus is dead, but Twr ap Alsig will not trust a claim without hearing why you came. Tell him that Sir Bors offers support and name the renegade whose betrayal isolated Llyn Barfog.</description>
+            <goal>Tell Twr ap Alsig about Sir Bors's support and Sir Dillus in Llyn Barfog.</goal>
+            <npc-behaviors>
+                <npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Twr ap Alsig looks upon you with the guarded patience of someone who has heard Camelot promise protection while Barfog endured isolation. Sir Dillus's post is quiet because his command has ended, but the people here will not mistake one defeated officer for a repaired alliance. Tell Twr that Sir Bors wishes to lend support, then explain which betrayal brought you to the outpost. He will ask for proof before he risks welcoming Albion's soldiers or trusting a message carried from Snowdonia Fortress.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="support">
+                        <actions>
+                            <say-to-player target="event-player">Support, you say, after Barfog was left to face the renegades and their Arawnite bargain without the aid Camelot claimed it would provide? Twr hears the offer, but he will not spend his people's trust on a polished promise. Sir Dillus served as the hand that kept the valley isolated, and his defeat proves only that one hand can be cut away. Speak of Sir Dillus by name, show the orders that expose the betrayal, and let the evidence decide whether Sir Bors's support is worth accepting.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Sir Dillus">
+                        <actions>
+                            <say-to-player target="event-player">Sir Dillus, then; the name carries the weight Twr expected you to understand. His command has ended, but a dead renegade cannot by himself restore confidence to a people taught that Camelot's promises were disposable. The Arawnite Orders are the proof that turns your victory into an answer to Barfog's grievance. Place those orders in Twr ap Alsig's hands now. If the document confirms what you claim, he will tell you what deed can make the locals believe your loyalty is more than a convenient report from Snowdonia.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"
+                             phrase="support"
+                             prompt="Twr ap Alsig needs more than a promise from Camelot. Tell him that Sir Bors wishes to lend [support] to Llyn Barfog, and explain why that offer arrives only after the renegade command has already harmed the valley. Your words open the exchange but do not finish it: Twr will next demand the name of the officer whose betrayal sealed the road, then require the Arawnite Orders as proof before he decides whether your cause deserves the locals' trust." />
+                <whisper-npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"
+                             phrase="Sir Dillus"
+                             prompt="Name [Sir Dillus] so Twr ap Alsig can place the fallen commander within the larger betrayal that isolated Llyn Barfog. This is not a request to boast about a kill: Twr needs to know that you understand how Dillus's decision served the Arawnites and harmed the people he was supposed to protect. After you identify him, give Twr the Arawnite Orders carried from Captain Rhodri; the written proof is the next part of this same hearing and must reach the outpost before Twr will ask you to earn the locals' support through another deed." />
+            </objectives>
+        </step>
+        <step id="show-the-arawnite-orders">
+            <title>Proof Before Trust</title>
+            <description>Show Twr ap Alsig the Arawnite Orders carried from Captain Rhodri. The document is proof of Sir Dillus's betrayal.</description>
+            <goal>Give the Arawnite Orders to Twr ap Alsig in Llyn Barfog.</goal>
+            <npc-behaviors>
+                <npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Twr ap Alsig accepts your presence at the outpost, but his attention remains on the document Captain Rhodri entrusted to you. He has heard that Sir Dillus fell and that Sir Bors now offers support, yet news carried by a victorious outsider can still be shaped into whatever story serves the speaker. Give Twr the Arawnite Orders so the proof of payment and isolation rests with the people who suffered from it. Once he has weighed the evidence, he will ask whether you are certain enough to face the deed that follows.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"
+                              itemId="albion_shadows_epic_25_arawnite_orders" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_shadows_epic_25_arawnite_orders"
+                             count="1" />
+                <say npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">Heavens, the orders confirm what the valley feared: Sir Dillus did not fail by accident, and Barfog was not left alone because Camelot had forgotten the road. Arawnite payment bought the silence that kept aid away, while the renegade command made that bargain appear to be Albion's own decision. I believe the evidence, but belief in a paper is not yet trust in the hand that carries it. There is a Cythraul haunting the country around Llyn Barfog, and its skull will be proof that you answered danger with service rather than another promise. Slay one within Barfog, bring the skull back to this outpost, and I will know whether Albion's cause has earned our welcome.</say>
+            </on-complete>
+        </step>
+        <step id="slay-cythraul">
+            <title>The Cythraul of Barfog</title>
+            <description>Twr ap Alsig demands proof of your deeds. Travel into Llyn Barfog and slay a Cythraul, then return with its skull.</description>
+            <goal>Slay a Cythraul within Llyn Barfog.</goal>
+            <objectives>
+                <kill mobId="cythraul"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_shadows_epic_25_cythraul_skull"
+                           count="1" />
+                <message>You recover a Cythraul Skull. Return it to Twr ap Alsig at the local outpost in Llyn Barfog.</message>
+            </on-complete>
+        </step>
+        <step id="return-cythraul-skull">
+            <title>A Token Between Peoples</title>
+            <description>Speak to Twr ap Alsig at the local outpost in Llyn Barfog and give him the Cythraul Skull as proof of your deed.</description>
+            <goal>Give the Cythraul Skull to Twr ap Alsig in Llyn Barfog.</goal>
+            <npc-behaviors>
+                <npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Twr ap Alsig studies you with the guarded patience of a man who has watched Camelot's promises arrive late and leave early. The Arawnite Orders proved Sir Dillus's betrayal, but written proof alone cannot heal the fear that kept Llyn Barfog isolated. He looks toward the token taken from the Cythraul and asks, "I still seek proof of your deeds. Do you have something for me?" Place the Cythraul Skull in his hands so the outpost can judge the danger you ended, not merely the story you carried from Snowdonia. If the deed is true, Twr will answer you before the whole valley and make his people's support a living token between your cause and theirs.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"
+                              itemId="albion_shadows_epic_25_cythraul_skull" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_shadows_epic_25_cythraul_skull"
+                             count="1" />
+                <say npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">You have done well Inconnu! We shall support your cause and welcome you always. The Arawnite Orders showed us why Barfog was isolated, Sir Dillus's fall ended the command that served that bargain, and the Cythraul Skull proves that you faced the danger still troubling our people instead of asking us to trust another polished promise. Please take this as a token of trust between our people. The outpost will remember that you came with evidence, answered our fear with action, and returned the proof of your deed to the hands of those who needed to see it. Llyn Barfog now stands with Sir Bors because your service gave our welcome a foundation stronger than words.</say>
+                <message>You receive a Pain Threaded Cloak from Twr ap Alsig!</message>
+            </on-complete>
+        </step>
+    </steps>
+                                                                <rewards experience="23719272" money="20000" realmPoints="0" bountyPoints="0">
+                                    <item itemId="albion_shadows_epic_25_pain_threaded_cloak" count="1" class="12" />
+                                    <item itemId="dbe_727092" count="1" class="11" />
+                                    <item itemId="dbe_562353" count="1" class="13" />
+                                    <item itemId="dbe_964506" count="1" class="9" />
+                                    <item itemId="dbe_10958" count="1" class="19" />
+                                </rewards>
+</quest>

@@ -1,28 +1,31 @@
 /*
  * DAWN OF LIGHT - The first free open source DAoC server emulator
- * 
+ *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
  * as published by the Free Software Foundation; either version 2
  * of the License, or (at your option) any later version.
- * 
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
- * 
+ *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *
  */
+using DOL.Database;
+
 namespace DOL.GS.Commands
 {
 	[CmdAttribute(
 	"&siegeweapon",
 	ePrivLevel.GM,
 	"creates siege weapons",
-	"/siegeweapon create miniram/lightram/mediumram/heavyram/catapult/ballista/cauldron/trebuchet")]
+	"/siegeweapon create miniram/lightram/mediumram/heavyram/catapult/ballista/cauldron/trebuchet",
+	"/siegeweapon blueprint miniram/lightram/mediumram/heavyram/catapult/ballista/cauldron/trebuchet")]
 	public class SiegeWeaponCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
 		public void OnCommand(GameClient client, string[] args)
@@ -35,6 +38,10 @@ namespace DOL.GS.Commands
 
 			switch (args[1].ToLower())
 			{
+				case "blueprint":
+					HandleBlueprint(client.Player, args[2].ToLower());
+					break;
+
 				case "create":
 					{
 						switch (args[2].ToLower())
@@ -155,6 +162,57 @@ namespace DOL.GS.Commands
 						break;
 					}
 			}
+		}
+
+		private void HandleBlueprint(GamePlayer player, string siegeType)
+		{
+			eObjectType objectType;
+			byte level = 3;
+
+			switch (siegeType)
+			{
+				case "miniram":
+					objectType = eObjectType.SiegeRam;
+					level = 0;
+					break;
+				case "lightram":
+					objectType = eObjectType.SiegeRam;
+					level = 1;
+					break;
+				case "mediumram":
+					objectType = eObjectType.SiegeRam;
+					level = 2;
+					break;
+				case "heavyram":
+					objectType = eObjectType.SiegeRam;
+					level = 3;
+					break;
+				case "ballista":
+					objectType = eObjectType.SiegeBalista;
+					break;
+				case "catapult":
+					objectType = eObjectType.SiegeCatapult;
+					break;
+				case "cauldron":
+					objectType = eObjectType.SiegeCauldron;
+					break;
+				case "trebuchet":
+					objectType = eObjectType.SiegeTrebuchet;
+					break;
+				default:
+					DisplayMessage(player, "Invalid siege type.");
+					return;
+			}
+
+			var blueprintItem = GameSiegeBlueprint.Create(objectType, level);
+
+			if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, blueprintItem))
+			{
+				DisplayMessage(player, "Your inventory is full!");
+				return;
+			}
+
+			DisplayMessage(player, $"You received a {blueprintItem.Name}. Use it to place a build site.");
 		}
 	}
 }

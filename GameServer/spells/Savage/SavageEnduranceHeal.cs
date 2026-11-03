@@ -1,6 +1,7 @@
 using System;
 using DOL.GS.PacketHandler;
 using DOL.Language;
+using DOL.GS.Effects;
 
 namespace DOL.GS.Spells
 {
@@ -27,13 +28,14 @@ namespace DOL.GS.Spells
 
         public override bool CheckBeginCast(GameLiving selectedTarget)
         {
+            // Normal health cost check
             if (Caster.Health < PowerCost(Caster))
             {
                 MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SavageEnduranceHeal.CheckBeginCast.InsufficientHealth"), eChatType.CT_SpellResisted);
                 return false;
             }
 
-            return base.CheckBeginCast(Caster);
+            return base.CheckBeginCast(selectedTarget);
         }
 
         public override int CalculateEnduranceCost()

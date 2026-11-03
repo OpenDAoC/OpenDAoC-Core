@@ -1,8 +1,20 @@
-﻿[*.cs]
+root = true
+
+[*]
+end_of_line = crlf
+charset = utf-8
+
+[*.sh]
+end_of_line = lf
+
+[*.cs]
 
 # IDE0011: Add braces
 dotnet_diagnostic.IDE0011.severity = none
 csharp_indent_labels = no_change
+csharp_indent_switch_labels = true
+csharp_indent_case_contents = false
+csharp_indent_case_contents_when_block = false
 csharp_using_directive_placement = outside_namespace:suggestion
 csharp_prefer_simple_using_statement = true:suggestion
 csharp_prefer_braces = when_multiline:suggestion

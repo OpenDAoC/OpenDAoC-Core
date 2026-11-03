@@ -52,7 +52,6 @@ namespace DOL.GS.Keeps
 					{
 						Model = (ushort)eLivingModel.MidgardHastener;
 						Size = 50;
-						Flags ^= eFlags.GHOST;
 						break;
 					}
 				case eRealm.Hibernia:
@@ -84,7 +83,9 @@ namespace DOL.GS.Keeps
 			if (!base.Interact(player))
 				return false;
 
-			if (!GameServer.ServerRules.IsSameRealm(player, this, true))
+			// Not IsSameRealm: it returns true for any PEACE flagged NPC before it ever compares
+			// realms, and this one is always PEACE, so that check let every realm through.
+			if (player.Realm != Realm)
 				return false;
 
 			TurnTo(player, 5000);

@@ -27,8 +27,8 @@ namespace DOL.GS.Trainer
 	/// Disciple Trainer
 	/// </summary>
 	[NPCGuildScript("Disciple Trainer", eRealm.Albion)]		// this attribute instructs DOL to use this script for all "Disciple Trainer" NPC's in Albion (multiple guilds are possible for one script)
-	public class DiscipleTrainer : GameTrainer
-	{
+	public class DiscipleTrainer : BaseTrainer
+    {
 		public override eCharacterClass TrainedClass
 		{
 			get { return eCharacterClass.Disciple; }
@@ -88,7 +88,7 @@ namespace DOL.GS.Trainer
 			switch (text) {
 				case "Necromancer":
 					if(player.Race == (int) eRace.Briton || player.Race == (int) eRace.Inconnu || player.Race == (int) eRace.Saracen){
-						player.Out.SendMessage(this.Name + " says, \"So you want to become a Necromancer? As a Necromancer you can summon undeath creatures.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"The Necromancer is a cloth wearing priest class of Arawn, lord of the underworld. Due to their allegiance to their dark master, they are granted spellcasting and combat prowess that is welcomed by Albion.\n\nFew dare tread the catacombs beneath Camelot’s northern sanctum. Fewer still return unchanged. The Necromancer makes that descent willingly. In the gloom beneath the Church of Albion, you will learn to abandon your mortal shell and command the dead as one of them. Master death, become the vessel, and let Albion’s enemies choke on shadow.\"", eChatType.CT_Say,eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Necromancer is not available to your race. Please choose another.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);

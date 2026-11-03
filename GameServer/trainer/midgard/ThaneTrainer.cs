@@ -34,7 +34,7 @@ namespace DOL.GS.Trainer
 			get { return eCharacterClass.Thane; }
 		}
 
-		public const string WEAPON_ID = "thane_item";
+		public const string WEAPON_ID = "dbe_437923";
 
 		/// <summary>
 		/// Interact with trainer
@@ -43,30 +43,30 @@ namespace DOL.GS.Trainer
 		/// <returns></returns>
 		public override bool Interact(GamePlayer player)
 		{
-			if (!base.Interact(player)) return false;
+            if (!base.Interact(player)) return false;
 			
-			// check if class matches.
-			if (player.CharacterClass.ID == (int)TrainedClass)
-			{
-				OfferTraining(player);
-			}
-			else
-			{
-				// perhaps player can be promoted
-				if (CanPromotePlayer(player))
-				{
-					player.Out.SendMessage(this.Name + " says, \"Do you desire to [join the House of Thor] and defend our realm as a Thane?\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
-					if (!player.IsLevelRespecUsed)
-					{
-						OfferRespecialize(player);
-					}
-				}
-				else
-				{
-					CheckChampionTraining(player);
-				}
-			}
-			return true;
+            // check if class matches.
+            if (player.CharacterClass.ID == (int)TrainedClass)
+            {
+                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "ThaneTrainer.Interact.Text2", this.Name,  player.GetName(0, false)), eChatType.CT_Say, eChatLoc.CL_ChatWindow);
+            }
+            else
+            {
+                // perhaps player can be promoted
+                if (CanPromotePlayer(player))
+                {
+                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "ThaneTrainer.Interact.Text1", this.Name), eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                    if (!player.IsLevelRespecUsed)
+                    {
+                        OfferRespecialize(player);
+                    }
+                }
+                else
+                {
+                    CheckChampionTraining(player);
+                }
+            }
+            return true;
 		}
 
 		/// <summary>
@@ -77,19 +77,20 @@ namespace DOL.GS.Trainer
 		/// <returns></returns>
 		public override bool WhisperReceive(GameLiving source, string text)
 		{
-			if (!base.WhisperReceive(source, text)) return false;
-			GamePlayer player = source as GamePlayer;
-			
-			switch (text) {
-				case "join the House of Thor":
-					// promote player to other class
-					if (CanPromotePlayer(player)) {
-						PromotePlayer(player, (int)eCharacterClass.Thane, "Welcome young Thane! May your time in Midgard army be rewarding!", null);
-						player.ReceiveItem(this, WEAPON_ID);
-					}
-					break;
-			}
-			return true;
+            if (!base.WhisperReceive(source, text)) return false;
+            GamePlayer player = source as GamePlayer;
+            String lowerCase = text.ToLower();
+
+            if (lowerCase == LanguageMgr.GetTranslation(player.Client.Account.Language, "ThaneTrainer.WhisperReceiveCase.Text1"))
+            {
+                // promote player to other class
+                if (CanPromotePlayer(player))
+                {
+                    PromotePlayer(player, (int)eCharacterClass.Thane, LanguageMgr.GetTranslation(player.Client.Account.Language, "ThaneTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
+                    player.ReceiveItem(this, WEAPON_ID);
+                }
+            }
+            return true;
 		}
 	}
 }

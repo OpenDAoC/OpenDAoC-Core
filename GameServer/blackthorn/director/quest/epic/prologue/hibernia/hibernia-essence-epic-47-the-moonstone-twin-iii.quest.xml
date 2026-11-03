@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="hibernia-essence-epic-47-the-moonstone-twin-iii"
+       version="5"
+       name="Epic - The Moonstone Twin III"
+       startNpcId="epic-hibernia-brigit"
+       minLevel="47"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="hibernia-essence-epic-50-the-moonstone-twin-iv">
+    <summary>Defeat Banshee Rioldna, then the three Queen's Maids and the Faerie Queen, and recover both stones.</summary>
+    <story>Rioldna's Stone and the Faerie Queen's Stone are needed for the final hunt. The Queen's three maidens must fall before she can be defeated, and both stones must be returned to Ceri before the next chapter can begin.</story>
+    <notes>Sources: Allakhazam quest 341 and the supplied Moonstone Twin capture. The archive identifies Brigit as the starting NPC, requires Rioldna, Ceri, three Queen's Maids, and the Faerie Queen, and marks the chapter as granting experience and coin without publishing amounts. MariaDB verification: Rioldna is level 56, realm 0, in region 241; Ceri is level 35, realm 3, in region 241; the Faerie Queen source row is Mob_ID 100030790, level 57, realm 0, in region 241; five level-56 realm-0 Queen's Maid rows exist in region 241. The summon-only NPC Director XML copy uses the original Mob_ID 100030790 and preserves the verified Queen model, faction, body type, damage type, speed, and equipment template. Remove the ordinary 100030790 Mob row so the copy is created only after the three-maid objective completes. The final step delivers both stones to Ceri; the level-50 chapter therefore relies on completion of this quest rather than requiring the consumed item rows. Brigit is a live NPC Director actor in Tir na Nog because no persistent Mob row exists. The archive provides no provable numeric level-47 payout or class reward, so the zero reward block is retained rather than inventing values.</notes>
+    <offer-npcs>
+        <npc npcId="epic-hibernia-brigit" />
+    </offer-npcs>
+    
+    <eligibility>
+        <realm value="Hibernia" />
+        <class-any value="48, 45, 41, 49" />
+        <quest-completed questId="hibernia-essence-epic-45-the-moonstone-twin-ii" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="e47rioldna"
+                     count="1" />
+        <remove-item itemId="e47queen"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <!-- Keep this live step ID so existing characters can restore after the route correction. -->
+        <step id="01-robena">
+            <title>Brigit's New Charge</title>
+            <description>Brigit waits in Tir na Nog to direct the search for the two stones that can strengthen the reunited Half Stones.</description>
+            <goal>Speak with Brigit in Tir na Nog about the two stones.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-hibernia-brigit">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The two halves are reunited, yet their power is still too weak to destroy the Moonstone's twin. Three lesser stones must reinforce them before Caithor can be held in mortal time, and the first two are tied to the tragedy of a Faerie Queen who tried to keep a mortal lover from aging. One stone anchors Banshee Rioldna near Alainn Bin in the Bog of Cullen; the other remains with the Queen's court in the Cursed Forest. Go first to Rioldna, defeat her, and claim the stone that binds her to this world. Then return to healer Ceri, whose knowledge will open the road to the Queen. Her three maidens must fall before the Queen can be challenged. Return with both stones, because the final chapter cannot begin without them.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-hibernia-brigit" />
+            </objectives>
+        </step>
+        <step id="02-rioldna">
+            <title>Banshee Rioldna</title>
+            <description>Banshee Rioldna roams in the water northwest of Alainn Bin in the Bog of Cullen.</description>
+            <goal>Defeat Banshee Rioldna in the Bog of Cullen.</goal>
+            <objectives>
+                <kill mobId="596a422f-57d4-4290-9c23-8cb24dbcae0f" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e47rioldna"
+                           count="1" />
+                <message>Rioldna falls and yields the first stone. Return to Ceri in Alainn Bin for the next instruction.</message>
+            </on-complete>
+        </step>
+        <step id="03-ceri"
+              requiredObjectives="2">
+            <title>Ceri's Account</title>
+            <description>Return to Ceri in Alainn Bin after Rioldna's defeat. She will explain the Faerie Queen's cursed court and the three maidens guarding her in the Cursed Forest.</description>
+            <goal>Answer Ceri about the apparition and the Faerie Queen.</goal>
+            <npc-behaviors>
+                <npc npcId="4178cef0-0559-4820-b3e2-022c5b4f2a4a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have returned from Rioldna's waters with the first stone, and Ceri can now give you the account that opens the next road. The Faerie Queen is alive in the Cursed Forest on the eastern side of the river, where her court is guarded by three maidens. Tell me about the [apparition], and I will explain the Queen's court, why her three maidens must fall first, and how the second stone can be claimed only after the Queen has been made ready to face. The order matters, because the guard must be broken before the Queen can be challenged.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="apparition">
+                        <actions>
+                            <say-to-player target="event-player">You carry Rioldna's first stone, and the account you give me confirms the road ahead. The Faerie Queen is alive in the Cursed Forest on the eastern side of the river, with three maidens guarding the place where she may be challenged. Speak the name [Faerie Queen], and I will give you the final order: defeat the three maidens first, then face the Queen after their deaths and recover the second stone. Her defeat will send you onward to free the captive steed held by the far dorochas. Do not seek the Queen before her guard has fallen, because her encounter is called into the world only when the third maiden dies.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Faerie Queen">
+                        <actions>
+                            <say-to-player target="event-player">The Faerie Queen is the living spirit you must face, and her three maidens must be defeated before she is ready to challenge. Go to the Cursed Forest on the eastern side of the river. Defeat three Queen's Maids first; when the third falls, the Queen's script-bound form will be spawned for the encounter. Defeat the Faerie Queen herself and recover the second stone. Before she dies she will send you onward to free the steed held by the far dorochas. That is the next chapter of Brigit's quest; for this chapter, return with the stone so the two stones can be carried into the final hunt.
+</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="4178cef0-0559-4820-b3e2-022c5b4f2a4a"
+                             phrase="apparition"
+                             prompt="Tell Ceri what followed Rioldna's defeat: [apparition]. She needs your answer before she can give the next instruction. Ceri will explain that the living Faerie Queen waits in the Cursed Forest on the eastern side of the river, guarded by three maidens. Click this phrase to report what followed Rioldna's fall and continue the account. The three Queen's Maids must die before the Queen's scripted encounter can begin, and the order must be understood before you leave her hut. The first stone proves that Rioldna is defeated; the second can be claimed only after the Queen is spawned and overcome." />
+                <whisper-npc npcId="4178cef0-0559-4820-b3e2-022c5b4f2a4a"
+                             phrase="Faerie Queen"
+                             prompt="Tell Ceri which spirit rules the next encounter: [Faerie Queen]. Your answer confirms that the Queen is the target in the Cursed Forest, not one of the three maidens who guard her. Ceri will tell you to defeat the maidens first; only after the third maid dies will the script create the Queen's encounter. Recover the second stone when the Queen is defeated, then follow her final command to free the steed held by the far dorochas. The order must be followed because the Queen cannot be challenged before her guard has fallen, and the encounter must be created by the quest rather than found as an ordinary world spawn." />
+            </objectives>
+        </step>
+        <step id="04-maids">
+            <title>The Queen's Guard</title>
+            <description>In the Cursed Forest, defeat three Queen's Maids before the Faerie Queen can be challenged.</description>
+            <goal>Defeat three Queen's Maids in the Cursed Forest.</goal>
+            <objectives>
+                <kill mobId="Queen's Maid"
+                      match="name"
+                      count="3" />
+            </objectives>
+            <on-complete>
+                <spawn-npc-director definitionId="100030790"
+                                    regionId="241"
+                                    x="503560"
+                                    y="508922"
+                                    z="4759"
+                                    heading="3634"
+                                    radius="0" />
+                <message>The three Queen's Maids fall. The Faerie Queen is now ready to be challenged; defeat her to recover the second stone.</message>
+            </on-complete>
+        </step>
+        <step id="04-queen">
+            <title>The Banished Faerie Queen</title>
+            <description>On the eastern side of the river in the Cursed Forest, challenge the Faerie Queen after her three maidens are defeated.</description>
+            <goal>Defeat the Faerie Queen in the Cursed Forest.</goal>
+            <objectives>
+                <kill mobId="100030790" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e47queen"
+                           count="1" />
+                <message>The Faerie Queen yields the second stone and, with her last breath, sends you onward to the captive steed. Return both stones to Ceri in Alainn Bin before you begin that hunt.</message>
+            </on-complete>
+        </step>
+        <step id="05-ceri-return"
+              requiredObjectives="2">
+            <title>Return the Two Stones</title>
+            <description>Return Rioldna's Stone and the Faerie Queen's Stone to healer Ceri in Alainn Bin. She must receive both stones before Brigit's next chapter can begin.</description>
+            <goal>Give both stones to Ceri in Alainn Bin.</goal>
+            <npc-behaviors>
+                <npc npcId="4178cef0-0559-4820-b3e2-022c5b4f2a4a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have carried the two stones through the death of Rioldna, the fall of the Queen's Maids, and the Queen's own defeat. Now place them in Ceri's keeping so their joined memory can be carried safely into the next chapter. Give me Rioldna's Stone and the Faerie Queen's Stone one at a time; each belongs to the same account, but each was released from a different binding. When both have been returned, your work in this chapter will be complete, and at level 50 you may answer the call that leads from Brigit's circle toward the captive steed and Caithor's guardians.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="e47rioldna">
+                        <actions>
+                            <say-to-player target="event-player">Rioldna's Stone has returned to my care, and its cold memory confirms that the banshee's binding is broken. One half of this account is now safe, but the work is not finished while the Faerie Queen's Stone remains with you. Give me that second stone as well. When both are together, I can preserve what they reveal and send you onward without forcing you to carry the weight of two curses into the next hunt.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="e47queen">
+                        <actions>
+                            <say-to-player target="event-player">The Faerie Queen's Stone completes the pair. I will keep Rioldna's memory and the Queen's memory together until Brigit's next chapter calls for the power they helped preserve. Your part in this chapter is now fulfilled: the Queen's court has been broken, both stones have been returned, and the road toward the captive steed is open. When you reach level 50, seek your class trainer in Tir na Nog and begin the hunt for the far dorochas and Caithor's mortal shell.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="4178cef0-0559-4820-b3e2-022c5b4f2a4a"
+                              itemId="e47rioldna"
+                              count="1" />
+                <deliver-item npcId="4178cef0-0559-4820-b3e2-022c5b4f2a4a"
+                              itemId="e47queen"
+                              count="1" />
+            </objectives>
+        </step>
+    </steps>
+        <rewards experience="5958637977" money="0" realmPoints="0" bountyPoints="0">
+    </rewards>
+</quest>

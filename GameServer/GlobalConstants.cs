@@ -105,9 +105,13 @@ namespace DOL.GS
 		public const string Realm_Spells = "Realm Spells"; // Resurrection illness, speed of the realm...
 		public const string Nightshade = "Nightshade"; // Used for variance calculation.
 		public const string Valor = "Valor"; // Used to put debuffs in the correct category.
+		public const string GM_Buff	= "GM Buffs"; //Used for GM Buff command...
+        public const string BTUI_Delve = "BTUIDelve"; //
+        public const string Lost_Soul = "Lost Soul Blessings"; // Used for Lost Soul buffs
 
-		public static readonly SpellLine RealmSpellsSpellLine = new(Realm_Spells, Realm_Spells, Realm_Spells, true);
-	}
+        public static readonly SpellLine RealmSpellsSpellLine = new(Realm_Spells, Realm_Spells, Realm_Spells, true);
+        public static readonly SpellLine BTUI_DelveSpellLine = new(BTUI_Delve, BTUI_Delve, BTUI_Delve, true);
+    }
 
 	public static class GlobalConstants
 	{
@@ -180,7 +184,7 @@ namespace DOL.GS
 		/// <returns></returns>
 		public static bool IsBowWeapon(eObjectType objectType)
 		{
-			return (objectType == eObjectType.CompositeBow || objectType == eObjectType.Longbow || objectType == eObjectType.RecurvedBow);
+			return (objectType == eObjectType.CompositeBow || objectType == eObjectType.Longbow || objectType == eObjectType.RecurveBow);
 		}
 		/// <summary>
 		/// Check an Object_Type to determine if it's a weapon
@@ -202,10 +206,17 @@ namespace DOL.GS
 			if (objectTypeID >= 32 && objectTypeID <= 38) return true;
 			return false;
 		}
-		/// <summary>
-		/// Offensive, Defensive, or Positional
-		/// </summary>
-		public static string StyleOpeningTypeToName(int openingType)
+
+        public static bool IsInstrument(int objectTypeID)
+        {
+            if (objectTypeID == 45) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Offensive, Defensive, or Positional
+        /// </summary>
+        public static string StyleOpeningTypeToName(int openingType)
 		{
 			return Enum.GetName(typeof(Styles.Style.eOpening), openingType);
 		}
@@ -721,7 +732,7 @@ namespace DOL.GS
 
 					//Hibernia
 				case eObjectType.Fired:
-				case eObjectType.RecurvedBow:
+				case eObjectType.RecurveBow:
 				case eObjectType.Blades:
 				case eObjectType.Blunt:
 				case eObjectType.Piercing:
@@ -925,12 +936,12 @@ namespace DOL.GS
 			{ eRace.Inconnu, new Dictionary<eStat, int>()			{{eStat.STR, 50}, {eStat.CON, 60}, {eStat.DEX, 70}, {eStat.QUI, 50}, {eStat.INT, 70}, {eStat.PIE, 60}, {eStat.EMP, 60}, {eStat.CHR, 60}, }},
 			{ eRace.Valkyn, new Dictionary<eStat, int>()			{{eStat.STR, 55}, {eStat.CON, 45}, {eStat.DEX, 65}, {eStat.QUI, 75}, {eStat.INT, 60}, {eStat.PIE, 60}, {eStat.EMP, 60}, {eStat.CHR, 60}, }},
 			{ eRace.Sylvan, new Dictionary<eStat, int>()			{{eStat.STR, 70}, {eStat.CON, 60}, {eStat.DEX, 55}, {eStat.QUI, 45}, {eStat.INT, 70}, {eStat.PIE, 60}, {eStat.EMP, 60}, {eStat.CHR, 60}, }},
-			// { eRace.HalfOgre, new Dictionary<eStat, int>()			{{eStat.STR, 90}, {eStat.CON, 70}, {eStat.DEX, 40}, {eStat.QUI, 40}, {eStat.INT, 60}, {eStat.PIE, 60}, {eStat.EMP, 60}, {eStat.CHR, 60}, }},
-			// { eRace.Frostalf, new Dictionary<eStat, int>()			{{eStat.STR, 55}, {eStat.CON, 55}, {eStat.DEX, 55}, {eStat.QUI, 60}, {eStat.INT, 60}, {eStat.PIE, 75}, {eStat.EMP, 60}, {eStat.CHR, 60}, }},
-			// { eRace.Shar, new Dictionary<eStat, int>()				{{eStat.STR, 60}, {eStat.CON, 80}, {eStat.DEX, 50}, {eStat.QUI, 50}, {eStat.INT, 60}, {eStat.PIE, 60}, {eStat.EMP, 60}, {eStat.CHR, 60}, }},
-			// { eRace.AlbionMinotaur, new Dictionary<eStat, int>()	{{eStat.STR, 80}, {eStat.CON, 70}, {eStat.DEX, 50}, {eStat.QUI, 40}, {eStat.INT, 60}, {eStat.PIE, 60}, {eStat.EMP, 60}, {eStat.CHR, 60}, }},
-			// { eRace.MidgardMinotaur, new Dictionary<eStat, int>()	{{eStat.STR, 80}, {eStat.CON, 70}, {eStat.DEX, 50}, {eStat.QUI, 40}, {eStat.INT, 60}, {eStat.PIE, 60}, {eStat.EMP, 60}, {eStat.CHR, 60}, }},
-			// { eRace.HiberniaMinotaur, new Dictionary<eStat, int>()	{{eStat.STR, 80}, {eStat.CON, 70}, {eStat.DEX, 50}, {eStat.QUI, 40}, {eStat.INT, 60}, {eStat.PIE, 60}, {eStat.EMP, 60}, {eStat.CHR, 60}, }},
+			{ eRace.HalfOgre, new Dictionary<eStat, int>()			{{eStat.STR, 90}, {eStat.CON, 70}, {eStat.DEX, 40}, {eStat.QUI, 40}, {eStat.INT, 60}, {eStat.PIE, 60}, {eStat.EMP, 60}, {eStat.CHR, 60}, }},
+			{ eRace.Frostalf, new Dictionary<eStat, int>()			{{eStat.STR, 55}, {eStat.CON, 55}, {eStat.DEX, 55}, {eStat.QUI, 60}, {eStat.INT, 60}, {eStat.PIE, 75}, {eStat.EMP, 60}, {eStat.CHR, 60}, }},
+			{ eRace.Shar, new Dictionary<eStat, int>()				{{eStat.STR, 60}, {eStat.CON, 80}, {eStat.DEX, 50}, {eStat.QUI, 50}, {eStat.INT, 60}, {eStat.PIE, 60}, {eStat.EMP, 60}, {eStat.CHR, 60}, }},
+			{ eRace.AlbionMinotaur, new Dictionary<eStat, int>()	{{eStat.STR, 80}, {eStat.CON, 70}, {eStat.DEX, 50}, {eStat.QUI, 40}, {eStat.INT, 60}, {eStat.PIE, 60}, {eStat.EMP, 60}, {eStat.CHR, 60}, }},
+			{ eRace.MidgardMinotaur, new Dictionary<eStat, int>()	{{eStat.STR, 80}, {eStat.CON, 70}, {eStat.DEX, 50}, {eStat.QUI, 40}, {eStat.INT, 60}, {eStat.PIE, 60}, {eStat.EMP, 60}, {eStat.CHR, 60}, }},
+			{ eRace.HiberniaMinotaur, new Dictionary<eStat, int>()	{{eStat.STR, 80}, {eStat.CON, 70}, {eStat.DEX, 50}, {eStat.QUI, 40}, {eStat.INT, 60}, {eStat.PIE, 60}, {eStat.EMP, 60}, {eStat.CHR, 60}, }},
 		};
 		/// <summary>
 		/// All possible player starting classes
@@ -1197,8 +1208,603 @@ namespace DOL.GS
 			return string.Format("!{0} - {1}!", ((eRace)race).ToString("F"), gender.ToString("F"));
 		}
 		#endregion
-		
-	}
+
+
+		public static eProperty StatToProperty(this eStat stat)
+		{
+			switch (stat) {
+				case eStat.PIE:
+					return eProperty.Piety;
+                case eStat.EMP:
+                    return eProperty.Empathy;
+                case eStat.STR:
+                    return eProperty.Strength;
+                case eStat.QUI:
+                    return eProperty.Quickness;
+                case eStat.ACU:
+                    return eProperty.Acuity;
+                case eStat.CON:
+                    return eProperty.Constitution;
+                case eStat.DEX:
+                    return eProperty.Dexterity;
+                case eStat.INT:
+                    return eProperty.Intelligence;
+                case eStat.CHR:
+                    return eProperty.Charisma;
+            }
+			return eProperty.Undefined;
+		}
+
+        public static bool SkillIsValidForMagical(this eProperty property, eCharacterClass charClass)
+        {
+            switch (property)
+            {
+                case eProperty.Skill_Augmentation:
+                {
+                    if (charClass != eCharacterClass.Healer &&
+                        charClass != eCharacterClass.Shaman)
+                        return false;
+                    return true;
+                }
+                case eProperty.Skill_Axe:
+                {
+                    if (charClass != eCharacterClass.Berserker &&
+                        charClass != eCharacterClass.Warrior &&
+                        charClass != eCharacterClass.Skald &&
+                        charClass != eCharacterClass.Thane &&
+                        charClass != eCharacterClass.Savage &&
+                        charClass != eCharacterClass.Shadowblade)
+                        return false;
+
+                    return true;
+                }
+                case eProperty.Skill_Battlesongs:
+                {
+                    if (charClass != eCharacterClass.Skald) return false;
+
+                    return true;
+                }
+                case eProperty.Skill_Pathfinding: // +skills that have no effect on gear, or doesn't have an actual line
+                case eProperty.Skill_BeastCraft:
+                case eProperty.Skill_Nightshade:
+                case eProperty.Skill_Pacification:
+                case eProperty.Skill_Savagery:
+                case eProperty.Skill_ShortBow:
+                {
+                    return false;
+                }
+                case eProperty.Skill_Blades:
+                {
+                    if (charClass != eCharacterClass.Champion &&
+                        charClass != eCharacterClass.Hero &&
+                        charClass != eCharacterClass.Ranger &&
+                        charClass != eCharacterClass.Nightshade &&
+                        charClass != eCharacterClass.Blademaster &&
+                        charClass != eCharacterClass.Warden)
+                        return false;
+
+                    return true;
+                }
+                case eProperty.Skill_Blunt:
+                {
+                    if (charClass != eCharacterClass.Champion &&
+                        charClass != eCharacterClass.Hero &&
+                        charClass != eCharacterClass.Bard &&
+                        charClass != eCharacterClass.Blademaster &&
+                        charClass != eCharacterClass.Warden)
+                        return false;
+
+                    return true;
+                }
+                //Cloth skills
+                case eProperty.Skill_Arboreal:
+                    if (charClass != eCharacterClass.Valewalker &&
+                        charClass != eCharacterClass.Animist)
+                        return false;
+
+                    return true;
+                case eProperty.Skill_Matter:
+                case eProperty.Skill_Body:
+                {
+                    if (charClass != eCharacterClass.Cabalist &&
+                        charClass != eCharacterClass.Sorcerer)
+                        return false;
+
+                    return true;
+                }
+
+                case eProperty.Skill_Earth:
+                case eProperty.Skill_Cold:
+                {
+                    if (charClass != eCharacterClass.Theurgist &&
+                        charClass != eCharacterClass.Wizard)
+                        return false;
+
+                    return true;
+                }
+
+                case eProperty.Skill_Suppression:
+                case eProperty.Skill_Darkness:
+                {
+                    if (charClass != eCharacterClass.Spiritmaster &&
+                        charClass != eCharacterClass.Runemaster &&
+                        charClass != eCharacterClass.Bonedancer)
+                        return false;
+
+                    return true;
+                }
+
+                case eProperty.Skill_Light:
+                case eProperty.Skill_Mana:
+                {
+                    if (charClass != eCharacterClass.Enchanter &&
+                        charClass != eCharacterClass.Eldritch &&
+                        charClass != eCharacterClass.Mentalist)
+                        return false;
+
+                    return true;
+                }
+
+
+                case eProperty.Skill_Mind:
+                    if (charClass != eCharacterClass.Sorcerer) return false;
+
+                    return true;
+                case eProperty.Skill_Spirit:
+                    if (charClass != eCharacterClass.Cabalist) return false;
+
+                    return true;
+                case eProperty.Skill_Wind:
+                    if (charClass != eCharacterClass.Theurgist) return false;
+
+                    return true;
+                case eProperty.Skill_Fire:
+                    if (charClass != eCharacterClass.Wizard) return false;
+
+                    return true;
+                case eProperty.Skill_Death_Servant:
+                case eProperty.Skill_DeathSight:
+                case eProperty.Skill_Pain_working:
+                    if (charClass != eCharacterClass.Necromancer) return false;
+
+                    return true;
+
+                case eProperty.Skill_Summoning:
+                    if (charClass != eCharacterClass.Spiritmaster) return false;
+
+                    return true;
+                case eProperty.Skill_Runecarving:
+                    if (charClass != eCharacterClass.Runemaster) return false;
+
+                    return true;
+                case eProperty.Skill_BoneArmy:
+                    if (charClass != eCharacterClass.Bonedancer) return false;
+
+                    return true;
+
+                case eProperty.Skill_Void:
+                    if (charClass != eCharacterClass.Eldritch) return false;
+
+                    return true;
+                case eProperty.Skill_Enchantments:
+                    if (charClass != eCharacterClass.Enchanter) return false;
+
+                    return true;
+                case eProperty.Skill_Mentalism:
+                    if (charClass != eCharacterClass.Mentalist) return false;
+
+                    return true;
+                case eProperty.Skill_Creeping:
+                case eProperty.Skill_Verdant:
+                {
+                    if (charClass != eCharacterClass.Animist) return false;
+
+                    return true;
+                }
+
+                case eProperty.Skill_Hexing:
+                case eProperty.Skill_Cursing:
+                case eProperty.Skill_EtherealShriek:
+                case eProperty.Skill_PhantasmalWail:
+                case eProperty.Skill_SpectralForce:
+                case eProperty.Skill_Witchcraft:
+                    return false;
+
+                case eProperty.Skill_Celtic_Dual:
+                {
+                    if (charClass != eCharacterClass.Blademaster &&
+                        charClass != eCharacterClass.Ranger &&
+                        charClass != eCharacterClass.Nightshade)
+                        return false;
+
+                    return true;
+                }
+                case eProperty.Skill_Celtic_Spear:
+                {
+                    if (charClass != eCharacterClass.Hero) return false;
+
+                    return true;
+                }
+                case eProperty.Skill_Chants:
+                {
+                    if (charClass != eCharacterClass.Paladin) return false;
+
+                    return true;
+                }
+                case eProperty.Skill_Composite:
+                {
+                    if (charClass != eCharacterClass.Hunter)
+                        return false;
+
+                    return true;
+                }
+                case eProperty.Skill_RecurveBow:
+                {
+                    if (charClass != eCharacterClass.Ranger)
+                        return false;
+
+                    return true;
+                }
+                case eProperty.Skill_Long_bows:
+                {
+                    if (charClass != eCharacterClass.Scout)
+                        return false;
+
+                    return true;
+                }
+                case eProperty.Skill_Archery:
+                {
+                    if (charClass != eCharacterClass.Ranger &&
+                        charClass != eCharacterClass.Scout &&
+                        charClass != eCharacterClass.Hunter)
+                        return false;
+                    return true;
+                }
+                case eProperty.Skill_Critical_Strike:
+                case eProperty.Skill_Envenom:
+                {
+                    if (charClass != eCharacterClass.Infiltrator &&
+                        charClass != eCharacterClass.Nightshade &&
+                        charClass != eCharacterClass.Shadowblade)
+                        return false;
+                    return true;
+                }
+                case eProperty.Skill_ShadowMastery:
+                case eProperty.Skill_VampiiricEmbrace:
+                case eProperty.Skill_Dementia:
+                    return false;
+                case eProperty.Skill_Cross_Bows:
+                {
+                    if (charClass != eCharacterClass.Armsman) return false;
+
+                    return true;
+                }
+                case eProperty.Skill_Crushing:
+                {
+                    if (charClass != eCharacterClass.Armsman &&
+                        charClass != eCharacterClass.Mercenary &&
+                        charClass != eCharacterClass.Paladin &&
+                        charClass != eCharacterClass.Reaver)
+                        return false;
+                    return true;
+                }
+                case eProperty.Skill_Dual_Wield:
+                {
+                    if (charClass != eCharacterClass.Infiltrator &&
+                        charClass != eCharacterClass.Mercenary)
+                        return false;
+
+                    return true;
+                }
+                case eProperty.Skill_Enhancement:
+                {
+                    if (charClass != eCharacterClass.Friar &&
+                        charClass != eCharacterClass.Cleric)
+                        return false;
+                    return true;
+                }
+                case eProperty.Skill_Flexible_Weapon:
+                {
+                    if (charClass != eCharacterClass.Reaver) return false;
+                    return true;
+                }
+                case eProperty.Skill_Hammer:
+                {
+                    if (charClass != eCharacterClass.Berserker &&
+                        charClass != eCharacterClass.Savage &&
+                        charClass != eCharacterClass.Skald &&
+                        charClass != eCharacterClass.Thane &&
+                        charClass != eCharacterClass.Warrior)
+                        return false;
+                    return true;
+                }
+                case eProperty.Skill_HandToHand:
+                {
+                    if (charClass != eCharacterClass.Savage) return false;
+                    return true;
+                }
+                case eProperty.Skill_Instruments:
+                {
+                    if (charClass != eCharacterClass.Minstrel) return false;
+                    return true;
+                }
+                case eProperty.Skill_Large_Weapon:
+                {
+                    if (charClass != eCharacterClass.Champion &&
+                        charClass != eCharacterClass.Hero)
+                        return false;
+                    return true;
+                }
+                case eProperty.Skill_Left_Axe:
+                {
+                    if (charClass != eCharacterClass.Berserker &&
+                        charClass != eCharacterClass.Shadowblade)
+                        return false;
+                    return true;
+                }
+                case eProperty.Skill_Music:
+                {
+                    if (charClass != eCharacterClass.Bard) return false;
+                    return true;
+                }
+                case eProperty.Skill_Nature:
+                {
+                    if (charClass != eCharacterClass.Druid) return false;
+                    return true;
+                }
+                case eProperty.Skill_Nurture:
+                case eProperty.Skill_Regrowth:
+                {
+                    if (charClass != eCharacterClass.Bard &&
+                        charClass != eCharacterClass.Warden &&
+                        charClass != eCharacterClass.Druid)
+                        return false;
+                    return true;
+                }
+                case eProperty.Skill_OdinsWill:
+                {
+                    return false;
+                }
+                case eProperty.Skill_Parry:
+                {
+                    if (charClass != eCharacterClass.Berserker && //midgard
+                        charClass != eCharacterClass.Savage &&
+                        charClass != eCharacterClass.Skald &&
+                        charClass != eCharacterClass.Thane &&
+                        charClass != eCharacterClass.Warrior &&
+                        charClass != eCharacterClass.Champion && //hibernia
+                        charClass != eCharacterClass.Hero &&
+                        charClass != eCharacterClass.Valewalker &&
+                        charClass != eCharacterClass.Blademaster &&
+                        charClass != eCharacterClass.Warden &&
+                        charClass != eCharacterClass.Armsman && //albion
+                        charClass != eCharacterClass.Friar &&
+                        charClass != eCharacterClass.Mercenary &&
+                        charClass != eCharacterClass.Paladin &&
+                        charClass != eCharacterClass.Reaver)
+                        return false;
+
+                    return true;
+                }
+                case eProperty.Skill_Piercing:
+                {
+                    if (charClass != eCharacterClass.Champion &&
+                        charClass != eCharacterClass.Hero &&
+                        charClass != eCharacterClass.Nightshade &&
+                        charClass != eCharacterClass.Blademaster &&
+                        charClass != eCharacterClass.Ranger)
+                        return false;
+                    return true;
+                }
+                case eProperty.Skill_Polearms:
+                {
+                    if (charClass != eCharacterClass.Armsman) return false;
+                    return true;
+                }
+                case eProperty.Skill_Rejuvenation:
+                {
+                    if (charClass != eCharacterClass.Friar &&
+                        charClass != eCharacterClass.Cleric)
+                        return false;
+                    return true;
+                }
+                case eProperty.Skill_Scythe:
+                {
+                    if (charClass != eCharacterClass.Valewalker) return false;
+                    return true;
+                }
+                case eProperty.Skill_Shields:
+                {
+                    if (charClass != eCharacterClass.Thane && //midgard
+                        charClass != eCharacterClass.Warrior &&
+                        charClass != eCharacterClass.Champion && //hibernia
+                        charClass != eCharacterClass.Hero &&
+                        charClass != eCharacterClass.Blademaster &&
+                        charClass != eCharacterClass.Armsman && //albion
+                        charClass != eCharacterClass.Mercenary &&
+                        charClass != eCharacterClass.Paladin &&
+                        charClass != eCharacterClass.Reaver &&
+                        charClass != eCharacterClass.Scout)
+                        return false;
+                    return true;
+                }
+                case eProperty.Skill_Smiting:
+                {
+                    if (charClass != eCharacterClass.Cleric) return false;
+                    return true;
+                }
+                case eProperty.Skill_SoulRending:
+                {
+                    if (charClass != eCharacterClass.Reaver) return false;
+                    return true;
+                }
+                case eProperty.Skill_Spear:
+                {
+                    if (charClass != eCharacterClass.Hunter) return false;
+                    return true;
+                }
+                case eProperty.Skill_Staff:
+                {
+                    if (charClass != eCharacterClass.Friar) return false;
+                    return true;
+                }
+                case eProperty.Skill_Stealth:
+                {
+                    if (charClass != eCharacterClass.Infiltrator &&
+                        charClass != eCharacterClass.Nightshade &&
+                        charClass != eCharacterClass.Shadowblade &&
+                        charClass != eCharacterClass.Minstrel &&
+                        charClass != eCharacterClass.Hunter &&
+                        charClass != eCharacterClass.Ranger &&
+                        charClass != eCharacterClass.Scout)
+                        return false;
+                    return true;
+                }
+                case eProperty.Skill_Stormcalling:
+                {
+                    if (charClass != eCharacterClass.Thane) return false;
+                    return true;
+                }
+                case eProperty.Skill_Subterranean:
+                {
+                    if (charClass != eCharacterClass.Shaman) return false;
+                    return true;
+                }
+                case eProperty.Skill_Sword:
+                {
+                    if (charClass != eCharacterClass.Berserker &&
+                        charClass != eCharacterClass.Hunter &&
+                        charClass != eCharacterClass.Savage &&
+                        charClass != eCharacterClass.Shadowblade &&
+                        charClass != eCharacterClass.Skald &&
+                        charClass != eCharacterClass.Thane &&
+                        charClass != eCharacterClass.Warrior)
+                        return false;
+                    return true;
+                }
+                case eProperty.Skill_Slashing:
+                {
+                    if (charClass != eCharacterClass.Armsman &&
+                        charClass != eCharacterClass.Infiltrator &&
+                        charClass != eCharacterClass.Mercenary &&
+                        charClass != eCharacterClass.Minstrel &&
+                        charClass != eCharacterClass.Paladin &&
+                        charClass != eCharacterClass.Reaver &&
+                        charClass != eCharacterClass.Scout)
+                        return false;
+
+                    return true;
+                }
+                case eProperty.Skill_Thrusting:
+                {
+                    if (charClass != eCharacterClass.Armsman &&
+                        charClass != eCharacterClass.Infiltrator &&
+                        charClass != eCharacterClass.Mercenary &&
+                        charClass != eCharacterClass.Minstrel &&
+                        charClass != eCharacterClass.Paladin &&
+                        charClass != eCharacterClass.Reaver &&
+                        charClass != eCharacterClass.Scout)
+                        return false;
+
+                    return true;
+                }
+                case eProperty.Skill_Two_Handed:
+                {
+                    if (charClass != eCharacterClass.Armsman &&
+                        charClass != eCharacterClass.Paladin)
+                        return false;
+                    return true;
+                }
+                case eProperty.Skill_Valor:
+                {
+                    if (charClass != eCharacterClass.Champion) return false;
+                    return true;
+                }
+                case eProperty.AllArcherySkills:
+                {
+                    if (charClass != eCharacterClass.Scout &&
+                        charClass != eCharacterClass.Hunter &&
+                        charClass != eCharacterClass.Ranger)
+                        return false;
+                    return true;
+                }
+                case eProperty.AllDualWieldingSkills:
+                {
+                    if (charClass != eCharacterClass.Shadowblade &&
+                        charClass != eCharacterClass.Berserker &&
+                        charClass != eCharacterClass.Ranger &&
+                        charClass != eCharacterClass.Nightshade &&
+                        charClass != eCharacterClass.Blademaster &&
+                        charClass != eCharacterClass.Infiltrator &&
+                        charClass != eCharacterClass.Mercenary)
+                        return false;
+                    return true;
+                }
+                case eProperty.AllMagicSkills:
+                {
+                    if (charClass != eCharacterClass.Cabalist && //albion
+                        charClass != eCharacterClass.Cleric &&
+                        charClass != eCharacterClass.Necromancer &&
+                        charClass != eCharacterClass.Sorcerer &&
+                        charClass != eCharacterClass.Theurgist &&
+                        charClass != eCharacterClass.Wizard &&
+                        charClass != eCharacterClass.Animist && //hibernia
+                        charClass != eCharacterClass.Eldritch &&
+                        charClass != eCharacterClass.Enchanter &&
+                        charClass != eCharacterClass.Mentalist &&
+                        charClass != eCharacterClass.Valewalker &&
+                        charClass != eCharacterClass.Bonedancer && //midgard
+                        charClass != eCharacterClass.Runemaster &&
+                        charClass != eCharacterClass.Spiritmaster)
+                        return false;
+
+                    return true;
+                }
+                case eProperty.AllMeleeWeaponSkills:
+                {
+                    if (charClass != eCharacterClass.Berserker && //midgard
+                        charClass != eCharacterClass.Hunter &&
+                        charClass != eCharacterClass.Savage &&
+                        charClass != eCharacterClass.Shadowblade &&
+                        charClass != eCharacterClass.Skald &&
+                        charClass != eCharacterClass.Thane &&
+                        charClass != eCharacterClass.Warrior &&
+                        charClass != eCharacterClass.Blademaster && //hibernia
+                        charClass != eCharacterClass.Champion &&
+                        charClass != eCharacterClass.Hero &&
+                        charClass != eCharacterClass.Nightshade &&
+                        charClass != eCharacterClass.Ranger &&
+                        charClass != eCharacterClass.Valewalker &&
+                        charClass != eCharacterClass.Warden &&
+                        charClass != eCharacterClass.Armsman && //albion
+                        charClass != eCharacterClass.Friar &&
+                        charClass != eCharacterClass.Infiltrator &&
+                        charClass != eCharacterClass.Mercenary &&
+                        charClass != eCharacterClass.Minstrel &&
+                        charClass != eCharacterClass.Paladin &&
+                        charClass != eCharacterClass.Reaver &&
+                        charClass != eCharacterClass.Scout)
+                        return false;
+
+                    return true;
+                }
+                case eProperty.AllSkills:
+                {
+                    return true;
+                }
+                case eProperty.Skill_Power_Strikes:
+                case eProperty.Skill_Magnetism:
+                case eProperty.Skill_MaulerStaff:
+                case eProperty.Skill_Aura_Manipulation:
+                case eProperty.Skill_FistWraps:
+                {
+                    return false;
+                }
+            }
+
+            return false;
+        }
+    }
 	
 	public static class Constants
 	{

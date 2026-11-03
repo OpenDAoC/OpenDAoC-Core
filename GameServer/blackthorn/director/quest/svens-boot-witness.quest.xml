@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="draft"
+       id="svens-boot-witness"
+       version="2"
+       name="Epic - Sven's Boot Has Testified"
+       startNpcId="sven"
+       minLevel="15"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="svens-guest-bell">
+    <summary>Investigate why Rygnol's debt court accepted Sven's missing left boot as a sworn witness.</summary>
+    <story>With his winter stores recovered, Sven discovers that Rygnol has convicted him of theft using testimony stamped into Sven's missing boot. The verdict sends an Executioner after every cache bearing Sven's mark. Someone has taught footwear to lie under oath.</story>
+    <items>
+        <item id="svens_sworn_left_boot"
+              name="Sven's Sworn Left Boot"
+              model="138" />
+        <item id="svens_unbound_left_boot"
+              name="Sven's Unbound Left Boot"
+              model="138" />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <quest-completed questId="svens-winter-stores" />
+    </eligibility>
+    <on-accept>
+        <message>Sven insists that a boot may witness a debt only while properly laced. Rygnol keeps the offending testimony deeper in the lair.</message>
+    </on-accept>
+    <on-decline>
+        <message>Sven promises not to discuss your own footwear in court.</message>
+    </on-decline>
+    <on-abandon>
+        <remove-item itemId="svens_sworn_left_boot"
+                     count="1" />
+        <remove-item itemId="svens_unbound_left_boot"
+                     count="1" />
+        <message>You leave Sven's footwear to the tomte legal system.</message>
+    </on-abandon>
+    <steps>
+        <step id="hear-the-charge">
+            <title>A Properly Laced Accusation</title>
+            <description>Ask Sven how a boot came to testify against him. Whisper [count the boots].</description>
+            <npc-behaviors>
+                <npc npcId="sven">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The tally names two boots. I possess one. Rygnol claims the other swore I stole Nisse's winter tithe. Tell me to [count the boots], and I shall demonstrate the flaw in his arithmetic.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="count the boots">
+                        <actions>
+                            <emote name="Point" />
+                            <say-to-player target="event-player">One boot here. One boot in court. Two boots, one Sven, and somehow three crimes. Take the witness from Rygnol and unlace the oath before the Executioner enforces it.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="sven"
+                             phrase="count the boots" />
+            </objectives>
+        </step>
+        <step id="recover-the-witness">
+            <title>Cross-Examine Rygnol</title>
+            <description>Find Rygnol beyond the captors' cells and defeat him to recover the boot he entered as a sworn witness.</description>
+            <objectives>
+                <kill mobId="6f049f04-0d3e-410f-af82-713fc45f49eb"
+                      count="1" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="svens_sworn_left_boot"
+                           count="1" />
+                <message>Rygnol carried a left boot tightly bound in red oath-cord. Its sole bears Sven's mark; its laces bear someone else's knot.</message>
+            </on-complete>
+        </step>
+        <step id="unlace-the-lie">
+            <title>The Witness Recants</title>
+            <description>Use Sven's Sworn Left Boot. Pulling free the false oath-knot should reveal who prepared its testimony.</description>
+            <objectives>
+                <use-item itemId="svens_sworn_left_boot" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="svens_sworn_left_boot"
+                             count="1" />
+                <give-item itemId="svens_unbound_left_boot"
+                           count="1" />
+                <play-effect effectId="7011" />
+                <dialogue>The red cord snaps in a wash of cold light. Beneath it, the Executioner's seal brands the leather. The judge and enforcer forged their own witness.</dialogue>
+            </on-complete>
+        </step>
+        <step id="void-the-verdict">
+            <title>Appeal to the Executioner</title>
+            <description>Confront the Executioner in the nearby court chamber and end the false verdict he prepared.</description>
+            <objectives>
+                <kill target="Executioner"
+                      match="name"
+                      count="1" />
+            </objectives>
+            <on-complete>
+                <message>The Executioner's seal cracks. No tomte court can enforce a verdict whose witness has been unlaced.</message>
+            </on-complete>
+        </step>
+        <step id="return-the-witness">
+            <title>A Boot Beyond Reproach</title>
+            <description>Return Sven's unbound left boot. He deserves both acquittal and a matching pair.</description>
+            <npc-behaviors>
+                <npc npcId="sven">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The court is silent? Then return my witness. A boot that survived cross-examination deserves retirement.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="sven"
+                              itemId="svens_unbound_left_boot" />
+            </objectives>
+            <on-complete>
+                <say npcId="sven">Acquitted by my own footwear. Excellent. Yet the sole smells of brass and old cheese. Nisse used that scent when he rang the guest-bell. I had hoped never to hear it again.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="50000"
+             money="10000"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

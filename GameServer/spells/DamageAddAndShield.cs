@@ -15,6 +15,10 @@ namespace DOL.GS.Spells
 
         public override ECSGameSpellEffect CreateECSEffect(in ECSGameEffectInitParams initParams)
         {
+            // Use zone-restricted effect for Lost Soul spells
+            if (SpellLine.KeyName == GlobalSpellsLines.Lost_Soul)
+                return ECSGameEffectFactory.Create(initParams, static (in i) => new ZoneRestrictedDamageAddECSEffect(i));
+
             return ECSGameEffectFactory.Create(initParams, static (in i) => new DamageAddECSEffect(i));
         }
 
@@ -23,8 +27,9 @@ namespace DOL.GS.Spells
             if (!AreArgumentsValid(attackData, out GameLiving attacker, out GameLiving target))
                 return;
 
-            double damage = CalculateDamage(attackData, target, effectiveness);
+            double damage = Math.Max(1, CalculateDamage(attackData, target, effectiveness));
             AttackData ad = CreateAttackData(damage, attacker, target);
+            attackData.DamageAddDamage += ad.Damage;
 
             if (ad.Attacker is GameNPC npcAttacker && npcAttacker.Brain is IControlledBrain brain)
             {
@@ -54,6 +59,10 @@ namespace DOL.GS.Spells
 
         public override ECSGameSpellEffect CreateECSEffect(in ECSGameEffectInitParams initParams)
         {
+            // Use zone-restricted effect for Lost Soul spells
+            if (SpellLine.KeyName == GlobalSpellsLines.Lost_Soul)
+                return ECSGameEffectFactory.Create(initParams, static (in i) => new ZoneRestrictedDamageShieldECSEffect(i));
+
             return ECSGameEffectFactory.Create(initParams, static (in i) => new DamageShieldECSEffect(i));
         }
 
@@ -67,7 +76,7 @@ namespace DOL.GS.Spells
             if (!AreArgumentsValid(attackData, out GameLiving target, out GameLiving attacker))
                 return;
 
-            double damage = CalculateDamage(attackData, target, effectiveness);
+            double damage = Math.Max(1, CalculateDamage(attackData, target, effectiveness));
             AttackData ad = CreateAttackData(damage, attacker, target);
 
             if (attacker is GamePlayer playerAttacker)
@@ -94,6 +103,11 @@ namespace DOL.GS.Spells
         public override eProperty Property1 => eProperty.Undefined; // Not a real property, SingleStatBuff is only implemented to apply buff spec bonus.
 
         public abstract void Handle(AttackData attackData, double effectiveness);
+
+        public virtual double GetSortDamage(GameLiving attacker)
+        {
+            return Spell.Damage;
+        }
 
         public override void CalculateDamageVariance(GameLiving target, out double min, out double max)
         {
@@ -189,7 +203,7 @@ namespace DOL.GS.Spells
         {
             double duration = Spell.Duration;
             duration *= 1.0 + m_caster.GetModified(eProperty.SpellDuration) * 0.01;
-            return (int) duration;
+            return ApplyPotionDurationBonus((int) duration);
         }
 
         public override void OnEffectStart(GameSpellEffect effect)

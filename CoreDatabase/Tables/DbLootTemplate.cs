@@ -63,6 +63,14 @@ namespace DOL.Database
 				Dirty = true;
 				m_count = value;
 			}
-		}
-	}
+        }
+		 
+
+        [DataElement(AllowDbNull = false)]
+        public string System
+        {
+            get;
+            set;
+        }
+    }
 }

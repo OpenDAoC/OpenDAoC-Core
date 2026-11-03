@@ -64,6 +64,15 @@ namespace DOL.GS.PropertyCalc
                 buffBonus = CalcValueFromBuffs(living, property);
                 int baseDebuff = Math.Abs(living.DebuffCategory[property]);
                 int specDebuff = Math.Abs(living.SpecDebuffCategory[property]);
+
+                // [BT] Apply Undaunted resistance to strength debuffs
+                if (living is GamePlayer undauntedPlayer && property == eProperty.Strength && undauntedPlayer.HasAbilityType(typeof(RealmAbilities.BlackthornOF_Undaunted)))
+                {
+                    double resistance = RealmAbilities.BlackthornOF_Undaunted.GetStrengthDebuffResistance();
+                    baseDebuff = (int)(baseDebuff * (1.0 - resistance));
+                    specDebuff = (int)(specDebuff * (1.0 - resistance));
+                }
+
                 ApplyDebuffs(ref baseDebuff, ref specDebuff, ref buffBonus, ref baseAndItemStat);
             }
 
@@ -75,6 +84,8 @@ namespace DOL.GS.PropertyCalc
                 stat -= (property == eProperty.Constitution) ? deathConDebuff : 0;
             }
 
+            // [BT]
+            stat += livingToCheck.BlackthornCategory[property];
             return Math.Max(1, stat);
         }
 
@@ -96,8 +107,8 @@ namespace DOL.GS.PropertyCalc
             }
 
             // Caps and cap increases. Only players actually have a buff bonus cap, pets don't.
-            int baseBuffBonusCap = (living is GamePlayer) ? (int)(living.Level * 1.25) : short.MaxValue;
-            int specBuffBonusCap = (living is GamePlayer) ? (int)(living.Level * 1.5 * 1.25) : short.MaxValue;
+            int baseBuffBonusCap = (living is GamePlayer) ? (int)(living.LevelToUse * 1.25) : short.MaxValue;
+            int specBuffBonusCap = (living is GamePlayer) ? (int)(living.LevelToUse * 1.5 * 1.25) : short.MaxValue;
 
             baseBuffBonus = Math.Min(baseBuffBonus, baseBuffBonusCap);
             specBuffBonus = Math.Min(specBuffBonus, specBuffBonusCap);
@@ -196,10 +207,14 @@ namespace DOL.GS.PropertyCalc
         public static void ApplyDebuffs(ref int baseDebuff, ref int specDebuff, ref int buffBonus, ref int baseAndItemStat)
         {
             if (specDebuff > 0 && buffBonus > 0)
+            {
                 ApplyDebuff(ref specDebuff, ref buffBonus, SPEC_DEBUFF_VS_BUFF_MODIFIER);
+            }
 
             if (specDebuff > 0 && baseAndItemStat > 0)
+            {
                 ApplyDebuff(ref specDebuff, ref baseAndItemStat, DEBUFF_VS_BASE_AND_ITEM_MODIFIER);
+            }
 
             if (baseDebuff > 0 && buffBonus > 0)
                 ApplyDebuff(ref baseDebuff, ref buffBonus, BASE_DEBUFF_VS_BUFF_MODIFIER);

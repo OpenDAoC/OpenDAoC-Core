@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="draft"
+       id="vendo-03-advisor-counted-cowards"
+       version="2"
+       name="Epic - The Advisor Counted Cowards"
+       startNpcId="runa-vendo"
+       minLevel="29"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="vendo-04-savagers-audience">
+    <summary>Seize the advisor's ledger and turn its cowardly arithmetic against the Vendo.</summary>
+    <story>The goblin advisor counts frightened warriors as profit. Runa proposes a correction in fire.</story>
+    <items>
+        <item id="vendo_coward_ledger"
+              name="Coward's Ledger"
+              model="498" />
+        <item id="vendo_burning_ledger"
+              name="Burning Ledger"
+              model="498" />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <quest-completed questId="vendo-02-quiet-victory" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="vendo_coward_ledger"
+                     count="1" />
+        <remove-item itemId="vendo_burning_ledger"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="change-the-sum">
+            <title>Bad Arithmetic</title>
+            <description>Tell Runa [courage is not counted in columns].</description>
+            <npc-behaviors>
+                <npc npcId="runa-vendo">
+                    <on-whisper phrase="courage is not counted in columns">
+                        <actions>
+                            <emote name="Yes" />
+                            <say-to-player target="event-player">Excellent. Subtract one advisor.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="runa-vendo"
+                             phrase="courage is not counted in columns" />
+            </objectives>
+        </step>
+        <step id="take-ledger">
+            <title>Close the Account</title>
+            <description>Defeat the goblin advisor.</description>
+            <objectives>
+                <kill target="goblin advisor"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="vendo_coward_ledger"
+                           count="1" />
+                <message>The final page bears a claw-mark: SAVAGER.</message>
+            </on-complete>
+        </step>
+        <step id="burn-count">
+            <title>Uncount the Afraid</title>
+            <description>Use the Coward's Ledger.</description>
+            <objectives>
+                <use-item itemId="vendo_coward_ledger" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="vendo_coward_ledger"
+                             count="1" />
+                <give-item itemId="vendo_burning_ledger"
+                           count="1" />
+                <play-effect effectId="7011" />
+                <dialogue>Names vanish in blue flame. One remains: Vendo Savager, collector of the debt.</dialogue>
+            </on-complete>
+        </step>
+        <step id="bring-last-name">
+            <title>The Last Entry</title>
+            <description>Bring the Burning Ledger to Runa.</description>
+            <objectives>
+                <deliver-item npcId="runa-vendo"
+                              itemId="vendo_burning_ledger" />
+            </objectives>
+            <on-complete>
+                <say npcId="runa-vendo">The Savager kept them afraid. End him, and their courage belongs to them again.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="35000000"
+             money="26000"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

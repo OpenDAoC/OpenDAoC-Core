@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using DOL.Database;
@@ -20,6 +21,7 @@ namespace DOL.GS
         public eCraftingSkill RequiredCraftingSkill { get; }
         public int Level { get; }
         public List<Ingredient> Ingredients => new List<Ingredient>(ingredients);
+        internal ReadOnlySpan<Ingredient> IngredientSpan => ingredients;
         public bool IsForUniqueProduct { get; } = false;
 
         public Recipe(DbItemTemplate product, List<Ingredient> ingredients)
@@ -51,6 +53,13 @@ namespace DOL.GS
 
         public void SetRecommendedProductPriceInDB()
         {
+            //blackthorn, this is forcibly disabled, we use UpdateItemPrices to update everything instead
+            return;
+
+            foreach (var ingredient in ingredients)
+            {
+                ingredient.Material.PackageID = "Crafting Material";
+            }
             var product = Product;
             var totalPrice = CostToCraft;
             bool updatePrice = !(product.Name.EndsWith("metal bars") ||
@@ -110,6 +119,71 @@ namespace DOL.GS
     {
         protected static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
         private static Dictionary<ushort, Recipe> recipeCache = new Dictionary<ushort, Recipe>();
+        private static Dictionary<ushort, DbCraftedItem> craftedItemsByDatabaseId = new Dictionary<ushort, DbCraftedItem>();
+        private static Dictionary<string, DbCraftedItem> craftedItemsByIdNb = new Dictionary<string, DbCraftedItem>(StringComparer.OrdinalIgnoreCase);
+        private static Dictionary<string, Dictionary<int, DbCraftedItem>> craftedItemsByIdNbAndSkill = new Dictionary<string, Dictionary<int, DbCraftedItem>>(StringComparer.OrdinalIgnoreCase);
+
+        public static IReadOnlyList<DbCraftedItem> ReloadCraftedItemCache()
+        {
+            List<DbCraftedItem> craftedItems = GameServer.Database.SelectAllObjects<DbCraftedItem>().ToList();
+            SetCraftedItemCache(craftedItems);
+            return craftedItems;
+        }
+
+        private static void SetCraftedItemCache(IReadOnlyList<DbCraftedItem> craftedItems)
+        {
+            Dictionary<ushort, DbCraftedItem> byDatabaseId = new Dictionary<ushort, DbCraftedItem>();
+            Dictionary<string, DbCraftedItem> byIdNb = new Dictionary<string, DbCraftedItem>(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, Dictionary<int, DbCraftedItem>> byIdNbAndSkill = new Dictionary<string, Dictionary<int, DbCraftedItem>>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (DbCraftedItem craftedItem in craftedItems)
+            {
+                if (ushort.TryParse(craftedItem.CraftedItemID, out ushort databaseId))
+                    byDatabaseId.TryAdd(databaseId, craftedItem);
+
+                if (string.IsNullOrWhiteSpace(craftedItem.Id_nb))
+                    continue;
+
+                byIdNb.TryAdd(craftedItem.Id_nb, craftedItem);
+
+                if (!byIdNbAndSkill.TryGetValue(craftedItem.Id_nb, out Dictionary<int, DbCraftedItem> recipesBySkill))
+                {
+                    recipesBySkill = new Dictionary<int, DbCraftedItem>();
+                    byIdNbAndSkill.Add(craftedItem.Id_nb, recipesBySkill);
+                }
+
+                recipesBySkill.TryAdd(craftedItem.CraftingSkillType, craftedItem);
+            }
+
+            Volatile.Write(ref craftedItemsByDatabaseId, byDatabaseId);
+            Volatile.Write(ref craftedItemsByIdNb, byIdNb);
+            Volatile.Write(ref craftedItemsByIdNbAndSkill, byIdNbAndSkill);
+        }
+
+        public static DbCraftedItem FindCraftedItem(string idNb, int craftingSkillType = 0)
+        {
+            if (string.IsNullOrWhiteSpace(idNb))
+                return null;
+
+            if (craftingSkillType == 0)
+            {
+                Volatile.Read(ref craftedItemsByIdNb).TryGetValue(idNb, out DbCraftedItem craftedItem);
+                return craftedItem;
+            }
+
+            Dictionary<string, Dictionary<int, DbCraftedItem>> recipesByIdNbAndSkill = Volatile.Read(ref craftedItemsByIdNbAndSkill);
+            if (!recipesByIdNbAndSkill.TryGetValue(idNb, out Dictionary<int, DbCraftedItem> recipesBySkill))
+                return null;
+
+            recipesBySkill.TryGetValue(craftingSkillType, out DbCraftedItem recipe);
+            return recipe;
+        }
+
+        public static DbCraftedItem FindCraftedItem(ushort recipeDatabaseID)
+        {
+            Volatile.Read(ref craftedItemsByDatabaseId).TryGetValue(recipeDatabaseID, out DbCraftedItem recipe);
+            return recipe;
+        }
 
         public static Recipe FindBy(ushort recipeDatabaseID)
         {
@@ -135,7 +209,7 @@ namespace DOL.GS
             }
             finally
             {
-                if (Properties.CRAFTING_ADJUST_PRODUCT_PRICE)
+                if (Properties.CRAFTING_ADJUST_PRODUCT_PRICE && recipe != null)
                     recipe.SetRecommendedProductPriceInDB();
                 recipeCache[recipeDatabaseID] = recipe;
             }
@@ -149,7 +223,7 @@ namespace DOL.GS
 
             string craftingDebug = string.Empty;
             
-            var dbRecipe = GameServer.Database.FindObjectByKey<DbCraftedItem>(recipeDatabaseID.ToString());
+            DbCraftedItem dbRecipe = FindCraftedItem(recipeDatabaseID);
             if (dbRecipe == null)
             {
                 craftingDebug = "[CRAFTING] No DBCraftedItem with ID " + recipeDatabaseID + " exists.";
@@ -163,7 +237,7 @@ namespace DOL.GS
             DbItemTemplate product = GameServer.Database.FindObjectByKey<DbItemTemplate>(dbRecipe.Id_nb);
             if (product == null)
             {
-                craftingDebug = "[CRAFTING] ItemTemplate " + dbRecipe.Id_nb + " for Recipe with ID " + dbRecipe.CraftedItemID + " does not exist.";
+                craftingDebug = "[CRAFTING] DbItemTemplate " + dbRecipe.Id_nb + " for Recipe with ID " + dbRecipe.CraftedItemID + " does not exist.";
                 log.Warn(craftingDebug);
                 return null;
                 //throw new ArgumentException(craftingDebug);
@@ -187,7 +261,7 @@ namespace DOL.GS
 
                 if (template == null)
                 {
-                    craftingDebug = "[CRAFTING] Cannot find raw material ItemTemplate: " + material.IngredientId_nb + ") needed for recipe: " + dbRecipe.CraftedItemID + "\n";
+                    craftingDebug = "[CRAFTING] Cannot find raw material DbItemTemplate: " + material.IngredientId_nb + ") needed for recipe: " + dbRecipe.CraftedItemID + "\n";
                     isRecipeValid = false;
                 }
                 ingredients.Add(new Ingredient(material.Count, template));
@@ -212,6 +286,23 @@ namespace DOL.GS
 
             var recipe = new Recipe(product, ingredients, (eCraftingSkill)dbRecipe.CraftingSkillType, dbRecipe.CraftingLevel, makeTemplated);
             return recipe;
+        }
+
+        /// <summary>
+        /// Returns a random recipe with the given parameters
+        /// </summary>
+        /// <param name="realm">Realm of the recipe</param>
+        /// <param name="skill">The skill this recipe is part of</param>
+        /// <param name="minLevel">Minimum level inclusive</param>
+        /// <param name="maxLevel">Maximum level inclusive</param>
+        /// <returns>A random recipe among all the possibilities or null if none is available</returns>
+        public static Recipe FindRandomRecipeForLevel( eRealm realm, eCraftingSkill skill, int minLevel, int maxLevel )
+        {
+            var recipes = recipeCache.Values.Where( r => r.RequiredCraftingSkill == skill && r.Level >= minLevel && r.Level <= maxLevel && r.Product.Realm == (int) realm ).ToArray();
+            if( recipes.Length <= 0 )
+                return null;
+
+            return recipes[Util.Random( recipes.Length - 1 )];
         }
     }
 }

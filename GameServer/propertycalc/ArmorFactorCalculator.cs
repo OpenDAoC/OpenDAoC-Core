@@ -41,16 +41,17 @@ namespace DOL.GS.PropertyCalc
             static int CalculatePlayerArmorFactor(GameLiving living, eProperty property)
             {
                 // Base AF buffs are calculated in the item's armor calc since they have the same cap.
-                int armorFactor = Math.Min((int) (living.Level * 1.875), living.SpecBuffBonusCategory[property]);
+                int armorFactor = Math.Min((int) (living.LevelToUse * 1.875), living.SpecBuffBonusCategory[property]);
                 armorFactor -= Math.Abs(living.DebuffCategory[property]);
-                armorFactor += Math.Min(living.Level, living.ItemBonus[property]);
+                armorFactor += Math.Min(living.LevelToUse, living.ItemBonus[property]);
                 armorFactor += living.OtherBonus[property];
+                armorFactor += living.BlackthornCategory[property]; // [BT] Use custom category.
                 return armorFactor;
             }
 
             static int CalculateLivingArmorFactor(GameLiving living, eProperty property, double factor, double divisor)
             {
-                int armorFactor = (int) ((1 + living.Level / divisor) * (living.Level * factor));
+                int armorFactor = (int) ((1 + living.LevelToUse / divisor) * (living.LevelToUse * factor));
 
                 // Some source state either base AF or spec AF isn't supposed to work on NPCs.
                 // We also ignore paladin AF chant (OtherBonus).

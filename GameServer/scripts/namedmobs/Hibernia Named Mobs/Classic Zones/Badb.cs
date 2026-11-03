@@ -80,14 +80,14 @@ namespace DOL.GS
 			base.AddToWorld();
 			return true;
 		}
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			foreach (GameNPC adds in GetNPCsInRadius(8000))
 			{
 				if (adds != null && adds.IsAlive && adds.Brain is BadbWraithBrain)
 					adds.RemoveFromWorld();
 			}
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
         }
 	}
 }

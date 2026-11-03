@@ -250,7 +250,7 @@ namespace DOL.GS.Quests.Albion
             }
         }
 
-        public override bool CheckQuestQualification(GamePlayer player)
+        public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
         {            
             if (player.IsDoingQuest(typeof(WolfPeltCloak)) != null)
                 return true;
@@ -304,7 +304,7 @@ namespace DOL.GS.Quests.Albion
             get { return questTitle; }
         }
 
-        public override string Description
+        public override string QuestLogDescription
         {
             get
             {
@@ -317,7 +317,7 @@ namespace DOL.GS.Quests.Albion
                     case 3:
                         return "[Step #3] Go to Seamstress Lynnet in Ludlow and bring her the wolf head token.";
                 }
-                return base.Description;
+                return base.QuestLogDescription;
             }
         }
 
@@ -400,7 +400,7 @@ namespace DOL.GS.Quests.Albion
 
             m_questPlayer.GainExperience(eXPSource.Quest, 50, true);
             long money = Money.GetMoney(0, 0, 0, 0, 50);
-            m_questPlayer.AddMoney(money, "You recieve {0} for your service.");
+            m_questPlayer.AddMoney(EMoneySource.QuestReward, money, "You recieve {0} for your service.");
             InventoryLogging.LogInventoryAction("(QUEST;" + Name + ")", m_questPlayer, eInventoryActionType.Quest, money);
 
         }

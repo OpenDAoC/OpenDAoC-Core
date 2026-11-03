@@ -23,6 +23,8 @@ namespace DOL.GS
 
         protected void OnHardCCStart()
         {
+            // [BT] Track group fight CC for PvP fights.
+            TryTrackGroupFightCrowdControl();
             Owner.StopCurrentSpellcast();
             Owner.DisableTurning(true);
 
@@ -54,6 +56,15 @@ namespace DOL.GS
             ((SpellHandler)SpellHandler).MessageToCaster(Util.MakeSentence(SpellHandler.Spell.Message2, Owner.GetName(0, true)), eChatType.CT_Spell);
             Message.SystemToArea(Owner, Util.MakeSentence(SpellHandler.Spell.Message2, Owner.GetName(0, true)), eChatType.CT_Spell, Owner, SpellHandler.Caster);
         }
+
+        protected void TryTrackGroupFightCrowdControl()
+        {
+            if (IsBeingReplaced || SpellHandler?.Spell?.SpellType is eSpellType.StyleStun)
+                return;
+
+            if (SpellHandler?.Caster is GamePlayer caster && Owner is GamePlayer target && caster.Realm != target.Realm)
+                Services.PvPFightTrackingService.OnGroupPvPCrowdControl(caster, target);
+        }
     }
 
     /// <summary>
@@ -75,8 +86,11 @@ namespace DOL.GS
             Owner.IsStunned = true;
             OnHardCCStart();
 
+            // if (TriggersImmunity && Owner is GameNPC npc && npc is not NecromancerPet && !npc.effectListComponent.ContainsEffectForEffectType(eEffect.NPCStunImmunity))
+
             // Immediately start the immunity effect for NPCs. This is used for diminishing returns.
-            if (AppliedImmunityType is ImmunityType.Npc && !Owner.effectListComponent.ContainsEffectForEffectType(eEffect.NPCStunImmunity))
+            //[BT] Necromancer pets are excluded from this.
+            if (AppliedImmunityType is ImmunityType.Npc && !Owner.effectListComponent.ContainsEffectForEffectType(eEffect.NPCStunImmunity) && Owner is not NecromancerPet)
                 ECSGameEffectFactory.Create(new(Owner, ImmunityDuration, Effectiveness, SpellHandler), static (in i) => new NpcStunImmunityEffect(i));
 
             // "You are stunned!"
@@ -92,6 +106,16 @@ namespace DOL.GS
             // "You recover from the stun.."
             // "{0} recovers from the stun."
             OnEffectExpiresMsg(true, false, true);
+        }
+    }
+
+    // [BT] Semi-adaptive Stun immunity:
+    // Minimum melee stun immunity is 30 seconds. 7, 8, 9 and 10s stun immunities have 6x adaptive scaling. �� 7s stun = 42s immunity, 8s stun = 48s immunity, 9s stun = 54s immunity, 10s stun = 60s immunity
+    public class MeleeStunECSGameEffect : StunECSGameEffect
+    {
+        public MeleeStunECSGameEffect(in ECSGameEffectInitParams initParams) : base(initParams)
+        {
+            ImmunityDuration = Math.Min(Math.Max(Properties.STYLE_STUN_MINIMUM_IMMUNITY, Properties.STYLE_STUN_IMMUNITY_MULTIPLIER * (int)Duration), 60000); //min duration of 30s, max duration of 60s
         }
     }
 

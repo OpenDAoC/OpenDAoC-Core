@@ -31,7 +31,7 @@ namespace DOL.GS.Spells
 
         public override double CalculateDamageVarianceOffsetFromLevelDifference(GameLiving caster, GameLiving target)
         {
-            return 0;
+            return base.CalculateDamageVarianceOffsetFromLevelDifference(caster, target);
         }
 
         protected override double CalculateDistanceFallOff(int distance, int radius)
@@ -88,6 +88,8 @@ namespace DOL.GS.Spells
 
             if (ad.CriticalDamage > 0)
                 MessageToCaster($"You critically hit for an additional {ad.CriticalDamage} damage! ({m_caster.DebuffCriticalChance}%)", eChatType.CT_Spell);
+
+            SendDamageFloatingUiEvent(ad);
         }
 
         public override void ApplyEffectOnTarget(GameLiving target)
@@ -185,9 +187,20 @@ namespace DOL.GS.Spells
             return 0.1 + Caster.RandomProvider.GetPseudoDoubleIncl(RandomContextFactory.MagicCriticalVariance()) * 0.9;
         }
 
-        protected override double CalculateBuffDebuffEffectiveness()
-        {
-            return 1.0; // Unused by DoTs.
-        }
-    }
+		private int CalculateDotCritChance()
+		{
+			int criticalChance = Caster.DebuffCriticalChance;
+			if (m_spellLine.KeyName == GlobalSpellsLines.Mundane_Poisons)
+				return criticalChance;
+			// BT customization, use WildArcana instead of WP for non-poison Dots
+            criticalChance += Caster.GetAbility<RealmAbilities.AtlasOF_WildArcanaAbility>()?.Amount ?? 0;
+			criticalChance -= Caster.GetAbility<RealmAbilities.AtlasOF_WildPowerAbility>()?.Amount ?? 0;
+			return criticalChance;
+		}
+
+		protected override double CalculateBuffDebuffEffectiveness()
+		{
+			return 1.0; // Unused by DoTs.
+		}
+	}
 }

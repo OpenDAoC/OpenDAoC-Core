@@ -102,9 +102,12 @@ namespace DOL.GS
 			if (player == null || item == null)
 				return false;
 
-			if (this.DataQuestList.Count > 0)
+			if (TryHandleDirectorReceiveItem(player, item))
+				return true;
+
+			if (RewardQuestTemplates.Count > 0)
 			{
-				foreach (DataQuest quest in DataQuestList)
+				foreach (var quest in RewardQuestTemplates)
 				{
 					quest.Notify(GameLivingEvent.ReceiveItem, this, new ReceiveItemEventArgs(player, this, item));
 				}
@@ -213,5 +216,6 @@ namespace DOL.GS
 		{
 			return (item.Price/5);
 		}
+
 	}
 }

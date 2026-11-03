@@ -23,6 +23,9 @@ namespace DOL.GS
                 player.ActiveInventoryObject = null;
             }
 
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return false;
+
             if (ServerProperties.Properties.MARKET_ENABLE)
             {
                 player.ActiveInventoryObject = this;
@@ -34,28 +37,44 @@ namespace DOL.GS
             return true;
         }
 
-        public virtual string GetOwner()
+        public virtual string GetOwner(GamePlayer player)
         {
             return string.Empty;
         }
 
-        public virtual Dictionary<int, DbInventoryItem> GetClientInventory()
+        public virtual Dictionary<int, DbInventoryItem> GetClientInventory(GamePlayer player)
         {
             return null;
         }
 
-        public virtual bool TryGetItem(int slot, out DbInventoryItem item)
+        public virtual bool TryGetItem(GamePlayer player, int slot, out DbInventoryItem item)
         {
             item = null;
-            return false;
+
+            if (player == null)
+                return false;
+
+            if (slot < (int)FirstClientSlot || slot > (int)LastClientSlot)
+                return false;
+
+            List<DbInventoryItem> list = player.TempProperties.GetProperty<List<DbInventoryItem>>(EXPLORER_ITEM_LIST);
+            if (list == null)
+                return false;
+
+            int itemIndex = slot - (int)FirstClientSlot;
+            if (itemIndex < 0 || itemIndex >= list.Count)
+                return false;
+
+            item = list[itemIndex];
+            return item != null;
         }
 
         /// <summary>
         /// List of items in this objects inventory
         /// </summary>
-        public virtual IEnumerable<DbInventoryItem> GetDbItems()
+        public virtual IEnumerable<DbInventoryItem> GetDbItems(GamePlayer player)
         {
-            throw new NotImplementedException();
+            return [];
         }
 
         /// <summary>
@@ -71,20 +90,23 @@ namespace DOL.GS
         /// <summary>
         /// First slot in the DB.
         /// </summary>
-        public virtual int FirstDbSlot => (int) eInventorySlot.Consignment_First;
+        public virtual int FirstDbSlot => (int)eInventorySlot.Consignment_First;
 
         /// <summary>
         /// Last slot in the DB.
         /// </summary>
-        public virtual int LastDbSlot => (int) eInventorySlot.Consignment_Last;
+        public virtual int LastDbSlot => (int)eInventorySlot.Consignment_Last;
 
         /// <summary>
         /// Search the MarketCache.
         /// </summary>
         public virtual bool SearchInventory(GamePlayer player, MarketSearch.SearchData searchData)
         {
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return false;
+
             MarketSearch marketSearch = new(player);
-            List<DbInventoryItem> items = marketSearch.FindItems(searchData);
+            List<DbInventoryItem> items = marketSearch.FindItems(player as BTPlayer, searchData);
 
             if (items.Count == 0)
             {
@@ -119,6 +141,32 @@ namespace DOL.GS
             return true;
         }
 
+        public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
+        {
+            if (source is not GamePlayer player)
+                return false;
+
+            if (!player.IsWithinRadius(this, 500))
+            {
+                player.Out.SendMessage($"You are to far away to give anything to {Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            if (item != null)
+            {
+                if (GameConsignmentMerchant._tokenDestinations.TryGetValue(item.Id_nb, out GameLocation destination))
+                {
+                    player.MoveTo(destination);
+                    player.Inventory.RemoveItem(item);
+                    InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, item.Template, item.Count);
+                    player.SaveIntoDatabase();
+                    return true;
+                }
+            }
+
+            return base.ReceiveItem(source, item);
+        }
+
         /// <summary>
         /// Is this a move request for a market explorer.
         /// </summary>
@@ -135,6 +183,9 @@ namespace DOL.GS
         /// </summary>
         public virtual bool MoveItem(GamePlayer player, eInventorySlot fromClientSlot, eInventorySlot toClientSlot, ushort count)
         {
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return false;
+
             // this move represents a buy item request
             if (fromClientSlot >= eInventorySlot.MarketExplorerFirst &&
                 GameInventoryObjectExtensions.IsBackpackSlot(toClientSlot) &&
@@ -145,7 +196,7 @@ namespace DOL.GS
                 if (list == null)
                     return false;
 
-                int itemSlot = (int) fromClientSlot - (int) eInventorySlot.MarketExplorerFirst;
+                int itemSlot = (int)fromClientSlot - (int)eInventorySlot.MarketExplorerFirst;
                 DbInventoryItem item = list[itemSlot];
                 BuyItem(item, player);
                 return true;
@@ -178,6 +229,9 @@ namespace DOL.GS
 
         public virtual void BuyItem(DbInventoryItem item, GamePlayer player)
         {
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return;
+
             GameConsignmentMerchant consignmentMerchant = HouseMgr.GetConsignmentByHouseNumber(item.OwnerLot);
 
             if (consignmentMerchant == null)
@@ -189,7 +243,7 @@ namespace DOL.GS
 
             player.ActiveInventoryObject?.RemoveObserver(player);
             player.ActiveInventoryObject = consignmentMerchant;
-            player.Out.SendInventoryItemsUpdate(consignmentMerchant.GetClientInventory(), eInventoryWindowType.ConsignmentViewer);
+            player.Out.SendInventoryItemsUpdate(consignmentMerchant.GetClientInventory(player), eInventoryWindowType.ConsignmentViewer);
             consignmentMerchant.AddObserver(player);
         }
 

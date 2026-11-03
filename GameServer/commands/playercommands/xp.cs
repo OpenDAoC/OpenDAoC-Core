@@ -9,6 +9,14 @@ namespace DOL.GS.Commands
 		"/xp <on/off>")]
 	public class XPCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
+		private static bool GroupHasActiveDownLevel(GamePlayer player)
+		{
+			if (player?.Group == null)
+				return false;
+
+			return player.Group.HasActiveDownlevelMember();
+		}
+
 		public void OnCommand(GameClient client, string[] args)
 		{
 			if (args.Length < 2)
@@ -27,6 +35,12 @@ namespace DOL.GS.Commands
 			}
 			else if (args[1].ToLower().Equals("off"))
 			{
+				if (client.Player.IsActivelyDownleveled || GroupHasActiveDownLevel(client.Player))
+				{
+					client.Out.SendMessage("You cannot use '/xp off' while you or someone in your group is using /downlevel.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+					return;
+				}
+
 				client.Player.GainXP = false;
 				client.Out.SendMessage("Your xp flag is OFF. You will no longer gain experience points. Use '/xp on' to start gaining experience points again.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 			}

@@ -75,7 +75,7 @@ namespace DOL.GS
 
 			return base.HasAbility(keyName);
 		}
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			foreach (GameNPC npc in WorldMgr.GetNPCsFromRegion(this.CurrentRegionID))
 			{
@@ -85,7 +85,7 @@ namespace DOL.GS
 						npc.RemoveFromWorld();
 				}
 			}
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
 		}
 		public override bool AddToWorld()
 		{
@@ -402,11 +402,11 @@ namespace DOL.GS
 		}
 
 		public SummonerLossrenBrain OwnerBrain;
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			if (OwnerBrain != null && OwnerBrain.Body != null && OwnerBrain.Body.IsAlive)
 				++OwnerBrain.TorturedSoulKilled;
-            base.ProcessDeath(killer);
+            base.ProcessDeath(killer, measure);
         }
 		public override bool CanDropLoot => false;
         List<string> soul_names = new List<string>()
@@ -563,10 +563,10 @@ namespace DOL.GS
 			}
 		}
 
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			RandomTarget = null;
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
 		}
         public override bool CanDropLoot => false;
         public GamePlayer randomtarget = null;
@@ -611,6 +611,10 @@ namespace DOL.GS
 					RandomTarget = Target;						
 					BroadcastMessage(String.Format(this.Name+" crawls toward "+RandomTarget.Name+"!"));
 				}
+
+				// The list is only needed to choose the initial target. Do not keep every
+				// nearby player alive for the lifetime of this temporary NPC.
+				Zombie_Targets.Clear();
 			}
 			return success;
 		}

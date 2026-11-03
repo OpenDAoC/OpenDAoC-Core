@@ -1,0 +1,151 @@
+{
+    "id":  "hibernia_lore_20_breath_of_the_hill",
+    "name":  "Breath of the Hill",
+    "category":  "lore",
+    "realm":  3,
+    "questDependency":  "hibernia_lore_15_names_under_muire",
+    "storytext":  "Aideen sends the warning upward because high places in Hibernia do not merely overlook the realm. They speak for it in quieter ways. Mount Collory is such a place, where air, oath, and old attention once met cleanly enough that crossing it could feel like entering a promise. If the fraying geas has reached the hill, then the danger is no longer limited to invitation or naming. It has begun to affect the breath between words, the hush between promise and answer. That is why Aingeal must hear what Muire taught you.",
+    "summary":  "Carry Aideen\u0027s warning to Mount Collory, hear Aingeal\u0027s reading of the hill, and use a listening vial against the wraith-breath troubling it.",
+    "acceptText":  "Go to Mount Collory and speak with Aingeal. She will judge the hill more sharply than anyone below. Do what she asks there and return to her with a clear account of how the hill itself is breathing.",
+    "finishText":  "Aingeal says the hill is still resisting, but only by habit and old grace. Habit does not last forever if no one remembers why it mattered. The hidden court behind such places is no longer merely drifting near Hibernia. It is beginning to refuse gifts and answer on its own terms.",
+    "minLevel":  20,
+    "maxLevel":  24,
+    "recommendedLevel":  20,
+    "moneyReward":  0,
+    "expReward":  300000,
+    "repeatable":  false,
+    "startObject":  {
+                        "Name":  "Aideen",
+                        "RegionID":  241
+                    },
+    "metadata":  {
+                     "chapterRole":  "the high place is tested",
+                     "overarchingStory":  "An old geas that once kept courtesy between Hibernia, its sacred places, and the hidden courts is fraying. Stone, water, tomb, hill, and mine are beginning to remember only half the bargain, and the realm must learn the full song again before the veil turns hostile.",
+                     "chain":  "The Courtesy Beneath the Veil",
+                     "dbAnchors":  "Verified in production MariaDB: Aideen and Aingeal Realm=3 Region=241; Mount Collory overland zone Region=241 ZoneID=210 InGame=1; zephyr wraith Realm=0 Region=241 level 29-32 count 48. Old Chieftess Scathaig anchor was not found under that name; Chieftain Scathaig exists as a Realm=3 keep lord, so this chapter uses verified Aingeal instead."
+                 },
+    "steps":  [
+                  {
+                      "stepId":  "hib-lore-20-aideen",
+                      "order":  1,
+                      "type":  "talk_to_npc",
+                      "description":  "Hear Aideen explain why Mount Collory must now be warned.",
+                      "targetCount":  1,
+                      "npcName":  "Aideen",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "What troubled Muire below ground will not stay below ground. It is moving upward through older and subtler things. Mount Collory is not only stone and weather. It is one of those places where Hibernia still breathes in an ordered way. If even that breath has begun to go uneven, Aingeal should hear of it before anyone else."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Aideen pushes the chain into higher ground. The breach is no longer only about dead names. It is beginning to affect places where oath and breath once aligned cleanly."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-20-mount-collory",
+                      "order":  2,
+                      "type":  "travel_to_zone",
+                      "description":  "Travel to Mount Collory and feel how the hill holds its breath.",
+                      "targetCount":  1,
+                      "zoneName":  "Mount Collory",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Mount Collory does not feel hostile. It feels careful, as though the hill is still trying to honor an old agreement while something just beyond hearing keeps answering badly."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-20-aingeal-warning",
+                      "order":  3,
+                      "type":  "talk_to_npc",
+                      "description":  "Give Aingeal Aideen\u0027s warning and hear her reading of the hill.",
+                      "targetCount":  1,
+                      "npcName":  "Aingeal",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "Then the trouble below has found its way to the high wind. I have felt it here as a hesitation, a moment when the hill seems ready to answer something no one present actually said. The vial I keep is not a cure, but it may let you hear what rides the air before the old courtesy is thinned beyond recognition."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Aingeal confirms the hill is not untouched. Mount Collory has begun to hesitate, as if listening to a call carried in broken breath."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-20-vial",
+                      "order":  4,
+                      "type":  "receive_item_from_npc",
+                      "description":  "Take Aingeal\u0027s listening vial.",
+                      "targetCount":  1,
+                      "npcName":  "Aingeal",
+                      "regionId":  241,
+                      "itemId":  "crystal_vial",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "Take this. Do not try to fill it with anything. Only open it when the hill-breath feels thinnest. It will not catch the wind itself, but it may help you hear what the wind has been made to carry."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-20-wraiths",
+                      "order":  5,
+                      "type":  "kill_enemies",
+                      "description":  "Disperse zephyr wraiths troubling the hill-breath of Mount Collory.",
+                      "targetCount":  4,
+                      "mobName":  "zephyr wraith",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "These wraiths move like drafts that have learned irritation. They do not merely haunt the hill; they thin its old courtesy every time they pass."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-20-use-vial",
+                      "order":  6,
+                      "type":  "use_item",
+                      "description":  "Open Aingeal\u0027s listening vial and hear what Mount Collory is struggling to say.",
+                      "targetCount":  1,
+                      "itemId":  "crystal_vial",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The vial gives back no voice, only a pressure like a held breath. The hill is not forgetting its oath entirely. It is being answered before it can finish speaking."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-20-aingeal",
+                      "order":  7,
+                      "type":  "talk_to_npc",
+                      "description":  "Tell Aingeal what the vial let you hear in the hill-breath.",
+                      "targetCount":  1,
+                      "npcName":  "Aingeal",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "That is what I feared. The hill is still speaking correctly, but something beyond the veil has grown bold enough to answer before courtesy is complete. Such a thing does not merely wander. It chooses. And if it has begun refusing the old order here, then the next chapter will be about refusal itself."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Aingeal turns the chain toward a harsher truth. The hidden side is no longer only intruding. It is beginning to reject Hibernia\u0027s old terms openly."
+                                             }
+                                         ]
+                  }
+              ]
+}

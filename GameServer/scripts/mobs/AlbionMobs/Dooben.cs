@@ -51,8 +51,8 @@ namespace DOL.AI.Brain
 	public class DoobenBrain : AmbientEffectBrain
 	{
 		protected override ushort AmbientEffectId => 479;
-		protected override int AmbientMinIntervalMs => 1600;
-		protected override int AmbientMaxIntervalMs => 1600;
+		protected override int AmbientMinIntervalMs => 10000;
+		protected override int AmbientMaxIntervalMs => 30000;
 		protected override bool ShouldPlayAmbientEffect => !HasAggro;
 	}
 }

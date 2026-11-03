@@ -1,0 +1,3387 @@
+{
+  "path": "C:\\games\\btnew\\game1127.dll",
+  "sha256": "1c652582b8f5273ced9578f5844db461ab8c4eb5c7e124b024689eef742465cb",
+  "size": 5906432,
+  "image_base": "0x400000",
+  "machine": "0x14c",
+  "entry_point": "0x247c000",
+  "characteristics": "0x12f",
+  "sections": [
+    {
+      "name": ".text",
+      "va": "0x401000",
+      "virtual_size": 3779266,
+      "raw_size": 3780608
+    },
+    {
+      "name": ".rdata",
+      "va": "0x79c000",
+      "virtual_size": 1976686,
+      "raw_size": 1978368
+    },
+    {
+      "name": ".data",
+      "va": "0x97f000",
+      "virtual_size": 28288260,
+      "raw_size": 131072
+    },
+    {
+      "name": "Shared",
+      "va": "0x247a000",
+      "virtual_size": 4,
+      "raw_size": 4096
+    },
+    {
+      "name": ".rsrc",
+      "va": "0x247b000",
+      "virtual_size": 3344,
+      "raw_size": 4096
+    },
+    {
+      "name": ".btui",
+      "va": "0x247c000",
+      "virtual_size": 290,
+      "raw_size": 4096
+    }
+  ],
+  "imports": {
+    "0x79c430": "iphlpapi.dll!GetAdaptersInfo",
+    "0x79c434": "iphlpapi.dll!GetNumberOfInterfaces",
+    "0x79c43c": "libxml2.dll!xmlCleanupParser",
+    "0x79c440": "libxml2.dll!xmlStrlen",
+    "0x79c444": "libxml2.dll!xmlFree",
+    "0x79c448": "libxml2.dll!UTF8Toisolat1",
+    "0x79c44c": "libxml2.dll!xmlStrcasecmp",
+    "0x79c450": "libxml2.dll!xmlParseFile",
+    "0x79c454": "libxml2.dll!xmlDocGetRootElement",
+    "0x79c458": "libxml2.dll!xmlFreeDoc",
+    "0x79c45c": "libxml2.dll!xmlNodeGetContent",
+    "0x79c02c": "DINPUT.dll!DirectInputCreateEx",
+    "0x79c464": "mss32.dll!_AIL_set_preference@8",
+    "0x79c468": "mss32.dll!_AIL_close_stream@4",
+    "0x79c46c": "mss32.dll!_AIL_pause_stream@8",
+    "0x79c470": "mss32.dll!_AIL_start_stream@4",
+    "0x79c474": "mss32.dll!_AIL_set_stream_loop_count@8",
+    "0x79c478": "mss32.dll!_AIL_set_stream_volume_levels@12",
+    "0x79c47c": "mss32.dll!_AIL_service_stream@8",
+    "0x79c480": "mss32.dll!_AIL_stream_playback_rate@4",
+    "0x79c484": "mss32.dll!_AIL_open_stream@12",
+    "0x79c488": "mss32.dll!_AIL_stream_status@4",
+    "0x79c48c": "mss32.dll!_AIL_set_sample_reverb_levels@12",
+    "0x79c490": "mss32.dll!_AIL_digital_configuration@16",
+    "0x79c494": "mss32.dll!_AIL_mem_free_lock@4",
+    "0x79c498": "mss32.dll!_AIL_file_size@4",
+    "0x79c49c": "mss32.dll!_AIL_file_read@8",
+    "0x79c4a0": "mss32.dll!_AIL_end_sample@4",
+    "0x79c4a4": "mss32.dll!_AIL_set_digital_master_volume_level@8",
+    "0x79c4a8": "mss32.dll!_AIL_sample_status@4",
+    "0x79c4ac": "mss32.dll!_AIL_shutdown@0",
+    "0x79c4b0": "mss32.dll!_AIL_release_sample_handle@4",
+    "0x79c4b4": "mss32.dll!_AIL_allocate_sample_handle@4",
+    "0x79c4b8": "mss32.dll!_AIL_startup@0",
+    "0x79c4bc": "mss32.dll!_AIL_set_redist_directory@4",
+    "0x79c4c0": "mss32.dll!_AIL_get_preference@4",
+    "0x79c4c4": "mss32.dll!_AIL_waveOutClose@4",
+    "0x79c4c8": "mss32.dll!_AIL_init_sample@4",
+    "0x79c4cc": "mss32.dll!_AIL_set_named_sample_file@20",
+    "0x79c4d0": "mss32.dll!_AIL_set_sample_playback_rate@8",
+    "0x79c4d4": "mss32.dll!_AIL_sample_playback_rate@4",
+    "0x79c4d8": "mss32.dll!_AIL_set_sample_loop_count@8",
+    "0x79c4dc": "mss32.dll!_AIL_start_sample@4",
+    "0x79c4e0": "mss32.dll!_AIL_set_sample_volume_pan@12",
+    "0x79c4e4": "mss32.dll!_AIL_set_digital_master_reverb@16",
+    "0x79c4e8": "mss32.dll!_AIL_register_EOB_callback@8",
+    "0x79c4ec": "mss32.dll!_AIL_waveOutOpen@16",
+    "0x79c3d4": "WSOCK32.dll!recv",
+    "0x79c3d8": "WSOCK32.dll!send",
+    "0x79c3dc": "WSOCK32.dll!connect",
+    "0x79c3e0": "WSOCK32.dll!recvfrom",
+    "0x79c3e4": "WSOCK32.dll!sendto",
+    "0x79c3e8": "WSOCK32.dll!inet_ntoa",
+    "0x79c3ec": "WSOCK32.dll!getsockname",
+    "0x79c3f0": "WSOCK32.dll!WSAAsyncSelect",
+    "0x79c3f4": "WSOCK32.dll!bind",
+    "0x79c3f8": "WSOCK32.dll!inet_addr",
+    "0x79c3fc": "WSOCK32.dll!gethostbyname",
+    "0x79c400": "WSOCK32.dll!gethostname",
+    "0x79c404": "WSOCK32.dll!ioctlsocket",
+    "0x79c408": "WSOCK32.dll!setsockopt",
+    "0x79c40c": "WSOCK32.dll!socket",
+    "0x79c410": "WSOCK32.dll!WSAGetLastError",
+    "0x79c414": "WSOCK32.dll!WSAStartup",
+    "0x79c418": "WSOCK32.dll!closesocket",
+    "0x79c41c": "WSOCK32.dll!htonl",
+    "0x79c420": "WSOCK32.dll!htons",
+    "0x79c424": "WSOCK32.dll!ntohs",
+    "0x79c428": "WSOCK32.dll!ntohl",
+    "0x79c024": "DDRAW.dll!DirectDrawCreateEx",
+    "0x79c3cc": "WINMM.dll!timeGetTime",
+    "0x79c08c": "IMM32.dll!ImmGetCompositionStringA",
+    "0x79c090": "IMM32.dll!ImmGetCompositionStringW",
+    "0x79c094": "IMM32.dll!ImmAssociateContext",
+    "0x79c098": "IMM32.dll!ImmSetCompositionStringA",
+    "0x79c09c": "IMM32.dll!ImmReleaseContext",
+    "0x79c0a0": "IMM32.dll!ImmCreateContext",
+    "0x79c0a4": "IMM32.dll!ImmSetCompositionWindow",
+    "0x79c0a8": "IMM32.dll!ImmGetCandidateListW",
+    "0x79c2bc": "SHLWAPI.dll!PathAppendA",
+    "0x79c2b4": "SHFOLDER.dll!SHGetFolderPathA",
+    "0x79c0b0": "KERNEL32.dll!RtlUnwind",
+    "0x79c0b4": "KERNEL32.dll!GetCommandLineA",
+    "0x79c0b8": "KERNEL32.dll!GetStartupInfoA",
+    "0x79c0bc": "KERNEL32.dll!GetDateFormatA",
+    "0x79c0c0": "KERNEL32.dll!GetTimeFormatA",
+    "0x79c0c4": "KERNEL32.dll!GetTimeZoneInformation",
+    "0x79c0c8": "KERNEL32.dll!SetCurrentDirectoryA",
+    "0x79c0cc": "KERNEL32.dll!SetEnvironmentVariableA",
+    "0x79c0d0": "KERNEL32.dll!TerminateProcess",
+    "0x79c0d4": "KERNEL32.dll!ExitProcess",
+    "0x79c0d8": "KERNEL32.dll!GetFileAttributesA",
+    "0x79c0dc": "KERNEL32.dll!GetCurrentDirectoryA",
+    "0x79c0e0": "KERNEL32.dll!GetDriveTypeA",
+    "0x79c0e4": "KERNEL32.dll!SetEvent",
+    "0x79c0e8": "KERNEL32.dll!CreateEventA",
+    "0x79c0ec": "KERNEL32.dll!GetCurrentProcessId",
+    "0x79c0f0": "KERNEL32.dll!VirtualQueryEx",
+    "0x79c0f4": "KERNEL32.dll!OpenProcess",
+    "0x79c0f8": "KERNEL32.dll!ReleaseMutex",
+    "0x79c0fc": "KERNEL32.dll!OpenFileMappingA",
+    "0x79c100": "KERNEL32.dll!MapViewOfFileEx",
+    "0x79c104": "KERNEL32.dll!OpenMutexA",
+    "0x79c108": "KERNEL32.dll!IsBadCodePtr",
+    "0x79c10c": "KERNEL32.dll!VirtualLock",
+    "0x79c110": "KERNEL32.dll!TlsFree",
+    "0x79c114": "KERNEL32.dll!TlsSetValue",
+    "0x79c118": "KERNEL32.dll!TlsGetValue",
+    "0x79c11c": "KERNEL32.dll!VirtualProtect",
+    "0x79c120": "KERNEL32.dll!LCMapStringA",
+    "0x79c124": "KERNEL32.dll!LCMapStringW",
+    "0x79c128": "KERNEL32.dll!RaiseException",
+    "0x79c12c": "KERNEL32.dll!DeleteFileA",
+    "0x79c130": "KERNEL32.dll!GetFileType",
+    "0x79c134": "KERNEL32.dll!FlushFileBuffers",
+    "0x79c138": "KERNEL32.dll!TlsAlloc",
+    "0x79c13c": "KERNEL32.dll!SetLastError",
+    "0x79c140": "KERNEL32.dll!GetVersion",
+    "0x79c144": "KERNEL32.dll!GetACP",
+    "0x79c148": "KERNEL32.dll!GetCPInfo",
+    "0x79c14c": "KERNEL32.dll!SetHandleCount",
+    "0x79c150": "KERNEL32.dll!GetStdHandle",
+    "0x79c154": "KERNEL32.dll!CopyFileA",
+    "0x79c158": "KERNEL32.dll!QueryPerformanceCounter",
+    "0x79c15c": "KERNEL32.dll!QueryPerformanceFrequency",
+    "0x79c160": "KERNEL32.dll!UnhandledExceptionFilter",
+    "0x79c164": "KERNEL32.dll!Sleep",
+    "0x79c168": "KERNEL32.dll!IsValidCodePage",
+    "0x79c16c": "KERNEL32.dll!GetOEMCP",
+    "0x79c170": "KERNEL32.dll!MultiByteToWideChar",
+    "0x79c174": "KERNEL32.dll!WideCharToMultiByte",
+    "0x79c178": "KERNEL32.dll!CreateDirectoryA",
+    "0x79c17c": "KERNEL32.dll!GetLastError",
+    "0x79c180": "KERNEL32.dll!VirtualQuery",
+    "0x79c184": "KERNEL32.dll!GetModuleFileNameA",
+    "0x79c188": "KERNEL32.dll!SetUnhandledExceptionFilter",
+    "0x79c18c": "KERNEL32.dll!InterlockedDecrement",
+    "0x79c190": "KERNEL32.dll!EnterCriticalSection",
+    "0x79c194": "KERNEL32.dll!LeaveCriticalSection",
+    "0x79c198": "KERNEL32.dll!GetCurrentThreadId",
+    "0x79c19c": "KERNEL32.dll!GetVersionExA",
+    "0x79c1a0": "KERNEL32.dll!GetTickCount",
+    "0x79c1a4": "KERNEL32.dll!OutputDebugStringA",
+    "0x79c1a8": "KERNEL32.dll!CreateFileA",
+    "0x79c1ac": "KERNEL32.dll!GlobalLock",
+    "0x79c1b0": "KERNEL32.dll!WriteFile",
+    "0x79c1b4": "KERNEL32.dll!GlobalAlloc",
+    "0x79c1b8": "KERNEL32.dll!GlobalUnlock",
+    "0x79c1bc": "KERNEL32.dll!GlobalFree",
+    "0x79c1c0": "KERNEL32.dll!GlobalHandle",
+    "0x79c1c4": "KERNEL32.dll!CloseHandle",
+    "0x79c1c8": "KERNEL32.dll!lstrlenA",
+    "0x79c1cc": "KERNEL32.dll!FileTimeToLocalFileTime",
+    "0x79c1d0": "KERNEL32.dll!FileTimeToDosDateTime",
+    "0x79c1d4": "KERNEL32.dll!GetFileSize",
+    "0x79c1d8": "KERNEL32.dll!GetFileTime",
+    "0x79c1dc": "KERNEL32.dll!GetSystemInfo",
+    "0x79c1e0": "KERNEL32.dll!GetSystemTimeAsFileTime",
+    "0x79c1e4": "KERNEL32.dll!lstrcpyA",
+    "0x79c1e8": "KERNEL32.dll!GlobalMemoryStatus",
+    "0x79c1ec": "KERNEL32.dll!SetFilePointer",
+    "0x79c1f0": "KERNEL32.dll!CreateMutexA",
+    "0x79c1f4": "KERNEL32.dll!GetSystemTime",
+    "0x79c1f8": "KERNEL32.dll!IsProcessorFeaturePresent",
+    "0x79c1fc": "KERNEL32.dll!LoadLibraryA",
+    "0x79c200": "KERNEL32.dll!GetProcAddress",
+    "0x79c204": "KERNEL32.dll!MapViewOfFile",
+    "0x79c208": "KERNEL32.dll!CreateFileMappingA",
+    "0x79c20c": "KERNEL32.dll!CreateFileW",
+    "0x79c210": "KERNEL32.dll!UnmapViewOfFile",
+    "0x79c214": "KERNEL32.dll!InterlockedExchange",
+    "0x79c218": "KERNEL32.dll!InitializeCriticalSection",
+    "0x79c21c": "KERNEL32.dll!InterlockedCompareExchange",
+    "0x79c220": "KERNEL32.dll!DeleteCriticalSection",
+    "0x79c224": "KERNEL32.dll!GetFullPathNameA",
+    "0x79c228": "KERNEL32.dll!lstrcmpiA",
+    "0x79c22c": "KERNEL32.dll!HeapAlloc",
+    "0x79c230": "KERNEL32.dll!GetProcessHeap",
+    "0x79c234": "KERNEL32.dll!HeapFree",
+    "0x79c238": "KERNEL32.dll!VirtualFree",
+    "0x79c23c": "KERNEL32.dll!VirtualAlloc",
+    "0x79c240": "KERNEL32.dll!FreeLibrary",
+    "0x79c244": "KERNEL32.dll!SuspendThread",
+    "0x79c248": "KERNEL32.dll!WaitForSingleObject",
+    "0x79c24c": "KERNEL32.dll!ReadFile",
+    "0x79c250": "KERNEL32.dll!GetCurrentProcess",
+    "0x79c254": "KERNEL32.dll!GetFileInformationByHandle",
+    "0x79c258": "KERNEL32.dll!IsDebuggerPresent",
+    "0x79c25c": "KERNEL32.dll!FreeEnvironmentStringsA",
+    "0x79c260": "KERNEL32.dll!GetEnvironmentStrings",
+    "0x79c264": "KERNEL32.dll!FreeEnvironmentStringsW",
+    "0x79c268": "KERNEL32.dll!GetEnvironmentStringsW",
+    "0x79c26c": "KERNEL32.dll!HeapDestroy",
+    "0x79c270": "KERNEL32.dll!HeapCreate",
+    "0x79c274": "KERNEL32.dll!GetUserDefaultLCID",
+    "0x79c278": "KERNEL32.dll!GetLocaleInfoA",
+    "0x79c27c": "KERNEL32.dll!EnumSystemLocalesA",
+    "0x79c280": "KERNEL32.dll!IsValidLocale",
+    "0x79c284": "KERNEL32.dll!GetStringTypeA",
+    "0x79c288": "KERNEL32.dll!GetStringTypeW",
+    "0x79c28c": "KERNEL32.dll!SetStdHandle",
+    "0x79c290": "KERNEL32.dll!SetEndOfFile",
+    "0x79c294": "KERNEL32.dll!IsBadWritePtr",
+    "0x79c298": "KERNEL32.dll!IsBadReadPtr",
+    "0x79c29c": "KERNEL32.dll!CompareStringA",
+    "0x79c2a0": "KERNEL32.dll!CompareStringW",
+    "0x79c2a4": "KERNEL32.dll!GetLocaleInfoW",
+    "0x79c2a8": "KERNEL32.dll!InterlockedIncrement",
+    "0x79c2ac": "KERNEL32.dll!GetModuleHandleA",
+    "0x79c2c4": "USER32.dll!EnumDisplayMonitors",
+    "0x79c2c8": "USER32.dll!GetClientRect",
+    "0x79c2cc": "USER32.dll!SetCursor",
+    "0x79c2d0": "USER32.dll!SetClassLongA",
+    "0x79c2d4": "USER32.dll!LoadIconA",
+    "0x79c2d8": "USER32.dll!RegisterClassA",
+    "0x79c2dc": "USER32.dll!LoadImageA",
+    "0x79c2e0": "USER32.dll!CreateWindowExA",
+    "0x79c2e4": "USER32.dll!RegisterRawInputDevices",
+    "0x79c2e8": "USER32.dll!SystemParametersInfoA",
+    "0x79c2ec": "USER32.dll!DestroyCursor",
+    "0x79c2f0": "USER32.dll!DestroyWindow",
+    "0x79c2f4": "USER32.dll!PostQuitMessage",
+    "0x79c2f8": "USER32.dll!DefWindowProcA",
+    "0x79c2fc": "USER32.dll!GetMessageTime",
+    "0x79c300": "USER32.dll!GetRawInputData",
+    "0x79c304": "USER32.dll!GetSystemMetrics",
+    "0x79c308": "USER32.dll!PeekMessageA",
+    "0x79c30c": "USER32.dll!GetMessageA",
+    "0x79c310": "USER32.dll!TranslateMessage",
+    "0x79c314": "USER32.dll!DispatchMessageA",
+    "0x79c318": "USER32.dll!wvsprintfA",
+    "0x79c31c": "USER32.dll!wsprintfA",
+    "0x79c320": "USER32.dll!GetDC",
+    "0x79c324": "USER32.dll!FillRect",
+    "0x79c328": "USER32.dll!CloseClipboard",
+    "0x79c32c": "USER32.dll!SetClipboardData",
+    "0x79c330": "USER32.dll!EmptyClipboard",
+    "0x79c334": "USER32.dll!OpenClipboard",
+    "0x79c338": "USER32.dll!MonitorFromRect",
+    "0x79c33c": "USER32.dll!BeginPaint",
+    "0x79c340": "USER32.dll!RegisterClassExA",
+    "0x79c344": "USER32.dll!GetSysColorBrush",
+    "0x79c348": "USER32.dll!LoadCursorA",
+    "0x79c34c": "USER32.dll!UnregisterClassA",
+    "0x79c350": "USER32.dll!SendMessageA",
+    "0x79c354": "USER32.dll!SetWindowTextA",
+    "0x79c358": "USER32.dll!EnableWindow",
+    "0x79c35c": "USER32.dll!InvalidateRect",
+    "0x79c360": "USER32.dll!ShowWindow",
+    "0x79c364": "USER32.dll!SetWindowPos",
+    "0x79c368": "USER32.dll!SetWindowLongA",
+    "0x79c36c": "USER32.dll!AdjustWindowRect",
+    "0x79c370": "USER32.dll!GetClassInfoExA",
+    "0x79c374": "USER32.dll!MessageBoxA",
+    "0x79c378": "USER32.dll!ClipCursor",
+    "0x79c37c": "USER32.dll!ShowCursor",
+    "0x79c380": "USER32.dll!ScreenToClient",
+    "0x79c384": "USER32.dll!GetWindowRect",
+    "0x79c388": "USER32.dll!GetCursorPos",
+    "0x79c38c": "USER32.dll!KillTimer",
+    "0x79c390": "USER32.dll!SetTimer",
+    "0x79c394": "USER32.dll!GetKeyNameTextA",
+    "0x79c398": "USER32.dll!MapVirtualKeyExA",
+    "0x79c39c": "USER32.dll!GetKeyboardLayout",
+    "0x79c3a0": "USER32.dll!MapVirtualKeyA",
+    "0x79c3a4": "USER32.dll!GetAsyncKeyState",
+    "0x79c3a8": "USER32.dll!SetKeyboardState",
+    "0x79c3ac": "USER32.dll!GetKeyboardState",
+    "0x79c3b0": "USER32.dll!MessageBeep",
+    "0x79c3b4": "USER32.dll!GetMonitorInfoA",
+    "0x79c3b8": "USER32.dll!PostMessageA",
+    "0x79c3bc": "USER32.dll!EndPaint",
+    "0x79c3c0": "USER32.dll!UpdateWindow",
+    "0x79c3c4": "USER32.dll!GetKeyState",
+    "0x79c034": "GDI32.dll!CreateDIBSection",
+    "0x79c038": "GDI32.dll!GetDIBits",
+    "0x79c03c": "GDI32.dll!AddFontResourceA",
+    "0x79c040": "GDI32.dll!SetTextAlign",
+    "0x79c044": "GDI32.dll!SetTextColor",
+    "0x79c048": "GDI32.dll!DeleteDC",
+    "0x79c04c": "GDI32.dll!RemoveFontResourceA",
+    "0x79c050": "GDI32.dll!GetCharABCWidthsW",
+    "0x79c054": "GDI32.dll!GetTextExtentPoint32W",
+    "0x79c058": "GDI32.dll!TextOutA",
+    "0x79c05c": "GDI32.dll!GetStockObject",
+    "0x79c060": "GDI32.dll!SetBkMode",
+    "0x79c064": "GDI32.dll!DeleteObject",
+    "0x79c068": "GDI32.dll!CreateCompatibleBitmap",
+    "0x79c06c": "GDI32.dll!GetTextMetricsA",
+    "0x79c070": "GDI32.dll!SelectObject",
+    "0x79c074": "GDI32.dll!CreateFontA",
+    "0x79c078": "GDI32.dll!GetTextExtentPoint32A",
+    "0x79c07c": "GDI32.dll!TextOutW",
+    "0x79c080": "GDI32.dll!CreateCompatibleDC",
+    "0x79c084": "GDI32.dll!SetBkColor",
+    "0x79c000": "ADVAPI32.dll!RegOpenKeyA",
+    "0x79c004": "ADVAPI32.dll!CryptAcquireContextA",
+    "0x79c008": "ADVAPI32.dll!CryptGenRandom",
+    "0x79c00c": "ADVAPI32.dll!CryptReleaseContext",
+    "0x79c010": "ADVAPI32.dll!GetUserNameA",
+    "0x79c014": "ADVAPI32.dll!RegCloseKey",
+    "0x79c018": "ADVAPI32.dll!RegQueryValueExA",
+    "0x79c01c": "ADVAPI32.dll!RegOpenKeyExA"
+  },
+  "strings": [
+    {
+      "va": "0x7a1fe0",
+      "text": "character continues past end of file",
+      "candidate_operand_locations": [
+        "0x5f0003"
+      ]
+    },
+    {
+      "va": "0x7abb4c",
+      "text": "internal error: no profile exists for this shader version",
+      "candidate_operand_locations": [
+        "0x62d860"
+      ]
+    },
+    {
+      "va": "0x7adbe0",
+      "text": "internal error: no profile exists for this pixel shader version",
+      "candidate_operand_locations": [
+        "0x63b809"
+      ]
+    },
+    {
+      "va": "0x7add58",
+      "text": "internal error: no profile exists for this vertex shader version",
+      "candidate_operand_locations": [
+        "0x63e78e"
+      ]
+    },
+    {
+      "va": "0x7b2824",
+      "text": "Gamebryo File Format, Version 10.1.0.0",
+      "candidate_operand_locations": [
+        "0x66841b"
+      ]
+    },
+    {
+      "va": "0x7b2d70",
+      "text": "NiSkinData",
+      "candidate_operand_locations": [
+        "0x6a1282",
+        "0x6a15fd",
+        "0x798c86"
+      ]
+    },
+    {
+      "va": "0x7b2db0",
+      "text": "NiSkinInstance",
+      "candidate_operand_locations": [
+        "0x6a1291",
+        "0x6a1607",
+        "0x798ca6"
+      ]
+    },
+    {
+      "va": "0x7b2e30",
+      "text": "NiSkinPartition",
+      "candidate_operand_locations": [
+        "0x6a12a0",
+        "0x6a1611",
+        "0x798cc6"
+      ]
+    },
+    {
+      "va": "0x7b39c4",
+      "text": "anim type",
+      "candidate_operand_locations": [
+        "0x67cc09"
+      ]
+    },
+    {
+      "va": "0x7b4fb4",
+      "text": "SkinBoneMatrix4",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x7b4fc4",
+      "text": "SkinBoneMatrix3",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x7b4fec",
+      "text": "InvSkinWorldViewProjTranspose",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x7b500c",
+      "text": "SkinWorldViewProjTranspose",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x7b5028",
+      "text": "InvSkinWorldViewProj",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x7b5040",
+      "text": "SkinWorldViewProj",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x7b5054",
+      "text": "InvSkinWorldViewTranspose",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x7b5070",
+      "text": "SkinWorldViewTranspose",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x7b5088",
+      "text": "InvSkinWorldView",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x7b509c",
+      "text": "SkinWorldView",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x7b7628",
+      "text": "NiProfile.log",
+      "candidate_operand_locations": [
+        "0x6b24f7"
+      ]
+    },
+    {
+      "va": "0x90ad30",
+      "text": "Zones\\Sky",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90ad3c",
+      "text": "Zones\\Trees",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90ad48",
+      "text": "Zones\\TerrainTex",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90ad5c",
+      "text": "Zones\\NIFs",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90ad68",
+      "text": "Zones\\DNIFs",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90ada8",
+      "text": "Items\\PSkins",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90add0",
+      "text": "Figures\\mskins",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90ade0",
+      "text": "Figures\\skins",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90adf0",
+      "text": "Figures",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90ae08",
+      "text": "anims",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90ed28",
+      "text": "RAW_FIGURE_WIDTH",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90ee64",
+      "text": "FIGURE_WIDTH",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x910153",
+      "text": "figuredash",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x937cfc",
+      "text": "figure",
+      "candidate_operand_locations": [
+        "0x4021a0"
+      ]
+    },
+    {
+      "va": "0x937d0c",
+      "text": "Attempting Multi_User Load Character when Character not sent!",
+      "candidate_operand_locations": [
+        "0x40215d"
+      ]
+    },
+    {
+      "va": "0x938570",
+      "text": "You are about to submit a Conduct Report on another player. Click ACCEPT to register the report. Click DECLINE to cancel the report.",
+      "candidate_operand_locations": [
+        "0x406266"
+      ]
+    },
+    {
+      "va": "0x938608",
+      "text": "You are about to submit a Naming Report on another player. Click ACCEPT to register the report. Click DECLINE to cancel the report.",
+      "candidate_operand_locations": [
+        "0x406234"
+      ]
+    },
+    {
+      "va": "0x9386a0",
+      "text": "You are about to submit a Harassment Report on another player. Click ACCEPT to register the report. Click DECLINE to cancel the report.",
+      "candidate_operand_locations": [
+        "0x4061ff"
+      ]
+    },
+    {
+      "va": "0x938864",
+      "text": "Player merchant search results: no item selected.",
+      "candidate_operand_locations": [
+        "0x40ba03"
+      ]
+    },
+    {
+      "va": "0x938898",
+      "text": "Player merchant search results already on page 1.",
+      "candidate_operand_locations": [
+        "0x40ba37"
+      ]
+    },
+    {
+      "va": "0x938d7c",
+      "text": "Show Character Info",
+      "candidate_operand_locations": [
+        "0x40e9ae",
+        "0x52c600"
+      ]
+    },
+    {
+      "va": "0x939348",
+      "text": "configure",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939708",
+      "text": "Custom Skin",
+      "candidate_operand_locations": [
+        "0x55e8d6"
+      ]
+    },
+    {
+      "va": "0x939714",
+      "text": "Classic Skin",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939724",
+      "text": "Transparent Skin",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939738",
+      "text": "Shrouded Isles Skin",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93974c",
+      "text": "Hibernia Skin",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93975c",
+      "text": "Midgard Skin",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93976c",
+      "text": "Albion Skin",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939778",
+      "text": "Atlantis Skin",
+      "candidate_operand_locations": [
+        "0x55e84a"
+      ]
+    },
+    {
+      "va": "0x939868",
+      "text": "No Figures Cast Shadows",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939880",
+      "text": "Near 10 Figures In Range Cast Shadows",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9398a8",
+      "text": "Near 5 Figures In Range Cast Shadows",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9398d0",
+      "text": "Only Player Casts Shadow",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9398ec",
+      "text": "All Figures In Range Cast Shadows",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9399f6",
+      "text": "other  players.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939a38",
+      "text": "[Precache  Armor  Skins]  is  the  recommended",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939a86",
+      "text": "[Precache  All  Skins]  decreases  most  pauses,",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939b04",
+      "text": "Precache All Skins",
+      "candidate_operand_locations": [
+        "0x55e48f"
+      ]
+    },
+    {
+      "va": "0x939b18",
+      "text": "Precache Armor Skins",
+      "candidate_operand_locations": [
+        "0x55e450"
+      ]
+    },
+    {
+      "va": "0x939d10",
+      "text": "Figure Clip: 8",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939d20",
+      "text": "Figure Clip: 7",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939d30",
+      "text": "Figure Clip: 6",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939d40",
+      "text": "Figure Clip: 5",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939d50",
+      "text": "Figure Clip: 4",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939d60",
+      "text": "Figure Clip: 3",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939d70",
+      "text": "Figure Clip: 2",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939d80",
+      "text": "Figure Clip: 1",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939d90",
+      "text": "Figure Clip: 0",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939da0",
+      "text": "Figure LOD: Off",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939db0",
+      "text": "Figure LOD: Near",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939dc4",
+      "text": "Figure LOD: Medium",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939dd8",
+      "text": "Figure LOD: Far",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93a888",
+      "text": "You have reached the maximum realm level for this zone and can no longer earn realm points here.",
+      "candidate_operand_locations": [
+        "0x41d8a7"
+      ]
+    },
+    {
+      "va": "0x93b22c",
+      "text": "Player Controlled Horses",
+      "candidate_operand_locations": [
+        "0x41afed"
+      ]
+    },
+    {
+      "va": "0x93b794",
+      "text": "ANIMSOUNDMAP.CSV: animSetId %d animId %d creatureSoundId %d",
+      "candidate_operand_locations": [
+        "0x42e19a"
+      ]
+    },
+    {
+      "va": "0x93b7d4",
+      "text": "*** Could not open animsoundmap.csv",
+      "candidate_operand_locations": [
+        "0x42e0f1"
+      ]
+    },
+    {
+      "va": "0x93b7fc",
+      "text": "animsound.csv",
+      "candidate_operand_locations": [
+        "0x42e0bc"
+      ]
+    },
+    {
+      "va": "0x93b80c",
+      "text": "CANIMS.CSV: fig#%d loaded",
+      "candidate_operand_locations": [
+        "0x42e07f"
+      ]
+    },
+    {
+      "va": "0x93b828",
+      "text": "*** Could not open canim.csv",
+      "candidate_operand_locations": [
+        "0x42e009"
+      ]
+    },
+    {
+      "va": "0x93b848",
+      "text": "canims.csv",
+      "candidate_operand_locations": [
+        "0x42dfd0"
+      ]
+    },
+    {
+      "va": "0x93b854",
+      "text": "ANIMS.CSV: fig#%d loaded",
+      "candidate_operand_locations": [
+        "0x42df85"
+      ]
+    },
+    {
+      "va": "0x93b870",
+      "text": "*** Could not open anim.csv",
+      "candidate_operand_locations": [
+        "0x42df00"
+      ]
+    },
+    {
+      "va": "0x93b890",
+      "text": "anims.csv",
+      "candidate_operand_locations": [
+        "0x42decc"
+      ]
+    },
+    {
+      "va": "0x93b89c",
+      "text": "gamedata.mpk",
+      "candidate_operand_locations": [
+        "0x42debd",
+        "0x42dfc1",
+        "0x42e0ad",
+        "0x42e3b3",
+        "0x4562ba",
+        "0x457d15",
+        "0x458b33",
+        "0x458d62",
+        "0x458e03",
+        "0x45a139",
+        "0x45d89c",
+        "0x490fe7",
+        "0x491d2a",
+        "0x491e90",
+        "0x491ff6",
+        "0x49219f",
+        "0x492aed",
+        "0x4931e1",
+        "0x493348",
+        "0x493432",
+        "0x4935a8",
+        "0x4936bd",
+        "0x4938eb",
+        "0x493aa6",
+        "0x493c00",
+        "0x49ad87",
+        "0x4d8194",
+        "0x55cad9",
+        "0x59e11c",
+        "0x5aea0d",
+        "0x5aeb43",
+        "0x5aec3a",
+        "0x5aedbe"
+      ]
+    },
+    {
+      "va": "0x93bd52",
+      "text": " Click here to report another player for any other violation of the Rules of Conduct.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93bdb9",
+      "text": " Click here to report another player for a violation of the naming policy.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93be1d",
+      "text": " Click here to report another player for violations of the harassment policy. Please note that you should first politely ask the harassing player to stop and then use the /ignore <character name> command if they continue to message you. If the player continues to harass you after these steps, please send the harassment report.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93bf68",
+      "text": "We will investigate each violation report, but you may not be contacted directly in all cases. Please be sure to target the reported player and always include their character name in the report.",
+      "candidate_operand_locations": [
+        "0x43f50a"
+      ]
+    },
+    {
+      "va": "0x93c030",
+      "text": "Please note that some appeals can be resolved while your character is offline. If you no longer see your appeal in the queue upon login, you may have received an email with more information on the status of the appeal. Please check your email prior to filing another /APPEAL.",
+      "candidate_operand_locations": [
+        "0x43f499"
+      ]
+    },
+    {
+      "va": "0x93c211",
+      "text": " If you are stuck and cannot move your character, first try using the /stuck command to free your character. If that doesn't work, click here to receive assistance.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93c2ef",
+      "text": " types of questions. Instead, use the /advice system, the /help window, or ask other players in-game for assistance with these questions.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93c4da",
+      "text": " Click here to report any in-game situation that requires the assistance of a customer support representative (CSR) such as a lost item, game-stoppage, or stuck character issue.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93c5a4",
+      "text": " Click here to report another player for violations of the Rules of Conduct. Please target AND include the name of the player you are reporting.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93d194",
+      "text": "Your quick login character has an active realm timer.",
+      "candidate_operand_locations": [
+        "0x444c1d"
+      ]
+    },
+    {
+      "va": "0x93d1cc",
+      "text": "You must be playing DAoC: Labyrinth to enter this zone.",
+      "candidate_operand_locations": [
+        "0x444c16"
+      ]
+    },
+    {
+      "va": "0x93d204",
+      "text": "You must be playing DAoC: Darkness Rising to enter this zone.",
+      "candidate_operand_locations": [
+        "0x444c0e"
+      ]
+    },
+    {
+      "va": "0x93d244",
+      "text": "You must be playing DAoC: Catacombs to enter this zone.",
+      "candidate_operand_locations": [
+        "0x444c02"
+      ]
+    },
+    {
+      "va": "0x93d280",
+      "text": "You must have installed DAoC: New Frontiers to enter this zone.",
+      "candidate_operand_locations": [
+        "0x444bf6"
+      ]
+    },
+    {
+      "va": "0x93d2c0",
+      "text": "You must have installed DAoC: Foundations to enter this zone.",
+      "candidate_operand_locations": [
+        "0x444bea"
+      ]
+    },
+    {
+      "va": "0x93d300",
+      "text": "You must be playing Trials of Atlantis to enter this zone.",
+      "candidate_operand_locations": [
+        "0x444bde"
+      ]
+    },
+    {
+      "va": "0x93d33c",
+      "text": "You must be playing Shrouded Isles to enter this zone.",
+      "candidate_operand_locations": [
+        "0x444bd2"
+      ]
+    },
+    {
+      "va": "0x93d374",
+      "text": "The destination zone could not be loaded.",
+      "candidate_operand_locations": [
+        "0x444bc6"
+      ]
+    },
+    {
+      "va": "0x93d3a0",
+      "text": "Your quick login character could not be found.",
+      "candidate_operand_locations": [
+        "0x444bba"
+      ]
+    },
+    {
+      "va": "0x93dcc4",
+      "text": "Welcome to Player Housing!",
+      "candidate_operand_locations": [
+        "0x4430eb"
+      ]
+    },
+    {
+      "va": "0x93dd0c",
+      "text": "*** Cannot load zones.mpk:zones.dat",
+      "candidate_operand_locations": [
+        "0x495d2b",
+        "0x496337"
+      ]
+    },
+    {
+      "va": "0x93dd34",
+      "text": "zones.dat",
+      "candidate_operand_locations": [
+        "0x442f05",
+        "0x455111",
+        "0x459184",
+        "0x4593dd",
+        "0x495d13",
+        "0x496320",
+        "0x4f8238",
+        "0x58af8a"
+      ]
+    },
+    {
+      "va": "0x93dd40",
+      "text": "zones/zones.mpk",
+      "candidate_operand_locations": [
+        "0x442f00",
+        "0x45510c",
+        "0x45917f",
+        "0x4593d8",
+        "0x495d0c",
+        "0x49631b",
+        "0x4f8233",
+        "0x58af85"
+      ]
+    },
+    {
+      "va": "0x93de40",
+      "text": "PerfOpt: SkinPrecacheFlag = %d",
+      "candidate_operand_locations": [
+        "0x442cf8"
+      ]
+    },
+    {
+      "va": "0x93df2c",
+      "text": "convert_anims",
+      "candidate_operand_locations": [
+        "0x4421e0"
+      ]
+    },
+    {
+      "va": "0x93df3c",
+      "text": "animnode.dat",
+      "candidate_operand_locations": [
+        "0x4421a5"
+      ]
+    },
+    {
+      "va": "0x93df4c",
+      "text": "delayskinloading",
+      "candidate_operand_locations": [
+        "0x44218b"
+      ]
+    },
+    {
+      "va": "0x93dfa8",
+      "text": "character_version",
+      "candidate_operand_locations": [
+        "0x442078",
+        "0x5af0dc"
+      ]
+    },
+    {
+      "va": "0x93dfc4",
+      "text": "CatacombsFigures",
+      "candidate_operand_locations": [
+        "0x442056"
+      ]
+    },
+    {
+      "va": "0x93e0d8",
+      "text": "uimain.xml",
+      "candidate_operand_locations": [
+        "0x441d64",
+        "0x4b990c"
+      ]
+    },
+    {
+      "va": "0x93f5f0",
+      "text": "Invalid chat log name - your name may not contain any special characters.",
+      "candidate_operand_locations": [
+        "0x44cd58"
+      ]
+    },
+    {
+      "va": "0x93f6e8",
+      "text": "Use: /sshot <prefix> (where prefix is a filename prefixwith 3-80 valid filename characters and no spaces)",
+      "candidate_operand_locations": [
+        "0x44cbd7"
+      ]
+    },
+    {
+      "va": "0x93f758",
+      "text": "Invalid prefix -- your prefix may not contain any special characters.",
+      "candidate_operand_locations": [
+        "0x44cbbc"
+      ]
+    },
+    {
+      "va": "0x93fe54",
+      "text": "players",
+      "candidate_operand_locations": [
+        "0x44bf84"
+      ]
+    },
+    {
+      "va": "0x93fe68",
+      "text": "Use: /hidenames [players] [monsters] [graves] [self] [enemies] [group] [guild] all]",
+      "candidate_operand_locations": [
+        "0x44bf46"
+      ]
+    },
+    {
+      "va": "0x93fec0",
+      "text": "Use: /shownames [players] [monsters] [graves] [self] [enemies] [group] [guild] [all]",
+      "candidate_operand_locations": [
+        "0x44bf3a"
+      ]
+    },
+    {
+      "va": "0x940120",
+      "text": "Your RpFilter replacement text must be less than 20 characters long!",
+      "candidate_operand_locations": [
+        "0x44bb22"
+      ]
+    },
+    {
+      "va": "0x940168",
+      "text": "Your RpFilter entry may only be used to replace words that are shorter than 10 characters!",
+      "candidate_operand_locations": [
+        "0x44bb11"
+      ]
+    },
+    {
+      "va": "0x9401c8",
+      "text": "Your RpFilter entry may only be used to replace words that are at least 3 characters long!",
+      "candidate_operand_locations": [
+        "0x44bb00"
+      ]
+    },
+    {
+      "va": "0x940510",
+      "text": "To add or remove players",
+      "candidate_operand_locations": [
+        "0x44b727"
+      ]
+    },
+    {
+      "va": "0x940748",
+      "text": "Zone: %d is in region: %d",
+      "candidate_operand_locations": [
+        "0x44e1e7"
+      ]
+    },
+    {
+      "va": "0x9407bc",
+      "text": "Displaying jump points for zone %d",
+      "candidate_operand_locations": [
+        "0x44e2cf"
+      ]
+    },
+    {
+      "va": "0x9407e0",
+      "text": "lists jump points in a given zone",
+      "candidate_operand_locations": [
+        "0x44e2b1"
+      ]
+    },
+    {
+      "va": "0x940804",
+      "text": "usage: *jump -z <zone>",
+      "candidate_operand_locations": [
+        "0x44e2a5"
+      ]
+    },
+    {
+      "va": "0x940aec",
+      "text": "Animist",
+      "candidate_operand_locations": [
+        "0x44f493",
+        "0x52dcae",
+        "0x5b441d"
+      ]
+    },
+    {
+      "va": "0x940dc8",
+      "text": "Configure Game",
+      "candidate_operand_locations": [
+        "0x44e94e"
+      ]
+    },
+    {
+      "va": "0x940fcc",
+      "text": "zones//nifs",
+      "candidate_operand_locations": [
+        "0x452214"
+      ]
+    },
+    {
+      "va": "0x9414e0",
+      "text": "data/loading/DR.mpk",
+      "candidate_operand_locations": [
+        "0x452dd7"
+      ]
+    },
+    {
+      "va": "0x9414f4",
+      "text": "data/loading/lab.mpk",
+      "candidate_operand_locations": [
+        "0x452dbc"
+      ]
+    },
+    {
+      "va": "0x94150c",
+      "text": "newtowns/zones/nifs",
+      "candidate_operand_locations": [
+        "0x452da3"
+      ]
+    },
+    {
+      "va": "0x941520",
+      "text": "zones/zone%03d/dat%03d.mpk",
+      "candidate_operand_locations": [
+        "0x452d0c"
+      ]
+    },
+    {
+      "va": "0x941590",
+      "text": "zones/zone%03d/",
+      "candidate_operand_locations": [
+        "0x454c36"
+      ]
+    },
+    {
+      "va": "0x9415a0",
+      "text": "tutorial/zones/zone%03d/",
+      "candidate_operand_locations": [
+        "0x454c2f"
+      ]
+    },
+    {
+      "va": "0x9415bc",
+      "text": "frontiers/zones/zone%03d/",
+      "candidate_operand_locations": [
+        "0x454c1f"
+      ]
+    },
+    {
+      "va": "0x9415d8",
+      "text": "phousing/zones/zone%03d/",
+      "candidate_operand_locations": [
+        "0x454c0f"
+      ]
+    },
+    {
+      "va": "0x9416f0",
+      "text": "fig3skincolormap.csv",
+      "candidate_operand_locations": [
+        "0x458e68"
+      ]
+    },
+    {
+      "va": "0x941831",
+      "text": "Begin LoadUnloadFigureTemplates",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x941860",
+      "text": "*** ERROR: Loading Figure NIF #%d (file not found: %s)!",
+      "candidate_operand_locations": [
+        "0x458749",
+        "0x45891c",
+        "0x4589c1"
+      ]
+    },
+    {
+      "va": "0x9418f0",
+      "text": "SoftwareFigures",
+      "candidate_operand_locations": [
+        "0x457ceb",
+        "0x458824"
+      ]
+    },
+    {
+      "va": "0x94191c",
+      "text": "*** Zone #%d Loaded",
+      "candidate_operand_locations": [
+        "0x45622c"
+      ]
+    },
+    {
+      "va": "0x941a10",
+      "text": "%s/csv%03d.mpk",
+      "candidate_operand_locations": [
+        "0x455957"
+      ]
+    },
+    {
+      "va": "0x941a30",
+      "text": "%s/st%03d.mpk",
+      "candidate_operand_locations": [
+        "0x4558d0"
+      ]
+    },
+    {
+      "va": "0x941a70",
+      "text": "%s/hdel%03d.mpk",
+      "candidate_operand_locations": [
+        "0x455812"
+      ]
+    },
+    {
+      "va": "0x941a9c",
+      "text": "%s/dat%03d.mpk",
+      "candidate_operand_locations": [
+        "0x4557b0"
+      ]
+    },
+    {
+      "va": "0x941aac",
+      "text": "zones/%s",
+      "candidate_operand_locations": [
+        "0x4555ae",
+        "0x57c82b"
+      ]
+    },
+    {
+      "va": "0x941ab8",
+      "text": "tutorial/zones/%s",
+      "candidate_operand_locations": [
+        "0x4555a7"
+      ]
+    },
+    {
+      "va": "0x941acc",
+      "text": "frontiers/zones/%s",
+      "candidate_operand_locations": [
+        "0x455591"
+      ]
+    },
+    {
+      "va": "0x941ae0",
+      "text": "phousing/zones/%s",
+      "candidate_operand_locations": [
+        "0x45555a"
+      ]
+    },
+    {
+      "va": "0x941b48",
+      "text": "*** ProxyZone from %d to %d",
+      "candidate_operand_locations": [
+        "0x45538e"
+      ]
+    },
+    {
+      "va": "0x941b64",
+      "text": "*** Loading Zone #%d [%s]",
+      "candidate_operand_locations": [
+        "0x455323"
+      ]
+    },
+    {
+      "va": "0x941b80",
+      "text": "proxy_zone",
+      "candidate_operand_locations": [
+        "0x455296"
+      ]
+    },
+    {
+      "va": "0x941b94",
+      "text": "zone%03d",
+      "candidate_operand_locations": [
+        "0x455248",
+        "0x4553b6",
+        "0x459171",
+        "0x48de11",
+        "0x4f829b",
+        "0x4f88bf",
+        "0x58af5a"
+      ]
+    },
+    {
+      "va": "0x941bdc",
+      "text": "*** Could not open \"zones.mpk\" ***",
+      "candidate_operand_locations": [
+        "0x45513e",
+        "0x4593fb"
+      ]
+    },
+    {
+      "va": "0x941c58",
+      "text": "animnifs.csv",
+      "candidate_operand_locations": [
+        "0x45a15e"
+      ]
+    },
+    {
+      "va": "0x941c6c",
+      "text": "Error Loading Animation Template #%d (%s)!",
+      "candidate_operand_locations": [
+        "0x459bf3"
+      ]
+    },
+    {
+      "va": "0x941ed4",
+      "text": "StealthOnlyFigureShader",
+      "candidate_operand_locations": [
+        "0x796e0d"
+      ]
+    },
+    {
+      "va": "0x941eec",
+      "text": "FigureShader",
+      "candidate_operand_locations": [
+        "0x796df8"
+      ]
+    },
+    {
+      "va": "0x941f4c",
+      "text": "%s/%s.nif",
+      "candidate_operand_locations": [
+        "0x45d29b",
+        "0x4928c5"
+      ]
+    },
+    {
+      "va": "0x9420b4",
+      "text": "!keep_anim",
+      "candidate_operand_locations": [
+        "0x461f78"
+      ]
+    },
+    {
+      "va": "0x9422a8",
+      "text": "frontiers/nifs/%s.nif",
+      "candidate_operand_locations": [
+        "0x4608f6",
+        "0x4928a8"
+      ]
+    },
+    {
+      "va": "0x942340",
+      "text": "frontiers/nifs/%s_hookpoints.nif",
+      "candidate_operand_locations": [
+        "0x46074c"
+      ]
+    },
+    {
+      "va": "0x9423e8",
+      "text": "frontiers/fr_frontiers.mpk",
+      "candidate_operand_locations": [
+        "0x4600a5"
+      ]
+    },
+    {
+      "va": "0x942478",
+      "text": "frontiers/frontiers.mpk",
+      "candidate_operand_locations": [
+        "0x45f986",
+        "0x45fc0f",
+        "0x45ffea",
+        "0x460175",
+        "0x4603eb",
+        "0x4629ee"
+      ]
+    },
+    {
+      "va": "0x942598",
+      "text": "Figure",
+      "candidate_operand_locations": [
+        "0x466ef2"
+      ]
+    },
+    {
+      "va": "0x9425ec",
+      "text": "faranim",
+      "candidate_operand_locations": [
+        "0x4646c8"
+      ]
+    },
+    {
+      "va": "0x9425f4",
+      "text": "anim%03d%04d%02d",
+      "candidate_operand_locations": [
+        "0x46467d"
+      ]
+    },
+    {
+      "va": "0x942608",
+      "text": "anim%09d",
+      "candidate_operand_locations": [
+        "0x464666"
+      ]
+    },
+    {
+      "va": "0x942614",
+      "text": "anim",
+      "candidate_operand_locations": [
+        "0x464589",
+        "0x47aa33",
+        "0x47b91e",
+        "0x4835dc",
+        "0x483cdd",
+        "0x4974d5"
+      ]
+    },
+    {
+      "va": "0x942684",
+      "text": "gspZoneJumpCollisionGroup",
+      "candidate_operand_locations": [
+        "0x463a3a"
+      ]
+    },
+    {
+      "va": "0x9426b8",
+      "text": "gspFigureCollisionGroup",
+      "candidate_operand_locations": [
+        "0x463994"
+      ]
+    },
+    {
+      "va": "0x9428c0",
+      "text": "Failed to Load Dungeon: %s",
+      "candidate_operand_locations": [
+        "0x469ebd"
+      ]
+    },
+    {
+      "va": "0x9428dc",
+      "text": "DungeonSky",
+      "candidate_operand_locations": [
+        "0x469ca1",
+        "0x46adf0"
+      ]
+    },
+    {
+      "va": "0x942cb4",
+      "text": "Figure%04d",
+      "candidate_operand_locations": [
+        "0x4707a8"
+      ]
+    },
+    {
+      "va": "0x942cc0",
+      "text": "AnimNode #%d: [%s]",
+      "candidate_operand_locations": [
+        "0x47069a"
+      ]
+    },
+    {
+      "va": "0x942cd4",
+      "text": "Loaded %d AnimNodes from [%s]",
+      "candidate_operand_locations": [
+        "0x47067a"
+      ]
+    },
+    {
+      "va": "0x942cf4",
+      "text": "animnode.log",
+      "candidate_operand_locations": [
+        "0x47065f"
+      ]
+    },
+    {
+      "va": "0x942f34",
+      "text": "%s/fig3/sfig%03d.mpk",
+      "candidate_operand_locations": [
+        "0x4757f8"
+      ]
+    },
+    {
+      "va": "0x942f5c",
+      "text": "%s_skeleton.nif",
+      "candidate_operand_locations": [
+        "0x4757d6",
+        "0x4758be"
+      ]
+    },
+    {
+      "va": "0x942f6c",
+      "text": "CheckFigure failed on %d [%s]",
+      "candidate_operand_locations": [
+        "0x475715"
+      ]
+    },
+    {
+      "va": "0x942f94",
+      "text": "Failed on-demand load of figure #%d [%s]",
+      "candidate_operand_locations": [
+        "0x4755b9"
+      ]
+    },
+    {
+      "va": "0x942fc0",
+      "text": "Failed startup load of figure #%d [%s]",
+      "candidate_operand_locations": [
+        "0x475511"
+      ]
+    },
+    {
+      "va": "0x9430b0",
+      "text": "%s/fig3/fig%03d.mpk",
+      "candidate_operand_locations": [
+        "0x4747ee"
+      ]
+    },
+    {
+      "va": "0x9430c4",
+      "text": "%s/fig3/%s.nif",
+      "candidate_operand_locations": [
+        "0x474799"
+      ]
+    },
+    {
+      "va": "0x9430d4",
+      "text": "%s.nif",
+      "candidate_operand_locations": [
+        "0x47465b",
+        "0x4747d3",
+        "0x475793",
+        "0x54fe7c",
+        "0x553193"
+      ]
+    },
+    {
+      "va": "0x943140",
+      "text": "newtowns/zones/nifs/",
+      "candidate_operand_locations": [
+        "0x477dc7"
+      ]
+    },
+    {
+      "va": "0x943390",
+      "text": "phousing/nifs/%s.nif",
+      "candidate_operand_locations": [
+        "0x47a533"
+      ]
+    },
+    {
+      "va": "0x9433e4",
+      "text": "phousing/phousing.mpk",
+      "candidate_operand_locations": [
+        "0x479fde",
+        "0x47a23e",
+        "0x47c1e2"
+      ]
+    },
+    {
+      "va": "0x943720",
+      "text": "zones/nifs/HdomnannBark.dds",
+      "candidate_operand_locations": [
+        "0x4848be"
+      ]
+    },
+    {
+      "va": "0x94373c",
+      "text": "zones/nifs/HDomMoss.dds",
+      "candidate_operand_locations": [
+        "0x484845"
+      ]
+    },
+    {
+      "va": "0x943754",
+      "text": "zones/nifs/HDomnannleaves.dds",
+      "candidate_operand_locations": [
+        "0x4847ee"
+      ]
+    },
+    {
+      "va": "0x94379c",
+      "text": "zones\\textures\\waterfalltex_small.dds",
+      "candidate_operand_locations": [
+        "0x4846da"
+      ]
+    },
+    {
+      "va": "0x9437e0",
+      "text": "zones/nifs/cothpiece3.NIF",
+      "candidate_operand_locations": [
+        "0x48452f",
+        "0x4845bd",
+        "0x48464c",
+        "0x48474b"
+      ]
+    },
+    {
+      "va": "0x9439c8",
+      "text": "%s%s%s.nif",
+      "candidate_operand_locations": [
+        "0x4868ba"
+      ]
+    },
+    {
+      "va": "0x9439d4",
+      "text": ".npk",
+      "candidate_operand_locations": [
+        "0x486886"
+      ]
+    },
+    {
+      "va": "0x9439dc",
+      "text": ".nif",
+      "candidate_operand_locations": [
+        "0x486877",
+        "0x68b455"
+      ]
+    },
+    {
+      "va": "0x943df4",
+      "text": "DungeonFix",
+      "candidate_operand_locations": [
+        "0x48c248"
+      ]
+    },
+    {
+      "va": "0x943e3c",
+      "text": "*** Could not find zonejump.csv from [%s]",
+      "candidate_operand_locations": [
+        "0x496bf0"
+      ]
+    },
+    {
+      "va": "0x943e68",
+      "text": "zonejump.csv",
+      "candidate_operand_locations": [
+        "0x496bd3"
+      ]
+    },
+    {
+      "va": "0x943e78",
+      "text": "terrain/zonejump.csv",
+      "candidate_operand_locations": [
+        "0x496975"
+      ]
+    },
+    {
+      "va": "0x943e9c",
+      "text": "Loading Lights for Zone #%d from [%s]",
+      "candidate_operand_locations": [
+        "0x496618"
+      ]
+    },
+    {
+      "va": "0x943ed8",
+      "text": "zones/textures/lightdef.csv",
+      "candidate_operand_locations": [
+        "0x49644f"
+      ]
+    },
+    {
+      "va": "0x943fb8",
+      "text": "zones/textures/%s",
+      "candidate_operand_locations": [
+        "0x495f95",
+        "0x576bbf",
+        "0x5797c5"
+      ]
+    },
+    {
+      "va": "0x943fcc",
+      "text": "frontiers/zones/textures/%s",
+      "candidate_operand_locations": [
+        "0x495f8e",
+        "0x576bb8"
+      ]
+    },
+    {
+      "va": "0x94408c",
+      "text": "Adding BoundarySegment: zone=%d count=%d",
+      "candidate_operand_locations": [
+        "0x4959c6"
+      ]
+    },
+    {
+      "va": "0x9440b8",
+      "text": "Bad BoundarySegment! zone=%d count=%d",
+      "candidate_operand_locations": [
+        "0x495a24",
+        "0x495c75"
+      ]
+    },
+    {
+      "va": "0x9440e0",
+      "text": "Loading Boundaries for Zone #%d from [%s]",
+      "candidate_operand_locations": [
+        "0x4958d5"
+      ]
+    },
+    {
+      "va": "0x9442b8",
+      "text": "tutorial/zones/nifs",
+      "candidate_operand_locations": [
+        "0x494388"
+      ]
+    },
+    {
+      "va": "0x9442dc",
+      "text": "zones/nifs",
+      "candidate_operand_locations": [
+        "0x494373"
+      ]
+    },
+    {
+      "va": "0x944314",
+      "text": "dat%03d.mpk",
+      "candidate_operand_locations": [
+        "0x4940a7",
+        "0x4944c9",
+        "0x494e37",
+        "0x4952df",
+        "0x4957bc",
+        "0x495af8",
+        "0x49679a",
+        "0x496b7f",
+        "0x4978ac",
+        "0x57c8f3"
+      ]
+    },
+    {
+      "va": "0x944320",
+      "text": "csv%03d.mpk",
+      "candidate_operand_locations": [
+        "0x49405f",
+        "0x494481",
+        "0x494def",
+        "0x4952a9",
+        "0x495788",
+        "0x495ab0",
+        "0x496752",
+        "0x496b37",
+        "0x497866"
+      ]
+    },
+    {
+      "va": "0x944390",
+      "text": "Time to NDLLoadFigureSkins: %d msecs",
+      "candidate_operand_locations": [
+        "0x493e5f"
+      ]
+    },
+    {
+      "va": "0x944574",
+      "text": "*** Could not open bowsprit.csv (gamedata.mpk)***",
+      "candidate_operand_locations": [
+        "0x49338a"
+      ]
+    },
+    {
+      "va": "0x9445b8",
+      "text": "*** Could not open \"tints.csv\" (gamedata.mpk)",
+      "candidate_operand_locations": [
+        "0x493218"
+      ]
+    },
+    {
+      "va": "0x94468c",
+      "text": "phousing/effects/%s.nif",
+      "candidate_operand_locations": [
+        "0x492879"
+      ]
+    },
+    {
+      "va": "0x944718",
+      "text": "Time to NDLLoadAnimations: %d msecs",
+      "candidate_operand_locations": [
+        "0x492178"
+      ]
+    },
+    {
+      "va": "0x94494c",
+      "text": "After NDLCreateDungeonWorld",
+      "candidate_operand_locations": [
+        "0x49140b"
+      ]
+    },
+    {
+      "va": "0x94496c",
+      "text": "Before NDLCreateDungeonWorld",
+      "candidate_operand_locations": [
+        "0x4913dc"
+      ]
+    },
+    {
+      "va": "0x944a40",
+      "text": "zones/zone000",
+      "candidate_operand_locations": [
+        "0x491127"
+      ]
+    },
+    {
+      "va": "0x944b0c",
+      "text": "zones/%s/",
+      "candidate_operand_locations": [
+        "0x48de7c"
+      ]
+    },
+    {
+      "va": "0x944b18",
+      "text": "tutorial/zones/%s/",
+      "candidate_operand_locations": [
+        "0x48de75"
+      ]
+    },
+    {
+      "va": "0x944b2c",
+      "text": "frontiers/zones/%s/",
+      "candidate_operand_locations": [
+        "0x48de5f"
+      ]
+    },
+    {
+      "va": "0x944b40",
+      "text": "phousing/zones/%s/",
+      "candidate_operand_locations": [
+        "0x48de49"
+      ]
+    },
+    {
+      "va": "0x944c38",
+      "text": "mskins.csv",
+      "candidate_operand_locations": [
+        "0x49addf"
+      ]
+    },
+    {
+      "va": "0x944c44",
+      "text": "pskins.csv",
+      "candidate_operand_locations": [
+        "0x49adc1"
+      ]
+    },
+    {
+      "va": "0x944c50",
+      "text": "skins.csv",
+      "candidate_operand_locations": [
+        "0x49ada3"
+      ]
+    },
+    {
+      "va": "0x944c5c",
+      "text": "FIG%d Deferred Processing mat skin %d/%d",
+      "candidate_operand_locations": [
+        "0x49aac2"
+      ]
+    },
+    {
+      "va": "0x944c88",
+      "text": "Error Loading Skin #%d (%s)!",
+      "candidate_operand_locations": [
+        "0x49a30f"
+      ]
+    },
+    {
+      "va": "0x944ca8",
+      "text": "Error Loading MultiSkin #%d (%s)!",
+      "candidate_operand_locations": [
+        "0x49a2f0"
+      ]
+    },
+    {
+      "va": "0x944cfc",
+      "text": "%s/%s%03d.mpk",
+      "candidate_operand_locations": [
+        "0x499fd1"
+      ]
+    },
+    {
+      "va": "0x944d0c",
+      "text": "mskin",
+      "candidate_operand_locations": [
+        "0x499f9b"
+      ]
+    },
+    {
+      "va": "0x944d14",
+      "text": "pskin",
+      "candidate_operand_locations": [
+        "0x499f79"
+      ]
+    },
+    {
+      "va": "0x944d1c",
+      "text": "skin",
+      "candidate_operand_locations": [
+        "0x499f51"
+      ]
+    },
+    {
+      "va": "0x944fe8",
+      "text": "CloakSkinningShader2",
+      "candidate_operand_locations": [
+        "0x797852"
+      ]
+    },
+    {
+      "va": "0x945000",
+      "text": "vs_SkinShadowCloak",
+      "candidate_operand_locations": [
+        "0x49d2a8",
+        "0x49d58a"
+      ]
+    },
+    {
+      "va": "0x94505c",
+      "text": "vs_SkinCloak",
+      "candidate_operand_locations": [
+        "0x49d1fd",
+        "0x49d525"
+      ]
+    },
+    {
+      "va": "0x94506c",
+      "text": "CloakSkinningShader",
+      "candidate_operand_locations": [
+        "0x79783d"
+      ]
+    },
+    {
+      "va": "0x945080",
+      "text": "vs_SkinShadowFace",
+      "candidate_operand_locations": [
+        "0x49d06b"
+      ]
+    },
+    {
+      "va": "0x9450b0",
+      "text": "vs_SkinFace",
+      "candidate_operand_locations": [
+        "0x49d006"
+      ]
+    },
+    {
+      "va": "0x9450bc",
+      "text": "FaceSkinningShader",
+      "candidate_operand_locations": [
+        "0x797828"
+      ]
+    },
+    {
+      "va": "0x9450d0",
+      "text": "vs_SkinShadowBody",
+      "candidate_operand_locations": [
+        "0x49ce80"
+      ]
+    },
+    {
+      "va": "0x945108",
+      "text": "vs_SkinBody",
+      "candidate_operand_locations": [
+        "0x49ce1b"
+      ]
+    },
+    {
+      "va": "0x945114",
+      "text": "BodySkinningShader",
+      "candidate_operand_locations": [
+        "0x797813"
+      ]
+    },
+    {
+      "va": "0x945128",
+      "text": "BaseSkinningShader",
+      "candidate_operand_locations": [
+        "0x7977fe"
+      ]
+    },
+    {
+      "va": "0x9453f8",
+      "text": "zones/nifs/%s",
+      "candidate_operand_locations": [
+        "0x4a78f4"
+      ]
+    },
+    {
+      "va": "0x945458",
+      "text": "tree_clusters.mpk",
+      "candidate_operand_locations": [
+        "0x4a608c"
+      ]
+    },
+    {
+      "va": "0x945480",
+      "text": "treemap.mpk",
+      "candidate_operand_locations": [
+        "0x4a5b5d"
+      ]
+    },
+    {
+      "va": "0x946b10",
+      "text": "stylemap/cloak.nif",
+      "candidate_operand_locations": [
+        "0x4b85ee"
+      ]
+    },
+    {
+      "va": "0x947000",
+      "text": "Interface::SetPlayerTitle",
+      "candidate_operand_locations": [
+        "0x4d1068"
+      ]
+    },
+    {
+      "va": "0x9470e8",
+      "text": "Submitting Player Data",
+      "candidate_operand_locations": [
+        "0x4cf130"
+      ]
+    },
+    {
+      "va": "0x947168",
+      "text": "Couldn't open ihf.mpk",
+      "candidate_operand_locations": [
+        "0x4cdd5d"
+      ]
+    },
+    {
+      "va": "0x94718c",
+      "text": "data/ihf.mpk",
+      "candidate_operand_locations": [
+        "0x4cdd41"
+      ]
+    },
+    {
+      "va": "0x94783c",
+      "text": "PlayerMerchant",
+      "candidate_operand_locations": [
+        "0x4c7ba6"
+      ]
+    },
+    {
+      "va": "0x947ab8",
+      "text": "%s.ini",
+      "candidate_operand_locations": [
+        "0x4c68e9"
+      ]
+    },
+    {
+      "va": "0x947ac0",
+      "text": "default%d.ini",
+      "candidate_operand_locations": [
+        "0x4c6863"
+      ]
+    },
+    {
+      "va": "0x947ae0",
+      "text": "default.ini",
+      "candidate_operand_locations": [
+        "0x4c67c4"
+      ]
+    },
+    {
+      "va": "0x948564",
+      "text": "PlayerMerchant=%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c1ebc"
+      ]
+    },
+    {
+      "va": "0x94887c",
+      "text": "%s-%d.ini",
+      "candidate_operand_locations": [
+        "0x4c18ab",
+        "0x4c68a8"
+      ]
+    },
+    {
+      "va": "0x9493d8",
+      "text": "Zone/Last Online",
+      "candidate_operand_locations": [
+        "0x4dfb7f",
+        "0x4dfca8",
+        "0x4dfda7",
+        "0x4dfe78"
+      ]
+    },
+    {
+      "va": "0x9499d0",
+      "text": "map_zone",
+      "candidate_operand_locations": [
+        "0x4dd101"
+      ]
+    },
+    {
+      "va": "0x94a6b8",
+      "text": "summary_player_power",
+      "candidate_operand_locations": [
+        "0x4db8fd"
+      ]
+    },
+    {
+      "va": "0x94a6d0",
+      "text": "summary_player_end",
+      "candidate_operand_locations": [
+        "0x4db8da"
+      ]
+    },
+    {
+      "va": "0x94a6e4",
+      "text": "summary_player_hits",
+      "candidate_operand_locations": [
+        "0x4db8b7"
+      ]
+    },
+    {
+      "va": "0x94ab7c",
+      "text": "group_zone%d",
+      "candidate_operand_locations": [
+        "0x4daee9"
+      ]
+    },
+    {
+      "va": "0x94c160",
+      "text": "ActiveZoneOffset",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94e874",
+      "text": "Maxcharacters",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94eb6c",
+      "text": "FrameAnimDef",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94f090",
+      "text": "ERROR: zone database cannot find ui/maps/areas.dat! Your area data may be corrupt!",
+      "candidate_operand_locations": [
+        "0x4f8880"
+      ]
+    },
+    {
+      "va": "0x94f0e4",
+      "text": "zone%d_realm",
+      "candidate_operand_locations": [
+        "0x4f8741"
+      ]
+    },
+    {
+      "va": "0x94f0f4",
+      "text": "zone%d_offsetx",
+      "candidate_operand_locations": [
+        "0x4f871a"
+      ]
+    },
+    {
+      "va": "0x94f104",
+      "text": "zone%d_offsety",
+      "candidate_operand_locations": [
+        "0x4f86f3"
+      ]
+    },
+    {
+      "va": "0x94f114",
+      "text": "zone%d_height",
+      "candidate_operand_locations": [
+        "0x4f86cd"
+      ]
+    },
+    {
+      "va": "0x94f124",
+      "text": "zone%d_width",
+      "candidate_operand_locations": [
+        "0x4f86a4"
+      ]
+    },
+    {
+      "va": "0x94f134",
+      "text": "zone%d_desc",
+      "candidate_operand_locations": [
+        "0x4f8635"
+      ]
+    },
+    {
+      "va": "0x94f140",
+      "text": "zone%d_top",
+      "candidate_operand_locations": [
+        "0x4f860e"
+      ]
+    },
+    {
+      "va": "0x94f14c",
+      "text": "zone%d_left",
+      "candidate_operand_locations": [
+        "0x4f85e7"
+      ]
+    },
+    {
+      "va": "0x94f158",
+      "text": "zone%d_number",
+      "candidate_operand_locations": [
+        "0x4f85c0"
+      ]
+    },
+    {
+      "va": "0x94f190",
+      "text": "zone_height",
+      "candidate_operand_locations": [
+        "0x4f8529"
+      ]
+    },
+    {
+      "va": "0x94f19c",
+      "text": "zone_width",
+      "candidate_operand_locations": [
+        "0x4f8513"
+      ]
+    },
+    {
+      "va": "0x94f1a8",
+      "text": "zone_count",
+      "candidate_operand_locations": [
+        "0x4f84fd"
+      ]
+    },
+    {
+      "va": "0x94f1b8",
+      "text": "ERROR:  zone database cannot find ui/maps/region.dat!  Your map data may be corrupt!",
+      "candidate_operand_locations": [
+        "0x4f847b"
+      ]
+    },
+    {
+      "va": "0x94f21c",
+      "text": "ERROR:  Unable to open zones.mpk!",
+      "candidate_operand_locations": [
+        "0x4f824f"
+      ]
+    },
+    {
+      "va": "0x94f4bc",
+      "text": "skin.dat",
+      "candidate_operand_locations": [
+        "0x4fb94a"
+      ]
+    },
+    {
+      "va": "0x94f4c8",
+      "text": "data/skind.mpk",
+      "candidate_operand_locations": [
+        "0x4fb945"
+      ]
+    },
+    {
+      "va": "0x94f540",
+      "text": "SkinLoader: Image failed to load: %s",
+      "candidate_operand_locations": [
+        "0x4fb422"
+      ]
+    },
+    {
+      "va": "0x94f568",
+      "text": "SkinLoader: Loading %s",
+      "candidate_operand_locations": [
+        "0x4fb3a7"
+      ]
+    },
+    {
+      "va": "0x94f580",
+      "text": "SkinLoader: Could not find %s in any search paths.",
+      "candidate_operand_locations": [
+        "0x4fb334"
+      ]
+    },
+    {
+      "va": "0x94fa20",
+      "text": "data/skin2",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94fa2c",
+      "text": "data/skin1",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94fc58",
+      "text": "wyvernskin",
+      "candidate_operand_locations": [
+        "0x4fc7d3"
+      ]
+    },
+    {
+      "va": "0x94fe50",
+      "text": "data/ifd.mpk",
+      "candidate_operand_locations": [
+        "0x4fbf20"
+      ]
+    },
+    {
+      "va": "0x9501e8",
+      "text": "Player Market Search Results",
+      "candidate_operand_locations": [
+        "0x501a00"
+      ]
+    },
+    {
+      "va": "0x950960",
+      "text": "Player",
+      "candidate_operand_locations": [
+        "0x50835e"
+      ]
+    },
+    {
+      "va": "0x950ab8",
+      "text": "Player Merchant",
+      "candidate_operand_locations": [
+        "0x5095dc"
+      ]
+    },
+    {
+      "va": "0x954660",
+      "text": "ERROR:  couldn't construct frame animation control for window %d!",
+      "candidate_operand_locations": [
+        "0x53f47a"
+      ]
+    },
+    {
+      "va": "0x955140",
+      "text": "%s-figure_collision_group",
+      "candidate_operand_locations": [
+        "0x549bc9",
+        "0x54c38a",
+        "0x551e83"
+      ]
+    },
+    {
+      "va": "0x9551fc",
+      "text": "%s/DAT%03d.MPK",
+      "candidate_operand_locations": [
+        "0x549469",
+        "0x54e353",
+        "0x550c3d"
+      ]
+    },
+    {
+      "va": "0x9553d4",
+      "text": "dungeonfix",
+      "candidate_operand_locations": [
+        "0x54e4e8",
+        "0x550d57"
+      ]
+    },
+    {
+      "va": "0x9553e0",
+      "text": "dungeon.water.csv",
+      "candidate_operand_locations": [
+        "0x54e4c0"
+      ]
+    },
+    {
+      "va": "0x955420",
+      "text": "dungeon.water",
+      "candidate_operand_locations": [
+        "0x54e410"
+      ]
+    },
+    {
+      "va": "0x955430",
+      "text": "dungeon.prop",
+      "candidate_operand_locations": [
+        "0x54e3eb"
+      ]
+    },
+    {
+      "va": "0x955440",
+      "text": "dungeon.place",
+      "candidate_operand_locations": [
+        "0x54e3c6"
+      ]
+    },
+    {
+      "va": "0x955450",
+      "text": "dungeon.chunk",
+      "candidate_operand_locations": [
+        "0x54e3a1"
+      ]
+    },
+    {
+      "va": "0x955484",
+      "text": "%s\\terrain\\dungeon.water.csv",
+      "candidate_operand_locations": [
+        "0x54e2c4"
+      ]
+    },
+    {
+      "va": "0x9554a4",
+      "text": "%s\\terrain\\dungeon.water",
+      "candidate_operand_locations": [
+        "0x54e2ae"
+      ]
+    },
+    {
+      "va": "0x9554c0",
+      "text": "%s\\terrain\\dungeon.prop",
+      "candidate_operand_locations": [
+        "0x54e29b"
+      ]
+    },
+    {
+      "va": "0x9554d8",
+      "text": "%s\\terrain\\dungeon.place",
+      "candidate_operand_locations": [
+        "0x54e288"
+      ]
+    },
+    {
+      "va": "0x9554f4",
+      "text": "%s\\terrain\\dungeon.chunk",
+      "candidate_operand_locations": [
+        "0x54e260"
+      ]
+    },
+    {
+      "va": "0x955628",
+      "text": "waterproxy dungeon",
+      "candidate_operand_locations": [
+        "0x54d18d"
+      ]
+    },
+    {
+      "va": "0x955658",
+      "text": "cDungeon::m_Fixtures[%d]::water_root",
+      "candidate_operand_locations": [
+        "0x54caed"
+      ]
+    },
+    {
+      "va": "0x955680",
+      "text": "cDungeon::m_Fixtures[%d] waterAttach",
+      "candidate_operand_locations": [
+        "0x54ca3c"
+      ]
+    },
+    {
+      "va": "0x9556a8",
+      "text": "cDungeon::m_Fixtures[%d] waterParent",
+      "candidate_operand_locations": [
+        "0x54c9d0"
+      ]
+    },
+    {
+      "va": "0x955824",
+      "text": "%s/%s.npk",
+      "candidate_operand_locations": [
+        "0x54bc9f",
+        "0x54fe2e",
+        "0x553145"
+      ]
+    },
+    {
+      "va": "0x955d34",
+      "text": "zone_wide_sounds",
+      "candidate_operand_locations": [
+        "0x5590c7"
+      ]
+    },
+    {
+      "va": "0x955f8c",
+      "text": "Near 10 Figures",
+      "candidate_operand_locations": [
+        "0x55ed85"
+      ]
+    },
+    {
+      "va": "0x955f9c",
+      "text": "Near 5 Figures",
+      "candidate_operand_locations": [
+        "0x55ed46"
+      ]
+    },
+    {
+      "va": "0x955fb8",
+      "text": "All Figures",
+      "candidate_operand_locations": [
+        "0x55ecc8"
+      ]
+    },
+    {
+      "va": "0x956250",
+      "text": "If checked, the font used to display monster, player, and NPC names will use the font from the SI/ToA clients instead of the newer font from Catacombs.",
+      "candidate_operand_locations": [
+        "0x55de6b"
+      ]
+    },
+    {
+      "va": "0x9562e8",
+      "text": "Controls which figure version is displayed for each race/gender combination.",
+      "candidate_operand_locations": [
+        "0x55de5f"
+      ]
+    },
+    {
+      "va": "0x956338",
+      "text": "Controls the display of new Catacombs Figure Models.",
+      "candidate_operand_locations": [
+        "0x55de53"
+      ]
+    },
+    {
+      "va": "0x95673e",
+      "text": "With this mode enabled, you may see rendering errors with water in Atlantis zones, such as the water surface becoming foggy underneath you, but it will not affect gameplay in any way.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x956860",
+      "text": "Controls how many nearby figures to cast shadows from.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9568b8",
+      "text": "Controls the sharpness of the shadows cast by players and buildings.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9569b0",
+      "text": "Configure your keyboard controls and hotkeys",
+      "candidate_operand_locations": [
+        "0x55ddff"
+      ]
+    },
+    {
+      "va": "0x956aa8",
+      "text": "If checked, trees in Shrouded Isles and Classic zones will be replaced with the new Trials of Atlantis-style trees.",
+      "candidate_operand_locations": [
+        "0x55ddd5"
+      ]
+    },
+    {
+      "va": "0x956d08",
+      "text": "Precaching will decrease pauses when first entering the game or encountering other players.",
+      "candidate_operand_locations": [
+        "0x55dd8a"
+      ]
+    },
+    {
+      "va": "0x956d90",
+      "text": "[Precache Armor Skins] is the recommended setting for most machines.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x956dd6",
+      "text": "[Precache All Skins] decreases most pauses, but is only recommended for machines with at least 512MB of RAM.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x956fb0",
+      "text": "Skin Choice:",
+      "candidate_operand_locations": [
+        "0x55d636"
+      ]
+    },
+    {
+      "va": "0x956ff0",
+      "text": "[Configure Keyboard...]",
+      "candidate_operand_locations": [
+        "0x55d59a"
+      ]
+    },
+    {
+      "va": "0x9570fc",
+      "text": "(Catacombs Figure Models are not available)",
+      "candidate_operand_locations": [
+        "0x55d34c"
+      ]
+    },
+    {
+      "va": "0x957128",
+      "text": "[Configure Figure Versions...]",
+      "candidate_operand_locations": [
+        "0x55d334"
+      ]
+    },
+    {
+      "va": "0x9571d4",
+      "text": "Shadow Figures:",
+      "candidate_operand_locations": [
+        "0x55d12a"
+      ]
+    },
+    {
+      "va": "0x9574fc",
+      "text": "zones\\textures\\bump3.tga",
+      "candidate_operand_locations": [
+        "0x561f19"
+      ]
+    },
+    {
+      "va": "0x957548",
+      "text": "lava2_sfx.nif",
+      "candidate_operand_locations": [
+        "0x561def"
+      ]
+    },
+    {
+      "va": "0x957558",
+      "text": "lava1_sfx.nif",
+      "candidate_operand_locations": [
+        "0x561da5"
+      ]
+    },
+    {
+      "va": "0x957568",
+      "text": "footsplash.nif",
+      "candidate_operand_locations": [
+        "0x561d62"
+      ]
+    },
+    {
+      "va": "0x9579a4",
+      "text": "zones/textures/%s",
+      "candidate_operand_locations": [
+        "0x568de2"
+      ]
+    },
+    {
+      "va": "0x957f58",
+      "text": "WaterAnimCalc_Step2_psh",
+      "candidate_operand_locations": [
+        "0x56fdb7"
+      ]
+    },
+    {
+      "va": "0x957f70",
+      "text": "WaterAnimCalc_Step1_psh",
+      "candidate_operand_locations": [
+        "0x56fd8b"
+      ]
+    },
+    {
+      "va": "0x958b14",
+      "text": "Figure Cast",
+      "candidate_operand_locations": [
+        "0x573352"
+      ]
+    },
+    {
+      "va": "0x958b20",
+      "text": "Figure Precast",
+      "candidate_operand_locations": [
+        "0x57333d"
+      ]
+    },
+    {
+      "va": "0x958c68",
+      "text": "frontiers/zones/textures/grass%02d.nif",
+      "candidate_operand_locations": [
+        "0x576f27"
+      ]
+    },
+    {
+      "va": "0x958c90",
+      "text": "zones/textures/grass%02d.nif",
+      "candidate_operand_locations": [
+        "0x576efe"
+      ]
+    },
+    {
+      "va": "0x958cb0",
+      "text": "zones/textures/watery.tga",
+      "candidate_operand_locations": [
+        "0x5796b3"
+      ]
+    },
+    {
+      "va": "0x958cf0",
+      "text": "helm1.nif",
+      "candidate_operand_locations": [
+        "0x580e20"
+      ]
+    },
+    {
+      "va": "0x958dc8",
+      "text": "lod%03d.mpk",
+      "candidate_operand_locations": [
+        "0x57c5c3"
+      ]
+    },
+    {
+      "va": "0x958de8",
+      "text": "tex%03d.mpk",
+      "candidate_operand_locations": [
+        "0x57c57c"
+      ]
+    },
+    {
+      "va": "0x958e08",
+      "text": "LoadLODTextures: Cannot load the textures for zone %d patch %d %d!",
+      "candidate_operand_locations": [
+        "0x57c3c3",
+        "0x57c4eb"
+      ]
+    },
+    {
+      "va": "0x958ec8",
+      "text": "gspFigureRoot",
+      "candidate_operand_locations": [
+        "0x57a9e7"
+      ]
+    },
+    {
+      "va": "0x958ff4",
+      "text": "ter%03d.mpk",
+      "candidate_operand_locations": [
+        "0x57a42a"
+      ]
+    },
+    {
+      "va": "0x959004",
+      "text": "ter%03d.mpk",
+      "candidate_operand_locations": [
+        "0x57a3ee",
+        "0x57c3eb"
+      ]
+    },
+    {
+      "va": "0x959288",
+      "text": "tutorial/zones/TerrainTex/%s%s",
+      "candidate_operand_locations": [
+        "0x58439a"
+      ]
+    },
+    {
+      "va": "0x9592a8",
+      "text": "phousing/zones/TerrainTex/%s%s",
+      "candidate_operand_locations": [
+        "0x584370",
+        "0x58462a",
+        "0x584738"
+      ]
+    },
+    {
+      "va": "0x9592c8",
+      "text": "frontiers/zones/TerrainTex/%s%s",
+      "candidate_operand_locations": [
+        "0x584342",
+        "0x5845fe",
+        "0x58470e"
+      ]
+    },
+    {
+      "va": "0x9592ec",
+      "text": "zones/TerrainTex/",
+      "candidate_operand_locations": [
+        "0x584301"
+      ]
+    },
+    {
+      "va": "0x959760",
+      "text": "zones",
+      "candidate_operand_locations": [
+        "0x58af7c"
+      ]
+    },
+    {
+      "va": "0x95977c",
+      "text": "zones//sky//%s",
+      "candidate_operand_locations": [
+        "0x587de1"
+      ]
+    },
+    {
+      "va": "0x95978c",
+      "text": "sky.mpk",
+      "candidate_operand_locations": [
+        "0x587aa8",
+        "0x587d94",
+        "0x58898c"
+      ]
+    },
+    {
+      "va": "0x959794",
+      "text": "shaft.nif",
+      "candidate_operand_locations": [
+        "0x58bd6a"
+      ]
+    },
+    {
+      "va": "0x95a3a7",
+      "text": "invalid characters!",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x95a510",
+      "text": "Could not allocate new CharacterCustomizeStatsWindow. About to fail spectacularly.",
+      "candidate_operand_locations": [
+        "0x59c944"
+      ]
+    },
+    {
+      "va": "0x95a564",
+      "text": "Failed to get character_customize_stats window template",
+      "candidate_operand_locations": [
+        "0x59c8fe"
+      ]
+    },
+    {
+      "va": "0x95a59c",
+      "text": "character_customize_stats",
+      "candidate_operand_locations": [
+        "0x59c8ee"
+      ]
+    },
+    {
+      "va": "0x95a5b8",
+      "text": "m_characterCustomizeWindow invalid",
+      "candidate_operand_locations": [
+        "0x59c7c8"
+      ]
+    },
+    {
+      "va": "0x95a5dc",
+      "text": "Failed to get character_customize_basic window template",
+      "candidate_operand_locations": [
+        "0x59c768"
+      ]
+    },
+    {
+      "va": "0x95a614",
+      "text": "character_customize_basic",
+      "candidate_operand_locations": [
+        "0x59c756"
+      ]
+    },
+    {
+      "va": "0x95a630",
+      "text": "A tutorial to familiarize new players with the world of Dark Age of Camelot is available upon first entering the game. Electing to participate in the tutorial will get players quickly up to speed with the interface, combat, interacting with players, and more.",
+      "candidate_operand_locations": [
+        "0x59c5b6"
+      ]
+    },
+    {
+      "va": "0x95a738",
+      "text": "Under the description of the selected base class there is a list of classes available to this character. Clicking on a class will give you more information about it as well as highlight it's primary attributes.",
+      "candidate_operand_locations": [
+        "0x59c55b"
+      ]
+    },
+    {
+      "va": "0x95ab10",
+      "text": "Failed to get character_location window template",
+      "candidate_operand_locations": [
+        "0x599f7b"
+      ]
+    },
+    {
+      "va": "0x95ab44",
+      "text": "character_location",
+      "candidate_operand_locations": [
+        "0x599f6d"
+      ]
+    },
+    {
+      "va": "0x95ab58",
+      "text": "m_characterCreationWindow invalid",
+      "candidate_operand_locations": [
+        "0x599f3f"
+      ]
+    },
+    {
+      "va": "0x95ab7c",
+      "text": "Failed to get character_creation window template",
+      "candidate_operand_locations": [
+        "0x599f03"
+      ]
+    },
+    {
+      "va": "0x95abb0",
+      "text": "character_creation",
+      "candidate_operand_locations": [
+        "0x599ef3"
+      ]
+    },
+    {
+      "va": "0x95ad20",
+      "text": "Modify Character (MTX)",
+      "candidate_operand_locations": [
+        "0x5a2972"
+      ]
+    },
+    {
+      "va": "0x95add8",
+      "text": "Skin Tone",
+      "candidate_operand_locations": [
+        "0x5a1b23"
+      ]
+    },
+    {
+      "va": "0x95af20",
+      "text": "Names can only contain characters A-z.",
+      "candidate_operand_locations": [
+        "0x5a3ea4"
+      ]
+    },
+    {
+      "va": "0x95b058",
+      "text": "You cannot use this client to enter a Labyrinth zone",
+      "candidate_operand_locations": [
+        "0x5a3a39"
+      ]
+    },
+    {
+      "va": "0x95b090",
+      "text": "You cannot use this client to enter a Darkness Rising zone",
+      "candidate_operand_locations": [
+        "0x5a3a70"
+      ]
+    },
+    {
+      "va": "0x95b0cc",
+      "text": "You cannot use this client to enter a Catacombs zone",
+      "candidate_operand_locations": [
+        "0x5a3a7c"
+      ]
+    },
+    {
+      "va": "0x95b104",
+      "text": "You cannot use this client to enter a Trials of Atlantis zone.",
+      "candidate_operand_locations": [
+        "0x5a3a88"
+      ]
+    },
+    {
+      "va": "0x95b230",
+      "text": "m_figureVersionConfigWindow invalid",
+      "candidate_operand_locations": [
+        "0x5a323a"
+      ]
+    },
+    {
+      "va": "0x95b2fc",
+      "text": "m_characterSelectionWindow invalid",
+      "candidate_operand_locations": [
+        "0x5a314f"
+      ]
+    },
+    {
+      "va": "0x95b350",
+      "text": "character_selection",
+      "candidate_operand_locations": [
+        "0x5a3100"
+      ]
+    },
+    {
+      "va": "0x95b64c",
+      "text": "archive://pregame/trial.mpk:nag_background_2.tga",
+      "candidate_operand_locations": [
+        "0x5adfb6"
+      ]
+    },
+    {
+      "va": "0x95b680",
+      "text": "archive://pregame/trial.mpk:nag_background_1.tga",
+      "candidate_operand_locations": [
+        "0x5adf1c"
+      ]
+    },
+    {
+      "va": "0x95b904",
+      "text": "anim001",
+      "candidate_operand_locations": [
+        "0x5af330"
+      ]
+    },
+    {
+      "va": "0x95b90c",
+      "text": "pregame/charscreenhib.nif",
+      "candidate_operand_locations": [
+        "0x5af237"
+      ]
+    },
+    {
+      "va": "0x95b928",
+      "text": "pregame/charscreenmid.nif",
+      "candidate_operand_locations": [
+        "0x5af22a"
+      ]
+    },
+    {
+      "va": "0x95b944",
+      "text": "pregame/charscreenalb.nif",
+      "candidate_operand_locations": [
+        "0x5af21d"
+      ]
+    },
+    {
+      "va": "0x95bc88",
+      "text": "Affects the attack speed of a player in melee combat. Half of evasive skills rely on quickness. The other half relies on dexterity.",
+      "candidate_operand_locations": [
+        "0x5b47db"
+      ]
+    },
+    {
+      "va": "0x95be00",
+      "text": "General health and well being. Determines the maximum number of hit points your character will have.",
+      "candidate_operand_locations": [
+        "0x5b4743"
+      ]
+    },
+    {
+      "va": "0x95c100",
+      "text": "Animists are a Hibernian primary spellcasting class that has an affinity with plants. They are able to animate plant life and other natural phenomena (phosphorescence, etc.) and use it to craft spells that damage their opponents.",
+      "candidate_operand_locations": [
+        "0x5b443b"
+      ]
+    },
+    {
+      "va": "0x95d350",
+      "text": "The archer of Midgard, Hunters worship Skadi, the Norse goddess of the Hunt. They have ranged combat skills, as well as the ability to hide, and even charm animals to do their bidding.",
+      "candidate_operand_locations": [
+        "0x5b2f1a"
+      ]
+    },
+    {
+      "va": "0x95e0e0",
+      "text": "Trolls, with their rock-like camouflaged skin, emerged from the mountains of Midgard to help their friends, the Norsemen. Trolls are large fearsome creatures with a strong constitution and natural strength which makes them excellent fighters for the realm.",
+      "candidate_operand_locations": [
+        "0x5b1fa4"
+      ]
+    },
+    {
+      "va": "0x95f238",
+      "text": "s favor in their struggles to free Avalon City from its invaders. The Inconnu are easily recognizable by their small frames, pale blue skin and black eyes. They are apt in the arts of necromancy, but are a versatile race capable of mastering many professions.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x95f348",
+      "text": "Following in the footsteps of the first Saracen Knight, Sir Palomides, many men and women from the nomadic desert tribes have found their home in Albion. They are a dark-skinned people known for their feats of agility and stealth.",
+      "candidate_operand_locations": [
+        "0x5b0afe",
+        "0x5b0b3f"
+      ]
+    },
+    {
+      "va": "0x95f854",
+      "text": "./pregame/Realmdesc.mpk",
+      "candidate_operand_locations": [
+        "0x5b5948"
+      ]
+    },
+    {
+      "va": "0x95fa58",
+      "text": "archive://pregame/splash.mpk:splash%d.tga",
+      "candidate_operand_locations": [
+        "0x5b62cb"
+      ]
+    },
+    {
+      "va": "0x9601b0",
+      "text": "While active, negates the increased detection radius from the Mastery of Stealth realm ability used by enemy players.",
+      "candidate_operand_locations": [
+        "0x5b951f"
+      ]
+    },
+    {
+      "va": "0x960378",
+      "text": "If you are detecting someone who also has Detect Hidden, this will also cancel any Mastery of Stealth bonuses on both players.",
+      "candidate_operand_locations": [
+        "0x5b92ed"
+      ]
+    },
+    {
+      "va": "0x960660",
+      "text": "You can use this on one grouped character. If they are within 250 units of you, you may block attacks for them at your normal rate.",
+      "candidate_operand_locations": [
+        "0x5b8e60"
+      ]
+    },
+    {
+      "va": "0x960a00",
+      "text": "You can use this on one grouped character. If they are within 125 units of you, you become the focus of the first melee attack made against them and will take the damage if the attack is successful. This ability will be removed after the first attack.",
+      "candidate_operand_locations": [
+        "0x5b8743"
+      ]
+    },
+    {
+      "va": "0x960b08",
+      "text": "You can use this on one grouped character. If they are within 1000 units of you and not currently engaged in melee combat with an enemy, ",
+      "candidate_operand_locations": [
+        "0x5b8678"
+      ]
+    },
+    {
+      "va": "0x960bc8",
+      "text": "You can use this on one grouped character. If they are within 1000 units of you and not currently engaged in melee combat with an enemy, the following amount of their threat will be transferred to you:",
+      "candidate_operand_locations": [
+        "0x5b85fe"
+      ]
+    },
+    {
+      "va": "0x9611a8",
+      "text": "Players take 90% less damage from all sources, but cannot attack or move swiftly for 45 seconds. Must have a large shield equipped. Attempting to use a style will cancel this ability.",
+      "candidate_operand_locations": [
+        "0x5bebbe"
+      ]
+    },
+    {
+      "va": "0x961b58",
+      "text": "If two characters have the same Master of Stealth level, their bonuses cancel each other out.",
+      "candidate_operand_locations": [
+        "0x5bd843"
+      ]
+    },
+    {
+      "va": "0x961bb8",
+      "text": "The reveal bonus does not work against characters using the Camouflage ability or between two characters with the Detect Hidden ability.",
+      "candidate_operand_locations": [
+        "0x5bd826"
+      ]
+    },
+    {
+      "va": "0x962470",
+      "text": "Whenever you land a killing blow on an enemy realm player, you gain a 25% bonus to uncover hidden opponents for 60 seconds.",
+      "candidate_operand_locations": [
+        "0x5bcd0d"
+      ]
+    },
+    {
+      "va": "0x962c2c",
+      "text": "ill_animist",
+      "candidate_operand_locations": [
+        "0x5d0153"
+      ]
+    },
+    {
+      "va": "0x9630a0",
+      "text": "Mounted enemy realm players",
+      "candidate_operand_locations": [
+        "0x5cea1c"
+      ]
+    },
+    {
+      "va": "0x9630bc",
+      "text": "Enemy realm players",
+      "candidate_operand_locations": [
+        "0x5cea15"
+      ]
+    },
+    {
+      "va": "0x9630d0",
+      "text": "Enemy realm players and controlled pets",
+      "candidate_operand_locations": [
+        "0x5cea0e"
+      ]
+    },
+    {
+      "va": "0x963e98",
+      "text": "Target shapechanges and is indistiguishable from an animist pet. There is a small chance they will not use power when casting.",
+      "candidate_operand_locations": [
+        "0x5cbc66"
+      ]
+    },
+    {
+      "va": "0x964374",
+      "text": "Only one character per group can use this at a time.",
+      "candidate_operand_locations": [
+        "0x5cadb8"
+      ]
+    },
+    {
+      "va": "0x9647f4",
+      "text": "This spell will only reclaim animist bombers.",
+      "candidate_operand_locations": [
+        "0x5c9ad5"
+      ]
+    },
+    {
+      "va": "0x964824",
+      "text": "Animist bombers only.",
+      "candidate_operand_locations": [
+        "0x5c9ace"
+      ]
+    },
+    {
+      "va": "0x96483c",
+      "text": "This spell will only reclaim animist turrets.",
+      "candidate_operand_locations": [
+        "0x5c9aa9"
+      ]
+    },
+    {
+      "va": "0x96486c",
+      "text": "Animist turrets only.",
+      "candidate_operand_locations": [
+        "0x5c9a9a"
+      ]
+    },
+    {
+      "va": "0x965244",
+      "text": " humanoid, animal, insect, magical or undead",
+      "candidate_operand_locations": [
+        "0x5c774a"
+      ]
+    },
+    {
+      "va": "0x965274",
+      "text": " humanoid, animal, insect or magical",
+      "candidate_operand_locations": [
+        "0x5c7751"
+      ]
+    },
+    {
+      "va": "0x96529c",
+      "text": " humanoid, animal or insect",
+      "candidate_operand_locations": [
+        "0x5c7758"
+      ]
+    },
+    {
+      "va": "0x9652b8",
+      "text": " humanoid or animal",
+      "candidate_operand_locations": [
+        "0x5c7738"
+      ]
+    },
+    {
+      "va": "0x9652e0",
+      "text": " animal",
+      "candidate_operand_locations": [
+        "0x5c772a"
+      ]
+    },
+    {
+      "va": "0x9654f8",
+      "text": ", causing it to forget who it was attacking. Negates any spells currently being cast by enemy player targets, but does not interrupt them unless resisted.",
+      "candidate_operand_locations": [
+        "0x5c6d0a",
+        "0x5c890d"
+      ]
+    },
+    {
+      "va": "0x97e668",
+      "text": "GetTimeZoneInformation",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x98b5f8",
+      "text": "NiDX9 Gamebryo Version 10.1.0.0",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x98b650",
+      "text": "NiMain Gamebryo Version 10.1.0.0",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x98b890",
+      "text": "NiSystem Gamebryo Version 10.1.0.0",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x98cda4",
+      "text": "NiAnimation Gamebryo Version 10.1.0.0",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x98ce74",
+      "text": "NiCollision Gamebryo Version 10.1.0.0",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x98cecc",
+      "text": "NiPortal Gamebryo Version 10.1.0.0",
+      "candidate_operand_locations": []
+    }
+  ]
+}

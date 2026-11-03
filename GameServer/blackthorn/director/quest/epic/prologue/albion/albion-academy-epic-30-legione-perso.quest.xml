@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-academy-epic-30-legione-perso"
+       version="12"
+       name="Epic - Legione Perso"
+       startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908"
+       minLevel="30"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-academy-epic-40-arc-of-ages">
+    <summary>Carry Master Vismer's spell components to the crumbled monastery in Llyn Barfog, confront Lunaris Primus Pilus within its walls, and survive Morgana's intervention.</summary>
+    <story>The Academy has chosen the final subject for its Roman summoning spell. Lunaris Primus Pilus died leading a force against Barfog and rested for a century before the rising dead disturbed his tomb. Master Vismer sends you to the crumbled monastery in Llyn Barfog to put the commander to rest and expose the power raising Albion's dead.</story>
+    <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=514 and linked reward records citem=3558, citem=4825, and citem=4826. The canonical source route starts and ends with Master Vismer; its Wizard, Sorcerer, and Minstrel class list does not add a class-trainer opening. The archive permits either fighting Lunaris or triggering the spell and letting Morgana kill him; this implementation follows the documented spell and Morgana route. Live MariaDB verification on 2026-09-26: Master Vismer is the level 48 Albion NPC in Camelot at 34252, 30827, 8194; Llyn Barfog is zone 7 in region 239; Monastery Ruins is the verified exploration controller at 470475, 375521, 5400; the live population around that encounter contains 34 neutral undead monk spawns at levels 29-30 and 12 neutral Evocatus praetorii spawns at level 26. No live Lunaris row exists, so the unique named commander is a quest-specific Director NPC restored at 469500, 375600, 5400. Live Morgana is level 90 and model 65 at the unrelated Morgana's Tower Ruins in Lyonesse, so this route uses the spawnless quest-specific Morgana. The verified Wizard, Sorcerer, and Minstrel trainers remain available in Camelot but are intentionally not routed because the archive names Vismer as the fixed giver. Reward base templates exist in MariaDB, but the archive custom item values differ and are explicitly overridden below. The archive confirms XP and coin but does not publish numeric amounts; the existing 76562168 XP and 20000 copper are retained pending a numeric source. Realm points and bounty points are 0.</notes>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="4, 8, 7" />
+        <quest-completed questId="albion-academy-epic-25-animare-il-morti" />
+    </eligibility>
+    
+    <on-accept>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="quest_lunaris_spell_components"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="find-lunaris">
+            <title>Master Vismer's Final Target</title>
+            <description>Speak with Master Vismer about the final target and how to put Lunaris Primus Pilus to rest.</description>
+            <goal>Ask Master Vismer about the final target.</goal>
+            <npc-behaviors>
+                <npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Vismer says, "The hour is upon us. We have chosen our [final target] for your spell. It is our hope that in its undoing shall come the knowledge we have sought for so long. We shall soon know who raises the dead within our realm and what must be done to stop the evil necromancy." Master Vismer says, "There exists one know as Lunaris Primus Pilus. On his last command he lead a force against Barfog and perished on the battlefield. Entombed in a monastery, the commander has lain peacefully for over a hundred years. With the rise of the dead, the roman commander's sleep was broken and he now haunts the crumbled monastery. You must [put to rest] Lunaris primus pilus, but must do so within the walls of the monastery. Should he fall outside its walls, he will rise once again." Master Vismer says, "Use your spell as instructed. This is no different from the last. Here are your components, hopefully they are strong enough for the deed that lay before you. Good luck! Do not hesitate to join forces with others to accomplish this task."</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="final target">
+                        <actions>
+                            <say-to-player target="event-player">Master Vismer explains that the final target is Lunaris Primus Pilus, a Roman commander whose death and burial were followed by a long silence. The Academy believes that his disturbance is connected to the evil necromancy spreading through Albion, and that the knowledge gained from putting him to rest may reveal who commands the dead. The task is not a simple hunt: the commander must be dealt with at the crumbled monastery in Llyn Barfog, where the spell can be completed without allowing him to rise again beyond its walls.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="put to rest">
+                        <actions>
+                            <say-to-player target="event-player">Master Vismer reminds you that putting Lunaris Primus Pilus to rest means carrying the spell to the crumbled monastery and finishing the deed within its walls. If the commander falls outside that boundary, the old death will not hold and he will rise once again. Take the components, speak the words as instructed, and be prepared to join forces with others. The Academy needs the truth behind the rising dead, but it also needs you to survive the answer long enough to bring the report back to Camelot.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908"
+                             phrase="final target"
+                             prompt="Master Vismer has chosen the [final target] for your spell. Ask him what this target means for the Academy's search, why Lunaris Primus Pilus matters to the rising dead, and what knowledge must be gained before you travel to the monastery in Llyn Barfog. His warning carries the weight of a chapter that began with the dead disturbing Albion and now demands an answer from you." />
+                <whisper-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908"
+                             phrase="put to rest"
+                             prompt="Master Vismer has warned that you must [put to rest] Lunaris Primus Pilus within the monastery walls. Ask him to repeat the danger clearly: the commander has slept for more than a century, the rise of the dead broke that sleep, and a death outside the monastery will not hold. Learn the purpose of the components and the boundary you must respect before the journey to Llyn Barfog begins." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="quest_lunaris_spell_components"
+                           count="1" />
+                <message>Master Vismer gives you the Lunaris Spell Components, and they appear in your inventory. Travel to the Monastery Ruins in Llyn Barfog and use the spell as instructed.</message>
+            </on-complete>
+        </step>
+        <step id="speak-the-spell">
+            <title>Confront Lunaris Primus Pilus</title>
+            <description>Lunaris Primus Pilus attacks when you draw near. Stand your ground and help Morgana bring the commander down.</description>
+            <goal>Defeat Lunaris Primus Pilus in Llyn Barfog.</goal>
+            <objectives>
+                <encounter npcId="epic-albion-lunaris-primus-pilus" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="epic-albion-lunaris-primus-pilus" />
+            </npc-behaviors>
+            <on-complete>
+                <remove-item itemId="quest_lunaris_spell_components"
+                             count="1" />
+                <message>Morgana turns her power upon Lunaris Primus Pilus. Do not attack her. Flee the monastery and return to Master Vismer in Camelot.</message>
+            </on-complete>
+        </step>
+        <step id="return-to-master-vismer">
+            <title>Run to Master Vismer</title>
+            <description>Morgana turns her power upon Lunaris Primus Pilus. Do not attack her. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Master Vismer in Camelot.</goal>
+            <objectives>
+                <interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
+            </objectives>
+            <on-complete>
+                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Morgana revealed herself at last. Though she took Lunaris from us, you have exposed the power raising Albion's dead. The Academy will not forget your courage.</say>
+            </on-complete>
+        </step>
+    </steps>
+        <rewards experience="76562168" money="20000" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_academy_epic_30_glowing_adamantium_staff_fire_tempest" count="1" class="7" />
+        <item itemId="albion_academy_epic_30_staff_of_compliance" count="1" class="8" />
+        <item itemId="albion_academy_epic_30_shield_of_swirling_notes" count="1" class="4" />
+    </rewards>
+</quest>

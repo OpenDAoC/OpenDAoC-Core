@@ -22,6 +22,7 @@ namespace DOL.GS.PacketHandler
 		{
 		}
 
+		/*
 		public override void SendQuestOfferWindow(GameNPC questNPC, GamePlayer player, RewardQuest quest)
 		{
 			SendQuestWindow(questNPC, player, quest, true);
@@ -102,7 +103,7 @@ namespace DOL.GS.PacketHandler
 					WriteTemplateData(pak, reward, 1);
 				SendTCP(pak);
 			}
-		}
+		}*/
 
 		protected virtual void WriteTemplateData(GSTCPPacketOut pak, DbItemTemplate template, int count)
 		{
@@ -190,52 +191,6 @@ namespace DOL.GS.PacketHandler
 			else
 				pak.WritePascalString(template.Name);
 		}
-
-		protected override void SendQuestPacket(AbstractQuest quest, byte index)
-		{
-			if (quest == null || quest is not RewardQuest)
-			{
-				base.SendQuestPacket(quest, index);
-				return;
-			}
-
-			RewardQuest rewardQuest = quest as RewardQuest;
-			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.QuestEntry)))
-			{
-				pak.WriteByte(index);
-				pak.WriteByte((byte)rewardQuest.Name.Length);
-				pak.WriteShort(0x00); // unknown
-				pak.WriteByte((byte)rewardQuest.Goals.Count);
-				pak.WriteByte((byte)rewardQuest.Level);
-				pak.WriteNonNullTerminatedString(rewardQuest.Name);
-				pak.WritePascalString(rewardQuest.Description);
-				int goalindex = 0;
-				foreach (RewardQuest.QuestGoal goal in rewardQuest.Goals)
-				{
-					goalindex++;
-					String goalDesc = String.Format("{0}\r", goal.Description);
-					pak.WriteShortLowEndian((ushort)goalDesc.Length);
-					pak.WriteNonNullTerminatedString(goalDesc);
-					pak.WriteShortLowEndian((ushort)goal.ZoneID2);
-					pak.WriteShortLowEndian((ushort)goal.XOffset2);
-					pak.WriteShortLowEndian((ushort)goal.YOffset2);
-					pak.WriteShortLowEndian(0x00);	// unknown
-					pak.WriteShortLowEndian((ushort)goal.Type);
-					pak.WriteShortLowEndian(0x00);	// unknown
-					pak.WriteShortLowEndian((ushort)goal.ZoneID1);
-					pak.WriteShortLowEndian((ushort)goal.XOffset1);
-					pak.WriteShortLowEndian((ushort)goal.YOffset1);
-					pak.WriteByte((byte)((goal.IsAchieved) ? 0x01 : 0x00));
-					if (goal.QuestItem == null)
-						pak.WriteByte(0x00);
-					else
-					{
-						pak.WriteByte((byte)goalindex);
-						WriteTemplateData(pak, goal.QuestItem, 1);
-					}
-				}
-				SendTCP(pak);
-			}
-		}
+		 
 	}
 }

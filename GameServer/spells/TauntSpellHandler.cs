@@ -45,7 +45,7 @@ namespace DOL.GS.Spells
 
             // The taunt amount is a wild guess.
             if (Spell.Value > 0 && ad.Target is GameNPC npc && npc.Brain is IOldAggressiveBrain brain)
-                brain.AddToAggroList(Caster, Math.Max(1, (int) (Spell.Value * Caster.Level * 0.1)));
+                brain.AddToAggroList(Caster, Math.Max(1, (int) (Spell.Value * Caster.LevelToUse * 0.1)));
 
             m_lastAttackData = ad;
         }

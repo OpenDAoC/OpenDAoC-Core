@@ -1,11 +1,13 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.RealmAbilities;
+using DOL.GS.ServerProperties;
 using DOL.GS.Spells;
 using DOL.GS.Styles;
 using static DOL.GS.GameObject;
@@ -36,6 +38,7 @@ namespace DOL.GS
 
         public bool HasConsumedBlockRound { get; set; }         // Used by AttackComponent to prevent multihit attacks from consuming multiple block rounds.
         public long AttackRoundEndTime { get; private set; }
+        internal long CurrentMeleeRoundEndTime { get; private set; }
         public bool HasAmmoReachedTarget { get; private set; }  // Used to not cancel the release animation. A bit clunky, may not work perfectly.
         public DualWieldMechanic DualWieldMechanic { get; private set; }
         public byte SwingsExecuted { get; private set; }
@@ -274,6 +277,27 @@ namespace DOL.GS
             return 0;
         }
 
+        public static bool IsDualWieldAttack(DbInventoryItem mainWeapon, DbInventoryItem leftWeapon, GameLiving attacker)
+        {
+            if (mainWeapon == null || mainWeapon.Item_Type is Slot.TWOHAND || mainWeapon.SlotPosition is Slot.RANGED)
+                return false;
+
+            if (leftWeapon == null || (eObjectType) leftWeapon.Object_Type is eObjectType.Shield)
+                return false;
+
+            if (attacker is GamePlayer)
+            {
+                return (eObjectType) mainWeapon.Object_Type is not eObjectType.HandToHand &&
+                    (eObjectType) leftWeapon.Object_Type is not eObjectType.HandToHand &&
+                    (eObjectType) mainWeapon.Object_Type is not eObjectType.TwoHandedWeapon &&
+                    (eObjectType) leftWeapon.Object_Type is not eObjectType.TwoHandedWeapon;
+            }
+            else if (attacker is GameNPC npcAttacker)
+                return npcAttacker.LeftHandSwingChance > 0;
+
+            return false;
+        }
+
         public void ShowAttackAnimation(AttackData ad, DbInventoryItem weapon)
         {
             bool showAnimation = false;
@@ -412,13 +436,23 @@ namespace DOL.GS
 
             bool isRangedAttack = ActiveWeaponSlot is eActiveWeaponSlot.Distance;
 
+            if (isRangedAttack && _owner is GameNPC &&
+                Properties.CHECK_RANGE_AT_NPC_RANGED_ATTACK_END &&
+                !_owner.IsWithinRadius(livingTarget, _owner.attackComponent.AttackRange))
+            {
+                return eAttackResult.OutOfRange;
+            }
+
             if (!isRangedAttack &&
                 _owner is GamePlayer &&
                 livingTarget is not GameKeepComponent &&
-                (!_owner.IsObjectInFront(livingTarget, 120) || !_owner.TargetInView))
+                (!_owner.IsObjectInFront(livingTarget, 120) || !ServerLineOfSight.CanSeeTarget(_owner, livingTarget)))
             {
                 return eAttackResult.TargetNotVisible;
             }
+
+            if (isRangedAttack && ServerLineOfSight.IsAuthoritative(_owner, livingTarget) && !ServerLineOfSight.HasLineOfSight(_owner, livingTarget))
+                return eAttackResult.TargetNotVisible;
 
             if (!isRangedAttack)
             {
@@ -459,6 +493,12 @@ namespace DOL.GS
                 _owner.attackComponent.SendInvalidAttackMessage(_target, precondition.Value);
                 return false;
             }
+
+            // Keep a private copy of the melee round end before damage callbacks run. A callback can
+            // switch weapons and stop the attack re-entrantly, before Execute() reaches its normal
+            // AttackRoundEndTime assignment.
+            if (ActiveWeaponSlot is not eActiveWeaponSlot.Distance)
+                CurrentMeleeRoundEndTime = GameLoop.GameLoopTime + _interval;
 
             _extraSwings = CalculateExtraSwings();
             bool isDualWieldAttack = DualWieldMechanic is not DualWieldMechanic.None;
@@ -550,15 +590,74 @@ namespace DOL.GS
             if (attackData.AttackResult is eAttackResult.HitUnstyled or eAttackResult.HitStyle)
             {
                 _owner.DealDamage(attackData);
-                HandleDamageAdd(_owner, attackData);
-                _owner.CheckWeaponMagicalEffect(attackData);
-                HandleDamageShields(attackData);
+                TimeTrialService.Instance.ApplyMeleeCleave(attackData);
+                bool wasNegatedVolleyAttack = attackData.AttackType is AttackData.eAttackType.Ranged
+                    && RangedAttackType is eRangedAttackType.Volley
+                    && attackData.Damage == 0
+                    && attackData.CriticalDamage == 0
+                    && attackData.StyleDamage == 0;
+
+                if (!wasNegatedVolleyAttack)
+                {
+                    HandleDamageAdd(_owner, attackData);
+                    _owner.CheckWeaponMagicalEffect(attackData);
+                    HandleDamageShields(attackData);
+                }
+
+                // Sent here rather than with the chat messages so both sides see one
+                // number that includes every damage add that fired on this swing.
+                SendFloatingUiDamageEvents(_owner, attackData);
+
                 target.OnArmorHit(attackData, target.Inventory?.GetItem((eInventorySlot) attackData.ArmorHitLocation));
+
+                if (RangedAttackType is eRangedAttackType.Critical or eRangedAttackType.Volley)
+                {
+                    ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(_owner, ArcheryReductionECSGameEffect.Spell, ArcheryReductionECSGameEffect.SpellLine);
+                    if (spellHandler is ArcheryReductionSpellHandler archeryReductionSpellHandler)
+                    {
+                        archeryReductionSpellHandler.AllowVolleyFromCaster = RangedAttackType is eRangedAttackType.Volley;
+                        archeryReductionSpellHandler.ApplyEffectOnTarget(target);
+                    }
+                }
             }
             else if (attackData.AttackResult is eAttackResult.Blocked)
                 target.OnArmorHit(attackData, target.ActiveLeftWeapon);
 
             HandleReflexAttack(_owner, target, attackData.AttackResult);
+        }
+
+        private static void SendFloatingUiDamageEvents(GameLiving owner, AttackData ad)
+        {
+            long total = (long) ad.Damage + ad.CriticalDamage + ad.DamageAddDamage;
+
+            if (total <= 0)
+                return;
+
+            bool crit = ad.CriticalDamage > 0;
+            API.Realtime.FloatingUiDamageSource source = FloatingUiDamageSources.FromAttackData(ad);
+            GamePlayer player = owner as GamePlayer;
+
+            if (player == null && owner is GameNPC npc && npc.Brain is IControlledBrain brain)
+                player = brain.GetPlayerOwner();
+
+            if (player is BTPlayer attacker)
+            {
+                attacker.WebSocket?.SendFloatingUiEvent(
+                    API.Realtime.FloatingUiEventType.DamageDone,
+                    total,
+                    crit,
+                    source: source);
+            }
+
+            // BTPlayer.TakeDamage leaves weapon and damage add hits to this call.
+            if (ad.Target is BTPlayer defender)
+            {
+                defender.WebSocket?.SendFloatingUiEvent(
+                    API.Realtime.FloatingUiEventType.DamageTaken,
+                    total,
+                    crit,
+                    source: source);
+            }
         }
 
         private static void HandleDamageAdd(GameLiving owner, AttackData ad)
@@ -568,10 +667,15 @@ namespace DOL.GS
             if (damageAddEffects == null || damageAddEffects.Count == 0)
                 return;
 
+            ApplyStackedDamageAdds(owner, damageAddEffects, ad);
+        }
+
+        private static void ApplyStackedDamageAdds(GameLiving owner, List<ECSGameSpellEffect> effects, AttackData ad)
+        {
             List<ECSGameSpellEffect> unaffectedDamageAdds = null;
             List<ECSGameSpellEffect> regularDamageAdds = null;
 
-            foreach (ECSGameSpellEffect effect in damageAddEffects)
+            foreach (ECSGameSpellEffect effect in effects)
             {
                 if (!effect.IsActive)
                     continue;
@@ -591,18 +695,23 @@ namespace DOL.GS
             if (unaffectedDamageAdds != null)
             {
                 foreach (ECSGameSpellEffect damageAdd in unaffectedDamageAdds)
-                   (damageAdd.SpellHandler as DamageAddSpellHandler).Handle(ad, 1.0);
+                   (damageAdd.SpellHandler as AbstractDamageAddSpellHandler).Handle(ad, 1.0);
             }
 
             if (regularDamageAdds != null)
             {
-                regularDamageAdds.Sort(static (a, b) => b.SpellHandler.Spell.Damage.CompareTo(a.SpellHandler.Spell.Damage));
+                regularDamageAdds.Sort((a, b) =>
+                {
+                    double aDamage = a.Effectiveness * (a.SpellHandler as AbstractDamageAddSpellHandler).GetSortDamage(owner);
+                    double bDamage = b.Effectiveness * (b.SpellHandler as AbstractDamageAddSpellHandler).GetSortDamage(owner);
+                    return bDamage.CompareTo(aDamage);
+                });
                 int numRegularDmgAddsApplied = 0;
 
                 foreach (ECSGameSpellEffect damageAdd in regularDamageAdds)
                 {
                     double effectiveness = damageAdd.Effectiveness * Math.ScaleB(1.0, -numRegularDmgAddsApplied);
-                    (damageAdd.SpellHandler as DamageAddSpellHandler).Handle(ad, effectiveness);
+                    (damageAdd.SpellHandler as AbstractDamageAddSpellHandler).Handle(ad, effectiveness);
                     numRegularDmgAddsApplied++;
                 }
             }
@@ -612,17 +721,10 @@ namespace DOL.GS
         {
             List<ECSGameSpellEffect> damageShieldEffects = ad.Target.effectListComponent.GetSpellEffects(eEffect.FocusShield);
 
-            if (damageShieldEffects == null)
+            if (damageShieldEffects == null || damageShieldEffects.Count == 0)
                 return;
 
-            foreach (ECSGameSpellEffect damageShield in damageShieldEffects)
-            {
-                if (!damageShield.IsActive)
-                    continue;
-
-                double effectiveness = damageShield.Effectiveness;
-                (damageShield.SpellHandler as DamageShieldSpellHandler).Handle(ad, effectiveness);
-            }
+            ApplyStackedDamageAdds(ad.Target, damageShieldEffects, ad);
         }
 
         private static void HandleReflexAttack(GameLiving attacker, GameLiving target, eAttackResult attackResult)

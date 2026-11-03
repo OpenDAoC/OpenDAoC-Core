@@ -11,14 +11,14 @@ namespace DOL.GS.Scripts
 		private const int POPULATION_LIMIT = 50;
 		private const int MAX_GROUP_SHARE = 8;
 
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			GamePlayer player = GetPlayerSource(killer);
 
 			if (player != null && RewardStatus is RewardEligibility.Eligible)
 				DistributeReward(player);
 
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
 		}
 
 		private static GamePlayer GetPlayerSource(GameObject killer)

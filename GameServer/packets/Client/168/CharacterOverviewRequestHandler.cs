@@ -10,12 +10,14 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 		protected override void HandlePacketInternal(GameClient client, GSPacketIn packet)
 		{
+		
 			// This actually prevents 1124 from entering the game. Should it be > instead of >=?
 			if (client.Version >= GameClient.eClientVersion.Version1124) // 1124 support
 			{
 				_HandlePacket1124(client, packet);
 				return;
 			}
+
 
 			client.ClientState = GameClient.eClientState.CharScreen;
 
@@ -26,10 +28,15 @@ namespace DOL.GS.PacketHandler.Client.v168
 			}
 
 			string accountName = packet.ReadString(24);
+			bool hasSwornRealm = RealmStandingService.TryGetSwornRealm(client, out eRealm swornRealm);
 
-			if(accountName.EndsWith("-X")) 
+			if(accountName.EndsWith("-X"))
 			{
-				if(GameServer.ServerRules.IsAllowedCharsInAllRealms(client))
+				if (hasSwornRealm)
+				{
+					client.Out.SendRealm(swornRealm);
+				}
+				else if(GameServer.ServerRules.IsAllowedCharsInAllRealms(client))
 				{
 					client.Out.SendRealm(eRealm.None);
 				}
@@ -65,7 +72,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 						return;
 					}
 
-					if (client.Account.Realm == (int)eRealm.None && !GameServer.ServerRules.IsAllowedCharsInAllRealms(client))
+					if (client.Account.Realm == (int)eRealm.None && !GameServer.ServerRules.IsAllowedCharsInAllRealms(client) && !hasSwornRealm)
 					{
 						// save the choice
 						client.Account.Realm = (int)chosenRealm;
@@ -80,6 +87,15 @@ namespace DOL.GS.PacketHandler.Client.v168
 					chosenRealm = (eRealm)client.Account.Realm;
 				}
 
+				eRealm requestedRealm = chosenRealm;
+				if (hasSwornRealm)
+				{
+					chosenRealm = RealmStandingPolicy.ResolveSelectedRealm(false, (int)swornRealm, chosenRealm);
+					requestedRealm = chosenRealm;
+					client.Account.Realm = (int)chosenRealm;
+				}
+
+				MapCharacterSelectSlots(client, requestedRealm, chosenRealm);
 				client.Out.SendCharacterOverview(chosenRealm);
 			}
 		}
@@ -94,9 +110,12 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 			//string accountName = packet.Readstring(24);
 			byte realm = (byte)packet.ReadByte();
+			bool hasSwornRealm = RealmStandingService.TryGetSwornRealm(client, out eRealm swornRealm);
 			if (realm == 0)
 			{
-				if (GameServer.ServerRules.IsAllowedCharsInAllRealms(client))
+				if (hasSwornRealm)
+					client.Out.SendRealm(swornRealm);
+				else if (GameServer.ServerRules.IsAllowedCharsInAllRealms(client))
 					client.Out.SendRealm(eRealm.None);
 				else
 				{
@@ -132,14 +151,58 @@ namespace DOL.GS.PacketHandler.Client.v168
 						return;
 					}
 
-					client.Account.Realm = (int)chosenRealm;
+					if (!hasSwornRealm)
+						client.Account.Realm = (int)chosenRealm;
 				}
 				else
 					// use saved realm ignoring what user has chosen if server rules do not allow to choose the realm
 					chosenRealm = (eRealm)client.Account.Realm;
 
+				eRealm requestedRealm = chosenRealm;
+				if (hasSwornRealm)
+				{
+					chosenRealm = RealmStandingPolicy.ResolveSelectedRealm(false, (int)swornRealm, chosenRealm);
+					requestedRealm = chosenRealm;
+					client.Account.Realm = (int)chosenRealm;
+				}
+
+				MapCharacterSelectSlots(client, requestedRealm, chosenRealm);
 				client.Out.SendCharacterOverview(chosenRealm);
 			}
+		}
+
+
+		private static void MapCharacterSelectSlots(GameClient client, eRealm requestedRealm, eRealm displayedRealm)
+		{
+			client.ClearCharacterSelectSlotMap();
+
+			int clientFirstSlot = GetClientFirstSlot(requestedRealm);
+			int accountFirstSlot = GetAccountFirstSlot(displayedRealm) + (client.CharacterPage == 2 ? 10 : 0);
+
+			for (int i = 0; i < 10; i++)
+				client.SetCharacterSelectSlot(clientFirstSlot + i, accountFirstSlot + i);
+		}
+
+		private static int GetClientFirstSlot(eRealm realm)
+		{
+			return realm switch
+			{
+				eRealm.Albion => 0,
+				eRealm.Midgard => 10,
+				eRealm.Hibernia => 20,
+				_ => 0,
+			};
+		}
+
+		private static int GetAccountFirstSlot(eRealm realm)
+		{
+			return realm switch
+			{
+				eRealm.Albion => 100,
+				eRealm.Midgard => 200,
+				eRealm.Hibernia => 300,
+				_ => 0,
+			};
 		}
 	}
 }

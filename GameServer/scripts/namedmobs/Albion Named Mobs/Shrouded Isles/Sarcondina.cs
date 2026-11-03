@@ -77,14 +77,14 @@ namespace DOL.GS
 			base.AddToWorld();
 			return true;
 		}
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			foreach (GameNPC npc in GetNPCsInRadius(5000))
 			{
 				if (npc != null && npc.IsAlive && npc.RespawnInterval == -1 && npc.PackageID == "SarcondinaAdd")
 					npc.Die(this);
 			}
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
 		}
 		public override void OnAttackEnemy(AttackData ad) //on enemy actions
 		{

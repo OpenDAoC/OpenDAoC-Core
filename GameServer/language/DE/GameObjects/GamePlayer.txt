@@ -120,7 +120,7 @@ GamePlayer.DuelStop.DuelEnds:				Euer Duell ist beendet!
 
 GamePlayer.GainBountyPoints.YouGet:			Ihr bekommt {0} Kopfgeldpunkte!
 
-GamePlayer.GainCraftingSkill.GainSkill:			Ihr bekommt Erfahrung in {0}! ({1})
+GamePlayer.GainCraftingSkill.GainSkill:			Ihr bekommt +{0} Erfahrung in {1}! ({2})
 GamePlayer.GainCraftingSkill.ReachedSkill:		{0} erreicht 1000 Erfahrung in {1}.
 
 GamePlayer.GainExperience.CampBonus:			({0} Lagerbonus)

@@ -123,10 +123,64 @@ namespace DOL.GS.RealmAbilities
             {
                 player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "PurgeAbility.RemoveNegativeEffects.FallFromYou"), eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 player.Stealth(false);
+
+                foreach (GamePlayer rangePlayer in effectListComponent.Owner.GetPlayersInRadius(WorldMgr.INFO_DISTANCE))
+                {
+                    if (rangePlayer == player)
+                        continue;
+
+                    rangePlayer.Out.SendMessage(LanguageMgr.GetTranslation(rangePlayer.Client.Account.Language, "PurgeAbility.RemoveNegativeEffects.FallFromTarget", effectListComponent.Owner.Name), eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+                }
             }
             else if (!isFromGroupPurge)
             {
                 player.DisableSkill(purge, 5);
+            }
+
+            return removed;
+        }
+
+        protected static bool RemoveNegativeEffectsFromPet(GameNPC pet, GamePlayer owner)
+        {
+            if (pet == null || owner == null)
+                return false;
+
+            bool removed = false;
+            ArrayList effectsToRemove = new ArrayList();
+            EffectListComponent effectListComponent = pet.effectListComponent;
+
+            if (effectListComponent == null)
+                return false;
+
+            // Gather effects to cancel
+            foreach (ECSGameEffect e in effectListComponent.GetEffects())
+            {
+                if (e.HasPositiveEffect)
+                    continue;
+
+                if (e is ECSImmunityEffect)
+                    continue;
+
+                effectsToRemove.Add(e);
+            }
+
+            // Cancel effects
+            foreach (ECSGameEffect effect in effectsToRemove)
+            {
+                effect.End();
+                removed = true;
+            }
+
+            // Show spell effect
+            foreach (GamePlayer rangePlayer in pet.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                rangePlayer.Out.SendSpellEffectAnimation(pet, pet, 7011, 0, false, (byte)(removed ? 1 : 0));
+            }
+
+            // Notify owner
+            if (removed)
+            {
+                owner.Out.SendMessage($"Negative effects have been purged from {pet.Name}.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
             }
 
             return removed;
@@ -196,8 +250,6 @@ namespace DOL.GS.RealmAbilities
 
         public override void AddEffectsInfo(IList<string> list)
         {
-            list.Add(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "PurgeAbility.AddEffectsInfo.Info1"));
-            list.Add("");
             list.Add(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "PurgeAbility.AddEffectsInfo.Info2"));
             list.Add(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "PurgeAbility.AddEffectsInfo.Info3"));
         }

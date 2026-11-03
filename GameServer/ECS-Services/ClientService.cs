@@ -1,8 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using DOL.Database;
+using DOL.GS.Commands;
+using DOL.GS.Bots;
 using DOL.GS.Housing;
 using DOL.GS.ServerProperties;
 using DOL.Logging;
@@ -26,6 +29,8 @@ namespace DOL.GS
 
         public int ClientCount => _clientCount;
         public static ClientService Instance { get; }
+        public List<GameClient> FakeClientsToAddToWorld = new(); // [BT]
+        private const int FakeClientsAddedPerTick = 40;
 
         static ClientService()
         {
@@ -50,6 +55,86 @@ namespace DOL.GS
                         log.Error($"{nameof(ServiceObjectStore.UpdateAndGetView)} failed. Skipping this tick.", e);
 
                     return;
+                }
+
+                if (FakeClientsToAddToWorld.Count > 0)
+                {
+                    if (GameServer.Instance.ServerStatus != EGameServerStatus.GSS_Open)
+                    {
+                    }
+                    else
+                    {
+                        // A few per tick: entering the world is costly, and hundreds of bots spawned or
+                        // restored at once stalled the game loop for seconds in one tick.
+                        foreach (GameClient client in FakeClientsToAddToWorld.Take(FakeClientsAddedPerTick).ToList())
+                        {
+                            if (client.Player == null)
+                            {
+                                log.Error($"FakeClient player is null, skipping");
+                                FakeClientsToAddToWorld.Remove(client);
+                                OnClientDisconnect(client);
+                                client.SessionId?.Dispose();
+                                continue;
+                            }
+
+                            bool added;
+                            try
+                            {
+                                added = client.Player.AddToWorld();
+                            }
+                            catch (Exception e)
+                            {
+                                added = false;
+                                log.Error($"Failed to add fake client {client.Player.Name} to the world", e);
+                            }
+
+                            if (log.IsDebugEnabled)
+                                log.Debug($"Fake client added? {added}");
+
+                            if (!added)
+                            {
+                                // BotService owns bot retry/failure handling. Mark the failed
+                                // first attempt so it can retry once and then dispose the bot.
+                                if (client.Player is BotPlayer bot)
+                                    bot.PendingWorldAdd = true;
+                                else
+                                {
+                                    GamePlayer player = client.Player;
+                                    try
+                                    {
+                                        player.Delete();
+                                    }
+                                    catch (Exception e)
+                                    {
+                                        log.Error($"Failed to clean up fake client {player.Name}", e);
+                                    }
+
+                                    if (player is FakePlayer fakePlayer)
+                                        FakePlayerService.Remove(fakePlayer);
+
+                                    if (player is not TrainingDummyPlayer)
+                                    {
+                                        OnClientDisconnect(client);
+                                        client.SessionId?.Dispose();
+                                    }
+                                }
+
+                                FakeClientsToAddToWorld.Remove(client);
+                                continue;
+                            }
+
+                           // client.Player.LastPositionUpdatePoint = new(client.Player.X, client.Player.Y, client.Player.Z);
+                            client.Player.LastPositionUpdateZone = client.Player.CurrentZone;
+                            client.Player.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
+                            client.Player.Health = client.Player.MaxHealth;
+                            client.Player.Mana = client.Player.MaxMana;
+                            client.Player.Endurance = client.Player.MaxEndurance;
+                            FakePlayerService.Add(client.Player as FakePlayer);
+                            if (log.IsDebugEnabled)
+                                log.Debug($"Spawned fake client");
+                            FakeClientsToAddToWorld.Remove(client);
+                        }
+                    }
                 }
             }
 
@@ -130,7 +215,10 @@ namespace DOL.GS
                         // The client state changes to WorldEnter in `WorldInitRequestHandler`, and to Playing in `GameOpenRequestHandler`
                         // However, the change to `WorldInitRequestHandler` happens a little too late, and sending object updates during a loading screen can cause the client to crash.
                         // For this reason, we also check the player's object state.
-                        if (player != null && client.Player.ObjectState is GameObject.eObjectState.Active && GameServiceUtils.ShouldTick(player.NextWorldUpdate))
+                        if (player != null
+                            && player is not BotPlayer
+                            && client.Player.ObjectState is GameObject.eObjectState.Active
+                            && GameServiceUtils.ShouldTick(player.NextWorldUpdate))
                         {
                             UpdateWorld(player);
                             player.NextWorldUpdate = GameLoop.GameLoopTime + Properties.WORLD_PLAYER_UPDATE_INTERVAL;
@@ -154,21 +242,41 @@ namespace DOL.GS
             TickMonitor monitor = new();
             client.Receive();
 
-            if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                log.Warn($"Long {Instance.ServiceName}.{nameof(Receive)} for {client.Account?.Name}({client.SessionID}) Time: {elapsedMs}ms");
+            if (monitor.IsLongTick(out long elapsedMs))
+            {
+                Diagnostics.RecordLongOperation("client.receive", client.GetType().Name, elapsedMs, $"{client.Account?.Name}({client.SessionID})");
+
+                if (log.IsWarnEnabled)
+                    log.Warn($"Long {Instance.ServiceName}.{nameof(Receive)} for {client.Account?.Name}({client.SessionID}) Time: {elapsedMs}ms");
+            }
         }
 
         private static void Send(GameClient client)
         {
+            // [BT] Bots don't have a packetprocessor.
+            if (client.PacketProcessor == null)
+                return;
+
             TickMonitor monitor = new();
             client.PacketProcessor.SendPendingPackets();
 
-            if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                log.Warn($"Long {Instance.ServiceName}.{nameof(Send)} for {client.Account.Name}({client.SessionID}) Time: {elapsedMs}ms");
+            if (monitor.IsLongTick(out long elapsedMs))
+            {
+                Diagnostics.RecordLongOperation("client.send", client.GetType().Name, elapsedMs, $"{client.Account.Name}({client.SessionID})");
+
+                if (log.IsWarnEnabled)
+                    log.Warn($"Long {Instance.ServiceName}.{nameof(Send)} for {client.Account.Name}({client.SessionID}) Time: {elapsedMs}ms");
+            }
         }
 
         public void OnClientConnect(GameClient client)
         {
+            // A fake client can be disposed before its posted connect callback runs.
+            // Do not resurrect a deleted client in the service store in that case.
+            if (client?.SessionId == null || client.SessionId.Value == 0 ||
+                client.Player?.ObjectState == GameObject.eObjectState.Deleted)
+                return;
+
             GameClient registeredClient = _clientsBySessionId[client.SessionId.Value];
 
             if (registeredClient != null && log.IsWarnEnabled)
@@ -177,7 +285,6 @@ namespace DOL.GS
                     $"(Client: {client})" +
                     $"(Existing Client: {registeredClient})");
             }
-
             // Let's just overwrite the existing client. Most likely `OnClientDisconnect` was not called for some reason.
             _clientsBySessionId[client.SessionId.Value] = client;
 
@@ -194,6 +301,9 @@ namespace DOL.GS
 
         public void OnClientDisconnect(GameClient client)
         {
+            if (client?.SessionId == null || client.SessionId.Value == 0)
+                return;
+
             GameClient registeredClient = _clientsBySessionId[client.SessionId.Value];
 
             if (registeredClient == null && log.IsWarnEnabled)
@@ -220,6 +330,35 @@ namespace DOL.GS
         public void OnPlayerLeave(GamePlayer player)
         {
             _playerNameTrie.Remove(player.Name, player);
+
+            // Save contender progression on logout and clean up session data
+            ContenderReputation.SaveProgression(player);
+            ContenderReputation.CleanupSessionData(player);
+        }
+
+        /// <summary>
+        /// Whether the account has a player in the world, ignoring <paramref name="excludedPlayer"/>.
+        /// </summary>
+        public bool HasInGamePlayerForAccount(string accountName, GamePlayer excludedPlayer = null)
+        {
+            if (string.IsNullOrWhiteSpace(accountName))
+                return false;
+
+            foreach (GameClient client in _clientsBySessionId)
+            {
+                if (client?.Account == null ||
+                    client.Player == null ||
+                    client.Player == excludedPlayer ||
+                    client.Player.ObjectState is not GameObject.eObjectState.Active ||
+                    !string.Equals(client.Account.Name, accountName, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                return true;
+            }
+
+            return false;
         }
 
         public GamePlayer GetPlayer<T>(CheckPlayerAction<T> action)
@@ -362,9 +501,33 @@ namespace DOL.GS
             return clients;
         }
 
+        public int CountClients<T>(CheckClientAction<T> action, T actionArgument)
+        {
+            int count = 0;
+
+            using (_lock)
+            {
+                _lock.EnterReadLock();
+
+                for (int i = 0; i < _view.TotalValidCount; i++)
+                {
+                    GameClient client = _view.Items[i];
+
+                    if (client.Account == null)
+                        continue;
+
+                    if (action?.Invoke(client, actionArgument) != false)
+                        count++;
+                }
+            }
+
+            return count;
+        }
+
         public GamePlayer GetPlayerByExactName(string playerName)
         {
             GamePlayer player = _playerNameTrie.FindExact(playerName);
+            if (player == null) return null;
 
             if (player == null)
                 return null;
@@ -439,6 +602,44 @@ namespace DOL.GS
             }
         }
 
+        public GamePlayer GetPlayerByDBID(string id)
+        {
+            return GetPlayerByDBID<object>((id, default, default));
+        }
+
+        public GamePlayer GetPlayerByDBID<T>(string id, CheckPlayerAction<T> action)
+        {
+            return GetPlayerByDBID((id, action, default));
+        }
+
+        public GamePlayer GetPlayerByDBID<T>((string, CheckPlayerAction<T>, T) args)
+        {
+            return GetPlayers(Predicate, args).FirstOrDefault();
+
+            static bool Predicate(GamePlayer player, (string id, CheckPlayerAction<T> action, T actionArgument) args)
+            {
+                return player.DBCharacter.ObjectId == args.id && args.action?.Invoke(player, args.actionArgument) != false;
+            }
+        }
+        public GamePlayer GetPlayerByID(string id)
+        {
+            return GetPlayerByID<object>((id, default, default));
+        }
+
+        public GamePlayer GetPlayerByID<T>(string id, CheckPlayerAction<T> action)
+        {
+            return GetPlayerByID((id, action, default));
+        }
+
+        public GamePlayer GetPlayerByID<T>((string, CheckPlayerAction<T>, T) args)
+        {
+            return GetPlayers(Predicate, args).FirstOrDefault();
+
+            static bool Predicate(GamePlayer player, (string id, CheckPlayerAction<T> action, T actionArgument) args)
+            {
+                return player.InternalID == args.id && args.action?.Invoke(player, args.actionArgument) != false;
+            }
+        }
         public List<GamePlayer> GetNonGmPlayers()
         {
             return GetNonGmPlayers<object>(null, default);
@@ -476,6 +677,20 @@ namespace DOL.GS
             static bool Predicate(GamePlayer player, (CheckPlayerAction<T> action, T actionArgument) args)
             {
                 return (ePrivLevel) player.Client.Account.PrivLevel > ePrivLevel.Player && args.action?.Invoke(player, args.actionArgument) != false;
+            }
+        }
+        public List<GamePlayer> GetPlayersInOldFrontiers(eRealm realm)
+        {
+            return GetPlayersInOldFrontiers<object>((realm, default, default));
+        }
+
+        public List<GamePlayer> GetPlayersInOldFrontiers<T>((eRealm, CheckPlayerAction<T>, T) args)
+        {
+            return GetPlayers(Predicate, args);
+
+            static bool Predicate(GamePlayer player, (eRealm realm, CheckPlayerAction<T> action, T actionArgument) args)
+            {
+                return (player.Realm == args.realm || args.realm == eRealm.None) && player is BTPlayer b && b.InOldFrontiers && args.action?.Invoke(player, args.actionArgument) != false;
             }
         }
 
@@ -587,12 +802,40 @@ namespace DOL.GS
 
         public int SavePlayers()
         {
+            // [BT] Temporary logging to track down save issues.
+            if (log.IsDebugEnabled)
+                log.Debug("Saving all players to database.");
+
+            Dictionary<string, GamePlayer> uniquePlayers = new();
             List<GamePlayer> players = GetPlayers();
+            int savedPlayers = 0;
 
             foreach (GamePlayer player in players)
+            {
+                // Autonomous bots have their character saves spread by AutoBotManager. Saving them
+                // again in the global world-save loop creates a large synchronized DB/allocation
+                // burst for a 10k roster and defeats the bot writer's coalescing.
+                if (player is BotPlayer { IsAutonomous: true })
+                    continue;
+
+                if (uniquePlayers.TryGetValue(player.ObjectId, out GamePlayer existingPlayer))
+                {
+                    bool isSameInstance = ReferenceEquals(player, existingPlayer);
+
+                    if (log.IsErrorEnabled)
+                        log.Error($"Player found multiple times during save operation. (Player: {player}) (Level: {player.Level}) (SameInstance: {isSameInstance}) (Dirty: {player.DBCharacter?.Dirty})");
+                }
+                else
+                    uniquePlayers[player.ObjectId] = player;
+
                 player.SaveIntoDatabase();
 
-            return players.Count;
+                // Save contender progression during periodic save
+                ContenderReputation.SaveProgression(player);
+                savedPlayers++;
+            }
+
+            return savedPlayers;
         }
 
         private static void AddNpcToPlayerCache(GamePlayer player, GameNPC npc)
@@ -613,7 +856,10 @@ namespace DOL.GS
         {
             lock (player.PlayerObjectCache.ItemUpdateCacheLock)
             {
-                player.PlayerObjectCache.ItemUpdateCache[item] = new(GameLoop.GameLoopTime, false);
+                if (player.PlayerObjectCache.ItemUpdateCache.TryGetValue(item, out CachedItemValues cachedItemValues))
+                    cachedItemValues.LastUpdateTime = GameLoop.GameLoopTime;
+                else
+                    player.PlayerObjectCache.ItemUpdateCache[item] = new(GameLoop.GameLoopTime, false);
             }
         }
 
@@ -635,6 +881,12 @@ namespace DOL.GS
 
         private static void AddObjectToPlayerCache(GamePlayer player, GameObject gameObject)
         {
+            // Bots use direct world queries and have no rendered client. Keeping the normal
+            // visibility cache for them retains every NPC/item/door/house they pass while
+            // providing no gameplay value.
+            if (player is BotPlayer)
+                return;
+
             // Doesn't handle houses. They aren't 'GameObject'.
             switch (gameObject.GameObjectType)
             {
@@ -787,8 +1039,13 @@ namespace DOL.GS
                 UpdateHouses(player);
             }
 
-            if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                log.Warn($"Long {Instance.ServiceName}.{nameof(UpdateWorld)} for {player.Name}({player.ObjectID}) Time: {elapsedMs}ms");
+            if (monitor.IsLongTick(out long elapsedMs))
+            {
+                Diagnostics.RecordLongOperation("client.updateWorld", player.GetType().Name, elapsedMs, $"{player.Name}({player.ObjectID})");
+
+                if (log.IsWarnEnabled)
+                    log.Warn($"Long {Instance.ServiceName}.{nameof(UpdateWorld)} for {player.Name}({player.ObjectID}) Time: {elapsedMs}ms");
+            }
         }
 
         private static void UpdateNpcs(GamePlayer player)
@@ -802,16 +1059,19 @@ namespace DOL.GS
                     inRangeSet.Add(npc);
             }
 
-            foreach (var pair in npcUpdateCache)
+            List<GameNPC> removedNpcs = null;
+            foreach (GameNPC cachedNpc in npcUpdateCache.Keys)
             {
-                GameNPC cachedNpc = pair.Key;
-
                 if (!inRangeSet.Contains(cachedNpc))
-                    npcUpdateCache.Remove(cachedNpc);
+                    (removedNpcs ??= GameLoop.GetListForTick<GameNPC>()).Add(cachedNpc);
             }
 
+            if (removedNpcs != null)
+                foreach (GameNPC cachedNpc in removedNpcs)
+                    npcUpdateCache.Remove(cachedNpc);
+
             GameObject targetObject = player.TargetObject;
-            GameNPC pet = player.ControlledBrain?.Body;
+            GameNPC pet = player.ControlledBrain?.Body; 
 
             foreach (GameNPC npcInRange in inRangeSet)
             {
@@ -844,13 +1104,16 @@ namespace DOL.GS
                     inRangeSet.Add(item);
             }
 
-            foreach (var item in itemUpdateCache)
+            List<GameStaticItem> removedItems = null;
+            foreach (GameStaticItem cachedItem in itemUpdateCache.Keys)
             {
-                GameStaticItem cachedItem = item.Key;
-
                 if (!inRangeSet.Contains(cachedItem))
-                    itemUpdateCache.Remove(cachedItem);
+                    (removedItems ??= GameLoop.GetListForTick<GameStaticItem>()).Add(cachedItem);
             }
+
+            if (removedItems != null)
+                foreach (GameStaticItem cachedItem in removedItems)
+                    itemUpdateCache.Remove(cachedItem);
 
             foreach (GameStaticItem itemInRange in inRangeSet)
             {
@@ -876,13 +1139,16 @@ namespace DOL.GS
                     inRangeSet.Add(door);
             }
 
-            foreach (var door in doorUpdateCache)
+            List<GameDoorBase> removedDoors = null;
+            foreach (GameDoorBase doorInCache in doorUpdateCache.Keys)
             {
-                GameDoorBase doorInCache = door.Key;
-
                 if (!inRangeSet.Contains(doorInCache))
-                    doorUpdateCache.Remove(doorInCache);
+                    (removedDoors ??= GameLoop.GetListForTick<GameDoorBase>()).Add(doorInCache);
             }
+
+            if (removedDoors != null)
+                foreach (GameDoorBase doorInCache in removedDoors)
+                    doorUpdateCache.Remove(doorInCache);
 
             foreach (GameDoorBase doorInRange in inRangeSet)
             {
@@ -908,13 +1174,16 @@ namespace DOL.GS
 
             HouseMgr.AddHousesInViewRange(player, inRangeSet);
 
-            foreach (var house in houseUpdateCache)
+            List<House> removedHouses = null;
+            foreach (House houseInCache in houseUpdateCache.Keys)
             {
-                House houseInCache = house.Key;
-
                 if (!inRangeSet.Contains(houseInCache))
-                    houseUpdateCache.Remove(houseInCache);
+                    (removedHouses ??= GameLoop.GetListForTick<House>()).Add(houseInCache);
             }
+
+            if (removedHouses != null)
+                foreach (House houseInCache in removedHouses)
+                    houseUpdateCache.Remove(houseInCache);
 
             foreach (House house in inRangeSet)
             {

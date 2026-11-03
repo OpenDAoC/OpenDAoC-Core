@@ -143,6 +143,16 @@ namespace DOL.GS.PacketHandler
                                     log.Debug($"Overwriting Client Packet Code {packetCode}, with handler {handler.GetType().FullName}");
                             }
 
+                            // Wrap the handler with our telemetry wrapper
+                            if (packetCode < 256)
+                            {
+                                eClientPackets packetType = (eClientPackets)packetCode;
+                                handler = new Client.PacketHandlerTelemetry(handler, packetType);
+                                
+                                if (log.IsDebugEnabled)
+                                    log.Debug($"Wrapped handler for {packetType} with telemetry");
+                            }
+
                             packetHandlers[packetCode] = handler;
 
                             if (!_cachedPreprocessorSearchResults.ContainsKey(version))

@@ -4,7 +4,7 @@ namespace DOL.GS
 {
     public static class ConLevelUtility
     {
-        private const int MAX_LEVEL = 127 + 1; // Adding one to be able to use level 0 and so that indexes match entities' levels.
+        public const int MAX_LEVEL = 127 + 1; // Adding one to be able to use level 0 and so that indexes match entities' levels.
 
         public static short[,] BuildGrid(List<(short ConLevel, short Span)[]> data)
         {
@@ -50,7 +50,7 @@ namespace DOL.GS
                 return 0;
 
             if (targetLevel < 0 || targetLevel >= grid.GetLength(1))
-                return 0;
+                return (int)ConColor.Purple;
 
             return grid[userLevel, targetLevel];
         }
@@ -139,6 +139,18 @@ namespace DOL.GS
         public static ConColor GetConColor(int conLevel)
         {
             return ConLevelUtility.GetConColor(conLevel);
+        }
+
+        // [BT]
+        public static int GetLevelFromCharacterConLevel(int userLevel, int conLevel)
+        {
+            for (int i = 0; i < ConLevelUtility.MAX_LEVEL; i++)
+            {
+                if (_conLevels[userLevel, i] == conLevel)
+                    return i;
+            }
+
+            return 0;
         }
     }
 

@@ -71,7 +71,7 @@ Social.SendMessage.Err.CantMsgYourself:                 You can't message yourse
 Social.SendAdvice.Msg.Channel:				                [ADVICE {0}] {1}: {2}
 Social.ReceiveMessage.Staff.Channel:                                [TEAM] {0}: {1}
 Scripts.Players.Broadcast.Message:			[Broadcast] {0}: {1}
-Scripts.Players.Region.Message:				[Region] {0}: {1}
+Scripts.Players.Region.Message:				[Zone] {0}: {1}
 Scripts.Players.LFG.Message:				[LFG] {0}: {1}
 Scripts.Players.Trade.Message:				[Trade] {0}: {1}
 GamePlayer.Say.YouSay:							You say, "{0}"
@@ -95,7 +95,7 @@ Social.SendMessage.Err.NameNotUnique:                   {0} is not a unique char
 
 ## Crafting
 GamePlayer.CraftItem.DontHaveAbilityMake:		You do not have the ability to make this item.
-GamePlayer.GainCraftingSkill.GainSkill:			You gain skill in {0}! ({1})
+GamePlayer.GainCraftingSkill.GainSkill:			You gain +{0} skill in {1}! ({2})
 GamePlayer.OnPlayerMove.InterruptCrafting:		You move and interrupt your crafting.
 GamePlayer.OpenSelfCraft.AlreadySelfCrafting:	You are already selfcrafting.
 GamePlayer.OpenSelfCraft.CanOnlyCraftBackpack:	You can only self-craft items in your backpack!
@@ -127,7 +127,9 @@ PlayerPositionUpdateHandler.SafeFall:			        The damage was lessened by your 
 GameNPC.Interact.AlreadyRiding:				You are already riding this {0}.
 GamePlayer.IsOnHorse.MountSteed:			You mount your steed.
 GamePlayer.Sit.MustDismount:				You must dismount first.
-GamePlayer.UseSlot.MustDismountBefore:			You must dismount first.
+GamePlayer.UseSlot.MustDismountBefore:		You must dismount first.
+GamePlayer.UseSlot.SummonHorseLevel:        You do not meet the requirements to use this item.
+GamePlayer.UseSlot.HorseItemLevel:          You need to have the required level ({0}) for the item to use it.
 
 ## Kill Spam
 GamePlayer.Die.Killed:							{0} was just killed!
@@ -225,7 +227,7 @@ GamePlayer.PickupObject.LootDoesntBelongYou:	That loot doesn't belong to you - y
 GamePlayer.PickupObject.NoOneGroupWantsMoney:	No one in group wants the money.
 GamePlayer.PickupObject.NoOneWantsThis:			No one in group wants the {0}.
 GamePlayer.PickupObject.YouGet:					You get {0} and put it in your backpack.
-GamePlayer.PickupObject.YouGetAmount:			You get {0} {1} and put it in your backpack.
+GamePlayer.PickupObject.YouGetAmount:			You get {0} {1} and put them in your backpack.
 GamePlayer.PickupObject.YouPickUp:				You pick up {0}.
 GamePlayer.PickupObject.YourLootShare:			Your share of the loot is {0}.
 

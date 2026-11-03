@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using DOL.Events;
@@ -25,7 +26,8 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (player.CurrentRegion != null)
             {
                 player.CurrentRegion.Notify(RegionEvent.PlayerEnter, player.CurrentRegion, new RegionPlayerEventArgs(player));
-                player.Out.SendPlayerRevive(player);
+                if (player.IsAlive)
+                    player.Out.SendPlayerRevive(player);
             }
 
             player.Out.SendTime();
@@ -38,12 +40,19 @@ namespace DOL.GS.PacketHandler.Client.v168
                 updateTempProperties = true;
                 player.EnteredGame = true;
                 player.Notify(GamePlayerEvent.GameEntered, player);
-                ShowPatchNotes(player);
                 EffectHelper.RestoreAllEffects(player);
                 checkInstanceLogin = true;
             }
             else
+            {
                 player.Notify(GamePlayerEvent.RegionChanged, player);
+
+                if (player.isInBG)
+                {
+                    BattleGroup bg = player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+                    bg?.OnMemberEnteredRegion(player);
+                }
+            }
 
             if (player.TempProperties.GetProperty<bool>(GamePlayer.RELEASING_PROPERTY))
             {
@@ -89,6 +98,38 @@ namespace DOL.GS.PacketHandler.Client.v168
                     CheckBGLevelCapForPlayerAndMoveIfNecessary(player);
             }
 
+            //[BT]
+            // Check the client patch gate independently of the realm switching timer.
+            bool inBorderKeepSafeArea = player.CurrentZone != null && BorderKeeps.IsInBorderKeepSafeArea(player.CurrentZone.ID, player.Y);
+
+            if (player.CurrentZone?.IsRvR == true && !inBorderKeepSafeArea && !RealmSwitchingTimer.HasMinimumBtClientRvrVersion(player))
+            {
+                RealmSwitchingTimer.SendBtClientVersionDeniedMessage(player);
+                player.MoveToBind();
+            }
+            // Check realm switching timer for RvR zone access
+            else if (ServerProperties.Properties.REALM_SWITCHING_ENABLED)
+            {
+                // Check if player is logging into an RvR zone with active timer
+                if (player.CurrentZone?.IsRvR == true && !inBorderKeepSafeArea && !RealmSwitchingTimer.CanAccessRvR(player))
+                {
+                    double timeLeft = RealmSwitchingTimer.GetTimeLeftOnTimer(player);
+                    string message = string.Format(ServerProperties.Properties.REALM_SWITCH_RVR_DENIED_MESSAGE, Math.Ceiling(timeLeft));
+
+                    player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage("You have been moved to your bind point due to realm switching restrictions.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+                    if (ServerProperties.Properties.LOG_REALM_SWITCHING)
+                    {
+                        Log.Info($"Player {player.Name} ({player.Client.Account.Name}) attempted to login to RvR zone with active realm switching timer, moving to bind point");
+                    }
+
+                    // Set a temporary property to prevent duplicate messages during the move
+                    player.TempProperties.SetProperty("MOVED_BY_REALM_TIMER", true);
+                    player.MoveToBind();
+                }
+            }
+
             if (checkInstanceLogin)
             {
                 if (WorldMgr.Regions[player.CurrentRegionID] == null || player.CurrentRegion == null || player.CurrentRegion.IsInstance)
@@ -129,17 +170,11 @@ namespace DOL.GS.PacketHandler.Client.v168
                 }
             }
 
-            static void ShowPatchNotes(GamePlayer player)
-            {
-                if (player.Client.HasSeenPatchNotes)
-                    return;
-
-                player.Out.SendCustomTextWindow($"Server News {DateTime.Today:d}", GameServer.Instance.PatchNotes);
-                player.Client.HasSeenPatchNotes = true;
-            }
-
             static void CheckNearbyKeepAndMoveIfUnsafe(GamePlayer player)
             {
+                if (player.Client.Account.PrivLevel > (uint)ePrivLevel.Player)
+                    return;
+                
                 AbstractGameKeep keep = GameServer.KeepManager.GetClosestKeepToSpot(player.CurrentRegionID, player, WorldMgr.VISIBILITY_DISTANCE);
 
                 if (keep == null)
@@ -154,7 +189,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             static void CheckBGLevelCapForPlayerAndMoveIfNecessary(GamePlayer player)
             {
-                if (player.Client.Account.PrivLevel == 1 && player.CurrentRegion.IsRvR && player.CurrentRegionID != 163)
+                // [BT] Disabled
+                /*if (player.Client.Account.PrivLevel == 1 && player.CurrentRegion.IsRvR && player.CurrentRegionID != 163)
                 {
                     ICollection<AbstractGameKeep> list = GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID);
 
@@ -170,7 +206,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                             break;
                         }
                     }
-                }
+                }*/
             }
 
             static void SendHouseRentRemindersToPlayer(GamePlayer player)
@@ -222,6 +258,14 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                     if (player.Guild.alliance != null && player.GuildRank.AcHear && player.Guild.alliance.DbAlliance.Motd != string.Empty)
                         player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "PlayerInitRequestHandler.AllianceMessage", player.Guild.alliance.DbAlliance.Motd), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                    if (player.GuildRank != null && (player.GuildRank.RankLevel == 0 || player.GuildRank.Invite))
+                    {
+                        var pending = DOL.GS.Scripts.StartDbCache.GetPendingGuildFinderApplications(player.GuildID);
+
+                        if (pending.Count > 0)
+                            player.Out.SendMessage($"Your guild has {pending.Count} pending application{(pending.Count == 1 ? string.Empty : "s")} in the Guild Finder.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
                 }
                 catch (Exception ex)
                 {

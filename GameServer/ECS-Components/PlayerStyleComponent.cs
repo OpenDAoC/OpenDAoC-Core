@@ -1,8 +1,9 @@
-﻿using System.Collections.Generic;
-using DOL.Database;
+﻿using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.GS.Styles;
 using DOL.Language;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace DOL.GS
 {
@@ -10,7 +11,6 @@ namespace DOL.GS
     {
         private GamePlayer _playerOwner;
         private bool _awaitingBackupInput;
-        private Style _automaticBackupStyle;
 
         public override bool CancelStyle
         {
@@ -27,11 +27,11 @@ namespace DOL.GS
             get => _awaitingBackupInput;
             set => _awaitingBackupInput = value;
         }
-
-        public override Style AutomaticBackupStyle
+        
+        public override Dictionary<(eObjectType, eActiveWeaponSlot, bool), Style> AutomaticBackupStyleMap
         {
-            get => _automaticBackupStyle;
-            set => _automaticBackupStyle = value;
+            get => _automaticBackupStylesMap;
+            set { }
         }
 
         public PlayerStyleComponent(GamePlayer playerOwner) : base(playerOwner)
@@ -46,7 +46,22 @@ namespace DOL.GS
             if (dbCharacter == null)
                 return;
 
-            AutomaticBackupStyle = SkillBase.GetStyleByID(dbCharacter.AutomaticBackupStyleId, _playerOwner.CharacterClass.ID);
+            LoadAutomaticBackupStyles(dbCharacter.AutomaticBackupStyles);
+        }
+
+        public string SerializeAutomaticBackupStyles()
+        {
+            return GenerateAutomaticBackupStylesJSON();
+        }
+
+        public void LoadAutomaticBackupStyles(string json)
+        {
+            _automaticBackupStylesMap.Clear();
+
+            if (string.IsNullOrEmpty(json))
+                return;
+
+            PopulateAutomaticBackupStylesMap(json);
         }
 
         public void OnPlayerSaveIntoDatabase()
@@ -56,16 +71,15 @@ namespace DOL.GS
             if (dbCharacter == null)
                 return;
 
-            if (AutomaticBackupStyle == null)
+            if (AutomaticBackupStyleMap.Any() == false)
             {
-                dbCharacter.AutomaticBackupStyleId = 0;
+                if (string.IsNullOrEmpty(dbCharacter.AutomaticBackupStyles) == false)
+                    dbCharacter.AutomaticBackupStyles = "";
+
                 return;
             }
 
-            if (AutomaticBackupStyle.ID == dbCharacter.AutomaticBackupStyleId)
-                return;
-
-            dbCharacter.AutomaticBackupStyleId = (ushort) AutomaticBackupStyle.ID;
+            dbCharacter.AutomaticBackupStyles = GenerateAutomaticBackupStylesJSON();
         }
 
         public override Style GetStyleToUse()
@@ -74,10 +88,12 @@ namespace DOL.GS
                 return null;
 
             // If the player no longer access to the style.
-            if (AutomaticBackupStyle != null && _playerOwner.GetBaseSpecLevel(AutomaticBackupStyle.Spec) < AutomaticBackupStyle.SpecLevelRequirement)
+            bool keyFound = GetAutomaticBackupKey(out var styleKey, out var unused);
+            var applicableBackupStyle = keyFound ? GetAutomaticBackupStyle(styleKey) : null;
+            if (applicableBackupStyle != null && _playerOwner.GetBaseSpecLevel(applicableBackupStyle.Spec) < applicableBackupStyle.SpecLevelRequirement)
             {
-                _playerOwner.Out.SendMessage($"{AutomaticBackupStyle.Name} is no longer a valid backup style for your spec level and has been cleared.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                AutomaticBackupStyle = null;
+                _playerOwner.Out.SendMessage($"{applicableBackupStyle.Name} is no longer a valid backup style for your spec level and has been cleared.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                AutomaticBackupStyleMap.Remove(styleKey);
             }
 
             AttackData lastAttackData = Owner.attackComponent.attackAction.LastAttackData;
@@ -90,9 +106,9 @@ namespace DOL.GS
                 styleToUse = NextCombatStyle;
             else if (NextCombatBackupStyle != null)
                 styleToUse = NextCombatBackupStyle;
-            else if (AutomaticBackupStyle != null)
+            else if (applicableBackupStyle != null)
             {
-                StyleProcessor.TryToUseStyle(Owner, AutomaticBackupStyle);
+                StyleProcessor.TryToUseStyle(Owner, applicableBackupStyle);
                 styleToUse = NextCombatBackupStyle; // `NextCombatBackupStyle` became `AutomaticBackupStyle` if `TryToUse` succeeded.
             }
             else

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="hibernia-harmony-epic-07-dying-favor"
+       version="2"
+       name="Dying Favor"
+       startNpcId="6eed4b68-a4fb-4903-930c-8ff39c985a77"
+       minLevel="7"
+       maxLevel="50"
+       repeatLimit="1"
+       category="Epic">
+    <summary>Carry Ciar's living willow branch to Torrance in Ardee.</summary>
+    <story>Ciar's death leaves one living branch behind. Lucan asked you to take it to Torrance, whose care may give the grove a future beyond their quarrel.</story>
+    <notes>Source: Allakhazam Dying Favor (quest 211), which reports that the quest begins as Ciar dies and awards 1,290 XP when the branch is returned to Torrance. The archive marks coin as a reward but does not publish an amount, so this separate step does not invent a coin value. Torrance is now located in Ardee, matching the updated world placement. This quest starts automatically after Enchanting Willow grants the branch. Abandoning Dying Favor leaves the branch with the player so it can be handed in later or the quest restarted at Torrance.</notes>
+    <eligibility>
+        <realm value="Hibernia" />
+        <class-any value="43, 47, 42, 55, 56" />
+        <has-item value="hibernia_harmony_epic_07_live_willow_branch"
+                  count="1" />
+    </eligibility>
+    <steps>
+        <step id="deliver-the-living-branch">
+            <title>A Life That Remains</title>
+            <description>Lucan's final request is to place Ciar's living willow branch in Torrance's care. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Live Willow Branch to Torrance in Ardee.</goal>
+            <npc-behaviors>
+                <npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77">
+                    <on-receive-item itemId="hibernia_harmony_epic_07_live_willow_branch">
+                        <actions>
+                            <say-to-player target="event-player">Let me feel the life within this branch. It endured Ciar's fury and Lucan's binding, yet it has not surrendered its spring. That does not absolve either of them; endurance is not the same as justice. Still, this small survival gives Hibernia a choice their feud denied it. I will tend what remains and learn whether the grove can answer the branch again. You carried more than proof of a death here: you brought a chance for a beginning, and the burden of remembering what it cost.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77"
+                              itemId="hibernia_harmony_epic_07_live_willow_branch"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="hibernia_harmony_epic_07_live_willow_branch"
+                             count="1" />
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="1290"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

@@ -25,7 +25,7 @@ namespace DOL.GS.RealmAbilities
 
         public override void AddEffectsInfo(IList<string> list)
         {
-            list.Add($"Value: {Math.Abs(GetDamageAddAmount())}%");
+            list.Add($"Value: {Math.Abs(GetDamageAddAmount())}");
             list.Add("Target: Self");
             list.Add($"Duration: {duration / 1000} sec");
             list.Add("Casting time: instant");
@@ -71,11 +71,12 @@ namespace DOL.GS.RealmAbilities
 
         private double GetDamageAddAmount()
         {
+            // [BT] Non-percent based, lower values.
             return Level switch
             {
-                1 => -10,
-                2 => -20,
-                3 => -30,
+                1 => 6,
+                2 => 12,
+                3 => 18,
                 _ => 0,
             };
         }

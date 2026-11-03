@@ -21,7 +21,7 @@ namespace DOL.GS.PropertyCalc
                 if (player.CharacterClass.ManaStat is eStat.UNDEFINED)
                     return 1000000;
 
-                int concBase = (int) (player.Level * 4 * 2.2);
+                int concBase = (int) (player.LevelToUse * 4 * 2.2);
                 int stat = player.GetModified((eProperty) player.CharacterClass.ManaStat);
                 var statConc = (stat - 50) * 2.8;
                 int conc = (concBase + (int) statConc) / 2;

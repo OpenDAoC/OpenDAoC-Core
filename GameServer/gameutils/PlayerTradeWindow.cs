@@ -1,9 +1,11 @@
 using System;
-using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 
 namespace DOL.GS
 {
@@ -25,7 +27,7 @@ namespace DOL.GS
 			
 			m_owner = owner;
 			m_tradeAccept = false;
-			m_tradeItems = new ArrayList(10);
+			m_tradeItems = new List<DbInventoryItem>();
 			m_tradeMoney = 0;
 			m_combine = false;
 			m_repair = false;
@@ -38,7 +40,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Holds a list of tradeitems we offer to the other player
 		/// </summary>
-		protected ArrayList m_tradeItems;
+		protected List<DbInventoryItem> m_tradeItems;
 		/// <summary>
 		/// Holds money we offer to the other player
 		/// </summary>
@@ -79,7 +81,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Returns the array of items we offer for trade
 		/// </summary>
-		public ArrayList TradeItems
+		public List<DbInventoryItem> TradeItems
 		{
 			get { return m_tradeItems; }
 			set { m_tradeItems = value; }
@@ -88,7 +90,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Returns the array of items the partner offer for trade
 		/// </summary>
-		public ArrayList PartnerTradeItems
+		public List<DbInventoryItem> PartnerTradeItems
 		{
 			get { return m_partnerWindow.TradeItems; }
 		}
@@ -260,7 +262,7 @@ namespace DOL.GS
                 AbstractCraftingSkill skill = null;
                 lock (m_owner.TradeWindow.Lock)
                 {
-                    foreach (DbInventoryItem i in (ArrayList)m_owner.TradeWindow.TradeItems.Clone())
+                    foreach (DbInventoryItem i in m_owner.TradeWindow.TradeItems.ToList())
                     {
                         if (i.Object_Type == (int)eObjectType.AlchemyTincture)
                         {
@@ -281,10 +283,10 @@ namespace DOL.GS
 	                }
                 }
                 // --------------------------------------------------------------
-				if(skill != null && skill is AdvancedCraftingSkill)
+				if(skill != null && skill is AdvancedCraftingSkill advancedSkill)
 				{
-					if(((AdvancedCraftingSkill)skill).IsAllowedToCombine(m_owner, itemToCombine))
-					{
+					if (advancedSkill.IsAllowedToCombine(m_owner, itemToCombine) && !advancedSkill.IsEnhancement(m_owner, itemToCombine))
+                    {
 						if(skill is SpellCrafting)
 							((SpellCrafting)skill).ShowSpellCraftingInfo(m_owner, itemToCombine);
 
@@ -320,6 +322,15 @@ namespace DOL.GS
 		{
 			lock(Lock)
 			{
+				if (ItemLock.IsBlocked(m_owner, itemForTrade, "traded"))
+					return false;
+
+				if (CharacterModeRules.IsRaceTo50(Partner) && GamePlayer.IsBuffPotion(itemForTrade))
+				{
+					m_owner.Out.SendMessage("Buff potions cannot be traded to Race to 50 characters.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					return false;
+				}
+
 				// allow admin and gm account opened windows to trade any item
 				if (this.m_owner.Client.Account.PrivLevel == 1)
 				{
@@ -416,6 +427,15 @@ namespace DOL.GS
 				bool logTrade = ServerProperties.Properties.LOG_TRADES;
 				if (m_owner.Client.Account.PrivLevel > 1 || partner.Client.Account.PrivLevel > 1)
 					logTrade = true;
+				string gmActionAuthor = m_owner.Client.Account.PrivLevel > 1
+					? m_owner.Client.Account.Name
+					: partner.Client.Account.PrivLevel > 1
+						? partner.Client.Account.Name
+						: m_owner.Client.Account.Name;
+
+				bool completedPlayerTrade = false;
+				object ownerTradeItemsAudit = null;
+				object partnerTradeItemsAudit = null;
 
 				//Test if we and our partner have enough money
 				bool enoughMoney        = m_owner.RemoveMoney(TradeMoney);
@@ -430,7 +450,7 @@ namespace DOL.GS
 						TradeMoney = 0;
                         if (partnerEnoughMoney)
                         {
-                            partner.AddMoney(m_partnerWindow.TradeMoney);
+                            partner.AddMoney(EMoneySource.Trade, m_partnerWindow.TradeMoney);
                             InventoryLogging.LogInventoryAction(partner, m_owner, eInventoryActionType.Trade, m_partnerWindow.TradeMoney);
                         }
 
@@ -443,7 +463,7 @@ namespace DOL.GS
 						m_partnerWindow.TradeMoney = 0;
                         if (enoughMoney)
                         {
-                            m_owner.AddMoney(TradeMoney);
+                            m_owner.AddMoney(EMoneySource.Trade, TradeMoney);
                             InventoryLogging.LogInventoryAction(m_owner, partner, eInventoryActionType.Trade, TradeMoney);
                         }
 
@@ -466,7 +486,7 @@ namespace DOL.GS
                     AbstractCraftingSkill skill = null;
                     lock (crafter.TradeWindow.Lock)
                     {
-                        foreach (DbInventoryItem i in (ArrayList)crafter.TradeWindow.TradeItems.Clone())
+                        foreach (DbInventoryItem i in crafter.TradeWindow.TradeItems.ToList())
                         {
                             if (i.Object_Type == (int)eObjectType.AlchemyTincture)
                             {
@@ -531,9 +551,48 @@ namespace DOL.GS
 						TradeUpdate();
 
                         //This was already removed above, needs to be returned to the players on trade failure.
-                        m_owner.AddMoney(TradeMoney);
-                        partner.AddMoney(m_partnerWindow.TradeMoney);
+                        m_owner.AddMoney(EMoneySource.Trade, TradeMoney);
+                        partner.AddMoney(EMoneySource.Trade, m_partnerWindow.TradeMoney);
 
+						return false;
+					}
+
+					List<DbInventoryItem> ownerTradeItems = TradeItems.ToList();
+					List<DbInventoryItem> partnerTradeItems = m_partnerWindow.TradeItems.ToList();
+					ownerTradeItemsAudit = AuditLogService.SnapshotItems(ownerTradeItems);
+					partnerTradeItemsAudit = AuditLogService.SnapshotItems(partnerTradeItems);
+
+					if (KeepReforgeService.WouldExceedFrontierResourceCarryCap(
+						m_owner.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack),
+						ownerTradeItems,
+						partnerTradeItems,
+						out EFrontierResource ownerResource,
+						out int ownerResourceCount,
+						KeepReforgeService.GetFrontierResourceCarryCap(m_owner)))
+					{
+						FrontierResourceInfo info = KeepReforgeService.GetFrontierResourceInfo(ownerResource);
+						m_owner.Out.SendMessage($"You can only carry {KeepReforgeService.GetFrontierResourceCarryCap(m_owner)} {info.name} at a time.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+						partner.Out.SendMessage($"{m_owner.Name} cannot carry {ownerResourceCount} {info.name}.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+						TradeUpdate();
+						m_owner.AddMoney(EMoneySource.Trade, TradeMoney);
+						partner.AddMoney(EMoneySource.Trade, m_partnerWindow.TradeMoney);
+						return false;
+					}
+
+					if (KeepReforgeService.WouldExceedFrontierResourceCarryCap(
+						partner.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack),
+						partnerTradeItems,
+						ownerTradeItems,
+						out EFrontierResource partnerResource,
+						out int partnerResourceCount,
+						KeepReforgeService.GetFrontierResourceCarryCap(partner)))
+					{
+						FrontierResourceInfo info = KeepReforgeService.GetFrontierResourceInfo(partnerResource);
+						partner.Out.SendMessage($"You can only carry {KeepReforgeService.GetFrontierResourceCarryCap(partner)} {info.name} at a time.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+						m_owner.Out.SendMessage($"{partner.Name} cannot carry {partnerResourceCount} {info.name}.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+						TradeUpdate();
+						m_owner.AddMoney(EMoneySource.Trade, TradeMoney);
+						partner.AddMoney(EMoneySource.Trade, m_partnerWindow.TradeMoney);
 						return false;
 					}
 
@@ -542,10 +601,6 @@ namespace DOL.GS
 					partner.Inventory.BeginChanges();
 					m_changesCount++;
 					m_partnerWindow.m_changesCount++;
-
-					// must be cloned because Inventory.RemoveItem removes it from trade window
-					ArrayList ownerTradeItems = (ArrayList) TradeItems.Clone();
-					ArrayList partnerTradeItems = (ArrayList) m_partnerWindow.TradeItems.Clone();
 
 					// remove all items first to make sure there is enough space
 					// if inventory is full but removed items count >= received count
@@ -556,7 +611,7 @@ namespace DOL.GS
 							if (!m_owner.Inventory.RemoveItemWithoutDbDeletion(item))
 							{
 								if (logTrade)
-									GameServer.Instance.LogGMAction("   NOTItem: " + m_owner.Name + "(" + m_owner.Client.Account.Name + ") -> " + partner.Name + "(" + partner.Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")");
+									GameServer.Instance.LogGMAction("   NOTItem: " + m_owner.Name + "(" + m_owner.Client.Account.Name + ") -> " + partner.Name + "(" + partner.Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")", gmActionAuthor);
 
 								//BOT.Ban(m_owner, "Trade Hack");
 								//BOT.Ban(partner, "Trade Hack");
@@ -572,7 +627,7 @@ namespace DOL.GS
 							if (!partner.Inventory.RemoveItemWithoutDbDeletion(item))
 							{
 								if (logTrade)
-									GameServer.Instance.LogGMAction("   NOTItem: " + m_owner.Name + "(" + m_owner.Client.Account.Name + ") -> " + partner.Name + "(" + partner.Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")");
+									GameServer.Instance.LogGMAction("   NOTItem: " + m_owner.Name + "(" + m_owner.Client.Account.Name + ") -> " + partner.Name + "(" + partner.Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")", gmActionAuthor);
 
 								//BOT.Ban(m_owner, "Trade Hack");
 								//BOT.Ban(partner, "Trade Hack");
@@ -620,7 +675,7 @@ namespace DOL.GS
                             InventoryLogging.LogInventoryAction(m_owner, partner, eInventoryActionType.Trade, item.Template, item.Count);
 						    if (logTrade)
 						    {
-						        GameServer.Instance.LogGMAction("   Item: " + m_owner.Name + "(" + m_owner.Client.Account.Name + ") -> " + partner.Name + "(" + partner.Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")");
+						        GameServer.Instance.LogGMAction("   Item: " + m_owner.Name + "(" + m_owner.Client.Account.Name + ") -> " + partner.Name + "(" + partner.Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")", gmActionAuthor);
 						    }
 						}
 					}
@@ -663,7 +718,7 @@ namespace DOL.GS
                             InventoryLogging.LogInventoryAction(partner, m_owner, eInventoryActionType.Trade, item.Template, item.Count);
 						    if (logTrade)
 						    {
-						        GameServer.Instance.LogGMAction("   Item: " + partner.Name + "(" + partner.Client.Account.Name + ") -> " + m_owner.Name + "(" + m_owner.Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")");
+						        GameServer.Instance.LogGMAction("   Item: " + partner.Name + "(" + partner.Client.Account.Name + ") -> " + m_owner.Name + "(" + m_owner.Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")", gmActionAuthor);
 						    }
 						}
 					}
@@ -678,25 +733,48 @@ namespace DOL.GS
 
 					m_owner.Inventory.SaveIntoDatabase(m_owner.InternalID);
 					partner.Inventory.SaveIntoDatabase(partner.InternalID);
+					completedPlayerTrade = true;
 				}
 
 				if(logTrade)
 				{
 					if(m_partnerWindow.TradeMoney > 0)
-						GameServer.Instance.LogGMAction("  Money: "+partner.Name+"("+partner.Client.Account.Name+") -> "+m_owner.Name+"("+m_owner.Client.Account.Name+") : "+m_partnerWindow.TradeMoney+"coppers");
+						GameServer.Instance.LogGMAction("  Money: "+partner.Name+"("+partner.Client.Account.Name+") -> "+m_owner.Name+"("+m_owner.Client.Account.Name+") : "+m_partnerWindow.TradeMoney+"coppers", gmActionAuthor);
 					if(TradeMoney > 0)
-						GameServer.Instance.LogGMAction("  Money: "+m_owner.Name+"("+m_owner.Client.Account.Name+") -> "+partner.Name+"("+partner.Client.Account.Name+") : "+TradeMoney+"coppers");
+						GameServer.Instance.LogGMAction("  Money: "+m_owner.Name+"("+m_owner.Client.Account.Name+") -> "+partner.Name+"("+partner.Client.Account.Name+") : "+TradeMoney+"coppers", gmActionAuthor);
 				}
 
 				if (TradeMoney > 0 || m_partnerWindow.TradeMoney > 0)
 				{
 					//Now add the money
-					m_owner.AddMoney(m_partnerWindow.TradeMoney, "You get {0}.");
-					partner.AddMoney(TradeMoney, "You get {0}.");
+					m_owner.AddMoney(EMoneySource.Trade, m_partnerWindow.TradeMoney, "You get {0}.");
+					partner.AddMoney(EMoneySource.Trade, TradeMoney, "You get {0}.");
                     InventoryLogging.LogInventoryAction(m_owner, partner, eInventoryActionType.Trade, TradeMoney);
                     InventoryLogging.LogInventoryAction(partner, m_owner, eInventoryActionType.Trade, m_partnerWindow.TradeMoney);
 					m_owner.SaveIntoDatabase();
 					partner.SaveIntoDatabase();
+				}
+
+				if (completedPlayerTrade)
+				{
+					var tradeDetails = new
+					{
+						owner = AuditLogService.SnapshotPlayer(m_owner),
+						partner = AuditLogService.SnapshotPlayer(partner),
+						ownerOffer = new
+						{
+							money = TradeMoney,
+							items = ownerTradeItemsAudit
+						},
+						partnerOffer = new
+						{
+							money = m_partnerWindow.TradeMoney,
+							items = partnerTradeItemsAudit
+						}
+					};
+
+					AuditLogService.Record(m_owner, AuditLogService.PlayerTradeCompleted, tradeDetails);
+					AuditLogService.Record(partner, AuditLogService.PlayerTradeCompleted, tradeDetails);
 				}
 
 				CloseTrade();// Close the Trade Window

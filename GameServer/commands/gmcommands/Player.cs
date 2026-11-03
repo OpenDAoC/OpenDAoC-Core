@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Blackthorn.GS;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.Effects;
@@ -48,8 +49,9 @@ namespace DOL.GS.Commands
 		"/player setmlstep <level> <step> [false] - Sets a step for an ML level to finished. 0 to set as unfinished.",
         "/player allchars <PlayerName>", 
         "/player class <list|classID|className> - view a list of classes, or change the targets class.",
-        "/player areas - list all the areas the player is currently inside of "
-		)]
+        "/player areas - list all the areas the player is currently inside of ",
+        "/player helper - Adds you as a helper of the targeted players account. Used for testing the account assistance manager."
+        )]
 	public class PlayerCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
 		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -66,6 +68,24 @@ namespace DOL.GS.Commands
             {
                 #region name
 
+                case "helper":
+                {
+                    var player = client.Player.TargetObject as GamePlayer;
+                    if (player != null && AccountAssistanceCraftingManager.Instance.HasHelped(client.Player.AccountName, player.AccountName, (byte)player.Realm) == false)
+                    {
+                        AccountAssistanceCraftingManager.Instance.RecordAssistance(client.Player.AccountName, player.AccountName, (byte)player.Realm);
+                        client.Out.SendMessage("You have now helped that players account.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    }
+                    else if (player == null)
+                    {
+                        client.Out.SendMessage("You don't have a player targeted", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    }
+                    else
+                    {
+                        client.Out.SendMessage("You've already helped that account.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    }
+                    break;
+                }
                 case "name":
                     {
                         var player = client.Player.TargetObject as GamePlayer;
@@ -83,6 +103,12 @@ namespace DOL.GS.Commands
                         if (character != null)
                         {
                             client.Out.SendMessage("Duplicate Name!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        if (!CharacterNameBindingService.IsAllowed(args[2], player.AccountName))
+                        {
+                            client.Out.SendMessage("That name is reserved for another account!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                             return;
                         }
 
@@ -105,6 +131,47 @@ namespace DOL.GS.Commands
                     }
 
                 #endregion
+
+                case "participation":
+                {
+                    if(args.Length < 3) 
+                    {
+                        DisplaySyntax(client);
+                        return;
+                    }
+                    
+                    if (client.Player is BTPlayer btp)
+                    {
+                        if (args[2].Equals("thid", StringComparison.OrdinalIgnoreCase))
+                        {
+                            ThidrankiParticipationService.PlayerKillsLord(btp);
+                            ThidrankiParticipationService.PlayerKillsLord(btp);    
+                        }
+                        
+                        if (args[2].Equals("OF", StringComparison.OrdinalIgnoreCase))
+                        {
+                            FrontierParticipationService.PlayerKillsLord(btp);
+                            FrontierParticipationService.PlayerKillsLord(btp);    
+                        }
+                        
+                        if (args[2].Equals("task", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var taskmasterQuest = TaskmasterService.GetPlayerTask(btp);
+                            if (taskmasterQuest != null)
+                            {
+                                // Set task to maximum points to complete it
+                                taskmasterQuest.AddTaskPoints(TaskmasterQuest.MAX_TASK_POINTS - taskmasterQuest.CurrentTaskPoints, "GM command completed your task!");
+                                client.Out.SendMessage($"Completed taskmaster task for {btp.Name} ({taskmasterQuest.CurrentTaskPoints}/{TaskmasterQuest.MAX_TASK_POINTS} points)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            }
+                            else
+                            {
+                                client.Out.SendMessage($"{btp.Name} has no active taskmaster quest", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            }
+                        }
+                    }
+                   
+                    break;
+                }
 
                 #region lastname
 
@@ -192,9 +259,10 @@ namespace DOL.GS.Commands
                     {
                         try
                         {
-                            var player = client.Player.TargetObject as GamePlayer;
-                            if (player == null)
-                                player = client.Player;
+                            GamePlayer player = client.Player.TargetObject as BTPlayer ??   // Try to cast TargetObject to BTPlayer
+                                                client.Player.TargetObject as GamePlayer ?? // If that fails, try to cast TargetObject to GamePlayer
+                                                client.Player as BTPlayer ??                // If that fails, try to cast client.Player to BTPlayer
+                                                client.Player;                              // If all else fails, use client.Player
 
                             byte newLevel = player.Level;
 
@@ -641,7 +709,7 @@ namespace DOL.GS.Commands
                                 case "copp":
                                     {
                                         long amount = long.Parse(args[3]);
-                                        player.AddMoney(amount);
+                                        player.AddMoney(EMoneySource.GMCommand, amount);
                                         InventoryLogging.LogInventoryAction(client.Player, player, eInventoryActionType.Other, amount);
                                         client.Out.SendMessage("You gave " + player.Name + " copper successfully!", eChatType.CT_Important,
                                                                eChatLoc.CL_SystemWindow);
@@ -655,7 +723,7 @@ namespace DOL.GS.Commands
                                 case "silv":
                                     {
                                         long amount = long.Parse(args[3]) * 100;
-                                        player.AddMoney(amount);
+                                        player.AddMoney(EMoneySource.GMCommand, amount);
                                         InventoryLogging.LogInventoryAction(client.Player, player, eInventoryActionType.Other, amount);
                                         client.Out.SendMessage("You gave " + player.Name + " silver successfully!", eChatType.CT_Important,
                                                                eChatLoc.CL_SystemWindow);
@@ -668,7 +736,7 @@ namespace DOL.GS.Commands
                                 case "gold":
                                     {
                                         long amount = long.Parse(args[3]) * 100 * 100;
-                                        player.AddMoney(amount);
+                                        player.AddMoney(EMoneySource.GMCommand, amount);
                                         InventoryLogging.LogInventoryAction(client.Player, player, eInventoryActionType.Other, amount);
                                         client.Out.SendMessage("You gave " + player.Name + " gold successfully!", eChatType.CT_Important,
                                                                eChatLoc.CL_SystemWindow);
@@ -681,7 +749,7 @@ namespace DOL.GS.Commands
                                 case "plat":
                                     {
                                         long amount = long.Parse(args[3]) * 100 * 100 * 1000;
-                                        player.AddMoney(amount);
+                                        player.AddMoney(EMoneySource.GMCommand, amount);
                                         InventoryLogging.LogInventoryAction(client.Player, player, eInventoryActionType.Other, amount);
                                         client.Out.SendMessage("You gave " + player.Name + " platinum successfully!", eChatType.CT_Important,
                                                                eChatLoc.CL_SystemWindow);
@@ -694,7 +762,7 @@ namespace DOL.GS.Commands
                                 case "mith":
                                     {
                                         long amount = long.Parse(args[3]) * 100 * 100 * 1000 * 1000;
-                                        player.AddMoney(amount);
+                                        player.AddMoney(EMoneySource.GMCommand, amount);
                                         InventoryLogging.LogInventoryAction(client.Player, player, eInventoryActionType.Other, amount);
                                         client.Out.SendMessage("You gave " + player.Name + " mithril successfully!", eChatType.CT_Important,
                                                                eChatLoc.CL_SystemWindow);
@@ -776,6 +844,8 @@ namespace DOL.GS.Commands
 
                             long amount = long.Parse(args[2]);
                             player.GainExperience(xpSource, amount, false);
+                            QualityAssessmentService.TestXPDirectly(player as BTPlayer, amount);
+                            ItemExtractionService.TestPrimingXPDirectly(player as BTPlayer, amount);
                             client.Out.SendMessage("You gave " + player.Name + " " + amount + " experience succesfully!",
                                                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                             player.Out.SendMessage(
@@ -1375,7 +1445,7 @@ namespace DOL.GS.Commands
                                     eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                                 return;
                             }
-                            player.Client.Out.SendPlayerQuit(true);
+                            player.Client.Out.  SendPlayerQuit(true);
                             player.Client.Disconnect();
                             return;
                         }
@@ -2169,7 +2239,7 @@ namespace DOL.GS.Commands
                                     }
                                     else
                                     {
-                                        areaInfo += ", Eligible = " + questArea.DataQuest.CheckQuestQualification(targetPlayer);
+                                        areaInfo += ", Eligible = " + questArea.DataQuest.CheckQuestQualification(null, targetPlayer);
                                     }
                                 }
                             }
@@ -2443,6 +2513,7 @@ namespace DOL.GS.Commands
             target.RemoveAllSpecs();
             target.RemoveAllSpellLines();
             target.styleComponent.RemoveAllStyles();
+            target.styleComponent.AutomaticBackupStyleMap?.Clear();
 
             //reset before, and after changing the class.
             target.Reset();
@@ -2456,6 +2527,20 @@ namespace DOL.GS.Commands
             target.Out.SendUpdatePlayer();
             target.Out.SendUpdatePlayerSkills(true);
             target.Out.SendUpdatePoints();
+
+            // Reset multi spec settings
+            if (target is BTPlayer btTarget)
+            {
+                btTarget.DBCharacter.AutomaticBackupStyles = string.Empty;
+
+                foreach (DBSpec spec in btTarget.Specs)
+                {
+                    spec.SerializedSpecs = btTarget.DBCharacter.SerializedSpecs;
+                    spec.SerializedRealmAbilities = btTarget.DBCharacter.SerializedRealmAbilities;
+                    spec.AutomaticBackupStyles = string.Empty;
+                    spec.Dirty = true;
+                }
+            }
         }
 	}
 }

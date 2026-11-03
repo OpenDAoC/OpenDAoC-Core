@@ -29,6 +29,8 @@ namespace DOL.GS
 		public const long EMBLEM_COST = 50000;
 		private const string EMBLEMIZE_ITEM_WEAK = "emblemise item";
 
+		protected override bool SupportsTownNpcCraftedSupply => false;
+
 		/// <summary>
 		/// Can accept any item
 		/// </summary>

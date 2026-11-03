@@ -33,7 +33,7 @@ namespace DOL.GS.PlayerClass
 			m_secondaryStat = eStat.CON;
 			m_tertiaryStat = eStat.STR;
 			m_manaStat = eStat.PIE;
-			m_baseHP = 720;
+			m_baseHP = 770;
 		}
 
 		public override bool HasAdvancedFromBaseClass()

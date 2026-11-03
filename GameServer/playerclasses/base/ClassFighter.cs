@@ -29,7 +29,7 @@ namespace DOL.GS.PlayerClass
 		{
 			m_specializationMultiplier = 10;
 			m_wsbase = 440;
-			m_baseHP = 880;
+			m_baseHP = 930;
 		}
 
 		public override string GetTitle(GamePlayer player, int level)

@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-church-epic-20-deserter-amano"
+       version="11"
+       name="Epic - Deserter Amano"
+       startNpcId="f7732987-a055-4f00-a88e-7996baaba927"
+       minLevel="20"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-church-epic-25-point-of-reason">
+    <summary>Assist Lord Adribard, defeat the deserter Amano near Tepok's Mine, report his death, and carry the news to Magus Crystolos.</summary>
+    <story>Amano abandoned the Church's teachings and now aids goblins in Black Mtns. South. Lord Adribard calls for help against the deserter near Tepok's Mine, and Magus Crystolos at the Lethantis Association must hear how the danger ended. The Church asks for service from both Paladins and Clerics who have completed the preceding chapter.</story>
+    <notes>Archive audit: the ZAM page for Deserter Amano identifies an Albion regular quest at levels 20 through 50 that grants experience and coin, lists Paladin and Cleric, names Amano as the archive start NPC in Black Mountains North, and lists Lord Adribard and Magus Crystolos as the related NPCs. Its walkthrough instead says that, on reaching level 20, the player speaks with their own trainer in Camelot, then Lord Adribard in Avalon Marsh, defeats Amano near Tepok's Mine, reports back to Adribard, and tells Magus Crystolos first Amano and then He is dead. The implementation follows that internally consistent trainer walkthrough; the archive start-NPC and start-zone metadata conflict is retained here as a documented historical uncertainty rather than used as a live anchor. The archive does not publish exact XP or coin amounts, so the repository balance adaptation of 2583696 experience and 6000 copper remains; realm points and bounty points remain zero. Live MariaDB verification on 2026-09-28 through /home/codex/BT-Live.cnf: Lady Triss is Mob_ID d72edf22-b0b0-4026-858e-2a9aef82b4d5, level 50, realm 1, region 10 Region010, zone 26 City of Camelot, x 39283 y 27648 z 8318, NPCTemplateID 60163069, DOL.GS.Trainer.PaladinTrainer; Lady Winchell is Mob_ID f7732987-a055-4f00-a88e-7996baaba927, level 50, realm 1, region 10 Region010, zone 26 City of Camelot, x 39318 y 27094 z 8318, NPCTemplateID 60163070, DOL.GS.Trainer.ClericTrainer. The other eligible Camelot trainer rows queried were Lord Prydwen, a Paladin trainer at x 39560 y 27109 z 8382, and Lady Fridwulf, a Cleric trainer at x 39519 y 27641 z 8382; Lady Triss and Lady Winchell are selected for continuity with the preceding and following Church chapters. Lord Adribard is Mob_ID 3680816c-e53e-42ba-a918-b8f85de98009, level 50, realm 1, region 239 Albion, zone 9 Avalon Marsh, x 473317 y 628228 z 2048, inside the live area Adibard's Retreat, Area_ID 0320973a-28f5-4ea6-ba05-b365efd2c886, centered x 473165 y 628021 z 2048 with radius 2500. Amano is the unique exact-name row, Mob_ID a52afa24-c342-40f7-8c44-c97d45cdb3f6, level 20, realm 0, region 239 Albion, zone 2 Black Mtns. South, x 488134 y 440061 z 5312, NPCTemplateID 12132, DOL.GS.GameNPC. The live database also contains two exact Tepok's Mine world-object rows nearby and no named area covering Amano; the player text therefore uses the verified Tepok's Mine name and zone without inventing a ruined-house landmark. The archive mentions goblin allies but does not require them as objectives; MariaDB has 20 level-8 realm-0 goblin warrior rows with template 12101 and 6 level-9-to-10 realm-0 goblin shaman rows with template 12100, all in region 239. Magus Crystolos is Mob_ID 9e2b7e18-a680-4be1-907d-ca3b7b921538, level 53, realm 1, region 239 Albion, zone 8 Campacorentin Forest, x 497466 y 586423 z 2484, NPCTemplateID 60163587, DOL.GS.Trainer.SorcererTrainer, within the verified Lethantis Association area, Area_ID 784f87a5-d738-4371-b058-b60f40dff115, centered x 497482 y 587753 z 4154 with radius 1750. Reward pages citem 956 and citem 2491 verify Vest of the Valiant for Clerics and Vambraces of the Defender for Paladins. Live base template dbe_367664 is Vest of the Valiant, level 22, realm 1, model 181, object type 35, item type 25, quality 100, weight 80, armor factor 44, absorption 27, utility 30.92; live base template dbe_651830 is Vambraces of the Defender, level 22, realm 1, model 1274, object type 36, item type 28, quality 100, weight 54, armor factor 44, absorption 34, utility 25.67. The live templates differ from the linked archive reward statistics, so the quest-local copies explicitly preserve the verified archive values: Vest quality 100, weight 80, armor factor 44, absorption 27, Piety 6, Slash Resist 4, Body Resist 4, Hits 20, default bonus 10, utility 25.00, bonus level 13, use level 20, Cleric class 6; Vambraces quality 100, weight 50, armor factor 44, absorption 34, Strength 10, Dexterity 7, Hits 20, Power Pool 2, default bonus 10, utility 16.30, bonus level 13, use level 20, Paladin class 1. The next quest is albion-church-epic-25-point-of-reason, min level 25, with the same verified Lady Triss and Lady Winchell class-offer routing.</notes>
+    <offer-npcs>
+        <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5"
+             class="1" />
+        <npc npcId="f7732987-a055-4f00-a88e-7996baaba927"
+             class="6" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="1, 6" />
+        <quest-completed questId="albion-church-epic-15-abolishment-of-sacrifice" />
+    </eligibility>
+    
+    <steps>
+        <step id="00-paladin-trainer"
+              optional="true">
+            <title>Lady Triss's Commission</title>
+            <description>Begin with Lady Triss, your Paladin trainer, in the City of Camelot. She sends you to Lord Adribard with the Church's request.</description>
+            <goal>Speak with Lady Triss, your Paladin trainer, in City of Camelot.</goal>
+            <conditions>
+                <class value="1" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lady Triss studies you with the measured attention of a trainer who knows that a new season brings more than new abilities. Amano has abandoned the Church's teachings and is lending his knowledge to goblins who trouble Albion's roads, so Lord Adribard in Avalon Marsh needs someone who can meet the deserter's threat without mistaking a difficult duty for a simple errand. Go to Adibard's Retreat, hear the charge from Lord Adribard himself, and follow it to Amano near Tepok's Mine. Return to the lord after the fight, because the truth of a victory must be carried back before the Church can decide what comes next.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" />
+            </objectives>
+        </step>
+        <step id="00-cleric-trainer"
+              optional="true">
+            <title>Lady Winchell's Commission</title>
+            <description>Begin with Lady Winchell, your Cleric trainer, in the City of Camelot. She sends you to Lord Adribard with the Church's request.</description>
+            <goal>Speak with Lady Winchell, your Cleric trainer, in City of Camelot.</goal>
+            <conditions>
+                <class value="6" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="f7732987-a055-4f00-a88e-7996baaba927">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lady Winchell tells you that service is measured by what a person is willing to face after the comfortable words are finished. Amano has deserted the Church and now aids goblins who attack Albion's people, while Lord Adribard in Avalon Marsh carries the responsibility of stopping him. Travel to Adibard's Retreat, listen to the lord's account, and take the road to Amano near Tepok's Mine. When the deserter is defeated, report the truth to Lord Adribard before carrying the news onward; the Church needs a faithful account, not a boast shaped by fear or haste.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+            </objectives>
+        </step>
+        <step id="speak-with-lord-adribard">
+            <title>Lord Adribard's Charge</title>
+            <description>Your trainer has sent you to Lord Adribard at Adibard's Retreat in Avalon Marsh. Hear the charge before going to Amano.</description>
+            <goal>Speak with Lord Adribard in Avalon Marsh.</goal>
+            <objectives>
+                <interact-npc npcId="3680816c-e53e-42ba-a918-b8f85de98009" />
+            </objectives>
+            <on-complete>
+                <say npcId="3680816c-e53e-42ba-a918-b8f85de98009">You have come from Camelot at the hour when Amano's betrayal can no longer be treated as a private failing. He deserted the Church's teachings and now lends his strength to goblins who threaten Albion's people, choosing the roads near Tepok's Mine as the place from which to shelter his purpose. Go to Amano in Black Mtns. South and defeat him. The goblins around him may make the fight harder than the name of one deserter suggests, but Amano is the danger this charge names. When he falls, return to me at Adibard's Retreat so I can send the report onward to Magus Crystolos.</say>
+            </on-complete>
+        </step>
+        <step id="defeat-amano">
+            <title>The Deserter near Tepok's Mine</title>
+            <description>Travel to Black Mtns. South and defeat the unique deserter Amano near the verified Tepok's Mine world objects.</description>
+            <goal>Defeat Amano near Tepok's Mine in Black Mtns. South.</goal>
+            <objectives>
+                <kill mobId="a52afa24-c342-40f7-8c44-c97d45cdb3f6" />
+            </objectives>
+            <on-complete>
+                <message>Amano is dead. Return to Lord Adribard at Adibard's Retreat in Avalon Marsh.</message>
+            </on-complete>
+        </step>
+        <step id="report-to-lord-adribard">
+            <title>Amano Is Dead</title>
+            <description>Amano has fallen near Tepok's Mine. Return to Lord Adribard at Adibard's Retreat in Avalon Marsh and report what happened.</description>
+            <goal>Speak with Lord Adribard in Avalon Marsh.</goal>
+            <objectives>
+                <interact-npc npcId="3680816c-e53e-42ba-a918-b8f85de98009" />
+            </objectives>
+            <on-complete>
+                <say npcId="3680816c-e53e-42ba-a918-b8f85de98009">Then Amano's treachery has ended where it threatened to become a habit among the goblins. You have done what the Church required, and you have returned with a report instead of leaving the truth to be guessed from a distant rumor. The next account belongs with Magus Crystolos at the Lethantis Association in Campacorentin Forest. Go to him and speak of Amano by name; he will ask what became of the deserter, and your answer will determine whether the Church's record closes this danger or carries it into the next chapter.</say>
+            </on-complete>
+        </step>
+        <step id="ask-crystolos-about-amano">
+            <title>News for Magus Crystolos</title>
+            <description>Speak with Magus Crystolos at the Lethantis Association in Campacorentin Forest and tell him which matter brings you from Lord Adribard.</description>
+            <goal>Speak with Magus Crystolos about Amano in Campacorentin Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="9e2b7e18-a680-4be1-907d-ca3b7b921538">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Magus Crystolos recognizes the authority of Lord Adribard's report but waits for the name that will give the report its proper place. You have crossed from Avalon Marsh carrying news of a deserter whose knowledge now serves goblins, and the next decision depends on whether you can speak plainly rather than bury the matter beneath generalities. Tell me about [Amano] when you are ready. I will ask what became of him, and your answer will open the final report that carries this chapter from the road near Tepok's Mine back into the Church's keeping.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Amano">
+                        <actions>
+                            <say-to-player target="event-player">Amano, then; I understand the name Lord Adribard sent you to carry. A deserter who abandons his teaching can do more harm through the loyalties he twists than through the blows he strikes, which is why the Church needs the truth of his fate rather than a vague assurance that trouble has passed. You have named the right danger. Now answer the question that follows from it and tell me [He is dead]. Once you do, I can place your report beside Adribard's charge and release the reward due for this service.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="9e2b7e18-a680-4be1-907d-ca3b7b921538"
+                             phrase="Amano"
+                             prompt="Magus Crystolos has received you from Lord Adribard, but he needs the subject of the report before he can ask for its conclusion. Speak about [Amano] to identify the deserter whose alliance with the goblins brought you to Black Mtns. South and then back to Avalon Marsh. The phrase is the beginning of the report, not its end: after you name Amano, Magus Crystolos will ask what became of him, and you must answer that second question in the following conversation so the Church can recognize the service and close the chapter." />
+            </objectives>
+        </step>
+        <step id="tell-crystolos-amano-is-dead">
+            <title>The Deserter's End</title>
+            <description>Magus Crystolos has asked for Amano's fate. Give the final answer at the Lethantis Association in Campacorentin Forest.</description>
+            <goal>Tell Magus Crystolos that Amano is dead in Campacorentin Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="9e2b7e18-a680-4be1-907d-ca3b7b921538">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have named Amano, and now the report must carry the weight of what you witnessed near Tepok's Mine. Magus Crystolos does not need a polished tale or an accusation enlarged by fear; he needs the plain answer that tells the Lethantis Association whether Lord Adribard's charge has been fulfilled. Tell me [He is dead], and I will mark the deserter's end against the report brought from Avalon Marsh. Your answer will close this service, deliver its reward, and leave the road open for the next Church chapter at level twenty-five.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="He is dead">
+                        <actions>
+                            <say-to-player target="event-player">Then the report is complete. Lord Adribard's charge has been answered, Amano's alliance with the goblins has been broken, and the Church has received the truth from someone who stood close enough to the danger to speak with authority. Magus Crystolos will preserve the account of what you did, not as a boast that erases the cost of the fight, but as a service that carried responsibility from Camelot to Avalon Marsh and back into Campacorentin Forest. Accept the Church's reward, and prepare for the next chapter when your path reaches level twenty-five.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="9e2b7e18-a680-4be1-907d-ca3b7b921538"
+                             phrase="He is dead"
+                             prompt="Magus Crystolos has already accepted the name Amano and now waits for the conclusion that turns the journey into a completed report. Tell him [He is dead] to confirm that the unique deserter near Tepok's Mine was defeated and that Lord Adribard's charge has been carried through. This is the second and final phrase in the archive-supported exchange; after it, Crystolos will acknowledge the service, the quest will close, and the class-appropriate Church reward will be granted without requiring an invented item or an additional combat objective." />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="2583696"
+             money="6000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="dbe_651830"
+              count="1"
+              class="1" />
+        <item itemId="dbe_367664"
+              count="1"
+              class="6" />
+    </rewards>
+</quest>

@@ -46,6 +46,10 @@ namespace DOL.GS.Spells
 
 		public override ECSGameSpellEffect CreateECSEffect(in ECSGameEffectInitParams initParams)
 		{
+			// Use zone-restricted effect for Lost Soul spells
+			if (SpellLine.KeyName == GlobalSpellsLines.Lost_Soul)
+				return ECSGameEffectFactory.Create(initParams, static (in i) => new ZoneRestrictedStatBuffECSEffect(i));
+
 			return ECSGameEffectFactory.Create(initParams, static (in i) => new StatBuffECSEffect(i));
 		}
 
@@ -81,7 +85,7 @@ namespace DOL.GS.Spells
 				else if (duration > (Spell.Duration * 4))
 					duration = Spell.Duration * 4;
 
-				return (int) duration;
+				return ApplyPotionDurationBonus((int) duration);
 			}
 
 			return base.CalculateEffectDuration(target);

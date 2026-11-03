@@ -397,6 +397,24 @@ namespace DOL.GS.PacketHandler.Client.v168
                 Name = pdata.CharName
             };
 
+            if (!CharacterNameBindingService.IsAllowed(ch.Name, account.Name))
+            {
+                if (log.IsWarnEnabled)
+                    log.Warn($"{account.Name} tried to create the reserved character name {ch.Name}.");
+
+                return true;
+            }
+
+            if (GameServer.Instance.PlayerManager.InvalidNames[ch.Name]
+                && !BoundCharacterNamePolicy.IsExempt(ch.Name, account.Name)
+                && !CharacterNameBindingService.IsExempt(ch.Name, account.Name))
+            {
+                if (log.IsWarnEnabled)
+                    log.Warn($"{account.Name} tried to create the banned character name {ch.Name}.");
+
+                return true;
+            }
+
             if (pdata.CustomMode == 0x01)
             {
                 ch.EyeSize = (byte)pdata.EyeSize;
@@ -416,8 +434,17 @@ namespace DOL.GS.PacketHandler.Client.v168
             ch.Class = pdata.Class;
 
             // Set Account Slot, Gender
-            ch.AccountSlot = accountSlot + ch.Realm * 100;
+            ch.AccountSlot = accountSlot + ch.Realm * 100 + (client.CharacterPage == 2 ? 10 : 0);
             ch.Gender = pdata.Gender;
+
+            if (!RealmStandingService.IsCharacterAllowed(client, ch, out string standingBlockReason))
+            {
+                client.Out.SendMessage(standingBlockReason, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                if (log.IsInfoEnabled)
+                    log.Info($"{client.Account.Name} tried to create {pdata.CharName} in realm {ch.Realm} while sworn to another realm.");
+
+                return true;
+            }
 
             // Set Race
             ch.Race = pdata.Race;
@@ -434,6 +461,15 @@ namespace DOL.GS.PacketHandler.Client.v168
             ch.Piety = pdata.Piety;
             ch.Empathy = pdata.Empathy;
             ch.Charisma = pdata.Charisma;
+            ch.StoreBaseStats(
+                pdata.Strength,
+                pdata.Dexterity,
+                pdata.Constitution,
+                pdata.Quickness,
+                pdata.Intelligence,
+                pdata.Piety,
+                pdata.Empathy,
+                pdata.Charisma);
 
             // defaults
             ch.CreationDate = DateTime.Now;
@@ -457,7 +493,7 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (occurences > 0 && (ePrivLevel)client.Account.PrivLevel == ePrivLevel.Player)
             {
                 if (log.IsDebugEnabled)
-                    log.Debug($"Client {client.Account.Name} tried to create a disabled classe: {(eCharacterClass)ch.Class}");
+                    log.Debug($"Client {client.Account.Name} tried to create a disabled class: {(eCharacterClass)ch.Class}");
 
                 return true;
             }
@@ -568,14 +604,14 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                     // check for changed stats.
                     bool flagChangedStats = false;
-                    flagChangedStats |= stats[eStat.STR] != character.Strength;
-                    flagChangedStats |= stats[eStat.CON] != character.Constitution;
-                    flagChangedStats |= stats[eStat.DEX] != character.Dexterity;
-                    flagChangedStats |= stats[eStat.QUI] != character.Quickness;
-                    flagChangedStats |= stats[eStat.INT] != character.Intelligence;
-                    flagChangedStats |= stats[eStat.PIE] != character.Piety;
-                    flagChangedStats |= stats[eStat.EMP] != character.Empathy;
-                    flagChangedStats |= stats[eStat.CHR] != character.Charisma;
+                    flagChangedStats |= stats[eStat.STR] != (character.HasStoredBaseStats ? character.BaseStrength : character.Strength);
+                    flagChangedStats |= stats[eStat.CON] != (character.HasStoredBaseStats ? character.BaseConstitution : character.Constitution);
+                    flagChangedStats |= stats[eStat.DEX] != (character.HasStoredBaseStats ? character.BaseDexterity : character.Dexterity);
+                    flagChangedStats |= stats[eStat.QUI] != (character.HasStoredBaseStats ? character.BaseQuickness : character.Quickness);
+                    flagChangedStats |= stats[eStat.INT] != (character.HasStoredBaseStats ? character.BaseIntelligence : character.Intelligence);
+                    flagChangedStats |= stats[eStat.PIE] != (character.HasStoredBaseStats ? character.BasePiety : character.Piety);
+                    flagChangedStats |= stats[eStat.EMP] != (character.HasStoredBaseStats ? character.BaseEmpathy : character.Empathy);
+                    flagChangedStats |= stats[eStat.CHR] != (character.HasStoredBaseStats ? character.BaseCharisma : character.Charisma);
 
                     if (flagChangedStats)
                     {
@@ -617,6 +653,15 @@ namespace DOL.GS.PacketHandler.Client.v168
                                 character.Piety = stats[eStat.PIE];
                                 character.Empathy = stats[eStat.EMP];
                                 character.Charisma = stats[eStat.CHR];
+                                character.StoreBaseStats(
+                                    stats[eStat.STR],
+                                    stats[eStat.DEX],
+                                    stats[eStat.CON],
+                                    stats[eStat.QUI],
+                                    stats[eStat.INT],
+                                    stats[eStat.PIE],
+                                    stats[eStat.EMP],
+                                    stats[eStat.CHR]);
 
                                 if (log.IsInfoEnabled)
                                     log.Info($"Character {character.Name} Stats updated in cache!");
@@ -719,14 +764,14 @@ namespace DOL.GS.PacketHandler.Client.v168
                         };
 
                         // check for changed stats.
-                        flagChangedStats |= stats[eStat.STR] != character.Strength;
-                        flagChangedStats |= stats[eStat.CON] != character.Constitution;
-                        flagChangedStats |= stats[eStat.DEX] != character.Dexterity;
-                        flagChangedStats |= stats[eStat.QUI] != character.Quickness;
-                        flagChangedStats |= stats[eStat.INT] != character.Intelligence;
-                        flagChangedStats |= stats[eStat.PIE] != character.Piety;
-                        flagChangedStats |= stats[eStat.EMP] != character.Empathy;
-                        flagChangedStats |= stats[eStat.CHR] != character.Charisma;
+                        flagChangedStats |= stats[eStat.STR] != (character.HasStoredBaseStats ? character.BaseStrength : character.Strength);
+                        flagChangedStats |= stats[eStat.CON] != (character.HasStoredBaseStats ? character.BaseConstitution : character.Constitution);
+                        flagChangedStats |= stats[eStat.DEX] != (character.HasStoredBaseStats ? character.BaseDexterity : character.Dexterity);
+                        flagChangedStats |= stats[eStat.QUI] != (character.HasStoredBaseStats ? character.BaseQuickness : character.Quickness);
+                        flagChangedStats |= stats[eStat.INT] != (character.HasStoredBaseStats ? character.BaseIntelligence : character.Intelligence);
+                        flagChangedStats |= stats[eStat.PIE] != (character.HasStoredBaseStats ? character.BasePiety : character.Piety);
+                        flagChangedStats |= stats[eStat.EMP] != (character.HasStoredBaseStats ? character.BaseEmpathy : character.Empathy);
+                        flagChangedStats |= stats[eStat.CHR] != (character.HasStoredBaseStats ? character.BaseCharisma : character.Charisma);
 
                         if (flagChangedStats)
                         {
@@ -774,6 +819,15 @@ namespace DOL.GS.PacketHandler.Client.v168
                                     character.Piety = stats[eStat.PIE];
                                     character.Empathy = stats[eStat.EMP];
                                     character.Charisma = stats[eStat.CHR];
+                                    character.StoreBaseStats(
+                                        stats[eStat.STR],
+                                        stats[eStat.DEX],
+                                        stats[eStat.CON],
+                                        stats[eStat.QUI],
+                                        stats[eStat.INT],
+                                        stats[eStat.PIE],
+                                        stats[eStat.EMP],
+                                        stats[eStat.CHR]);
 
                                     if (log.IsInfoEnabled)
                                         log.InfoFormat("Character {0} Stats updated in cache!", character.Name);
@@ -846,17 +900,18 @@ namespace DOL.GS.PacketHandler.Client.v168
                 return false;
 
             int charSlot = slot;
+            int pageOffset = client.CharacterPage == 2 ? 10 : 0;
 
             if (client.Version > GameClient.eClientVersion.Version1124)
-                charSlot = client.Account.Realm * 100 + (slot - (client.Account.Realm - 1) * 10);
+                charSlot = client.Account.Realm * 100 + (slot - (client.Account.Realm - 1) * 10) + pageOffset;
             else
             {
                 if (accountName.EndsWith("-S"))
-                    charSlot = 100 + slot;
+                    charSlot = 100 + slot + pageOffset;
                 else if (accountName.EndsWith("-N"))
-                    charSlot = 200 + slot;
+                    charSlot = 200 + slot + pageOffset;
                 else if (accountName.EndsWith("-H"))
-                    charSlot = 300 + slot;
+                    charSlot = 300 + slot + pageOffset;
             }
 
             foreach (DbCoreCharacter character in allChars)
@@ -866,7 +921,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                 // If this character had a house, prevent deletion.
                 // Eventually we should change the owner ID, house name, and update items in consignment merchant and vault slots if possible.
-                if (HouseMgr.GetHouseByCharacterIds([character.ObjectId]) != null)
+                if (HasHouse(character))
                 {
                     if (log.IsWarnEnabled)
                         log.Warn($"Character deletion prevented because the character has a house. (Account {client.Account.Name}) (Character: {character.Name}) (Slot position: {character.AccountSlot}) (Client slot {slot})");
@@ -887,6 +942,11 @@ namespace DOL.GS.PacketHandler.Client.v168
             return false;
         }
 
+        public static bool HasHouse(DbCoreCharacter character)
+        {
+            return HouseMgr.GetHouseByCharacterIds([character.ObjectId]) != null;
+        }
+
         public static void DeleteCharacter(GameClient client, DbCoreCharacter character)
         {
             // Not meant to be called directly.
@@ -898,6 +958,12 @@ namespace DOL.GS.PacketHandler.Client.v168
                 GameServer.Database.AddObject(customParam);
 
             GameServer.Database.AddObject(backupCharacter);
+
+            // Delete macros belonging to this character.
+            var macros = GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(character.ObjectId));
+            if (macros?.Count > 0)
+                GameServer.Database.DeleteObject(macros);
+
             GameServer.Database.DeleteObject(character);
 
             // Do we really have to do this?

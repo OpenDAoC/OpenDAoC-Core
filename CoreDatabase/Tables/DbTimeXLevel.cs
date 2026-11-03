@@ -18,6 +18,11 @@ namespace DOL.Database
 		protected string	m_timetolevel = string.Empty;
 		protected long 	    m_secondstolevel;
 		protected long 	    m_hourstolevel;
+		protected string	m_experienceSourceData = "{}";
+		protected long      m_downlevelExperience;
+		protected string    m_accountName = string.Empty;
+		protected int       m_characterModes;
+		protected System.DateTime m_recordedAt = System.DateTime.MinValue;
 
 		public DbTimeXLevel() { }
 
@@ -71,7 +76,7 @@ namespace DOL.Database
 			}
 		}
 
-		[DataElement(AllowDbNull=false,Unique=false)]
+		[DataElement(AllowDbNull=false,Unique=false,IndexColumns=nameof(Character_ID))]
 		public int Character_Level
 		{
 			get {return m_level;}
@@ -124,6 +129,49 @@ namespace DOL.Database
 				Dirty = true;
 				m_hourstolevel = value;
 			}
+		}
+
+		[DataElement(AllowDbNull= false, Unique=false)]
+		public string ExperienceSourceData
+		{
+			get {return m_experienceSourceData;}
+			set
+			{
+				Dirty = true;
+				m_experienceSourceData = string.IsNullOrWhiteSpace(value) ? "{}" : value;
+			}
+		}
+
+		[DataElement(AllowDbNull=false,Unique=false)]
+		public long DownlevelExperience
+		{
+			get {return m_downlevelExperience;}
+			set
+			{
+				Dirty = true;
+				m_downlevelExperience = value;
+			}
+		}
+
+		[DataElement(AllowDbNull=false, Unique=false)]
+		public string AccountName
+		{
+			get { return m_accountName; }
+			set { Dirty = true; m_accountName = value ?? string.Empty; }
+		}
+
+		[DataElement(AllowDbNull=false, Unique=false, Index=true)]
+		public int CharacterModes
+		{
+			get { return m_characterModes; }
+			set { Dirty = true; m_characterModes = value; }
+		}
+
+		[DataElement(AllowDbNull=true, Unique=false)]
+		public System.DateTime RecordedAt
+		{
+			get { return m_recordedAt; }
+			set { Dirty = true; m_recordedAt = value; }
 		}
 	}
 }

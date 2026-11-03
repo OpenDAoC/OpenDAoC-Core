@@ -1,5 +1,8 @@
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using JNogueira.Discord.WebhookClient;
+using System.Threading.Tasks;
 
 namespace DOL.GS.Scripts.discord
 {
@@ -7,6 +10,9 @@ namespace DOL.GS.Scripts.discord
     {
         public static void SendMessage(DiscordWebhookClient discordClient, string message, string avatar = null, string userName = "Server Bot")
         {
+            if (!DiscordRuntimeSettings.NotificationsEnabled)
+                return;
+
             var msg = new DiscordMessage(
                 content: message,
                 username: userName,
@@ -15,6 +21,14 @@ namespace DOL.GS.Scripts.discord
             );
 
             discordClient.SendToDiscordAsync(msg);
+        }
+
+        public static void LogChatMessage(string message)
+        {
+            string formattedMessage =   message;
+            if (DiscordClientManager.TryGetClient(WebhookType.Default, out var discordClient))
+                SendMessage(discordClient, formattedMessage);
+             
         }
 
         public static void LogChatMessage(GamePlayer player, eChatType chatType, string message)
@@ -69,6 +83,26 @@ namespace DOL.GS.Scripts.discord
                     break;
                 }
             }
+        }
+
+        public static async Task LogError(string message)
+        {
+            if (!DiscordRuntimeSettings.NotificationsEnabled)
+                return;
+
+            string avatar = string.Empty;
+            var discordWebhook = new DiscordWebhook(Properties.DISCORD_BLACKTHORN_ERRORS_WEBHOOK);
+
+            var embeds = new[]
+            {
+                new Embed
+                {
+                    title = "Error",
+                    description = message
+                }
+             };
+
+            await discordWebhook.SendMessageAsync("", embeds);
         }
     }
 }

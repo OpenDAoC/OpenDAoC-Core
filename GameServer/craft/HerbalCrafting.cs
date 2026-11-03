@@ -43,6 +43,9 @@ namespace DOL.GS
                 if (player.GetCraftingSkillValue(eCraftingSkill.HerbalCrafting) < subSkillCap)
                 {
                     player.GainCraftingSkill(eCraftingSkill.HerbalCrafting, 1);
+                    
+                    // Check for extra craft points spell and grant bonus
+                    CheckForExtraCraftPointsSpell(player, eCraftingSkill.HerbalCrafting);
                 }
 				player.Out.SendUpdateCraftingSkills();
 			}

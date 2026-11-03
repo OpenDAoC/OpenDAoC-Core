@@ -141,8 +141,12 @@ namespace DOL.GS.ServerRules
 	
 				previousInstance.LoadFromDatabase(previousInstance.RegionData.Mobs, ref mobs, ref merchants, ref items, ref bindpoints);
 
-				//Attach Loot Generator
-				LootMgr.RegisterLootGenerator(new LootGeneratorAurulite(), null, null, null, previousInstance.ID);
+				if (log.IsInfoEnabled)
+				{
+					log.Info("Total Mobs: " + mobs);
+					log.Info("Total Merchants: " + merchants);
+					log.Info("Total Items: " + items);
+				}
 				
 				// Player created new instance
             	// Destroy all other instance that should be...

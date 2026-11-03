@@ -37,6 +37,37 @@ namespace DOL.GS.ServerProperties
 		// categories below, or extend the category list.
 
 		#region SYSTEM / DEBUG
+
+        [ServerProperty("blackthorn", "economy_guard_enabled", "Monitor account XP and generated money rates, write audit summaries, and alert staff. Changes require restart.", true)]
+        public static bool ECONOMY_GUARD_ENABLED;
+
+        [ServerProperty("blackthorn", "economy_guard_auto_shutdown", "Arm graceful emergency shutdown and a persistent restart lock on critical absolute thresholds. Calibrate in alert-only mode before enabling. No bans or rollbacks.", false)]
+        public static bool ECONOMY_GUARD_AUTO_SHUTDOWN;
+
+        [ServerProperty("blackthorn", "economy_guard_discord_webhook_url", "Private staff Discord webhook URL for economy alerts. Empty disables Discord; local logs and staff chat remain active. Requires DiscordNotificationsEnabled in server configuration. Changes require restart.", "")]
+        public static string ECONOMY_GUARD_DISCORD_WEBHOOK_URL;
+
+        [ServerProperty("blackthorn", "economy_guard_money_warning_minute", "Generated copper per account in a rolling minute before warning (1 platinum = 10000000 copper). Transfers and GM grants excluded.", 10000000L)]
+        public static long ECONOMY_GUARD_MONEY_WARNING_MINUTE;
+
+        [ServerProperty("blackthorn", "economy_guard_money_warning_hour", "Generated copper per account in a rolling hour before warning.", 50000000L)]
+        public static long ECONOMY_GUARD_MONEY_WARNING_HOUR;
+
+        [ServerProperty("blackthorn", "economy_guard_money_critical_minute", "Generated copper per account in a rolling minute before critical alert and shutdown when armed.", 100000000L)]
+        public static long ECONOMY_GUARD_MONEY_CRITICAL_MINUTE;
+
+        [ServerProperty("blackthorn", "economy_guard_global_money_critical_minute", "Generated copper across all monitored player accounts in a rolling minute before critical alert. Calibrate for launch population before arming shutdown.", 1000000000L)]
+        public static long ECONOMY_GUARD_GLOBAL_MONEY_CRITICAL_MINUTE;
+
+        [ServerProperty("blackthorn", "economy_guard_xp_warning_minute", "XP as fractions of the current full level per account in a rolling minute before warning. Includes bonuses; levels below 10 excluded from XP rate alarms.", 1.5)]
+        public static double ECONOMY_GUARD_XP_WARNING_MINUTE;
+
+        [ServerProperty("blackthorn", "economy_guard_xp_warning_hour", "XP level fractions per account in a rolling hour before warning.", 10.0)]
+        public static double ECONOMY_GUARD_XP_WARNING_HOUR;
+
+        [ServerProperty("blackthorn", "economy_guard_xp_critical_minute", "XP level fractions per account in a rolling minute before critical alert and shutdown when armed. Levels below 10 excluded.", 10.0)]
+        public static double ECONOMY_GUARD_XP_CRITICAL_MINUTE;
+
 		/// <summary>
 		/// TempProperties to register
 		/// </summary>
@@ -58,6 +89,19 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("system", "enable_debug", "Enable Debug mode? Used to alter some features during server startup to make debugging easier", false)]
 		public static bool ENABLE_DEBUG;
+
+		/// <summary>
+		/// Enable route-scoped API cost profiling and detailed endpoint rankings.
+		/// </summary>
+		[ServerProperty("system", "api_cost_profiling_enabled", "Collect route-scoped API latency, response size, database, game-service, and error cost statistics", true)]
+		public static bool API_COST_PROFILING_ENABLED;
+
+		/// <summary>
+		/// Enable server-wide database diagnostic aggregation independently of route-scoped API costs.
+		/// API cost profiling still observes database work performed inside profiled API requests.
+		/// </summary>
+		[ServerProperty("system", "database_diagnostics_enabled", "Collect server-wide database operation counters and histograms outside route-scoped API profiling", false)]
+		public static bool DATABASE_DIAGNOSTICS_ENABLED;
 
 		/// <summary>
 		/// Use raw RNG instead of Deck of Cards
@@ -119,6 +163,12 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("system", "load_quests", "Should the server load quests, values True,False", true)]
 		public static bool LOAD_QUESTS;
+
+		/// <summary>
+		/// Should the server load reward quests
+		/// </summary>
+		[ServerProperty("system", "load_reward_quests", "Should the server load reward quests, values True,False", true)]
+		public static bool LOAD_REWARD_QUESTS;
 
 		/// <summary>
 		/// Should the server load Buff Tokens
@@ -316,6 +366,12 @@ namespace DOL.GS.ServerProperties
 		public static bool LOG_INVENTORY;
 
 		/// <summary>
+		/// Log a per-kill XP breakdown for every group member, used to diagnose XP differences within a group
+		/// </summary>
+		[ServerProperty("log", "log_group_xp_audit", "Log a per-kill XP breakdown for every group member (diagnostic, verbose)", false)]
+		public static bool LOG_GROUP_XP_AUDIT;
+
+		/// <summary>
 		/// Enable trade logging in inventory log (log_inventory must be enabled)
 		/// </summary>
 		[ServerProperty("log", "log_inventory_trade", "Enable trade logging in inventory log (log_inventory must be enabled)", true)]
@@ -373,10 +429,47 @@ namespace DOL.GS.ServerProperties
 		public static bool DISABLE_QUIT_TIMER;
 
 		/// <summary>
-		/// Queue Service Host
+		/// Enable the internal launcher login queue.
 		/// </summary>
-		[ServerProperty("server", "queue_api_url", "Provide the URL for the queue service endpoint - blank to disable", "")]
-		public static string QUEUE_API_URI;
+		[ServerProperty("server", "enable_login_queue", "Enable the internal launcher login queue when max_players is reached.", false)]
+		public static bool ENABLE_LOGIN_QUEUE;
+
+		/// <summary>
+		/// How long a queue grant reserves a login slot.
+		/// </summary>
+		[ServerProperty("server", "login_queue_grant_seconds", "How many seconds a queue grant reserves a login slot for the launcher before it returns to the queue.", 300)]
+		public static int LOGIN_QUEUE_GRANT_SECONDS;
+
+		/// <summary>
+		/// How long a disconnected launcher queue entry can stay idle before cleanup.
+		/// </summary>
+		[ServerProperty("server", "login_queue_stale_seconds", "How many seconds a queue entry may remain without launcher activity before it is removed.", 300)]
+		public static int LOGIN_QUEUE_STALE_SECONDS;
+
+		/// <summary>
+		/// How long an unexpectedly disconnected player keeps their queue admission spot.
+		/// </summary>
+		[ServerProperty("server", "login_queue_reconnect_reservation_seconds", "How many seconds an unexpectedly disconnected player keeps their queue admission spot.", 300)]
+		public static int LOGIN_QUEUE_RECONNECT_RESERVATION_SECONDS;
+
+		/// <summary>
+		/// Maximum number of launcher/game login handshakes processed concurrently.
+		/// Set to -1 or less to disable login throttling. A value of 0 blocks all login admissions for testing.
+		/// </summary>
+		[ServerProperty("server", "login_queue_concurrent_logins", "Maximum number of launcher/game login handshakes processed concurrently. Set to -1 or less to disable login throttling. A value of 0 blocks all login admissions for testing.", 50)]
+		public static int LOGIN_QUEUE_CONCURRENT_LOGINS;
+
+		/// <summary>
+		/// WebSocket bridge for the browser client
+		/// </summary>
+		[ServerProperty("server", "websocket_bridge_port", "Port of the WebSocket bridge browser clients connect through (ws://host:port/game); 0 to disable", 0)]
+		public static int WEBSOCKET_BRIDGE_PORT;
+
+		[ServerProperty("server", "websocket_bridge_origins", "Comma separated page origins allowed to open the WebSocket bridge (e.g. https://play.example.com); blank allows any", "")]
+		public static string WEBSOCKET_BRIDGE_ORIGINS;
+
+		[ServerProperty("server", "websocket_bridge_max_per_ip", "Most WebSocket bridge connections one address may hold at once", 4)]
+		public static int WEBSOCKET_BRIDGE_MAX_PER_IP;
 
 		/// <summary>
 		/// Enable Discord Webhook?
@@ -389,6 +482,31 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("server", "Discord_Webhook_ID", "The id of the webhook", "")]
 		public static string DISCORD_WEBHOOK_ID;
+
+		/// <summary>
+		/// Server-owned webhook used for anti-macro alerts.
+		/// </summary>
+		[ServerProperty(
+			"blackthorn",
+			"anti_macro_discord_webhook_url",
+			"Server-owned Discord webhook URL for anti-macro alerts. Leave empty to disable.",
+			"https://discord.com/api/webhooks/1533862633021640835/XWus94H02kyOjk0oWIONknZcujAwXCrrRTw1YkHgINx0XVT6fxRCa9y23bRI7Oe3kh0_")]
+		public static string ANTI_MACRO_DISCORD_WEBHOOK_URL;
+
+		[ServerProperty("blackthorn", "action_timing_detection_enabled", "Master switch for all action-timing tracking. When false, packet telemetry, raw captures, persistence, and timestamp logging are disabled. This system never blocks actions or automatically punishes players.", false)]
+		public static bool ACTION_TIMING_DETECTION_ENABLED;
+
+		[ServerProperty("blackthorn", "action_timing_timestamp_logging_enabled", "Temporarily log each action's client and server timestamp while validating telemetry.", false)]
+		public static bool ACTION_TIMING_TIMESTAMP_LOGGING_ENABLED;
+
+		[ServerProperty("blackthorn", "action_timing_controlled_test_accounts", "Comma-separated account names whose complete action streams should be captured during labelled tests.", "")]
+		public static string ACTION_TIMING_CONTROLLED_TEST_ACCOUNTS;
+
+		/// <summary>
+		/// Ticket notifications webhook URL
+		/// </summary>
+		[ServerProperty("blackthorn", "ticket_notifications_webhook_url", "Discord webhook URL for the ticket-notifications channel.", "")]
+		public static string TICKET_NOTIFICATIONS_WEBHOOK_URL;
 		
 		/// <summary>
 		/// RvRWebhook ID
@@ -438,6 +556,9 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("atlas", "lfg_slowmode_length", "The slowmode duration for /lfg in seconds", 60)]
 		public static int LFG_SLOWMODE_LENGTH;
 
+		[ServerProperty("lfg", "posting_expiration_hours", "Hours until LFG posting expires", 2)]
+		public static int LFG_POSTING_EXPIRATION_HOURS;
+
 		/// <summary>
 		/// The first factor in the PVE mob damage equation. Lower hits harder.
 		/// </summary>
@@ -449,6 +570,12 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("atlas", "pve_mob_damage_f2", "The second factor in the PVE mob damage equation. Lower hits harder.", 120.0)]
 		public static double PVE_MOB_DAMAGE_F2;
+
+		/// <summary>
+		/// A multiplier applied to PVE mob weapon damage after the level-based damage equation.
+		/// </summary>
+		[ServerProperty("atlas", "pve_mob_damage_multiplier", "Global PVE mob weapon damage multiplier. For example, 1.25 increases damage by 25%.", 1.25)]
+		public static double PVE_MOB_DAMAGE_MULTIPLIER;
 
 		/// <summary>
 		/// Enable integrated serverlistupdate script?
@@ -541,15 +668,78 @@ namespace DOL.GS.ServerProperties
 		public static int BATTLEGROUP_MAX_MEMBER;
 
 		/// <summary>
+		/// Enable the BG leader icon shown on the map for all BG members.
+		/// </summary>
+		[ServerProperty("server", "battlegroup_leader_icon_enabled", "Enable BG leader icon on the map.", false)]
+		public static bool BATTLEGROUP_LEADER_ICON_ENABLED;
+
+		/// <summary>
+		/// Enable the /bg beam command that puts a coloured beam on BG members.
+		/// </summary>
+		[ServerProperty("server", "battlegroup_beam_enabled", "Enable /bg beam command.", false)]
+		public static bool BATTLEGROUP_BEAM_ENABLED;
+
+		/// <summary>
 		///  This specifies the max amount of people in one group.
 		/// </summary>
 		[ServerProperty("server", "group_max_member", "Max number of members allowed in a group.", 8)]
 		public static int GROUP_MAX_MEMBER;
 
-		/// <summary>
-		/// Sets the disabled commands for the server split by ;
-		/// </summary>
-		[ServerProperty("server", "disabled_commands", "Serialized list of disabled commands separated by semi-colon, example /realm;/toon;/quit", "")]
+        /// <summary>
+        ///  This specifies the max amount of people in one group in Thidranki.
+        /// </summary>
+        [ServerProperty("server", "group_max_member_thidranki", "Max number of members allowed in a group in Thidranki.", 8)]
+        public static int GROUP_MAX_MEMBER_THIDRANKI;
+
+        [ServerProperty("thidranki", "thidranki_participation_yellow_mob_worth", "XP value of yellow mobs for Thidranki participation tick rewards", 5)]
+        public static int THIDRANKI_PARTICIPATION_YELLOW_MOB_WORTH;
+
+        /// <summary>
+        /// Define toughness for Thidranki keep doors: 100 is 100% player's damages inflicted.
+        /// </summary>
+        [ServerProperty("thidranki", "thidranki_door_toughness", "This value is % of total damages inflicted to Thidranki doors. (100=full damages)", 100)]
+        public static int THIDRANKI_DOOR_TOUGHNESS;
+
+        /// <summary>
+        /// Define toughness for Thidranki keep walls: 100 is 100% player's damages inflicted.
+        /// </summary>
+        [ServerProperty("thidranki", "thidranki_wall_toughness", "This value is % of total damages inflicted to Thidranki walls. (100=full damages)", 100)]
+        public static int THIDRANKI_WALL_TOUGHNESS;
+
+        /// <summary>
+        /// Thidranki doors base health value.
+        /// </summary>
+        [ServerProperty("thidranki", "thidranki_doors_base_health", "Thidranki doors base health. Will be multiplied by the keep's base level.", 50)]
+        public static int THIDRANKI_DOORS_BASE_HEALTH;
+
+        /// <summary>
+        /// Define absorption for Thidranki keep doors.
+        /// </summary>
+        [ServerProperty("thidranki", "thidranki_door_absorption", "Absorption value for Thidranki doors (0.5 = 50%)", 0.3)]
+        public static double THIDRANKI_DOOR_ABSORPTION;
+
+        /// <summary>
+        /// Define absorption for Thidranki keep walls and components.
+        /// </summary>
+        [ServerProperty("thidranki", "thidranki_wall_absorption", "Absorption value for Thidranki walls (0.5 = 50%)", 0.6)]
+        public static double THIDRANKI_WALL_ABSORPTION;
+
+        /// <summary>
+        /// Define resist for Thidranki keep doors.
+        /// </summary>
+        [ServerProperty("thidranki", "thidranki_door_resist", "Resist value for Thidranki doors", 20)]
+        public static int THIDRANKI_DOOR_RESIST;
+
+        /// <summary>
+        /// Define resist for Thidranki keep walls and components.
+        /// </summary>
+        [ServerProperty("thidranki", "thidranki_wall_resist", "Resist value for Thidranki walls", 50)]
+        public static int THIDRANKI_WALL_RESIST;
+
+        /// <summary>
+        /// Sets the disabled commands for the server split by ;
+        /// </summary>
+        [ServerProperty("server", "disabled_commands", "Serialized list of disabled commands separated by semi-colon, example /realm;/toon;/quit", "")]
 		public static string DISABLED_COMMANDS;
 
 		/// <summary>
@@ -617,14 +807,109 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("server", "free_respec", "Set to true to always allow respecs", false)]
 		public static bool FREE_RESPEC;
-		#endregion
 
-		#region WORLD
 		/// <summary>
-		/// Epic encounters strength: 100 is 100% base strength
+		/// Enable/disable mob death tracking for exploration items
 		/// </summary>
-		[ServerProperty("world", "set_difficulty_on_epic_encounters", "Tune encounters taggued <Epic Encounter>. 0 means auto adaptative, others values are % of the initial difficulty (100%=initial difficulty)", 100)]
+		[ServerProperty("server", "mob_death_tracking_enabled", "Enable/disable mob death tracking", true)]
+		public static bool MOB_DEATH_TRACKING_ENABLED;
+
+		/// <summary>
+		/// Only drop exploration items from rare mobs
+		/// </summary>
+		[ServerProperty("server", "exploration_rare_mob_only", "Only drop exploration items from rare mobs", false)]
+		public static bool EXPLORATION_RARE_MOB_ONLY;
+
+		/// <summary>
+		/// Days to track mob deaths for determining rarity
+		/// </summary>
+		[ServerProperty("server", "mob_death_window_days", "Days to track mob deaths", 14)]
+		public static int MOB_DEATH_WINDOW_DAYS;
+
+		/// <summary>
+		/// Bottom percentile considered rare for exploration drops
+		/// </summary>
+		[ServerProperty("server", "exploration_rare_mob_percentile", "Bottom percentile considered rare", 20)]
+		public static int EXPLORATION_RARE_MOB_PERCENTILE;
+
+		[ServerProperty("exploration", "exploration_legacy_write_enabled", "Write discoveries to the legacy player_explored table. Keep enabled until normalized backfill validation is complete.", true)]
+		public static bool EXPLORATION_LEGACY_WRITE_ENABLED;
+
+		[ServerProperty("exploration", "exploration_normalized_write_enabled", "Write discoveries to the normalized exploration tables. Enable before starting the backfill.", false)]
+		public static bool EXPLORATION_NORMALIZED_WRITE_ENABLED;
+
+		[ServerProperty("exploration", "exploration_normalized_read_enabled", "Read discoveries exclusively from the normalized exploration tables after backfill validation.", false)]
+		public static bool EXPLORATION_NORMALIZED_READ_ENABLED;
+        #endregion
+
+        #region CHAT
+        /// <summary>
+        /// Enable Cross-Realm Chat for Advice Channel
+        /// </summary>
+        [ServerProperty("chat", "enable_advice_xrealm_chat", "Enable Cross-Realm Chat for Advice Channel", false)]
+        public static bool ENABLE_ADVICE_XREALM_CHAT;
+        #endregion
+
+        #region WORLD
+        /// <summary>
+        /// Epic encounters strength: 100 is 100% base strength
+        /// </summary>
+        [ServerProperty("world", "set_difficulty_on_epic_encounters", "Tune encounters taggued <Epic Encounter>. 0 means auto adaptative, others values are % of the initial difficulty (100%=initial difficulty)", 100)]
 		public static int SET_DIFFICULTY_ON_EPIC_ENCOUNTERS;
+
+		/// <summary>
+		/// Master toggle for the raid encounter auto-scaling system
+		/// </summary>
+		[ServerProperty("world", "raid_scaling_enabled", "Toggles the raid encounter auto-scaling system (roster snapshot, HP/AF scaling, roster lockout, bonus loot, participation rewards). When false, encounters never activate and epic NPCs use the legacy per-attacker armor scaling. Flipping it off mid-fight does not clear already-active encounters - they end normally, it only prevents new snapshots.", true)]
+		public static bool RAID_SCALING_ENABLED;
+
+		/// <summary>
+		/// Raid size a raid encounter is balanced around, and below which it isn't scaled up
+		/// </summary>
+		[ServerProperty("world", "raid_scaling_baseline_size", "Raid encounter scaling: roster size the encounter is balanced around. Smaller rosters fight the unscaled encounter.", 8)]
+		public static int RAID_SCALING_BASELINE_SIZE;
+
+		/// <summary>
+		/// Raid size above which a raid encounter isn't scaled up anymore
+		/// </summary>
+		[ServerProperty("world", "raid_scaling_max_size", "Raid encounter scaling: roster size cap. Larger raids fight the capped version of the encounter.", 80)]
+		public static int RAID_SCALING_MAX_SIZE;
+
+		/// <summary>
+		/// Health added per roster member above the baseline, as a fraction of the baseline health pool
+		/// </summary>
+		[ServerProperty("world", "raid_scaling_hp_per_extra_player", "Raid encounter scaling: health added per roster member above the baseline, as a fraction of the baseline health pool.", 0.10)]
+		public static double RAID_SCALING_HP_PER_EXTRA_PLAYER;
+
+		/// <summary>
+		/// Fraction of the roster expected to be registered as active at any given time
+		/// </summary>
+		[ServerProperty("world", "raid_scaling_active_fraction", "Raid encounter scaling: fraction of the roster expected to be active at any given time. Attacking, healing, buffing and debuffing the encounter all register, so support roles count too.", 0.75)]
+		public static double RAID_SCALING_ACTIVE_FRACTION;
+
+		/// <summary>
+		/// Armor factor increase applied when none of the expected attackers is attacking
+		/// </summary>
+		[ServerProperty("world", "raid_scaling_af_idle_weight", "Raid encounter scaling: armor factor increase applied when none of the expected attackers is attacking.", 0.75)]
+		public static double RAID_SCALING_AF_IDLE_WEIGHT;
+
+		/// <summary>
+		/// Sliding window during which a roster member who landed an attack still counts as active for armor scaling
+		/// </summary>
+		[ServerProperty("world", "raid_scaling_activity_window_seconds", "Raid encounter scaling: sliding window, in seconds, during which a roster member who landed an attack still counts as active for armor scaling.", 30)]
+		public static int RAID_SCALING_ACTIVITY_WINDOW_SECONDS;
+
+		/// <summary>
+		/// Roster members above the baseline needed for one bonus loot roll
+		/// </summary>
+		[ServerProperty("world", "raid_scaling_item_share_size", "Raid encounter scaling: roster members above the baseline needed for one bonus loot roll.", 5)]
+		public static int RAID_SCALING_ITEM_SHARE_SIZE;
+
+		/// <summary>
+		/// Minutes a participant who logged out stays eligible for encounter rewards
+		/// </summary>
+		[ServerProperty("world", "raid_scaling_quit_grace_minutes", "Raid encounter scaling: minutes a participant who logged out stays eligible for the encounter's personal rewards. Rewards earned while logged out are handed over on the next login.", 20)]
+		public static int RAID_SCALING_QUIT_GRACE_MINUTES;
 
 		/// <summary>
 		/// A serialised list of disabled RegionIDs
@@ -640,6 +925,9 @@ namespace DOL.GS.ServerProperties
 
 		[ServerProperty("world", "world_item_decay_time", "How long (milliseconds) will an item dropped on the ground stay in the world.", (uint) 180000)]
 		public static uint WORLD_ITEM_DECAY_TIME;
+
+		[ServerProperty("world", "campfire_duration_minutes", "How many minutes a Tinderbox campfire remains in the world before vanishing.", 10)]
+		public static int CAMPFIRE_DURATION_MINUTES;
 
 		[ServerProperty("world", "world_pickup_distance", "How far before you can no longer pick up an object (loot for example).", 256)]
 		public static int WORLD_PICKUP_DISTANCE;
@@ -664,6 +952,15 @@ namespace DOL.GS.ServerProperties
 
 		[ServerProperty("world", "weather_log_events", "Should weather events be shown in the Log (and on the console).", true)]
 		public static bool WEATHER_LOG_EVENTS;
+
+		[ServerProperty("world", "autobot_max", "Most autonomous bots (/autobot) in the world at once. Each is a full player object ticked on the game loop.", 5000)]
+		public static int AUTOBOT_MAX;
+
+		[ServerProperty("world", "autobot_quests_enabled", "Allow autonomous bots to quest. False overrides individual party settings for existing, new and restored bots.", true)]
+		public static bool AUTOBOT_QUESTS_ENABLED = true;
+
+		[ServerProperty("world", "server_los_enabled", "Calculate line of sight on the server from collision assets. If false, or in zones without collision assets, the client's line of sight replies are used.", true)]
+		public static bool SERVER_LOS_ENABLED = true;
 
 		[ServerProperty("world", "check_los_before_aggro", "Should we perform LoS checks before allowing standard NPCs to aggro from proximity.", true)]
 		public static bool CHECK_LOS_BEFORE_AGGRO;
@@ -767,6 +1064,18 @@ namespace DOL.GS.ServerProperties
 		public static double RvR_XP_RATE;
 
 		/// <summary>
+		/// Number of yellow con kills that each exploration item should be worth in XP
+		/// </summary>
+		[ServerProperty("exploration", "exploration_kills_per_item", "Number of yellow con kills that each exploration item should be worth in XP", 15)]
+		public static int EXPLORATION_KILLS_PER_ITEM;
+
+		/// <summary>
+		/// Maximum number of exploration items that can be used per level
+		/// </summary>
+		[ServerProperty("exploration", "exploration_items_per_level", "Maximum number of exploration items that can be used per level", 10)]
+		public static int EXPLORATION_ITEMS_PER_LEVEL;
+
+		/// <summary>
 		/// The Realm Points Rate
 		/// </summary>
 		[ServerProperty("rates", "rp_rate", "The Realm Points Rate Modifier - Edit this to change the rate at which you gain realm points e.g 1.5 is 50% more 2.0 is twice the amount (100%) 0.5 is half the amount (50%)", 1.0)]
@@ -777,6 +1086,12 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("rates", "bp_rate", "The Bounty Points Rate Modifier - Edit this to change the rate at which you gain bounty points e.g 1.5 is 50% more 2.0 is twice the amount (100%) 0.5 is half the amount (50%)", 1.0)]
 		public static double BP_RATE;
+
+		/// <summary>
+		/// Extra armor factor granted to players per level when calculating incoming melee damage
+		/// </summary>
+		[ServerProperty("rates", "player_extra_af_per_level", "Extra armor factor added to players per level when they are hit by melee attacks. 0.4 matches the Camelot Herald formula, Phoenix used 0.9.", 0.55)]
+		public static double PLAYER_EXTRA_AF_PER_LEVEL;
 
 		/// <summary>
 		/// The damage players do against monsters with melee
@@ -833,6 +1148,12 @@ namespace DOL.GS.ServerProperties
 		public static double MONEY_DROP;
 		
 		/// <summary>
+		/// Additional money drop modifier for named monsters
+		/// </summary>
+		[ServerProperty("rates", "named_mob_money_drop_multiplier", "Additional money multiplier applied when a named monster is killed", 10.0)]
+		public static double NAMED_MOB_MONEY_DROP_MULTIPLIER;
+		
+		/// <summary>
 		/// The small chest drop chance
 		/// </summary>
 		[ServerProperty("rates", "base_smallchest_chance", "Percentage chance that a mob will drop a small chest of money", 10)]
@@ -869,15 +1190,21 @@ namespace DOL.GS.ServerProperties
 		public static double HEALTH_REGEN_AMOUNT_MODIFIER;
 
 		/// <summary>
-		/// Health Regen Rate
+		/// Endurance Regen Rate
 		/// </summary>
 		[ServerProperty("rates", "endurance_regen_amount_modifier", "Endurance regen amount modifier", 1.0)]
 		public static double ENDURANCE_REGEN_AMOUNT_MODIFIER;
 
-		/// <summary>
-		/// Health Regen Rate
-		/// </summary>
-		[ServerProperty("rates", "mana_regen_amount_modifier", "Mana regen amount modifier", 1.0)]
+        /// <summary>
+        /// The Endurance buff regen cap
+        /// </summary>
+        [ServerProperty("rates", "endurance_regen_cap", "Endurance buff regen cap", 5.0)]
+        public static double ENDURANCE_BUFF_REGEN_CAP;
+
+        /// <summary>
+        /// Mana Regen Rate
+        /// </summary>
+        [ServerProperty("rates", "mana_regen_amount_modifier", "Mana regen amount modifier", 1.0)]
 		public static double MANA_REGEN_AMOUNT_MODIFIER;
 
 		[ServerProperty("rates", "mana_regen_amount_halved_below_50_percent", "Should the mana regen amount be halved below 50%? Affects list casters only.", true)]
@@ -913,13 +1240,19 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("rates", "relic_owning_bonus", "Relic Owning Bonus in percent per relic (default 10%) in effect when owning enemy relic", (short)10)]
 		public static short RELIC_OWNING_BONUS;
 
-		#endregion
+        /// <summary>
+        /// Shield Swap Endurance Cost
+        /// </summary>
+        [ServerProperty("rates", "shield_swap_endo_cost", "The amount of endurance it costs to swap a shield in with weapon sets.", (short)10)]
+        public static short SHIELD_SWAP_ENDURANCE_COST;
 
-		#region NPCs
-		/// <summary>
-		/// Doppelganger realm point value
-		/// </summary>
-		[ServerProperty("npc", "doppelganger_realm_points", "Realm point value of doppelgangers.", 400)]
+        #endregion
+
+        #region NPCs
+        /// <summary>
+        /// Doppelganger realm point value
+        /// </summary>
+        [ServerProperty("npc", "doppelganger_realm_points", "Realm point value of doppelgangers.", 400)]
 		public static int DOPPELGANGER_REALM_POINTS;
 
 		/// <summary>
@@ -1355,6 +1688,14 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("pvp", "enable_warmapmgr", "Shall we enable the WarMap manager ?", false)]
 		public static bool ENABLE_WARMAPMGR;
+
+		#region Unlock Teleport
+        /// <summary>
+        /// Enable Charge Ability to use a Target (Object)
+        /// </summary>
+        [ServerProperty("pvp", "enable_charge_target", "Enable Charge Ability needs a Target", false)]
+        public static bool ENABLE_CHARGE_TARGET;
+        #endregion
 		
 		/// <summary>
 		/// Toggle con loss on PvP server type
@@ -1367,6 +1708,42 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("pvp", "bg_release_to_portal_keep", "Whether releasing in a battleground should teleport the player to the portal keep", false)]
 		public static bool BG_RELEASE_TO_PORTAL_KEEP;
+
+		[ServerProperty("pvp", "enable_1v1_fight_tracking", "Enable tracking of 1v1 PvP fight metrics to database", true)]
+		public static bool ENABLE_1V1_FIGHT_TRACKING;
+
+		[ServerProperty("pvp", "enable_elo_rating_system", "Enable ELO rating calculation for 1v1 PvP fights", true)]
+		public static bool ENABLE_ELO_RATING_SYSTEM;
+
+		[ServerProperty("pvp", "enable_group_fight_tracking", "Enable tracking of group PvP fight metrics to database", true)]
+		public static bool ENABLE_GROUP_FIGHT_TRACKING;
+
+		[ServerProperty("pvp", "enable_rvr_level_gap_damage_normalization", "Enable damage-only level-gap normalization between opposing player-owned combatants in RvR", true)]
+		public static bool ENABLE_RVR_LEVEL_GAP_DAMAGE_NORMALIZATION;
+
+		[ServerProperty("pvp", "rvr_level_gap_minimum_level", "Lowest player level eligible for RvR level-gap damage normalization", 36)]
+		public static int RVR_LEVEL_GAP_MINIMUM_LEVEL;
+
+		[ServerProperty("pvp", "rvr_level_gap_maximum_level", "Highest player level eligible for RvR level-gap damage normalization", 50)]
+		public static int RVR_LEVEL_GAP_MAXIMUM_LEVEL;
+
+		[ServerProperty("pvp", "rvr_level_gap_physical_outgoing_max", "Maximum physical damage multiplier for the lower-level combatant at the full configured level gap", 1.98)]
+		public static double RVR_LEVEL_GAP_PHYSICAL_OUTGOING_MAX;
+
+		[ServerProperty("pvp", "rvr_level_gap_physical_incoming_min", "Minimum physical damage multiplier dealt by the higher-level combatant at the full configured level gap", 0.43)]
+		public static double RVR_LEVEL_GAP_PHYSICAL_INCOMING_MIN;
+
+		[ServerProperty("pvp", "rvr_level_gap_magic_outgoing_max", "Maximum magic damage multiplier for the lower-level combatant at the full configured level gap", 1.98)]
+		public static double RVR_LEVEL_GAP_MAGIC_OUTGOING_MAX;
+
+		[ServerProperty("pvp", "rvr_level_gap_magic_incoming_min", "Minimum magic damage multiplier dealt by the higher-level combatant at the full configured level gap", 0.43)]
+		public static double RVR_LEVEL_GAP_MAGIC_INCOMING_MIN;
+
+		[ServerProperty("pvp", "rvr_level_gap_unscaled_levels", "Level gap that remains completely unscaled before the RvR normalization curve starts", 1)]
+		public static int RVR_LEVEL_GAP_UNSCALED_LEVELS;
+
+		[ServerProperty("pvp", "rvr_level_gap_curve_exponent", "Exponent applied to normalized RvR level gap; lower values strengthen middle gaps", 0.75)]
+		public static double RVR_LEVEL_GAP_CURVE_EXPONENT;
 
 		#endregion
 
@@ -1422,22 +1799,25 @@ namespace DOL.GS.ServerProperties
 		public static bool USE_LIVE_KEEP_BONUSES;
 
 		/// <summary>
-		/// Use Supply Chain
-		/// </summary>
-		[ServerProperty("keeps", "use_supply_chain", "Set to true if you want to use the live supply chain for keep teleporting, set to false to allow teleporting to any keep that your realm controls (and towers)", false)]
-		public static bool USE_SUPPLY_CHAIN;
-
-		/// <summary>
 		/// Load Hookpoints
 		/// </summary>
 		[ServerProperty("keeps", "load_hookpoints", "Load keep hookpoints", true)]
 		public static bool LOAD_HOOKPOINTS;
 
 		/// <summary>
+		/// Cooldown in seconds between keep hookpoint purchases per player.
+		/// </summary>
+		[ServerProperty("keeps", "hookpoint_buy_cooldown_seconds", "Cooldown in seconds between keep hookpoint purchases per player. Set to 0 to disable.", 120)]
+		public static int HOOKPOINT_BUY_COOLDOWN_SECONDS;
+
+		/// <summary>
 		/// Load Keeps
 		/// </summary>
 		[ServerProperty("keeps", "load_keeps", "Load keeps", true)]
 		public static bool LOAD_KEEPS = true;
+
+		[ServerProperty("pathfinding", "enable_keep_wall_pathfinding", "Use baked breached keep geometry and block intact keep-wall breach polygons at runtime", false)]
+		public static bool ENABLE_KEEP_WALL_PATHFINDING;
 
 		/// <summary>
 		/// The level keeps start at when not claimed - please note only levels 4 and 5 are supported correctly at this time
@@ -1448,7 +1828,7 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// The level keeps start at when claimed - please note only levels 4 and 5 are supported correctly at this time
 		/// </summary>
-		[ServerProperty("keeps", "starting_keep_claim_level", "The level a claimed keep starts at.", 5)]
+		[ServerProperty("keeps", "starting_keep_claim_level", "The level a claimed keep starts at.", 1)]
 		public static int STARTING_KEEP_CLAIM_LEVEL;
 
 		/// <summary>
@@ -1462,6 +1842,24 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("keeps", "enable_keep_upgrade_timer", "Enable the keep upgrade timer to slowly raise keep levels?", false)]
 		public static bool ENABLE_KEEP_UPGRADE_TIMER;
+
+		/// <summary>
+		/// Duration in minutes that a keep remains in combat after being attacked
+		/// </summary>
+		[ServerProperty("keeps", "keep_combat_timeout_minutes", "Duration in minutes that a keep remains in combat after being attacked (prevents claiming, releasing, and repair)", 15)]
+		public static int KEEP_COMBAT_TIMEOUT_MINUTES;
+
+		/// <summary>
+		/// Percent of a keep object max health that must be damaged within the rolling window before keep combat refreshes
+		/// </summary>
+		[ServerProperty("keeps", "keep_combat_damage_threshold_percent", "Percent of a keep object max health that must be damaged within the rolling window before keep combat refreshes. Set to 0 for legacy per-hit refresh behavior.", 2)]
+		public static int KEEP_COMBAT_DAMAGE_THRESHOLD_PERCENT;
+
+		/// <summary>
+		/// Rolling window in minutes used to accumulate keep object damage before refreshing keep combat
+		/// </summary>
+		[ServerProperty("keeps", "keep_combat_damage_window_minutes", "Rolling window in minutes used to accumulate keep object damage before refreshing keep combat. Set to 0 for legacy per-hit refresh behavior.", 2)]
+		public static int KEEP_COMBAT_DAMAGE_WINDOW_MINUTES;
 
 		/// <summary>
 		/// Define toughness for keep and tower walls: 100 is 100% player's damages inflicted.
@@ -1480,6 +1878,33 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("keeps", "set_tower_door_toughness", "This value is % of total damages inflicted to level 1 door. (100=full damages)", 100)]
 		public static int SET_TOWER_DOOR_TOUGHNESS;
+
+		/// <summary>
+		/// Define toughness for relic keep doors: 100 is 100% player's damages inflicted. Lower values = tougher doors.
+		/// </summary>
+		[ServerProperty("keeps", "set_relic_door_toughness", "This value is % of total damages inflicted to relic doors. (50=half damages, very tough)", 50)]
+		public static int SET_RELIC_DOOR_TOUGHNESS;
+
+		/// <summary>
+		/// Define absorption for keep doors and components.
+		/// </summary>
+		[ServerProperty("keeps", "keep_door_absorption", "Absorption value for keep doors (0.5 = 50%)", 0.95)]
+		public static double KEEP_DOOR_ABSORPTION;
+        
+        [ServerProperty("keeps", "keep_wall_absorption", "Absorption value for keep walls and components (0.5 = 50%)", 0.99)]
+        public static double KEEP_WALL_ABSORPTION;
+
+		/// <summary>
+		/// Define resist for keep doors.
+		/// </summary>
+		[ServerProperty("keeps", "keep_door_resist", "Resist value for keep doors", 80)]
+		public static int KEEP_DOOR_RESIST;
+
+		/// <summary>
+		/// Define resist for keep walls and components.
+		/// </summary>
+		[ServerProperty("keeps", "keep_wall_resist", "Resist value for keep walls", 95)]
+		public static int KEEP_WALL_RESIST;
 
 		/// <summary>
 		/// Allow player pets to attack keep walls
@@ -1517,6 +1942,9 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("keeps", "keep_rp_base", "Base RP value of a keep", 0)] // Previously 4500.
 		public static int KEEP_RP_BASE;
 
+		[ServerProperty("keeps", "keep_min_rp_value", "Minimum RP value of a keep or tower when captured", 100)]
+		public static int KEEP_MIN_RP_VALUE;
+
 		/// <summary>
 		/// Base RP value of a tower
 		/// </summary>
@@ -1534,6 +1962,12 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("keeps", "keep_rp_multiplier", "Integer multiplier used to increase/decrease RP worth based on keep level difference from 50.", 0)] // Previously 50.
 		public static int KEEP_RP_MULTIPLIER;
+		
+		/// <summary>
+		/// Multiplier used to add XP worth after killing Lord.
+		/// </summary>
+		[ServerProperty("keeps", "keep_xp_worth_multiplier", "Integer multiplier used to increase XP worth based on killing the lord.", 1)]
+		public static int KEEP_XP_WORTH_MULTIPLIER;
 
 		/// <summary>
 		/// Multiplier used to add or subtract RP worth based on tower level difference from 50.
@@ -1801,6 +2235,241 @@ namespace DOL.GS.ServerProperties
 
 		#endregion
 
+		#region SUPPLY SYSTEM
+		/// <summary>
+		/// Scouting post capture time (seconds)
+		/// </summary>
+		[ServerProperty("supply", "scouting_post_capture_time", "Scouting post capture time (seconds)", 30)]
+		public static int SCOUTING_POST_CAPTURE_TIME;
+
+		/// <summary>
+		/// Scouting post detection range (units)
+		/// </summary>
+		[ServerProperty("supply", "scouting_post_detection_range", "Scouting post detection range (units)", 20000)]
+		public static int SCOUTING_POST_DETECTION_RANGE;
+
+		/// <summary>
+		/// Frontier participation points for capturing a supply camp
+		/// </summary>
+		[ServerProperty("supply", "supply_camp_capture_participation", "Frontier participation points for capturing a supply camp", 15)]
+		public static int SUPPLY_CAMP_CAPTURE_PARTICIPATION;
+
+		/// <summary>
+		/// Frontier participation points for capturing a scouting post
+		/// </summary>
+		[ServerProperty("supply", "scouting_post_capture_participation", "Frontier participation points for capturing a scouting post", 5)]
+		public static int SCOUTING_POST_CAPTURE_PARTICIPATION;
+
+		/// <summary>
+		/// Scouting post decay time - time until post becomes neutral without refresh (minutes)
+		/// </summary>
+		[ServerProperty("supply", "scouting_post_decay_time", "Scouting post decay time - time until neutral without refresh (minutes)", 15)]
+		public static int SCOUTING_POST_DECAY_TIME;
+
+		/// <summary>
+		/// Ballista base damage
+		/// </summary>
+		[ServerProperty("siege", "siege_damage_ballista", "Ballista base damage", 150)]
+		public static int SIEGE_DAMAGE_BALLISTA;
+
+		[ServerProperty("siege", "siege_damage_ballista_door", "Ballista door and wall component damage before modifiers and 0-25 random bonus", 25)]
+		public static int SIEGE_DAMAGE_BALLISTA_DOOR;
+
+		/// <summary>
+		/// Catapult base damage
+		/// </summary>
+		[ServerProperty("siege", "siege_damage_catapult", "Catapult base damage", 150)]
+		public static int SIEGE_DAMAGE_CATAPULT;
+
+		/// <summary>
+		/// Trebuchet base damage
+		/// </summary>
+		[ServerProperty("siege", "siege_damage_trebuchet", "Trebuchet base damage", 175)]
+		public static int SIEGE_DAMAGE_TREBUCHET;
+
+
+		/// <summary>
+		/// Ram mini (level 0) base damage
+		/// </summary>
+		[ServerProperty("siege", "siege_damage_ram_mini", "Mini ram base damage", 75)]
+		public static int SIEGE_DAMAGE_RAM_MINI;
+
+		/// <summary>
+		/// Ram light (level 1) base damage
+		/// </summary>
+		[ServerProperty("siege", "siege_damage_ram_light", "Light ram base damage", 150)]
+		public static int SIEGE_DAMAGE_RAM_LIGHT;
+
+		/// <summary>
+		/// Ram medium (level 2) base damage
+		/// </summary>
+		[ServerProperty("siege", "siege_damage_ram_medium", "Medium ram base damage", 250)]
+		public static int SIEGE_DAMAGE_RAM_MEDIUM;
+
+		/// <summary>
+		/// Ram heavy (level 3) base damage
+		/// </summary>
+		[ServerProperty("siege", "siege_damage_ram_heavy", "Heavy ram base damage", 320)]
+		public static int SIEGE_DAMAGE_RAM_HEAVY;
+
+		/// <summary>
+		/// Ballista max health
+		/// </summary>
+		[ServerProperty("siege", "siege_health_ballista", "Ballista max health", 10000)]
+		public static int SIEGE_HEALTH_BALLISTA;
+
+		/// <summary>
+		/// Catapult max health
+		/// </summary>
+		[ServerProperty("siege", "siege_health_catapult", "Catapult max health", 10000)]
+		public static int SIEGE_HEALTH_CATAPULT;
+
+		/// <summary>
+		/// Trebuchet max health
+		/// </summary>
+		[ServerProperty("siege", "siege_health_trebuchet", "Trebuchet max health", 10000)]
+		public static int SIEGE_HEALTH_TREBUCHET;
+
+		/// <summary>
+		/// Ram mini (level 0) max health
+		/// </summary>
+		[ServerProperty("siege", "siege_health_ram_mini", "Mini ram max health", 10000)]
+		public static int SIEGE_HEALTH_RAM_MINI;
+
+		/// <summary>
+		/// Ram light (level 1) max health
+		/// </summary>
+		[ServerProperty("siege", "siege_health_ram_light", "Light ram max health", 10000)]
+		public static int SIEGE_HEALTH_RAM_LIGHT;
+
+		/// <summary>
+		/// Ram medium (level 2) max health
+		/// </summary>
+		[ServerProperty("siege", "siege_health_ram_medium", "Medium ram max health", 10000)]
+		public static int SIEGE_HEALTH_RAM_MEDIUM;
+
+		/// <summary>
+		/// Ram heavy (level 3) max health
+		/// </summary>
+		[ServerProperty("siege", "siege_health_ram_heavy", "Heavy ram max health", 10000)]
+		public static int SIEGE_HEALTH_RAM_HEAVY;
+
+		/// <summary>
+		/// Oil cauldron max health
+		/// </summary>
+		[ServerProperty("siege", "siege_health_cauldron", "Oil cauldron max health", 10000)]
+		public static int SIEGE_HEALTH_CAULDRON;
+
+		#endregion
+
+		#region CAMP
+		/// <summary>
+		/// Siege merchant health per enemy player near the camp
+		/// </summary>
+		[ServerProperty("camp", "camp_merchant_health", "Siege merchant health granted per enemy player near the camp. The merchant's max health is this value multiplied by the number of enemy players within 2500 units", 10000)]
+		public static int CAMP_MERCHANT_HEALTH;
+
+		/// <summary>
+		/// Seconds after a capture during which the camp's siege merchant cannot be attacked
+		/// </summary>
+		[ServerProperty("camp", "camp_capture_immunity", "Seconds after a capture during which the camp's siege merchant cannot be attacked", 900)]
+		public static int CAMP_CAPTURE_IMMUNITY;
+
+		/// <summary>
+		/// Seconds before a slain camp guard respawns
+		/// </summary>
+		[ServerProperty("camp", "camp_guard_respawn_time", "Seconds before a slain camp guard respawns", 300)]
+		public static int CAMP_GUARD_RESPAWN_TIME;
+
+		/// <summary>
+		/// Radius around a supply camp or scouting post used for siege pool kill credit, defender tick rewards, and capture participation credit
+		/// </summary>
+		[ServerProperty("camp", "camp_siege_radius", "Radius around a supply camp or scouting post used for siege pool kill credit, defender tick rewards, and capture participation credit", 3000)]
+		public static int CAMP_SIEGE_RADIUS;
+
+		/// <summary>
+		/// Maximum frontier resources a supply camp can store
+		/// </summary>
+		[ServerProperty("camp", "camp_resource_cap", "Maximum frontier resources a supply camp can store", 100)]
+		public static int CAMP_RESOURCE_CAP;
+
+		/// <summary>
+		/// Seconds between each frontier resource a held supply camp generates
+		/// </summary>
+		[ServerProperty("camp", "camp_resource_interval", "Seconds between each frontier resource a held supply camp generates", 60)]
+		public static int CAMP_RESOURCE_INTERVAL;
+
+		/// <summary>
+		/// Maximum frontier resources a keep can store
+		/// </summary>
+		[ServerProperty("camp", "keep_resource_cap", "Maximum frontier resources a keep can store", 250)]
+		public static int KEEP_RESOURCE_CAP;
+
+		/// <summary>
+		/// Percent faster a held supply camp generates frontier resources for each enemy relic its realm holds
+		/// </summary>
+		[ServerProperty("camp", "relic_camp_resource_rate_percent", "Percent faster a held supply camp generates frontier resources for each enemy relic its realm holds", 25)]
+		public static int RELIC_CAMP_RESOURCE_RATE_PERCENT;
+
+		/// <summary>
+		/// Percent of a keep door or wall's health added to each resource repair for each enemy relic the repairer's realm holds
+		/// </summary>
+		[ServerProperty("camp", "relic_repair_bonus_percent", "Percent of a keep door or wall's health added to each resource repair for each enemy relic the repairer's realm holds", 5)]
+		public static int RELIC_REPAIR_BONUS_PERCENT;
+
+		[ServerProperty("camp", "keep_resource_alert_interval", "Minutes between guild reminders while a keep's guards are waiting for resources to respawn", 15)]
+		public static int KEEP_RESOURCE_ALERT_INTERVAL;
+
+		/// <summary>
+		/// Siege blueprint price at the camp siege merchant, in copper
+		/// </summary>
+		[ServerProperty("camp", "siege_blueprint_price", "Siege blueprint price at the camp siege merchant, in copper", 50000)]
+		public static int SIEGE_BLUEPRINT_PRICE;
+
+		/// <summary>
+		/// Frontier resources needed to build a mini ram
+		/// </summary>
+		[ServerProperty("camp", "siege_resource_cost_mini_ram", "Frontier resources needed to build a mini ram", 10)]
+		public static int SIEGE_RESOURCE_COST_MINI_RAM;
+
+		/// <summary>
+		/// Frontier resources needed to build a light ram
+		/// </summary>
+		[ServerProperty("camp", "siege_resource_cost_light_ram", "Frontier resources needed to build a light ram", 15)]
+		public static int SIEGE_RESOURCE_COST_LIGHT_RAM;
+
+		/// <summary>
+		/// Frontier resources needed to build a medium ram
+		/// </summary>
+		[ServerProperty("camp", "siege_resource_cost_medium_ram", "Frontier resources needed to build a medium ram", 20)]
+		public static int SIEGE_RESOURCE_COST_MEDIUM_RAM;
+
+		/// <summary>
+		/// Frontier resources needed to build a heavy ram
+		/// </summary>
+		[ServerProperty("camp", "siege_resource_cost_heavy_ram", "Frontier resources needed to build a heavy ram", 25)]
+		public static int SIEGE_RESOURCE_COST_HEAVY_RAM;
+
+		/// <summary>
+		/// Frontier resources needed to build a catapult
+		/// </summary>
+		[ServerProperty("camp", "siege_resource_cost_catapult", "Frontier resources needed to build a catapult", 15)]
+		public static int SIEGE_RESOURCE_COST_CATAPULT;
+
+		/// <summary>
+		/// Frontier resources needed to build a ballista
+		/// </summary>
+		[ServerProperty("camp", "siege_resource_cost_ballista", "Frontier resources needed to build a ballista", 15)]
+		public static int SIEGE_RESOURCE_COST_BALLISTA;
+
+		/// <summary>
+		/// Frontier resources needed to build a trebuchet
+		/// </summary>
+		[ServerProperty("camp", "siege_resource_cost_trebuchet", "Frontier resources needed to build a trebuchet", 30)]
+		public static int SIEGE_RESOURCE_COST_TREBUCHET;
+
+		#endregion
+
 		#region PVE / TOA
 		/// <summary>
 		/// Allow currency exchange?
@@ -1837,6 +2506,12 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("pve", "baf_additional_chance", "Percent chance for a mob to bring a friend for each additional attacker.  Each multiples of 100 guarantee an add, so a cumulative chance of 250% guarantees two adds with a 50% chance of a third.", 50)]
 		public static int BAF_ADDITIONAL_CHANCE;
+
+		/// <summary>
+		/// Health percentage below which an NPC configured to call for help schedules its call.
+		/// </summary>
+		[ServerProperty("pve", "baf_call_health_percent", "Health percentage below which an NPC with BAF set to Call schedules a call to nearby friends within 10 seconds. Set to 0 to disable calls for help.", 50)]
+		public static int BAF_CALL_HEALTH_PERCENT;
 
 		/// <summary>
 		/// Do BAF mobs attack the player who pulled?
@@ -1893,6 +2568,12 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("pve", "max_dungeon_camp_bonus", "Max camp bonus, 0.55 = 55%", 0.66)]
 		public static double MAX_DUNGEON_CAMP_BONUS;
+
+		/// <summary>
+		/// Minutes an NPC spawn must remain alive and unkilled before its camp bonus fully resets.
+		/// </summary>
+		[ServerProperty("pve", "camp_rest_minutes", "Minutes an NPC spawn must remain alive and unkilled before its camp bonus fully resets. Also forgives the downlevel camp XP penalty.", 30)]
+		public static int CAMP_REST_MINUTES;
 
 		/// <summary>
 		/// Minimum privilege level to be able to enter Atlantis through teleporters.
@@ -2158,10 +2839,16 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("classes", "endurance_concentration_buff_range", "The range at which endurance concentration buffs get disabled. 0 for unlimited.", 1500)]
 		public static int ENDURANCE_CONCENTRATION_BUFF_RANGE;
 
-		/// <summary>
-		/// Allow Cata Slash Level
-		/// </summary>
-		[ServerProperty("classes", "allow_cata_slash_level", "Allow catacombs classes to use /level command", false)]
+        /// <summary>
+        ///  Maximum number of Concentration spells that a single caster is allowed to cast.
+        /// </summary>
+        [ServerProperty("classes", "max_concentration_cap", "The maximum number of Concentration spells that a single caster is allowed to cast.", 50)]
+        public static int MAX_CONCENTRATION_CAP;
+
+        /// <summary>
+        /// Allow Cata Slash Level
+        /// </summary>
+        [ServerProperty("classes", "allow_cata_slash_level", "Allow catacombs classes to use /level command", false)]
 		public static bool ALLOW_CATA_SLASH_LEVEL;
 
 		/// <summary>
@@ -2175,6 +2862,9 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("classes", "turret_area_cap_count", "Sets the cap of the Area for turrets", 10)]
 		public static int TURRET_AREA_CAP_COUNT;
+		
+		[ServerProperty("classes", "turret_type_cap", "Sets the cap of the Area per turret type", 4)]
+		public static int TURRET_TYPE_CAP;
 
 		/// <summary>
 		/// Sets the Circle of the Area to check for Turrets
@@ -2218,6 +2908,14 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("classes", "volley_roof_check", "Enables roof obstruction checks for Volley", false)]
 		public static bool VOLLEY_ROOF_CHECK;
 
+		/// <summary>
+		/// [BT] Master switch for the hybrid (spell-cast-bar) archery abilities: Standard Shot, Critical Shot,
+		/// Long Shot, Volley, Rapid Fire. Disabling this leaves the normal ranged-attack button and the
+		/// classic ability versions (Critical Shot toggle, Longshot/Volley RAs, Rapid Fire) untouched.
+		/// </summary>
+		[ServerProperty("classes", "enable_hybrid_archery", "Should the hybrid (spell based) archery abilities (Standard Shot, Critical Shot, Long Shot, Volley, Rapid Fire) be usable?", false)]
+		public static bool ENABLE_HYBRID_ARCHERY;
+
 		[ServerProperty("classes", "ground_target_snap_max_distance", "Max snap distance for ground-targets onto a walkable surface. Failed checks invalidate the ground target. (0 = disabled)", 16f)]
 		public static float GROUND_TARGET_SNAP_MAX_DISTANCE;
 
@@ -2225,7 +2923,7 @@ namespace DOL.GS.ServerProperties
 
 		#region SPELLS
 
-		[ServerProperty("spells", "hard_interrupt_on_attacked", "Should the interrupt mechanic be replaced with immediate interrupts", false)]
+		[ServerProperty("spells", "hard_interrupt_on_attacked", "Should the interrupt mechanic be replaced with immediate interrupts", true)]
 		public static bool HARD_INTERRUPT_ON_ATTACKED;
 
 		[ServerProperty("spells", "spell_interrupt_duration", "How long does an interrupt last", 3000)]
@@ -2237,13 +2935,19 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("spells", "spell_charm_named_check", "Prevents charm spell to work on Named Mobs, 0 = disable, 1 = enable", 1)]
 		public static int SPELL_CHARM_NAMED_CHECK;
 
-		#endregion
+        [ServerProperty("spells", "stacking_potion_duration_cap", "The maximum amount of time a player can stack potions to, in milliseconds.", 1800000)]
+        public static int POTION_STACKING_DURATION_CAP;
 
-		#region GUILDS / ALLIANCES
-		/// <summary>
-		/// The max number of guilds in an alliance
-		/// </summary>
-		[ServerProperty("guild", "alliance_max", "Max Guilds In Alliance - Edit this to change the maximum number of guilds in an alliance -1 = unlimited, 0=disable alliances", -1)]
+        [ServerProperty("spells", "non_group_buff_duration_cap", "Maximum duration in milliseconds for timed buffs cast on players outside the caster's group", 600000)]
+        public static int NON_GROUP_BUFF_DURATION_CAP;
+
+        #endregion
+
+        #region GUILDS / ALLIANCES
+        /// <summary>
+        /// The max number of guilds in an alliance
+        /// </summary>
+        [ServerProperty("guild", "alliance_max", "Max Guilds In Alliance - Edit this to change the maximum number of guilds in an alliance -1 = unlimited, 0=disable alliances", -1)]
 		public static int ALLIANCE_MAX;
 
 		/// <summary>
@@ -2339,17 +3043,29 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// The crafting sellback price control at each craft (calculate a percent of raw materials used)
 		/// </summary>
-		[ServerProperty("craft", "crafting_adjust_product_price", "Change price to recommended value in database for product itemtemplate", false)]
+		[ServerProperty("craft", "crafting_adjust_product_price", "Change price to recommended value in database for product DbItemTemplate", false)]
 		public static bool CRAFTING_ADJUST_PRODUCT_PRICE;
 		/// <summary>
 		/// The crafting price control for secondary craft (trinketing) modifier
 		/// </summary>
 		[ServerProperty("craft", "crafting_secondary_sellback_percent", "How many percent of raw materials cost is SellBack values", 98.572)]
 		public static double CRAFTING_SECONDARYCRAFT_SELLBACK_PERCENT;
-		/// <summary>
-		/// The crafting price control for craft modifier
-		/// </summary>
-		[ServerProperty("craft", "crafting_sellback_percent", "How many percent of raw materials cost is SellBack values", 95)]
+
+        [ServerProperty("craft", "crafting_salvage_sellback_percent", "How many percent of raw materials cost is SellBack values for salvage", 70)]
+        public static double CRAFTING_SALVAGE_SELLBACK_PERCENT;
+
+        [ServerProperty("craft", "crafting_skill_difference_to_salvage", "How how much skill below the crafting skill of an item will still be allowed to salvage. 4 tiers = 400.", 400)]
+        public static int CRAFTING_SKILL_DIFFERENCE_TO_SALVAGE;
+
+        [ServerProperty("craft", "crafting_salvage_extra_time_per_tier_below", "How many extra seconds it should take to salvage for every tier (100 skill) below the skill of the item.", 3.0f)]
+        public static float CRAFTING_SALVAGE_EXTRA_TIME_SECONDS;
+        
+        [ServerProperty("craft", "crafting_salvage_tier_penalty_percent", "How much percent of the total salvage yield should be removed for every tier (100 skill) lower than the item's skill", 0.3f)]
+        public static float CRAFTING_SALVAGE_TIER_PENALTY_PERCENT;
+        /// <summary>
+        /// The crafting price control for craft modifier
+        /// </summary>
+        [ServerProperty("craft", "crafting_sellback_percent", "How many percent of raw materials cost is SellBack values", 95)]
 		public static int CRAFTING_SELLBACK_PERCENT;
 		/// <summary>
 		/// The crafting speed modifier
@@ -2375,10 +3091,22 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("craft", "keep_crafting_speed_bonus", "Crafting speed bonus in the keeps; 2 = 2x, 3 = 3x, ..., 1 = standard", 1.0)]
 		public static double KEEP_CRAFTING_SPEED_BONUS;
 
-		/// <summary>
-		/// Allow any realm to craft items with a realm of 0 (no realm)
-		/// </summary>
-		[ServerProperty("craft", "allow_craft_norealm_items", "Allow any realm to craft items with 0 (no) realm.", false)]
+        /// <summary>
+        /// Crafting speed bonus per helped account
+        /// </summary>
+        [ServerProperty("craft", "crafting_speed_per_helped_account", "How much crafting speed bonus is gained per helped account. 0.01 = 1%", 0.01)]
+        public static double CRAFTING_SPEED_PER_HELPED_ACCOUNT;
+
+        /// <summary>
+        /// Max crafting speed bonus from helped accounts
+        /// </summary>
+        [ServerProperty("craft", "crafting_speed_cap_from_helped_accounts", "What is the maximum crafting speed bonus you can get from helped accounts. 3 = 300%", 3.0)]
+        public static double CRAFTING_SPEED_CAP_FROM_HELPED_ACCOUNTS;
+
+        /// <summary>
+        /// Allow any realm to craft items with a realm of 0 (no realm)
+        /// </summary>
+        [ServerProperty("craft", "allow_craft_norealm_items", "Allow any realm to craft items with 0 (no) realm.", false)]
 		public static bool ALLOW_CRAFT_NOREALM_ITEMS;
 
 		/// <summary>
@@ -2434,6 +3162,22 @@ namespace DOL.GS.ServerProperties
 
 		#endregion
 
+        #region Unlock Teleport
+        /// <summary>
+        /// Enable Unlock Teleporter
+        /// </summary>
+        [ServerProperty("teleporter", "enable_unlock_Teleporter", "Enable Teleporter to unlock locations", false)]
+        public static bool ENABLE_UNLOCK_TELEPORTER;
+        #endregion
+        
+        #region Mounts
+        /// <summary>
+        /// Enable Mounts
+        /// </summary>
+        [ServerProperty("mounts", "enable_mounts", "Enable mounts to ride a horse for example", true)]
+        public static bool ENABLE_MOUNTS;
+        #endregion
+        
 		#region ATLAS
 		/// <summary>
 		/// Allow claiming of BG keeps
@@ -2460,6 +3204,41 @@ namespace DOL.GS.ServerProperties
 		public static int MAX_ENTITIES;
 
 		/// <summary>
+		/// Max reward (in RP value) for a keep capture
+		/// </summary>
+		[ServerProperty("conquest", "max_keep_conquest_rp_reward", "Max reward (in RP value) for a keep capture", 25000)]
+		public static int MAX_KEEP_CONQUEST_RP_REWARD;
+		
+		/// <summary>
+		/// Bounty Poster duration in minutes
+		/// </summary>
+		[ServerProperty("bounty", "bounty_duration", "Bounty Poster duration in minutes", 30)]
+		public static int BOUNTY_DURATION;
+		
+		/// <summary>
+		/// Bounty minimum reward in gold
+		/// </summary>
+		[ServerProperty("bounty", "bounty_min_reward", "Bounty minimum reward in gold", 50)]
+		public static int BOUNTY_MIN_REWARD;
+		
+		/// <summary>
+		/// Bounty maximum reward in gold
+		/// </summary>
+		[ServerProperty("bounty", "bounty_max_reward", "Bounty maximum reward in gold", 1000)]
+		public static int BOUNTY_MAX_REWARD;
+		
+		/// <summary>
+		/// Bounty Reward payout rate - enter 1 for 100% (no Realm Tax), default is 0.9 for 10% tax
+		/// </summary>
+		[ServerProperty("bounty", "bounty_payout_rate", "Bounty Reward payout rate - 1 for 100% (no Realm Tax), default is 0.9 for 10% tax", 0.9)]
+		public static double BOUNTY_PAYOUT_RATE;
+		
+		/// <summary>
+		/// Bounty expire check interval in seconds
+		/// </summary>
+		[ServerProperty("bounty", "bounty_check_interval", "Bounty expire check interval in seconds", 60)]
+		public static int BOUNTY_CHECK_INTERVAL;
+
 		/// Enforces the check on the link between game account and Discord
 		/// </summary>
 		[ServerProperty("atlas", "force_discord_link", "Enforces the check on the link between game account and Discord", false)]
@@ -2471,35 +3250,668 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("atlas", "api_password", "Set the password to access certain API commands as shutdown", "")]
 		public static string API_PASSWORD;
 
+		[ServerProperty("beta", "orbs_fire_sale", "All items at the orbs merchant will be free if set to true", false)]
+		public static bool ORBS_FIRE_SALE;
+		
 		[ServerProperty("atlas", "enable_corpsesummoner", "Whether or not to enable the corpse summoner command", true)]
 		public static bool ENABLE_CORPSESUMONNER;
-
+		
+		[ServerProperty("atlas", "carapace_dropchance", "The base Beetle Carapace drop chance in %", 0.01)]
+		public static double CARAPACE_DROPCHANCE;
+		
 		[ServerProperty("atlas", "salvage_yield_multiplier", "The salvage yield multiplier", 0.5)]
 		public static double SALVAGE_YIELD_MULTIPLIER;
-
+		
 		[ServerProperty("atlas", "max_craft_time", "The maximum craft time allowed in seconds. All timers above this value will be normalised to the input value", 0)]
 		public static int MAX_CRAFT_TIME;
-		
+
+		[ServerProperty("atlas", "gm_crafting_logs", "When true, GMs craft with real timers and see a step-by-step crafting time/speed breakdown. When false, GM craft times are forced to 1 second", true)]
+		public static bool GM_CRAFTING_LOGS;
+
+		[ServerProperty("atlas", "primary_crafting_speed_bonus", "Crafting time divisor applied when crafting a recipe of the player's primary tradeskill", 1.25)]
+		public static double PRIMARY_CRAFTING_SPEED_BONUS;
+
 		[ServerProperty("atlas", "of_teleport_interval", "The seconds between OF porting ceremonies", 120)]
 		public static int OF_REPORT_INTERVAL;
 
-		[ServerProperty("atlas", "patch_notes_url", "The URL of the remote patch notes .txt to display with /sn", "")]
-		public static string PATCH_NOTES_URL;
+        [ServerProperty("atlas", "patch_notes_file", "The local Markdown file to display as server news with /sn. Relative paths are resolved from the server root directory.", "patch-notes.md")]
+        public static string PATCH_NOTES_FILE;
 
-		[ServerProperty("atlas", "immunity_timer_use_adaptive", "toggle adaptive vs. flat immunity timers", false)]
-		public static bool IMMUNITY_TIMER_USE_ADAPTIVE;
+        [ServerProperty("atlas", "patch_notes_url", "The fallback URL of the remote patch notes .txt to display with /sn when patch_notes_file is empty or unavailable", "")]
+        public static string PATCH_NOTES_URL;
+        
+        [ServerProperty("atlas", "alt_currency_id", "The id_nb of the item to use as alternative currency (i.e. Orbs)", "")]
+        public static string ALT_CURRENCY_ID;
+        
+        [ServerProperty("atlas", "immunity_timer_use_adaptive", "toggle adaptive vs. flat immunity timers", false)]
+        public static bool IMMUNITY_TIMER_USE_ADAPTIVE;
+        
+        [ServerProperty("atlas", "immunity_timer_flat_length", "if non-adapative timers, the duration (in seconds) for immunity", 60)]
+        public static int IMMUNITY_TIMER_FLAT_LENGTH;
+        
+        [ServerProperty("atlas", "immunity_timer_adaptive_length", "if adapative timers, the modifer to apply to length (i.e. stun length * 6)", 6)]
+        public static int IMMUNITY_TIMER_ADAPTIVE_LENGTH;
 
-		[ServerProperty("atlas", "immunity_timer_flat_length", "if non-adapative timers, the duration (in seconds) for immunity", 60)]
-		public static int IMMUNITY_TIMER_FLAT_LENGTH;
+        #endregion
+        //ENABLE_ITEM_PRICE_UPDATE_SCRIPT
 
-		[ServerProperty("atlas", "immunity_timer_adaptive_length", "if adapative timers, the modifer to apply to length (i.e. stun length * 6)", 6)]
-		public static int IMMUNITY_TIMER_ADAPTIVE_LENGTH;
+        #region REALM SWITCHING
+        /// <summary>
+        /// Enable realm switching system
+        /// </summary>
+        [ServerProperty("pvp", "realm_switching_enabled", "Enable the realm switching system that allows players to switch realms with restrictions", false)]
+        public static bool REALM_SWITCHING_ENABLED;
 
-		#endregion
+        /// <summary>
+        /// Time in minutes before players can access RvR after switching realms
+        /// </summary>
+        [ServerProperty("pvp", "realm_switch_rvr_timer_minutes", "Time in minutes before players can access RvR zones after switching to a different realm", 60)]
+        public static int REALM_SWITCH_RVR_TIMER_MINUTES;
 
-		#region RANDOM OBJECT GENERATION
+        /// <summary>
+        /// Allow immediate return to original/main realm
+        /// </summary>
+        [ServerProperty("pvp", "allow_immediate_main_realm_return", "Allow players to immediately return to their original/main realm without timer restrictions", true)]
+        public static bool ALLOW_IMMEDIATE_MAIN_REALM_RETURN;
 
-		[ServerProperty("atlas_rog", "rog_toa_item_chance", "chance of generating an object with TOA stats (in %)", 0)]
+        /// <summary>
+        /// Message displayed when trying to access RvR while on timer
+        /// </summary>
+        [ServerProperty("pvp", "realm_switch_rvr_denied_message", "Message displayed when players try to access RvR zones while on realm switching timer", "You must wait {0} more minutes before accessing RvR zones after switching realms.")]
+        public static string REALM_SWITCH_RVR_DENIED_MESSAGE;
+
+        /// <summary>
+        /// Allow access to PvE zones immediately after realm switch
+        /// </summary>
+        [ServerProperty("pvp", "realm_switch_pve_immediate_access", "Allow immediate access to PvE zones after switching realms", true)]
+        public static bool REALM_SWITCH_PVE_IMMEDIATE_ACCESS;
+
+        /// <summary>
+        /// Log realm switching activities
+        /// </summary>
+        [ServerProperty("pvp", "log_realm_switching", "Log realm switching activities for monitoring and debugging", true)]
+        public static bool LOG_REALM_SWITCHING;
+
+        /// <summary>
+        /// Reset timer when switching realms again
+        /// </summary>
+        [ServerProperty("pvp", "realm_switch_timer_reset_on_change", "Reset the RvR access timer when a player switches realms again", true)]
+        public static bool REALM_SWITCH_TIMER_RESET_ON_CHANGE;
+
+        /// <summary>
+        /// Minimum level required to use realm switching
+        /// </summary>
+        [ServerProperty("pvp", "realm_switch_minimum_level", "Minimum character level required to switch realms", 1)]
+        public static int REALM_SWITCH_MINIMUM_LEVEL;
+
+        /// <summary>
+        /// Cooldown between realm switches in minutes
+        /// </summary>
+        [ServerProperty("pvp", "realm_switch_cooldown_minutes", "Minimum time in minutes between realm switches for the same account", 1)]
+        public static int REALM_SWITCH_COOLDOWN_MINUTES;
+        #endregion
+
+
+
+        [ServerProperty("blackthorn", "launcher_error", "launcher_error", "Your launcher is outdated, please download the latest version from https://blackthorn-daoc.com/launcher")]
+        public static string LAUNCHER_ERROR;
+        [ServerProperty("blackthorn", "game_ip", "game_ip", "178.104.43.161")]
+        public static string GAME_IP;
+
+        /// <summary>
+        /// Minimum Blackthorn client patch version allowed to enter RvR zones.
+        /// Set to 0 to disable the client-version gate.
+        /// </summary>
+        [ServerProperty("blackthorn", "minimum_btclient_rvr_version", "Minimum Blackthorn client patch version required to enter RvR. Set to 0 to disable the gate.", 3)]
+        public static int MINIMUM_BTCLIENT_RVR_VERSION;
+
+        [ServerProperty("blackthorn", "realm_task_reward_scout_area_mult", "realm_task_reward_scout_area_mult", 0.1)]
+        public static double REALM_TASK_REWARD_SCOUT_AREA_MULT;
+
+        [ServerProperty("blackthorn", "realm_task_scout_count_per_player_mult", "realm_task_scout_count_per_player_mult", 12)]
+        public static double REALM_TASK_REWARD_SCOUT_AREA_COUNT_PER_PLAYER_MULT;
+
+        [ServerProperty("blackthorn", "realm_task_reward_kill_guards_mult", "realm_task_reward_kill_guards_mult", 1)]
+        public static double REALM_TASK_REWARD_KILL_GUARDS_MULT;
+
+        [ServerProperty("blackthorn", "realm_task_reward_kill_mobs_mult", "realm_task_reward_kill_mobs_mult", 0.5)]
+        public static double REALM_TASK_REWARD_KILL_MOBS_MULT;
+
+		[ServerProperty("blackthorn", "realm_task_kill_mobs_count_per_player_mult", "realm_task_reward_kill_mobs_count_per_player_mult", 20)]
+		public static double REALM_TASK_REWARD_KILL_MOBS_COUNT_PER_PLAYER_MULT;
+
+
+        [ServerProperty("blackthorn", "realm_task_reward_kill_named_mult", "realm_task_reward_kill_named_mult", 5)]
+        public static double REALM_TASK_REWARD_KILL_NAMED_MULT;
+
+        [ServerProperty("blackthorn", "realm_task_reward_kill_named_min_level", "realm_task_reward_kill_named_min_level", 65)]
+        public static int REALM_TASK_REWARD_KILL_NAMED_MIN_LEVEL;
+
+        [ServerProperty("blackthorn", "realm_task_zone_ids", "; delimited list of the zoneIds the realmtasks take part in", "214;")]
+        public static string REALM_TASK_ZONE_IDS;
+
+        [ServerProperty("blackthorn", "realm_task_zones_description", "text to display in journal", "Emain Macha")]
+        public static string REALM_TASK_ZONES_DESCRIPTION;
+
+        [ServerProperty("blackthorn", "realm_task_quest_enabled", "realm_task_enabled", false)]
+        public static bool REALM_TASK_ENABLED;
+
+        [ServerProperty("blackthorn", "director_enabled", "Enable the NPC, Spell, and Quest Director systems.", false)]
+        public static bool DIRECTOR_ENABLED;
+
+        [ServerProperty("blackthorn", "realm_task_reward_yellows_worth", "realm_task_reward_yellows_worth", 10)]
+        public static int REALM_TASK_REWARD_YELLOWS_WORTH;
+
+        [ServerProperty("blackthorn", "daily_quest_rotation_enabled", "Enable the daily rotating realm quests. One quest per realm is offerable at a time.", true)]
+        public static bool DAILY_QUEST_ROTATION_ENABLED;
+
+        [ServerProperty("blackthorn", "daily_quest_rotation_hour", "Local hour of day (0-23) at which the daily quest rotates.", 20)]
+        public static int DAILY_QUEST_ROTATION_HOUR;
+
+        [ServerProperty("blackthorn", "daily_quest_rotation_utc_offset_hours", "Fixed UTC offset in hours used to resolve the rotation hour. -5 is US Eastern with no daylight saving.", -5)]
+        public static int DAILY_QUEST_ROTATION_UTC_OFFSET_HOURS;
+
+        [ServerProperty("blackthorn", "daily_quest_rotation_categories", "; delimited list of RewardQuest.Category values that form the daily rotation pools. Each category rotates its own quest per realm, and a player may complete one quest from each category per rotation.", "Daily;Daily_Group")]
+        public static string DAILY_QUEST_ROTATION_CATEGORIES;
+
+        [ServerProperty("blackthorn", "enable_item_price_update_script", "ENABLE_ITEM_PRICE_UPDATE_SCRIPT", false)]
+        public static bool ENABLE_ITEM_PRICE_UPDATE_SCRIPT;
+
+        [ServerProperty("blackthorn", "style_stun_minimum_immunity", "The minimum immunity timer to style stuns in milliseconds", 30000)]
+        public static int STYLE_STUN_MINIMUM_IMMUNITY;
+
+        [ServerProperty("blackthorn", "style_stun_immunity_multiplier", "This times the duration of the style stun sets the immunity timer.", 6)]
+        public static int STYLE_STUN_IMMUNITY_MULTIPLIER;
+
+        [ServerProperty("blackthorn", "thid_max_cc_duration", "Max CC duration in Thidranki in milliseconds", 30000)]
+        public static int THID_MAX_CC_DURATION;
+
+        [ServerProperty("blackthorn", "enable_salvage_price_fallback", "is salvage price fallback enabled?", true)]
+        public static bool ENABLE_SALVAGE_PRICE_FALLBACK;
+
+        [ServerProperty("blackthorn", "salvage_enabled", "is salvaging enabled?", true)]
+        public static bool SALVAGE_ENABLED;
+
+        [ServerProperty("blackthorn", "character_select_combos_to_delete", "CHARACTER_SELECT_COMBOS_TO_DELETE", "0x1B2612;0x1B2638;0x1B28BE;0x1B2BBA;0x1B2C76;0x1B2DE1;0x1B2EAE;0x1B2F7B;0x1B3042;0x1B3102;0x1B3B79;0x1B3B8C;0x1B3B9F;0x1B3C62;0x1B3C86;0x1B3D56;0x1B3D68;0x1B3F85;0x1B3F97;0x1B3F85;0x1B4059;0x1B406B;0x1B4272;0x1B43D4;0x1B4495;0x1B4524;0x1B10C7;0x1B10DA;0x1B11C5;0x1B11B2;0x1B1496;0x1B1555;0x1B18EB;0x1B1B3F")]
+        public static string CHARACTER_SELECT_COMBOS_TO_DELETE;
+
+        [ServerProperty("blackthorn", "class_buttons_to_delete", "class_buttons_to_delete","0x1B2D60;0x1B2B35;0x1B2A72;0x1B3E4C;0x1B3EF3;0x1B433E")]
+        public static string CLASS_BUTTONS_TO_DELETE;
+
+        [ServerProperty("blackthorn", "redis_url", "Redis url?", "")]
+        public static string REDIS_URL;
+
+        [ServerProperty("blackthorn", "rvr_kill_feed_url", "HTTPS endpoint that receives public RvR kill feed events", "")]
+        public static string RVR_KILL_FEED_URL;
+
+        [ServerProperty("blackthorn", "rvr_kill_feed_secret", "Shared secret used to authenticate RvR kill feed events", "")]
+        public static string RVR_KILL_FEED_SECRET;
+
+        [ServerProperty("blackthorn", "enable_dynamic_quest_gen", "Enable dynamic quest generator?", false)]
+        public static bool ENABLE_DYNAMIC_QUEST_GEN;
+
+        [ServerProperty("blackthorn", "blackthorn_api_key", "blackthorn_api_key", "38dnDasfusa9873njmaikdDSAFfdsasdsfnuja!")]
+        public static string BTAPI_KEY;
+
+        [ServerProperty("blackthorn", "cloudflare_email_account_id", "Cloudflare account ID for Email Sending", "")]
+        public static string CLOUDFLARE_EMAIL_ACCOUNT_ID;
+
+        [ServerProperty("blackthorn", "cloudflare_email_api_token", "Cloudflare API token with Email Sending permission", "")]
+        public static string CLOUDFLARE_EMAIL_API_TOKEN;
+
+        [ServerProperty("blackthorn", "cloudflare_email_from_email", "Verified From email address for Cloudflare Email Sending", "")]
+        public static string CLOUDFLARE_EMAIL_FROM_EMAIL;
+
+        [ServerProperty("blackthorn", "cloudflare_email_from_name", "Display name used for Cloudflare Email Sending emails", "Blackthorn")]
+        public static string CLOUDFLARE_EMAIL_FROM_NAME;
+
+        [ServerProperty("blackthorn", "require_verified_recovery_email", "Require accounts to verify a recovery email before entering the realm", true)]
+        public static bool REQUIRE_VERIFIED_RECOVERY_EMAIL;
+
+        [ServerProperty("blackthorn", "discourse_connect_secret", "Shared DiscourseConnect secret from the forum SSO settings", "")]
+        public static string DISCOURSE_CONNECT_SECRET;
+
+        [ServerProperty("blackthorn", "discourse_forum_url", "Base URL for the Discourse forum", "https://forum.blackthorn-daoc.com")]
+        public static string DISCOURSE_FORUM_URL;
+
+        [ServerProperty("blackthorn", "forum_sso_return_urls", "Semicolon-separated exact callback URLs allowed for forum SSO in addition to the legacy Discourse forum origin", "https://forumm.blackthorn-daoc.com/game-callback.php")]
+        public static string FORUM_SSO_RETURN_URLS;
+
+        [ServerProperty("blackthorn", "discord_blackthorn_errors_webhook", "errors webook hurl", "")]
+        public static string DISCORD_BLACKTHORN_ERRORS_WEBHOOK;
+
+        [ServerProperty("blackthorn", "frontier_participation_rp_reward", "How many RPs per tick for Frontier participation", 300)]
+        public static int FRONTIER_PARTICIPATION_RP_REWARD;
+
+        [ServerProperty("blackthorn", "frontier_participation_bp_reward", "How many BPs per tick for Frontier participation", 500)]
+        public static int FRONTIER_PARTICIPATION_BP_REWARD;
+
+        [ServerProperty("blackthorn", "frontier_participation_gold_reward", "How much gold per tick for Frontier participation", 25)]
+        public static int FRONTIER_PARTICIPATION_GOLD_REWARD;
+
+        [ServerProperty("blackthorn", "frontier_participation_yellow_mob_worth", "Number of yellow-con mob kills worth of XP per Frontier participation tick", 5)]
+        public static int FRONTIER_PARTICIPATION_YELLOW_MOB_WORTH;
+        [ServerProperty("blackthorn", "frontier_primary_port_threshold", "Number of players required for Frontier to close the primary port", 40)]
+        public static int FRONTIER_PRIMARY_PORT_THRESHOLD;
+        
+        [ServerProperty("blackthorn", "frontier_secondary_port_threshold", "Number of players required for Frontier to close the secondary port", 80)]
+        public static int FRONTIER_SECONDARY_PORT_THRESHOLD;
+        
+        [ServerProperty("blackthorn", "frontier_rolling_average_window", "Interval (in minutes) to use for tracking average player counts in frontier", 1)]
+        public static int FRONTIER_ROLLING_AVERAGE_WINDOW;
+        
+        [ServerProperty("blackthorn", "frontier_portal_check_interval", "Interval (in minutes) to check if primary/secondary ports should be modified", 15)]
+        public static int FRONTIER_PORTAL_CHECK_INTERVAL;
+        
+        [ServerProperty("blackthorn", "frontier_participation_award_interval", "Interval (in minutes) for awarding active participants", 5)]
+        public static int FRONTIER_PARTICIPATION_AWARD_INTERVAL;
+
+        [ServerProperty("blackthorn", "frontier_participation_cleanup_interval", "Interval (in minutes) for cleaning up inactive participants", 5)]
+        public static int  FRONTIER_PARTICPANT_CLEANUP_INTERVAL;
+
+        [ServerProperty("blackthorn", "taskmaster_xp_mob_count", "Number of yellow con mobs worth of XP awarded for completing a taskmaster task", 15)]
+        public static int TASKMASTER_XP_MOB_COUNT;
+
+        [ServerProperty("blackthorn", "lord_kill_xp_mob_count", "Number of yellow con mobs worth of XP awarded for lord kills", 40)]
+        public static int LORD_KILL_XP_MOB_COUNT;
+
+        [ServerProperty("blackthorn", "lord_thidranki_kill_xp_mob_count", "Number of yellow con mobs worth of XP awarded for Thidranki lord kills", 15)]
+        public static int LORD_THIDRANKI_KILL_XP_MOB_COUNT;
+
+        [ServerProperty("blackthorn", "player_xp_value_multiplier", "Value multiplied against base experience value for player kills", 5)]
+        public static int PLAYER_XP_VALUE_MULTIPLIER;
+
+        [ServerProperty("blackthorn", "crafting_xp_player_level_bottom_tier", "Below this level players will earn a certain con of xp per craft", 20)]
+        public static int CRAFTING_XP_PLAYER_LEVEL_BOTTOM_TIER;
+
+        [ServerProperty("blackthorn", "crafting_xp_player_level_middle_tier", "Below this level players will earn a certain con of xp per craft", 40)]
+        public static int CRAFTING_XP_PLAYER_LEVEL_MIDDLE_TIER;
+
+        [ServerProperty("blackthorn", "base_crafting_time_for_xp_calculation_secs", "The crafting time of the recipe after factoring out the increase from tiers will be divided by this to increase or reduce the xp", 3)]
+        public static int BASE_CRAFTING_TIME_FOR_XP_CALCULATION_SECS;
+
+        [ServerProperty("blackthorn", "max_crafting_xp_multiplier", "What is the multiplier max capped at, applies to crafts that are slower", 3.0)]
+        public static double MAX_CRAFTING_XP_MULTIPLIER;
+
+        [ServerProperty("blackthorn", "min_crafting_xp_multiplier", "What is the multiplier minimum capped at, applies to crafts that are faster", 0.5)]
+        public static double MIN_CRAFTING_XP_MULTIPLIER;
+
+        [ServerProperty("blackthorn", "frontier_dynamic_zone_XPmodifier", "XP modifier applied the active Frontier zones (multiplies the existing zone bonus)", 2.0)]
+        public static double FRONTIER_DYNAMIC_ZONE_XPMODIFIER;
+                
+        [ServerProperty("blackthorn", "frontier_dynamic_zone_BPbonus", "BP bonus applied the active Frontier zones (adds to the existing zone bonus)", 20)]
+        public static int FRONTIER_DYNAMIC_ZONE_BPBONUS;
+
+        [ServerProperty("blackthorn", "unique_class_xp_bonus", "XP bonus for each unique class in the group", 0.05)]
+        public static double UNIQUE_CLASS_XP_BONUS;
+
+        [ServerProperty("blackthorn", "group_size_xp_bonus", "Deprecated legacy group-size XP bonuses. Grouped PvE kills now use group_xp_scaling.", "0,0,0,0,0,0,0,0")]
+        public static double[] GROUP_SIZE_XP_BONUS;
+
+        [ServerProperty("blackthorn", "group_xp_scaling", "Per-player mob XP factors for 1-8 eligible contributors. Defaults to a 9% reduction per grouped player.", "1.0,0.82,0.73,0.64,0.55,0.46,0.37,0.28")]
+        public static double[] GROUP_XP_SCALING;
+
+        [ServerProperty("blackthorn", "solo_xp_bonus", "Post-rate PvE XP bonus for solo players. 20% with xp_rate 1.0 preserves the previous 0.8 rate plus 50% solo bonus.", 0.20)]
+        public static double SOLO_XP_BONUS;
+
+        [ServerProperty("blackthorn", "downlevel_camp_xp_penalty_max", "Maximum XP penalty percent applied to downleveled killers on a fully depleted camp. 0 disables the penalty.", 50)]
+        public static int DOWNLEVEL_CAMP_XP_PENALTY_MAX;
+
+        [ServerProperty("blackthorn", "xp_charges_enabled", "Enable shared XP charges for healthy static monster camps.", true)]
+        public static bool XP_CHARGES_ENABLED;
+
+        [ServerProperty("blackthorn", "xp_charges_maximum", "Maximum XP charges held by each XP camp.", 5)]
+        public static int XP_CHARGES_MAXIMUM;
+
+        [ServerProperty("blackthorn", "xp_charges_camp_radius", "Maximum three-dimensional distance between any two spawns in an XP camp.", 1500)]
+        public static int XP_CHARGES_CAMP_RADIUS;
+
+        [ServerProperty("blackthorn", "xp_charges_level_tolerance", "Maximum level difference between any two spawns in an XP camp.", 3)]
+        public static int XP_CHARGES_LEVEL_TOLERANCE;
+
+        [ServerProperty("blackthorn", "xp_charges_min_camp_size", "Minimum eligible static spawns required to form an XP camp.", 3)]
+        public static int XP_CHARGES_MIN_CAMP_SIZE;
+
+        [ServerProperty("blackthorn", "xp_charges_regen_above_80_seconds", "Seconds needed to regenerate one XP charge while more than 80% of a camp is alive.", 30)]
+        public static int XP_CHARGES_REGEN_ABOVE_80_SECONDS;
+
+        [ServerProperty("blackthorn", "xp_charges_regen_above_60_seconds", "Seconds needed to regenerate one XP charge while more than 60% and at most 80% of a camp is alive.", 60)]
+        public static int XP_CHARGES_REGEN_ABOVE_60_SECONDS;
+
+        [ServerProperty("blackthorn", "xp_charges_regen_above_40_seconds", "Seconds needed to regenerate one XP charge while more than 40% and at most 60% of a camp is alive.", 120)]
+        public static int XP_CHARGES_REGEN_ABOVE_40_SECONDS;
+
+        [ServerProperty("blackthorn", "xp_charges_regen_above_0_seconds", "Seconds needed to regenerate one XP charge while more than 0% and at most 40% of a camp remains alive.", 300)]
+        public static int XP_CHARGES_REGEN_ABOVE_0_SECONDS;
+
+        /// <summary>
+        /// How many minutes a player's recent group size is remembered after leaving a group.
+        /// Cleared immediately on zone change, logout, or death+release.
+        /// </summary>
+        [ServerProperty("blackthorn", "group_size_cache_duration", "Minutes a player's recent group size is remembered after leaving a group. Cleared instantly on zone change, logout, or release.", 5)]
+        public static int GROUP_SIZE_CACHE_DURATION;
+
+        [ServerProperty("blackthorn", "mark_enemy_remark_cooldown_seconds", "Seconds after a realm last marked an enemy group with /mark before another player of that realm may mark it again.", 60)]
+        public static int MARK_ENEMY_REMARK_COOLDOWN_SECONDS;
+
+        [ServerProperty("blackthorn", "mark_enemy_duration_minutes", "Minutes a /mark on an enemy group lasts before it expires. Marking the group again refreshes it.", 10)]
+        public static int MARK_ENEMY_DURATION_MINUTES;
+
+        // Contender System - Disqualification & Cooldowns
+        [ServerProperty("contender", "contender_disqualification_cooldown", "How long in minutes before a disqualified player can rejoin the hunt", 5)]
+        public static int CONTENDER_DISQUALIFICATION_COOLDOWN;
+
+        // Contender System - Grace Periods (time before warnings/penalties start)
+        [ServerProperty("contender", "contender_grace_keep_camping", "Grace period in seconds before timeout starts for friendly keep proximity", 15)]
+        public static int CONTENDER_GRACE_KEEP_CAMPING;
+
+        [ServerProperty("contender", "contender_grace_out_of_rvr", "Grace period in seconds before timeout starts for leaving RvR zones", 45)]
+        public static int CONTENDER_GRACE_OUT_OF_RVR;
+
+        // Contender System - Active Timeouts (after grace expires, how long until kicked)
+        [ServerProperty("contender", "contender_timeout_keep_camping", "Timeout in seconds after grace expires for keep camping before disqualification", 45)]
+        public static int CONTENDER_TIMEOUT_KEEP_CAMPING;
+
+        [ServerProperty("contender", "contender_timeout_out_of_rvr", "Timeout in seconds after grace expires for being out of RvR before disqualification", 120)]
+        public static int CONTENDER_TIMEOUT_OUT_OF_RVR;
+
+        // Contender System - Cumulative Anti-Abuse
+        [ServerProperty("contender", "contender_max_total_oob_time", "Maximum total out-of-bounds time in seconds across entire hunt session before auto-disqualification", 300)]
+        public static int CONTENDER_MAX_TOTAL_OOB_TIME;
+
+        // Contender System - Matchmaking & Rewards
+        [ServerProperty("contender", "contender_reset_interval", "How long in minutes between full matchmaking resets", 30)]
+        public static int CONTENDER_RESET_INTERVAL;
+
+        [ServerProperty("contender", "contender_match_interval", "How long in seconds between contender matchmaking ticks", 30)]
+        public static int CONTENDER_MATCH_INTERVAL;
+
+        [ServerProperty("contender", "contender_base_reward", "How many RPs to award as base value", 600)]
+        public static int CONTENDER_BASE_REWARD;
+
+        [ServerProperty("contender", "contender_skill_beta", "OpenSkill beta (per-player performance noise) used for contender unit strength and rating updates", 4.1667)]
+        public static double CONTENDER_SKILL_BETA;
+
+        [ServerProperty("contender", "contender_max_unit_size", "Maximum number of players in a single contender hunt unit", 8)]
+        public static int CONTENDER_MAX_UNIT_SIZE;
+
+        [ServerProperty("contender", "contender_min_win_chance", "Lowest predicted win chance either side may have for two contender units to be matched (0.25 allows 25%-75%)", 0.25)]
+        public static double CONTENDER_MIN_WIN_CHANCE;
+
+        [ServerProperty("contender", "contender_addin_zero_shift", "Win chance gained from outside help at which a side's contender rewards reach zero", 0.25)]
+        public static double CONTENDER_ADDIN_ZERO_SHIFT;
+
+        [ServerProperty("contender", "contender_strength_weight", "Score penalty applied to a contender match at maximum predicted imbalance", 500.0)]
+        public static double CONTENDER_STRENGTH_WEIGHT;
+
+        [ServerProperty("contender", "contender_engagement_timeout", "Seconds without contact between two contender units before their engagement is discarded", 60)]
+        public static int CONTENDER_ENGAGEMENT_TIMEOUT;
+
+        // Keep Siege Pool System
+        [ServerProperty("keep_siege", "keep_siege_pool_contribution_percent", "Percentage of base RP per kill that contributes to keep pool", 25)]
+        public static int KEEP_SIEGE_POOL_CONTRIBUTION_PERCENT;
+
+        [ServerProperty("keep_siege", "keep_siege_pool_cap_per_participant", "Pool cap per unique participant (attackers + defenders)", 1000)]
+        public static int KEEP_SIEGE_POOL_CAP_PER_PARTICIPANT;
+
+        [ServerProperty("keep_siege", "keep_siege_tick_pool_drain_percent", "Percentage of the current pool removed after each defender reward tick", 20)]
+        public static int KEEP_SIEGE_TICK_POOL_DRAIN_PERCENT;
+
+        [ServerProperty("keep_siege", "keep_siege_radius", "Radius in units from keep center where kills contribute to pool, player combat can initiate a pool while under siege and siege blueprints receive camp/keep resources", 6000)]
+        public static int KEEP_SIEGE_RADIUS;
+
+        [ServerProperty("keep_siege", "keep_siege_defender_tick_interval_minutes", "How often in minutes defenders receive periodic rewards", 5)]
+        public static int KEEP_SIEGE_DEFENDER_TICK_INTERVAL_MINUTES;
+
+        [ServerProperty("keep_siege", "keep_siege_defender_base_rp_per_kill", "Base RP value per kill in tick for defender rewards calculation", 250)]
+        public static int KEEP_SIEGE_DEFENDER_BASE_RP_PER_KILL;
+
+        [ServerProperty("keep_siege", "keep_siege_duration_multiplier_cap", "Maximum duration multiplier for attacker capture rewards", 1.5)]
+        public static double KEEP_SIEGE_DURATION_MULTIPLIER_CAP;
+
+        [ServerProperty("keep_siege", "keep_siege_capture_percent_primary", "Percentage of pool to capturing realm (0-100)", 75)]
+        public static int KEEP_SIEGE_CAPTURE_PERCENT_PRIMARY;
+
+        [ServerProperty("keep_siege", "keep_siege_capture_percent_secondary", "Percentage of pool to other attacking realms (0-100)", 25)]
+        public static int KEEP_SIEGE_CAPTURE_PERCENT_SECONDARY;
+
+        [ServerProperty("keep_siege", "keep_siege_max_reward_per_player", "Maximum RP reward per player on keep capture, excess redistributed", 2000)]
+        public static int KEEP_SIEGE_MAX_REWARD_PER_PLAYER;
+
+        [ServerProperty("keep_siege", "keep_siege_inactivity_grace_minutes", "Minutes after last kill before pool decay begins", 10)]
+        public static int KEEP_SIEGE_INACTIVITY_GRACE_MINUTES;
+
+        [ServerProperty("keep_siege", "keep_siege_inactivity_decay_minutes", "Minutes to decay pool to zero after grace period expires", 10)]
+        public static int KEEP_SIEGE_INACTIVITY_DECAY_MINUTES;
+
+        [ServerProperty("keep_siege", "keep_siege_rr_scaling_start", "Realm Level where RR scaling begins (RR 5L0 = 40)", 40)]
+        public static int KEEP_SIEGE_RR_SCALING_START;
+
+        [ServerProperty("keep_siege", "keep_siege_rr_scaling_end", "Realm Level where RR scaling reaches minimum (RR 7L0 = 60)", 60)]
+        public static int KEEP_SIEGE_RR_SCALING_END;
+
+        [ServerProperty("keep_siege", "keep_siege_rr_scaling_min", "Minimum reward scalar for high RR players (0.30 = 30%)", 0.30)]
+        public static double KEEP_SIEGE_RR_SCALING_MIN;
+
+        [ServerProperty("blackthorn", "town_supply_merchant_level_range", "Number of levels below the town supply merchant's level to include items from", 16)]
+        public static int TOWN_SUPPLY_MERCHANT_LEVEL_RANGE;
+
+        // Server property for bug reports channel ID
+        [ServerProperty("blackthorn", "discord_bug_reports_channel_id", "Discord channel ID for bug reports", "")]
+        public static string DISCORD_BUG_REPORTS_CHANNEL_ID;
+
+		// Server property for Discord link channel ID
+		[ServerProperty("blackthorn", "discord_link_channel_id", "Discord channel ID for account linking", "")]
+		public static string DISCORD_LINK_CHANNEL_ID;
+
+        // Server property for Discord Server acitivity channel ID
+        [ServerProperty("blackthorn", "discord_server_activity_channel_id", "Discord channel ID for Server Activity Information", "1377735771351548004")]
+        public static string DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
+
+        // Server property for Enabling or Disabling the Server Activity Channel
+        [ServerProperty("blackthorn", "discord_activity_channel_enabled", "Enable or Disable the Server Activity Channel", false)]
+        public static bool DISCORD_ACTIVITY_CHANNEL_ENABLED;
+
+        // Server property for Enabling or Disabling the Discord Commands
+        [ServerProperty("blackthorn", "discord_commands_enabled", "Enable or Disable the Discord Commands", false)]
+        public static bool DISCORD_COMMANDS_ENABLED;
+
+        // Server property for Discord guild ID
+        [ServerProperty("blackthorn", "discord_guild_id", "Discord guild (server) ID", "")]
+        public static string DISCORD_GUILD_ID;
+
+        [ServerProperty("blackthorn", "discord_group_planner_enabled", "Enable the shared /btgrp Discord group planner in discord_guild_id", false)]
+        public static bool DISCORD_GROUP_PLANNER_ENABLED;
+        
+        // Server property for Discord bot token
+        [ServerProperty("blackthorn", "discord_bot_token", "Discord bot token for API access", "")]
+        public static string DISCORD_BOT_TOKEN;
+
+        [ServerProperty("blackthorn", "discord_appeals_channel_id", "Discord channel ID for new in-game appeal notifications", "1400862796597690541")]
+        public static string DISCORD_APPEALS_CHANNEL_ID;
+
+        // Server property for Discord patch notes sync
+        [ServerProperty("blackthorn", "discord_patch_notes_enabled", "Enable reading /notes text from Discord", true)]
+        public static bool DISCORD_PATCH_NOTES_ENABLED;
+
+        [ServerProperty("blackthorn", "discord_patch_notes_channel_id", "Discord channel ID to read patch notes from. If empty, the server will look for discord_patch_notes_channel_name in discord_guild_id.", "")]
+        public static string DISCORD_PATCH_NOTES_CHANNEL_ID;
+
+        [ServerProperty("blackthorn", "discord_patch_notes_channel_name", "Discord channel name to read patch notes from when discord_patch_notes_channel_id is empty.", "patch-notes")]
+        public static string DISCORD_PATCH_NOTES_CHANNEL_NAME;
+
+        [ServerProperty("blackthorn", "discord_patch_notes_message_limit", "Number of recent Discord patch note messages to read. Discord allows 1 to 100.", 100)]
+        public static int DISCORD_PATCH_NOTES_MESSAGE_LIMIT;
+
+        // Server property for Blackthorn Charplaner Link
+        [ServerProperty("blackthorn", "blackthorn_charplaner_link", "Blackthorn Charplaner Link for Discord Command", "https://blackthorn-daoc.com/class")]
+        public static string BLACKTHORN_CHARPLANER_LINK;
+
+        // Server property for Blackthorn Wiki Link
+        [ServerProperty("blackthorn", "blackthorn_wiki_link", "Blackthorn Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki")]
+        public static string BLACKTHORN_WIKI_LINK;
+
+        // Server property for Blackthorn Homepage Link
+        [ServerProperty("blackthorn", "blackthorn_homepage_link", "Blackthorn Homepage Link for Discord Command", "https://blackthorn-daoc.com")]
+        public static string BLACKTHORN_HOMEPAGE_LINK;
+
+        // Server property for Blackthorn How to Connect Link
+        [ServerProperty("blackthorn", "blackthorn_connect_link", "Blackthorn How to Connect Link for Discord Command", "https://bt.camelot.sk/install.html")]
+        public static string BLACKTHORN_CONNECT_LINK;
+
+        // Server property for Blackthorn Mega Download Link
+        [ServerProperty("blackthorn", "blackthorn_megadownload_link", "Mega Download Link of Game Installation for Discord Command", "https://mega.nz/file/0asAVKqB#v71ocxOcvdtfMMh3On0iR_xWrb0NlyeBkkl6rPZCLvs")]
+        public static string BLACKTHORN_MEGADOWNLOAD_LINK;
+
+        // Server property for Blackthorn Mediafire Download Link
+        [ServerProperty("blackthorn", "blackthorn_mediadownload_link", "Mediafire Download Link of Game Installation for Discord Command", "https://www.mediafire.com/file/a2pghpjc17az1pf/btdaoc.zip/file")]
+        public static string BLACKTHORN_MEDIADOWNLOAD_LINK;
+
+        // Server property for Blackthorn Launcher Download Link
+        [ServerProperty("blackthorn", "blackthorn_launcherdownload_link", "Blackthorn Launcher Download Link of Game Installation for Discord Command", "https://blackthorn-daoc.com/launcher")]
+        public static string BLACKTHORN_LAUNCHERDOWNLOAD_LINK;
+
+        // Server property for Blackthorn Net 8.0 Download Link for Launcher
+        [ServerProperty("blackthorn", "blackthorn_net8.0_link", "Net 8.0 Desktop Runtime Download Link for Launcher Installation for Discord Command", "https://dotnet.microsoft.com/en-us/download/dotnet/thank-you/runtime-desktop-8.0.16-windows-x64-installer")]
+        public static string BLACKTHORN_NET8_DOWNLOAD_LINK;
+
+        // Wiki Links for Discord !wiki Command
+        [ServerProperty("blackthorn", "blackthorn_ui_wiki_link", "Blackthorn UI & Features Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki/blackthorn-ui")]
+        public static string BLACKTHORN_UI_WIKI_LINK;
+
+        [ServerProperty("blackthorn", "blackthorn_realm_standing_wiki_link", "Realm Standing System Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki/realm-standing")]
+        public static string BLACKTHORN_REALM_STANDING_WIKI_LINK;
+
+        [ServerProperty("blackthorn", "blackthorn_crafting_wiki_link", "Crafting & Enhancing Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki/crafting-enhancing")]
+        public static string BLACKTHORN_CRAFTING_WIKI_LINK;
+
+        [ServerProperty("blackthorn", "blackthorn_rvr_wiki_link", "RvR Systems & Keep Reforging Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki/keep-reforging-resource-collection")]
+        public static string BLACKTHORN_RVR_WIKI_LINK;
+
+
+        [ServerProperty("blackthorn", "blackthorn_port_loadtest_wizzies", "Should we teleport the load test wizzies around?", false)]
+        public static bool BLACKTHORN_PORT_LOADTEST_WIZZIES;
+
+        // Server property for Discord Commands Channel ID - restrict commands to specific channel
+        [ServerProperty("blackthorn", "discord_commands_channel_id", "Discord channel ID where commands are allowed (empty = allow in all channels)", "")]
+        public static string DISCORD_COMMANDS_CHANNEL_ID;
+
+        [ServerProperty("discord", "DISCORD_APPEAL_SUMMARY_INTERVAL", "Interval in minutes for Discord appeal summaries.", 30)]
+        public static int DISCORD_APPEAL_SUMMARY_INTERVAL;
+
+        [ServerProperty("blackthorn", "realm_standing_enabled", "Enable the realm standing system, its rank bonuses and its realm restrictions.", true)]
+        public static bool REALM_STANDING_ENABLED;
+
+        [ServerProperty("blackthorn", "realm_standing_staff_only", "Restrict realm standing to accounts of priv level 8 (GM) or higher. Everyone else cannot open the window, use the commands, or earn points.", true)]
+        public static bool REALM_STANDING_STAFF_ONLY;
+
+        [ServerProperty("blackthorn", "realm_standing_announce_points", "Send the player a message every time they earn realm standing points.", true)]
+        public static bool REALM_STANDING_ANNOUNCE_POINTS;
+
+        [ServerProperty("blackthorn", "realm_standing_daily_cap", "Maximum standing points that can reach the standing score when a day is closed. Anything above it goes to overflow.", 10)]
+        public static int REALM_STANDING_DAILY_CAP;
+
+        [ServerProperty("blackthorn", "realm_standing_rollover_hour", "Local hour of day (0-23) at which the standing day closes and points are applied.", 2)]
+        public static int REALM_STANDING_ROLLOVER_HOUR;
+
+        [ServerProperty("blackthorn", "realm_standing_rollover_utc_offset_hours", "Fixed UTC offset in hours used to resolve the rollover hour. -5 is US Eastern with no daylight saving.", -5)]
+        public static int REALM_STANDING_ROLLOVER_UTC_OFFSET_HOURS;
+
+        [ServerProperty("blackthorn", "realm_standing_qualify_days", "How many earning days in a row for the same realm are needed before points start reaching the standing score.", 3)]
+        public static int REALM_STANDING_QUALIFY_DAYS;
+
+        [ServerProperty("blackthorn", "realm_standing_unsworn_max_rank", "Highest standing rank an account can reach in a realm it has not sworn loyalty to.", 4)]
+        public static int REALM_STANDING_UNSWORN_MAX_RANK;
+
+        [ServerProperty("blackthorn", "realm_standing_max_rank", "Highest standing rank an account can reach in the realm it is sworn to.", 8)]
+        public static int REALM_STANDING_MAX_RANK;
+
+        [ServerProperty("blackthorn", "realm_standing_reswear_cooldown_days", "Days after forsaking an oath before a new oath may be sworn.", 30)]
+        public static int REALM_STANDING_RESWEAR_COOLDOWN_DAYS;
+
+        [ServerProperty("blackthorn", "realm_standing_mode_cooldown_days", "Days after moving between neutral and flexible standing, or after forsaking an oath, before the standing may be changed again.", 7)]
+        public static int REALM_STANDING_MODE_COOLDOWN_DAYS;
+
+        [ServerProperty("blackthorn", "realm_standing_flexible_rvr_timer_minutes", "Minutes a flexible standing account waits before entering RvR in a realm it was not last playing. Replaces realm_switch_rvr_timer_minutes for those accounts.", 5)]
+        public static int REALM_STANDING_FLEXIBLE_RVR_TIMER_MINUTES;
+
+        [ServerProperty("blackthorn", "realm_standing_device_conflict_grace_minutes", "Minutes a machine may play a realm it is not sworn to before the conflicting oaths are forsaken.", 15)]
+        public static int REALM_STANDING_DEVICE_CONFLICT_GRACE_MINUTES;
+
+        // BTChat uses launcher/game realtime relay paths that still need targeted load and latency testing.
+        // Keep this disabled by default until performance has been validated under realistic player concurrency.
+        [ServerProperty("blackthorn", "enable_btchat", "Enable BTChat launcher relay features after performance testing.", false)]
+        public static bool ENABLE_BTCHAT;
+
+        [ServerProperty("blackthorn", "launcher_debug_logging", "Enable verbose launcher command and SignalR routing debug logging.", false)]
+        public static bool LAUNCHER_DEBUG_LOGGING;
+
+        [ServerProperty("blackthorn", "enable_keep_reforge", "Enable Keep Reforge item stat rewriting, local resource gathering, and keep forge orders.", false)]
+        public static bool ENABLE_KEEP_REFORGE;
+
+        [ServerProperty("blackthorn", "keep_reforge_resource_nodes_per_zone", "Target number of keep reforge frontier resource nodes to maintain in each frontier zone.", 4)]
+        public static int KEEP_REFORGE_RESOURCE_NODES_PER_ZONE;
+
+        [ServerProperty("blackthorn", "keep_reforge_resource_nodes_per_active_zone", "Target number of keep reforge frontier resource nodes to maintain in active frontier zones.", 12)]
+        public static int KEEP_REFORGE_RESOURCE_NODES_PER_ACTIVE_ZONE;
+
+        [ServerProperty("blackthorn", "keep_reforge_resource_node_maintenance_minutes", "How often to reconcile keep reforge frontier resource node counts. 0 disables periodic reconciliation after startup.", 15)]
+        public static int KEEP_REFORGE_RESOURCE_NODE_MAINTENANCE_MINUTES;
+
+        // The maximum number of minutes it will take an RA to cooldown, even if the player is offline.
+        [ServerProperty("blackthorn", "ra_cooldown_max", "The maximum number of minutes it will take an RA to cooldown, even if the player is offline.", 240)]
+        public static int RA_COOLDOWN_MAX;
+
+        // Number of milliseconds between power regen ticks, out of combat, standing
+        [ServerProperty("blackthorn", "power_regen_timer", "Number of milliseconds between power regen ticks, out of combat, standing", (ushort)6000)]
+        public static ushort POWER_REGEN_TIMER;
+
+        // Number of milliseconds between power regen ticks, in combat
+        [ServerProperty("blackthorn", "power_regen_timer_combat", "Number of milliseconds between power regen ticks, in combat, standing", (ushort)10000)]
+        public static ushort POWER_REGEN_TIMER_COMBAT;
+
+        [ServerProperty("blackthorn", "feature_echoes", "Enable echo camps and their associated world scans, spawns, and broadcasts.", false)]
+        public static bool FEATURE_ECHOES;
+
+        [ServerProperty("blackthorn", "objective_alert_global_cooldown_seconds", "How often should mobs tell the player about quests in the zone.", 30)]
+        public static int OBJECTIVE_ALERT_GLOBAL_COOLDOWN_SECONDS;
+
+
+        #region ENHANCEMENT
+        [ServerProperty("enhancement", "util_item_level_factor", "When adding a stat from enhancement, how much util should be considered the max by multiplying this by the item's level.", 0.5)]
+        public static double UTIL_ITEM_LEVEL_FACTOR;
+
+        [ServerProperty("enhancement", "max_util_after_enhancement", "The cap util an item that was SCed and then Enhanced can reach.", 55)]
+        public static int MAX_UTIL_AFTER_ENHANCEMENT;
+
+        [ServerProperty("enhancement", "min_multiplier_of_remaining_util", "If there is X util open on an item, what is the minimum multiplier of that for the lower range. This is converted into a percent.", 50)]
+        public static int MIN_MULTIPLIER_OF_REMAINING_UTIL;
+
+        [ServerProperty("enhancement", "percent_chance_for_regular_stat", "The percentage chance that enhancing will add a regular stat, instead of skills and resists.", 60)]
+        public static int PERCENT_CHANCE_FOR_REGULAR_STAT;
+
+        [ServerProperty("enhancement", "enhance_item_level_max", "The highest level an enhanced item can reach. Items at this level cannot be enhanced.", 49)]
+        public static int ENHANCE_ITEM_LEVEL_MAX;
+
+        [ServerProperty("enhancement", "enhance_chance_for_mp", "The chance at each quality increase after 99 to actually get to 100%", 2)]
+        public static int ENHANCE_CHANCE_FOR_MP;
+
+        [ServerProperty("enhancement", "enhance_max_level_difference", "How much higher an item can be from the player's level and still be enhanced.", 10)]
+        public static int ENHANCE_MAX_LEVEL_DIFFERENCE;
+
+        [ServerProperty("enhancement", "enhance_skill_gap", "How close the player's tradeskill must be to the requirement. Is ignored if enhance_no_skill_requirement is true.", 300)]
+        public static int ENHANCE_SKILL_GAP;
+
+        [ServerProperty("enhancement", "enhance_no_skill_requirement", "If true, the player does not need any skill requirement to enhance their own items.", false)]
+        public static bool ENHANCE_NO_SKILL_REQUIREMENT;
+
+        [ServerProperty("enhancement", "enhance_difference_to_earn_skillups", "Multiply this number by the item level, as long as the enhancer's skill is less than that, they will get a skillup", 24.0)]
+        public static double ENHANCE_DIFFERENCE_TO_EARN_SKILLUPS;
+        #endregion
+
+        #region RANDOM OBJECT GENERATION
+
+        [ServerProperty("atlas_rog", "rog_toa_item_chance", "chance of generating an object with TOA stats (in %)", 0)]
 		public static int ROG_TOA_ITEM_CHANCE;
 		
 		[ServerProperty("atlas_rog", "rog_armor_weight", "chance of armor being included in the roll (in %)", 50)]
@@ -2539,11 +3951,38 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("atlas_rog", "rog_use_weighted_generation", "toggle weighted rolls vs. simple generation", false)]
 		public static bool ROG_USE_WEIGHTED_GENERATION;
 
-		#endregion
+        [ServerProperty("atlas_rog", "rog_use_player_spec", "whether or not to use player spec in determining item types for orbs", true)]
+        public static bool ROG_USE_PLAYER_SPEC;
 
-		#region CONTROLS_AUTOMATION
+        [ServerProperty("atlas_rog", "rog_use_player_spec_min", "the minimum spec a player must have to consider an item type", 2)]
+        public static int ROG_PLAYER_SPEC_MINIMUM;
 
-		[ServerProperty("controls_automation", "auto_select_opening_style", "Automatically perform the opening style of the currently selected style if conditions are not met (recursive).", false)]
+        [ServerProperty("atlas_rog", "group_boss_rog_chance", "chance for a group boss to drop an endgame ROG (in %)", 1.0)]
+        public static double GROUP_BOSS_ROG_CHANCE;
+
+        [ServerProperty("atlas_rog", "fz50_unnamed_rog_chance", "chance for an unnamed level 50+ frontier mob to drop an endgame ROG (in %)", 1.0)]
+        public static double FZ50_UNNAMED_ROG_CHANCE;
+
+        [ServerProperty("atlas_rog", "fz50_named_rog_chance", "chance for a named level 50+ frontier mob to drop an endgame ROG (in %)", 1.0)]
+        public static double FZ50_NAMED_ROG_CHANCE;
+
+        [ServerProperty("atlas_rog", "fz_boss_rog_chance", "chance for a frontier epic boss to drop an endgame ROG (in %)", 1.0)]
+        public static double FZ_BOSS_ROG_CHANCE;
+
+        [ServerProperty("atlas_rog", "df_prince_rog_chance", "chance for a Darkness Falls prince to drop an endgame ROG (in %)", 1.0)]
+        public static double DF_PRINCE_ROG_CHANCE;
+
+        [ServerProperty("atlas_rog", "legion_dragon_rog_chance", "chance for Legion or a dragon to drop an endgame ROG (in %)", 1.0)]
+        public static double LEGION_DRAGON_ROG_CHANCE;
+
+        [ServerProperty("atlas_rog", "kings_order_rog_chance", "chance for a King's Order mob to drop an endgame ROG (in %)", 1.0)]
+        public static double KINGS_ORDER_ROG_CHANCE;
+
+        #endregion
+
+        #region CONTROLS_AUTOMATION
+
+        [ServerProperty("controls_automation", "auto_select_opening_style", "Automatically perform the opening style of the currently selected style if conditions are not met (recursive).", false)]
 		public static bool AUTO_SELECT_OPENING_STYLE;
 
 		[ServerProperty("controls_automation", "allow_auto_backup_styles", "Allow players to set a style to be used automatically with /backupstyle.", false)]
@@ -2552,9 +3991,31 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("controls_automation", "allow_non_anytime_backup_styles", "If /backupstyle is enabled, can players set a non-anytime style as their backup?", false)] 
 		public static bool ALLOW_NON_ANYTIME_BACKUP_STYLES;
 
-		#endregion
+        [ServerProperty("controls_automation", "allow_spell_sequences", "Allow players to chain spells with /doublebind.", false)]
+        public static bool ALLOW_SPELL_SEQUENCES;
 
-		public static IDictionary<string, object> AllCurrentProperties { get; private set; }
+        [ServerProperty("controls_automation", "clear_spell_sequences_on_respec", "If true, cast sequences will be automatically cleared whenever the player respecs.", false)]
+        public static bool CLEAR_SPELL_SEQUENCES_ON_RESPEC;
+
+        #endregion
+
+        #region AUTOMATION
+        [ServerProperty("automation", "auto_start_game_path", "Enter the path to your game dll to automatically start the client upon server load.", "")]
+        public static string AUTO_START_GAME_PATH;
+
+        [ServerProperty("automation", "auto_start_game_username", "Enter the username to your account to automatically start the client upon server load.", "")]
+        public static string AUTO_START_GAME_USERNAME;
+
+        [ServerProperty("automation", "auto_start_game_password", "Enter the password to your account to automatically start the client upon server load.", "")]
+        public static string AUTO_START_GAME_PASSWORD;
+        #endregion AUTOMATION
+
+        #region EVENTS
+        [ServerProperty("events", "i50_event_active", "Enable the i50 event - all players will auto-spawn at i50 GLOCs with i50 mode enabled", false)]
+        public static bool I50_EVENT_ACTIVE;
+        #endregion EVENTS
+
+        public static IDictionary<string, object> AllCurrentProperties { get; private set; }
 
 		/// <summary>
 		/// Get a Dictionary that tracks all Properties by Key String
@@ -2584,7 +4045,7 @@ namespace DOL.GS.ServerProperties
 								continue;
 							
 							ServerPropertyAttribute att = (ServerPropertyAttribute)attribs[0];
-							
+                            
 							DbServerProperty serverProp = allProperties.Where(p => p.Key.Equals(att.Key, StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
 							
 							if (serverProp == null)
@@ -2594,16 +4055,7 @@ namespace DOL.GS.ServerProperties
 								serverProp.Category = att.Category;
 								serverProp.Key = att.Key;
 								serverProp.Description = att.Description;
-								if (att.DefaultValue is double)
-								{
-									CultureInfo myCIintl = new CultureInfo("en-US", false);
-									IFormatProvider provider = myCIintl.NumberFormat;
-									serverProp.DefaultValue = ((double)att.DefaultValue).ToString(provider);
-								}
-								else
-								{
-									serverProp.DefaultValue = att.DefaultValue.ToString();
-								}
+								serverProp.DefaultValue = FormatServerPropertyValue(att.DefaultValue, att.Separator);
 								serverProp.Value = serverProp.DefaultValue;
 							}
 							
@@ -2616,14 +4068,14 @@ namespace DOL.GS.ServerProperties
 			}
 		}
 		
-		/// <summary>
-		/// This method loads the property from the database and returns
-		/// the value of the property as strongly typed object based on the
-		/// type of the default value
-		/// </summary>
-		/// <param name="attrib">The attribute</param>
-		/// <returns>The real property value</returns>
-		public static void Load(ServerPropertyAttribute attrib, FieldInfo field, DbServerProperty prop)
+        /// <summary>
+        /// This method loads the property from the database and returns
+        /// the value of the property as strongly typed object based on the
+        /// type of the default value
+        /// </summary>
+        /// <param name="attrib">The attribute</param>
+        /// <returns>The real property value</returns>
+        public static void Load(ServerPropertyAttribute attrib, FieldInfo field, DbServerProperty prop)
 		{
 			string key = attrib.Key;
 			
@@ -2643,11 +4095,8 @@ namespace DOL.GS.ServerProperties
 			{
 				if (field.IsInitOnly && log.IsWarnEnabled)
 					log.WarnFormat("Property {0} is ReadOnly, Value won't be changed - {1} !", key, field.GetValue(null));
-				
-				//we do this because we need "1.0" to be considered double sometimes its "1,0" in other countries
-				CultureInfo myCIintl = new CultureInfo("en-US", false);
-				IFormatProvider provider = myCIintl.NumberFormat;
-				field.SetValue(null, Convert.ChangeType(prop.Value, attrib.DefaultValue.GetType(), provider));
+
+				field.SetValue(null, ConvertPropertyValue(prop.Value, attrib, field));
 			}
 			catch (Exception e)
 			{
@@ -2668,6 +4117,155 @@ namespace DOL.GS.ServerProperties
 				log.Info("Refreshing server properties...");
 
 			InitProperties();
+		}
+
+		/// <summary>
+		/// Updates a single server property in-memory and persists it to the database.
+		/// </summary>
+		public static bool TrySetPropertyValue(string key, object value)
+		{
+			if (string.IsNullOrWhiteSpace(key))
+			{
+				return false;
+			}
+
+			if (!AllDomainProperties.TryGetValue(key, out Tuple<ServerPropertyAttribute, FieldInfo, DbServerProperty> tuple))
+			{
+				return false;
+			}
+
+			ServerPropertyAttribute attrib = tuple.Item1;
+			FieldInfo field = tuple.Item2;
+			DbServerProperty prop = tuple.Item3;
+
+			try
+			{
+				object convertedValue = ConvertPropertyValue(value, attrib, field);
+				prop.Value = FormatServerPropertyValue(convertedValue, attrib.Separator);
+
+				if (!prop.IsPersisted)
+					GameServer.Database.AddObject(prop);
+				else
+					GameServer.Database.SaveObject(prop);
+
+				field.SetValue(null, convertedValue);
+
+				if (AllCurrentProperties != null)
+				{
+					AllCurrentProperties[key] = field.GetValue(null);
+				}
+
+				return true;
+			}
+			catch (Exception ex)
+			{
+				if (log.IsErrorEnabled)
+					log.Error($"Failed to update server property {key}", ex);
+
+				return false;
+			}
+		}
+
+		/// <summary>
+		/// Culture used for every property conversion, so that "1.0" is always a
+		/// double regardless of the culture the server happens to run under.
+		/// </summary>
+		private static readonly IFormatProvider PROPERTY_PROVIDER = new CultureInfo("en-US", false).NumberFormat;
+
+		/// <summary>
+		/// Converts a raw (database) property value to the type of the backing field.
+		/// Array fields are supported natively: the stored string is split on the
+		/// attribute separator (a comma unless overriden) and each element is
+		/// converted to the array's element type.
+		/// </summary>
+		private static object ConvertPropertyValue(object value, ServerPropertyAttribute attrib, FieldInfo field)
+		{
+			Type targetType = field.FieldType;
+
+			try
+			{
+				return ConvertToType(value, targetType, attrib.Separator);
+			}
+			catch (Exception)
+			{
+				// Fall back to the legacy behaviour (convert to the default value's type
+				// and let reflection widen it) so that a field/default type mismatch keeps
+				// loading the way it used to.
+				Type defaultType = attrib.DefaultValue?.GetType();
+
+				if (defaultType == null || defaultType == targetType)
+					throw;
+
+				return Convert.ChangeType(value, defaultType, PROPERTY_PROVIDER);
+			}
+		}
+
+		private static object ConvertToType(object value, Type targetType, string separator)
+		{
+			if (targetType.IsInstanceOfType(value))
+				return value;
+
+			if (targetType.IsArray)
+			{
+				Type elementType = targetType.GetElementType();
+				string raw = value == null ? string.Empty : FormatServerPropertyValue(value);
+
+				if (string.IsNullOrWhiteSpace(raw))
+					return Array.CreateInstance(elementType, 0);
+
+				string[] parts = raw.Split([string.IsNullOrEmpty(separator) ? "," : separator], StringSplitOptions.None);
+				Array result = Array.CreateInstance(elementType, parts.Length);
+
+				for (int i = 0; i < parts.Length; i++)
+					result.SetValue(ConvertToType(parts[i].Trim(), elementType, separator), i);
+
+				return result;
+			}
+
+			if (targetType == typeof(string))
+				return value == null ? string.Empty : FormatServerPropertyValue(value);
+
+			return Convert.ChangeType(value, targetType, PROPERTY_PROVIDER);
+		}
+
+		private static string FormatServerPropertyValue(object value)
+		{
+			return FormatServerPropertyValue(value, ",");
+		}
+
+		private static string FormatServerPropertyValue(object value, string separator)
+		{
+			if (value == null)
+			{
+				return string.Empty;
+			}
+
+			if (value is double d)
+			{
+				return d.ToString(PROPERTY_PROVIDER);
+			}
+
+			if (value is float f)
+			{
+				return f.ToString(PROPERTY_PROVIDER);
+			}
+
+			if (value is string s)
+			{
+				return s;
+			}
+
+			if (value is Array array)
+			{
+				string[] parts = new string[array.Length];
+
+				for (int i = 0; i < array.Length; i++)
+					parts[i] = FormatServerPropertyValue(array.GetValue(i), separator);
+
+				return string.Join(string.IsNullOrEmpty(separator) ? "," : separator, parts);
+			}
+
+			return value.ToString();
 		}
 
 		/// <summary>
@@ -2720,3 +4318,4 @@ namespace DOL.GS.ServerProperties
 		}
 	}
 }
+

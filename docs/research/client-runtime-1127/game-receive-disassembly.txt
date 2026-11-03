@@ -1,0 +1,209 @@
+{"path": "C:\\games\\btnew\\game1127.dll", "sha256": "1c652582b8f5273ced9578f5844db461ab8c4eb5c7e124b024689eef742465cb", "size": 5906432, "image_base": "0x400000", "machine": "0x14c", "entry_point": "0x247c000", "characteristics": "0x12f", "sections": [{"name": ".text", "va": "0x401000", "virtual_size": 3779266, "raw_size": 3780608}, {"name": ".rdata", "va": "0x79c000", "virtual_size": 1976686, "raw_size": 1978368}, {"name": ".data", "va": "0x97f000", "virtual_size": 28288260, "raw_size": 131072}, {"name": "Shared", "va": "0x247a000", "virtual_size": 4, "raw_size": 4096}, {"name": ".rsrc", "va": "0x247b000", "virtual_size": 3344, "raw_size": 4096}, {"name": ".btui", "va": "0x247c000", "virtual_size": 290, "raw_size": 4096}]}
+Linear slices: starts must be checked as instruction boundaries.
+
+SLICE 00419b45:00419ca2
+00419b45 55                       push     ebp
+00419b46 8bec                     mov      ebp, esp
+00419b48 81ec1c080000             sub      esp, 0x81c
+00419b4e 56                       push     esi
+00419b4f e8d0a40300               call     0x454024
+00419b54 833d0082990002           cmp      dword ptr [0x998200], 2
+00419b5b 8bf0                     mov      esi, eax
+00419b5d 7571                     jne      0x419bd0
+00419b5f 6a63                     push     0x63
+00419b61 e8fd763100               call     0x731263
+00419b66 8d45f8                   lea      eax, [ebp - 8]
+00419b69 50                       push     eax
+00419b6a 8d45f0                   lea      eax, [ebp - 0x10]
+00419b6d 50                       push     eax
+00419b6e 8d45fc                   lea      eax, [ebp - 4]
+00419b71 50                       push     eax
+00419b72 8d45f4                   lea      eax, [ebp - 0xc]
+00419b75 50                       push     eax
+00419b76 8d85e4f7ffff             lea      eax, [ebp - 0x81c]
+00419b7c 50                       push     eax
+00419b7d e86ee60000               call     0x4281f0
+00419b82 83c418                   add      esp, 0x18
+00419b85 eb3d                     jmp      0x419bc4
+00419b87 ff35f0a70401             push     dword ptr [0x104a7f0]
+00419b8d 8d85e4f7ffff             lea      eax, [ebp - 0x81c]
+00419b93 ff75fc                   push     dword ptr [ebp - 4]
+00419b96 50                       push     eax
+00419b97 ff75f8                   push     dword ptr [ebp - 8]
+00419b9a ff75f0                   push     dword ptr [ebp - 0x10]
+00419b9d ff75f4                   push     dword ptr [ebp - 0xc]
+00419ba0 e8b169ffff               call     0x410556
+00419ba5 8d45f8                   lea      eax, [ebp - 8]
+00419ba8 50                       push     eax
+00419ba9 8d45f0                   lea      eax, [ebp - 0x10]
+00419bac 50                       push     eax
+00419bad 8d45fc                   lea      eax, [ebp - 4]
+00419bb0 50                       push     eax
+00419bb1 8d45f4                   lea      eax, [ebp - 0xc]
+00419bb4 50                       push     eax
+00419bb5 8d85e4f7ffff             lea      eax, [ebp - 0x81c]
+00419bbb 50                       push     eax
+00419bbc e82fe60000               call     0x4281f0
+00419bc1 83c42c                   add      esp, 0x2c
+00419bc4 85c0                     test     eax, eax
+00419bc6 75bf                     jne      0x419b87
+00419bc8 6a62                     push     0x62
+00419bca e894763100               call     0x731263
+00419bcf 59                       pop      ecx
+00419bd0 8bc6                     mov      eax, esi
+00419bd2 5e                       pop      esi
+00419bd3 c9                       leave
+00419bd4 c3                       ret
+00419bd5 55                       push     ebp
+00419bd6 8bec                     mov      ebp, esp
+00419bd8 b82c2f0000               mov      eax, 0x2f2c
+00419bdd e81ed63500               call     0x777200
+00419be2 e83da40300               call     0x454024
+00419be7 833d0082990002           cmp      dword ptr [0x998200], 2
+00419bee 8945f8                   mov      dword ptr [ebp - 8], eax
+00419bf1 7404                     je       0x419bf7
+00419bf3 33c0                     xor      eax, eax
+00419bf5 c9                       leave
+00419bf6 c3                       ret
+00419bf7 56                       push     esi
+00419bf8 57                       push     edi
+00419bf9 6a61                     push     0x61
+00419bfb e863763100               call     0x731263
+00419c00 bf10270000               mov      edi, 0x2710
+00419c05 8d85d4d0ffff             lea      eax, [ebp - 0x2f2c]
+00419c0b 57                       push     edi
+00419c0c 50                       push     eax
+00419c0d e8aae40000               call     0x4280bc
+00419c12 8bf0                     mov      esi, eax
+00419c14 83c40c                   add      esp, 0xc
+00419c17 85f6                     test     esi, esi
+00419c19 7478                     je       0x419c93
+00419c1b 53                       push     ebx
+00419c1c 8d45f0                   lea      eax, [ebp - 0x10]
+00419c1f 50                       push     eax
+00419c20 8d45f4                   lea      eax, [ebp - 0xc]
+00419c23 50                       push     eax
+00419c24 8d85e4f7ffff             lea      eax, [ebp - 0x81c]
+00419c2a 50                       push     eax
+00419c2b 56                       push     esi
+00419c2c 6a00                     push     0
+00419c2e eb36                     jmp      0x419c66
+00419c30 ff35f0a70401             push     dword ptr [0x104a7f0]
+00419c36 8d85e4f7ffff             lea      eax, [ebp - 0x81c]
+00419c3c ff75fc                   push     dword ptr [ebp - 4]
+00419c3f 50                       push     eax
+00419c40 ff75f0                   push     dword ptr [ebp - 0x10]
+00419c43 ff75f8                   push     dword ptr [ebp - 8]
+00419c46 ff75f4                   push     dword ptr [ebp - 0xc]
+00419c49 e80869ffff               call     0x410556
+00419c4e 83c418                   add      esp, 0x18
+00419c51 3bde                     cmp      ebx, esi
+00419c53 7428                     je       0x419c7d
+00419c55 8d45f0                   lea      eax, [ebp - 0x10]
+00419c58 50                       push     eax
+00419c59 8d45f4                   lea      eax, [ebp - 0xc]
+00419c5c 50                       push     eax
+00419c5d 8d85e4f7ffff             lea      eax, [ebp - 0x81c]
+00419c63 50                       push     eax
+00419c64 56                       push     esi
+00419c65 53                       push     ebx
+00419c66 8d85d4d0ffff             lea      eax, [ebp - 0x2f2c]
+00419c6c 8d5dfc                   lea      ebx, [ebp - 4]
+00419c6f e866e40000               call     0x4280da
+00419c74 8bd8                     mov      ebx, eax
+00419c76 83c414                   add      esp, 0x14
+00419c79 85db                     test     ebx, ebx
+00419c7b 75b3                     jne      0x419c30
+00419c7d 8d85d4d0ffff             lea      eax, [ebp - 0x2f2c]
+00419c83 57                       push     edi
+00419c84 50                       push     eax
+00419c85 e832e40000               call     0x4280bc
+00419c8a 8bf0                     mov      esi, eax
+00419c8c 85f6                     test     esi, esi
+00419c8e 59                       pop      ecx
+00419c8f 59                       pop      ecx
+00419c90 758a                     jne      0x419c1c
+00419c92 5b                       pop      ebx
+00419c93 6a60                     push     0x60
+00419c95 e8c9753100               call     0x731263
+00419c9a 8b45f8                   mov      eax, dword ptr [ebp - 8]
+00419c9d 59                       pop      ecx
+00419c9e 5f                       pop      edi
+00419c9f 5e                       pop      esi
+00419ca0 c9                       leave
+00419ca1 c3                       ret
+
+SLICE 00454024:004540f1
+00454024 55                       push     ebp
+00454025 8bec                     mov      ebp, esp
+00454027 83ec1c                   sub      esp, 0x1c
+0045402a 53                       push     ebx
+0045402b 56                       push     esi
+0045402c 57                       push     edi
+0045402d e8f0d12d00               call     0x731222
+00454032 8bd8                     mov      ebx, eax
+00454034 e8e297fbff               call     0x40d81b
+00454039 e8b2030000               call     0x4543f0
+0045403e 8b3d08c37900             mov      edi, dword ptr [0x79c308] ; USER32.dll!PeekMessageA
+00454044 33f6                     xor      esi, esi
+00454046 eb2e                     jmp      0x454076
+00454048 837de812                 cmp      dword ptr [ebp - 0x18], 0x12
+0045404c 7507                     jne      0x454055
+0045404e c605eac0040101           mov      byte ptr [0x104c0ea], 1
+00454055 56                       push     esi
+00454056 56                       push     esi
+00454057 56                       push     esi
+00454058 8d45e4                   lea      eax, [ebp - 0x1c]
+0045405b 50                       push     eax
+0045405c ff150cc37900             call     dword ptr [0x79c30c] ; USER32.dll!GetMessageA
+00454062 8d45e4                   lea      eax, [ebp - 0x1c]
+00454065 50                       push     eax
+00454066 ff1510c37900             call     dword ptr [0x79c310] ; USER32.dll!TranslateMessage
+0045406c 8d45e4                   lea      eax, [ebp - 0x1c]
+0045406f 50                       push     eax
+00454070 ff1514c37900             call     dword ptr [0x79c314] ; USER32.dll!DispatchMessageA
+00454076 56                       push     esi
+00454077 56                       push     esi
+00454078 56                       push     esi
+00454079 8d45e4                   lea      eax, [ebp - 0x1c]
+0045407c 56                       push     esi
+0045407d 50                       push     eax
+0045407e ffd7                     call     edi
+00454080 85c0                     test     eax, eax
+00454082 75c4                     jne      0x454048
+00454084 5f                       pop      edi
+00454085 5e                       pop      esi
+00454086 8bc3                     mov      eax, ebx
+00454088 5b                       pop      ebx
+00454089 c9                       leave
+0045408a c3                       ret
+0045408b 6a0c                     push     0xc
+0045408d 68e0799600               push     0x9679e0
+00454092 e80d463200               call     0x7786a4
+00454097 e828ecffff               call     0x452cc4
+0045409c e8dcedffff               call     0x452e7d
+004540a1 84c0                     test     al, al
+004540a3 7504                     jne      0x4540a9
+004540a5 33c0                     xor      eax, eax
+004540a7 eb40                     jmp      0x4540e9
+004540a9 834de4ff                 or       dword ptr [ebp - 0x1c], 0xffffffff
+004540ad 8365fc00                 and      dword ptr [ebp - 4], 0
+004540b1 ff7514                   push     dword ptr [ebp + 0x14]
+004540b4 ff7510                   push     dword ptr [ebp + 0x10]
+004540b7 ff7508                   push     dword ptr [ebp + 8]
+004540ba e85bf2ffff               call     0x45331a
+004540bf 8945e4                   mov      dword ptr [ebp - 0x1c], eax
+004540c2 eb13                     jmp      0x4540d7
+004540c4 68e00f9400               push     0x940fe0 ; 'main thread'
+004540c9 ff75ec                   push     dword ptr [ebp - 0x14]
+004540cc e8c8f0ffff               call     0x453199
+004540d1 59                       pop      ecx
+004540d2 59                       pop      ecx
+004540d3 c3                       ret
+004540d4 8b65e8                   mov      esp, dword ptr [ebp - 0x18]
+004540d7 834dfcff                 or       dword ptr [ebp - 4], 0xffffffff
+004540db 6800a04702               push     0x247a000
+004540e0 ff158cc17900             call     dword ptr [0x79c18c] ; KERNEL32.dll!InterlockedDecrement
+004540e6 8b45e4                   mov      eax, dword ptr [ebp - 0x1c]
+004540e9 e8f1453200               call     0x7786df
+004540ee c21000                   ret      0x10

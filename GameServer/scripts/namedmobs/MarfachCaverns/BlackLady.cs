@@ -122,9 +122,9 @@ namespace DOL.GS
                 Add1.Heading = 2053;
                 Add1.AddToWorld();
         }
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
-            base.ProcessDeath(killer);
+            base.ProcessDeath(killer, measure);
             foreach (GameNPC npc in WorldMgr.GetNPCsFromRegion(CurrentRegionID))
             {
                 if (npc.Brain is OgressBrain)
@@ -267,6 +267,7 @@ namespace DOL.GS
     {
         public Ogress() : base()
         {
+            IsNamed = true;
         }
         public override int GetResist(eDamageType damageType)
         {

@@ -1,0 +1,104 @@
+{
+  "id": "albion_lore_22_the_legions_empty_signature",
+  "name": "The Legion's Empty Signature",
+  "storytext": "The counterfeit warrant leads to Castrum Arisus, where an undead garrison still performs the habits of empire. Legionnaires guard blank tablets. Centurions sign orders for roads that outlived their emperor. Somewhere within the drill is the command that turned muryan and hunters into clerks of a corpse.",
+  "summary": "Enter Castrum Arisus, break its paper garrison, and recover the magistrate's command tablet.",
+  "acceptText": "The road warrant names its source. Castrum Arisus lies southeast, well south of the hunter's position, and its dead clerks are still issuing orders.",
+  "finishText": "The command tablet lists every living traveler as a subject in arrears. As the last line becomes legible, the centurions close ranks around Arisus princeps. The final challenge begins here.",
+  "minLevel": 20,
+  "maxLevel": 27,
+  "recommendedLevel": 22,
+  "moneyReward": 0,
+  "expReward": 3200000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "questDependency": "albion_lore_21_wax_for_a_dead_magistrate",
+  "startQuestOnFinishId": "albion_lore_24_no_crown_beneath_the_dust",
+  "startNpcIds": [
+    "c8a03e0b-cf81-4a84-94dc-f4d551c1e76e"
+  ],
+  "startNpcNames": [
+    "Commander Hayward"
+  ],
+  "metadata": {
+    "chain": "The Dead Magistrate's Road",
+    "chapterRole": "The undead bureaucracy",
+    "overarchingStory": "A dead Roman magistrate beneath Castrum Arisus is using muryan couriers, hired hunters, and an undead garrison to resurrect his authority over Cornwall's roads. The player follows his paper empire from tally to writ to command tablet, then proves that Albion's living peace cannot be inherited by a corpse.",
+    "route": "Auto-starts at the targeted Cornwall hunter at 403696,675182. Castrum Arisus Princeps is southeast at approximately 406005,681439, about 6700 coordinate units away and predominantly south. Quest 4 auto-starts inside the castrum.",
+    "dbAnchors": "Verified in production MariaDB: Castrum Arisus Princeps is an exploration area controller in Region=239 at approximately 406005,681439; skeletal legionnaire Realm=0 Region=239 level 18; skeletal centurion Realm=0 Region=239 level 21, with dense spawns inside the castrum."
+  },
+  "steps": [
+    {
+      "stepId": "alb-empty-signature-22-castrum",
+      "order": 1,
+      "type": "travel_to_area",
+      "description": "Follow the warrant southeast, predominantly south, to Castrum Arisus Princeps.",
+      "targetCount": 1,
+      "areaName": "Castrum Arisus Princeps",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The dead do not shamble here. They queue, salute, and carry blank tablets from one ruined desk to another."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-empty-signature-22-legionnaires",
+      "order": 2,
+      "type": "kill_enemies",
+      "description": "Break four skeletal legionnaires guarding the castrum's records.",
+      "targetCount": 4,
+      "mobName": "skeletal legionnaire",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Each fallen legionnaire drops a blank wax slate. Only the centurions are trusted with the magistrate's true command."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-empty-signature-22-tablet",
+      "order": 3,
+      "type": "recover_item_from_enemy",
+      "description": "Take the magistrate's command tablet from a skeletal centurion.",
+      "targetCount": 1,
+      "mobName": "skeletal centurion",
+      "regionId": 239,
+      "itemId": "BT_Arisus_Command_Tablet",
+      "triggerResults": [
+        {
+          "type": "DestroyItem",
+          "data": "BT_Counterfeit_Road_Writ"
+        },
+        {
+          "type": "CustomClass",
+          "data": "TriggerResultHandler_QuestScene",
+          "data2": "[{\"delayMs\":250,\"type\":\"npc_turn_to_player\",\"npcId\":\"cdb4baf0-970c-49fc-a33c-0fad6593614e\",\"npcName\":\"Arisus princeps\",\"radius\":5000},{\"delayMs\":600,\"type\":\"npc_emote\",\"data\":\"Military\",\"npcId\":\"cdb4baf0-970c-49fc-a33c-0fad6593614e\",\"npcName\":\"Arisus princeps\",\"radius\":5000},{\"delayMs\":950,\"type\":\"say_to_player\",\"data\":\"Centurion, amend the roll. One armed debtor has entered without leave.\",\"npcId\":\"cdb4baf0-970c-49fc-a33c-0fad6593614e\",\"npcName\":\"Arisus princeps\",\"radius\":5000}]"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The bronze tablet names every traveler a debtor to Arisus. Behind the centurions, a laurel-crowned corpse raises its head."
+        }
+      ]
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "BT_Arisus_Command_Tablet",
+      "Name": "Command Tablet of Arisus",
+      "Level": 22,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 499,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    }
+  ]
+}

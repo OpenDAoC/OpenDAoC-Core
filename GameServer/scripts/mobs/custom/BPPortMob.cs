@@ -53,7 +53,7 @@ namespace DOL.GS.Scripts
         public override int MeleeAttackRange => 400;
 
         #endregion
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
             foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE)) //3600 units
             {
@@ -63,7 +63,7 @@ namespace DOL.GS.Scripts
                 player.MoveTo(90, 51597, 38366, 10858, 3281);// Moved player to specified location
             }
 
-            base.ProcessDeath(killer);
+            base.ProcessDeath(killer, measure);
         }
     }
 }

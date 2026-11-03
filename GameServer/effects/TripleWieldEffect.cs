@@ -57,16 +57,24 @@ namespace DOL.GS.Effects
 			if (attacker.IsAlive == false) return;
 			if (atkArgs.AttackData.Weapon == null) return; // no weapon attack
 
+			// Calculate damage with variance like damage adds
 			int weaponAttackSpeed = atkArgs.AttackData.GetWeaponAttackSpeed();
-			double damage = atkArgs.AttackData.Weapon.DPS_AF * weaponAttackSpeed * 0.001;
-			double damageResisted = damage * target.GetResist(eDamageType.Body) * -0.01;
+			double baseDamage = atkArgs.AttackData.Weapon.DPS_AF * weaponAttackSpeed * 0.001;
+
+			// Apply variance (same as damage adds: 0.8 to 1.33)
+			double minVariance = 0.8;
+			double maxVariance = minVariance * (5 / 3.0);
+			double variance = minVariance + Util.RandomDoubleIncl() * (maxVariance - minVariance);
+
+			double damage = baseDamage * variance;
+			double damageResisted = damage * target.GetResist(eDamageType.Energy) * -0.01;
 
 			AttackData ad = new AttackData();
 			ad.Attacker = attacker;
 			ad.Target = target;
 			ad.Damage = (int)(damage + damageResisted);
 			ad.Modifier = (int)damageResisted;
-			ad.DamageType = eDamageType.Body;
+			ad.DamageType = eDamageType.Energy;
 			ad.AttackType = AttackData.eAttackType.Spell;
 			ad.AttackResult = eAttackResult.HitUnstyled;
 

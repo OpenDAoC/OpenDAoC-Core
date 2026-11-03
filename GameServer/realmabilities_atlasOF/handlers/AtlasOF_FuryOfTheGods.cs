@@ -19,12 +19,17 @@ namespace DOL.GS.RealmAbilities
 
         public override int GetReUseDelay(int level)
         {
-            return 1800;
+            return 900;
+        }
+
+        public override bool CheckRequirement(GamePlayer player)
+        {
+            return player.Level >= 40;
         }
 
         public override void AddEffectsInfo(IList<string> list)
         {
-            list.Add($"Value: {Math.Abs(GetDamageAddAmount())}%");
+            list.Add($"Value: {Math.Abs(GetDamageAddAmount())}");
             list.Add("Target: Group");
             list.Add("Duration: 30 sec");
             list.Add("Casting time: instant");
@@ -32,7 +37,8 @@ namespace DOL.GS.RealmAbilities
 
         protected override double GetDamageAddAmount()
         {
-            return -30.0;
+            // [BT] Non-percent based, lower value.
+            return 20.0;
         }
     }
 }

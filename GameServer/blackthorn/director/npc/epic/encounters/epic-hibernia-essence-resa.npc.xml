@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="epic-hibernia-essence-resa"
+     version="2"
+     classType="DOL.GS.NightSpawn"
+     name="Resa"
+     model="310"
+     level="12"
+     size="50"
+     realm="3"
+     speed="200"
+     respawnInterval="5m"
+     thinkInterval="500">
+    <spawn regionId="241"
+           x="374900"
+           y="491800"
+           z="4633"
+           heading="2048" />
+    <behaviors>
+        <aggressive aggroLevel="0"
+                    aggroRange="0" />
+    </behaviors>
+    <equiptemplate id="5d0a3d5d-da66-4372-8402-4941a1197a0c" />
+</npc>

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="midgard-mystic-epic-30-forgotten-journey"
+       version="8"
+       name="Epic - Forgotten Journey"
+       startNpcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
+       minLevel="30"
+       maxLevel="50"
+       repeatLimit="1"
+       nativeOffer="false"
+       nextQuestId="midgard-mystic-epic-40-the-three-sisters">
+    <summary>Follow Gunnar Alfevson's last journey into Muspelheim, recover the final fragment of his father's crest, and ask Sinyr to forge the Grenlock Crest anew.</summary>
+    <story>Gunnar was the last of Svan Alfevson's sons. Grief drove the aging warrior from Vasudheim with the final piece of the Grenlock Crest, and he never returned from Muspelheim. Anrid believes Gunnar's shade still holds the fragment. If all four pieces can be reunited in Muspelheim's fire, the promise made to the Grenlock dead may at last be fulfilled.</story>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="29, 27, 30" />
+        <quest-completed questId="midgard-mystic-epic-25-fallen-warrior" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
+                     count="3" />
+        <give-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
+                   count="3" />
+    </on-abandon>
+    <steps>
+        <step id="hear-gunnars-journey">
+            <title>The Last Son of Svan</title>
+            <description>Welcome! Are you prepared to complete the journey you started long ago? This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Anrid in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Welcome! Are you prepared to [complete] the journey you started long ago?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="complete">
+                        <actions>
+                            <say-to-player target="event-player">Very well the, let us proceed.</say-to-player>
+                            <say-to-player target="event-player">The last of Svan's sons went by the name Gunnar, a mighty warrior and wise in the ways of worship. Gunnar outlived his brothers and like his father was a good man. Yet, the tradegy of his father's death struck Gunnar very hard. Even the birth of his own sons could not raise him from the pain. So it was that on a cold morning within the town of Vasudfheim, the ageing Viking took up his axe and headed towards Mularn. He paused only briefly to purchase supplies within Haggerfel. Then, according to the townsfolk, Gunnar set out into the fires of Muspelheim and [did not return]</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="did not return">
+                        <actions>
+                            <say-to-player target="event-player">In tribute of the great warrior, as baby born each generation within Vasudheim bears Gunnar's honored named. Gunnar carried with him, the fourth piece of the Grenlock crest. If you are to find this piece, you must start your journey within Musoelheim! When you have obtained it, return to me.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
+                             phrase="complete"
+                             prompt="Anrid asks if you are prepared to [complete] the journey." />
+                <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
+                             phrase="did not return"
+                             prompt="Gunnar entered Muspelheim and [did not return]." />
+            </objectives>
+        </step>
+        <step id="free-gunnars-shade">
+            <title>The Shade of Gunnar</title>
+            <description>Find and defeat the Shade of Gunnar at the skeleton camp in Muspelheim, then recover his Grenlock Crest Piece.</description>
+            <goal>Defeat Shade of Gunnar in Muspelheim.</goal>
+            <npc-behaviors>
+                <npc npcId="100005005">
+                    <on-death>
+                        <actions>
+                            <broadcast radius="1200">The Shade of Gunnar says, "You honor Gunnar's passing! Treat well the treasures that lay within!"</broadcast>
+                        </actions>
+                    </on-death>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <kill mobId="100005005" />
+            </objectives>
+            <on-complete>
+                <message>Before the battle, the shade warned, "Gunnar is no longer! Yet what you seek still lay within me! Take it if you can!" You recover Gunnar's piece of the Grenlock Crest.</message>
+                <give-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
+                           count="1" />
+            </on-complete>
+        </step>
+    </steps>
+        <rewards experience="71886023" money="20000" realmPoints="0" bountyPoints="0">
+    </rewards>
+</quest>

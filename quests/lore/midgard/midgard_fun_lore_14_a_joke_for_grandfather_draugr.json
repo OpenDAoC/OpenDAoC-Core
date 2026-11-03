@@ -1,0 +1,155 @@
+{
+  "id": "midgard_fun_lore_14_a_joke_for_grandfather_draugr",
+  "name": "A Joke for Grandfather Draugr",
+  "storytext": "Gythja of Bragi says Midgard's memorial feasts once included one affectionate joke told in the hearing of the dead. Not mockery, but correction: a reminder that even honored ancestors were expected to endure a little laughter if they wished to keep the living honest. Lately that custom has been skipped in favor of heavy faces and respectable silence. The draugr beneath Gotar have responded exactly as one might expect from men denied their final turn at being teased.",
+  "summary": "Gythja of Bragi wants you to carry the old memorial jest to the Cursed Tomb and remind the dead that Midgard still honors them without becoming pompous.",
+  "acceptText": "The priestess says reverence without warmth goes sour quickly in the north. If the dead are only feared, they grow touchy. If they are remembered properly, they usually settle into their dignity with better manners.",
+  "finishText": "Audun says the tomb has quieted in the right way. Not silence from suppression, but the relieved stillness of old men who have finally been allowed to hear the family story told properly again. He says the next missing embarrassment belongs to the living hosts of Midgard, who have forgotten that guest-right should involve generosity, not display.",
+  "minLevel": 13,
+  "maxLevel": 17,
+  "recommendedLevel": 14,
+  "moneyReward": 0,
+  "expReward": 210000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_fun_lore_08_the_toast_that_refused_to_end",
+  "startNpcNames": [
+    "Gythja of Bragi"
+  ],
+  "metadata": {
+    "chain": "The Five Useful Embarrassments",
+    "chapterRole": "Buried courtesy",
+    "overarchingStory": "Midgard's old Midwinter customs were never meant to be solemn perfection. They were meant to keep people brave, generous, and pleasantly impossible to intimidate. But several parts of the old seasonal etiquette have been lost, improved, miscopied, or stolen, and the realm has grown oddly stiff in all the wrong places. Each chapter restores one useful embarrassment until Midgard remembers how to face winter with dignity, appetite, and a sense of humor."
+  },
+  "steps": [
+    {
+      "stepId": "mid-fun-14-bragi",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Gythja of Bragi why the dead need a joke at Midwinter.",
+      "targetCount": 1,
+      "npcName": "Gythja of Bragi",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Because praise alone makes ancestors unbearable. A proper memorial feast remembers courage, gives thanks, and then tells one true, affectionate joke so the dead do not imagine themselves improved by dying. Carry this blank scroll to the tomb and answer me with [Even the honored may be laughed at]."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-14-whisper",
+      "order": 2,
+      "type": "whisper_to_npc",
+      "description": "Give Bragi's priestess the old answer.",
+      "targetCount": 1,
+      "npcName": "Gythja of Bragi",
+      "regionId": 101,
+      "phrase": "Even the honored may be laughed at",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Exactly. That is how affection avoids becoming marble."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-14-scroll",
+      "order": 3,
+      "type": "receive_item_from_npc",
+      "description": "Receive Bragi's blank memorial scroll.",
+      "targetCount": 1,
+      "npcName": "Gythja of Bragi",
+      "regionId": 101,
+      "itemId": "Blank_Scroll"
+    },
+    {
+      "stepId": "mid-fun-14-entrance",
+      "order": 4,
+      "type": "travel_to_area",
+      "description": "Reach the Cursed Tomb Entrance and announce your purpose there.",
+      "targetCount": 1,
+      "areaName": "Cursed Tomb Entrance",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The tomb mouth feels stiff with offended dignity, as though generations of dead have spent years waiting for the living to lighten up."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-14-tomb",
+      "order": 5,
+      "type": "travel_to_zone",
+      "description": "Enter the Cursed Tomb and seek the part of the dead that has grown too grand for itself.",
+      "targetCount": 1,
+      "zoneName": "Cursed Tomb",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Inside, the dead feel less hungry than offended, which is somehow much harder to please."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-14-draugr",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat draugr warriors who have mistaken solemnity for honor.",
+      "targetCount": 5,
+      "mobName": "draugr warrior"
+    },
+    {
+      "stepId": "mid-fun-14-use-scroll",
+      "order": 7,
+      "type": "use_item",
+      "description": "Use the memorial scroll in the Cursed Tomb and let the old family jest be heard again.",
+      "targetCount": 1,
+      "itemId": "Blank_Scroll",
+      "zoneName": "Cursed Tomb",
+      "prerequisite": {
+        "type": "BeInZone",
+        "failMessage": "You must be inside the Cursed Tomb to restore the missing memorial jest."
+      },
+      "triggerResults": [
+        {
+          "type": "DestroyItem",
+          "data": "Blank_Scroll"
+        },
+        {
+          "type": "GiveItem",
+          "data": "Elder_Runed_Scroll"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Faint lines rise across the page like remembered laughter finally being allowed back into a hall that had grown too stiff."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-14-audun",
+      "order": 8,
+      "type": "talk_to_npc",
+      "description": "Bring the answered scroll to Audun.",
+      "targetCount": 1,
+      "npcName": "Audun",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Good. Midgard's dead do not demand less respect than other folk. They demand better balance. You can honor a man, miss him, and still tell the story about the time he slipped on fish-bones in front of a jarl. That is how love avoids becoming worship."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Audun says the dead have accepted their proper winter embarrassment, and living hosts are next."
+        }
+      ]
+    }
+  ]
+}

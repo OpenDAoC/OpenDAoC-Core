@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Net.Http;
 using System.Reflection;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using DOL.Logging;
 using JNogueira.Discord.WebhookClient;
 
@@ -15,7 +16,7 @@ namespace DOL.GS
 
         public static void Initialize()
         {
-            if (!Properties.DISCORD_ACTIVE)
+            if (!DiscordRuntimeSettings.NotificationsEnabled || !Properties.DISCORD_ACTIVE)
                 return;
 
             TryAddClient(WebhookType.Default, Properties.DISCORD_WEBHOOK_ID);
@@ -28,7 +29,9 @@ namespace DOL.GS
         public static bool TryGetClient(WebhookType type, out DiscordWebhookClient client)
         {
             client = null;
-            return Properties.DISCORD_ACTIVE && _clients.TryGetValue(type, out client);
+            return DiscordRuntimeSettings.NotificationsEnabled
+                && Properties.DISCORD_ACTIVE
+                && _clients.TryGetValue(type, out client);
         }
 
         private static void TryAddClient(WebhookType type, string webhookUrl)
@@ -53,9 +56,8 @@ namespace DOL.GS
                 DiscordWebhookClient discordClient = new(webhookHttpClient);
                 _clients[type] = discordClient;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Console.WriteLine($"Failed to create Discord client for {type} with URL {webhookUrl}: {ex.Message}");
             }
         }
     }

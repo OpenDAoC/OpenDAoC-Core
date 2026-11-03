@@ -1,0 +1,98 @@
+{
+  "id": "bt_intro_02a_albion_first_duty",
+  "questId": 889110,
+  "name": "Blackthorn Introduction II: Albion's First Duty",
+  "storytext": "Your first lesson outside Albion's walls is simple: the king's road matters. Blackthorn's world opens once you leave town with a purpose, and Albion teaches that purpose through road-watch, witness, and response.",
+  "summary": "Take Stephon the Crier's warning to Bouditha's Camp in Camelot Hills, deal with the young cutpurses gathering there, and report what you learn.",
+  "acceptText": "Stephon the Crier has heard that young cutpurses are using Bouditha's Camp as a first stop before troubling the roads. He wants someone to see the camp with fresh eyes.",
+  "finishText": "You stepped beyond town, found a real camp on the Camelot Hills road, answered its local threat, and returned with proof. That loop of briefing, field work, and return is one of Blackthorn's core rhythms.",
+  "minLevel": 1,
+  "maxLevel": 50,
+  "recommendedLevel": 3,
+  "moneyReward": 400,
+  "expReward": 450,
+  "repeatable": false,
+  "category": "Introduction",
+  "realm": 1,
+  "startNpcNames": [
+    "Stephon the Crier"
+  ],
+  "finishType": 1,
+  "startQuestOnFinish": 889101,
+  "metadata": {
+    "chain": "Blackthorn Introduction",
+    "chapterRole": "First Field Duty",
+    "overarchingStory": "This chain introduces the practical systems that define everyday life on Blackthorn: support, training, field work, crafting, enhancement, rested progression, and the first step toward battleground RvR.",
+    "dbGrounding": "Production DB validates Stephon the Crier in Camelot City, Squire Graid in Albion, Bouditha's Camp as an exploration area in region 239, and young cutpurse as a level 3 hostile cluster near that camp."
+  },
+  "steps": [
+    {
+      "stepId": "intro-02a-stephon",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask Stephon the Crier what has changed on the road out of Camelot.",
+      "targetCount": 1,
+      "npcName": "Stephon the Crier",
+      "regionId": 10,
+      "phrase": "I will keep the road",
+      "prompt": "Good. Then hear something useful before you hear something grand. Players grow stronger out there, not in the safety of a courtyard, and most of Blackthorn's real lessons begin once you step into the field with a clear task. Young cutpurses have been gathering at Bouditha's Camp in Camelot Hills before spilling onto the road. If you are ready to take your first proper duty, answer me with [I will keep the road].",
+      "response": "Then go and let the road teach you what town cannot. Travel to Bouditha's Camp in Camelot Hills, put down the young cutpurses using it as cover, and report what you find to Squire Graid in Salisbury.",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Blackthorn expects you to step out, complete field work, and return with results. This is the loop many of the server's quests build on."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-02a-hills",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to Bouditha's Camp in Camelot Hills.",
+      "targetCount": 1,
+      "areaName": "Bouditha's Camp",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Once you leave town, your journal and map matter even more. Use them to keep nearby work efficient instead of wandering without direction."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-02a-bandits",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat young cutpurses gathering at Bouditha's Camp.",
+      "targetCount": 4,
+      "mobName": "young cutpurse",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "This kind of short local objective is a good model for how to pick up momentum early on Blackthorn."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-02a-graid",
+      "order": 4,
+      "type": "talk_to_npc",
+      "description": "Report what you found to Squire Graid in Salisbury Plains.",
+      "targetCount": 1,
+      "npcName": "Squire Graid",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "That will do for a first duty. You took instruction, carried it into the field, and returned with the road quieter than you found it. Remember that rhythm. Blackthorn rewards players who turn small errands into steady progress."
+        },
+        {
+          "type": "FinishQuestAtNPC"
+        }
+      ]
+    }
+  ]
+}

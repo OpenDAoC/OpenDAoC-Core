@@ -34,7 +34,7 @@ namespace DOL.GS.Trainer
 			get { return eCharacterClass.Bonedancer; }
 		}
 
-		public const string WEAPON_ID1 = "bonedancer_item";
+		public const string WEAPON_ID1 = "dbe_848218";
 
 		public BonedancerTrainer() : base()
 		{
@@ -52,7 +52,7 @@ namespace DOL.GS.Trainer
 			// check if class matches.
 			if (player.CharacterClass.ID == (int)TrainedClass)
 			{
-				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "BonedancerTrainer.Interact.Text2", this.Name), eChatType.CT_System, eChatLoc.CL_ChatWindow);
+				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "BonedancerTrainer.Interact.Text2", this.Name, player.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_ChatWindow);
 			}
 			else
 			{
@@ -81,20 +81,20 @@ namespace DOL.GS.Trainer
 		/// <returns></returns>
 		public override bool WhisperReceive(GameLiving source, string text)
 		{
-			if (!base.WhisperReceive(source, text)) return false;
-			GamePlayer player = source as GamePlayer;
-			String lowerCase = text.ToLower();
-			
-			if (lowerCase == LanguageMgr.GetTranslation(player.Client.Account.Language, "BonedancerTrainer.WhisperReceiveCase.Text1"))
-			{
-				// promote player to other class
-				if (CanPromotePlayer(player))
-				{
-					PromotePlayer(player, (int)eCharacterClass.Bonedancer, LanguageMgr.GetTranslation(player.Client.Account.Language, "BonedancerTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
-					player.ReceiveItem(this, WEAPON_ID1);
-				}
-			}
-			return true;
+            if (!base.WhisperReceive(source, text)) return false;
+            GamePlayer player = source as GamePlayer;
+            String lowerCase = text.ToLower();
+
+            if (lowerCase == LanguageMgr.GetTranslation(player.Client.Account.Language, "BonedancerTrainer.WhisperReceiveCase.Text1"))
+            {
+                // promote player to other class
+                if (CanPromotePlayer(player))
+                {
+                    PromotePlayer(player, (int)eCharacterClass.Bonedancer, LanguageMgr.GetTranslation(player.Client.Account.Language, "BonedancerTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
+                    player.ReceiveItem(this, WEAPON_ID1);
+                }
+            }
+            return true;
 		}
 	}
 }

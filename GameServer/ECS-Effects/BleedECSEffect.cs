@@ -31,6 +31,7 @@ namespace DOL.GS
             AttackData ad = bleedHandler.CalculateDamageToTarget(Owner);
             ad.Modifier = _nextTickDamage * SpellHandler.Target.GetResist(SpellHandler.Spell.DamageType) / -100;
             ad.Damage = _nextTickDamage + ad.Modifier;
+            ad.CausesCombat = false;
             bleedHandler.SendDamageMessages(ad);
 
             foreach (GamePlayer player in ad.Target.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))

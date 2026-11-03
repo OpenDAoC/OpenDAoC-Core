@@ -26,6 +26,13 @@ namespace DOL.GS.Spells
 
         private bool IsValidSummonLocation()
         {
+            // [BT] - Auto-sleep main pet when casting FnF turrets
+            if (Caster.ControlledBrain is TurretMainPetBrain mainPetBrain && mainPetBrain.Awakened)
+            {
+                // Automatically put the main pet to sleep (ends Awakened state)
+                mainPetBrain.Stay();
+            }
+
             int count = 0;
             Region region = WorldMgr.GetRegion(Caster.CurrentRegion.ID);
             GamePlayer playerCaster = Caster as GamePlayer;

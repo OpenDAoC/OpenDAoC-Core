@@ -9,10 +9,13 @@ using System.Net.Sockets;
 using System.Reflection;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
+using Blackthorn.GS;
 using DOL.Config;
 using DOL.Database;
 using DOL.Database.Attributes;
 using DOL.Events;
+using DOL.GS.AntiCheat;
 using DOL.GS.Appeal;
 using DOL.GS.Behaviour;
 using DOL.GS.DatabaseUpdate;
@@ -24,12 +27,15 @@ using DOL.GS.PlayerTitles;
 using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
 using DOL.GS.ServerRules;
+using DOL.GS.Services;
+using DOL.GS.Versioning;
 using DOL.Language;
 using DOL.Logging;
 using DOL.Mail;
 using DOL.Network;
 using DOL.Timing;
 using JNogueira.Discord.WebhookClient;
+using Type = System.Type;
 
 namespace DOL.GS
 {
@@ -41,7 +47,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Defines a logger for this class.
 		/// </summary>
-		private static Logger log;
+		protected static Logger log;
 
 		#region Variables
 
@@ -101,12 +107,17 @@ namespace DOL.GS
 		/// Game server status variable
 		/// </summary>
 		protected EGameServerStatus m_status;
+		private int _stopRequested;
 
 		/// <summary>
 		/// World save timer
 		/// </summary>
 		protected Timer m_timer;
 		private readonly Lock _saveTimerLock = new();
+		private Timer m_patchNotesTimer;
+		private readonly Lock _patchNotesTimerLock = new();
+		private readonly Lock _patchNotesLock = new();
+		private readonly CancellationTokenSource _patchNotesShutdownTokenSource = new();
 
 		/// <summary>
 		/// A general logger for the server
@@ -116,7 +127,15 @@ namespace DOL.GS
 			get { return log; }
 		}
 
-		public List<String> PatchNotes;
+		private const string DefaultPatchNotesFile = "patch-notes.md";
+		private const string DefaultPatchNotesMessage = "No server news is currently available.";
+		private const int PatchNotesRefreshIntervalMilliseconds = 60 * MINUTE_CONV;
+		private static readonly HttpClient PatchNotesHttpClient = new() { Timeout = TimeSpan.FromSeconds(15) };
+
+		public List<string> PatchNotes = [DefaultPatchNotesMessage];
+		private Dictionary<string, DiscordPatchNoteChannel> _patchNoteChannelMentions = new(StringComparer.Ordinal);
+		public string LastPatchNotesPath { get; private set; }
+		public string LastPatchNotesError { get; private set; }
 
 		#endregion
 
@@ -158,6 +177,8 @@ namespace DOL.GS
 		/// Gets the server NpcManager
 		/// </summary>
 		public NpcManager NpcManager { get; protected set; }
+
+		public IKeepActivitiesService KeepActivitiesService { get; protected set; }
 
 		protected virtual IServerRules ServerRulesImpl
 		{
@@ -271,23 +292,30 @@ namespace DOL.GS
 			if (!LoggerManager.Initialize(logConfig.FullName))
 				return;
 
+			Logger startupLogger = LoggerManager.Create(typeof(GameServer));
+			if (startupLogger.IsInfoEnabled)
+				startupLogger.Info($"Starting {ApplicationVersion.ServiceName} version {ApplicationVersion.Value}");
+
 			//Create the instance
 			m_instance = new GameServer(config);
 		}
 		#endregion
 
 		#region Start
-
-		/// <summary>
-		/// Starts the server
-		/// </summary>
-		/// <returns>True if the server was successfully started</returns>
-		public override bool Start()
+        DOL.GS.API.ApiHost WebServer = null;
+        /// <summary>
+        /// Starts the server
+        /// </summary>
+        /// <returns>True if the server was successfully started</returns>
+        public override bool Start()
 		{
 			Stopwatch stopwatch = Stopwatch.StartNew();
 
 			try
 			{
+				if (!EconomyGuardService.CanStart(Configuration.RootDirectory))
+					return false;
+
 				//Manually set ThreadPool min thread count.
 				ThreadPool.GetMinThreads(out int minWorkerThreads, out int minIOCThreads);
 				ThreadPool.GetMaxThreads(out int maxWorkerThreads, out int maxIOCThreads);
@@ -381,6 +409,9 @@ namespace DOL.GS
 				if (!InitComponent(WorldMgr.EarlyInit(out regionsData), "World Manager PreInitialization"))
 					return false;
 
+				if (!InitComponent(ServerLineOfSight.Init(), "Server Line of Sight Initialization"))
+					return false;
+
 				//---------------------------------------------------------------
 				//Try to initialize the Pathfinding Manager
 				if (!InitComponent(PathfindingProvider.Init(), "Pathfinding Manager Initialization"))
@@ -453,6 +484,50 @@ namespace DOL.GS
 					return false;
 
 				//---------------------------------------------------------------
+				//Load keep activities service
+				if (!InitComponent(() => KeepActivitiesService = new DbKeepActivitiesService(), "Keep Activities Service"))
+					return false;
+
+                //---------------------------------------------------------------
+                //Load supply camps
+                if (!InitComponent(SupplyCampService.Instance.Load(), "Supply Camp Service"))
+					return false;
+
+				//---------------------------------------------------------------
+				//Load scouting posts
+				if (!InitComponent(ScoutingPostService.Instance.Load(), "Scouting Post Service"))
+					return false;
+
+                //---------------------------------------------------------------
+                //Compute the initial exposed keeps
+                if (!InitComponent(() => ExposedKeepService.Instance.Recompute(), "Exposed Keep Service"))
+                    return false;
+
+                if (!InitComponent(PvPKillLogService.Init(), "PvP Kill Log Service"))
+                    return false;
+
+                if (!InitComponent(AuditLogService.Init(), "Audit Log Service"))
+                    return false;
+
+                if (!InitComponent(EconomyGuardService.Init(), "Economy Exploit Guard"))
+                    return false;
+
+                if (!InitComponent(CommandUsageStatsService.Init(), "Command Usage Stats Service"))
+                    return false;
+
+                if (!InitComponent(ActionTimingPersistenceService.Init(), "Action Timing Persistence Service"))
+                    return false;
+
+                if (!InitComponent(PvPFightTrackingService.Init(), "PvP Fight Tracking Service"))
+                    return false;
+
+                if (!InitComponent(EloRatingService.Init(), "ELO Rating Service"))
+                    return false;
+
+                if (!InitComponent(FeatureFlagService.Init(), "Feature Flag Service"))
+                    return false;
+
+				//---------------------------------------------------------------
 				//Load the door manager
 				if (!InitComponent(DoorMgr.Init(), "Door Manager"))
 					return false;
@@ -503,6 +578,11 @@ namespace DOL.GS
 					log.InfoFormat("Not Loading Quest Manager : Obeying Server Property <load_quests> - {0}", Properties.LOAD_QUESTS);
 
 				//---------------------------------------------------------------
+				//Initialize global quest generation mob tracking
+				if (!InitComponent(() => QuestGen.InitializeGlobalUsedMobs(), "Quest Generation Mob Tracking"))
+					return false;
+
+				//---------------------------------------------------------------
 				//Notify our scripts that everything went fine!
 				GameEventMgr.Notify(ScriptEvent.Loaded);
 
@@ -519,51 +599,105 @@ namespace DOL.GS
 				if (!InitComponent(base.Start(), "base.Start()"))
 					return false;
 
+				// Browser clients reach the game port through WebSockets (websocket_bridge_port).
+				IPAddress gameIp = Configuration.IP.Equals(IPAddress.Any) || Configuration.IP.Equals(IPAddress.IPv6Any) ? IPAddress.Loopback : Configuration.IP;
+				InitComponent(Network.WebSocketGameBridge.Start(new IPEndPoint(gameIp, Configuration.Port)), "WebSocketGameBridge Start");
+
 				if (!InitComponent(GameLoop.Init(), "GameLoop Init"))
 					return false;
 
 				if (!InitComponent(StatPrint.Init(), "StatPrint Init"))
 					return false;
 
-				GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced);
+                if (!InitComponent(TriggerManager.Load(), "TriggerManager Init"))
+                    return false;
+
+				// Player quest reconstruction depends on this cache. Build it completely before
+				// changing the server status to open and allowing character logins to proceed.
+				if (Properties.LOAD_REWARD_QUESTS)
+				{
+					if (!InitComponent(GameObject.FillDataQuestCache, "Data Quest Cache"))
+						return false;
+				}
+				else if (log.IsInfoEnabled)
+					log.Info("Not Loading Data Quest Cache: obeying Server Property <load_reward_quests> - false");
+
+				// Login rebuilds every zone's exploration progress, so the named rosters have to be
+				// complete before the first character can connect.
+				if (!InitComponent(ExplorationProgressService.BuildNamedRosters(), "Named Rosters"))
+					return false;
+
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced);
+
+				// While the game runs, avoid blocking full collections where the runtime can (background GC
+				// does the work instead): /diag perf showed single gen2 pauses near a second at 2,000 players.
+				System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;
 
 				if (log.IsInfoEnabled)
-					log.Info($"GarbageCollection IsServerGC: {System.Runtime.GCSettings.IsServerGC}" );
+					log.Info($"GarbageCollection IsServerGC: {System.Runtime.GCSettings.IsServerGC}, latency mode {System.Runtime.GCSettings.LatencyMode}" );
 
 				//---------------------------------------------------------------
-				//Open the server, players can now connect if webhook, inform Discord!
+				//Open the server, players can now connect
 				m_status = EGameServerStatus.GSS_Open;
 				StartupTime = DateTime.Now;
 
-				if (DiscordClientManager.TryGetClient(WebhookType.Default, out var discordClient))
-				{
- 					var message = new DiscordMessage(
- 						"",
- 						username: "Game Server",
- 						avatarUrl: "",
- 						tts: false,
- 						embeds: new[]
- 						{
- 							new DiscordMessageEmbed(
-								color: 3066993,
-								description: "Server open for connections!",
-								thumbnail: new DiscordMessageEmbedThumbnail("")
-							)
- 						}
- 					);
+                // Initialize Discord Gateway Service (for bot commands like !online)
+                if (DiscordRuntimeSettings.NotificationsEnabled && !string.IsNullOrEmpty(Properties.DISCORD_BOT_TOKEN))
+                {
+                    Task.Run(DiscordService.Initialize).ContinueWith(t =>
+                    {
+                        if (t.IsFaulted)
+                            log.Error($"Failed to initialize Discord Gateway service: {t.Exception?.InnerException?.Message}", t.Exception);
+                    });
+                    log.Info("Discord Gateway service initialization started");
+                }
 
-					discordClient.SendToDiscordAsync(message);
+                // Send server startup notification via Discord Webhook (independent of bot)
+                if (DiscordClientManager.TryGetClient(WebhookType.Default, out var discordClient) && File.Exists("discord_webhooks"))
+                {
+                    log.Info($"Trying to send GameServer.Start discord message");
+                    var message = new DiscordMessage(
+                        "",
+                        username: "Game Server",
+                        avatarUrl: "https://media.discordapp.net/attachments/1133097157528932402/1140744350150692954/Round_background_Tree.png",
+                        tts: false,
+                        embeds: new[]
+                        {
+                            new DiscordMessageEmbed(
+                                color: 3066993,
+                                description: "Server open for connections!"
+                            )
+                        }
+                    );
+
+                    discordClient.SendToDiscordAsync(message);
+                }
+                System.Diagnostics.Debug.WriteLine($"Auto start path {ServerProperties.Properties.AUTO_START_GAME_PATH}");
+
+                if (!string.IsNullOrEmpty(ServerProperties.Properties.AUTO_START_GAME_PATH))
+                {
+
+                    string command = ServerProperties.Properties.AUTO_START_GAME_PATH.Replace("game1127.dll", "") + "\\connect.exe game1127.dll " + "127.0.0.1" + " " + ServerProperties.Properties.AUTO_START_GAME_USERNAME + " " + ServerProperties.Properties.AUTO_START_GAME_PASSWORD;
+                    Process PlayProcess;
+                    var ProcessInfo = new ProcessStartInfo("cmd.exe", "/K " + command);
+                    ProcessInfo.WindowStyle = ProcessWindowStyle.Hidden;
+                    ProcessInfo.UseShellExecute = true;
+                    PlayProcess = Process.Start(ProcessInfo);
+                    System.Diagnostics.Debug.WriteLine($"Auto started game {command}");
+                    log.Info($"Auto start game {command}");
+                }
+                log.Info($"Did we auto start?{ServerProperties.Properties.AUTO_START_GAME_PATH}");
+
+
+                if (Properties.ATLAS_API)
+                {
+					log.Info($"Trying to start WebServer");
+                    WebServer = new DOL.GS.API.ApiHost();
+					log.Info("Game WebAPI open for connections.");
 				}
 
-				if (Properties.ATLAS_API)
-				{
-					_ = new API.ApiHost();
-
-					if (log.IsInfoEnabled)
-						log.Info("Game WebAPI open for connections.");
-				}
-
-				GetPatchNotes();
+				LoadPatchNotes();
+				StartPatchNotesRefreshTimer();
 
 				if (log.IsInfoEnabled)
 					log.Info($"GameServer startup completed in {stopwatch.Elapsed.TotalSeconds:F3} seconds");
@@ -618,7 +752,42 @@ namespace DOL.GS
 			}
 		}
 
-		public async void GetPatchNotes()
+		public void LoadPatchNotes()
+		{
+			// The file is local, so loading it synchronously guarantees the server opens with real patch notes.
+			TryLoadPatchNotesFile();
+
+			// Discord and the remote URL are network calls, let them upgrade the cached notes in the background.
+			_ = RefreshPatchNotesAsync(reason: "server startup", cancellationToken: _patchNotesShutdownTokenSource.Token);
+		}
+
+		private async Task RefreshPatchNotesAsync(string reason, CancellationToken cancellationToken)
+		{
+			try
+			{
+				DiscordPatchNotesResult discordResult = await RefreshPatchNotesFromDiscordAsync(reason, cancellationToken);
+
+				if (discordResult.Success)
+					return;
+
+				if (log.IsWarnEnabled)
+					log.Warn($"Patch notes refresh ({reason}) did not use Discord: {discordResult.Message}");
+
+				// The remote URL is only a last resort, behind Discord and the local file.
+				if (!HasDefaultPatchNotes())
+					return;
+
+				await RefreshPatchNotesFromUrlAsync(cancellationToken);
+			}
+			catch (OperationCanceledException) { }
+			catch (Exception e)
+			{
+				if (log.IsErrorEnabled)
+					log.Error($"{nameof(RefreshPatchNotesAsync)} ({reason})", e);
+			}
+		}
+
+		private async Task RefreshPatchNotesFromUrlAsync(CancellationToken cancellationToken)
 		{
 			string url = Properties.PATCH_NOTES_URL;
 
@@ -627,16 +796,239 @@ namespace DOL.GS
 
 			try
 			{
-				using var newsClient = new HttpClient();
-				var newsResult = await newsClient.GetStringAsync(url);
-				PatchNotes = [newsResult];
-				log.Debug("Patch notes updated.");
-				newsClient.Dispose();
+				string response = await PatchNotesHttpClient.GetStringAsync(url, cancellationToken);
+				List<string> patchNotes = FormatPatchNotes(response);
+
+				if (patchNotes.Count == 0)
+					return;
+
+				SetPatchNotes(patchNotes, url);
+
+				if (log.IsInfoEnabled)
+					log.Info($"Patch notes updated from remote URL: {url}");
 			}
-			catch (Exception)
+			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+			catch (Exception e)
 			{
-				log.Debug("Cannot retrieve patch notes.");
+				SetPatchNotesError(url, $"Cannot retrieve patch notes from URL: {url}. {e.Message}");
+				log.Debug(LastPatchNotesError);
 			}
+		}
+
+		public List<string> GetPatchNotesForDisplay(GameClient client = null)
+		{
+			if (HasDefaultPatchNotes())
+				TryLoadPatchNotesFile();
+
+			if (client != null)
+            {
+				// user does not have launcher connected, send other way
+                client.Out.SendCustomTextWindow("Patch Notes", GetPatchNotesSnapshot());
+                return new();
+            }
+
+            return GetPatchNotesSnapshot();
+		}
+
+		public (List<string> PatchNotes, Dictionary<string, DiscordPatchNoteChannel> ChannelMentions) GetPatchNotesWindowData()
+		{
+			if (HasDefaultPatchNotes())
+				TryLoadPatchNotesFile();
+
+			lock (_patchNotesLock)
+				return (
+					PatchNotes.ToList(),
+					new(_patchNoteChannelMentions, StringComparer.Ordinal));
+		}
+
+		public async Task<string> ReloadPatchNotesFromDiscordAsync()
+		{
+			DiscordPatchNotesResult result = await RefreshPatchNotesFromDiscordAsync(
+				reason: "GM /notes",
+				cancellationToken: _patchNotesShutdownTokenSource.Token);
+
+			return result.Success ? result.Message : $"{result.Message} Showing cached patch notes.";
+		}
+
+		public bool ReloadPatchNotesFile(out string message)
+		{
+			bool loaded = TryLoadPatchNotesFile();
+			(string source, string error) = GetPatchNotesStatus();
+			message = loaded
+				? $"Patch notes loaded from: {source}"
+				: error;
+			return loaded;
+		}
+
+		private async Task<DiscordPatchNotesResult> RefreshPatchNotesFromDiscordAsync(string reason, CancellationToken cancellationToken)
+		{
+			DiscordPatchNotesResult result = await DiscordPatchNotesService.FetchAsync(cancellationToken: cancellationToken);
+
+			if (!result.Success)
+			{
+				if (log.IsDebugEnabled)
+					log.Debug($"{reason}: {result.Message}");
+
+				return result;
+			}
+
+			SetPatchNotes(result.Lines, result.Source, result.ChannelMentions);
+
+			if (log.IsInfoEnabled)
+				log.Info($"Patch notes updated from {result.Source} ({reason}).");
+
+			return result;
+		}
+
+		private void StartPatchNotesRefreshTimer()
+		{
+			if (!DiscordPatchNotesService.HasMinimumConfiguration)
+				return;
+
+			lock (_patchNotesTimerLock)
+			{
+				if (m_patchNotesTimer != null)
+					return;
+
+				m_patchNotesTimer = new Timer(PatchNotesRefreshTimerProc, null, PatchNotesRefreshIntervalMilliseconds, PatchNotesRefreshIntervalMilliseconds);
+			}
+
+			if (log.IsInfoEnabled)
+				log.Info("Discord patch notes refresh timer: true");
+		}
+
+		private void StopPatchNotesRefreshTimer()
+		{
+			lock (_patchNotesTimerLock)
+			{
+				if (m_patchNotesTimer == null)
+					return;
+
+				m_patchNotesTimer.Change(Timeout.Infinite, Timeout.Infinite);
+				m_patchNotesTimer.Dispose();
+				m_patchNotesTimer = null;
+			}
+		}
+
+		private void PatchNotesRefreshTimerProc(object sender)
+		{
+			_ = RefreshPatchNotesAsync(reason: "hourly refresh", cancellationToken: _patchNotesShutdownTokenSource.Token);
+		}
+
+		private bool TryLoadPatchNotesFile()
+		{
+			List<string> searchedPaths = ResolvePatchNotesPath(Properties.PATCH_NOTES_FILE).ToList();
+			string path = searchedPaths.FirstOrDefault(File.Exists);
+
+			try
+			{
+				if (string.IsNullOrEmpty(path))
+				{
+					SetPatchNotesError(null, $"Cannot retrieve patch notes from file; no patch notes file was found. Searched: {string.Join("; ", searchedPaths)}");
+					log.Debug(LastPatchNotesError);
+					return false;
+				}
+
+				List<string> patchNotes = FormatPatchNotes(File.ReadAllText(path));
+
+				if (patchNotes.Count == 0)
+					return false;
+
+				SetPatchNotes(patchNotes, path);
+				log.Debug($"Patch notes updated from file: {path}");
+				return true;
+			}
+			catch (Exception e)
+			{
+				SetPatchNotesError(path, $"Cannot retrieve patch notes from file: {path}. {e.Message}");
+				log.Debug(LastPatchNotesError);
+				return false;
+			}
+		}
+
+		private void SetPatchNotes(
+			List<string> patchNotes,
+			string source,
+			IReadOnlyDictionary<string, DiscordPatchNoteChannel> channelMentions = null)
+		{
+			if (patchNotes == null || patchNotes.Count == 0)
+				return;
+
+			lock (_patchNotesLock)
+			{
+				PatchNotes = patchNotes.ToList();
+				_patchNoteChannelMentions = channelMentions == null
+					? new(StringComparer.Ordinal)
+					: new(channelMentions, StringComparer.Ordinal);
+				LastPatchNotesPath = source;
+				LastPatchNotesError = null;
+			}
+		}
+
+		private void SetPatchNotesError(string source, string error)
+		{
+			lock (_patchNotesLock)
+			{
+				LastPatchNotesPath = source;
+				LastPatchNotesError = error;
+			}
+		}
+
+		private bool HasDefaultPatchNotes()
+		{
+			lock (_patchNotesLock)
+				return PatchNotes.Count == 1 && PatchNotes[0] == DefaultPatchNotesMessage;
+		}
+
+		private List<string> GetPatchNotesSnapshot()
+		{
+			lock (_patchNotesLock)
+				return PatchNotes.ToList();
+		}
+
+		private (string Source, string Error) GetPatchNotesStatus()
+		{
+			lock (_patchNotesLock)
+				return (LastPatchNotesPath, LastPatchNotesError);
+		}
+
+		private IEnumerable<string> ResolvePatchNotesPath(string fileName)
+		{
+			fileName = string.IsNullOrWhiteSpace(fileName) ? DefaultPatchNotesFile : fileName.Trim();
+
+			if (string.IsNullOrWhiteSpace(fileName))
+				yield break;
+
+			string path = Environment.ExpandEnvironmentVariables(fileName.Trim());
+
+			if (Path.IsPathRooted(path))
+			{
+				yield return path;
+				yield break;
+			}
+
+			string[] basePaths =
+			[
+				Configuration.RootDirectory,
+				AppContext.BaseDirectory,
+				Directory.GetCurrentDirectory(),
+				Path.GetFullPath(Path.Combine(Configuration.RootDirectory, ".."))
+			];
+
+			foreach (string basePath in basePaths.Where(static p => !string.IsNullOrWhiteSpace(p)).Distinct())
+				yield return Path.Combine(basePath, path);
+		}
+
+		private static List<string> FormatPatchNotes(string patchNotes)
+		{
+			if (string.IsNullOrWhiteSpace(patchNotes))
+				return [];
+
+			return patchNotes
+				.Replace("\r\n", "\n")
+				.Replace('\r', '\n')
+				.Split('\n')
+				.ToList();
 		}
 
 		/// <summary>
@@ -1005,6 +1397,10 @@ namespace DOL.GS
 		/// </summary>
 		public override void Stop()
 		{
+			// Emergency containment can race a scheduled or administrative shutdown.
+			if (Interlocked.Exchange(ref _stopRequested, 1) != 0)
+				return;
+
 			if (log.IsInfoEnabled)
 				log.Info("Stopping server...");
 
@@ -1013,6 +1409,20 @@ namespace DOL.GS
 
 			if (log.IsInfoEnabled)
 				log.Info("No longer accepting incoming connections");
+
+			StopPatchNotesRefreshTimer();
+			_patchNotesShutdownTokenSource.Cancel();
+
+			// Shutdown Discord Gateway service
+			if (!string.IsNullOrEmpty(Properties.DISCORD_BOT_TOKEN))
+			{
+				Task.Run(async () => await DOL.GS.Services.DiscordService.Shutdown())
+					.ContinueWith(t => {
+						if (t.IsFaulted)
+							log.Error($"Failed to shutdown Discord Gateway service: {t.Exception?.InnerException?.Message}", t.Exception);
+					});
+				log.Info("Discord Gateway service shutdown initiated");
+			}
 
 			GameLoop.Exit();
 			GameEventMgr.Notify(ScriptEvent.Unloaded);
@@ -1032,10 +1442,19 @@ namespace DOL.GS
 				SaveTimerProc(null);
 			}
 
+			Network.WebSocketGameBridge.Stop();
 			base.Stop();
 
 			if (log.IsInfoEnabled)
 				log.Info("Stopped");
+
+			// Players are saved and gone; write the exploration discoveries still queued.
+			ExplorationStorageService.ShutdownWriter(TimeSpan.FromSeconds(30));
+			RealmStandingService.ShutdownSaveWriter(TimeSpan.FromSeconds(30));
+
+			// Drain audit events after gameplay, disconnect, and save cleanup have completed.
+			EconomyGuardService.Shutdown();
+			AuditLogService.Shutdown();
 
 			// Stop the logger manager last, so that all logs are flushed.
 			LoggerManager.Stop();
@@ -1147,9 +1566,34 @@ namespace DOL.GS
 		/// Writes a line to the gm log file
 		/// </summary>
 		/// <param name="text">the text to log</param>
-		public void LogGMAction(string text)
+		public void LogGMAction(string text, string author = "")
 		{
 			m_gmLog.Info(text);
+
+			if (string.IsNullOrEmpty(author))
+			{
+				int accountStart = text.IndexOf('(');
+				int accountEnd = accountStart < 0 ? -1 : text.IndexOf(')', accountStart + 1);
+				if (accountStart >= 0 && accountEnd > accountStart + 1)
+					author = text.Substring(accountStart + 1, accountEnd - accountStart - 1);
+			}
+
+			try
+			{
+				if (!m_database.AddObject(new DbGMAction
+				{
+					CreatedAt = DateTime.UtcNow,
+					Author = author,
+					Action = text
+				}))
+				{
+					log.Error("Could not persist GM action to the database.");
+				}
+			}
+			catch (Exception exception)
+			{
+				log.Error("Could not persist GM action to the database.", exception);
+			}
 		}
 
 		/// <summary>
@@ -1256,8 +1700,13 @@ namespace DOL.GS
 					(int count, long elapsed) guilds = (0, 0);
 					(int count, long elapsed) boats = (0, 0);
 					(int count, long elapsed) factions = (0, 0);
+					(int count, long elapsed) accountAssistanceCrafting = (0, 0);
+					(int count, long elapsed) npcs = (0, 0);
 					(int count, long elapsed) crafting = (0, 0);
 					(int count, long elapsed) appeals = (0, 0);
+					(int count, long elapsed) zoneXpItems = (0, 0);
+					(int count, long elapsed) itemDataCache = (0, 0);
+					(int count, long elapsed) eloMatchups = (0, 0);
 
 					if (m_database != null)
 					{
@@ -1267,8 +1716,12 @@ namespace DOL.GS
 						Save(GuildMgr.SaveAllGuilds, ref guilds);
 						Save(BoatMgr.SaveAllBoats, ref boats);
 						Save(FactionMgr.SaveAllAggroToFaction, ref factions);
-						Save(CraftingProgressMgr.Save, ref crafting);
+						Save(AccountAssistanceCraftingManager.Instance.SaveDirtyAccounts, ref accountAssistanceCrafting);
+						Save(NpcMgr.SaveNPCs, ref npcs);
+						// Save(CraftingProgressMgr.Save, ref crafting); [BT] Unused.
 						Save(AppealMgr.Save, ref appeals);
+						Save(ExplorationKillItem.SavePendingTemplates, ref zoneXpItems);
+						Save(EloRatingService.SaveClassMatchups, ref eloMatchups);
 					}
 
 					startTick = MonotonicTime.NowMs - startTick;
@@ -1283,7 +1736,12 @@ namespace DOL.GS
 						stringBuilder.Append($"     {nameof(boats)}: {boats.count} in {boats.elapsed}ms\n");
 						stringBuilder.Append($"  {nameof(factions)}: {factions.count} in {factions.elapsed}ms\n");
 						stringBuilder.Append($"  {nameof(crafting)}: {crafting.count} in {crafting.elapsed}ms\n");
-						stringBuilder.Append($"   {nameof(appeals)}: {appeals.count} in {appeals.elapsed}ms");
+						stringBuilder.Append($"   {nameof(appeals)}: {appeals.count} in {appeals.elapsed}ms\n");
+						stringBuilder.Append($"   {nameof(npcs)}: {npcs.count} in {npcs.elapsed}ms\n");
+						stringBuilder.Append($" {nameof(zoneXpItems)}: {zoneXpItems.count} in {zoneXpItems.elapsed}ms\n");
+						stringBuilder.Append($" {nameof(accountAssistanceCrafting)}: {accountAssistanceCrafting.count} in {accountAssistanceCrafting.elapsed}ms\n");
+						stringBuilder.Append($" {nameof(itemDataCache)}: {itemDataCache.count} in {itemDataCache.elapsed}ms\n");
+						stringBuilder.Append($" {nameof(eloMatchups)}: {eloMatchups.count} in {eloMatchups.elapsed}ms");
 						log.Info(stringBuilder.ToString());
 					}
 				}
@@ -1323,6 +1781,14 @@ namespace DOL.GS
 		protected GameServer(GameServerConfiguration config) : base(config)
 		{
 			log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+
+			// [BT]
+			TaskScheduler.UnobservedTaskException += (sender, args) => {
+				if (log.IsErrorEnabled)
+					log.Error("Unobserved task exception occurred", args.Exception);
+
+				args.SetObserved();
+			};
 
 			m_gmLog = LoggerManager.Create(Configuration.GMActionsLoggerName);
 			m_cheatLog = LoggerManager.Create(Configuration.CheatLoggerName);

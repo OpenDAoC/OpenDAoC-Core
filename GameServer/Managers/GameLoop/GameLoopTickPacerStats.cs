@@ -37,7 +37,7 @@ namespace DOL.GS
             List<(int, double)> result = new(_intervals.Count);
 
             // Fast-path: We are on the game loop, run directly.
-            if (SynchronizationContext.Current is GameServiceSynchronizationContext)
+            if (SynchronizationContext.Current is GameServiceSynchronizationContext || GameLoop.IsCurrentThread)
             {
                 GetAverageTicksInternal(result);
                 return result;

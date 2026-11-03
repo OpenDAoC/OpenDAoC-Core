@@ -1,0 +1,158 @@
+using DOL.Config;
+using DOL.Database;
+using DOL.GS.ServerRules;
+using DOL.Logging;
+using NUnit.Framework;
+using NUnit.Framework.Legacy;
+using System.IO;
+
+namespace DOL.GS
+{
+    internal sealed class DownlevelExperienceTests
+    {
+        [OneTimeSetUp]
+        public void OneTimeSetUp()
+        {
+            var logConfig = new FileInfo("./config/logconfig.xml");
+
+            if (!logConfig.Exists)
+                ResourceUtil.ExtractResource("logconfig.xml", logConfig.FullName);
+
+            LoggerManager.Initialize(logConfig.FullName);
+            GameLiving.LoadCalculators();
+        }
+
+        [Test]
+        public void DownleveledPlayerGetsRealLevelYellowMobExperienceForTemporaryLevelYellowMob()
+        {
+            var downleveledPlayer = new ExperienceTestPlayer(realLevel: 40, bolsterType: EBolsterType.DownLevel, levelToUse: 20);
+            var normalPlayer = new ExperienceTestPlayer(realLevel: 40, bolsterType: EBolsterType.None, levelToUse: 40);
+            var yellowToDownleveledPlayer = new ExperienceTestNpc(level: 20);
+            var yellowToNormalPlayer = new ExperienceTestNpc(level: 40);
+
+            long downleveledMobExperience = AbstractServerRules.GetMobExperienceValueForGroupChallenge(
+                downleveledPlayer.LevelToUse,
+                downleveledPlayer,
+                yellowToDownleveledPlayer,
+                out ConColor downleveledConColor);
+
+            long normalMobExperience = AbstractServerRules.GetMobExperienceValueForGroupChallenge(
+                normalPlayer.LevelToUse,
+                normalPlayer,
+                yellowToNormalPlayer,
+                out ConColor normalConColor);
+
+            ClassicAssert.AreEqual(ConColor.Yellow, downleveledConColor);
+            ClassicAssert.AreEqual(ConColor.Yellow, normalConColor);
+            ClassicAssert.AreEqual(normalMobExperience, downleveledMobExperience);
+            ClassicAssert.AreNotEqual(yellowToDownleveledPlayer.ExperienceValue, downleveledMobExperience);
+        }
+
+        [Test]
+        public void DownlevelDoesNotUseUpwardBolsterOneXpFallbackProtection()
+        {
+            var downleveledPlayer = new ExperienceTestPlayer(realLevel: 40, bolsterType: EBolsterType.DownLevel, levelToUse: 20);
+
+            ClassicAssert.IsTrue(AbstractServerRules.UsesBolsteredExperienceScaling(downleveledPlayer));
+            ClassicAssert.IsFalse(AbstractServerRules.UsesBolsteredFallbackProtection(downleveledPlayer));
+        }
+
+        [Test]
+        public void ActiveDownlevelRequiresTemporaryLevelBelowRealLevel()
+        {
+            var downleveledPlayer = new ExperienceTestPlayer(realLevel: 40, bolsterType: EBolsterType.DownLevel, levelToUse: 20);
+            var normalPlayer = new ExperienceTestPlayer(realLevel: 40, bolsterType: EBolsterType.None, levelToUse: 40);
+            var staleDownlevelPlayer = new ExperienceTestPlayer(realLevel: 40, bolsterType: EBolsterType.DownLevel, levelToUse: 40);
+
+            ClassicAssert.IsTrue(downleveledPlayer.IsActivelyDownleveled);
+            ClassicAssert.IsFalse(normalPlayer.IsActivelyDownleveled);
+            ClassicAssert.IsFalse(staleDownlevelPlayer.IsActivelyDownleveled);
+        }
+
+        [Test]
+        public void CampPenaltyIsZeroOnAFreshSpawn()
+        {
+            ClassicAssert.AreEqual(0, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: false, campBonus: 1.0, maxPenaltyPercent: 50));
+        }
+
+        [Test]
+        public void CampPenaltyIsOnePercentOnARestedCamp()
+        {
+            ClassicAssert.AreEqual(1, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: true, campBonus: 0.0, maxPenaltyPercent: 50));
+        }
+
+        [Test]
+        public void CampPenaltyReachesMaximumOnADepletedCamp()
+        {
+            ClassicAssert.AreEqual(50, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: false, campBonus: 0.0, maxPenaltyPercent: 50));
+            ClassicAssert.AreEqual(50, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: false, campBonus: -0.5, maxPenaltyPercent: 50));
+        }
+
+        [Test]
+        public void CampPenaltyScalesLinearlyWithCampFreshness()
+        {
+            ClassicAssert.AreEqual(25, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: false, campBonus: 0.5, maxPenaltyPercent: 50));
+            ClassicAssert.AreEqual(10, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: false, campBonus: 0.8, maxPenaltyPercent: 50));
+            ClassicAssert.AreEqual(0, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: false, campBonus: 1.5, maxPenaltyPercent: 50));
+        }
+
+        [Test]
+        public void CampPenaltyIsDisabledWhenMaximumIsZero()
+        {
+            ClassicAssert.AreEqual(0, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: false, campBonus: 0.0, maxPenaltyPercent: 0));
+        }
+
+        private sealed class ExperienceTestPlayer : GamePlayer
+        {
+            private readonly EBolsterType _bolsterType;
+            private readonly byte _levelToUse;
+
+            public ExperienceTestPlayer(byte realLevel, EBolsterType bolsterType, byte levelToUse)
+                : base(CreateTestClient(), new DbCoreCharacter())
+            {
+                _bolsterType = bolsterType;
+                _levelToUse = levelToUse;
+                Level = realLevel;
+                DownLevelTo = bolsterType is EBolsterType.DownLevel ? levelToUse : (byte)0;
+                Name = $"Level {realLevel} {bolsterType}";
+            }
+
+            public override bool Bolstered => _bolsterType != EBolsterType.None;
+
+            public override EBolsterType BolsterType => _bolsterType;
+
+            public override byte BolsterLevel => Bolstered ? _levelToUse : Level;
+
+            public override byte LevelToUse => Bolstered ? _levelToUse : Level;
+
+            private static GameClient CreateTestClient()
+            {
+                return new GameClient(null)
+                {
+                    Account = new DbAccount
+                    {
+                        Language = "EN",
+                        Name = "downlevel-xp-test",
+                        Password = "test",
+                        Characters = []
+                    }
+                };
+            }
+        }
+
+        private sealed class ExperienceTestNpc : GameNPC
+        {
+            public ExperienceTestNpc(byte level)
+            {
+                Level = level;
+            }
+
+            public override long ExperienceValue => GetExperienceValueForLevel(Level);
+
+            public override long GetExperienceValueForLevel(int level)
+            {
+                return GameLiving.XPForLiving[level];
+            }
+        }
+    }
+}

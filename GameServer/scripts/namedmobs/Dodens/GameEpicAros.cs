@@ -78,7 +78,7 @@ namespace DOL.GS.Scripts
         /// Invoked when Aros the Spiritmaster dies.
         /// </summary>
         /// <param name="killer">The living that got the killing blow.</param>
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
             if (killer == null)
                 log.Error("Aros The Spiritmaster Killed: killer is null!");
@@ -103,7 +103,7 @@ namespace DOL.GS.Scripts
                 }
             }
 
-            base.ProcessDeath(killer);
+            base.ProcessDeath(killer, measure);
         }
 
         #region Damage & Heal Events

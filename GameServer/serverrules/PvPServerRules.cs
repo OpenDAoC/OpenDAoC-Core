@@ -19,19 +19,18 @@ namespace DOL.GS.ServerRules
 		{
 			return "standard PvP server rules";
 		}
+        //release city
+        //alb=26315, 21177, 8256, dir=0
+        //mid=24664, 21402, 8759, dir=0
+        //hib=15780, 22727, 7060, dir=0
+        //0,"You will now release automatically to your home city in 8 more seconds!"
 
-		//release city
-		//alb=26315, 21177, 8256, dir=0
-		//mid=24664, 21402, 8759, dir=0
-		//hib=15780, 22727, 7060, dir=0
-		//0,"You will now release automatically to your home city in 8 more seconds!"
+        //TODO: 2min immunity after release if killed by player
 
-		//TODO: 2min immunity after release if killed by player
-
-		/// <summary>
-		/// TempProperty set if killed by player
-		/// </summary>
-		protected const string KILLED_BY_PLAYER_PROP = "PvP killed by player";
+        /// <summary>
+        /// TempProperty set if killed by player
+        /// </summary>
+        protected const string KILLED_BY_PLAYER_PROP = "PvP killed by player";
 
 		public override void ImmunityExpiredCallback(GamePlayer player)
 		{
@@ -126,10 +125,14 @@ namespace DOL.GS.ServerRules
 			163, // new frontiers
 		};
 
-		public override bool IsAllowedToAttack(GameLiving attacker, GameLiving defender, bool quiet)
+		public override bool IsAllowedToAttack(GameLiving attacker, GameLiving defender, bool quiet, bool ignoreAttackerDeath = false)
 		{
-			if (!base.IsAllowedToAttack(attacker, defender, quiet))
+			if (!base.IsAllowedToAttack(attacker, defender, quiet, ignoreAttackerDeath))
 				return false;
+
+			// [BT] Training dummies: any player may attack one, whatever the realms.
+			if (TrainingDummyPlayer.IsAllowedToAttack(attacker, defender) == true)
+				return true;
 
 			// if controlled NPC - do checks for owner instead
 			if (attacker is GameNPC)
@@ -360,16 +363,21 @@ namespace DOL.GS.ServerRules
 
 		public override bool IsAllowedToGroup(GamePlayer source, GamePlayer target, bool quiet)
 		{
-			return true;
+			if (source == null || target == null || IsGroupingBlockedByTimeTrial(source, target, quiet))
+				return false;
+			return CharacterModeRules.CanInteract(source, target, quiet);
 		}
 
 		public override bool IsAllowedToJoinGuild(GamePlayer source, Guild guild)
 		{
-			return true;
+			return CharacterModeRules.CanUseGuildSystems(source);
 		}
 
 		public override bool IsAllowedToTrade(GameLiving source, GameLiving target, bool quiet)
 		{
+			if (source is GamePlayer sourcePlayer && target is GamePlayer targetPlayer)
+				return CharacterModeRules.CanInteract(sourcePlayer, targetPlayer, quiet);
+
 			return true;
 		}
 

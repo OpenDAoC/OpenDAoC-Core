@@ -62,7 +62,7 @@ namespace DOL.GS.PacketHandler.Client.v168
             // Are we dropping the item?
             if (toClientSlot == eInventorySlot.Ground)
             {
-                DropItem(client, fromClientSlot);
+                DropItem(client.Player, fromClientSlot);
                 return;
             }
 
@@ -75,8 +75,51 @@ namespace DOL.GS.PacketHandler.Client.v168
             }
 
             // We're simply moving the item from one inventory slot to another.
-            client.Player.Inventory.MoveItem(fromClientSlot, toClientSlot, itemCount);
-            return;
+            EquipItem(client.Player, fromClientSlot, toClientSlot, itemCount);
+        }
+
+        /// <summary>
+        /// Moves an item between two of the player's own inventory slots, applying the equip slot correction below.
+        /// If the destination is the left hand weapon slot, it may be changed to the right hand slot, because left
+        /// hand weapons are valid in the right hand slot but most classes can't use left hand weapons.
+        /// </summary>
+        public static bool EquipItem(GamePlayer player, eInventorySlot fromClientSlot, eInventorySlot toClientSlot, int itemCount)
+        {
+            if (toClientSlot == eInventorySlot.LeftHandWeapon)
+            {
+                var itemBeingMoved = player.Inventory.GetItem(fromClientSlot);
+                if (itemBeingMoved != null && itemBeingMoved.Object_Type != (int)eObjectType.Shield) // don't apply this logic to shields
+                {
+                    // this player can't use left hand weapons, so we need to change the destination slot to the right hand weapon slot
+                    if (player.CharacterClass.CanUseLefthandedWeapon == false)
+                    {
+                        toClientSlot = eInventorySlot.RightHandWeapon;
+                    }
+                    else
+                    {
+                        // go into the first empty slot, starting with right hand, then left hand
+                        // it checks twohanded because weirdly enough that is the active slot if you have Nothing - Left Hand Equipped - Nothing
+                        if (player.ActiveWeapon == null && (player.ActiveWeaponSlot == eActiveWeaponSlot.TwoHanded || player.ActiveWeaponSlot == eActiveWeaponSlot.Standard))
+                        {
+                            toClientSlot = eInventorySlot.RightHandWeapon;
+                        }
+                        else if (player.ActiveWeapon != null && player.ActiveWeaponSlot == eActiveWeaponSlot.Distance && player.Inventory.IsSlotsFree(1, eInventorySlot.RightHandWeapon, eInventorySlot.RightHandWeapon))
+                        {
+                            // I put this in a separate else to avoid the IsSlotsFree call if possible, and avoid a giant if statement
+                            // If the player has a ranged weapon active, and nothing in their right hand slot, go into that.
+                            toClientSlot = eInventorySlot.RightHandWeapon;
+                        }
+                        else if (itemBeingMoved.Object_Type == (int)eObjectType.LeftAxe && player.CharacterClass.ID == (int)eCharacterClass.Savage)
+                        {
+                            // put left axes into the right hand of savages
+                            toClientSlot = eInventorySlot.RightHandWeapon;
+                        }
+                    }
+                    // else, it will stay as left hand weapon, either filling an empty left hand slot or replacing the previous left hand weapon.
+                }
+            }
+
+            return player.Inventory.MoveItem(fromClientSlot, toClientSlot, itemCount);
         }
 
         private static bool ConvertPaperDollDestinationSlot(GameClient client, eInventorySlot fromClientSlot, out eInventorySlot toClientSlot)
@@ -93,7 +136,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                 if (GameInventoryObjectExtensions.IsCharacterInventorySlot(fromClientSlot) || GameInventoryObjectExtensions.IsCharacterVaultSlot(fromClientSlot))
                     item = client.Player.Inventory.GetItem(fromClientSlot);
                 else
-                    client.Player.ActiveInventoryObject?.TryGetItem((int) fromClientSlot, out item);
+                    client.Player.ActiveInventoryObject?.TryGetItem(client.Player, (int) fromClientSlot, out item);
 
                 if (item == null)
                 {
@@ -175,9 +218,9 @@ namespace DOL.GS.PacketHandler.Client.v168
             }
 
             // Is the item we want to move in our backpack?
-            // We also allow drag'n drop from equipped to blacksmith.
+            // We also allow drag'n drop from equipped to item-modifying NPCs.
             if (GameInventoryObjectExtensions.IsBackpackSlot(fromClientSlot) ||
-                (GameInventoryObjectExtensions.IsEquipmentSlot(fromClientSlot) && obj is Blacksmith))
+                (GameInventoryObjectExtensions.IsEquipmentSlot(fromClientSlot) && obj is Blacksmith or Recharger or I50ProcChargeNPC))
             {
                 if (!obj.IsWithinRadius(client.Player, WorldMgr.GIVE_ITEM_DISTANCE))
                 {
@@ -197,6 +240,23 @@ namespace DOL.GS.PacketHandler.Client.v168
                     client.Out.SendInventorySlotsUpdate([fromClientSlot]);
                     return;
                 }
+
+				// Quest items may only be consumed by the Quest Director objective that owns the
+				// current hand-in. Resolve that path before generic NPC/event handlers so a wrong
+				// NPC cannot accept and destroy the item.
+				if (QuestItemProtection.IsProtected(item))
+				{
+					if (obj is GameNPC protectedItemNpc && protectedItemNpc.TryHandleDirectorReceiveItem(client.Player, item))
+					{
+						client.Out.SendInventorySlotsUpdate([fromClientSlot]);
+						return;
+					}
+
+					client.Player.Out.SendMessage("This quest item can only be delivered as part of its active quest.",
+						eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+					client.Out.SendInventorySlotsUpdate([fromClientSlot]);
+					return;
+				}
 
                 if (obj is not GameNPC || item.Count == 1)
                 {
@@ -219,7 +279,21 @@ namespace DOL.GS.PacketHandler.Client.v168
                     return;
                 }
 
-                if (obj.ReceiveItem(client.Player, item))
+				if (obj is GameNPC npc && npc.HandleTownNpcCraftedSupplyTurnIn(client.Player, item))
+				{
+					client.Out.SendInventorySlotsUpdate([fromClientSlot]);
+					return;
+				}
+
+				// Quest Director deliveries must be handled before custom NPC ReceiveItem
+				// overrides (for example Enchanter), which may reject non-crafting items.
+				if (obj is GameNPC directorNpc && directorNpc.TryHandleDirectorReceiveItem(client.Player, item))
+				{
+					client.Out.SendInventorySlotsUpdate([fromClientSlot]);
+					return;
+				}
+
+				if (obj.ReceiveItem(client.Player, item))
                 {
                     // This object was expecting an item and handled it.
                     client.Out.SendInventorySlotsUpdate([fromClientSlot]);
@@ -283,24 +357,29 @@ namespace DOL.GS.PacketHandler.Client.v168
             client.Out.SendInventoryItemsUpdate(null);
         }
 
-        private static void DropItem(GameClient client, eInventorySlot fromClientSlot)
+        /// <summary>
+        /// Drops the item in the given slot on the ground, sending the player the same messaging and inventory
+        /// updates as a client-initiated drop. Returns true if the item was dropped.
+        /// </summary>
+        public static bool DropItem(GamePlayer player, eInventorySlot fromClientSlot)
         {
-            DbInventoryItem item = client.Player.Inventory.GetItem(fromClientSlot);
+            DbInventoryItem item = player.Inventory.GetItem(fromClientSlot);
 
             if (item == null)
             {
-                client.Out.SendInventorySlotsUpdate([fromClientSlot]);
-                client.Out.SendMessage($"Invalid item (slot #{fromClientSlot}).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
+                player.Out.SendInventorySlotsUpdate([fromClientSlot]);
+                player.Out.SendMessage($"Invalid item (slot #{fromClientSlot}).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
             }
 
-            if (client.Player.DropItem(fromClientSlot))
+            if (player.DropItem(fromClientSlot))
             {
-                client.Out.SendMessage($"You drop {item.GetName(0, false)} on the ground!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
+                player.Out.SendMessage($"You drop {item.GetName(0, false)} on the ground!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return true;
             }
 
-            client.Out.SendInventoryItemsUpdate(null);
+            player.Out.SendInventoryItemsUpdate(null);
+            return false;
         }
 
         private static void MoveItemBetweenVaultAndInventory(GameClient client, eInventorySlot fromClientSlot, ushort itemCount)

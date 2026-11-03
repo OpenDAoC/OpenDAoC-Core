@@ -31,6 +31,9 @@ namespace DOL.GS.GameEvents
 		/// </summary>
 		private static readonly Dictionary<eCharacterClass, List<DbItemTemplate>> m_cachedClassEquipment = new Dictionary<eCharacterClass, List<DbItemTemplate>>();
 
+		// Disabled 2026-07-03: starter equipment should be placed in backpacks until the starter data is cleaned up.
+		private static readonly bool AutoEquipStarterEquipment = false;
+
 		/// <summary>
 		/// Register Character Creation Events
 		/// </summary>
@@ -73,7 +76,7 @@ namespace DOL.GS.GameEvents
 							catch (Exception e)
 							{
 								if (log.IsWarnEnabled)
-									log.WarnFormat("Could not Add Starter Equipement for Record - ID: {0}, ClassID(s): {1}, Itemtemplate: {2}, while parsing {3}\n{4}",
+									log.WarnFormat("Could not Add Starter Equipement for Record - ID: {0}, ClassID(s): {1}, DbItemTemplate: {2}, while parsing {3}\n{4}",
 									               equipclass.StarterEquipmentID, equipclass.Class, equipclass.TemplateID, classID, e);
 							}
 						}
@@ -82,7 +85,7 @@ namespace DOL.GS.GameEvents
 				else
 				{
 					if (log.IsWarnEnabled)
-						log.WarnFormat("Cannot Find Item Template for Record - ID: {0}, ClassID(s): {1}, Itemtemplate: {2}", equipclass.StarterEquipmentID, equipclass.Class, equipclass.TemplateID);
+						log.WarnFormat("Cannot Find Item Template for Record - ID: {0}, ClassID(s): {1}, DbItemTemplate: {2}", equipclass.StarterEquipmentID, equipclass.Class, equipclass.TemplateID);
 				}
 			}
 		}
@@ -137,7 +140,7 @@ namespace DOL.GS.GameEvents
 						eInventorySlot currentSlot = (eInventorySlot) inventoryItem.Item_Type;
 
 						// if equipable item, find equippable slot
-						if (GameLivingInventory.EquipmentSlots.Contains(currentSlot))
+						if (AutoEquipStarterEquipment && GameLivingInventory.EquipmentSlots.Contains(currentSlot))
 						{
 							eInventorySlot chosenSlot;
 

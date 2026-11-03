@@ -36,36 +36,26 @@ namespace DOL.GS.RealmAbilities
 
 		public override int GetAmountForLevel(int level)
 		{
-			if (level < 1) return 0;
-			if (ServerProperties.Properties.USE_NEW_PASSIVES_RAS_SCALING)
-			{
-				switch (level)
-				{
-						case 1: return 3;
-						case 2: return 6;
-						case 3: return 9;
-						case 4: return 13;
-						case 5: return 17;
-						case 6: return 22;
-						case 7: return 27;
-						case 8: return 33;
-						case 9: return 39;
-						default: return 39;
-				}
-			}
-			else
-			{
-				switch (level)
-				{
-						case 1: return 3;
-						case 2: return 9;
-						case 3: return 17;
-						case 4: return 27;
-						case 5: return 39;
-						default: return 39;
-				}
-			}
-		}
+
+            {
+                if (level < 1) return 0;
+                return AtlasRAHelpers.BlackthornMasteryHelperHighScaling(level);
+            };
+
+            // Old RA scaling
+			/*
+            if (level < 1) return 0;
+            return level switch
+            {
+                1 => 5,
+                2 => 10,
+                3 => 15,
+                4 => 20,
+                5 => 25,
+                _ => 25
+            };
+			*/
+        }
 	}
 
 
@@ -84,34 +74,7 @@ namespace DOL.GS.RealmAbilities
 		public override int GetAmountForLevel(int level)
 		{
 			if (level < 1) return 0;
-			if (ServerProperties.Properties.USE_NEW_PASSIVES_RAS_SCALING)
-			{
-				switch (level)
-				{
-						case 1: return 2;
-						case 2: return 3;
-						case 3: return 4;
-						case 4: return 6;
-						case 5: return 8;
-						case 6: return 10;
-						case 7: return 12;
-						case 8: return 14;
-						case 9: return 16;
-						default: return 16;
-				}
-			}
-			else
-			{
-				switch (level)
-				{
-						case 1: return 2;
-						case 2: return 4;
-						case 3: return 7;
-						case 4: return 11;
-						case 5: return 15;
-						default: return 15;
-				}
-			}
+			return AtlasRAHelpers.BlackthornMasteryHelperLowScaling(level);
 		}
 	}
 
@@ -130,36 +93,26 @@ namespace DOL.GS.RealmAbilities
 
 		public override int GetAmountForLevel(int level)
 		{
+            
+            {
+                if (level < 1) return 0;
+                return AtlasRAHelpers.BlackthornMasteryHelperHighScaling(level);
+            };
+
+           // Old RA scaling
+			/*
 			if (level < 1) return 0;
-			if (ServerProperties.Properties.USE_NEW_PASSIVES_RAS_SCALING)
-			{
-				switch (level)
-				{
-						case 1: return 3;
-						case 2: return 6;
-						case 3: return 9;
-						case 4: return 13;
-						case 5: return 17;
-						case 6: return 22;
-						case 7: return 27;
-						case 8: return 33;
-						case 9: return 39;
-						default: return 39;
-				}
-			}
-			else
-			{
-				switch (level)
-				{
-						case 1: return 3;
-						case 2: return 9;
-						case 3: return 17;
-						case 4: return 27;
-						case 5: return 39;
-						default: return 39;
-				}
-			}
-		}
+            return level switch
+            {
+                1 => 5,
+                2 => 10,
+                3 => 15,
+                4 => 20,
+                5 => 25,
+                _ => 25
+            };
+			*/ 
+        }
 	}
 
 	/// <summary>
@@ -177,34 +130,7 @@ namespace DOL.GS.RealmAbilities
 		public override int GetAmountForLevel(int level)
 		{
 			if (level < 1) return 0;
-			if (ServerProperties.Properties.USE_NEW_PASSIVES_RAS_SCALING)
-			{
-				switch (level)
-				{
-						case 1: return 2;
-						case 2: return 4;
-						case 3: return 6;
-						case 4: return 9;
-						case 5: return 12;
-						case 6: return 16;
-						case 7: return 20;
-						case 8: return 25;
-						case 9: return 30;
-						default: return 30;
-				}
-			}
-			else
-			{
-				switch (level)
-				{
-						case 1: return 2;
-						case 2: return 5;
-						case 3: return 12;
-						case 4: return 19;
-						case 5: return 28;
-						default: return 28;
-				}
-			}
+			return AtlasRAHelpers.BlackthornMasteryHelperLowScaling(level); 
 		}
 	}
 
@@ -215,38 +141,41 @@ namespace DOL.GS.RealmAbilities
 	{
 		public MasteryOfFocusAbility(DbAbility dba, int level) : base(dba, level, eProperty.SpellLevel) { }
 
+        public override int MaxLevel => 9;
 		public override int GetAmountForLevel(int level)
-		{
-			if (level < 1) return 0;
-			if (ServerProperties.Properties.USE_NEW_PASSIVES_RAS_SCALING)
-			{
-				switch (level)
-				{
-						case 1: return 3;
-						case 2: return 6;
-						case 3: return 9;
-						case 4: return 13;
-						case 5: return 17;
-						case 6: return 22;
-						case 7: return 27;
-						case 8: return 33;
-						case 9: return 39;
-						default: return 39;
-				}
-			}
-			else
-			{
-				switch (level)
-				{
-						case 1: return 3;
-						case 2: return 9;
-						case 3: return 17;
-						case 4: return 27;
-						case 5: return 39;
-						default: return 39;
-				}
-			}
-		}
+        {
+            if (level < 1) return 0;
+            return level switch
+            {
+                1 => 5,
+                2 => 9,
+                3 => 13,
+                4 => 17,
+                5 => 21,
+                6 => 25,
+                7 => 29,
+                8 => 33,
+                9 => 37,
+                _ => 37
+            };
+        }
+        
+        public override int CostForUpgrade(int level) 
+        { 
+            switch (level)
+            {
+                case 0: return 1;
+                case 1: return 1;
+                case 2: return 2;
+                case 3: return 3;
+                case 4: return 3;
+                case 5: return 5;
+                case 6: return 5;
+                case 7: return 7;
+                case 8: return 7;
+                default: return 1000;
+            }
+        }
 
 		public override bool CheckRequirement(GamePlayer player)
 		{

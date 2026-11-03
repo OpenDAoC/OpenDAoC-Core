@@ -1,6 +1,7 @@
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.Language;
+using DOL.Logging;
 
 namespace DOL.GS.Commands
 {
@@ -31,6 +32,10 @@ namespace DOL.GS.Commands
                     if (!plr.Name.Equals(args[1], System.StringComparison.CurrentCultureIgnoreCase))
                         continue;
 
+                    // Enemy realm players must be indistinguishable from absent ones, so let this fall through to "MemberNotFound".
+                    if (GameServer.Instance.Configuration.ServerType == EGameServerType.GST_Normal && plr.Realm != client.Player.Realm)
+                        continue;
+
                     assistPlayer = plr;
                     break;
                 }
@@ -46,11 +51,27 @@ namespace DOL.GS.Commands
                             if (!SameRealm(client, assistPlayer, false))
                                 return;
 
-                            // We cannot assist our target when it has no target.
-                            if (!HasTarget(client, assistPlayer))
-                                return;
+                            if (args.Length > 2 && args[2] == "pet")
+                            {
+                                if (assistPlayer.ControlledBrain?.Body != null)
+                                {
+                                    YouAssist(client, assistPlayer.ControlledBrain.Body.Name, assistPlayer.ControlledBrain.Body);
 
-                            YouAssist(client, assistPlayer.Name, assistPlayer.TargetObject);
+                                } else
+                                {
+                                    client.Player.Out.SendMessage($"You assist {assistPlayer.Name}'s pet!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                }
+
+                            }
+                            else
+                            {
+
+                                // We cannot assist our target when it has no target.
+                                if (!HasTarget(client, assistPlayer))
+                                    return;
+
+                                YouAssist(client, assistPlayer.Name, assistPlayer.TargetObject);
+                            }
                             return;
                         }
                         case EGameServerType.GST_PvE:

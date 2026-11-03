@@ -48,7 +48,7 @@ namespace DOL.GS.Behaviour.Actions
         {
             GamePlayer player = BehaviourUtils.GuessGamePlayerFromNotify(e, sender, args);
 
-            int aggroAmount = P.HasValue ? P.Value : player.Level << 1;
+            int aggroAmount = P.HasValue ? P.Value : player.LevelToUse << 1;
             GameNPC attacker = Q;
 
             if (attacker.Brain is IOldAggressiveBrain)

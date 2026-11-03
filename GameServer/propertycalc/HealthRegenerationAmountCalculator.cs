@@ -28,10 +28,8 @@ namespace DOL.GS.PropertyCalc
               - All health and power regeneration aids are now twice as effective.
              */
 
-            // Reverted 1.87 changes.
-            // From DoL's `living.Level * 0.6` above level 25, `10 + (living.Level * 0.2)` below level 26.
-            // 15 health per tick at level 50 instead of 30.
-            double regen = 2.5 + living.Level * 0.25;
+            // [BT] Regen rates increased from 1.65.
+            double regen = 5 + living.LevelToUse * 0.5;
             int debuff = living.SpecBuffBonusCategory[property];
 
             if (debuff < 0)
@@ -52,6 +50,11 @@ namespace DOL.GS.PropertyCalc
                     // We apply it to most pets out of convenience for classes that cannot heal theirs.
                     regen = npc.MaxHealth * 0.1;
                 }
+            }
+            else if (living is GamePlayer)
+            {
+                if (living.IsSitting)
+                    regen *= 2.5;
             }
 
             regen *= ServerProperties.Properties.HEALTH_REGEN_AMOUNT_MODIFIER;

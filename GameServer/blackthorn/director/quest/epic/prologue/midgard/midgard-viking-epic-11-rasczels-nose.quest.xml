@@ -1,0 +1,152 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="midgard-viking-epic-11-rasczels-nose"
+       version="6"
+       name="Epic - Rasczel's Nose"
+       startNpcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d"
+       minLevel="11"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-viking-epic-15-the-red-dagger-i">
+    <summary>Hunt the hobyah Rasczel near Fort Veldon, recover his nose from the hobyahs, and bring it to your trainer.</summary>
+    <story>Your trainer demands the nose of Rasczel, a named hobyah haunting the deep forest near Fort Veldon. Rasczel has given it away, so the trophy must be recovered from the hobyahs after the named creature is defeated.</story>
+    <offer-npcs>
+        <npc npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d"
+             class="24" />
+        <npc npcId="a72c50f4-a318-4a65-9d35-2f0ec385b4a3"
+             class="31" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="24, 31" />
+        <quest-completed questId="midgard-epic-07-traveler-s-way" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="midgard_viking_epic_11_rasczels_nose"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="00-leif"
+              optional="true">
+            <title>Leif's Hunt</title>
+            <description>After reaching the eleventh level, speak with Leif, your Skald trainer, in Jordheim about the hobyah Rasczel.</description>
+            <goal>Speak with Leif, your Skald trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="24" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have reached the eleventh level, and it is time to prove your place among the Vikings. I want the nose of a hobyah named Rasczel. He is said to haunt the deep forest near Jordheim. Find him, take his nose, and bring it back to me.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d" />
+            </objectives>
+        </step>
+        <step id="00-haaken"
+              optional="true">
+            <title>Haaken's Hunt</title>
+            <description>After reaching the eleventh level, speak with Haaken, your Berserker trainer, in Jordheim about the hobyah Rasczel.</description>
+            <goal>Speak with Haaken, your Berserker trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="31" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="a72c50f4-a318-4a65-9d35-2f0ec385b4a3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have reached the eleventh level, and it is time to prove your place among the Vikings. I want the nose of a hobyah named Rasczel. He is said to haunt the deep forest near Jordheim. Find him, take his nose, and bring it back to me.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="a72c50f4-a318-4a65-9d35-2f0ec385b4a3" />
+            </objectives>
+        </step>
+        <step id="kill-rasczel">
+            <title>Rasczel's Nose</title>
+            <description>Rasczel haunts the deep forest among the hobyahs, and your trainer will accept nothing less than the creature's nose.</description>
+            <goal>Defeat Rasczel near Fort Veldon in Vale of Mularn at night.</goal>
+            <objectives>
+                <kill mobId="100005421" />
+            </objectives>
+        </step>
+        <step id="recover-nose"
+              requiredObjectives="1">
+            <title>The Stolen Nose</title>
+            <description>Rasczel's nose is not on the named hobyah. Hunt the surrounding hobyahs until one yields the grisly trophy.</description>
+            <goal>Defeat three hobyahs near Fort Veldon.</goal>
+            <objectives>
+                <kill mobId="hobyah"
+                      match="name"
+                      count="3" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="midgard_viking_epic_11_rasczels_nose"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="return-nose"
+              optional="true"
+              requiredObjectives="1">
+            <title>A Trainer's Trophy</title>
+            <description>Rasczel's severed nose is the trophy your trainer demanded and the final proof that the forest terror is dead.</description>
+            <goal>Give Rasczel's Nose to Leif, your Skald trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="24" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d">
+                    <on-receive-item itemId="midgard_viking_epic_11_rasczels_nose">
+                        <actions>
+                            <say-to-player target="event-player">I asked you to bring me Rasczel's nose, and you have done so. His death will echo through the deep forest. Take your reward, Skald; you have earned your place.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d"
+                              itemId="midgard_viking_epic_11_rasczels_nose" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_viking_epic_11_rasczels_nose"
+                             count="1" />
+            </on-complete>
+        </step>
+        <step id="return-nose-berserker"
+              optional="true">
+            <title>A Trainer's Trophy</title>
+            <description>Rasczel's severed nose is the trophy your trainer demanded and the final proof that the forest terror is dead.</description>
+            <goal>Give Rasczel's Nose to Haaken, your Berserker trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="31" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="a72c50f4-a318-4a65-9d35-2f0ec385b4a3">
+                    <on-receive-item itemId="midgard_viking_epic_11_rasczels_nose">
+                        <actions>
+                            <say-to-player target="event-player">I asked you to bring me Rasczel's nose, and you have done so. The hobyahs will remember the strength that took it from their forest. Take your reward, Berserker; you have earned it.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="a72c50f4-a318-4a65-9d35-2f0ec385b4a3"
+                              itemId="midgard_viking_epic_11_rasczels_nose" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_viking_epic_11_rasczels_nose"
+                             count="1" />
+            </on-complete>
+        </step>
+    </steps>
+        <rewards experience="30000" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_270813" count="1" class="24" />
+        <item itemId="dbe_755777" count="1" class="31" />
+    </rewards>
+</quest>

@@ -97,7 +97,7 @@ namespace DOL.GS
             return true;
         }
 
-        public override string GetOwner()
+        public override string GetOwner(GamePlayer player)
         {
             return CurrentHouse.DatabaseItem.OwnerID;
         }
@@ -128,12 +128,14 @@ namespace DOL.GS
             return base.Interact(player);
         }
 
+        public override bool RejectsLockedItems => true;
+
         /// <summary>
         /// Whether or not this player can view the contents of this vault.
         /// </summary>
         public override bool CanView(GamePlayer player)
         {
-            return !player.HCFlag && CurrentHouse.CanUseVault(player, this, VaultPermissions.View);
+            return !player.HCFlag && CharacterModeRules.CanUseSharedEconomy(player, true) && CurrentHouse.CanUseVault(player, this, VaultPermissions.View);
         }
 
         /// <summary>
@@ -141,7 +143,7 @@ namespace DOL.GS
         /// </summary>
         public override bool CanAddItems(GamePlayer player)
         {
-            return !player.HCFlag && CurrentHouse.CanUseVault(player, this, VaultPermissions.Add);
+            return !player.HCFlag && CharacterModeRules.CanUseSharedEconomy(player, true) && CurrentHouse.CanUseVault(player, this, VaultPermissions.Add);
         }
 
         /// <summary>
@@ -149,7 +151,7 @@ namespace DOL.GS
         /// </summary>
         public override bool CanRemoveItems(GamePlayer player)
         {
-            return !player.HCFlag && CurrentHouse.CanUseVault(player, this, VaultPermissions.Remove);
+            return !player.HCFlag && CharacterModeRules.CanUseSharedEconomy(player, true) && CurrentHouse.CanUseVault(player, this, VaultPermissions.Remove);
         }
     }
 }

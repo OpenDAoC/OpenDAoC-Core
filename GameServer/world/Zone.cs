@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using System.Threading;
@@ -38,6 +39,11 @@ namespace DOL.GS
         public int Waterlevel { get; set; }
         public bool IsDivingEnabled { get; set; }
         public virtual bool IsLava { get; set; }
+        public virtual bool InGame
+        {
+            get;
+            set;
+        }
         public bool IsPathfindingEnabled { get; set; }
         public int ObjectCount => _objectCount;
 
@@ -142,13 +148,15 @@ namespace DOL.GS
                     case 211://cruachan gorge
                     case 212://breifine
                     case 214://emain macha
-                    case 233://summoner's hall
+                    //case 233://summoner's hall
+                    case 248: //summoner's hall BT
                     case 244://passage of conflict
                     case 246://dodens gruva
                     case 250://caledonia
                     case 251://murdaigean
-                    case 252://thidranki
+                    case 252://thidranki (not BT's Thidranki)
                     case 253://abermenai
+                    case 299://old thidranki bt
                     case 249://darkness falls
                     case 276://marfach caverns
                     case 277://hall of the corrupt
@@ -177,7 +185,8 @@ namespace DOL.GS
                     case 211://cruachan gorge
                     case 212://breifine
                     case 214://emain macha
-                    case 233://summoner's hall
+                    //case 233://summoner's hall
+                    case 248: //summoner's hall BT
                     case 244://passage of conflict
                     case 246://dodens gruva
                     case 276://marfach caverns
@@ -199,6 +208,7 @@ namespace DOL.GS
                     case 251://murdaigean
                     case 252://thidranki
                     case 253://abermenai
+                    case 299://old thidranki bt
                         return true;
                     default:
                         return false;
@@ -229,7 +239,7 @@ namespace DOL.GS
         /// <param name="width">the Width of this zone</param>
         /// <param name="height">the Height of this zone</param>
         /// <param name="zoneskinID">For clientside positioning in instances: The 'fake' zoneid we send to clients.</param>
-        public Zone(Region region, ushort id, string desc, int xoff, int yoff, int width, int height, ushort zoneskinID, bool isDivingEnabled, int waterlevel, bool islava, int xpBonus, int rpBonus, int bpBonus, int coinBonus, byte realm)
+        public Zone(Region region, ushort id, string desc, int xoff, int yoff, int width, int height, ushort zoneskinID, bool isDivingEnabled, int waterlevel, bool islava, int xpBonus, int rpBonus, int bpBonus, int coinBonus, byte realm, bool inGame)
         {
             ZoneRegion = region;
             ID = id;
@@ -247,6 +257,7 @@ namespace DOL.GS
             BonusBountypoints = bpBonus;
             BonusCoin = coinBonus;
             Realm = (eRealm)realm;
+            InGame = inGame;
 
             for (int i = 0; i < SUBZONE_NBR; i++)
                 _subZones[i] = new SubZone(this);
@@ -317,7 +328,7 @@ namespace DOL.GS
         /// The found objects are appended to the given list.
         /// </summary>
         /// <param name="listToAppendTo">a non-null list</param>
-        public void GetObjectsInRadius<T>(Point3D point, eGameObjectType objectType, ushort radius, List<T> listToAppendTo) where T : GameObject
+        public void GetObjectsInRadius<T>(Point3D point, eGameObjectType objectType, int radius, List<T> listToAppendTo) where T : GameObject
         {
             GetObjectsInRadius(point.X, point.Y, point.Z, objectType, radius, listToAppendTo);
         }
@@ -327,9 +338,9 @@ namespace DOL.GS
         /// The found objects are appended to the given list.
         /// </summary>
         /// <param name="listToAppendTo">a non-null list</param>
-        public void GetObjectsInRadius<T>(int x, int y, int z, eGameObjectType objectType, ushort radius, List<T> listToAppendTo) where T : GameObject
+        public void GetObjectsInRadius<T>(int x, int y, int z, eGameObjectType objectType, int radius, List<T> listToAppendTo) where T : GameObject
         {
-            uint sqRadius = (uint) radius * radius;
+            uint sqRadius = (uint)(radius * radius);
 
             int xInZone = x - XOffset; // x in zone coordinates.
             int yInZone = y - YOffset; // y in zone coordinates.
@@ -367,7 +378,8 @@ namespace DOL.GS
                     subZoneIndex = GetSubZoneOffset(line, column);
                     subZone = _subZones[subZoneIndex];
 
-                    if (subZone[objectType].Count == 0)
+                    WriteLockedLinkedList<GameObject> objects = subZone.GetObjectsIfAllocated(objectType);
+                    if (objects == null || objects.Count == 0)
                         continue;
 
                     int xLeft = column << SUBZONE_SHIFT;
@@ -382,7 +394,7 @@ namespace DOL.GS
                     // If the subzone being checked is fully enclosed within the radius and we don't care about Z, add all objects without checking the distance.
                     ignoreDistance = CheckSubZoneMaxDistance(xInZone, yInZone, xLeft, xRight, yTop, yBottom, sqRadius);
 
-                    foreach (LinkedListNode<GameObject> node in subZone[objectType])
+                    foreach (LinkedListNode<GameObject> node in objects)
                     {
                         GameObject gameObject = node.Value;
 
@@ -610,7 +622,7 @@ namespace DOL.GS
         /// </summary>
         public GameNPC GetRandomNPC(eRealm[] realms, int minLevel, int maxLevel)
         {
-            List<GameNPC> npcs = GetNPCsOfZone(realms, minLevel, maxLevel, 0, 0, true);
+            List<GameNPC> npcs = GetNPCsOfZone(realms, minLevel, maxLevel, 0, 0, false);
             GameNPC randomNPC = npcs.Count == 0 ? null : npcs[Util.Random(npcs.Count - 1)];
             return randomNPC;
         }
@@ -636,7 +648,9 @@ namespace DOL.GS
             {
                 foreach (SubZone subZone in _subZones)
                 {
-                    foreach (LinkedListNode<GameObject> node in subZone[eGameObjectType.NPC])
+                    WriteLockedLinkedList<GameObject> objects = subZone.GetObjectsIfAllocated(eGameObjectType.NPC);
+                    if (objects == null) continue;
+                    foreach (LinkedListNode<GameObject> node in objects)
                     {
                         currentNPC = (GameNPC) node.Value;
 
@@ -724,5 +738,50 @@ namespace DOL.GS
 
             return z < Waterlevel;
         }
+
+        public List<GamePlayer> GetPlayersOfZone()
+        {
+            List<GamePlayer> list = new(); 
+
+            GamePlayer currentPlayer;
+            try
+            {
+                foreach (SubZone subZone in _subZones)
+                {
+                    WriteLockedLinkedList<GameObject> objects = subZone.GetObjectsIfAllocated(eGameObjectType.PLAYER);
+                    if (objects == null) continue;
+                    foreach (LinkedListNode<GameObject> node in objects)
+                    {
+                        currentPlayer = (GamePlayer)node.Value;
+                        list.Add(currentPlayer);
+
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                log.Error("GetPlayersOfZone: Caught Exception for zone " + Description + ".", ex);
+            }
+
+            return list;
+        }
+
+        /// <summary>
+        /// Cached for 30s
+        /// </summary>
+        public int PlayerCount
+        {
+            get
+            {
+                return BTCache.GetOrUpdate($"zone_{this.ID}_playercount", () => GetPlayersOfZone().Count, 30);
+            }
+        }
+
+        public int GetMaxLevelEnemyCount(eRealm homeRealm)
+        {
+            //this does not work when trying to use BTCache.GetOrUpdate
+            return GetPlayersOfZone().Count(p => p.Realm != homeRealm && p.Level == 50);
+        }
+
     }
 }

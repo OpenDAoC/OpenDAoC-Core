@@ -1,5 +1,25 @@
+/*
+ * DAWN OF LIGHT - The first free open source DAoC server emulator
+ * 
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 2
+ * of the License, or (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+ *
+ */
+
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.Movement;
@@ -18,12 +38,51 @@ namespace DOL.GS.Commands
 		"GMCommands.KeepGuard.Information",
 		"GMCommands.KeepGuard.Usage.Create",
 		"GMCommands.KeepGuard.Usage.Position.Add",
+		"GMCommands.KeepGuard.Usage.Position.SetHeight",
 		"GMCommands.KeepGuard.Usage.Position.Remove",
 		"GMCommands.KeepGuard.Usage.Path.Create",
 		"GMCommands.KeepGuard.Usage.Path.Add",
 		"GMCommands.KeepGuard.Usage.Path.Save")]
 	public class KeepGuardCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
+		private static bool PositionAppliesToComponent(GameKeepComponent component, DbKeepPosition position)
+		{
+			if (component == null || position == null || component.Skin != position.ComponentSkin)
+				return false;
+
+			if (position.KeepType != (int)AbstractGameKeep.eKeepType.Any
+				&& position.KeepType != (int)component.Keep.KeepType)
+				return false;
+
+			if (component.Skin is (int)GameKeepComponent.eComponentSkin.Keep or
+				(int)GameKeepComponent.eComponentSkin.Tower or
+				(int)GameKeepComponent.eComponentSkin.Gate)
+			{
+				return true;
+			}
+
+			return component.ComponentHeading == position.ComponentRotation;
+		}
+
+		private static List<AbstractGameKeep> GetMatchingKeeps(DbKeepPosition position)
+		{
+			List<AbstractGameKeep> matchingKeeps = new();
+
+			foreach (AbstractGameKeep keep in GameServer.KeepManager.GetAllKeeps())
+			{
+				foreach (GameKeepComponent component in keep.KeepComponents)
+				{
+					if (!PositionAppliesToComponent(component, position))
+						continue;
+
+					matchingKeeps.Add(keep);
+					break;
+				}
+			}
+
+			return matchingKeeps;
+		}
+
 		/// <summary>
 		/// The command handler itself
 		/// </summary>
@@ -113,6 +172,13 @@ namespace DOL.GS.Commands
 								break;
 							}
 							#endregion Merchant
+							#region CurrencyMerchant
+							case "currencymerchant":
+							{
+								guard = new GuardCurrencyMerchant();
+								break;
+							}
+							#endregion CurrencyMerchant
 							#region Hastener
 							case "hastener":
 								{
@@ -196,15 +262,32 @@ namespace DOL.GS.Commands
                                     break;
                                 }
                             #endregion GateKeeper
-						}
+							#region OrbConjurer
+							case "orbconjurer":
+							{
+								guard = new GuardOrbConjurer();
+								break;
+							}
+							#endregion OrbConjurer
+							#region Artisan
+							case "artisan":
+								{
+									guard = new Artisan();
+									break;
+								}
+                            #endregion Artisan
 
-						if (guard == null)
+                        }
+
+                        if (guard == null)
 						{
 							DisplaySyntax(client);
 							return;
 						}
 
 						GameKeepComponent component = client.Player.TargetObject as GameKeepComponent;
+						DbKeepPosition createdPosition = null;
+						List<AbstractGameKeep> matchingKeeps = null;
 						if (component != null)
 						{
 							int height = component.Height;
@@ -212,6 +295,8 @@ namespace DOL.GS.Commands
 								int.TryParse(args[4], out height);
 
 							DbKeepPosition pos = PositionMgr.CreatePosition(guard.GetType(), height, client.Player, Guid.NewGuid().ToString(), component);
+							createdPosition = pos;
+							matchingKeeps = GetMatchingKeeps(pos);
 							//PositionMgr.AddPosition(pos);
 							//PositionMgr.FillPositions();
 							DbKeepPosition[] list = component.Positions[pos.TemplateID] as DbKeepPosition[];
@@ -253,10 +338,57 @@ namespace DOL.GS.Commands
 							if (guard.Component != null && guard.Component.Keep != null)
 								guard.Component.Keep.Guards.Add(DOL.Database.UniqueID.IdGenerator.GenerateID(), guard);
 						}
+						/*
+						guard.Component = component;
+
+                        guard.CurrentRegion = client.Player.CurrentRegion;
+                        guard.X = client.Player.X;
+                        guard.Y = client.Player.Y;
+                        guard.Z = client.Player.Z;
+                        guard.Heading = client.Player.Heading;
+						if (guard.CurrentZone != null)
+						{
+							guard.Realm = guard.CurrentZone.Realm;
+						}
+                        guard.LoadedFromScript = false;
+                        guard.SaveIntoDatabase();
+
+                        foreach (AbstractArea area in guard.CurrentAreas)
+                        {
+                            if (area is KeepArea)
+                            {
+                                AbstractGameKeep keep = (area as KeepArea).Keep;
+                                guard.Component = new GameKeepComponent();
+                                guard.Component.Keep = keep;
+                                break;
+                            }
+                        }
+
+                        guard.RefreshTemplate();
+                          guard.AddToWorld();
+
+                        if (guard.Component != null && guard.Component.Keep != null)
+                            guard.Component.Keep.Guards.Add(DOL.Database.UniqueID.IdGenerator.GenerateID(), guard);
+						*/
 
 						PositionMgr.FillPositions();
 
 						DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.KeepGuard.Create.GuardAdded"));
+						if (createdPosition != null)
+						{
+							if (matchingKeeps == null || matchingKeeps.Count == 0)
+							{
+								DisplayMessage(client, "This shared guard position does not match any loaded keeps.");
+							}
+							else
+							{
+								DisplayMessage(client, $"This shared guard position matches {matchingKeeps.Count} keep(s):");
+								foreach (AbstractGameKeep keep in matchingKeeps)
+								{
+									DisplayMessage(client, $"[{keep.KeepID}] {keep.Name}");
+								}
+							}
+						}
 						break;
 					}
 				#endregion Create
@@ -298,6 +430,43 @@ namespace DOL.GS.Commands
 									break;
 								}
 							#endregion Add
+							#region SetHeight
+							case "setheight":
+							case "height":
+								{
+									if (client.Player.TargetObject is not GameKeepGuard guard)
+									{
+										DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.KeepGuard.Position.TargetGuard"));
+										return;
+									}
+
+									if (args.Length != 4 || !int.TryParse(args[3], out int height) || height < 0 || height > 3)
+									{
+										DisplaySyntax(client);
+										return;
+									}
+
+									DbKeepPosition position = guard.Position;
+									if (position == null)
+									{
+										DisplayMessage(client, "The targeted guard has no database keep position.");
+										return;
+									}
+
+									if (position.Height == height)
+									{
+										DisplayMessage(client, $"The guard position is already at height {height}.");
+										return;
+									}
+
+									position.Height = height;
+									GameServer.Database.SaveObject(position);
+
+									PositionMgr.FillPositions();
+									DisplayMessage(client, $"Guard database position height changed to {height}.");
+									break;
+								}
+							#endregion SetHeight
 							#region Remove
 							case "remove":
 								{

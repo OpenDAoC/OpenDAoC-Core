@@ -180,6 +180,7 @@ namespace DOL.GS.Quests.Albion
                 GameServer.Database.AddObject(waxSealedNote);
             }
 
+/*
             GameEventMgr.AddHandler(GamePlayerEvent.AcceptQuest, new DOLEventHandler(SubscribeQuest));
             GameEventMgr.AddHandler(GamePlayerEvent.DeclineQuest, new DOLEventHandler(SubscribeQuest));
             GameEventMgr.AddHandler(_stewardWillie, GameLivingEvent.Interact, new DOLEventHandler(TalkToStewardWillie));
@@ -188,7 +189,7 @@ namespace DOL.GS.Quests.Albion
             GameEventMgr.AddHandler(_masterTor, GameLivingEvent.WhisperReceive, new DOLEventHandler(TalkToMasterTor));
 
             _masterTor.AddQuestToGive(typeof(ImmediateResolutionVB));
-
+*/
             if (log.IsInfoEnabled)
                 log.Info("Quest \"" + questTitle + "\" initialized");
         }        
@@ -196,6 +197,9 @@ namespace DOL.GS.Quests.Albion
         [ScriptUnloadedEvent]
         public static void ScriptUnloaded(DOLEvent e, object sender, EventArgs args)
         {
+            if (_masterTor == null || _stewardWillie == null)
+                return;
+
             GameEventMgr.RemoveHandler(GamePlayerEvent.AcceptQuest, new DOLEventHandler(SubscribeQuest));
             GameEventMgr.RemoveHandler(GamePlayerEvent.DeclineQuest, new DOLEventHandler(SubscribeQuest));
 
@@ -364,7 +368,7 @@ namespace DOL.GS.Quests.Albion
             get { return questTitle; }
         }
 
-        public override string Description
+        public override string QuestLogDescription
         {
             get
             {
@@ -375,11 +379,11 @@ namespace DOL.GS.Quests.Albion
                     case 2:
                         return "Locate the guards who defend a bridge just east of Humberton. Deliver the wax-sealed note to them. Do not tarry!";
                 }
-                return base.Description;
+                return base.QuestLogDescription;
             }
         }
 
-        public override bool CheckQuestQualification(GamePlayer player)
+        public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
         {
             if (player.IsDoingQuest(typeof(ImmediateResolutionVB)) != null)
                 return true;
@@ -395,7 +399,7 @@ namespace DOL.GS.Quests.Albion
             base.FinishQuest();
             m_questPlayer.ForceGainExperience( 50);
             long money = Money.GetMoney(0, 0, 0, 0, 30 + Util.Random(50));
-            m_questPlayer.AddMoney(money, "You recieve {0} for your service.");
+            m_questPlayer.AddMoney(EMoneySource.QuestReward, money, "You recieve {0} for your service.");
             InventoryLogging.LogInventoryAction("(QUEST;" + Name + ")", m_questPlayer, eInventoryActionType.Quest, money);
 
         }

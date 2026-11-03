@@ -97,9 +97,9 @@ namespace DOL.GS
 		/// </summary>
 		public const string Weapon_CompositeBows = "Weaponry: Composite Bows";
 		/// <summary>
-		/// Recurved Bow Weapons
+		/// Recurve Bow Weapons
 		/// </summary>
-		public const string Weapon_RecurvedBows = "Weaponry: Recurved Bows";
+		public const string Weapon_RecurveBows = "Weaponry: Recurve Bows";
 		/// <summary>
 		/// Shortbow Weapons
 		/// </summary>
@@ -388,10 +388,13 @@ namespace DOL.GS
 		public const string RootImmunity = "RootImmunity";
 
 		public const string MezzImmunity = "MezzImmunity";
-		
+
 		public const string StunImmunity = "StunImmunity";
 
-		public static eObjectType AbilityToWeapon( string abilityKeyName )
+        public const string Blackthorn_Bolster = "Blackthorn_Bolster";
+        public const string Blackthorn_DownLevel = "Blackthorn_DownLevel";
+
+        public static eObjectType AbilityToWeapon( string abilityKeyName )
 		{
 			eObjectType type = eObjectType.GenericItem;
 
@@ -435,8 +438,8 @@ namespace DOL.GS
 					type = eObjectType.Piercing; break;
 				case Abilities.Weapon_Polearms:
 					type = eObjectType.PolearmWeapon; break;
-				case Abilities.Weapon_RecurvedBows:
-					type = eObjectType.RecurvedBow; break;
+				case Abilities.Weapon_RecurveBows:
+					type = eObjectType.RecurveBow; break;
 				case Abilities.Weapon_Scythe:
 					type = eObjectType.Scythe; break;
 				case Abilities.Weapon_Shortbows:

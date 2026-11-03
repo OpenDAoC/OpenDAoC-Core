@@ -53,8 +53,14 @@ namespace DOL.Database
 		private bool m_isCloakHoodUp;
 		private string m_packageID;
 		private byte m_visibleWeaponSlots;
+		private byte m_GeneratedLevel;
+		public string m_lootListID;
+        private bool m_explorationChestEnabled;
+        private string m_explorationChestTag;
+		private long m_lastKilledTime;
+        private bool m_isNamed;
 
-		public static readonly string DEFAULT_NPC_CLASSTYPE = "DOL.GS.GameNPC";
+        public static readonly string DEFAULT_NPC_CLASSTYPE = "DOL.GS.GameNPC";
         #endregion Variables
 
         /// <summary>
@@ -83,6 +89,9 @@ namespace DOL.Database
 			m_ownerID = string.Empty;
 			m_roamingRange = -1;
 			m_gender = 0;
+            m_explorationChestEnabled = false;
+            m_explorationChestTag = string.Empty;
+            m_isNamed = false;
 		}
 
         #region Properties
@@ -494,6 +503,24 @@ namespace DOL.Database
 			}
 		}
 
+		 /// <summary>
+        /// The Mob's generated level ( a script updates this, its the npctemplate/level)
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+        public byte GeneratedLevel
+        {
+            get
+            {
+                return m_GeneratedLevel;
+            }
+            set
+            {
+                Dirty = true;
+                m_GeneratedLevel = value;
+            }
+        }
+
+
 		/// <summary>
 		/// The Mob's Realm
 		/// </summary>
@@ -791,6 +818,74 @@ namespace DOL.Database
 				this.Dirty = true;
 			}
         }
+
+        [DataElement(AllowDbNull = true)]
+        public string LootListID
+        {
+            get { return m_lootListID ?? Name; }
+            set
+            {
+                Dirty = true;
+                m_lootListID = value;
+            }
+
+        }
+        
+        /// <summary>
+        /// Gets or sets the exploration chest enabled.
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+        public bool ExplorationChestEnabled
+        {
+            get { return m_explorationChestEnabled; }
+            set
+            {
+                Dirty = true;
+                m_explorationChestEnabled = value;
+            }
+        }
+
+        /// <summary>
+        /// Gets or sets the exploration chest tag.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public string ExplorationChestTag
+        {
+            get { return m_explorationChestTag; }
+            set
+            {
+                Dirty = true;
+                m_explorationChestTag = value;
+            }
+        }
+
+
+        /// <summary>
+        /// Marks this mob as a named creature. Authored data, not inferred at runtime: it drives the
+        /// per-zone named roster the exploration/tome system and the launcher count off of.
+        /// </summary>
+        [DataElement(AllowDbNull = false, Index = true)]
+        public bool IsNamed
+        {
+            get { return m_isNamed; }
+            set
+            {
+                Dirty = true;
+                m_isNamed = value;
+            }
+        }
+
+        [DataElement(AllowDbNull = true)]
+        public long LastKilledTime
+        {
+            get { return m_lastKilledTime; }
+            set
+            {
+                Dirty = true;
+                m_lastKilledTime = value;
+            }
+        }
+
         #endregion Properties
     }
 }

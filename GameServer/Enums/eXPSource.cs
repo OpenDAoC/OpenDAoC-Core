@@ -14,7 +14,15 @@ namespace DOL.GS
         Mission,
         Task,
         Praying,
-        GM,
-        Other
+        GM, 
+        Crafting,
+        Enhancing,
+        Exploration,
+        XPItem,
+        Keep,
+        FirstKill,
+        BtTask,
+        Other,
+        KeepReforge
     }
 }

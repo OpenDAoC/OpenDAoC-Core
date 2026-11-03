@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Spells
@@ -76,7 +77,8 @@ namespace DOL.GS.Spells
 
             // We need a fake weapon skill for the target's armor to have something to be compared with.
             // Since 'damage' is already modified by intelligence, power relics, spell variance, and everything else; we can use a constant only modified by the caster's level.
-            double weaponSkill = Caster.Level * 2.5;
+            // [BT] Lowered from 2.5 to 1.75.
+            double weaponSkill = Caster.LevelToUse * 1.75;
             double targetArmor = AttackComponent.CalculateTargetArmor(ad.Target, ad.ArmorHitLocation, out _, out _);
             damage += weaponSkill / targetArmor * halfBaseDamage;
             return damage;
@@ -85,6 +87,12 @@ namespace DOL.GS.Spells
         public override double CalculateToHitChance(GameLiving target)
         {
             double hitChance = base.CalculateToHitChance(target);
+            int distance = Caster.GetDistanceTo(target);
+
+            // [BT] hit more reliably at long range.
+            // Adds 1 hit chance every 25 above 1375.
+            if (distance > 1375)
+                hitChance += (distance - 1375) / 25.0;
 
             if (Caster is GamePlayer && target is GamePlayer && target.InCombat)
             {
@@ -132,6 +140,23 @@ namespace DOL.GS.Spells
         public void BaseStartSpell(GameLiving target)
         {
             base.StartSpell(target);
+        }
+
+        public override List<GameLiving> SelectTargets(GameObject castTarget)
+        {
+            // A bolt can remain in-flight after the caster dies. Bypass IsAllowedToAttack, which blocks
+            // attacks from dead entities, so the in-flight bolt can still deal damage to a valid target.
+            if (!Caster.IsAlive)
+            {
+                List<GameLiving> list = GameLoop.GetListForTick<GameLiving>();
+
+                if (castTarget is GameLiving target && target.IsAlive && target.ObjectState is GameObject.eObjectState.Active && !target.HasAbility("DamageImmunity"))
+                    list.Add(target);
+
+                return list;
+            }
+
+            return base.SelectTargets(castTarget);
         }
 
         public override void OnEndOfCastLosCheck(GameLiving target, LosCheckResponse response)

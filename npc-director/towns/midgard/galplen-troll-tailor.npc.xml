@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="draft"
+     id="galplen-troll-tailor"
+     version="1"
+     name="Oddvar Thimblefist"
+     model="155"
+     level="20"
+     size="50"
+     realm="2"
+     speed="180"
+     guild="Delicate Tailor"
+     thinkInterval="500">
+    <!-- Production-grounded midgard town spawn; fixed and fully script-owned. -->
+    <spawn regionId="240"
+           x="797304"
+           y="893426"
+           z="4767"
+           heading="3016" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <emote name="Confused" />
+            <say-random-to-player target="event-player">
+                <line>Sleeves are easy. Troll sleeves are merely ambitious tunnels.</line>
+                <line>I lost a needle in this mitten. The mitten is now legally a mace.</line>
+            </say-random-to-player>
+        </actions>
+    </on-interact>
+</npc>

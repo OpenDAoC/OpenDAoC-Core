@@ -17,7 +17,9 @@
  *
  */
 using System;
+using System.Collections;
 using DOL.GS.Keeps;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
@@ -44,10 +46,22 @@ namespace DOL.GS
 				0,//loading
 				1000//fireing base delay
 			};//en ms
-			BaseDamage = 100;
+			BaseDamage = Properties.SIEGE_DAMAGE_TREBUCHET;
 			MinAttackRange = 2000;
 			MaxAttackRange = 5000;
 			AttackRadius = 150;
+		}
+
+		public override int MaxHealth => Properties.SIEGE_HEALTH_TREBUCHET;
+
+		/// Trebuchets skip players entirely — no damage, no interruption.
+		protected override IList SelectTargets()
+		{
+			IList list = base.SelectTargets();
+			for (int i = list.Count - 1; i >= 0; i--)
+				if (list[i] is GamePlayer)
+					list.RemoveAt(i);
+			return list;
 		}
 
 		/// <summary>
@@ -55,11 +69,8 @@ namespace DOL.GS
 		/// <summary>
 		public override int CalcDamageToTarget(GameLiving target)
 		{
-			//Trebs are better against doors but lower damage against players/npcs/other objects
-			if(target is GameKeepDoor || target is GameRelicDoor)
-				return BaseDamage * 3;
-			else
-				return BaseDamage;
+			// Doors and wall components use the same configured base damage.
+			return BaseDamage;
 		}
 	}
 }

@@ -1,0 +1,59 @@
+<?xml version='1.0' encoding='utf-8'?>
+<npc id="tt-hollow-bell" name="The Hollow Bell" model="439" level="50" size="65" realm="0" speed="160" healthMultiplier="6" thinkInterval="250">
+  <behaviors>
+    <aggressive aggroRange="900" />
+  </behaviors>
+  <spells />
+  <on-aggro>
+    <actions>
+      <emote name="Roar" />
+      <play-effect effectId="6029" target="self" radius="4096" />
+      <broadcast radius="4096">Every lost second tolls inside me.</broadcast>
+    </actions>
+  </on-aggro>
+  <cue id="toll">
+    <conditions>
+      <in-combat />
+      <has-target />
+    </conditions>
+    <repeat every="16s">
+      <emote name="Roar" />
+      <play-effect effectId="6029" target="self" radius="4096" />
+      <broadcast radius="4096">The Hollow Bell: Shelter within 250 units of me! The outer ring tolls in four seconds!</broadcast>
+      <area-damage target="self" radius="1600" innerRadius="250" healthPercent="30" delay="4s" effectId="6035" />
+    </repeat>
+  </cue>
+  <cue id="last-toll" oncePerCombat="true">
+    <conditions>
+      <in-combat />
+      <has-target />
+      <health-at-or-below percent="30" />
+    </conditions>
+    <actions>
+      <emote name="Roar" />
+      <play-effect effectId="6029" target="self" radius="4096" />
+      <broadcast radius="4096">The Hollow Bell: My final toll! Shelter within 150 units in four seconds!</broadcast>
+      <area-damage target="self" radius="1800" innerRadius="150" healthPercent="35" delay="4s" effectId="6035" />
+    </actions>
+  </cue>
+  <on-combat-end>
+    <actions>
+      <despawn-summons />
+      <set-size size="65" />
+      <restore-health />
+      <return-to-spawn />
+    </actions>
+  </on-combat-end>
+  <on-reset>
+    <actions>
+      <despawn-summons />
+    </actions>
+  </on-reset>
+  <on-death>
+    <actions>
+      <play-effect effectId="6035" target="self" radius="4096" />
+      <despawn-summons />
+      <broadcast radius="4096">The Hollow Bell is defeated. The clock keeps running!</broadcast>
+    </actions>
+  </on-death>
+</npc>

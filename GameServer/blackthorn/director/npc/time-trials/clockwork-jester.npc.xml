@@ -1,0 +1,62 @@
+<?xml version='1.0' encoding='utf-8'?>
+<npc id="tt-clockwork-jester" name="Tick-Tock the Clockwork Jester" model="40" level="50" size="65" realm="0" speed="160" healthMultiplier="6" thinkInterval="250">
+  <behaviors>
+    <aggressive aggroRange="900" />
+  </behaviors>
+  <spells />
+  <on-aggro>
+    <actions>
+      <emote name="Laugh" />
+      <play-effect effectId="6008" target="self" radius="4096" />
+      <broadcast radius="4096">The punchline comes precisely when you stop laughing.</broadcast>
+    </actions>
+  </on-aggro>
+  <cue id="three-beat-joke">
+    <conditions>
+      <in-combat />
+      <has-target />
+    </conditions>
+    <repeat every="24s">
+      <emote name="Laugh" />
+      <play-effect effectId="6008" target="self" radius="4096" />
+      <broadcast radius="4096">Tick-Tock: OUT beyond 500 at three seconds; IN within 250 at six; OUT beyond 500 at nine!</broadcast>
+      <area-damage target="self" radius="500" innerRadius="0" healthPercent="20" delay="3s" effectId="5811" />
+      <area-damage target="self" radius="1500" innerRadius="250" healthPercent="20" delay="6s" effectId="5811" />
+      <area-damage target="self" radius="500" innerRadius="0" healthPercent="20" delay="9s" effectId="5811" />
+      <emote name="Laugh" delay="9s" />
+    </repeat>
+  </cue>
+  <cue id="punchline" oncePerCombat="true">
+    <conditions>
+      <in-combat />
+      <has-target />
+      <health-at-or-below percent="25" />
+    </conditions>
+    <actions>
+      <emote name="Laugh" />
+      <play-effect effectId="6008" target="self" radius="4096" />
+      <broadcast radius="4096">Tick-Tock: Punchline! Escape beyond 650 units in two seconds!</broadcast>
+      <area-damage target="self" radius="650" innerRadius="0" healthPercent="30" delay="2s" effectId="5811" />
+    </actions>
+  </cue>
+  <on-combat-end>
+    <actions>
+      <despawn-summons />
+      <set-size size="65" />
+      <restore-health />
+      <return-to-spawn />
+    </actions>
+  </on-combat-end>
+  <on-reset>
+    <actions>
+      <despawn-summons />
+    </actions>
+  </on-reset>
+  <on-death>
+    <actions>
+      <play-effect effectId="5811" target="self" radius="4096" />
+      <despawn-summons />
+      <broadcast radius="4096">Tick-Tock the Clockwork Jester is defeated. The clock keeps running!</broadcast>
+    </actions>
+  </on-death>
+</npc>

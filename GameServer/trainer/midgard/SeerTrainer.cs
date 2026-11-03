@@ -27,8 +27,8 @@ namespace DOL.GS.Trainer
 	/// Seer Trainer
 	/// </summary>
 	[NPCGuildScript("Seer Trainer", eRealm.Midgard)]		// this attribute instructs DOL to use this script for all "Acolyte Trainer" NPC's in Albion (multiple guilds are possible for one script)
-	public class SeerTrainer : GameTrainer
-	{
+	public class SeerTrainer : BaseTrainer
+    {
 		public override eCharacterClass TrainedClass
 		{
 			get { return eCharacterClass.Seer; }
@@ -101,7 +101,7 @@ namespace DOL.GS.Trainer
 				case "Shaman":
 					if(player.Race == (int)eRace.Frostalf || player.Race == (int)eRace.Kobold || player.Race == (int)eRace.Troll || player.Race == (int)eRace.MidgardMinotaur)
 					{
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Shaman are tribal spellcasters who specialize in a variety of healing and combat magic. Their healing abilities are primitive in comparison with the cultured Healer class, but good enough to serve as a primary healer in a group when needed. They are best known for their buffing abilities. They have a large selection of buffs they use to enhance the battle abilities of their comrades.\n\nPoison, spirit, wind, and wisdom. The Shaman walks the old ways, speaking with the primal powers beneath Midgard’s stone and sky. Near the Assembly Hall and the smith in Jordheim’s center, your journey begins. You will strike from afar, cripple the strong, and bless the worthy. The world is not yours to control, but it listens when you speak.\"", eChatType.CT_Say,eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Shaman is not available to your race. Please choose another.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
@@ -109,7 +109,7 @@ namespace DOL.GS.Trainer
 					return true;
 				case "Healer":
 					if(player.Race == (int) eRace.Dwarf || player.Race == (int) eRace.Frostalf || player.Race == (int) eRace.Norseman){
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Followers of Eir, the Norse goddess of healing, Healers aid their comrades in battle with a variety of healing and buffing magic as well as very powerful crowd controlling spells. Despite their strong ability to heal, mesmerize, and stun those who come before them, they have little to no offensive abilities. Healers are blessed with their strong spell-working, yet are only capable of swinging a hammer at their enemies if they come too closely.\n\nTo mend the body is only the beginning. The true Healer restores the will to stand, the strength to fight, and the courage to endure. In the heart of Jordheim, near the smith’s fire and the Assembly’s stone, your path begins. You will learn to hold the line not with steel, but with resolve. Where others fall, you will raise them. Where hope fades, you will shine.\"", eChatType.CT_Say,eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Healer is not available to your race. Please choose another.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);

@@ -1,0 +1,133 @@
+{
+  "id": "midgard_fun_lore_29_the_boar_wager_of_vendo",
+  "name": "The Boar Wager of Vendo",
+  "storytext": "Ostaden says Midwinter prize-boasting used to keep strong people tolerable. One would wager for honor, lose half the time, and then be laughed at into good manners before the next course arrived. These days, losing men simply explain themselves until everyone wishes for wolves. Worse, an old feast-wager over a ceremonial boar-banner has ended with goblins and Vendo cave-folk behaving as though they now possess legal rights over Midgard's pantry.",
+  "summary": "Ostaden wants you to bring an official taste of Midwinter into Vendo Caverns and settle an ancient feast-wager that has gone on far too long.",
+  "acceptText": "Ostaden says any culture can survive war. What truly tests it is whether it can survive competitive men talking after they have obviously lost. He would like this one settled before spring.",
+  "finishText": "Miri laughs and says the wager is healthy again. Midgard may boast, lose, argue, and survive the shame. What it may not do is let bad losers appoint themselves lords of the pantry. She says one final matter remains: outsiders who come to feast in bad temper and then insist on staying that way.",
+  "minLevel": 27,
+  "maxLevel": 32,
+  "recommendedLevel": 29,
+  "moneyReward": 0,
+  "expReward": 32000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_fun_lore_22_the_guest_right_of_konung_botolf",
+  "startNpcNames": [
+    "Ostaden"
+  ],
+  "metadata": {
+    "chain": "The Five Useful Embarrassments",
+    "chapterRole": "Competitive correction",
+    "overarchingStory": "Midgard's old Midwinter customs were never meant to be solemn perfection. They were meant to keep people brave, generous, and pleasantly impossible to intimidate. But several parts of the old seasonal etiquette have been lost, improved, miscopied, or stolen, and the realm has grown oddly stiff in all the wrong places. Each chapter restores one useful embarrassment until Midgard remembers how to face winter with dignity, appetite, and a sense of humor."
+  },
+  "steps": [
+    {
+      "stepId": "mid-fun-29-ostaden",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Ostaden how a feast-wager ended in a cave dispute.",
+      "targetCount": 1,
+      "npcName": "Ostaden",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Poorly, at length, and with entirely too many witnesses. Take this applesauce to the Vendo entrance and set it out in the old wager's name. Anyone who still claims the boar-banner after that will be proving they prefer greed to custom, which is at least a clearer kind of offense."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-29-applesauce",
+      "order": 2,
+      "type": "receive_item_from_npc",
+      "description": "Receive Ostaden's applesauce for the old wager-settlement.",
+      "targetCount": 1,
+      "npcName": "Ostaden",
+      "regionId": 101,
+      "itemId": "applesauce"
+    },
+    {
+      "stepId": "mid-fun-29-entrance",
+      "order": 3,
+      "type": "travel_to_area",
+      "description": "Reach the Vendo Caverns Entrance and challenge the pantry-claim properly.",
+      "targetCount": 1,
+      "areaName": "Vendo Caverns Entrance",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The cave mouth feels exactly like the sort of place where a ridiculous old wager would survive longer than its original participants."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-29-offer",
+      "order": 4,
+      "type": "use_item",
+      "description": "Set out the applesauce and invoke the old rule that losers do not inherit the pantry.",
+      "targetCount": 1,
+      "itemId": "applesauce",
+      "regionId": 240,
+      "prerequisite": {
+        "type": "BeInArea",
+        "areaName": "Vendo Caverns Entrance",
+        "failMessage": "You must stand at the Vendo Caverns Entrance to settle the boar-wager in the old fashion."
+      },
+      "triggerResults": [
+        {
+          "type": "DestroyItem",
+          "data": "applesauce"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The applesauce hits the cold air with all the authority of a feast gone stubborn. The cave answers with offended movement."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-29-vendo",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat Vendo guards still claiming victory by persistence alone.",
+      "targetCount": 5,
+      "mobName": "vendo guard"
+    },
+    {
+      "stepId": "mid-fun-29-goblin",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat goblin advisors who have been giving the losers legal confidence.",
+      "targetCount": 2,
+      "mobName": "goblin advisor"
+    },
+    {
+      "stepId": "mid-fun-29-miri",
+      "order": 7,
+      "type": "talk_to_npc",
+      "description": "Tell Miri how the wager was finally settled.",
+      "targetCount": 1,
+      "npcName": "Miri",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCEmote",
+          "data": "Laugh"
+        },
+        {
+          "type": "NPCSay",
+          "data": "Perfect. Midgard survives because it knows how to lose noisily and recover without founding a new dynasty over soup. One last failing remains now, and it is a bad one: guests who are welcomed once and still insist on behaving like conquerors."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Miri says the final missing embarrassment is reserved for bad guests too proud to become decent."
+        }
+      ]
+    }
+  ]
+}

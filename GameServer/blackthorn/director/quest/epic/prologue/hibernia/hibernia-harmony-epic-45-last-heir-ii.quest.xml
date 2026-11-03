@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="hibernia-harmony-epic-45-last-heir-ii"
+       version="5"
+       name="Epic - Last Heir II"
+       startNpcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64"
+       minLevel="45"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="hibernia-harmony-epic-47-last-heir-iii">
+    <summary>Listen to the shrieking wraiths and report their warning about a beast.</summary>
+    <story>Your trainer in Tir na Nog sends you to the Shrieking Tree. The wraiths gathered around it remember what Donnchadh fears.</story>
+    <notes>Sources: Allakhazam quest 731 and supplied EpicVWLastHeir.log/Mentalist capture, steps 8-10. The capture records 4,706,009,088 XP and Valewalker's Star Sapphire. The separately updated page supplies later Bainshee and Vampiir rewards, but those Catacombs classes are outside the Epic List roster and are excluded. The archive places the Shrieking Wraith in the Bog of Cullen and Donnchadh at the Innis Parthanan Farm; existing local quest data supplies the NPC and mob anchors, and no database verification was performed for this edit.</notes>
+    <offer-npcs>
+        <npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64"
+             class="43" />
+        <npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0"
+             class="47" />
+        <npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959"
+             class="42" />
+        <npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd"
+             class="55" />
+        <npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6"
+             class="56" />
+    </offer-npcs>
+    
+    <eligibility>
+        <realm value="Hibernia" />
+        <class-any value="43, 47, 42, 55, 56" />
+        <quest-completed questId="hibernia-harmony-epic-43-last-heir-i" />
+    </eligibility>
+    <steps>
+        <step id="01-wraith">
+            <title>The Shrieking Tree</title>
+            <description>Seek the Shrieking Tree in the Bog of Cullen after dark. Hear the wraiths' warning, then defeat the Shrieking Wraith defending it. Only one who has gained enough experience can understand what the wraiths cry.</description>
+            <goal>Defeat the Shrieking Wraith defending the tree in the Bog of Cullen.</goal>
+            <objectives>
+                <kill mobId="shrieking wraith"
+                      match="name" />
+            </objectives>
+        </step>
+        <step id="02-donnchadh">
+            <title>The Beast</title>
+            <description>Return to Donnchadh at the Innis Parthanan Farm, in the house at the top of the small hill, and tell him what the wraiths revealed.</description>
+            <goal>Speak with Donnchadh at Innis Parthanan Farm about the Beast warning.</goal>
+            <npc-behaviors>
+                <npc npcId="5a9cb235-34c3-43f7-a131-06336a6fc984">
+                    <on-whisper phrase="Beast">
+                        <actions>
+                            <say-to-player target="event-player">The wraiths did not speak of an ordinary animal, and their warning has settled over this farm like a second dusk. They named a beast bound to the curse that has followed Morven's heirs, but gave no name or lair. Begin with a pooka in Lough Gur and take its hoof as proof of the first hunt. Do not mistake that task for the end of the trail: your next quarry is Develin, a named pooka in the Cursed Forest. Reports say Develin may emerge after nightfall, once the nearby herd has been thinned, so patience and a steady blade may matter as much as courage. This is no common hunt; learn why Develin is tied to the warning, and we may yet understand what has been done to Morven's line.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="5a9cb235-34c3-43f7-a131-06336a6fc984"
+                             phrase="Beast"
+                             prompt="Donnchadh asks what the wraiths revealed. Ask him about [Beast]." />
+            </objectives>
+            <on-complete>
+                <message>Donnchadh believes the hoof will lead you to Develin. Your trainer can send you on that hunt when you are ready.</message>
+            </on-complete>
+        </step>
+    </steps>
+        <rewards experience="4706009088" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_595872" count="1" class="43" />
+        <item itemId="dbe_964634" count="1" class="47" />
+        <item itemId="dbe_296891" count="1" class="42" />
+        <item itemId="harm45animist" count="1" class="55" />
+        <item itemId="harm45vale" count="1" class="56" />
+    </rewards>
+</quest>

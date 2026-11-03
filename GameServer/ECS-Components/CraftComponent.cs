@@ -7,6 +7,8 @@ namespace DOL.GS
     {
         public GamePlayer Owner { get; }
         public CraftAction CraftAction { get; set; }
+        public object CustomCraftAction { get; set; } // For custom craft actions like CraftingStationAction
+
         public bool CraftState { get; set; }
         public ServiceObjectId ServiceObjectId { get; } = new(ServiceObjectType.CraftComponent);
         public List<Recipe> Recipes { get; } = new();
@@ -43,16 +45,22 @@ namespace DOL.GS
         public void Tick()
         {
             CraftAction?.Tick();
+            
+            // Handle custom craft actions
+            if (CustomCraftAction is CraftingStationAction stationAction)
+            {
+                stationAction.Tick();
+            }
 
-            if (CraftAction == null)
+            if (CraftAction == null && CustomCraftAction == null)
                 ServiceObjectStore.Remove(this);
         }
 
-        public void StartCraft(Recipe recipe, AbstractCraftingSkill skill, int craftingTime)
+        public void StartCraft(Recipe recipe, AbstractCraftingSkill skill, int craftingTime, int craftingTimeForExperience)
         {
             if (CraftAction == null)
             {
-                CraftAction = new CraftAction(Owner, craftingTime, recipe, skill);
+                CraftAction = new CraftAction(Owner, craftingTime, craftingTimeForExperience, recipe, skill);
                 ServiceObjectStore.Add(this);
             }
         }

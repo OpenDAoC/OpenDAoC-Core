@@ -1,0 +1,105 @@
+{
+  "id": "hibernia_lore_21_dergan_ruins_by_moon",
+  "name": "Dergan Ruins by Moon",
+  "storytext": "Aengus Osrithe says Dergan Ruins have begun reflecting moonlight even under cloud. The old stones are not illuminated so much as remembered by light that is no longer present. That kind of reflection can preserve a vow, or preserve a lie.",
+  "summary": "Aengus sends you to Dergan Ruins to learn why absent moonlight is being reflected there.",
+  "acceptText": "Aengus asks you to carry a vial to Dergan Ruins and listen for light where no light should be.",
+  "finishText": "Aengus says moonlight without a moon is memory trying to pass as witness. The next question is who benefits when a place remembers too obediently.",
+  "minLevel": 19,
+  "maxLevel": 23,
+  "recommendedLevel": 21,
+  "moneyReward": 0,
+  "expReward": 420000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 3,
+  "questDependency": "hibernia_lore_18_the_bocan_guest_law",
+  "startObject": {
+    "Name": "Aengus Osrithe",
+    "RegionID": 241
+  },
+  "metadata": {
+    "chain": "The Green Ledger",
+    "chapterRole": "reflected witness",
+    "dbAnchors": "Verified in production MariaDB: Aengus Osrithe Realm=3 Region=241; Dergan Ruins is an exploration area controller Realm=0 Region=241; merrow Realm=0 Region=241 level 20-22 count 20; crystal_vial itemtemplate exists in production."
+  },
+  "steps": [
+    {
+      "stepId": "hib-lore-21-aengus",
+      "order": 1,
+      "type": "receive_item_from_npc",
+      "description": "Receive Aengus Osrithe's moon-vial.",
+      "targetCount": 1,
+      "npcName": "Aengus Osrithe",
+      "regionId": 241,
+      "itemId": "crystal_vial",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Dergan Ruins shine when the moon is hidden. Carry this vial there. If it clouds, the light is false. If it clears, the ruin remembers something worth hearing."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-21-ruins",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to Dergan Ruins and watch the absent moonlight.",
+      "targetCount": 1,
+      "areaName": "Dergan Ruins",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The ruins brighten at the edges as if the stones remember being seen. The light is beautiful, but too obedient."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-21-use-vial",
+      "order": 3,
+      "type": "use_item",
+      "description": "Hold the vial in the false moonlight at Dergan Ruins.",
+      "targetCount": 1,
+      "itemId": "crystal_vial",
+      "regionId": 241,
+      "prerequisite": {
+        "type": "BeInArea",
+        "areaName": "Dergan Ruins",
+        "failMessage": "The vial needs Dergan Ruins' false moonlight before it can answer."
+      },
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The vial clouds from within. This is memory being commanded, not memory rising freely."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-21-merrow",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Drive back merrow drawn to the commanded reflection.",
+      "targetCount": 3,
+      "mobName": "merrow"
+    },
+    {
+      "stepId": "hib-lore-21-return",
+      "order": 5,
+      "type": "give_item_to_npc",
+      "description": "Return the clouded vial to Aengus Osrithe.",
+      "targetCount": 1,
+      "npcName": "Aengus Osrithe",
+      "regionId": 241,
+      "itemId": "crystal_vial",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Clouded, then. The ruins are not lying by choice. They are being taught which memory to shine. That is a subtler theft than broken stone."
+        }
+      ]
+    }
+  ]
+}

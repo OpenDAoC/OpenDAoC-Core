@@ -125,6 +125,10 @@ namespace DOL.GS.PacketHandler
 							{
 								locationDescription = m_gameClient.GetTranslatedSpotDescription(region, c.Xpos, c.Ypos, c.Zpos);
 							}
+							string permanentDeathLocation = c.GetPermanentDeathLockLocation();
+							if (!string.IsNullOrEmpty(permanentDeathLocation))
+								locationDescription = permanentDeathLocation;
+
 							pak.FillString(locationDescription, 24);
 
 							string classname = string.Empty;
@@ -139,7 +143,7 @@ namespace DOL.GS.PacketHandler
 							pak.WriteByte((byte)c.Class);
 							pak.WriteByte((byte)c.Realm);
 							pak.WriteByte((byte)((((c.Race & 0x10) << 2) + (c.Race & 0x0F)) | (c.Gender << 4))); // race max value can be 0x1F
-							pak.WriteShortLowEndian((ushort)c.CurrentModel);
+							pak.WriteShortLowEndian(c.GetCharacterSelectionModel());
 							pak.WriteByte((byte)c.Region);
 							if (region == null || (int)m_gameClient.ClientType > region.Expansion)
 								pak.WriteByte(0x00);

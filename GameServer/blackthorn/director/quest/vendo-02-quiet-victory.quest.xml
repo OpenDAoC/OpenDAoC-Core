@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="draft"
+       id="vendo-02-quiet-victory"
+       version="1"
+       name="Epic - A Quiet Victory"
+       startNpcId="runa-vendo"
+       minLevel="23"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="vendo-03-advisor-counted-cowards">
+    <summary>Silence Grjotgard's challenge and uncover the tribute paid below.</summary>
+    <story>A loud champion can command a cavern. A quiet defeat can turn the whole cavern against him.</story>
+    <items>
+        <item id="vendo_hollow_ring"
+              name="Grjotgard's Hollow Ring"
+              model="103" />
+        <item id="vendo_cracked_ring"
+              name="Cracked Tribute Ring"
+              model="103" />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <quest-completed questId="vendo-01-snake-knew-boast" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="vendo_hollow_ring"
+                     count="1" />
+        <remove-item itemId="vendo_cracked_ring"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="swear-silence">
+            <title>No Applause</title>
+            <description>Whisper [the quiet blow is heard longest] to Runa.</description>
+            <npc-behaviors>
+                <npc npcId="runa-vendo">
+                    <on-whisper phrase="the quiet blow is heard longest">
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">Then give Grjotgard no audience, no answer, and no glorious ending.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="runa-vendo"
+                             phrase="the quiet blow is heard longest" />
+            </objectives>
+        </step>
+        <step id="quiet-grjotgard">
+            <title>The Unanswered Challenge</title>
+            <description>Defeat Grjotgard.</description>
+            <objectives>
+                <kill mobId="4832" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="vendo_hollow_ring"
+                           count="1" />
+                <message>His ring rattles. Something is sealed inside.</message>
+            </on-complete>
+        </step>
+        <step id="crack-tribute">
+            <title>What the Champion Owed</title>
+            <description>Use Grjotgard's Hollow Ring.</description>
+            <objectives>
+                <use-item itemId="vendo_hollow_ring" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="vendo_hollow_ring"
+                             count="1" />
+                <give-item itemId="vendo_cracked_ring"
+                           count="1" />
+                <play-effect effectId="7011" />
+                <dialogue>The ring splits. Tiny tally marks record warriors delivered to a goblin advisor.</dialogue>
+            </on-complete>
+        </step>
+        <step id="report-tribute">
+            <title>The Price of Noise</title>
+            <description>Bring the Cracked Tribute Ring to Runa.</description>
+            <objectives>
+                <deliver-item npcId="runa-vendo"
+                              itemId="vendo_cracked_ring" />
+            </objectives>
+            <on-complete>
+                <say npcId="runa-vendo">So the champion paid for every cheer with another warrior. We shall speak with his accountant.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="10000000"
+             money="18000"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

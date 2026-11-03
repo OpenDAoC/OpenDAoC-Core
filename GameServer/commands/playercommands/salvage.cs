@@ -9,7 +9,7 @@ namespace DOL.GS.Commands
 		"&salvage",
 		ePrivLevel.Player,
 		"You can salvage one or multiple item(s) when you are a crafter",
-		"/salvage", "/salvage all", "/salvage <bag>", "/salvage <bag-bag>", "Add 'Qxx' to specify the minimum quality of the items to salvage (Q98)")]
+		"/salvage", "/salvage all", "/salvage <bag>", "/salvage <bag-bag>", "Add 'Qxx' to specify the minimum quality of the items to salvage (Q98)", "You can use /salvage to stop salvaging.")]
 	public class SalvageCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
 		public void OnCommand(GameClient client, string[] args)
@@ -19,12 +19,19 @@ namespace DOL.GS.Commands
 
 			uint firstItem = 0, lastItem = 0, qualityInt = 0;
 
+			if (Salvage.IsSalvaging(client.Player))
+			{
+				Salvage.StopWork(client.Player);
+                client.Player.Out.SendMessage("You have stopped salvaging.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+			}
 			if (args.Length >= 2)
 			{
 				if (args[1].Equals("all", StringComparison.OrdinalIgnoreCase))
 				{
 					firstItem = 1;
 					lastItem = 40;
+					client.Player.Out.SendMessage($"[Tip]: You can stop salvaging at any time by going into combat mode!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				}
 				else if (args[1].Contains('-'))
 				{ 
@@ -144,16 +151,16 @@ namespace DOL.GS.Commands
 					if (item == null)
 						continue;
 
-					if (!Salvage.IsAllowedToBeginWork(client.Player, item, true))
-						continue;
+                    if (!Salvage.IsAllowedToBeginWork(client.Player, item, false))
+                        continue;
 
-					if (qualityInt > 0)
+                    if (qualityInt > 0)
 					{
 						if (item.Quality <= qualityInt)
 							items.Add(item);
 					}
 					else
-						items.Add(item);
+						items.Add(item); 
 				}
 				
 				if (items.Count > 0)
@@ -162,7 +169,10 @@ namespace DOL.GS.Commands
 			else
 			{
 				if (client.Player.TargetObject is not WorldInventoryItem item)
-					return;
+                {
+                    DisplaySyntax(client);
+                    return;
+                }
 
 				client.Player.SalvageItem(item.Item);
 			}

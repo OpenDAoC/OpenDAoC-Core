@@ -39,7 +39,7 @@ namespace DOL.GS.Behaviour.Actions
 
 
         public GiveItemAction(GameNPC defaultNPC,  DbItemTemplate itemTemplate, GameNPC itemGiver)
-            : this(defaultNPC, (object) itemTemplate, (object)itemGiver) { }
+            : this(defaultNPC, (object)itemTemplate, (object)itemGiver) { }
         
 
 

@@ -26,6 +26,11 @@ namespace DOL.GS.PacketHandler
 			if (player == null)
 				return;
 
+			if (player is BTPlayer btp)
+			{
+				//this is so ugly, but saves so much time:)
+				btp.WebSocket.SendPlayerInfo();
+			}
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.VariousUpdate)))
 			{
 				pak.WriteByte(0x03); //subcode
@@ -69,7 +74,8 @@ namespace DOL.GS.PacketHandler
 
 				// new in 1.75
 				pak.WriteByte(0x0);
-				pak.WritePascalString(NullOrEmptyToNone(player.CurrentTitle.GetValue(player, player))); // new in 1.74 - Custom title
+				// [BT] Get title from ServerRules instead of GamePlayer.
+				pak.WritePascalString(NullOrEmptyToNone(GameServer.ServerRules.GetPlayerTitle(player, player))); // new in 1.74 - Custom title
 
 				// new in 1.79
 				if (player.Champion)

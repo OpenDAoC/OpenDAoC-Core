@@ -85,6 +85,9 @@ namespace DOL.GS.GameEvents
 			
 			if (chClass != null && chClass.ID != ch.Class)
 				ch.Class = chClass.ID;
+			else {
+				
+			}
 		}
 		
 	}

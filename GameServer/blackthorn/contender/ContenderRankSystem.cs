@@ -1,0 +1,374 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace DOL.GS
+{
+    /// <summary>
+    /// Combat Rank enum - 10 tiers of progression in the Contender system
+    /// </summary>
+    public enum CombatRank
+    {
+        Rank1 = 1,
+        Rank2 = 2,
+        Rank3 = 3,
+        Rank4 = 4,
+        Rank5 = 5,
+        Rank6 = 6,
+        Rank7 = 7,
+        Rank8 = 8,
+        Rank9 = 9,
+        Rank10 = 10
+    }
+
+    /// <summary>
+    /// Configuration for combat rank system in Contender - defines requirements, bonuses, and realm-specific names
+    /// </summary>
+    public static class CombatRankConfig
+    {
+        // Rank requirements - TotalKills (valid contender kills) needed to achieve each rank
+        // Based on Rank 8 = 2000 kills (similar to "Lone Enforcer" milestone)
+        public static readonly Dictionary<CombatRank, int> RankRequirements = new()
+        {
+            { CombatRank.Rank1, 0 },
+            { CombatRank.Rank2, 10 },
+            { CombatRank.Rank3, 50 },
+            { CombatRank.Rank4, 150 },
+            { CombatRank.Rank5, 350 },
+            { CombatRank.Rank6, 700 },
+            { CombatRank.Rank7, 1200 },
+            { CombatRank.Rank8, 2000 },
+            { CombatRank.Rank9, 3000 },
+            { CombatRank.Rank10, 4500 }
+        };
+
+        // Realm-specific rank names
+        public static readonly Dictionary<eRealm, Dictionary<CombatRank, string>> RankNames = new()
+        {
+            // ALBION - King's Blade Theme
+            {
+                eRealm.Albion, new Dictionary<CombatRank, string>
+                {
+                    { CombatRank.Rank1, "King's Recruit" },
+                    { CombatRank.Rank2, "King's Edge" },
+                    { CombatRank.Rank3, "King's Steel" },
+                    { CombatRank.Rank4, "King's Blade" },
+                    { CombatRank.Rank5, "Master of Arms" },
+                    { CombatRank.Rank6, "Royal Executioner" },
+                    { CombatRank.Rank7, "Blade of the Realm" },
+                    { CombatRank.Rank8, "Dragonslayer" },
+                    { CombatRank.Rank9, "King's Champion" },
+                    { CombatRank.Rank10, "Lionheart" }
+                }
+            },
+            // HIBERNIA - The Severing Theme
+            {
+                eRealm.Hibernia, new Dictionary<CombatRank, string>
+                {
+                    { CombatRank.Rank1, "Greenblade" },
+                    { CombatRank.Rank2, "Pathwalker" },
+                    { CombatRank.Rank3, "Moonstalker" },
+                    { CombatRank.Rank4, "Nature's Scythe" },
+                    { CombatRank.Rank5, "Threadbreaker" },
+                    { CombatRank.Rank6, "Blade of the Otherworlds" },
+                    { CombatRank.Rank7, "Druid's Fang" },
+                    { CombatRank.Rank8, "The Dark Harvest" },
+                    { CombatRank.Rank9, "Sidhe Hunter" },
+                    { CombatRank.Rank10, "Fate's Blade" }
+                }
+            },
+            // MIDGARD - Winter's Teeth Theme
+            {
+                eRealm.Midgard, new Dictionary<CombatRank, string>
+                {
+                    { CombatRank.Rank1, "First Fang" },
+                    { CombatRank.Rank2, "Frostborn" },
+                    { CombatRank.Rank3, "Rimeblade" },
+                    { CombatRank.Rank4, "Ice Wolf" },
+                    { CombatRank.Rank5, "The Pale Death" },
+                    { CombatRank.Rank6, "Dread Lord" },
+                    { CombatRank.Rank7, "The Devourer" },
+                    { CombatRank.Rank8, "World-Breaker" },
+                    { CombatRank.Rank9, "The Killing Frost" },
+                    { CombatRank.Rank10, "Winter's King" }
+                }
+            }
+        };
+
+        // RP Multipliers per rank - 50% max bonus evenly distributed
+        public static readonly Dictionary<CombatRank, double> RankRPMultipliers = new()
+        {
+            { CombatRank.Rank1, 1.00 },
+            { CombatRank.Rank2, 1.06 },
+            { CombatRank.Rank3, 1.11 },
+            { CombatRank.Rank4, 1.17 },
+            { CombatRank.Rank5, 1.22 },
+            { CombatRank.Rank6, 1.28 },
+            { CombatRank.Rank7, 1.33 },
+            { CombatRank.Rank8, 1.39 },
+            { CombatRank.Rank9, 1.44 },
+            { CombatRank.Rank10, 1.50 }
+        };
+
+        // Calling Card templates unlocked per rank (realm-specific)
+        public static readonly Dictionary<eRealm, Dictionary<CombatRank, List<string>>> CallingCardTemplates = new()
+        {
+            // ALBION - King's Blade Theme
+            {
+                eRealm.Albion, new Dictionary<CombatRank, List<string>>
+                {
+                    { CombatRank.Rank1, new List<string> { "My first mark for Camelot." } },
+                    { CombatRank.Rank2, new List<string> { "The edge finds its bite." } },
+                    { CombatRank.Rank3, new List<string> { "You tested my steel. It held." } },
+                    { CombatRank.Rank4, new List<string> { "In Arthur's name, I claim this field." } },
+                    { CombatRank.Rank5, new List<string> { "Your skill was admirable. Mine was greater." } },
+                    { CombatRank.Rank6, new List<string> { "Sentenced. Executed. Forgotten." } },
+                    { CombatRank.Rank7, new List<string> { "I am the King's Blade." } },
+                    { CombatRank.Rank8, new List<string> { "I have felled greater beasts than you." } },
+                    { CombatRank.Rank9, new List<string> { "The throne sends its regards." } },
+                    { CombatRank.Rank10, new List<string> { "Camelot's dream endures in my blade." } }
+                }
+            },
+            // HIBERNIA - The Severing Theme
+            {
+                eRealm.Hibernia, new Dictionary<CombatRank, List<string>>
+                {
+                    { CombatRank.Rank1, new List<string> { "The wilds taught me well." } },
+                    { CombatRank.Rank2, new List<string> { "Every path in the Green leads to me." } },
+                    { CombatRank.Rank3, new List<string> { "Next time, hide better." } },
+                    { CombatRank.Rank4, new List<string> { "The garden is cleaner without you." } },
+                    { CombatRank.Rank5, new List<string> { "Fragile threads deserve to break." } },
+                    { CombatRank.Rank6, new List<string> { "Two worlds, one blade, no mercy." } },
+                    { CombatRank.Rank7, new List<string> { "Old magic cuts deeper." } },
+                    { CombatRank.Rank8, new List<string> { "The harvest takes all in time." } },
+                    { CombatRank.Rank9, new List<string> { "The Otherworld takes what it wants." } },
+                    { CombatRank.Rank10, new List<string> { "You were a dull blade in a sharp world." } }
+                }
+            },
+            // MIDGARD - Winter's Teeth Theme
+            {
+                eRealm.Midgard, new Dictionary<CombatRank, List<string>>
+                {
+                    { CombatRank.Rank1, new List<string> { "Fresh fangs, soft prey." } },
+                    { CombatRank.Rank2, new List<string> { "You wouldn't have survived the winter anyway." } },
+                    { CombatRank.Rank3, new List<string> { "Cold steel finds warm flesh." } },
+                    { CombatRank.Rank4, new List<string> { "The pack has no room for weakness." } },
+                    { CombatRank.Rank5, new List<string> { "Cold suits the dead." } },
+                    { CombatRank.Rank6, new List<string> { "Should've trusted that fear." } },
+                    { CombatRank.Rank7, new List<string> { "Consumed and forgotten." } },
+                    { CombatRank.Rank8, new List<string> { "The wolf's teeth find every throat eventually." } },
+                    { CombatRank.Rank9, new List<string> { "No one outruns winter." } },
+                    { CombatRank.Rank10, new List<string> { "Bow before winter's throne." } }
+                }
+            }
+        };
+    }
+
+    /// <summary>
+    /// Tracks a player's combat reputation and rank progression in the Contender system
+    /// Persistent across sessions - never resets on death
+    /// </summary>
+    public class CombatReputation
+    {
+        public string PlayerName { get; set; }
+        public eRealm PlayerRealm { get; set; }
+        public int SuccessfulHunts { get; set; }
+        public int KillStreak { get; set; }
+        public int BestStreak { get; set; }
+        public int TotalKills { get; set; }
+        public int TotalDeaths { get; set; }
+        public long LastActiveTime { get; set; }
+        public string SelectedCallingCard { get; set; }
+        public double SkillMu { get; set; } = 25.0;
+        public double SkillSigma { get; set; } = 25.0 / 3.0;
+
+        public CombatReputation(string playerName, eRealm playerRealm)
+        {
+            PlayerName = playerName;
+            PlayerRealm = playerRealm;
+            SuccessfulHunts = 0;
+            KillStreak = 0;
+            BestStreak = 0;
+            TotalKills = 0;
+            TotalDeaths = 0;
+            LastActiveTime = GameLoop.GameLoopTime;
+            var unlockedCards = GetUnlockedCallingCards();
+            SelectedCallingCard = unlockedCards.Count > 0 ? unlockedCards[unlockedCards.Count - 1] : "The hunt continues.";
+        }
+
+        /// <summary>
+        /// Calculate current combat rank based on TotalKills
+        /// </summary>
+        public CombatRank GetCurrentRank()
+        {
+            // Start from highest rank and work down to find the appropriate rank
+            for (int rank = 10; rank >= 1; rank--)
+            {
+                var combatRank = (CombatRank)rank;
+                if (TotalKills >= CombatRankConfig.RankRequirements[combatRank])
+                {
+                    return combatRank;
+                }
+            }
+            return CombatRank.Rank1; // Default to Rank1
+        }
+
+        /// <summary>
+        /// Get the realm-specific title for current rank (player-facing)
+        /// </summary>
+        public string GetRankTitle()
+        {
+            var currentRank = GetCurrentRank();
+
+            if (CombatRankConfig.RankNames.TryGetValue(PlayerRealm, out var realmRanks))
+            {
+                if (realmRanks.TryGetValue(currentRank, out var rankName))
+                {
+                    return rankName;
+                }
+            }
+
+            // Fallback to generic title if realm-specific not found
+            return $"Rank {(int)currentRank} Warrior";
+        }
+
+        /// <summary>
+        /// Get progress to next rank (0.0 to 1.0)
+        /// </summary>
+        public double GetRankProgress()
+        {
+            var currentRank = GetCurrentRank();
+
+            // If at max rank, return 100%
+            if (currentRank == CombatRank.Rank10)
+                return 1.0;
+
+            var nextRank = (CombatRank)((int)currentRank + 1);
+            int currentRankKills = CombatRankConfig.RankRequirements[currentRank];
+            int nextRankKills = CombatRankConfig.RankRequirements[nextRank];
+            int killsIntoRank = TotalKills - currentRankKills;
+            int killsNeededForNextRank = nextRankKills - currentRankKills;
+
+            return Math.Min(1.0, (double)killsIntoRank / killsNeededForNextRank);
+        }
+
+        /// <summary>
+        /// Get kills needed for next rank
+        /// </summary>
+        public int GetKillsToNextRank()
+        {
+            var currentRank = GetCurrentRank();
+
+            // If at max rank, return 0
+            if (currentRank == CombatRank.Rank10)
+                return 0;
+
+            var nextRank = (CombatRank)((int)currentRank + 1);
+            return CombatRankConfig.RankRequirements[nextRank] - TotalKills;
+        }
+
+        /// <summary>
+        /// Get the name of the next rank
+        /// </summary>
+        public string GetNextRankName()
+        {
+            var currentRank = GetCurrentRank();
+
+            // If at max rank, return current rank name
+            if (currentRank == CombatRank.Rank10)
+                return GetRankTitle();
+
+            var nextRank = (CombatRank)((int)currentRank + 1);
+
+            if (CombatRankConfig.RankNames.TryGetValue(PlayerRealm, out var realmRanks))
+            {
+                if (realmRanks.TryGetValue(nextRank, out var rankName))
+                {
+                    return rankName;
+                }
+            }
+
+            return $"Rank {(int)nextRank} Warrior";
+        }
+
+        /// <summary>
+        /// Get RP reward multiplier based on rank
+        /// </summary>
+        public double GetRankMultiplier()
+        {
+            var currentRank = GetCurrentRank();
+            return CombatRankConfig.RankRPMultipliers[currentRank];
+        }
+
+        /// <summary>
+        /// Get all calling card messages unlocked up to the player's current rank
+        /// Messages unlock progressively as player advances through ranks
+        /// </summary>
+        public List<string> GetUnlockedCallingCards()
+        {
+            var unlockedCards = new List<string>();
+            var currentRank = GetCurrentRank();
+
+            // Check if we have templates for this realm
+            if (!CombatRankConfig.CallingCardTemplates.TryGetValue(PlayerRealm, out var realmTemplates))
+            {
+                // Fallback if no realm templates found
+                return new List<string> { "The hunt continues." };
+            }
+
+            // Unlock all messages from Rank1 up to current rank
+            for (int rankValue = 1; rankValue <= (int)currentRank; rankValue++)
+            {
+                var rank = (CombatRank)rankValue;
+
+                if (realmTemplates.TryGetValue(rank, out var messages))
+                {
+                    unlockedCards.AddRange(messages);
+                }
+            }
+
+            // Return at least one message if collection is empty
+            if (unlockedCards.Count == 0)
+            {
+                unlockedCards.Add("The hunt continues.");
+            }
+
+            return unlockedCards;
+        }
+
+        /// <summary>
+        /// Refresh the calling card selection to use highest unlocked after rank up
+        /// </summary>
+        public void RefreshCallingCardAfterRankUp()
+        {
+            var previousSelection = SelectedCallingCard;
+            var unlockedCards = GetUnlockedCallingCards();
+
+            // Keep previous selection if still available, otherwise default to highest unlocked
+            if (!unlockedCards.Contains(previousSelection))
+            {
+                SelectedCallingCard = unlockedCards.Count > 0 ? unlockedCards[unlockedCards.Count - 1] : "The hunt continues.";
+            }
+        }
+
+        /* ========== OLD GENERIC CALLING CARDS (REFERENCE) ==========
+         * These were the original realm-neutral messages. Use as inspiration for realm-flavored templates.
+         *
+         * "Another one falls to the hunt."
+         * "The wild claims another soul."
+         * "Nature's justice is swift and merciless."
+         * "The prey becomes the meal."
+         * "The hunt never ends."
+         * "Honor in the kill, respect in the chase."
+         * "Your realm shall know my name."
+         * "The contender's work is never done."
+         * "Today you, tomorrow another."
+         * "The circle of hunt continues."
+         * "May you find peace in defeat."
+         * "Skill over luck, always."
+         * "The strong survive, the weak perish."
+         * "Your sacrifice honors the hunt."
+         * "Better hunters will remember this lesson."
+         * ========================================================== */
+    }
+}

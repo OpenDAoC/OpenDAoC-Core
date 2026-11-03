@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc respawnInterval="5m" visibility="live" id="epic-albion-isolationist-courier" version="1" name="isolationist courier" model="54" level="47" size="50" realm="0" speed="190" guild="Isolationists of Albion" thinkInterval="500">
+  <spawn regionId="239" x="624958" y="399296" z="5109" heading="3578" />
+  <on-aggro><actions><broadcast radius="900">The isolationist courier tries to protect the documents entrusted to him.</broadcast></actions></on-aggro>
+  <on-combat-end><actions><restore-health percent="100"/><return-to-spawn/></actions></on-combat-end>
+</npc>

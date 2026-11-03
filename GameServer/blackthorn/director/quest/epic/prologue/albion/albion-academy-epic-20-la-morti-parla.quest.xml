@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-academy-epic-20-la-morti-parla"
+       version="10"
+       name="Epic - La Morti Parla"
+       startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908"
+       minLevel="20"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-academy-epic-25-animare-il-morti">
+    <summary>After Scura Tragedia, defeat a skeletal legionnaire for Roman Skeleton Dust, bring it to Master Vismer, defeat a Filidh near West Downs for a Druid Eye, consult Master Ferowl in Cotswold Village, and return to Vismer.</summary>
+    <story>Master Vismer's investigation of Albion's Roman dead has reached a new turn. A skeletal legionnaire can provide the dust he needs, while the Filidhs who gather near West Downs in Salisbury Plains can provide the eye required for the next part of his work. Once both findings have been delivered, Master Ferowl will add his judgment before Vismer closes this chapter and sends the investigation onward.</story>
+    <notes>Archive audit (Allakhazam cquest 209, rechecked 2026-09-26): Albion regular quest for Wizard, Sorcerer, and Minstrel, levels 20-50, offered directly by Master Vismer after Scura Tragedia; the archive names no class-trainer opening. Route: skeletal legionnaire (Cornwall undead camp, or the post-1.75 Salisbury Plains bridge group) for Roman Skeleton Dust, dust to Vismer, a Filidh near West Downs for the Druid Eye, eye to Vismer, Master Ferowl in Cotswold, then Vismer. The walkthrough says "Filidh (or druid)", but the Mar 2002, Oct 2002, Nov 2018, and Apr 2022 comments report that druids never yielded the eye and that the quest text named a Filidh, while a Jan 2003 comment received it from a devout Filidh; the canonical implementation therefore accepts one kill of either Filidh name and drops the druid alternative. Live verification 2026-09-26: Master Vismer is level 48, realm 1, City of Camelot. Skeletal legionnaires are level 18 with 110 spawns in Cornwall and 19 in Salisbury Plains. The name-matched Filidh objectives are global: filidh (level 7-8) and devout filidh (level 8-9) also spawn in Camelot Hills, Campacorentin Forest, and the Black Mountains, so a kill there also counts; player text keeps the Salisbury Plains route near West Downs, where both names spawn. Master Ferowl comes from the NPC Director definition inside the Cotswold Village area of Camelot Hills. XP and coin follow the level-20 epic convention because the archive gives no exact amounts. Reward overrides restate the archived item level, stats, and bonus level, and zero the base template's fourth bonus so no modern template stat leaks into the robes.</notes>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="4, 8, 7" />
+        <quest-completed questId="albion-academy-epic-15-scura-tragedia" />
+    </eligibility>
+    
+    <on-accept>
+        <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">The names from Scura Tragedia have led me to a substance that only the Roman dead can provide. Begin by defeating a skeletal legionnaire in Cornwall or Salisbury Plains, then bring the Roman Skeleton Dust back to me in Camelot. I need a clean sample before I can ask you to recover the second thing, because the dust will show whether the restless dead are connected to the same power we have been tracing. Once I have it, I will send you to Salisbury Plains for the next part of the investigation.</say>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="quest_roman_skeleton_dust"
+                     count="1" />
+        <remove-item itemId="quest_druids_eye"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="recover-roman-skeleton-dust">
+            <title>The Roman Dust</title>
+            <description>Travel to Cornwall or Salisbury Plains and defeat a skeletal legionnaire. The fallen legionnaire will provide the Roman Skeleton Dust that Master Vismer needs.</description>
+            <goal>Defeat a skeletal legionnaire in Cornwall or Salisbury Plains.</goal>
+            <objectives>
+                <kill mobId="skeletal legionnaire"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="quest_roman_skeleton_dust"
+                           count="1" />
+                <message>You recover Roman Skeleton Dust. Return it to Master Vismer in Camelot.</message>
+            </on-complete>
+        </step>
+        <step id="give-dust-to-vismer">
+            <title>Dust for Vismer</title>
+            <description>Carry the Roman Skeleton Dust to Master Vismer in the City of Camelot and deliver it before pursuing the second part of his investigation.</description>
+            <goal>Deliver Roman Skeleton Dust to Master Vismer in Camelot.</goal>
+            <objectives>
+                <deliver-item npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908"
+                              itemId="quest_roman_skeleton_dust" />
+            </objectives>
+            <on-complete>
+                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">This dust carries the same cold trace I feared, which means the Roman dead did not rise of their own accord. The second sample must come from the living. Travel to Salisbury Plains and seek out the Filidhs who gather near West Downs; defeat a Filidh or one of the devout Filidhs among them, and you will come away with a Druid Eye. Bring that eye back to me here in Camelot. If it carries the same trace, I will want a second scholar's judgment before I dare say aloud what it means.</say>
+            </on-complete>
+        </step>
+        <step id="recover-druids-eye"
+              requiredObjectives="1">
+            <title>The Salisbury Eye</title>
+            <description>Travel to Salisbury Plains, where Filidhs gather near West Downs. Defeat a Filidh or a devout Filidh to recover the Druid Eye Master Vismer needs.</description>
+            <goal>Defeat a Filidh or devout Filidh near West Downs in Salisbury Plains.</goal>
+            <objectives>
+                <kill mobId="filidh"
+                      match="name" />
+                <kill mobId="devout filidh"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="quest_druids_eye"
+                           count="1" />
+                <message>You recover a Druid Eye. Return it to Master Vismer in Camelot.</message>
+            </on-complete>
+        </step>
+        <step id="give-eye-to-vismer">
+            <title>An Eye for Vismer</title>
+            <description>Return the Druid Eye to Master Vismer in the City of Camelot. His next instruction depends on receiving the second finding intact.</description>
+            <goal>Deliver Druid Eye to Master Vismer in Camelot.</goal>
+            <objectives>
+                <deliver-item npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908"
+                              itemId="quest_druids_eye" />
+            </objectives>
+            <on-complete>
+                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">The eye confirms that the Roman influence has touched the Filidhs as well as the dead who first drew our attention. Take what we have learned to Master Ferowl in Cotswold Village, in Camelot Hills, and tell him that both the dust and the eye have reached me. He has studied the older accounts longer than I have, and his judgment will determine whether this evidence belongs to the same pattern. When he has heard your report, return here and I will finish the matter.</say>
+            </on-complete>
+        </step>
+        <step id="consult-master-ferowl">
+            <title>Master Ferowl's Judgment</title>
+            <description>Speak with Master Ferowl in Cotswold Village, in Camelot Hills, and tell him that Master Vismer has received both findings.</description>
+            <goal>Speak with Master Ferowl in Cotswold Village.</goal>
+            <objectives>
+                <interact-npc npcId="epic-albion-master-ferowl" />
+            </objectives>
+            <on-complete>
+                <say npcId="epic-albion-master-ferowl">Vismer's samples are enough to make the old account credible, though they raise a darker question about who first taught the Roman dead to answer from beyond their graves. Return to Master Vismer in the City of Camelot and give him my judgment. He will close this chapter of the investigation and prepare the work that comes next. You have carried the evidence across Albion without confusing rumor for proof; now let Vismer decide what the dead have been saying.</say>
+            </on-complete>
+        </step>
+        <step id="return-to-vismer">
+            <title>La Morti Parla</title>
+            <description>Return to Master Vismer in the City of Camelot after hearing Master Ferowl's judgment.</description>
+            <goal>Speak with Master Vismer in Camelot.</goal>
+            <objectives>
+                <interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
+            </objectives>
+            <on-complete>
+                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Master Ferowl's judgment completes the chain of evidence. The dust belonged to the Roman dead, the eye showed that the Filidhs of Salisbury Plains were caught in the same shadow, and your report has joined those findings into one account. You have done more than carry strange evidence from one place to another: you have helped me hear what the dead have been saying. Take your reward, and come back to me when you have grown stronger, for the next chapter will ask what power taught them to speak.</say>
+            </on-complete>
+        </step>
+    </steps>
+        <rewards experience="2583696" money="6000" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_academy_epic_20_leggings_of_comfort" count="1" class="4" />
+        <item itemId="albion_academy_epic_20_invokers_robes" count="1" class="7" />
+        <item itemId="albion_academy_epic_20_robes_of_scintillation" count="1" class="8" />
+    </rewards>
+</quest>

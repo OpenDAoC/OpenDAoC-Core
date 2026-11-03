@@ -1,7 +1,9 @@
+using System;
 using System.Collections;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.Keeps;
+using Blackthorn.GS;
 
 namespace DOL.GS.ServerRules
 {
@@ -16,10 +18,14 @@ namespace DOL.GS.ServerRules
 			return "standard Normal server rules";
 		}
 
-		public override bool IsAllowedToAttack(GameLiving attacker, GameLiving defender, bool quiet)
+		public override bool IsAllowedToAttack(GameLiving attacker, GameLiving defender, bool quiet, bool ignoreAttackerDeath = false)
 		{
-			if (!base.IsAllowedToAttack(attacker, defender, quiet))
+			if (!base.IsAllowedToAttack(attacker, defender, quiet, ignoreAttackerDeath))
 				return false;
+
+			// [BT] Training dummies: any player may attack one, whatever the realms.
+			if (TrainingDummyPlayer.IsAllowedToAttack(attacker, defender) == true)
+				return true;
 
 			GameNPC npcAttacker = attacker as GameNPC;
 
@@ -50,6 +56,17 @@ namespace DOL.GS.ServerRules
 				// Allow players to attack their duel partner.
 				if (attacker is GamePlayer player && player.IsDuelPartner(defender))
 					return true;
+					
+				// Allow GameGuards to attack players who have recently failed a theft attempt
+				if (attacker is GameGuard && defender is GamePlayer)
+				{
+					// Check if the player has the theft failed property
+					BTPlayer btPlayer = defender as BTPlayer;
+					if (btPlayer != null && btPlayer.TempProperties.GetProperty<long>(TownTheftSystem.THEFT_FAILED_PROPERTY, 0) > 0)
+					{
+						return true;
+					}
+				}
 
 				if (npcAttacker != null)
 				{
@@ -62,6 +79,9 @@ namespace DOL.GS.ServerRules
 					if (attacker.Realm == 0)
 						return FactionMgr.CanLivingAttack(attacker, defender);
 				}
+
+				if (defender is GameNPC npcDef && npcDef.effectListComponent.ContainsEffectForEffectType(eEffect.SeveringTheTether))
+					return true;
 
 				if (!quiet)
 					MessageToLiving(attacker, "You can't attack a member of your realm!");
@@ -76,6 +96,9 @@ namespace DOL.GS.ServerRules
 		{
 			if(source == null || target == null) 
 				return false;
+
+
+			if (source is EchoCampNPC) return true;
 
 			// if controlled NPC - do checks for owner instead
 			if (source is GameNPC)
@@ -131,6 +154,12 @@ namespace DOL.GS.ServerRules
 		public override bool IsAllowedToGroup(GamePlayer source, GamePlayer target, bool quiet)
 		{
 			if(source == null || target == null) return false;
+
+			if (IsGroupingBlockedByTimeTrial(source, target, quiet))
+				return false;
+
+			if (!CharacterModeRules.CanInteract(source, target, quiet))
+				return false;
 			
 			if (source.Realm != target.Realm)
 			{
@@ -145,6 +174,9 @@ namespace DOL.GS.ServerRules
 		public override bool IsAllowedToJoinGuild(GamePlayer source, Guild guild)
 		{
 			if (source == null) 
+				return false;
+
+			if (!CharacterModeRules.CanUseGuildSystems(source))
 				return false;
 
 			if (ServerProperties.Properties.ALLOW_CROSS_REALM_GUILDS == false && guild.Realm != eRealm.None && source.Realm != guild.Realm)
@@ -165,6 +197,9 @@ namespace DOL.GS.ServerRules
 			{
 				if ((source as GamePlayer).Client.Account.PrivLevel > 1 || (target as GamePlayer).Client.Account.PrivLevel > 1)
 					return true;
+
+				if (!CharacterModeRules.CanInteract(source as GamePlayer, target as GamePlayer, quiet))
+					return false;
 			}
 
 			//Peace flag NPCs can trade with everyone
@@ -224,7 +259,8 @@ namespace DOL.GS.ServerRules
 		/// <returns></returns>
 		public override bool IsAllowedToCraft(GamePlayer player, DbItemTemplate item)
 		{
-			return player.Realm == (eRealm)item.Realm || (item.Realm == 0 && ServerProperties.Properties.ALLOW_CRAFT_NOREALM_ITEMS);
+			return true;
+			//return player.Realm == (eRealm)item.Realm || (item.Realm == 0 && ServerProperties.Properties.ALLOW_CRAFT_NOREALM_ITEMS);
 		}
 
 		/// <summary>
@@ -270,7 +306,7 @@ namespace DOL.GS.ServerRules
 				m_compatibleObjectTypes[(int)eObjectType.LargeWeapons] = new eObjectType[] { eObjectType.LargeWeapons };
 				m_compatibleObjectTypes[(int)eObjectType.CelticSpear]  = new eObjectType[] { eObjectType.CelticSpear };
 				m_compatibleObjectTypes[(int)eObjectType.Scythe]       = new eObjectType[] { eObjectType.Scythe };
-				m_compatibleObjectTypes[(int)eObjectType.RecurvedBow]  = new eObjectType[] { eObjectType.RecurvedBow };
+				m_compatibleObjectTypes[(int)eObjectType.RecurveBow]  = new eObjectType[] { eObjectType.RecurveBow };
 
 				m_compatibleObjectTypes[(int)eObjectType.Shield]       = new eObjectType[] { eObjectType.Shield };
 				m_compatibleObjectTypes[(int)eObjectType.Poison]       = new eObjectType[] { eObjectType.Poison };
@@ -333,10 +369,22 @@ namespace DOL.GS.ServerRules
 		/// <returns>The custom title of the target</returns>
 		public override string GetPlayerTitle(GamePlayer source, GamePlayer target)
 		{
-			if (IsSameRealm(source, target, true))
-				return target.CurrentTitle.GetValue(source, target);
-			
-			return string.Empty;
+			if (!IsSameRealm(source, target, true))
+				return string.Empty;
+
+			string title = target.CurrentTitle.GetValue(source, target);
+
+			// Add "Hardcore" prefix for players who completed the hardcore challenge or are actively playing hardcore
+			if (target.HCCompleted || target.HCFlag)
+			{
+				// If no title or if the title is explicitly the Hardcore title, just return "Hardcore"
+				if (string.IsNullOrEmpty(title) || title.Equals("Hardcore", System.StringComparison.OrdinalIgnoreCase))
+					return "Hardcore";
+				else
+					return "Hardcore " + title;
+			}
+
+			return title;
 		}
 
 		/// <summary>

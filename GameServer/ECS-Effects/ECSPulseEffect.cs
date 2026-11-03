@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using DOL.GS.Effects;
+using DOL.GS.Spells;
 
 namespace DOL.GS
 {
@@ -28,6 +29,12 @@ namespace DOL.GS
 
         public override void OnStopEffect()
         {
+            Spell spell = SpellHandler.Spell;
+
+            // [BT] Make pulsing charm spell start their cooldown on cancel instead of when used.
+            if (SpellHandler is CharmSpellHandler charmSpellHandler && spell.IsPulsing)
+                charmSpellHandler.DisableSpellAndSpellsOfSameGroup();
+
             Owner.ActivePulseSpells.TryRemove(SpellHandler.Spell.SpellType, out _);
 
             if (!SpellHandler.Spell.IsFocus)

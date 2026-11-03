@@ -1,0 +1,137 @@
+{
+    "id":  "hibernia_lore_25_the_refused_gift",
+    "name":  "The Refused Gift",
+    "category":  "lore",
+    "realm":  3,
+    "questDependency":  "hibernia_lore_20_breath_of_the_hill",
+    "storytext":  "Aingeal\u0027s reading of Mount Collory changes the story sharply. The fraying geas is no longer only a failure of mortal memory. Something on the farther side of the veil is beginning to answer on its own terms, refusing the old exchange that once made crossing and contact tolerable. In Celtic reckoning, that is a dangerous shift. A gift refused is rarely only a social slight. It can become a declaration that the old balance no longer binds both parties. This chapter asks whether Mount Collory has begun to suffer precisely that refusal.",
+    "summary":  "Hear Aingeal\u0027s fuller reading of the hill, carry a charm through the breach, and prove that the old exchange is being refused rather than merely forgotten.",
+    "acceptText":  "Remain with the work on Mount Collory a while longer. What the hill is suffering now cannot be judged from one breath alone. Let Aingeal arm you with the right charm for the task. Use it, learn what has been refused, and return with a steadier answer than fear.",
+    "finishText":  "Aingeal says the hill has yielded a bitter truth: the old exchange is no longer simply fading. It is being answered against. That means the summoning grounds of Sheeroe may already be suffering the same refusal in a louder and more dangerous form.",
+    "minLevel":  25,
+    "maxLevel":  29,
+    "recommendedLevel":  25,
+    "moneyReward":  0,
+    "expReward":  1200000,
+    "repeatable":  false,
+    "startObject":  {
+                        "Name":  "Aingeal",
+                        "RegionID":  241
+                    },
+    "metadata":  {
+                     "chapterRole":  "the hidden side refuses",
+                     "overarchingStory":  "An old geas that once kept courtesy between Hibernia, its sacred places, and the hidden courts is fraying. Stone, water, tomb, hill, and mine are beginning to remember only half the bargain, and the realm must learn the full song again before the veil turns hostile.",
+                     "chain":  "The Courtesy Beneath the Veil",
+                     "dbAnchors":  "Verified in production MariaDB: Aingeal Realm=3 Region=241; pookha Realm=0 Region=241 level 33-35 count 141. Old Chieftess Scathaig anchor was not found under that name; Chieftain Scathaig exists as a Realm=3 keep lord, but the chapter remains anchored to verified Aingeal for stable interaction."
+                 },
+    "steps":  [
+                  {
+                      "stepId":  "hib-lore-25-aingeal",
+                      "order":  1,
+                      "type":  "talk_to_npc",
+                      "description":  "Ask Aingeal what the hill\u0027s interrupted breath truly means.",
+                      "targetCount":  1,
+                      "npcName":  "Aingeal",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "It means something beyond us has stopped waiting to be invited properly. That is the bitter part. A fading courtesy can be renewed. A courtesy answered against must be met more carefully. Before you put yourself into the breach again, answer with [gift and answer must both be free]."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Aingeal hardens the story\u0027s stakes. The breach is no longer passive neglect. It is active refusal from the hidden side."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-25-whisper-courtesy",
+                      "order":  2,
+                      "type":  "whisper_to_npc",
+                      "description":  "Give Aingeal the answer that names the old courtesy correctly.",
+                      "targetCount":  1,
+                      "npcName":  "Aingeal",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "Yes. A refused gift means the terms have changed, whether we consented to that change or not. If the old exchange is being denied on the farther side, then we must stop treating this like a simple haunting. I will give you something fit to carry through a refusal without making a worse one."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Aingeal names the chapter\u0027s meaning. Hibernia is no longer only suffering a neglected pact; it is dealing with a challenged one."
+                                             }
+                                         ],
+                      "phrase":  "gift and answer must both be free"
+                  },
+                  {
+                      "stepId":  "hib-lore-25-charm",
+                      "order":  3,
+                      "type":  "receive_item_from_npc",
+                      "description":  "Take Aingeal\u0027s ward-charm for the breach.",
+                      "targetCount":  1,
+                      "npcName":  "Aingeal",
+                      "regionId":  241,
+                      "itemId":  "Black_Onyx_Focus_Charm",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "Carry this and do not mistake it for a weapon. It is an offer made correctly. If the hill answers well, you will know. If it answers badly, you will know that too."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-25-use-charm",
+                      "order":  4,
+                      "type":  "use_item",
+                      "description":  "Carry Aingeal\u0027s charm into the breach on Mount Collory and let the hill answer it.",
+                      "targetCount":  1,
+                      "itemId":  "Black_Onyx_Focus_Charm",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The charm is not rejected by the hill. It is rejected by something answering through the hill. The refusal feels deliberate, polished, almost courtly in its own cruel way."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-25-pookha",
+                      "order":  5,
+                      "type":  "kill_enemies",
+                      "description":  "Drive off pookha emboldened by the hill\u0027s broken exchange.",
+                      "targetCount":  4,
+                      "mobName":  "pookha",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "These creatures do not behave like opportunists alone. They move as though the old limits around mischief and trespass have loosened enough to let them test what was once kept closed."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-25-return",
+                      "order":  6,
+                      "type":  "talk_to_npc",
+                      "description":  "Return to Aingeal with the hill\u0027s answer.",
+                      "targetCount":  1,
+                      "npcName":  "Aingeal",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "Then we have crossed into a graver chapter. The old terms are not only being forgotten. They are being refused with intention. Sheeroe\u0027s circles and ruined courts will not hide that as politely as Mount Collory did. If the summoning grounds there are already echoing the same answer, we will hear it loudly."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Aingeal sends the chain into Sheeroe Hills. What Mount Collory suffered in careful breath, Sheeroe may reveal in open summoning and ruined court-law."
+                                             }
+                                         ]
+                  }
+              ]
+}

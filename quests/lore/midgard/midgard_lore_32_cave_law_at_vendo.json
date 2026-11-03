@@ -1,0 +1,120 @@
+{
+  "id": "midgard_lore_32_cave_law_at_vendo",
+  "name": "Cave-Law at Vendo",
+  "storytext": "The dead witness from the Cursed Tomb names the danger as hunger wearing law. Ostaden believes Vendo Caverns now echo with that same false claim: cave-folk using broken oath-words to declare that every guarded road and every remembered hall belongs to whoever can gnaw through it.",
+  "summary": "Ostaden sends you into Vendo Caverns to break the cave-law twisting Midgard's watch-oath.",
+  "acceptText": "Ostaden says a broken law in a cave does not stay in the cave. It crawls outward, learns manners, and demands keys. He wants it struck before it grows polite.",
+  "finishText": "Miri says the Vendo did not invent the false law. They found it in the dark and repeated it. The next voice belongs to wolf-law.",
+  "minLevel": 30,
+  "maxLevel": 35,
+  "recommendedLevel": 32,
+  "moneyReward": 0,
+  "expReward": 120000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_28_the_first_gnawing_law",
+  "startNpcNames": [
+    "Ostaden"
+  ],
+  "metadata": {
+    "chain": "The Ashen Watch-Oath",
+    "chapterRole": "False law revealed",
+    "overarchingStory": "Long ago, Midgard's roads were guarded by an oath between the living and the remembered dead. The living kept names warm by speech and feast-right; the dead warned the roads when oathbreakers, wolf-law, or Drakulv hunger pressed too close. That pact has frayed, and each chapter follows a verified Midgard place where the old warning has started speaking again.",
+    "dbAnchors": "Verified in local MariaDB blackthorn: Ostaden, Miri Realm=2 Region=101; Vendo Caverns Entrance area controller Realm=0 Region=240; Vendo Caverns zone Region=126 InGame=1; vendo guard, goblin guard, svendo Realm=0 Region=126."
+  },
+  "steps": [
+    {
+      "stepId": "mid-lore-32-ostaden",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Ostaden why the oath points toward Vendo Caverns.",
+      "targetCount": 1,
+      "npcName": "Ostaden",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Give cave-folk half an oath and they will wear it as a crown before the echo has finished repeating itself. The Vendo are not honoring our dead, and they are not preserving some misunderstood custom from a kinder age. They are testing whether forgotten duty can be turned into ownership. If they can make warning sound like permission, they will claim every guarded road was promised to whoever had teeth enough to take it."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-32-entrance",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Reach the Vendo Caverns Entrance.",
+      "targetCount": 1,
+      "areaName": "Vendo Caverns Entrance",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The cave mouth exhales cold smoke. In it, the watch-oath appears twisted into a claim instead of a warning."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-32-zone",
+      "order": 3,
+      "type": "travel_to_zone",
+      "description": "Enter Vendo Caverns.",
+      "targetCount": 1,
+      "zoneName": "Vendo Caverns",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Inside Vendo Caverns, the old road-oath sounds bitten down to one ugly phrase: what can be taken was always owed."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-32-vendo",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat Vendo guards enforcing the false cave-law.",
+      "targetCount": 5,
+      "mobName": "vendo guard"
+    },
+    {
+      "stepId": "mid-lore-32-goblins",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat goblin guards preserving the broken wording.",
+      "targetCount": 4,
+      "mobName": "goblin guard"
+    },
+    {
+      "stepId": "mid-lore-32-svendo",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat svendo who carry the cave-law deeper into Midgard's memory.",
+      "targetCount": 2,
+      "mobName": "svendo",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The false law breaks, but its last echo is not Vendo. It is wolf."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-32-miri",
+      "order": 7,
+      "type": "talk_to_npc",
+      "description": "Bring the cave-law's echo to Miri.",
+      "targetCount": 1,
+      "npcName": "Miri",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The Vendo repeated what something else taught, and that is the part that should trouble you. Cave-law is ugly, but it is usually local: a greedy thing defending a hole in the ground. This echo is larger. Wolf-law comes next, hunger that insists the door was opened by fate and that mercy is proof of weakness. Varulvhamn will know that argument too well, because wolves love any oath they can turn backward into invitation."
+        }
+      ]
+    }
+  ]
+}

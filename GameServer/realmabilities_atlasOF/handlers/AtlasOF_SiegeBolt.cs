@@ -27,6 +27,7 @@ namespace DOL.GS.RealmAbilities
         public override int MaxLevel { get { return 1; } }
         public override int CostForUpgrade(int level) { return 14; }
         public override int GetReUseDelay(int level) { return 300; } //5 mins
+        public override bool CheckRequirement(GamePlayer player) { return player.Level >= 40; }
 
         private void CreateSpell(GamePlayer caster)
         {
@@ -65,7 +66,7 @@ namespace DOL.GS.RealmAbilities
             if (m_target == null)
                 return;
 
-            if (m_target is not GameSiegeWeapon and not GameKeepDoor)
+            if (m_target is not GameSiegeWeapon and not GameKeepDoor || m_target is GameKeepDoor targetDoor && targetDoor.IsPostern)
             {
                 m_caster.Out.SendMessage("You can only cast this spell on keep doors and siege weapons.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                 return;

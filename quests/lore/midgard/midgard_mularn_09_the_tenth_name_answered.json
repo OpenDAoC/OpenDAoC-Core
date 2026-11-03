@@ -1,0 +1,130 @@
+{
+  "id": "midgard_mularn_09_the_tenth_name_answered",
+  "name": "The Tenth Name Answered",
+  "storytext": "Spat's defeat exposed Snaebjorn as the voice beneath the broken count. Arnkatla says Snaebjorn did not merely forget Mularn's tenth name; he replaced an old law of return with a boast that grants worth only to conquerors. The player must carry the true answer through Smyga's borrowed mockery and confront Snaebjorn on his hill.",
+  "summary": "Carry the restored meaning of Mularn's tenth name through Smyga's mockery and confront Snaebjorn at the source of the lie.",
+  "acceptText": "Arnkatla sends you first to Smyga the Hobgoblin, then onward to Snaebjorn's Hill to answer the boast with the older law of return.",
+  "finishText": "Snaebjorn's claim is broken. The old count can name all ten again: nine who went out to face danger, and the keeper whose courage made return mean more than survival.",
+  "minLevel": 1,
+  "maxLevel": 10,
+  "recommendedLevel": 10,
+  "moneyReward": 0,
+  "expReward": 117100,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "The Little Cat's Boast",
+  "startNpcNames": [
+    "Arnkatla"
+  ],
+  "metadata": {
+    "chain": "The Tenth Name of Mularn",
+    "chapterRole": "Culminating judgment",
+    "overarchingStory": "An old Mularn counting-song honored nine who went out to face danger and a tenth who remained to preserve guest-right, memory, and return. Snaebjorn's proud version has erased the keeper and taught the Vale that only conquest deserves a name.",
+    "levelMilestone": "Designed as the capstone of a fresh-character arc; the four chapter rewards total the server's 208050 XP threshold for level 10 before ordinary combat XP.",
+    "dbAnchors": "Verified in production: Arnkatla Realm=2 Region=240; Smyga the Hobgoblin and Snaebjorn's Hill exploration controllers Realm=0 Region=240; Smyga Realm=0 level 9; vendo shaman and hill cat Realm=0 level 10 near Snaebjorn's Hill; Snaebjorn Realm=0 level 10 at the landmark."
+  },
+  "steps": [
+    {
+      "stepId": "mularn-tenth-name-09-arnkatla",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask Arnkatla how to answer Snaebjorn without becoming another empty boaster.",
+      "targetCount": 1,
+      "npcName": "Arnkatla",
+      "regionId": 240,
+      "phrase": "nine go forth and one keeps return",
+      "prompt": "Now you know the speaker. Snaebjorn took an old Mularn truth and cut away the part that limited his pride. In his telling, the nine who go forth own every name, while the one who keeps welcome, memory, and return is beneath notice. That lie is tempting because it flatters anyone strong enough to repeat it. You must answer without accepting its measure. Smyga has made mockery from the boast, and Snaebjorn has made law from it. If you carry the older meaning, speak it now: [nine go forth and one keeps return].",
+      "response": "That is the whole count, and the order matters. The keeper is not praised instead of the nine, nor are the nine diminished so the keeper may seem grand. Each courage gives the other purpose. Go first to Smyga the Hobgoblin and break the mockery that has made Snaebjorn's lie easy to repeat. Then continue south to Snaebjorn's Hill. Vendo shamans and hill cats gather near the source because the boast offers a simple world where appetite proves worth. Defeat them, face Snaebjorn, and let the tenth name be restored by an answer lived rather than merely spoken.",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Arnkatla teaches the complete answer: nine go forth and one keeps return. Neither courage has meaning without the other."
+        }
+      ]
+    },
+    {
+      "stepId": "mularn-tenth-name-09-smyga-area",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to Smyga the Hobgoblin in the Vale of Mularn.",
+      "targetCount": 1,
+      "areaName": "Smyga the Hobgoblin",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Smyga's mockery turns the broken count into a jeer, but Arnkatla's answer remains clear: nine go forth and one keeps return."
+        }
+      ]
+    },
+    {
+      "stepId": "mularn-tenth-name-09-smyga",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat Smyga and silence the mockery carrying Snaebjorn's boast.",
+      "targetCount": 1,
+      "mobName": "Smyga",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "With Smyga defeated, mockery no longer hides the source. Snaebjorn's challenge waits at his hill to the south."
+        }
+      ]
+    },
+    {
+      "stepId": "mularn-tenth-name-09-snaebjorn-hill",
+      "order": 4,
+      "type": "travel_to_area",
+      "description": "Travel to Snaebjorn's Hill in the Vale of Mularn.",
+      "targetCount": 1,
+      "areaName": "Snaebjorn's Hill",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At Snaebjorn's Hill, the nine-name boast feels complete and merciless. The older answer survives because you carried every part of it here."
+        }
+      ]
+    },
+    {
+      "stepId": "mularn-tenth-name-09-shamans",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat vendo shamans sustaining Snaebjorn's law of appetite.",
+      "targetCount": 3,
+      "mobName": "vendo shaman",
+      "regionId": 240
+    },
+    {
+      "stepId": "mularn-tenth-name-09-cats",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat hill cats gathered around Snaebjorn's challenge.",
+      "targetCount": 5,
+      "mobName": "hill cat",
+      "regionId": 240
+    },
+    {
+      "stepId": "mularn-tenth-name-09-snaebjorn",
+      "order": 7,
+      "type": "kill_enemies",
+      "description": "Defeat Snaebjorn and restore the full meaning of Mularn's tenth name.",
+      "targetCount": 1,
+      "mobName": "Snaebjorn",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Snaebjorn's boast breaks. The count is whole again: nine go forth to face danger, and one keeps welcome, memory, and return alive for them all."
+        }
+      ]
+    }
+  ]
+}

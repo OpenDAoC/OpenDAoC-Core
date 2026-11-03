@@ -1,14 +1,17 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
 using DOL.Database;
+using DOL.GS.API;
 using DOL.GS.Quests;
 using DOL.GS.RealmAbilities;
 using DOL.GS.Spells;
 using DOL.GS.Styles;
 using DOL.Language;
 using DOL.Logging;
+using BlackthornLauncher;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
 
 namespace DOL.GS.PacketHandler.Client.v168
 {
@@ -25,9 +28,21 @@ namespace DOL.GS.PacketHandler.Client.v168
 			if (client?.Player == null) 
 				return;
 
+			
+
 			ushort objectType = packet.ReadShort();
 			uint extraId = packet.ReadInt();
 			ushort objectId = packet.ReadShort();
+
+            // Private, request-only protocol: never send extension subjects to stock clients.
+            // Handle before building spell/skill snapshots for an inventory hover.
+            if (objectType == NativeItemTooltipPrice.RequestType || objectType == NativeItemTooltipPrice.InfoRequestType
+                || objectType == NativeItemTooltipPrice.StatsRequestType)
+            {
+                NativeItemTooltipPrice.HandleRequest(client, extraId, objectId, objectType == NativeItemTooltipPrice.InfoRequestType,
+                    objectType == NativeItemTooltipPrice.StatsRequestType);
+                return;
+            }
 
 			string caption = string.Empty;
 			var objectInfo = new List<string>();
@@ -56,8 +71,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 			var snapLists = client.Player.GetAllUsableListSpells();
 			// find the first non-specialization index.
 			int indexAtSpecOid = Math.Max(0, snapSkills.FindIndex(it => (it.Item1 is Specialization) == false)) + (objectId - 100);
-			
-			switch (objectType)
+            switch (objectType)
 			{
 					#region Inventory Item
 				case 1: //Display Infos on inventory item
@@ -70,7 +84,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 							// first try any active inventory object
 							if (invItem == null)
-								client.Player.ActiveInventoryObject?.TryGetItem(objectId, out invItem);
+								client.Player.ActiveInventoryObject?.TryGetItem(client.Player, objectId, out invItem);
 
 							// Failed to get any inventory
 							if (invItem == null)
@@ -86,33 +100,88 @@ namespace DOL.GS.PacketHandler.Client.v168
 									return;
 							}
 
-							if (objectId >= list.Count)
+							int itemIndex = objectId;
+							if (objectId >= (int)eInventorySlot.MarketExplorerFirst)
+								itemIndex = objectId - (int)eInventorySlot.MarketExplorerFirst;
+
+							if (itemIndex < 0 || itemIndex >= list.Count)
 								return;
 
-							invItem = list[objectId];
+							invItem = list[itemIndex];
 
 							if (invItem == null)
 								return;
 						}
 
-						// Aredhel: Start of a more sophisticated item delve system.
-						// The idea is to have every item inherit from an item base class,
-						// this base class will provide a method
-						//
-						// public virtual void Delve(List<String>, GamePlayer player)
-						//
-						// which can be overridden in derived classes to provide additional
-						// information. Same goes for spells, just add the spell delve
-						// in the Delve() hierarchy. This will on one hand make this class
-						// much more concise (1800 lines at the time of this writing) and
-						// on the other hand the whole delve system much more flexible, for
-						// example when adding new item types (artifacts, for example) you
-						// provide *only* an overridden Delve() method, use the base
-						// Delve() and you're done, spells, charges and everything else.
+                        BTPlayer player = client.Player as BTPlayer;
+						/*
+                        if (player.WebSocket != null)
+                        {
+                            AppInventoryItem appItem = new AppInventoryItem(invItem);
+                            appItem.slot = invItem.SlotPosition;
 
-						// Let the player class create the appropriate item to delve
-						caption = invItem.Name;
+                            SalvageReturn salvageReturn = null;
+                            if (appItem.isTrash)
+                            {
+                                TrashLootSalvageCalculator trashCalc = new TrashLootSalvageCalculator();
+                                salvageReturn = trashCalc.GetSalvage(player, invItem);
+                            }
+                            else
+                            {
+                                SalvageCalculator calc = new SalvageCalculator();
+                                salvageReturn = calc.GetSalvage(player, invItem, false);
+                            }
+                            if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
+                            {
+                                DbItemTemplate materialItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageReturn.ID);
+                                if (materialItem == null) return;
+                                appItem.salvage = new AppInventoryItemSalvageReturn()
+                                {
+                                    count = salvageReturn.Count * appItem.count,
+                                    id_nb = salvageReturn.ID,
+                                    model = materialItem.Model,
+                                    name = materialItem.Name,
+                                    craftSkill = CraftingMgr.GetSkillFriendlyName(TrashLootSalvageCalculator.GetCraftSkillForLoot(invItem))
+                                };
+                            }
+							player.WebSocket.SendItemDelve(appItem);
+                           // return;
 
+                        }*/
+
+                        if (invItem is BlackthornPattern pattern)
+                        {
+                            string token = BlackthornWebSocket.GetClientToken(client);
+                            if (!string.IsNullOrEmpty(token))
+                            {
+                                BlackthornWebSocket.PushOpenWindow(token, new WebSocketMessageDto_OpenWindow
+                                {
+                                    WindowName = "Patterns"
+                                }, new
+                                {
+                                    patternObjectId = pattern.ObjectId,
+                                    patternName = pattern.Name
+                                });
+                            }
+                        }
+
+                        // Aredhel: Start of a more sophisticated item delve system.
+                        // The idea is to have every item inherit from an item base class,
+                        // this base class will provide a method
+                        //
+                        // public virtual void Delve(List<String>, GamePlayer player)
+                        //
+                        // which can be overridden in derived classes to provide additional
+                        // information. Same goes for spells, just add the spell delve
+                        // in the Delve() hierarchy. This will on one hand make this class
+                        // much more concise (1800 lines at the time of this writing) and
+                        // on the other hand the whole delve system much more flexible, for
+                        // example when adding new item types (artifacts, for example) you
+                        // provide *only* an overridden Delve() method, use the base
+                        // Delve() and you're done, spells, charges and everything else.
+
+                        // Let the player class create the appropriate item to delve
+                        caption = invItem.Name; 
 						if (client.Player.DelveItem(invItem, objectInfo))
 							break;
 
@@ -213,12 +282,12 @@ namespace DOL.GS.PacketHandler.Client.v168
 							objectInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.HandlePacket.CannotDestroyed"));
 
 
-						if (invItem.BonusLevel > 0)
+						/*if (invItem.BonusLevel > 0)
 						{
 							objectInfo.Add(" ");
 							objectInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.HandlePacket.BonusLevel", invItem.BonusLevel));
 
-						}
+						}*/
 
 						//Add admin info
 						if (client.Account.PrivLevel > 1)
@@ -314,8 +383,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 							byte pagenumber = (byte)(objectId / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS);
 							short slotnumber = (short)(objectId % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS);
-
-							item = merchant.TradeItems.GetItem(pagenumber, (eMerchantWindowSlot)slotnumber);
+							item = merchant.GetItem(client.Player, pagenumber, (eMerchantWindowSlot)slotnumber);
 						}
 						else if (objectType == 19)
 						{
@@ -324,67 +392,32 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 							GameLiving questGiver = client.Player.TargetObject as GameLiving;
 
-							ChatUtil.SendDebugMessage(client, $"Quest ID: {questID}");
+							ChatUtil.SendDebugMessage(client, $"Quest ID[]: {questID}");
 
 							if (questID == 0)
 								return; // questID == 0, wrong ID ?
 							
-							if (questID <= DataQuest.DATAQUEST_CLIENTOFFSET)
+							if (questID <= PlayerRewardQuestProgress.REWARD_QUEST_CLIENT_OFFSET)
 							{
-								AbstractQuest q = client.Player.IsDoingQuest(QuestMgr.GetQuestTypeForID(questID));
-
-								if (q == null)
-								{
-									// player not doing quest, most likely on offer screen
-									if (questGiver != null)
-									{
-										try
-										{
-											q = (AbstractQuest)Activator.CreateInstance(QuestMgr.GetQuestTypeForID(questID), client.Player, 1);
-										}
-										catch
-										{
-											// we tried!
-										}
-									}
-
-									if (q == null)
-									{
-										ChatUtil.SendDebugMessage(client, "Can't find or create quest!");
-										return;
-									}
-								}
-
-								if (!(q is RewardQuest))
-									return; // this is not new quest
-
-								List<DbItemTemplate> rewards = null;
-								if (index < 8)
-									rewards = (q as RewardQuest).Rewards.BasicItems;
-								else
-								{
-									rewards = (q as RewardQuest).Rewards.OptionalItems;
-									index -= 8;
-								}
-								if (rewards != null && index >= 0 && index < rewards.Count)
-								{
-									item = rewards[index];
-								}
+								log.Error($"Quest ID below offset... bad! {questID}");
 							}
 							else // Data quest support, check for RewardQuest type
 							{
-								DataQuest dq = null;
+							//	PlayerRewardQuestProgress dqrq = GameObject.AllRewardQuests.FirstOrDefault(a => a.ID == questID - PlayerRewardQuestProgress.REWARD_QUEST_CLIENT_OFFSET);
+								/*
+                                foreach (DBRewardQuest d in GameObject.DQRewardCache)
+                                {
+                                    if (d.ID == questID - PlayerRewardQuestProgress.REWARD_QUEST_CLIENT_OFFSET)
+                                    {
+                                        List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == d.ID).ToList();
+                                        dqrq = new RewardQuestTemplate(d, steps);
+                                        break;
+                                    }
+                                }*/
+                                log.Error($"NewQuestSystem: Something went wrong error: 4H8SFH");
+                                /*
 
-								foreach (DbDataQuest d in GameObject.DataQuestCache)
-								{
-									if (d.ID == questID - DataQuest.DATAQUEST_CLIENTOFFSET)
-									{
-										dq = new DataQuest(d);
-										break;
-									}
-								}
-
-								if (dq != null && dq.StartType == DataQuest.eStartType.RewardQuest)
+								if (dqrq != null && dqrq.StartObject == DataQuest.eStartType.RewardQuest)
 								{
 									List<DbItemTemplate> rewards = null;
 									if (index < 8)
@@ -397,8 +430,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 									if (rewards != null && index >= 0 && index < rewards.Count)
 										item = rewards[index];
-								}
-							}
+								}*/
+                            }
 
 						}
 
@@ -473,48 +506,66 @@ namespace DOL.GS.PacketHandler.Client.v168
 					{
 						if (objectType == 29)
 						{
-							int index = objectId & 0x0F;
-							ushort questID = (ushort)((extraId >> 5) | (ushort)(objectId >> 4));
-							GameLiving questGiver = null;
+                            //int index = objectId & 0x0F;
+                            //ushort questID =  (ushort)((extraId << 12) | (ushort)(objectId >> 4));
+                            /*
+                            GameLiving questGiver = null;
 							if (client.Player.TargetObject is GameLiving) //- Unty
 								questGiver = (GameLiving)client.Player.TargetObject;
+							 if (questGiver == null)
+							{
+								questGiver = client.Player.TempProperties.GetProperty<GameNPC>("FinishQuestNPC");
+							} 
+							int questIndex = objectId / 16;
+							int rewardIndex = objectId % 16;
+							//ChatUtil.SendDebugMessage(client, $"Quest ID.: {questID}");
 
-							ChatUtil.SendDebugMessage(client, $"Quest ID: {questID}");
-
-							if (questID == 0)
+							if (questGiver == null)
+							{
+                                client.Out.SendMessage($"You need to target the quest giver", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                                return;
+                            }
+							if (questIndex >= questGiver.RewardQuestTemplates.Count)
+							{
+								log.Info($"Player unable to delve quest item - {questIndex} - {questGiver.Name}");
+								client.Out.SendMessage($"You're unable to delve this item", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
 								return;
-							questID = (ushort)(objectId >> 4);
+							} 
+							RewardQuestTemplate dqrq = questGiver.RewardQuestTemplates[questIndex];
+							*/
 
-							DataQuest dq = null;
-							questID = (ushort)(objectId >> 4);
-							foreach (DbDataQuest d in GameObject.DataQuestCache)
+                            PlayerRewardQuestProgress progress = client.Player.TempProperties.GetProperty<PlayerRewardQuestProgress>(PlayerRewardQuestProgress.QUEST_ID_PROPERTY_KEY);
+                            RewardQuestTemplate template = client.Player.TempProperties.GetProperty<RewardQuestTemplate>(PlayerRewardQuestProgress.QUEST_ID_PROPERTY_KEY);
+                            RewardQuestBase dqrq = progress ?? (RewardQuestBase)template;
+                            int rewardIndex = objectId % 16;
+//
+                        //    ChatUtil.SendDebugMessage(client, $"questIndex: {questIndex}, rewardIndex: {rewardIndex}. extraId: {extraId}, objectId {objectId}");
+                            if (dqrq != null)
+                            {
+                                List<DbItemTemplate> rewards = null;
+                                if (rewardIndex < 8)
+                                    rewards = dqrq.FinalRewards;
+                                else
+                                {
+                                    rewards = dqrq.OptionalRewards;
+                                    rewardIndex -= 8;
+                                }
+                                if (rewards != null && rewardIndex >= 0 && rewardIndex < rewards.Count)
+                                {
+                                    item = rewards[rewardIndex];
+                                }
+                            } else
 							{
-								if (d.ID == questID)
-								{
-									dq = new DataQuest(d);
-									break;
-								}
-							}
 
-							if (dq != null && dq.StartType == DataQuest.eStartType.RewardQuest)
-							{
-								List<DbItemTemplate> rewards = null;
-								if (index < 8)
-									rewards = dq.FinalRewards;
-								else
-								{
-									rewards = dq.OptionalRewards;
-									index -= 8;
-								}
-								if (rewards != null && index >= 0 && index < rewards.Count)
-								{
-									item = rewards[index];
-								}
-							}
-						}
+                                ChatUtil.SendDebugMessage(client, $"Quest  extraId: {extraId}, objectId {objectId}");
+                            }
+                        }
 
 						if (item == null)
-							return;
+                        {
+							ChatUtil.SendDebugMessage(client, $"Missing item");
+                            return;
+						}
 
 						caption = item.Name;
 
@@ -539,12 +590,41 @@ namespace DOL.GS.PacketHandler.Client.v168
 						// }
 						ECSGameEffect foundEffect = client.Player.effectListComponent.TryGetEffectByTooltipId(objectId);
 						ECSGameSpellEffect spellEffect = foundEffect as ECSGameSpellEffect;
-						if (foundEffect == null)
-							break;
+						if (foundEffect == null && spellEffect == null)
+                        {
+                            objectInfo.Add("Error: This is missing an effect");
+                            break;
+						}
+						if (foundEffect != null)
+						{
+							caption = foundEffect.Name;
+                            var delve = foundEffect.DelveInfo();
+                            if (delve != null)
+                            {
+                                objectInfo.AddRange(delve);
+                            }
+                            else
+                            {
+                                objectInfo.Add("Error: This is missing an effect");
+                            }
+                            break;
+						}
 
 						// [Takii] This part needs a refactor since it assumes all effects come from spells.
-						if (spellEffect is null)
-							break;							
+						if (foundEffect != null && spellEffect is null)
+						{
+                            var delve = foundEffect.DelveInfo();
+                            if (delve != null)
+                            {
+                                objectInfo.AddRange(delve);
+                            }
+                            else
+                            {
+                                objectInfo.Add("Error: SpellEffect is null");
+                            }
+
+                            break;
+						}
 
 						caption = spellEffect.Name;
 						objectInfo.AddRange(spellEffect.SpellHandler.DelveInfo);						
@@ -896,31 +976,31 @@ namespace DOL.GS.PacketHandler.Client.v168
 					if (client.CanSendTooltip(24, objectId))
 					{
 						Spell spell = FindSpellForTooltip(client, objectId, snapSkills, snapLists);
-						client.Out.SendDelveInfo(DelveSpell(client, spell));
+						client.Out.SendDelveInfo(DelveSpell(client, spell), "hmmspellsnew");
 					}
 					break;
 				case 25://StylesNew
 					if (client.CanSendTooltip(25, objectId))
-						client.Out.SendDelveInfo(DelveStyle(client, objectId));
-					break;
+	                    client.Out.SendDelveInfo(DelveStyle(client, objectId), "hmmstylesnew");
+                    break;
 				case 26://SongsNew
 					{
 						if (client.CanSendTooltip(26, objectId))
 						{
 							Spell spell = FindSpellForTooltip(client, objectId, snapSkills, snapLists);
-							client.Out.SendDelveInfo(DelveSong(client, spell));
-							client.Out.SendDelveInfo(DelveSpell(client, spell));
+							client.Out.SendDelveInfo(DelveSong(client, spell), "hmmsongsnew");
+							client.Out.SendDelveInfo(DelveSpell(client, spell), "songsnew");
 						}
 					}
 					break;
 				case 27://RANew
 					if (client.CanSendTooltip(27, objectId))
-					   client.Out.SendDelveInfo(DelveRealmAbility(client, objectId));
-					break;
+	                   client.Out.SendDelveInfo(DelveRealmAbility(client, objectId), "ranew");
+                    break;
 				case 28://AbilityNew
-					if (client.CanSendTooltip(28, objectId))
-						client.Out.SendDelveInfo(DelveAbility(client, objectId));
-					break;
+                    if (client.CanSendTooltip(28, objectId))
+                    	client.Out.SendDelveInfo(DelveAbility(client, objectId), "abilnew");
+                    break;
 				#endregion
 				#region ChampionAbilities delve from trainer window
 				default:
@@ -974,9 +1054,9 @@ namespace DOL.GS.PacketHandler.Client.v168
 					#endregion
 			}
 
-			if (objectInfo.Count > 0)
-				client.Out.SendCustomTextWindow(caption, objectInfo);
-			else if ((objectType < 24 || objectType > 28) && objectType < 150) // only warn for non v1.110+ objects
+            if (objectInfo.Count > 0)
+                client.Out.SendCustomTextWindow(caption, objectInfo);
+            else if ((objectType < 24 || objectType > 28) && objectType < 150) // only warn for non v1.110+ objects
 				log.Warn($"DetailDisplayHandler no info for objectID {objectId} of type {objectType}. Item: {item?.Id_nb ?? (invItem?.Id_nb ?? "null")}, client: {client}");
 		}
 
@@ -986,15 +1066,17 @@ namespace DOL.GS.PacketHandler.Client.v168
 			List<(Skill, Skill)> usableSkills,
 			List<(SpellLine, List<Skill>)> usableSpellLists)
 		{
-			// We can't rely on SkillBase.GetSpellByTooltipID exclusively because the returned spells are level 1.
-			// Retrieving the spell from the player's effect list component handles all effects currently present on the player.
-			// If this fails, checking useable spells handles the spell list.
+			if (client.Player is BTPlayer btPlayer)
+			{
+				Spell doublebindSpell = btPlayer.castingComponent.FindVisibleDoublebindSpellByInternalId(tooltipId);
+				if (doublebindSpell != null)
+					return doublebindSpell;
+			}
 
 			foreach (ECSGameSpellEffect spellEffect in client.Player.effectListComponent.GetSpellEffects())
 			{
 				Spell spell = spellEffect.SpellHandler.Spell;
 
-				// Normally defined spell.
 				if (spell.InternalID > 0)
 				{
 					if (spell.InternalID == tooltipId)
@@ -1003,9 +1085,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 					continue;
 				}
 
-				// Spells that don't define InternalID generally define Icon instead.
-				// This is the case of procedurally created spells that weren't passed to SkillBase.AddScriptedSpell (typically spells spawned by RAs).
-				// We have to reply to the client with the correct value and update Spell.InternalId.
 				if (spellEffect.Icon == tooltipId)
 				{
 					spell.InternalID = tooltipId;
@@ -1028,7 +1107,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 					return spell;
 			}
 
-			// Fallback. The spell level will be 1.
+			// Global spell templates intentionally have level 1. They are only a fallback for
+			// effect and scripted spell tooltips that are not present in the player's skill lists.
 			return SkillBase.GetSpellByTooltipID(tooltipId);
 		}
 
@@ -1053,7 +1133,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 			if (client.Player.DelveSpell(output, spell, spellLine))
 				return;
 
-			ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(client.Player, spell, spellLine);
+            ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(client.Player, spell, spellLine);
 			if (spellHandler == null)
 			{
 				output.Add(" ");
@@ -1278,6 +1358,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 			if (item.Condition != 0)
 				output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteClassicWeaponInfos.Condition", item.ConditionPercent));
 
+			GameInventoryItem.WriteSalvageYieldInfo(output, item);
+
 			output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteClassicWeaponInfos.DamageType", damageType));
 			output.Add(" ");
 			output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteClassicWeaponInfos.EffDamage"));
@@ -1335,6 +1417,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 				output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteClassicShieldInfos.SPD", itemSpd.ToString("0.0")));
 			}
 
+			GameInventoryItem.WriteSalvageYieldInfo(output, item);
+
 			output.Add(" ");
 
 			switch (item.Type_Damage)
@@ -1388,6 +1472,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 			if (item.Condition != 0)
 				output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteClassicArmorInfos.Condition", 100 /*item.ConditionPercent*/));
+
+			GameInventoryItem.WriteSalvageYieldInfo(output, item);
 
 			output.Add(" ");
 			output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteClassicArmorInfos.EffArmor"));
@@ -1455,18 +1541,13 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 			if (!shortInfo)
 			{
-				if (item.ProcSpellID != 0 || item.ProcSpellID1 != 0 || item.SpellID != 0 || item.SpellID1 != 0)
-				{
-					int requiredLevel = item.LevelRequirement > 0 ? item.LevelRequirement : Math.Min(50, item.Level);
-					output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.LevelRequired2", requiredLevel));
-					output.Add(" ");
-				}
-
 				if (item.Object_Type == (int)eObjectType.Magical && item.Item_Type == (int)eInventorySlot.FirstBackpack) // potion
 				{
 					// let WritePotion handle the rest of the display
 					return;
 				}
+
+				SpellCrafting.AppendSpellcraftEnhancementDelveInfo(output, client.Player, item);
 
 
 				#region Proc1
@@ -1930,11 +2011,11 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 								if (minutes == 0)
 								{
-									list.Add(string.Format("Can use item every: {0} sec", seconds));
+									list.Add(String.Format("Can use item every: {0} sec", seconds));
 								}
 								else
 								{
-									list.Add(string.Format("Can use item every: {0}:{1:00} min", minutes, seconds));
+									list.Add(String.Format("Can use item every: {0}:{1:00} min", minutes, seconds));
 								}
 							}
 
@@ -2012,7 +2093,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 			
 			MiniDelveWriter dw = new MiniDelveWriter(sk is Ability ? "Ability" : "Skill");
 
-			dw.AddKeyValuePair("Index", unchecked((short)id));
+            dw.AddKeyValuePair("Index", unchecked((short)id));
 
 			if (sk != null) 
 			{

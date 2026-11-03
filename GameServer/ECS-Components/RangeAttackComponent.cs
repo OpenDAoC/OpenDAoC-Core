@@ -30,6 +30,17 @@ namespace DOL.GS
         public DbInventoryItem Ammo { get; private set; }
         public bool IsAmmoCompatible { get; private set; }
 
+        private static bool CanCriticalShotTarget(GameLiving target)
+        {
+            if (target == null)
+                return false;
+
+            if (EffectListService.GetEffectOnTarget(target, eEffect.ArcheryReduction) is ArcheryReductionECSGameEffect)
+                return false;
+
+            return true;
+        }
+
         public DbInventoryItem UpdateAmmo(DbInventoryItem weapon)
         {
             Ammo = null;
@@ -53,7 +64,7 @@ namespace DOL.GS
                 }
                 case eObjectType.Longbow:
                 case eObjectType.CompositeBow:
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                 case eObjectType.Fired:
                 {
                     Ammo = GetAmmoFromInventory(eObjectType.Arrow);
@@ -112,7 +123,7 @@ namespace DOL.GS
                     }
                     else if (!playerOwner.IsWithinRadius(target, playerOwner.attackComponent.AttackRange))
                         playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GamePlayer.Attack.TooFarAway", target.GetName(0, true)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    else if (!playerOwner.TargetInView)  // TODO: Wrong, must be checked with the target parameter and not with the targetObject.
+                    else if (!ServerLineOfSight.CanSeeTarget(playerOwner, target))
                         playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GamePlayer.Attack.CantSeeTarget"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     else if (!playerOwner.IsObjectInFront(target, 90))
                         playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GamePlayer.Attack.NotInView", target.GetName(0, true)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -125,7 +136,7 @@ namespace DOL.GS
                     {
                         if (target is GameLiving living && RangedAttackType is eRangedAttackType.Critical)
                         {
-                            /*
+                             /*
                              * http://rothwellhome.org/guides/archery.htm
                              * Please note that critical shot will work against targets that are:
                              * sitting, standing still (which includes standing in combat mode but
@@ -144,10 +155,7 @@ namespace DOL.GS
                              * less effective against large weapon wielders (who have longer weapon
                              * delays) than against fast piercing/thrusting weapon wielders.
                              */
-
-                            if (living.attackComponent.weaponAction?.IsAttackRoundFinished == false ||
-                                living.CurrentSpeed > 90 ||
-                                living.effectListComponent.ContainsEffectForEffectType(eEffect.Mez))
+                            if (!CanCriticalShotTarget(living))
                             {
                                 playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GamePlayer.Attack.CantCritical"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                 RangedAttackType = eRangedAttackType.Normal;

@@ -49,5 +49,6 @@ namespace DOL.GS
 		Korazh = 19,
 		Deifrang = 20,
 		Graoch = 21,
+		_Last = 22
 	}
 }

@@ -1,0 +1,185 @@
+// kiki-seed: Eight-point keep climbing tour
+// env: keep-climbing
+// description: Level 50 infiltrator at Benowyc, with wall teleports and 3/8-point comparison.
+using System;
+using System.Numerics;
+using DOL.Database;
+using DOL.GS;
+using DOL.GS.Keeps;
+using Kiki;
+
+public class KeepClimbingTour : Seed
+{
+    private static readonly int[] KeepIds = { 50, 75, 100, 53, 79, 103 };
+    private static readonly int[] LayoutOne = { 1, 2, 6, 11, 12 };
+    private static readonly int[] LayoutFour = { 1, 11, 13, 15, 17 };
+    private const string CurrentKeep = "kiki.keepclimbing.keep";
+    private const string CurrentWall = "kiki.keepclimbing.wall";
+
+    private static int[] AddedIds(int layout)
+    {
+        if (layout == 1) return LayoutOne;
+        if (layout == 4) return LayoutFour;
+        throw new SeedException("Unexpected layout " + layout);
+    }
+
+    private static bool IsAdded(int layout, int id)
+    {
+        foreach (int candidate in AddedIds(layout))
+            if (candidate == id) return true;
+        return false;
+    }
+
+    private static AbstractGameKeep Keep(int id)
+    {
+        return GameServer.KeepManager.GetKeepByID(id)
+            ?? throw new SeedException("Keep " + id + " is not loaded");
+    }
+
+    private static GameKeepComponent Wall(AbstractGameKeep keep, int id)
+    {
+        foreach (GameKeepComponent wall in keep.KeepComponents)
+            if (wall.ID == id) return wall;
+        throw new SeedException(keep.Name + " has no component " + id);
+    }
+
+    private static Location Outside(AbstractGameKeep keep, int componentId)
+    {
+        GameKeepComponent wall = Wall(keep, componentId);
+        double dx = wall.X - keep.X;
+        double dy = wall.Y - keep.Y;
+        double length = Math.Max(1, Math.Sqrt(dx * dx + dy * dy));
+        int x = wall.X + (int)(dx / length * 550);
+        int y = wall.Y + (int)(dy / length * 550);
+        int z = keep.Z;
+        var zone = keep.CurrentRegion.GetZone(x, y);
+        if (zone != null)
+        {
+            var pathing = PathfindingProvider.Instance;
+            Vector3? ground = pathing.GetClosestPoint(zone, new Vector3(x, y, z),
+                200, 200, 3000, pathing.DefaultFilters);
+            if (ground.HasValue)
+            {
+                x = (int)ground.Value.X;
+                y = (int)ground.Value.Y;
+                z = (int)ground.Value.Z + 10;
+            }
+        }
+        return new Location(keep.Region, x, y, z)
+            .Facing(new Location(keep.Region, wall.X, wall.Y, wall.Z));
+    }
+
+    private static string SetRuntime(bool enabled, GamePlayer player = null)
+    {
+        foreach (int id in KeepIds)
+        {
+            AbstractGameKeep keep = Keep(id);
+            int layout = keep.DBKeep.KeepTemplateID;
+            foreach (int wallId in AddedIds(layout))
+            {
+                GameKeepComponent wall = Wall(keep, wallId);
+                if (wall.Skin != 1 && wall.Skin != 2)
+                    throw new SeedException(keep.Name + " component " + wallId + " is not an inclined wall");
+                wall.AllowClimbing = enabled;
+                if (player != null && player.CurrentRegionID == keep.Region)
+                    player.Out.SendKeepComponentDetailUpdate(wall);
+            }
+            int count = 0;
+            foreach (GameKeepComponent wall in keep.KeepComponents)
+                if (wall.Climbing) count++;
+            if (count != (enabled ? 8 : 3))
+                throw new SeedException(keep.Name + " reports " + count + " climbing sections");
+        }
+        return enabled ? "Eight climbing sections enabled on all six keeps."
+            : "Original three-point layout enabled for comparison (memory only).";
+    }
+
+    private static string Visit(GamePlayer player, int keepId, int wallIndex)
+    {
+        AbstractGameKeep keep = Keep(keepId);
+        int[] ids = AddedIds(keep.DBKeep.KeepTemplateID);
+        wallIndex %= ids.Length;
+        player.TempProperties.SetProperty(CurrentKeep, keepId);
+        player.TempProperties.SetProperty(CurrentWall, wallIndex);
+        player.TeleportTo(Outside(keep, ids[wallIndex]));
+        string message = keep.Name + ": new section " + (wallIndex + 1) + "/5, component "
+            + ids[wallIndex] + ", skin " + Wall(keep, ids[wallIndex]).Skin
+            + ". Walk forward into the wall to test climbing.";
+        player.Say(message);
+        return message;
+    }
+
+    public override void Run(SeedContext s)
+    {
+        if (DOL.GS.ServerProperties.Properties.USE_NEW_KEEPS != 0)
+            throw new SeedException("This scenario requires use_new_keeps = 0");
+        s.Log(SetRuntime(true));
+
+        // Only the environment's isolated clone is written; no keep models change.
+        var rows = s.Db.SelectObjects<DbKeepComponent>(
+            DB.Column("KeepTemplateID").IsEqualTo(1).Or(DB.Column("KeepTemplateID").IsEqualTo(4)));
+        int matched = 0;
+        foreach (DbKeepComponent row in rows)
+            if (row.Skin < 20 && IsAdded(row.KeepTemplateID, row.ID))
+            {
+                if (row.Skin != 1 && row.Skin != 2)
+                    throw new SeedException("Unexpected model for database component " + row.ID);
+                matched++;
+            }
+        if (matched != 10) throw new SeedException("Expected ten data rows, found " + matched);
+        foreach (DbKeepComponent row in rows)
+            if (row.Skin < 20 && IsAdded(row.KeepTemplateID, row.ID))
+            {
+                row.AllowClimbing = true;
+                if (!s.Db.SaveObject(row)) throw new SeedException("Could not save component " + row.ID);
+            }
+
+        foreach (int id in KeepIds)
+            s.Log(Keep(id).Name + ": 8 climbing sections; 5 additional inclined walls.");
+
+        Location spawn = Outside(Keep(50), LayoutOne[0]);
+        s.Log("Character starts outside Benowyc component " + LayoutOne[0] + ": " + spawn);
+        s.Character("Infiltrator", 50)
+            .At(spawn)
+            .Spec("Stealth", 50).AutoSpec().GeneratedGear().Gm()
+            .OnLogin(p =>
+            {
+                p.AddAbility(SkillBase.GetAbility(Abilities.Climbing));
+                p.Out.SendUpdatePlayerSkills(true);
+                p.Say(SetRuntime(true, p));
+                Visit(p, 50, 0);
+                p.Say("Use Kiki's seed actions to visit all six keeps, advance through new sections, or compare 3 versus 8 points.");
+            });
+    }
+
+    public override void Actions(SeedActions a)
+    {
+        a.Add("Benowyc - new climbing walls", p => Visit(p, 50, 0));
+        a.Add("Bledmeer - new climbing walls", p => Visit(p, 75, 0));
+        a.Add("Crauchon - new climbing walls", p => Visit(p, 100, 0));
+        a.Add("Boldiam - new climbing walls", p => Visit(p, 53, 0));
+        a.Add("Glenlock - new climbing walls", p => Visit(p, 79, 0));
+        a.Add("nGed - new climbing walls", p => Visit(p, 103, 0));
+        a.Add("Next new wall at this keep", p =>
+        {
+            int keepId = p.TempProperties.GetProperty<int>(CurrentKeep, 50);
+            int wallIndex = p.TempProperties.GetProperty<int>(CurrentWall, 0) + 1;
+            return Visit(p, keepId, wallIndex);
+        });
+        a.Add("Original climbable wall - control", p =>
+        {
+            AbstractGameKeep keep = Keep(p.TempProperties.GetProperty<int>(CurrentKeep, 50));
+            foreach (GameKeepComponent wall in keep.KeepComponents)
+                if (wall.Skin == 9)
+                {
+                    p.TeleportTo(Outside(keep, wall.ID));
+                    string message = keep.Name + ": original climbing section " + wall.ID + " (skin 9).";
+                    p.Say(message);
+                    return message;
+                }
+            throw new SeedException("No original climbing wall found");
+        });
+        a.Add("Compare original 3 points", p => SetRuntime(false, p), "Temporarily disable the additional sections in memory.");
+        a.Add("Enable all 8 points", p => SetRuntime(true, p), "Restore the additional sections on all six keeps.");
+    }
+}

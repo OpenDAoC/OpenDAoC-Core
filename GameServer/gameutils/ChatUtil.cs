@@ -418,6 +418,15 @@ namespace DOL.GS
 			if (target.Account.PrivLevel > (int)ePrivLevel.Player)
 				target.Out.SendMessage(translatedMsg, eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
 		}
+
+		// [BT]
+		public static void SendDebugMessage(GamePlayer target, string translationID, params ReadOnlySpan<object> args)
+		{
+			var translatedMsg = LanguageMgr.GetTranslation(target.Client, translationID, args);
+
+			if (target.Client.Account.PrivLevel > (int)ePrivLevel.Player)
+				target.Out.SendMessage(translatedMsg, eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+		}
 		
 		/// <summary>
 		/// Used to send translated messages to all clients on a server

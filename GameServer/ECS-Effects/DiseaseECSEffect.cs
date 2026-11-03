@@ -7,6 +7,8 @@ namespace DOL.GS
         public DiseaseECSGameEffect(in ECSGameEffectInitParams initParams, bool critical) : base(initParams)
         {
             _critical = critical;
+            PulseFreq = 2000; // [BT]
+            NextTick = StartTick; // [BT]
         }
 
         public override void OnStartEffect()
@@ -37,6 +39,18 @@ namespace DOL.GS
             // "{0} looks healthy again."
             OnEffectExpiresMsg(true, true, true);
             Owner.OnMaxSpeedChange();
+        }
+
+        public override void OnEffectPulse()
+        {
+            // [BT] Disease spells start fading 10 seconds after the player (or mob) who applied it dies unless naturally fading before then.
+            if (SpellHandler.Caster.IsBeingHandledByReaperService)
+            {
+                ExpireTick = GameLoop.GameLoopTime + 10000;
+
+                if (Owner is GamePlayer p)
+                    p.effectListComponent.RequestPlayerUpdate(EffectHelper.GetPlayerUpdateFromEffect(EffectType));
+            }
         }
     }
 }

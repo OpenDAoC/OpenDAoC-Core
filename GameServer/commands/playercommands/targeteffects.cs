@@ -4,7 +4,7 @@ using DOL.GS.PacketHandler;
 namespace DOL.GS.Commands
 {
     [Cmd("&targeteffects",
-        ePrivLevel.Player,
+        ePrivLevel.GM,
         "Display various combat related info about your target",
         "/targeteffects")]
     public class TargetEffectsCommandHandler : AbstractCommandHandler, ICommandHandler

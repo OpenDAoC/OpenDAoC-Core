@@ -30,7 +30,7 @@ namespace DOL.GS.Spells
 
             if (m_pet is not null)
             {
-                m_pet.Level = m_pet.Owner?.Level ?? 1; // No bomber class to override SetPetLevel() in, so set level here.
+                m_pet.Level = m_pet.Owner?.LevelToUse ?? 1; // No bomber class to override SetPetLevel() in, so set level here.
                 m_pet.Name = Spell.Name;
                 m_pet.Flags ^= GameNPC.eFlags.DONTSHOWNAME;
                 m_pet.Flags ^= GameNPC.eFlags.PEACE;

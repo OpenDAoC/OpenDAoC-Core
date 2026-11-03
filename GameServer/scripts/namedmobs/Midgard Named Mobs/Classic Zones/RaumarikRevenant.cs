@@ -6,7 +6,7 @@ using DOL.GS;
 
 namespace DOL.GS
 {
-	public class RaumarikRevenant : GameEpicBoss
+	public class RaumarikRevenant : GameGroupBoss
 	{
 		public RaumarikRevenant() : base() { }
 

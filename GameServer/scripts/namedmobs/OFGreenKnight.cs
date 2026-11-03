@@ -9,11 +9,31 @@ using DOL.GS.Styles;
 
 namespace DOL.GS
 {
+
+/*
+Green Knight Epic Boss Script
+
+Fight Mechanics: 
+**Note** Have not fully verified this is how it works. 
+This is what I have found so far based on online information
+
+Boss has an AOE heat damage attack that triggers on melee hits
+The boss will periodically spawn adds (trees) around players in combat
+At certain health thresholds, the boss will walk to specific locations to heal himself
+While healing, the boss is immune to attacks and will not engage players
+The boss should use the tree adds to heal himself
+If there are no adds available, the healing phase ends and he clears aggro
+If the boss is out of combat for a certain period, he resets to full health and returns to his spawn point
+
+*/
+
     public class OFGreenKnight : GameEpicBoss
     {
+
         public OFGreenKnight() : base()
         {
         }
+        public override bool IsNamed { get => true; }
         public static int TauntID = 103;
         public static int TauntClassID = 2; //armsman
         public static Style taunt = SkillBase.GetStyleByID(TauntID, TauntClassID);
@@ -68,7 +88,6 @@ namespace DOL.GS
             SwitchWeapon(eActiveWeaponSlot.TwoHanded);
             Styles.Add(taunt);
             MaxSpeedBase = 400;
-
             Flags = eFlags.PEACE;
             VisibleActiveWeaponSlots = 34;
             MeleeDamageType = eDamageType.Slash;
@@ -83,7 +102,7 @@ namespace DOL.GS
         public static void ScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
             GameNPC[] npcs;
-            npcs = WorldMgr.GetNPCsByNameFromRegion("Green Knight", 1, (eRealm) 0);
+            npcs = WorldMgr.GetNPCsByNameFromRegion("Green Knight", 239, (eRealm) 0);
             if (npcs.Length == 0)
             {
                 log.Warn("Green Knight not found, creating it...");
@@ -95,7 +114,7 @@ namespace DOL.GS
                 OF.Realm = 0;
                 OF.Level = 79;
                 OF.Size = 120;
-                OF.CurrentRegionID = 1; //albion Forest sauvage
+                OF.CurrentRegionID = 239; //albion Forest sauvage
                 OF.MeleeDamageType = eDamageType.Slash;
                 OF.RespawnInterval = ServerProperties.Properties.SET_SI_EPIC_ENCOUNTER_RESPAWNINTERVAL * 60000; //1min is 60000 miliseconds
                 OF.Faction = FactionMgr.GetFactionByID(236);
@@ -242,15 +261,54 @@ namespace DOL.GS
         #endregion
     }
 }
+
+public class HealingPoint
+{
+    public string Name { get; set; }
+    public Point3D Location { get; set; }
+}
+
+public class HealingPhase
+{
+    public int HealthThreshold;
+    public HealingPoint SelectedPoint;
+    public bool CanHeal = false;
+    public bool Walked = false;
+}
+
+
 namespace DOL.AI.Brain
 {
     public class OFGreenKnightBrain : EpicBossBrain
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        private List<HealingPhase> healingPhases;
+        private List<HealingPoint> healingPoints = new List<HealingPoint>
+        {
+            new HealingPoint { Name = "point1", Location =  new Point3D(593193, 416481, 4833) },
+            new HealingPoint { Name = "point2", Location = new Point3D(593256, 420780, 5050) },
+            new HealingPoint { Name = "point3", Location = new Point3D(596053, 420171, 4918) },
+            new HealingPoint { Name = "point4", Location = new Point3D(590876, 418052, 4942) }
+        };
+
         public OFGreenKnightBrain() : base()
         {
             AggroLevel = 100;
             AggroRange = 600;
+
+             healingPhases = new List<HealingPhase>
+            {
+                new HealingPhase { HealthThreshold = 90 },
+                new HealingPhase { HealthThreshold = 80 },
+                new HealingPhase { HealthThreshold = 70 },
+                new HealingPhase { HealthThreshold = 60 },
+                new HealingPhase { HealthThreshold = 50 },
+                new HealingPhase { HealthThreshold = 40 },
+                new HealingPhase { HealthThreshold = 30 },
+                new HealingPhase { HealthThreshold = 20 },
+                new HealingPhase { HealthThreshold = 10 }
+            };
         }
         public override void AttackMostWanted() // mob doesnt attack
         {
@@ -276,6 +334,9 @@ namespace DOL.AI.Brain
         List<GamePlayer> healer = new List<GamePlayer>();
         public int PickHeal(ECSGameTimer timer)
         {
+            //reset healer list, we dont want to keep it forever.
+            healer.Clear();
+
             if (Body.IsAlive)
             {
                 if (Body.InCombat && Body.IsAlive && HasAggro)
@@ -299,15 +360,26 @@ namespace DOL.AI.Brain
                         }
                         if (healer.Count > 0)
                         {
-                            GamePlayer Target =(GamePlayer) healer[Util.Random(0, healer.Count - 1)]; //pick random target from list
-                            RandomTarget = Target;
-                            if (RandomTarget != null) //check if it's not null
+                            while (RandomTarget == null)
+                            {
+                                var candidate = healer[Util.Random(0, healer.Count - 1)]; //pick random target from list
+                                if (candidate != null && candidate.IsAlive && candidate.IsWithinRadius(Body, 2500))
+                                {
+                                    RandomTarget = candidate; //set random target to static RandomTarget
+                                    break;
+                                }
+                                healer.Remove(candidate); //remove candidate from list so we dont pick it again
+                                if (healer.Count == 0)
+                                    break; //break if list is empty
+                            }
+                            if (RandomTarget != null)
                             {
                                 ClearAggroList(); //clear aggro list or it may still stick to current target
                                 AddToAggroList(RandomTarget, 550); //set that target big aggro so boss will attack him
+                                Body.Yell(RandomTarget.Name + "! You will not be allowed to interfere!");
                                 Body.StartAttack(RandomTarget); //attack target
                             }
-                            RandomTarget = null;
+                            RandomTarget = null; //reset static ranmdomtarget to null
                             Pick_healer = false; //reset flag
                         }
                     }
@@ -319,223 +391,102 @@ namespace DOL.AI.Brain
         #region GK check flags & strings & PortPoints list
         public bool Pick_healer = false;
         public bool IsSpawningTrees = false;
-        public bool walk1 = false;
-        public bool walk2 = false;
-        public bool walk3 = false;
-        public bool walk4 = false;
-        public bool walk5 = false;
-        public bool walk6 = false;
-        public bool walk7 = false;
-        public bool walk8 = false;
-        public bool walk9 = false;
 
         public bool IsWalking = false;
-        public List<string> PortPoints = new List<string>();
-        public static string string1 = "point1";
-        public static string string2 = "point2";
-        public static string string3 = "point3";
-        public static string string4 = "point4";
         #endregion
         #region GK Teleport/Walk method
-        public bool PickPortPoint = false;
-        public int GkTeleport(ECSGameTimer timer)
+
+        public int GkTeleport(ECSGameTimer timer, HealingPhase phase)
         {
             if (Body.IsAlive)
             {
-                Point3D point1 = new Point3D(593193, 416481, 4833);
-                Point3D point2 = new Point3D(593256, 420780, 5050);
-                Point3D point3 = new Point3D(596053, 420171, 4918);
-                Point3D point4 = new Point3D(590876, 418052, 4942);
-
-                if (!PortPoints.Contains(string1) && CanHeal1 == false)
-                   PortPoints.Add(string1);
-                if(!PortPoints.Contains(string2) && CanHeal2 == false)
-                   PortPoints.Add(string2);
-                if(!PortPoints.Contains(string3) && CanHeal3 == false)
-                    PortPoints.Add(string3);  
-                if(!PortPoints.Contains(string4) && CanHeal4 == false)
-                    PortPoints.Add(string4);
-
-                if (PortPoints.Count > 0)
+                if (!Body.IsWithinRadius(phase.SelectedPoint.Location, 50))
                 {
-                    if (PickPortPoint == false)
-                    {
-                        string stg = PortPoints[Util.Random(0, PortPoints.Count - 1)];
-                        {
-                            switch (stg)
-                            {
-                                case "point1":
-                                    if (!Body.IsWithinRadius(point1, 50))
-                                    {
-                                        Body.StopAttack();
-                                        Body.PathTo(point1, 400);
-                                        IsWalking = true;
-                                    }
-                                    break;
-                                case "point2":
-                                    if (!Body.IsWithinRadius(point2, 50))
-                                    {
-                                        Body.StopAttack();
-                                        Body.PathTo(point2, 400);
-                                        IsWalking = true;
-                                    }
-                                    break;
-                                case "point3":
-                                    if (!Body.IsWithinRadius(point3, 50))
-                                    {
-                                        Body.StopAttack();
-                                        Body.PathTo(point3, 400);
-                                        IsWalking = true;
-                                    }
-                                    break;
-                                case "point4":
-                                    if (!Body.IsWithinRadius(point4, 50))
-                                    {
-                                        Body.StopAttack();
-                                        Body.PathTo(point4, 400);
-                                        IsWalking = true;
-                                    }
-                                    break;
-                            }
-                        }
-                        PickPortPoint = true;
-                    }
+                    Body.StopAttack();
+                    Body.PathTo(phase.SelectedPoint.Location, 400);
+                    IsWalking = true;
                 }
             }
             return 0;
         }
         #endregion
-        public bool CanHeal1 = false;
-        public bool CanHeal2 = false;
-        public bool CanHeal3 = false;
-        public bool CanHeal4 = false;
+
         public int StartHeal(ECSGameTimer timer)
         {
             IsWalking = false;
             return 0;
         }
+
+        public void HealSelf(List<GameNPC> npcs)
+        {
+            Body.TargetObject = Body;
+            Body.Yell("The forest heals me!");
+            GameNPC npc = npcs[Util.Random(0, npcs.Count - 1)]; //pick random tree from list
+            if (Util.Chance(100))
+                Body.CastSpell(GreenKnightHeal, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
+
+            npc.RemoveFromWorld(); //remove tree after heal
+            npcs.Remove(npc); //remove tree from list so it wont count/heal for that one again.
+        }
+
         public override void Think()
         {
-            Point3D point1 = new Point3D(593193, 416481, 4833);
-            Point3D point2 = new Point3D(593256, 420780, 5050);
-            Point3D point3 = new Point3D(596053, 420171, 4918);
-            Point3D point4 = new Point3D(590876, 418052, 4942);
-
             if (Body.IsAlive)
             {
                 #region GK walking and healing
-                if (Body.IsWithinRadius(point1, 40) && CanHeal1 == false)
-                {
-                    new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(StartHeal), 4000);
-                    Body.TargetObject = Body;
-                    if (Util.Chance(100))
-                        Body.CastSpell(GreenKnightHeal, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
-                    if (PortPoints.Contains(string1))
-                        PortPoints.Remove(string1);
 
-                    PickPortPoint = false;
-                    CanHeal4 = false;
-                    CanHeal2 = false;
-                    CanHeal3 = false;
-                    CanHeal1 = true;
-                }
-                if (Body.IsWithinRadius(point2, 40) && CanHeal2 == false)
+                // Find the next healing phase to trigger (closest threshold <= current health, not yet walked)
+                HealingPhase phaseToTrigger = null;
+                foreach (var phase in healingPhases)
                 {
-                    new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(StartHeal), 4000);
-                    Body.TargetObject = Body;
-                    if (Util.Chance(100))
-                        Body.CastSpell(GreenKnightHeal, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
-                    if (PortPoints.Contains(string2))
-                        PortPoints.Remove(string2);
-                    PickPortPoint = false;
-                    CanHeal1 = false;
-                    CanHeal4 = false;
-                    CanHeal3 = false;
-                    CanHeal2 = true;
+                    if (Body.HealthPercent <= phase.HealthThreshold && !phase.Walked && HasAggro)
+                    {
+                        if (phaseToTrigger == null || phase.HealthThreshold > phaseToTrigger.HealthThreshold)
+                            phaseToTrigger = phase;
+                    }
                 }
-                if (Body.IsWithinRadius(point3, 40) && CanHeal3 == false)
+
+                // Only trigger one phase per Think
+                if (phaseToTrigger != null)
                 {
-                    new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(StartHeal), 4000);
-                    Body.TargetObject = Body;
-                    if (Util.Chance(100))
-                        Body.CastSpell(GreenKnightHeal, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
-                    if (PortPoints.Contains(string3))
-                        PortPoints.Remove(string3);
-                    PickPortPoint = false;
-                    CanHeal1 = false;
-                    CanHeal2 = false;
-                    CanHeal4 = false;
-                    CanHeal3 = true;                  
+                    phaseToTrigger.SelectedPoint = healingPoints[Util.Random(0, healingPoints.Count - 1)];
+                    phaseToTrigger.CanHeal = false;
+                    SpawnTrees(new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(SpawnTrees), 1000));
+                    new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback((timer) => GkTeleport(timer, phaseToTrigger)), 1000);
+                    phaseToTrigger.Walked = true;
                 }
-                if (Body.IsWithinRadius(point4, 40) && CanHeal4 == false)
+
+                // Handle healing at the selected point
+                foreach (var phase in healingPhases)
                 {
-                    new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(StartHeal), 4000);
-                    Body.TargetObject = Body;
-                    if(Util.Chance(100))
-                        Body.CastSpell(GreenKnightHeal, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
-                    if (PortPoints.Contains(string4))
-                        PortPoints.Remove(string4);
-                    PickPortPoint = false;
-                    CanHeal1 = false;
-                    CanHeal2 = false;
-                    CanHeal3 = false;
-                    CanHeal4 = true;
+                    if (phase.SelectedPoint != null && Body.IsWithinRadius(phase.SelectedPoint.Location, 40) && !phase.CanHeal)
+                    {
+                        List<GameNPC> npcs = new List<GameNPC>();
+                        Body.GetNPCsInRadius(4000).ForEach(npc =>
+                        {
+                            if (npc.Brain is GKTreesBrain)
+                                npcs.Add(npc);
+                        });
+
+                        while (npcs.Count > 0)
+                        {
+                            new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(StartHeal), 4000);
+                            HealSelf(npcs);
+                        }
+
+                        phase.CanHeal = true;
+                    }
                 }
-                if (Body.HealthPercent <= 90 && walk1 == false && HasAggro)
-                {
-                    new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(GkTeleport), 1000);
-                    walk1 = true;
-                }
-                else if (Body.HealthPercent <= 80 && walk2 == false && HasAggro)
-                {
-                    new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(GkTeleport), 1000);
-                    walk2 = true;
-                }
-                else if (Body.HealthPercent <= 70 && walk3 == false && HasAggro)
-                {
-                    new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(GkTeleport), 1000);
-                    walk3 = true;
-                }
-                else if (Body.HealthPercent <= 60 && walk4 == false && HasAggro)
-                {
-                    new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(GkTeleport), 1000);
-                    walk4 = true;
-                }
-                else if (Body.HealthPercent <= 50 && walk5 == false && HasAggro)
-                {
-                    new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(GkTeleport), 1000);
-                    walk5 = true;
-                }
-                else if (Body.HealthPercent <= 40 && walk6 == false && HasAggro)
-                {
-                    new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(GkTeleport), 1000);
-                    walk6 = true;
-                }
-                else if (Body.HealthPercent <= 30 && walk7 == false && HasAggro)
-                {
-                    new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(GkTeleport), 1000);
-                    walk7 = true;
-                }
-                else if (Body.HealthPercent <= 20 && walk8 == false && HasAggro)
-                {
-                    new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(GkTeleport), 1000);
-                    walk8 = true;
-                }
-                else if (Body.HealthPercent <= 10 && walk9 == false && HasAggro)
-                {
-                    new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(GkTeleport), 1000);
-                    walk9 = true;
-                }
+
                 #endregion
                 if (Pick_healer == false && HasAggro)
                 {
                     new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(PickHeal), Util.Random(40000, 60000)); //40s-60s will try pick heal class
                     Pick_healer = true;
                 }
-                if (IsSpawningTrees == false && HasAggro)
+                if (Body.TargetObject is GamePlayer targetPlayer && !targetPlayer.IsAlive)
                 {
-                    new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(SpawnTrees),Util.Random(25000, 35000)); //25s-35s will spawn trees
-                    IsSpawningTrees = true;
+                    AttackMostWanted();
                 }
                 if (Body.TargetObject != null && HasAggro)
                     Body.styleComponent.NextCombatStyle = OFGreenKnight.taunt;
@@ -551,23 +502,17 @@ namespace DOL.AI.Brain
                     if (npc.Brain is GKTreesBrain)
                         npc.RemoveFromWorld();//remove all trees
                 }
-                walk1 = false;
-                walk2 = false;
-                walk3 = false;
-                walk4 = false;
-                walk5 = false;
+                foreach(HealingPhase phase in healingPhases)
+                {
+                    phase.Walked = false;
+                    phase.CanHeal = false;
+                    phase.SelectedPoint = null;
+                }
                 Pick_healer = false;
-                walk6 = false;
                 IsSpawningTrees = false;
-                walk7 = false;
                 IsWalking = false;
-                walk8 = false;
-                walk9 = false;
-                PickPortPoint = false;
-                CanHeal1 = false;
-                CanHeal2 = false;
-                CanHeal3 = false;
-                CanHeal4 = false;
+                //clear healer list on reset as well.
+                healer.Clear();
             }
             base.Think();
         }
@@ -576,26 +521,19 @@ namespace DOL.AI.Brain
         {
             if (Body.IsAlive && Body.InCombat && HasAggro)
             {
-                //spawning each tree in radius of 4000 on every player
-                List<GamePlayer> player = new List<GamePlayer>();
+                Body.Yell("The forest will not fall!");
                 foreach (GamePlayer ppl in Body.GetPlayersInRadius(4000))
                 {
-                    player.Add(ppl);
-
                     if (ppl.IsAlive)
                     {
-                        for (int i = 0; i <= player.Count - 1; i++)
-                        {
-                            GKTrees add = new GKTrees();
-                            add.X = ppl.X;
-                            add.Y = ppl.Y;
-                            add.Z = ppl.Z;
-                            add.CurrentRegion = Body.CurrentRegion;
-                            add.Heading = ppl.Heading;
-                            add.AddToWorld();
-                        }
+                        GKTrees add = new GKTrees();
+                        add.X = ppl.X;
+                        add.Y = ppl.Y;
+                        add.Z = ppl.Z;
+                        add.CurrentRegion = Body.CurrentRegion;
+                        add.Heading = ppl.Heading;
+                        add.AddToWorld();
                     }
-                    player.Clear();
                 }
                 IsSpawningTrees = false;
             }

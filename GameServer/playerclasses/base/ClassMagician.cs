@@ -29,7 +29,7 @@ namespace DOL.GS.PlayerClass
 		{
 			m_specializationMultiplier = 10;
 			m_wsbase = 280;
-			m_baseHP = 560;
+			m_baseHP = 610;
 			m_manaStat = eStat.INT;
 		}
 

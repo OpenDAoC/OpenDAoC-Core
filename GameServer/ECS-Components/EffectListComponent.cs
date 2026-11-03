@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -16,8 +17,8 @@ namespace DOL.GS
 
         // Array of pulse spell groups allowed to exist with others.
         // Used to allow players to have more than one pulse spell refreshing itself automatically.
-        // 30 = Focus damage shields.
-        private static readonly HashSet<int> _pulseSpellGroupsIgnoringOtherPulseSpells = [30];
+        // 30 = Focus damage shields, 4211 = mentalist charm, 1081 = paladin chants, 1151 = minstrel charm.
+        private static readonly HashSet<int> _pulseSpellGroupsIgnoringOtherPulseSpells = [30, 4211, 1081, 1151];
         private static Comparison<ECSGameEffect> _effectSortComparison = static (e1, e2) =>
         {
             int tickCompare = e1.StartTick.CompareTo(e2.StartTick);
@@ -99,7 +100,6 @@ namespace DOL.GS
                 if (!_effects.TryGetValue(effect.EffectType, out var effects) || effects.Count == 0)
                     return;
 
-                ECSGameEffect bestActiveEffect = null;
                 ECSGameEffect disabledEffect = null;
 
                 foreach (ECSGameEffect existingEffect in effects)
@@ -107,14 +107,8 @@ namespace DOL.GS
                     if (existingEffect == effect || existingEffect is not ECSGameSpellEffect)
                         continue;
 
-                    // Keep track of the best active effect.
                     if (!existingEffect.IsDisabled)
-                    {
-                        if (bestActiveEffect == null || existingEffect.IsBetterThan(bestActiveEffect))
-                            bestActiveEffect = existingEffect;
-
                         continue;
-                    }
 
                     // If this is a disabled concentration effect, check the activation range.
                     if (existingEffect.IsConcentrationEffect())
@@ -130,10 +124,32 @@ namespace DOL.GS
                         disabledEffect = existingEffect;
                 }
 
-                // Only enable the best disabled effect if it's better than the best active effect.
-                if (bestActiveEffect == null)
-                    disabledEffect?.Enable();
-                else if (disabledEffect != null && disabledEffect.IsBetterThan(bestActiveEffect))
+                if (disabledEffect == null)
+                    return;
+
+                // Effects sharing an eEffect category are not necessarily conflicting. For example,
+                // Tinderbox and Shaman damage adds both use eEffect.DamageAdd but are allowed to stack.
+                // Only compare the disabled effect against active effects that actually conflict with it.
+                ECSGameEffect bestConflictingActiveEffect = null;
+
+                foreach (ECSGameEffect existingEffect in effects)
+                {
+                    if (existingEffect == effect ||
+                        existingEffect == disabledEffect ||
+                        existingEffect is not ECSGameSpellEffect ||
+                        existingEffect.IsDisabled)
+                        continue;
+
+                    if (!existingEffect.SpellHandler.HasConflictingEffectWith(disabledEffect.SpellHandler))
+                        continue;
+
+                    if (bestConflictingActiveEffect == null || existingEffect.IsBetterThan(bestConflictingActiveEffect))
+                        bestConflictingActiveEffect = existingEffect;
+                }
+
+                // Restore the disabled effect when no conflicting effect remains, or when it is
+                // stronger than the best conflicting effect that is still active.
+                if (bestConflictingActiveEffect == null || disabledEffect.IsBetterThan(bestConflictingActiveEffect))
                     disabledEffect.Enable();
             }
         }
@@ -797,6 +813,12 @@ namespace DOL.GS
                                     effectsToDisable.Add(existingEffect);
                                 }
                             }
+                            else if (IsMovementSpeedPulseOverridingPulseBuff(effect, existingEffect))
+                            {
+                                // A higher-value pulse speed buff CAN override a lower-value pulse buff.
+                                effectsToStop ??= GameLoop.GetListForTick<ECSGameEffect>();
+                                effectsToStop.Add(existingEffect);
+                            }
                             else if (existingEffect.AppliedImmunityType is not ECSGameEffect.ImmunityType.Player)
                             {
                                 // This is relevant for most debuffs, but also for snare effects (hard CCs are pre-filtered in their spell handlers),
@@ -863,16 +885,46 @@ namespace DOL.GS
                 if (effectA.IsConcentrationEffect() && effectB.IsConcentrationEffect())
                     return false;
 
-                // Only one movement speed buff is allowed, otherwise it allows falling back to another speed buff after being put in combat.
+                // Movement speed buff coexistence rules:
+                // - Timed buffs (Pulse == 0) can coexist with other timed buffs (one disabled if weaker)
+                // - Pulse buffs (Pulse != 0) cannot coexist with other pulse buffs
+                // - Timed buffs CAN coexist with pulse buffs (one disabled if weaker, preventing pulse-vs-pulse only)
                 if (effectA.EffectType is eEffect.MovementSpeedBuff && effectB.EffectType is eEffect.MovementSpeedBuff)
-                    return false;
+                {
+                    bool effectAIsPulse = effectA.SpellHandler.Spell.Pulse != 0;
+                    bool effectBIsPulse = effectB.SpellHandler.Spell.Pulse != 0;
+
+                    // Only block coexistence if both are pulse buffs (no pulse-vs-pulse allowed)
+                    if (effectAIsPulse && effectBIsPulse)
+                        return false;
+
+                    // Allow timed-vs-timed and timed-vs-pulse combinations
+                    return true;
+                }
 
                 if (!effectA.SpellHandler.Spell.IsHelpful || !effectB.SpellHandler.Spell.IsHelpful)
                     return false;
 
+                // Potion and item effects are temporary effects. Keep them in the effect list when
+                // they replace a same-caster buff so the weaker/longer-lived buff can be enabled again
+                // after the temporary effect expires. Without the Item Effects case, weapon haste
+                // procs and haste charges end the concentration buff instead of disabling it.
                 return effectA.SpellHandler.Caster != effectB.SpellHandler.Caster ||
                     effectA.SpellHandler.SpellLine.KeyName is GlobalSpellsLines.Potions_Effects or GlobalSpellsLines.Item_Effects ||
                     effectB.SpellHandler.SpellLine.KeyName is GlobalSpellsLines.Potions_Effects or GlobalSpellsLines.Item_Effects;
+            }
+
+            static bool IsMovementSpeedPulseOverridingPulseBuff(ECSGameEffect newEffect, ECSGameEffect existingEffect)
+            {
+                // Check if this is a pulse speed buff trying to override another pulse speed buff
+                if (newEffect.EffectType != eEffect.MovementSpeedBuff || existingEffect.EffectType != eEffect.MovementSpeedBuff)
+                    return false;
+
+                bool newIsPulse = newEffect.SpellHandler.Spell.Pulse != 0;
+                bool existingIsPulse = existingEffect.SpellHandler.Spell.Pulse != 0;
+
+                // Only apply this rule when a pulse is trying to override another pulse buff
+                return newIsPulse && existingIsPulse;
             }
 
             static bool HandleConcentration(ECSGameSpellEffect spellEffect)

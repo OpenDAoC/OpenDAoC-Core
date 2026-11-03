@@ -4,9 +4,21 @@ namespace DOL.AI.Brain
 {
 	public class GuardBrain : StandardMobBrain
 	{
-		public override int ThinkInterval => 2000;
-		public override int AggroLevel => 90;
-		public override int AggroRange => 750;
+		public override int ThinkInterval => 1500;
+		public override int AggroLevel => 1000;
+		public override int AggroRange
+		{
+			get
+			{
+				if (this.Body == null) return 500;
+				if (this.Body.Level > 80)
+				{
+					return 2000;
+				}
+				return 1000;
+			}
+		}
+			
 
 		public GuardBrain() : base()
 		{

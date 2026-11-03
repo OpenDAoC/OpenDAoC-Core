@@ -2,6 +2,7 @@ using System;
 using DOL.AI.Brain;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerRules;
 
 namespace DOL.GS.Spells
 {
@@ -73,6 +74,12 @@ namespace DOL.GS.Spells
             if (GameServer.ServerRules.IsAllowedToAttack(Caster, target, true))
                 return false;
 
+            if (!GameServer.ServerRules.IsAllowedToHelp(Caster, target, Spell.Pulse != 0))
+                return false;
+
+            if (RaidEncounter.HasActiveEncounters && AbstractServerRules.TryGetPlayerOwner(Caster, out GamePlayer raidCaster) && AbstractServerRules.TryGetPlayerOwner(target, out GamePlayer raidTarget))
+                RaidEncounter.RecordHelpActivity(raidCaster, raidTarget);
+
             if (!target.IsAlive)
             {
                 MessageToCaster($"{target.GetName(0, true)} is dead!", eChatType.CT_SpellResisted);
@@ -112,7 +119,6 @@ namespace DOL.GS.Spells
             if (Caster is GamePlayer spellCaster && spellCaster.UseDetailedCombatLog && effectiveness != 1)
                 spellCaster.Out.SendMessage($"heal effectiveness: {effectiveness:0.##}", eChatType.CT_ResistsChanged, eChatLoc.CL_SystemWindow);
 
-            amount *= RelicMgr.GetRelicBonusModifier(Caster, eRelicType.Magic);
             amount *= effectiveness;
 
             /*if (playerTarget != null)
@@ -195,8 +201,16 @@ namespace DOL.GS.Spells
                     MessageToCaster($"{target.GetName(0, true)} is fully healed.", eChatType.CT_Spell);
             }
 
-            if (effectiveAmount > 0 && criticalAmount > 0)
+            if (criticalAmount > 0)
                 MessageToCaster($"You heal for an extra {criticalAmount:0} hit points! ({criticalChance:0.##}%)", eChatType.CT_Spell);
+
+            if (Caster is BTPlayer healerBtPlayer)
+            {
+                healerBtPlayer.WebSocket?.SendFloatingUiEvent(
+                    API.Realtime.FloatingUiEventType.HealingDone,
+                    effectiveAmount,
+                    criticalAmount > 0);
+            }
 
             foreach (GameLiving attacker in target.attackComponent.AttackerTracker.Attackers)
             {
@@ -224,6 +238,14 @@ namespace DOL.GS.Spells
             }
 
             playerCaster?.Statistics.AddToHitPointsHealed((uint) effectiveAmount);
+
+            // Track healing for keep siege activity
+            if (Caster is GamePlayer healerPlayer && target is GameLiving)
+                KeepSiegeService.TrackHealingDone(healerPlayer, target, effectiveAmount);
+
+            if (Caster is GamePlayer gfHealer && target is GamePlayer gfHealTarget)
+                Services.PvPFightTrackingService.OnGroupPlayerHeal(gfHealer, gfHealTarget, effectiveAmount);
+
             return true;
         }
 

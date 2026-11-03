@@ -1,0 +1,105 @@
+{
+  "id": "hibernia_lore_39_the_mine_entrance_tithe",
+  "name": "The Mine Entrance Tithe",
+  "storytext": "Scryer Muwn says Coruscating Mine Entrance has begun demanding a tithe no miner can name. The mine below has already shown the chain how silver can be bound by geas. Now the entrance itself seems to ask whether taking from the earth was ever answered properly.",
+  "summary": "Scryer Muwn sends you to Coruscating Mine Entrance to learn what tithe the threshold demands.",
+  "acceptText": "Scryer Muwn says the mine does not want coin. It wants acknowledgement.",
+  "finishText": "Scryer Muwn says the tithe is not payment, but remembrance: the earth is not made generous by being opened.",
+  "minLevel": 37,
+  "maxLevel": 41,
+  "recommendedLevel": 39,
+  "moneyReward": 0,
+  "expReward": 95000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 3,
+  "questDependency": "hibernia_lore_37_the_druid_circle_silence",
+  "startObject": {
+    "Name": "Scryer Muwn",
+    "RegionID": 241
+  },
+  "metadata": {
+    "chain": "The Green Ledger",
+    "chapterRole": "earth tithe",
+    "dbAnchors": "Verified in production MariaDB: Scryer Muwn Realm=3 Region=241; Coruscating Mine Entrance is an exploration area controller Realm=0 Region=241; Coruscating Mine zone Region=220 InGame=1; glimmer ward Realm=0 Region=241 level 42-45 count 90."
+  },
+  "steps": [
+    {
+      "stepId": "hib-lore-39-muwn",
+      "order": 1,
+      "type": "receive_item_from_npc",
+      "description": "Receive Scryer Muwn's vial for the mine threshold.",
+      "targetCount": 1,
+      "npcName": "Scryer Muwn",
+      "regionId": 241,
+      "itemId": "crystal_vial",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Carry this to Coruscating Mine Entrance. Hold it there and listen for what the opened earth believes it is still owed."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-39-entrance",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to Coruscating Mine Entrance and listen for the tithe.",
+      "targetCount": 1,
+      "areaName": "Coruscating Mine Entrance",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The entrance glints without sunlight. It feels less like wealth than a wound made beautiful by stubbornness."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-39-use",
+      "order": 3,
+      "type": "use_item",
+      "description": "Hold the vial at Coruscating Mine Entrance and hear the tithe.",
+      "targetCount": 1,
+      "itemId": "crystal_vial",
+      "regionId": 241,
+      "prerequisite": {
+        "type": "BeInArea",
+        "areaName": "Coruscating Mine Entrance",
+        "failMessage": "You must stand at Coruscating Mine Entrance to hear the tithe."
+      },
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The vial rings once, like a pick striking stone. The tithe is not silver. It is remembrance before extraction."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-39-wards",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Drive back glimmer wards drawn to the mine's unpaid memory.",
+      "targetCount": 4,
+      "mobName": "glimmer ward"
+    },
+    {
+      "stepId": "hib-lore-39-return",
+      "order": 5,
+      "type": "give_item_to_npc",
+      "description": "Return the ringing vial to Scryer Muwn.",
+      "targetCount": 1,
+      "npcName": "Scryer Muwn",
+      "regionId": 241,
+      "itemId": "crystal_vial",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then the mine entrance asks the old question every opened place asks: did you thank what you cut, or only praise what you carried away?"
+        }
+      ]
+    }
+  ]
+}

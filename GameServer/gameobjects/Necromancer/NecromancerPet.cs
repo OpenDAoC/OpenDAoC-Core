@@ -415,6 +415,21 @@ namespace DOL.GS
             }
         }
 
+        public void TransferXPGainersToOwner()
+        {
+            if (Owner is not GamePlayer necromancerOwner)
+                return;
+
+            lock (XpGainersLock)
+            {
+                foreach (var pair in m_xpGainers)
+                {
+                    if (pair.Key is GamePlayer or GameNPC { Brain: IControlledBrain })
+                        necromancerOwner.AddXPGainer(pair.Key, pair.Value);
+                }
+            }
+        }
+
         public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
         {
             criticalAmount /= 2;

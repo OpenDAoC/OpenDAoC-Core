@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-hibernia-harmony-wug" version="1" name="Wug" model="320" level="11" size="50" realm="3" speed="0" respawnInterval="5m" guild="Careless Lucradan">
+  <spawn regionId="241" x="338800" y="538960" z="5845" heading="1066" />
+  <behaviors><passive /></behaviors>
+</npc>

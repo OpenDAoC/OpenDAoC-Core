@@ -26,16 +26,16 @@ GMCommands.Area.AreaCreated:				Area created - Description: {0}, X={1}, Y={2}, Z
 
 ## /ban
 GMCommands.Ban.Description:					Usage of /ban command: 
-GMCommands.Ban.Usage.IP:					'/ban ip <account or player name> <reason>' - Ban the specified IP address.
-GMCommands.Ban.Usage.Account:				'/ban account <player name> <reason>' - Ban the specified account.
-GMCommands.Ban.Usage.Both:					'/ban both <player name> <reason>' - Ban the specified account and its associated IP address.
+GMCommands.Ban.Usage.IP:					'/ban ip <account or player name> <reason> [days]' - Ban the specified IP address; omit days for a permanent ban.
+GMCommands.Ban.Usage.Account:				'/ban account <player name> <reason> [days]' - Ban the specified account; omit days for a permanent ban.
+GMCommands.Ban.Usage.Both:					'/ban both <player name> <reason> [days]' - Ban the specified account and its associated IP address; omit days for a permanent ban.
 GMCommands.Ban.UnableToFindPlayer:			Unable to find the specified player!
 GMCommands.Ban.AAlreadyBanned:				This account has already been banned.
-GMCommands.Ban.ABanned:						Account {0} has been banned!
+GMCommands.Ban.ABanned:						Account {0} has been banned{1}!
 GMCommands.Ban.IAlreadyBanned:				This IP has already been banned.
-GMCommands.Ban.IBanned:						IP {0} has been banned!
+GMCommands.Ban.IBanned:						IP {0} has been banned{1}!
 GMCommands.Ban.BAlreadyBanned:				This account and IP address have already been banned.
-GMCommands.Ban.BBanned:						Account {0} and IP {1} have been banned!
+GMCommands.Ban.BBanned:						Account {0} and IP {1} have been banned{2}!
 
 ## /cast
 GMCommands.Cast.Description:            Cast a spell/effect/sound
@@ -159,7 +159,7 @@ GMCommands.Heal.Usage:						/heal
 GMCommands.Item.Description:				Various Item commands!
 GMCommands.Item.Information:				Slot numbers are optional, if not included the default is 79 (the last backpack slot). Names with spaces are given in quotes "<name>".
 GMCommands.Item.Usage.Blank:				'/item blank' - Create a blank item
-GMCommands.Item.Usage.Info:					'/item info <ItemTemplateName>' - Get Info on a ItemTemplate
+GMCommands.Item.Usage.Info:					'/item info <ItemTemplateName>' - Get Info on a DbItemTemplate
 GMCommands.Item.Usage.Create:				'/item create <ItemTemplateName> [count]' - Create a new item from a template
 GMCommands.Item.Usage.Count:				'/item count <Amount> [slot #]' - Change item count
 GMCommands.Item.Usage.MaxCount:				'/item maxcount <Amount> [slot #]' - Change max amount allowed in one slot
@@ -218,7 +218,7 @@ GMCommands.Item.mBonus.TypeShouldBeInRange:	Bonus type should be in range from 0
 GMCommands.Item.mBonus.NonSetBonusType:		Not set bonus type!
 GMCommands.Item.mBonus.NotSetBonusValue:	Not set bonus value!
 GMCommands.Item.mBonus.UnknownBonusNumber:	Unknown bonus number: {0}
-GMCommands.Item.SaveTemplate.ItemSaved:		The ItemTemplate {0} was successfully saved.
+GMCommands.Item.SaveTemplate.ItemSaved:		The DbItemTemplate {0} was successfully saved.
 GMCommands.Item.FindID.MatchingIDsForX:		Matching ID's for {0} count {1}.
 GMCommands.Item.FindName.MatchingNamesForX:	Matching Names for {0} count {1}.
 
@@ -269,7 +269,9 @@ GMCommands.Keep.Usage.BaseLevel:			'/keep baselevel <level>' To change base leve
 # GMCommands.Keep.Usage.AddComponent:		'/keep addcomponent <compx> <compy> <comphead> <skin> <height>' To add component to current keep
 GMCommands.Keep.Usage.Save:					'/keep save' To save keep into DB
 GMCommands.Keep.Usage.AddTeleporter:		'/keep addteleporter' To create a teleporter stone
+GMCommands.Keep.Usage.AddRelicPad:		'/keep addrelicpad [height]' To create a keep relic pad position
 GMCommands.Keep.Usage.AddBanner:			'/keep addbanner <realm|guild>' To create a banner
+GMCommands.Keep.Usage.RegisterPostern:		'/keep registerpostern [clear]' Register the targeted keep door position as a postern and reload affected keep doors
 GMCommands.Keep.Usage.Realm:				'/keep realm <newrealm>' To change the realm of a keep
 GMCommands.Keep.Usage.Radius:				'/keep radius <newRadius (set to 0 for default)>' To change the radius of a keep
 GMCommands.Keep.FastCreate.TypeOfKeep:		Type of keep:
@@ -294,8 +296,9 @@ GMCommands.Keep.AddTeleport.StoneAdded:		Teleport Stone added!
 ## /keepguard
 GMCommands.KeepGuard.Description:			Various keep guard commands!
 GMCommands.KeepGuard.Information:			Use '/mob' command if you want to change other param of guard.
-GMCommands.KeepGuard.Usage.Create:			'/keepguard create <lord|fighter|archer|healer|stealther|caster|merchant|currencymerchant|hastener|mission|patrol|corpsesummoner|gatekeeperin|gatekeeperout> <static(optional for archer and caster)>'.
+GMCommands.KeepGuard.Usage.Create:			'/keepguard create <lord|fighter|archer|healer|stealther|caster|merchant|currencymerchant|orbconjurer|hastener|mission|patrol|corpsesummoner|gatekeeperin|gatekeeperout> <static(optional for archer and caster)>'.
 GMCommands.KeepGuard.Usage.Position.Add:	'/keepguard position add <height(optional)>'.
+GMCommands.KeepGuard.Usage.Position.SetHeight:	'/keepguard position setheight <0-3>'.
 GMCommands.KeepGuard.Usage.Position.Remove:	'/keepguard position remove'.
 GMCommands.KeepGuard.Usage.Path.Create:		'/keepguard path create'.
 GMCommands.KeepGuard.Usage.Path.Add:		'/keepguard path add'.
@@ -367,7 +370,7 @@ GMCommands.Mute.Err.NoUseCommand:                     You have been muted and ar
 ## /team or /te
 GMCommands.Header.Command.Team:                         <----- '/team' Commands (plvl 2) ----->
 GMCommands.Team.Syntax.Team:                            '/team <message>' or '/te <message>'
-GMCommands.Team.Usage.Team:                             Broadcasts a message to all server team members (i.e., plvl 2+).
+GMCommands.Team.Usage.Team:                             Broadcasts a message to all Blackthorn server team members (i.e., plvl 2+).
 
 ## /viewreports
 Scripts.Player.ViewReport.Usage: 			Usage:

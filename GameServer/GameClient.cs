@@ -1,18 +1,21 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using BlackthornLauncher;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.Logging;
 using DOL.Network;
+using Newtonsoft.Json;
 
 namespace DOL.GS
 {
@@ -29,11 +32,20 @@ namespace DOL.GS
             {
                 field = value;
                 this.Init(value.CustomParams, param => param.KeyName, param => param.Value);
+                // Load character page preference from the already-populated CustomParamsDictionary
+                CharacterPage = 1;
+                if (this.TryGetParamSingle<string>("CharacterPage", out string pgStr) == CustomParamsExtensions.RetrievalResult.Success
+                    && int.TryParse(pgStr, out int pg) && (pg == 1 || pg == 2))
+                {
+                    CharacterPage = pg;
+                }
+
+                HasSeenPatchNotes = false; // reset when connecting with a new client
                 GameEventMgr.Notify(GameClientEvent.AccountLoaded, this);
             }
         }
 
-        public eClientState ClientState
+        public virtual eClientState ClientState
         {
             get;
             set
@@ -46,6 +58,43 @@ namespace DOL.GS
                 {
                     PingTime = GameLoop.GameLoopTime;
                     Player?.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
+                }
+
+                /*
+                 * temporarily disable this, we sholdnt be doing this stuff here and I Think it might be causing issues
+                // [BT] stuff
+                if (Player != null && value == eClientState.Playing)
+                {
+                    if (Player.CurrentRegionID == 238)
+                    {
+                        IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
+                        if (handler != null)
+                        {
+                            handler.Execute(null, Player);
+                        }
+                        Player.PlayerObjectCache.Clear();
+                    }
+                    else if (Player is BTPlayer btPlayer && btPlayer.ShouldApplyOFBolster())
+                    {
+                        // Auto-apply OF bolster on login if enabled and in eligible zone
+                        btPlayer.StartOFBolsterEffect();
+                    }
+                    else
+                    {
+                        // Remove bolster if not in any bolster zone
+                        ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(Player, eEffect.BGBolster);
+                        if (bolsterEffect != null)
+                            bolsterEffect.End();
+                    }
+                }*/
+
+                // [BT] stuff
+                if (Player != null && Player is BTPlayer btp)
+                {
+                    btp.WebSocket.SendUpdateClientState(value);
+                } else
+                {
+                    this.SendUpdateClientState(value);
                 }
 
                 field = value;
@@ -83,14 +132,17 @@ namespace DOL.GS
         public List<Tuple<Specialization, List<Tuple<int, int, Skill>>>> TrainerSkillCache { get; set; }
         public long LinkDeathTime { get; set; }
         public int ActiveCharIndex { get; set; } = -1;
-        public long PingTime { get; set; } = GameLoop.GameLoopTime;
+        public int CharacterPage { get; set; } = 1;
+        public int[] CharacterSelectSlotMap { get; } = new int[30];
+        public virtual long PingTime { get; set; } = GameLoop.GameLoopTime;
         public string LocalIP { get; set; } = string.Empty;
-        public long UdpPingTime { get; set; } = GameLoop.GameLoopTime;
+        public virtual long UdpPingTime { get; set; } = GameLoop.GameLoopTime;
         public bool UdpConfirm { get; set; }
         public IPacketLib Out { get; set; }
         public PacketProcessor PacketProcessor { get; set; }
         public eClientVersion Version { get; set; } = eClientVersion.VersionNotChecked;
         public IClientEncryption Encryption { get; set; } = NoClientEncryption.Instance; // Set once, at the version reply.
+        public int BTClientVersion { get; set; }
         public eClientType ClientType { get; set; } = eClientType.Unknown;
         public eClientAddons ClientAddons { get; set; }
         public string MinorRev { get; set; } = string.Empty;
@@ -100,6 +152,29 @@ namespace DOL.GS
         public eEffectFilter EffectFilter { get; set; }
 
         public GameClient(Socket socket) : base(socket) { }
+
+        public void ClearCharacterSelectSlotMap()
+        {
+            Array.Clear(CharacterSelectSlotMap, 0, CharacterSelectSlotMap.Length);
+        }
+
+        public void SetCharacterSelectSlot(int clientSlot, int accountSlot)
+        {
+            if ((uint) clientSlot < (uint) CharacterSelectSlotMap.Length)
+                CharacterSelectSlotMap[clientSlot] = accountSlot;
+        }
+
+        public bool TryGetCharacterSelectSlot(int clientSlot, out int accountSlot)
+        {
+            if ((uint) clientSlot < (uint) CharacterSelectSlotMap.Length)
+            {
+                accountSlot = CharacterSelectSlotMap[clientSlot];
+                return accountSlot != 0;
+            }
+
+            accountSlot = 0;
+            return false;
+        }
 
         public bool CanSendTooltip(int type, int id)
         {
@@ -112,8 +187,26 @@ namespace DOL.GS
             return true;
         }
 
+          public void SendUpdateClientState(eClientState state)
+        {
+            string token = BlackthornWebSocket.GetClientToken(this);
+            if (token == null) return;
+            dynamic msg = new
+            {
+                Type = BTWebSocketMessageType.ClientState,
+                Data = new
+                {
+                    state
+                }
+            };
+            string str = JsonConvert.SerializeObject(msg);
+            _ = BlackthornWebSocket.SendToLauncherAsync(token, str);
+        }
+
+
         public async Task LoadPlayer(int accountIndex)
         {
+            Stopwatch loadWatch = Stopwatch.StartNew();
             DbCoreCharacter dolChar = Account.Characters[accountIndex];
             ActiveCharIndex = 0;
 
@@ -124,7 +217,8 @@ namespace DOL.GS
                 ActiveCharIndex++;
             }
 
-            await DOLDB<DbCoreCharacter>.FillObjectRelationsAsync(dolChar);
+            // The character's relations are refreshed by `LoadFromDatabaseAsync`, in the same batch as the rest of
+            // its reads, so the load waits for the database (and a game loop tick) once instead of twice.
             Assembly gameServerAssembly = Assembly.GetAssembly(typeof(GameServer));
             object playerObject = null;
 
@@ -167,8 +261,12 @@ namespace DOL.GS
                 player = new(this, dolChar);
             }
 
-            await player.LoadFromDatabaseAsync(dolChar);
+            await player.LoadFromDatabaseAsync(dolChar, refreshCharacterRelations: true);
             Player = player;
+
+            long elapsedMs = loadWatch.ElapsedMilliseconds;
+            if (elapsedMs > 100)
+                log.WarnFormat("Slow player load: player={0} account={1} took {2}ms", dolChar.Name, Account?.Name, elapsedMs);
         }
 
         public void SavePlayer()

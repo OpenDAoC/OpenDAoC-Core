@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -13,7 +14,7 @@ using DOL.GS.Quests;
 
 namespace DOL.GS.Commands
 {
-	[Cmd("&mob", //command to handle
+    [Cmd("&mob", //command to handle
 	     ePrivLevel.GM, //minimum privelege level
 	     "Mob creation and modification commands.", //command description
 	     // usage
@@ -43,6 +44,7 @@ namespace DOL.GS.Commands
 	     "'/mob stealth' makes the mob stealthed (invisible).",
 	     "'/mob torch' turns this mobs torch on and off.",
 	     "'/mob statue' toggles statue effect.",
+	     "'/mob invis' toggles the mob's INVISIBLETOPLAYERS flag.",
 	     "'/mob fly [height]' makes this mob able to fly by changing the Z coordinate; moves mob up by height.",
 	     "'/mob swimming' toggles mob's swimming flag (helpful for flying mobs).",
 	     "'/mob noname' still possible to target this mob, but removes the name from above mob.",
@@ -59,6 +61,7 @@ namespace DOL.GS.Commands
 	     "'/mob autostats' auto adjust the mobs stats according to level.",
 	     "'/mob brain <ClassName>' set the mob's brain.",
 	     "'/mob respawn <duration>' set the mob's respawn time (in ms).",
+	     "'/mob respawncheck' check all NPCs within 1000 radius for dead mobs whose respawn timer isn't running.",
 	     "'/mob questinfo' show mob's quest info.",
 	     "'/mob refreshquests' Update this mobs list of data quests.",
 	     "'/mob equipinfo' show mob's inventory info.",
@@ -102,6 +105,8 @@ namespace DOL.GS.Commands
 	     "'/mob trigger <type> <chance> <emote> <text>' adds a trigger to targeted mob class.  Use '/mob trigger help' for more info.",
 	     "'/mob trigger info' Give trigger informations.",
 	     "'/mob trigger remove <id>' Remove a trigger.",
+	     "'/mob tag add <key>' validates key in entitytag and adds to targeted mob.",
+	     "'/mob tag remove <key>' validates key in entitytag and removes from targeted mob.",
 	     "'/mob ownerid <id>' Sets and saves the OwnerID for this mob."
 		)]
 	public class MobCommandHandler : AbstractCommandHandler, ICommandHandler
@@ -145,15 +150,11 @@ namespace DOL.GS.Commands
 						return;
 					}
 
-					// nothing selected - trying to autoselect a mob within AUTOSELECT_RADIUS radius
-					if (client.Player.TargetObject == null)
-					{
-						select(AUTOSELECT_RADIUS, client);
-						return;
-					}
-				}
-
-				switch (args[1])
+                    // nothing selected - trying to autoselect a mob within AUTOSELECT_RADIUS radius
+                    select(AUTOSELECT_RADIUS, client);
+                   // return;
+                }
+                switch (args[1])
 				{
 						case "create": create(client, args); break;
 						case "fastcreate": fastcreate(client, args); break;
@@ -165,6 +166,7 @@ namespace DOL.GS.Commands
 						case "size": size(client, targetMob, args); break;
 						//case "translationid": translationid(client, targetMob, args); break;
 						case "name": name(client, targetMob, args); break;
+						case "lootlist": lootlist(client, targetMob, args); break;
 						case "suffix": suffix(client, targetMob, args); break;
 						case "guild": guild(client, targetMob, args); break;
 						case "examinearticle": examinearticle(client, targetMob, args); break;
@@ -181,6 +183,7 @@ namespace DOL.GS.Commands
 						case "stealth": stealth(client, targetMob, args); break;
 						case "torch": torch(client, targetMob, args); break;
 						case "statue": statue(client, targetMob, args); break;
+						case "invis": invis(client, targetMob, args); break;
 						case "fly": fly(client, targetMob, args); break;
 						case "swimming": swimming(client, targetMob, args); break;
 						case "noname": noname(client, targetMob, args); break;
@@ -239,7 +242,10 @@ namespace DOL.GS.Commands
 						case "reload": reload(client, targetMob, args); break;
 						case "findname": findname(client, args); break;
 						case "trigger": trigger(client, targetMob, args); break;
-					default:
+						case "tag": tag(client, targetMob, args); break;
+					case "respawnarea": respawnarea(client, targetMob, args); break;
+					case "respawncheck": respawncheck(client, targetMob, args); break;
+                    default:
 						DisplaySyntax(client);
 						return;
 				}
@@ -248,6 +254,13 @@ namespace DOL.GS.Commands
 			{
 				client.Out.SendMessage(ex.ToString(), eChatType.CT_System, eChatLoc.CL_PopupWindow);
 				DisplaySyntax(client);
+			}
+			if (client.Player.TargetObject is GameNPC npc)
+			{
+				if (npc.NPCTemplate != null && npc.NPCTemplate.ReplaceMobValues)
+				{
+					client.Player.Out.SendMessage($"Be careful, your changes may be overwritten, this mob uses an NPCTemplate with ReplaceMobValues=true, you should edit values on the npctemplate instead, not the mob", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+				}
 			}
 		}
 
@@ -273,11 +286,45 @@ namespace DOL.GS.Commands
 
 			foreach (Assembly script in ScriptMgr.GameServerScripts)
 			{
+				List<string> matches = new List<string>();
+				foreach (var scriptType in script.GetTypes())
+				{
+					if (string.IsNullOrEmpty(scriptType.FullName)) continue;
+					if (scriptType.FullName.ToLower().Contains(theType.ToLower())) {
+
+						bool valid = scriptType.BaseType == typeof(GameNPC) || scriptType.BaseType?.BaseType == typeof(GameNPC);
+						if (!valid) continue;
+
+						matches.Add(scriptType.FullName);
+
+
+                    }
+				}
+				if (matches.Count == 1)
+				{
+					theType = matches.FirstOrDefault();
+					client.Player.Out.SendMessage($"Matched to {theType}, creating that instead", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+				} else
+				{
+					foreach (var match in matches)
+					{
+                        client.Player.Out.SendMessage($"Found potential classType match {match}", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                    }
+				}
+			}
+			foreach (Assembly script in ScriptMgr.GameServerScripts)
+			{
 				try
 				{
 					client.Out.SendDebugMessage(script.FullName);
 					mob = (GameNPC)script.CreateInstance(theType, false);
 
+					foreach (var test in script.GetTypes())
+					{
+						if (test.FullName.Contains("Trainer"))
+						{
+						}
+					}
 					if (mob != null)
 						break;
 				}
@@ -304,12 +351,21 @@ namespace DOL.GS.Commands
 			mob.Name = "New Mob";
 			mob.Model = 408;
 
-			//Fill the living variables
-			mob.MaxSpeedBase = 200;
+            //Fill the living variables
+            mob.MaxSpeedBase = 200;
 			mob.GuildName = string.Empty;
 			mob.Size = 50;
 			mob.Flags |= GameNPC.eFlags.PEACE;
-			mob.AddToWorld();
+
+            bool success = mob.Create(client.Player.CurrentRegionID, client.Player.X, client.Player.Y, client.Player.Z, client.Player.Heading);
+
+            if (!success)
+            {
+                client.Out.SendMessage("Failed to create mob in the world!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            mob.AddToWorld();
 			mob.LoadedFromScript = false; // allow saving
 			mob.SaveIntoDatabase();
 			client.Out.SendMessage("Mob created: OID=" + mob.ObjectID, eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -624,18 +680,26 @@ namespace DOL.GS.Commands
 			}
 
 			ushort model;
-
-			try
+			if (args[2] == "+")
 			{
-				model = Convert.ToUInt16(args[2]);
-				targetMob.Model = model;
+				targetMob.Model = (ushort)(targetMob.Model + 1);
 				targetMob.SaveIntoDatabase();
 				client.Out.SendMessage("Mob model changed to: " + targetMob.Model, eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
-			catch (Exception)
+			else
 			{
-				DisplaySyntax(client, args[1]);
-				return;
+				try
+				{
+					model = Convert.ToUInt16(args[2]);
+					targetMob.Model = model;
+					targetMob.SaveIntoDatabase();
+					client.Out.SendMessage("Mob model changed to: " + targetMob.Model, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				}
+				catch (Exception)
+				{
+					DisplaySyntax(client, args[1]);
+					return;
+				}
 			}
 		}
 
@@ -719,7 +783,7 @@ namespace DOL.GS.Commands
 		//        GameNPC.RefreshTranslation(null, id);
 		//        targetMob.AddToWorld();
 
-		//        client.Out.SendMessage("Mob translation id changed to: " + id, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		//        client.Out.SendMessage("Mob translation id changed to: " + id, eChatType.CT_System, eChatL	L_SystemWindow);
 		//    }
 		//    else
 		//        DisplaySyntax(client, args[1]);
@@ -734,17 +798,86 @@ namespace DOL.GS.Commands
 
 			if (mobName != string.Empty)
 			{
-				targetMob.Name = CheckName(mobName, client);
-				targetMob.SaveIntoDatabase();
-				client.Out.SendMessage("Mob name changed to: " + targetMob.Name, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				if (targetMob.NPCTemplate != null && targetMob.NPCTemplate.ReplaceMobValues)
+				{
+					string oldValue = targetMob.NPCTemplate.Name;
+					targetMob.NPCTemplate.Name = CheckName(mobName, client);
+                    var allNpcs = WorldMgr.GetNPCsByTemplateId(targetMob.NPCTemplate.TemplateId);
+					foreach (GameNPC npc in allNpcs)
+					{
+						npc.LoadTemplate(targetMob.NPCTemplate, true);
+					}
+					targetMob.NPCTemplate.SaveIntoDatabase();
+					client.Out.SendMessage($"Changed {allNpcs.Count} mobs with the same npctemplate from name {oldValue} to {targetMob.NPCTemplate.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+
+				}
+				else
+				{
+					targetMob.Name = CheckName(mobName, client);
+					targetMob.LootListID = targetMob.Name;
+					targetMob.SaveIntoDatabase();
+					client.Out.SendMessage("Mob name changed to: " + targetMob.Name, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				}
 			}
 			else
 			{
 				DisplaySyntax(client, args[1]);
 			}
 		}
+        private void lootlist(GameClient client, GameNPC targetMob, string[] args)
+        {
+			string lootListId = args.Length >= 3 ? args[2] : "";
 
-		private void suffix(GameClient client, GameNPC targetMob, string[] args)
+            // /mob lootlist josh aoe
+            bool isAoe = args.Length >= 4 && args[3] == "aoe";
+
+            if (lootListId != "")
+            {
+				if (isAoe)
+				{
+					int changed = 0;
+					foreach (GameNPC npc in targetMob.GetNPCsInRadius(5000))
+					{
+						if (npc.Level == targetMob.Level && npc.Name == targetMob.Name)
+						{
+							npc.LootListID = lootListId;
+                            npc.SaveIntoDatabase();
+							changed += 1;
+						}
+                    }
+                    client.Out.SendMessage($"Changed {changed} mobs with name {targetMob.Name} and level {targetMob.Level} lootlistids to {lootListId}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+				else
+				{
+
+					if (targetMob.NPCTemplate != null)
+					{
+						string oldValue = targetMob.LootListID;
+						var allNpcs = WorldMgr.GetNPCsByTemplateId(targetMob.NPCTemplate.TemplateId);
+						foreach (GameNPC npc in allNpcs)
+						{
+							npc.LootListID = lootListId;
+                            npc.SaveIntoDatabase();
+                        }
+						client.Out.SendMessage($"Changed {allNpcs.Count} mobs with the same npctemplate from lootlist {oldValue} to {targetMob.LootListID}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+
+					}
+					else
+					{
+						targetMob.LootListID = lootListId;
+						targetMob.SaveIntoDatabase();
+						client.Out.SendMessage($"Changed mob with name {targetMob.Name} and level {targetMob.Level} lootlistid to {lootListId}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					}
+                }
+            }
+            else
+            {
+                DisplaySyntax(client, args[1]);
+            }
+        }
+        private void suffix(GameClient client, GameNPC targetMob, string[] args)
 		{
 			if (targetMob.GetType().IsSubclassOf(typeof(GameMovingObject)))
 			{
@@ -997,6 +1130,7 @@ namespace DOL.GS.Commands
 
 		private void remove(GameClient client, GameNPC targetMob, string[] args)
 		{
+			if (targetMob == null) return;
 			string mobName = targetMob.Name;
 
 			targetMob.StopAttack();
@@ -1065,6 +1199,13 @@ namespace DOL.GS.Commands
 			client.Out.SendMessage("Mob TORCH flag is set to " + ((targetMob.Flags & GameNPC.eFlags.TORCH) != 0), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 
+		private void invis(GameClient client, GameNPC targetMob, string[] args)
+		{
+			targetMob.Flags ^= GameNPC.eFlags.INVISIBLETOPLAYERS;
+			targetMob.SaveIntoDatabase();
+			client.Out.SendMessage("Mob INVISIBLETOPLAYERS flag is set to " + ((targetMob.Flags & GameNPC.eFlags.INVISIBLETOPLAYERS) != 0), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		}
+
 		private void statue(GameClient client, GameNPC targetMob, string[] args)
 		{
 			targetMob.Flags ^= GameNPC.eFlags.STATUE;
@@ -1123,6 +1264,7 @@ namespace DOL.GS.Commands
 
 		private void kill(GameClient client, GameNPC targetMob, string[] args)
 		{
+			if (targetMob == null) return;
 			try
 			{
 				lock (targetMob.XpGainersLock)
@@ -1169,6 +1311,7 @@ namespace DOL.GS.Commands
 		private void info(GameClient client, GameNPC targetMob, string[] args)
 		{
 			var info = new List<string>();
+			if (targetMob == null) return;
 
 			if (targetMob.LoadedFromScript)
 				info.Add(" + Loaded: from Script");
@@ -1176,6 +1319,10 @@ namespace DOL.GS.Commands
 				info.Add(" + Loaded: from Database");
 
 			info.Add(" + Class: " + targetMob.GetType().ToString());
+
+			if (targetMob.Brain is NpcDirectorBrain directorBrain)
+				info.Add(" + Director: " + directorBrain.DefinitionId);
+
 			info.Add(" + Realm: " + GlobalConstants.RealmToName(targetMob.Realm));
 
 			if (targetMob.Faction != null)
@@ -1268,7 +1415,7 @@ namespace DOL.GS.Commands
 				info.Add(" + Race:  " + targetMob.Race);
 
 			if (targetMob.BodyType > 0)
-				info.Add(" + Body Type:  " + targetMob.BodyType);
+				info.Add($" + Body Type:  {targetMob.BodyType} {(NpcTemplateMgr.eBodyType)targetMob.BodyType}");
 
 			info.Add(" ");
 			info.Add(" + Position (X, Y, Z, H):  " + targetMob.X + ", " + targetMob.Y + ", " + targetMob.Z + ", " + targetMob.Heading);
@@ -1316,6 +1463,15 @@ namespace DOL.GS.Commands
 					info.Add("    " + txt.Text);
 				}
 			}
+
+			if (targetMob.Inventory == null)
+			{
+
+				info.Add($"No inventory");
+            } else
+			{
+				info.Add($"Inventory: {targetMob.Inventory.GetType().FullName}");
+			}
 			client.Out.SendCustomTextWindow("[ " + targetMob.Name + " ]", info);
 		}
 		
@@ -1356,18 +1512,37 @@ namespace DOL.GS.Commands
 
 		private void level(GameClient client, GameNPC targetMob, string[] args)
 		{
-			byte level;
 
-			if (args.Length > 2 && byte.TryParse(args[2], out level))
+			if (targetMob.NPCTemplate != null && targetMob.NPCTemplate.ReplaceMobValues)
 			{
-				targetMob.Level = level;
-				targetMob.SaveIntoDatabase();
-				client.Out.SendMessage("Mob level changed to: " + targetMob.Level, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			}
-			else
-			{
-				DisplaySyntax(client, args[1]);
-			}
+				string oldValue = targetMob.NPCTemplate.Level;
+				targetMob.NPCTemplate.Level = args[2];
+                var allNpcs = WorldMgr.GetNPCsByTemplateId(targetMob.NPCTemplate.TemplateId);
+                foreach (GameNPC npc in allNpcs)
+                {
+                    npc.LoadTemplate(targetMob.NPCTemplate, true);
+                }
+				targetMob.NPCTemplate.SaveIntoDatabase();
+                client.Out.SendMessage($"Changed {allNpcs.Count} mobs with the same npctemplate from Level {oldValue} to {targetMob.NPCTemplate.Level}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+
+            } 
+			else {
+
+                byte level;
+
+                if (args.Length > 2 && byte.TryParse(args[2], out level))
+                {
+                    targetMob.Level = level;
+                    targetMob.SaveIntoDatabase();
+                    client.Out.SendMessage("Mob level changed to: " + targetMob.Level, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+                else
+                {
+                    DisplaySyntax(client, args[1]);
+                }
+            }
+                
 		}
 
 		private void levela(GameClient client, GameNPC targetMob, string[] args)
@@ -1485,7 +1660,7 @@ namespace DOL.GS.Commands
 
 		private void questinfo(GameClient client, GameNPC targetMob, string[] args)
 		{
-			if (targetMob.QuestListToGive.Count == 0 && targetMob.DataQuestList.Count == 0)
+			if (targetMob.QuestListToGive.Count == 0 && targetMob.RewardQuestTemplates.Count == 0)
 			{
 				client.Out.SendMessage("Mob does not have any quests.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
@@ -1498,8 +1673,8 @@ namespace DOL.GS.Commands
 
 				client.Out.SendMessage("Data Quests: ----------------------------", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 
-				foreach (DataQuest dq in targetMob.DataQuestList)
-					client.Out.SendMessage("Quest Name: [" + dq.Name + "] : " + (DataQuest.eStartType)dq.DBDataQuest.StartType, eChatType.CT_System, eChatLoc.CL_PopupWindow);
+				foreach (var dq in targetMob.RewardQuestTemplates)
+					client.Out.SendMessage("Quest Name: [" + dq.Name + "] : ", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 
 			}
 		}
@@ -1508,14 +1683,28 @@ namespace DOL.GS.Commands
 		{
 			try
 			{
-				GameObject.FillDataQuestCache();
-				targetMob.LoadDataQuests(client.Player);
-				foreach (GamePlayer player in targetMob.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                // dataquest reward quests
+               // GameObject.FillDataQuestCache();
+                targetMob.LoadDataQuests(client.Player);
+                foreach (GamePlayer player in targetMob.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                {
+                    eQuestIndicator indicator = targetMob.GetQuestIndicator(player);
+
+                    if (indicator == eQuestIndicator.None && !targetMob.HasQuestsToOffer())
+                        continue;
+
+                    player.Out.SendNPCsQuestEffect(targetMob, indicator);
+                }
+
+                client.Out.SendMessage(targetMob.RewardQuestTemplates.Count + " reward quest templates loaded for this mob.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				string questsStr = "";
+				foreach (var quest in targetMob.RewardQuestTemplates)
 				{
-					player.Out.SendNPCsQuestEffect(targetMob, targetMob.GetQuestIndicator(player));
-				}
-				client.Out.SendMessage(targetMob.DataQuestList.Count + " Data Quests loaded for this mob.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			}
+					questsStr += $"({quest.Level}-{quest.MaxLevel}) {quest.Name}\n";
+
+                }
+                client.Out.SendMessage(questsStr, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
 			catch (Exception ex)
 			{
 				Log.Error("Error refreshing quests.", ex);
@@ -1907,8 +2096,8 @@ namespace DOL.GS.Commands
 				}
 				else
 				{
-					DbItemTemplate itemtemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplateID);
-					if (itemtemplate == null)
+					DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplateID);
+					if (itemTemplate == null)
 					{
 						DisplayMessage(client, "ItemTemplate " + lootTemplateID + " not found!");
 						return;
@@ -1979,8 +2168,8 @@ namespace DOL.GS.Commands
 				}
 				else
 				{
-					DbItemTemplate itemtemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(itemTemplateID);
-					if (itemtemplate == null)
+					DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(itemTemplateID);
+					if (itemTemplate == null)
 					{
 						DisplayMessage(client, "ItemTemplate " + itemTemplateID + " not found!");
 						return;
@@ -1988,7 +2177,7 @@ namespace DOL.GS.Commands
 
 					DbLootOtd loot = new DbLootOtd();
 					loot.MobName = mobName;
-					loot.ItemTemplateID = itemtemplate.Id_nb;
+					loot.ItemTemplateID = itemTemplate.Id_nb;
 					loot.MinLevel = minlevel;
 					GameServer.Database.AddObject(loot);
 					refreshloot(client, targetMob, null);
@@ -2012,19 +2201,173 @@ namespace DOL.GS.Commands
 				if (args.Length > 3 && args[3] == "inv")
 				{
 					targetMob.AddXPGainer(client.Player, 1);
-					GameServer.ServerRules.DropLoot(targetMob, client.Player, [new(client.Player, 0)]);
+					GameServer.ServerRules.DropLoot(targetMob, client.Player, [new(client.Player, 0)], null);
 					return;
 				}
+                // generated loots go in inventory
+                if (args.Length > 3 && args[3] == "invbulk")
+                {
+					Task t = new Task(async () =>
+					{
+						var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(targetMob.LootListID);
 
-				DbItemTemplate[] templates = LootMgr.GetLoot(targetMob, client.Player);
-				DisplayMessage(client, "[ " + targetMob.Name + "'s Loot Table ]\n\n");
+						List<string> mobLoot = new List<string>();
+						foreach (DbLootTemplate lootTemplate in lootList.Values)
+						{
+							DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
+							if (drop != null)
+							{
+								mobLoot.Add(drop.Name);
+
+							}
+						}
+
+						for (int i = 0; i < 30; i++)
+						{
+							targetMob.AddXPGainer(client.Player, 1);
+							GameServer.ServerRules.DropLoot(targetMob, client.Player, [new(client.Player, 0)], null);
+                            await Task.Delay(20);
+                        }
+					
+						client.Player.Out.SendMessage($" ", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+						foreach (var grp in client.Player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).GroupBy(a => a.Name))
+						{
+							if (!mobLoot.Contains(grp.Key)) continue;
+							client.Player.Out.SendMessage($"{grp.Key} x{grp.ToList().Count}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+						}
+
+					});
+					t.Start();
+                    return;
+                }
+                // generated loots go in inventory
+                if (args.Length > 3 && args[3] == "invbulk2")
+                {
+                    var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(targetMob.LootListID);
+                    List<DbItemTemplate> itemDrops = new List<DbItemTemplate>();
+                    foreach (DbLootTemplate lootTemplate in lootList.Values)
+                    {
+                        DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
+                        if (drop != null)
+                        {
+                            itemDrops.Add(drop);
+                        }
+                    
+					}
+
+					Dictionary<string, int> itemXCount = new Dictionary<string, int>();
+					for (int i = 1; i < 1000; i++)
+					{
+						foreach (var drop in itemDrops)
+						{
+							if (5 >= Util.Random(1, 100))
+							{
+								if (!itemXCount.ContainsKey(drop.Name))
+								{
+									itemXCount.Add(drop.Name, 0);
+								}
+								itemXCount[drop.Name] += 1;
+							}
+                        }
+					}
+                    client.Player.Out.SendMessage($" ", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    foreach (var kvp in itemXCount.OrderByDescending(a => a.Value))
+                    {
+                        client.Player.Out.SendMessage($"{kvp.Key} x{kvp.Value}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    }
+                    return;
+                }
+                // generated loots go in inventory
+                if (args.Length > 3 && args[3] == "invbulk3")
+                {
+                    var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(targetMob.LootListID);
+                    List<DbItemTemplate> dbitemDrops = new List<DbItemTemplate>();
+                    foreach (DbLootTemplate lootTemplate in lootList.Values)
+                    {
+                        DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
+                        if (drop != null)
+                        {
+                            dbitemDrops.Add(drop);
+                        }
+
+                    }
+					List<string> itemDropNames = dbitemDrops.Select(A => A.Name).ToList();
+
+                    Dictionary<string, int> itemXCount = new Dictionary<string, int>();
+                    for (int i = 1; i < 1000; i++)
+                    {
+                        List<DbItemTemplate> itemDrops = LootMgr.GetLoot(targetMob, client.Player);
+                        foreach (var drop in itemDrops)
+                        {
+							if (!itemDropNames.Contains(drop.Name)) continue;
+    
+
+                            if (!itemXCount.ContainsKey(drop.Name))
+                            {
+                                itemXCount.Add(drop.Name, 0);
+                            }
+                            itemXCount[drop.Name] += 1;
+                            
+                        }
+                    }
+
+                    client.Player.Out.SendMessage($" ", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    foreach (var kvp in itemXCount.OrderByDescending(a => a.Value))
+                    {
+                        client.Player.Out.SendMessage($"{kvp.Key} x{kvp.Value}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    }
+                    return;
+                }
+                if (args.Length > 3 && args[3] == "invbulk4")
+                {
+                    var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(targetMob.LootListID);
+                    List<DbItemTemplate> dbitemDrops = new List<DbItemTemplate>();
+                    foreach (DbLootTemplate lootTemplate in lootList.Values)
+                    {
+                        DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
+                        if (drop != null)
+                        {
+                            dbitemDrops.Add(drop);
+                        }
+
+                    }
+                    List<string> itemDropNames = dbitemDrops.Select(A => A.Name).ToList();
+
+                    Dictionary<string, int> itemXCount = new Dictionary<string, int>();
+
+					double div = 1.0d / (double)dbitemDrops.Count;
+					client.Player.Say($"Div is {div}");
+                    for (int i = 1; i < 1000; i++)
+                    {
+						double gend = Util.RandomDouble();
+						int index = (int)Math.Floor((double)gend / (double)div);
+
+						DbItemTemplate drop = dbitemDrops[index];//.OrderBy(a => Util.Random(1, 10000)).FirstOrDefault();
+                        if (!itemDropNames.Contains(drop.Name)) continue;
+
+                        if (!itemXCount.ContainsKey(drop.Name))
+                        {
+                            itemXCount.Add(drop.Name, 0);
+                        }
+                        itemXCount[drop.Name] += 1;
+                    }
+
+                    client.Player.Out.SendMessage($" ", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    foreach (var kvp in itemXCount.OrderByDescending(a => a.Value))
+                    {
+                        client.Player.Out.SendMessage($"{kvp.Key} x{kvp.Value}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    }
+                    return;
+                }
+                List< DbItemTemplate> templates = LootMgr.GetLoot(targetMob, client.Player);
+				DisplayMessage(client, "[ " + targetMob.Name + "'s Loot Table - (" + targetMob.LootListID + ")]\n\n");
 				foreach (DbItemTemplate temp in templates)
 				{
 					string message = string.Format("Name: {0}, Id_nb: {1}", temp.Name, temp.Id_nb);
 					DisplayMessage(client, message);
 				}
-			}
-			else
+            }
+            else
 			{
 				var text = new List<string>();
 				text.Add("");
@@ -2053,6 +2396,7 @@ namespace DOL.GS.Commands
 					client.Out.SendCustomTextWindow(targetMob.Name + "'s One Time Drops", text);
 				}
 
+				/*
 				text.Add("");
 				text.Add("LootGeneratorTemplate:");
 				text.Add("");
@@ -2061,9 +2405,113 @@ namespace DOL.GS.Commands
 				text.Add("");
 				text.Add("LootGeneratorMobTemplate:");
 				text.Add("");
-				DisplayLoots<DbMobDropTemplate, DbDropTemplateXItemTemplate>(text, targetMob);
+				DisplayLoots<MobDropTemplate, DropTemplateXItemTemplate>(text, targetMob);*/
 
-				client.Out.SendCustomTextWindow(targetMob.Name + "'s Loot Table", text);
+				/*
+				 * 
+				var template = DOLDB<LootTemplateType>.SelectObjects(DB.Column("TemplateName").IsEqualTo(mobName));
+				if (template.Count > 0)
+					text.Add("+ Default: ");
+				text.AddRange(
+					from loot in template
+					let drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(loot.ItemTemplateID)
+					select "- " + (drop == null ? "(Template Not Found)" : drop.Name) +
+					" (" + loot.ItemTemplateID + ") Count: " + loot.Count + " Chance: " + loot.Chance*/
+
+
+				string lootListId = targetMob.LootListID;
+				if (string.IsNullOrEmpty(lootListId))
+				{
+					lootListId = targetMob.Name.ToLower();
+				}
+
+                var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(lootListId);
+				if (lootList == null)
+				{
+					text.Add($"Loot list {targetMob.LootListID} not found");
+				}
+				else
+				{
+					foreach (DbLootTemplate lootTemplate in lootList.Values)
+					{
+						DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
+						if (drop == null)
+							text.Add($"Item not found {lootTemplate.ItemTemplateID}");
+						else
+						{
+							text.Add($"{drop.Id_nb}");
+
+                            double lootChanceMult = LootGeneratorTemplateSets.GetLootChanceMult(client.Player, targetMob);
+							double newChance = (int)((double)lootTemplate.Chance * lootChanceMult);
+							text.Add($"  Realm: {drop.Realm}");
+
+							text.Add($"  Count: {lootTemplate.Count} Chance: {lootTemplate.Chance}% (modified: {newChance}%)");
+							text.Add(" ");
+						}
+
+					}
+				}
+
+                text.Add(" ");
+                var staticLoot = LootGeneratorTemplate.GetLootTemplatesForName(lootListId);
+				if (staticLoot == null)
+				{
+					text.Add($"This monster has no static loot");
+				} else
+				{
+					text.Add($"Static loot (fixed drop rates)");
+                    foreach (DbLootTemplate lootTemplate in staticLoot)
+                    {
+                        DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
+                        if (drop == null)
+                            text.Add($"Item not found {lootTemplate.ItemTemplateID}");
+                        else
+                        {
+                            text.Add($"{drop.Id_nb}");
+							  
+                            text.Add($"  Count: {lootTemplate.Count} Chance: {lootTemplate.Chance}%");
+                            text.Add(" ");
+                        }
+
+                    }
+					text.Add(" ");
+                }
+				/*
+                if (targetMob.NPCTemplate == null)
+				{
+					var lootList = LootGeneratorTemplate.GetLootTemplatesForName(targetMob.Name);
+                    foreach (DbLootTemplate lootTemplate in lootList.Values)
+                    {
+                        DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
+						if (drop == null)
+							text.Add($"Item not found {lootTemplate.ItemTemplateID}");
+						else
+						{
+							text.Add($"{drop.Id_nb}");
+							text.Add($"		Count: {lootTemplate.Count} Chance: {lootTemplate.Chance}");
+                        }
+
+                    }
+				} else
+                {
+                    var lootList = LootGeneratorTemplate.GetLootTemplatesForName(targetMob.NPCTemplate.TemplateId.ToString());
+                    foreach (DbLootTemplate lootTemplate in lootList.Values)
+                    {
+                        DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
+                        if (drop == null)
+                            text.Add($"Item not found {lootTemplate.ItemTemplateID}");
+                        else
+                        {
+                            text.Add($"{drop.Id_nb}");
+                            text.Add($"		Count: {lootTemplate.Count} Chance: {lootTemplate.Chance}");
+                        }
+
+                    }
+
+                }*/
+
+
+                client.Out.SendCustomTextWindow(targetMob.Name + "'s Loot Table", text);
 			}
 		}
 
@@ -2198,7 +2646,7 @@ namespace DOL.GS.Commands
 			{
 				foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
 				{
-					mob = assembly.CreateInstance(args[2], true) as GameNPC;
+					mob = (GameNPC)assembly.CreateInstance(args[2], true) as GameNPC;
 
 					if (mob != null)
 						break;
@@ -2435,6 +2883,9 @@ namespace DOL.GS.Commands
 			mob.Race = targetMob.Race;
 
 			mob.Inventory = targetMob.Inventory;
+			mob.LootListID = targetMob.LootListID;
+
+
 			if (mob.Inventory != null)
 				mob.SwitchWeapon(targetMob.ActiveWeaponSlot);
 
@@ -2524,8 +2975,23 @@ namespace DOL.GS.Commands
 			{
 				DisplayMessage(client, "No template found for " + id, new object[] { });
 				return;
-			}
+            }
+            GameNPC mob = new GameNPC(template);
+            mob.X = client.Player.X;
+            mob.Y = client.Player.Y;
+            mob.Z = client.Player.Z;
+            mob.Heading = client.Player.Heading;
+            mob.CurrentRegion = client.Player.CurrentRegion;
+            mob.LoadedFromScript = false; // allow saving
 
+            var allNpcs = WorldMgr.GetNPCsByTemplateId(id);
+			mob.LootListID = allNpcs.Where(a => !string.IsNullOrEmpty(a.LootListID)).FirstOrDefault()?.LootListID;
+            mob.AddToWorld();
+            mob.SaveIntoDatabase();
+            DisplayMessage(client, "Created npc based on template " + id, new object[] { });
+
+
+            /*
 			if (targetMob == null)
 			{
 				GameNPC mob = new GameNPC(template);
@@ -2535,6 +3001,7 @@ namespace DOL.GS.Commands
 				mob.Heading = client.Player.Heading;
 				mob.CurrentRegion = client.Player.CurrentRegion;
 				mob.AddToWorld();
+				mob.SaveIntoDatabase();
 				DisplayMessage(client, "Created npc based on template " + id, new object[] { });
 			}
 			else
@@ -2542,10 +3009,11 @@ namespace DOL.GS.Commands
 				targetMob.LoadTemplate(template);
 				targetMob.BroadcastLivingEquipmentUpdate();
 				targetMob.NPCTemplate = template as NpcTemplate;
-				targetMob.SaveIntoDatabase();
+                mob.LoadedFromScript = false; // allow saving
+                targetMob.SaveIntoDatabase();
 				DisplayMessage(client, "Updated npc based on template " + id, new object[] { });
-			}
-		}
+			}*/
+        }
 
 		void npctCreate(GameClient client, GameNPC targetMob, string[] args)
 		{
@@ -2797,6 +3265,96 @@ namespace DOL.GS.Commands
 			}
 		}
 
+		private void tag(GameClient client, GameNPC targetMob, string[] args)
+		{
+			if (targetMob == null)
+			{
+				DisplayMessage(client, "You must target a mob first.");
+				return;
+			}
+
+			if (args.Length < 4)
+			{
+				DisplayMessage(client, "Usage: /mob tag <add|remove> <key>");
+				return;
+			}
+
+			string action = args[2].ToLowerInvariant();
+			string key = args[3];
+
+			if (string.IsNullOrWhiteSpace(key))
+			{
+				DisplayMessage(client, "Tag key cannot be empty.");
+				return;
+            }
+
+			DbEntityTag validTag =  GameServer.Database.SelectObject<DbEntityTag>(DB.Column("TagKey").IsEqualTo(key));
+
+            if (validTag == null)
+            {
+                DisplayMessage(client, $"Invalid tag key {key}. Add it to entitytag first.");
+				return;
+			}
+
+			string mobId = targetMob.InternalID;
+            if (string.IsNullOrWhiteSpace(mobId))
+			{
+				DisplayMessage(client, "This mob has no database ObjectId.");
+				return;
+			}
+			key = validTag.TagKey;
+
+			switch (action)
+			{
+				case "add":
+                    {
+                        DbEntityTagMob existing = GameServer.Database.SelectObject<DbEntityTagMob>(
+						DB.Column(nameof(DbEntityTagMob.MobID)).IsEqualTo(mobId)
+							.And(DB.Column(nameof(DbEntityTagMob.TagID)).IsEqualTo(key)));
+
+					string value = existing?.Value ?? string.Empty;
+					if (existing == null)
+					{
+						GameServer.Database.AddObject(new DbEntityTagMob
+						{
+							MobID = mobId,
+							TagID = key,
+							Value = value
+						});
+					}
+
+					targetMob.AddOrUpdateEntityTag(key, value);
+						DisplayMessage(client, $"Added tag {key} to mob {targetMob.Name}.");
+					return;
+				}
+
+                case "remove":
+				{
+					IList<DbEntityTagMob> existingRows = GameServer.Database.SelectObjects<DbEntityTagMob>(
+						DB.Column(nameof(DbEntityTagMob.MobID)).IsEqualTo(mobId)
+							.And(DB.Column(nameof(DbEntityTagMob.TagID)).IsEqualTo(key)));
+
+					if (existingRows == null || existingRows.Count == 0)
+					{
+						DisplayMessage(client, $"Mob {targetMob.Name} does not have tag {key}.");
+						return;
+					}
+
+					foreach (DbEntityTagMob row in existingRows)
+						GameServer.Database.DeleteObject(row);
+
+					targetMob.RemoveEntityTag(key);
+					DisplayMessage(client, $"Removed tag {key} from mob {targetMob.Name}.");
+					return;
+				}
+				default:
+				{
+					DisplayMessage(client, "Usage: /mob tag <add|remove> <key>");
+					return;
+				}
+			}
+		}
+
 		private string CheckName(string name, GameClient client)
 		{
 			if (name.Length > 47)
@@ -2823,7 +3381,7 @@ namespace DOL.GS.Commands
 				else
 				{
 					client.Out.SendMessage("You have autoselected the mob with OID " + wantedMob.ObjectID.ToString(), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-					client.Out.SendChangeTarget((GameObject)wantedMob);
+					client.Player.TargetObject = wantedMob;
 				}
 				return wantedMob;
 			}
@@ -3111,6 +3669,48 @@ namespace DOL.GS.Commands
 			foreach (var trigger in triggers)
 				ChatUtil.SendSystemMessage(client, ++i + ". " + trigger.Trigger + ", chance: " + trigger.Chance + ", voice: " + trigger.Voice + ", emote: " + trigger.Emote + ", text: " + trigger.Text);
 		}
+
+		private void respawnarea(GameClient client, GameNPC targetMob, string[] args)
+        {
+            client.Player.Out.SendMessage($"Respawing monsters nearby...", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+			int count = 0;
+            foreach (GameNPC npc in NpcMgr.GetNPCs().Where(a => a.CurrentZone?.ID == client.Player?.CurrentZone?.ID && a.GetDistanceTo(client.Player) < 1000))
+			{
+				if (npc.IsAlive) continue;
+				npc.RespawnTimerCallback(null);
+				client.Player.Out.SendMessage($"Respawned {npc.Name}", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                
+            }
+            client.Player.Out.SendMessage($"Respawned {count} monsters.", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+        }
+
+		private void respawncheck(GameClient client, GameNPC targetMob, string[] args)
+        {
+            // NpcMgr keeps mobs that are expected to respawn (RespawnInterval > 0) in GetNPCs() even
+            // while dead, so we can find and diagnose them here instead of only seeing what's alive.
+            client.Player.Out.SendMessage($"Checking mobs nearby for respawn issues...", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+            int deadCount = 0;
+            int stuckCount = 0;
+
+            foreach (GameNPC npc in NpcMgr.GetNPCs().Where(a => a.CurrentZone?.ID == client.Player?.CurrentZone?.ID && a.GetDistanceTo(client.Player) < 1000))
+            {
+                if (npc.IsAlive) continue;
+
+                deadCount++;
+
+                if (npc.IsRespawning)
+                {
+                    client.Player.Out.SendMessage($"{npc.Name} ({npc.InternalID}) is dead, respawn timer running, {npc.RespawnTimeRemaining / 1000}s remaining.", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                }
+                else
+                {
+                    stuckCount++;
+                    client.Player.Out.SendMessage($"{npc.Name} ({npc.InternalID}) is dead but respawn timer is NOT running! Stuck mob - use '/mob load {npc.InternalID}' or similar to investigate.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                }
+            }
+
+            client.Player.Out.SendMessage($"Respawn check complete: {deadCount} dead mob(s) found nearby, {stuckCount} stuck without a running respawn timer.", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+        }
 
 		private void trigger_help(GameClient client)
 		{

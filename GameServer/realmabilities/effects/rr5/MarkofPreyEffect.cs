@@ -99,7 +99,7 @@ namespace DOL.GS.Effects
 			if (attacker.ObjectState != GameObject.eObjectState.Active) return;
 			if (attacker.IsAlive == false) return;
 			double dpsCap;
-			dpsCap = (1.2 + 0.3 * attacker.Level) * 0.7;
+			dpsCap = (1.2 + 0.3 * attacker.LevelToUse) * 0.7;
 
 			double dps = Math.Min(RealmAbilities.MarkOfPreyAbility.VALUE, dpsCap);
 			double damage = dps * atkArgs.AttackData.GetWeaponAttackSpeed() * 0.001;

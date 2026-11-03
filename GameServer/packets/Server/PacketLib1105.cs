@@ -56,10 +56,10 @@ namespace DOL.GS.PacketHandler
 			}
 
 			// send RA usable by this class
-			var raList = SkillBase.GetClassRealmAbilities(m_gameClient.Player.CharacterClass.ID).Where(ra => !(ra is RR5RealmAbility));
+			var raList = RealmAbilityTraining.GetAvailableAbilities(m_gameClient.Player);
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.TrainerWindow)))
 			{
-				pak.WriteByte((byte)raList.Count());
+				pak.WriteByte((byte)raList.Count);
 				pak.WriteByte((byte)player.RealmSpecialtyPoints);
 				pak.WriteByte(1); // RA Code
 				pak.WriteByte(0);
@@ -71,7 +71,7 @@ namespace DOL.GS.PacketHandler
 					pak.WriteByte((byte)i++);
 					pak.WriteByte((byte)level);
 					pak.WriteByte((byte)ra.CostForUpgrade(level));
-					bool canBeUsed = ra.CheckRequirement(player);
+					bool canBeUsed = ra.CheckRequirement(player, level);
 					pak.WritePascalString(canBeUsed ? ra.Name : string.Format("[{0}]", ra.Name));
 				}
 				SendTCP(pak);
@@ -95,7 +95,14 @@ namespace DOL.GS.PacketHandler
 						toAdd.Add(new Tuple<int, int, Skill>(5, ab.InternalID, ab));
 					}
 
-					foreach (KeyValuePair<SpellLine, List<Skill>> ls in spec.PretendLinesSpellsForLiving(player, GamePlayer.MAX_LEVEL).Where(k => !k.Key.IsBaseLine))
+					// [BT] Hides the hybrid archery spell lines from the trainer window's spec preview while the
+					// kill switch is off, same as GamePlayerUtils.UpdateUsableSkills does for the actual usable
+					// skill list - otherwise a player could still see what they'd get from Longbows/Composite
+					// Bow/Recurve Bow via the trainer even though the spells themselves stay uncastable and
+					// absent from their spellbook. GMs/Admins bypass this, same as the other hybrid archery
+					// visibility checks.
+					bool hideHybridArchery = !DOL.GS.ServerProperties.Properties.ENABLE_HYBRID_ARCHERY && player.Client.Account.PrivLevel < (uint) ePrivLevel.GM;
+					foreach (KeyValuePair<SpellLine, List<Skill>> ls in spec.PretendLinesSpellsForLiving(player, GamePlayer.MAX_LEVEL).Where(k => !k.Key.IsBaseLine && (!hideHybridArchery || !k.Key.KeyName.StartsWith("HybridArchery_"))))
 					{
 						foreach (Skill sk in ls.Value)
 						{

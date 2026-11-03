@@ -1,6 +1,6 @@
-using System;
 using DOL.GS;
 using DOL.GS.ServerProperties;
+using System;
 
 namespace DOL.AI.Brain
 {
@@ -14,7 +14,6 @@ namespace DOL.AI.Brain
         public override void Think()
         {
             CheckProximityAggro();
-
             if (!CheckSpells(eCheckSpellType.Offensive))
                 CheckSpells(eCheckSpellType.Defensive);
         }
@@ -181,6 +180,11 @@ namespace DOL.AI.Brain
                 for (int i = 0; i < candidates.Length; i++)
                 {
                     int index = (randomIndex + i) % candidates.Length;
+                    GameLiving targetCandidate = candidates[index].Living;
+
+                    if (!brain.CanSpellStillBeCastOnTarget(turretSpell, targetCandidate))
+                        continue;
+
                     int bucket = (int) candidates[index].EffectiveAggro;
                     ref int slot = ref bestIndexByBucket[bucket];
 

@@ -5,6 +5,7 @@ using System.Reflection;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using DOL.Language;
 using DOL.Logging;
 
@@ -306,10 +307,12 @@ namespace DOL.GS.Housing
             // save the house, broadcast an update
             house.SaveIntoDatabase();
             house.SendUpdate();
+            DOL.GS.BTUIMapMarkerService.InvalidateEmptyLotMapMarkers(house.RegionID);
         }
 
-        public static bool UpgradeHouse(House house, DbInventoryItem deed)
+        public static bool UpgradeHouse(House house, DbInventoryItem deed, GamePlayer actor = null)
         {
+            int oldModel = house?.Model ?? 0;
             int newModel = 0;
             switch (deed.Id_nb)
             {
@@ -383,11 +386,28 @@ namespace DOL.GS.Housing
             house.SaveIntoDatabase();
             house.SendUpdate();
 
+            AuditLogService.Record(actor?.ObjectId ?? house.OwnerID, actor?.Name ?? house.Name, AuditLogService.HouseUpgraded, new
+            {
+                actor = AuditLogService.SnapshotPlayer(actor),
+                house = AuditLogService.SnapshotHouse(house),
+                previousModel = oldModel,
+                newModel,
+                deed = AuditLogService.SnapshotItem(deed)
+            });
+
             return true;
         }
 
         public static void RemoveHouse(House house)
         {
+            RemoveHouse(house, null, null);
+        }
+
+        public static void RemoveHouse(House house, GamePlayer actor, string reason)
+        {
+            if (house == null)
+                return;
+
             // try and get the houses for the given region
             Dictionary<int, House> housesByRegion;
             _houseList.TryGetValue(house.RegionID, out housesByRegion);
@@ -413,6 +433,18 @@ namespace DOL.GS.Housing
             else
                 log.WarnFormat("Lotmarker #{0} owned by {1} had rent due, lot now for sale!", house.HouseNumber, house.DatabaseItem.Name);
 
+            AuditLogService.Record(house.OwnerID, house.Name, AuditLogService.HouseLost, new
+            {
+                actor = AuditLogService.SnapshotPlayer(actor),
+                reason = string.IsNullOrWhiteSpace(reason) ? "system" : reason,
+                house = AuditLogService.SnapshotHouse(house),
+                indoorItemCount = house.IndoorItems.Count,
+                outdoorItemCount = house.OutdoorItems.Count,
+                hookPointItemCount = house.HousePointItems.Count,
+                keptMoneyLost = house.KeptMoney,
+                hadConsignment = house.ConsignmentMerchant != null
+            });
+
             RemoveHouseItems(house);
             RemoveHousePermissions(house);
             ResetHouseData(house);
@@ -431,6 +463,7 @@ namespace DOL.GS.Housing
 
             // spawn a lot marker for the now-empty lot
             GameLotMarker.SpawnLotMarker(house.DatabaseItem);
+            DOL.GS.BTUIMapMarkerService.InvalidateEmptyLotMapMarkers(house.RegionID);
         }
 
         public static void RemoveHouseItems(House house)
@@ -635,23 +668,26 @@ namespace DOL.GS.Housing
             }
 
             // send house xfer prompt to player
-            player.Out.SendCustomDialog(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Housing.TransferToGuild", player.Guild.Name), MakeGuildLot);
+            player.Out.SendCustomDialog(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Housing.TransferToGuild", player.Guild.Name), (p, response) => MakeGuildLot(p, response, house));
 
             return true;
         }
 
-        private static void MakeGuildLot(GamePlayer player, byte response)
+        private static void MakeGuildLot(GamePlayer player, byte response, House playerHouse)
         {
             // user responded no/decline
             if (response != 0x01)
                 return;
 
-            var playerHouse = GetHouse(GetHouseNumberByPlayer(player));
             var playerGuild = player.Guild;
 
-            // double check and make sure this guild isn't null
-            if (playerGuild == null)
+            // double check and make sure this house and guild aren't null
+            if (playerHouse == null || playerGuild == null)
                 return;
+
+            string oldOwnerId = playerHouse.DatabaseItem.OwnerID;
+
+            ReKeyHouseStorage(oldOwnerId, playerGuild.GuildID, false);
 
             // adjust the house to be under guild control
             playerHouse.DatabaseItem.OwnerID = playerGuild.GuildID;
@@ -673,6 +709,65 @@ namespace DOL.GS.Housing
             // save the house and broadcast updates
             playerHouse.SaveIntoDatabase();
             playerHouse.SendUpdate();
+
+            AuditLogService.Record(player, AuditLogService.HouseTransferredToGuild, new
+            {
+                actor = AuditLogService.SnapshotPlayer(player),
+                previousOwnerId = oldOwnerId,
+                previousOwnerName = player.Name,
+                guildId = playerGuild.GuildID,
+                guildName = playerGuild.Name,
+                house = AuditLogService.SnapshotHouse(playerHouse)
+            });
+        }
+
+        public static void ReKeyHouseStorage(string oldOwnerId, string newOwnerId, bool includeConsignment)
+        {
+            if (string.IsNullOrEmpty(oldOwnerId) || string.IsNullOrEmpty(newOwnerId) || oldOwnerId == newOwnerId)
+                return;
+
+            WhereClause filterByVaultSlot = DB.Column("SlotPosition").IsGreaterOrEqualTo((int) eInventorySlot.HouseVault_First)
+                .And(DB.Column("SlotPosition").IsLessOrEqualTo((int) eInventorySlot.HouseVault_Last));
+            var vaultItems = DOLDB<DbInventoryItem>.SelectObjects(DB.Column("OwnerID").IsEqualTo(oldOwnerId).And(filterByVaultSlot));
+
+            if (vaultItems.Count > 0)
+            {
+                foreach (var vaultItem in vaultItems)
+                    vaultItem.OwnerID = newOwnerId;
+
+                GameServer.Database.SaveObject(vaultItems);
+            }
+
+            if (includeConsignment)
+            {
+                WhereClause filterByConsignmentSlot = DB.Column("SlotPosition").IsGreaterOrEqualTo((int) eInventorySlot.Consignment_First)
+                    .And(DB.Column("SlotPosition").IsLessOrEqualTo((int) eInventorySlot.Consignment_Last));
+                var consignmentItems = DOLDB<DbInventoryItem>.SelectObjects(DB.Column("OwnerID").IsEqualTo(oldOwnerId).And(filterByConsignmentSlot));
+
+                if (consignmentItems.Count > 0)
+                {
+                    foreach (var consignmentItem in consignmentItems)
+                    {
+                        consignmentItem.OwnerID = newOwnerId;
+                        consignmentItem.OwnerLot = 0;
+                    }
+
+                    GameServer.Database.SaveObject(consignmentItems);
+                }
+
+                var consignmentMerchants = DOLDB<DbHouseConsignmentMerchant>.SelectObjects(DB.Column("OwnerID").IsEqualTo(oldOwnerId));
+
+                if (consignmentMerchants.Count > 0)
+                {
+                    foreach (var consignmentMerchant in consignmentMerchants)
+                        consignmentMerchant.OwnerID = newOwnerId;
+
+                    GameServer.Database.SaveObject(consignmentMerchants);
+                }
+            }
+
+            VaultItemCacheManager.InvalidateOwner(oldOwnerId);
+            VaultItemCacheManager.InvalidateOwner(newOwnerId);
         }
 
         public static long GetRentByModel(int model)

@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Reflection;
+using DOL.GS.AntiCheat;
+using DOL.GS.ServerProperties;
 using DOL.Logging;
 
 namespace DOL.GS.PacketHandler.Client.v168
@@ -20,6 +22,8 @@ namespace DOL.GS.PacketHandler.Client.v168
             int flagSpeedData;
             int spellLevel;
             int spellLineIndex;
+
+            using var measure = BTUtils.MeasurePerformance("UseSpell", 50);
 
             if (client.Version >= GameClient.eClientVersion.Version1124)
             {
@@ -52,7 +56,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                         int currentZoneID = packet.ReadShort();
                         int realZ = packet.ReadShort();
 
-                        Zone newZone = WorldMgr.GetZone((ushort) currentZoneID);
+                        Zone newZone = WorldMgr.GetZone((ushort)currentZoneID);
 
                         if (newZone == null)
                             Log.Warn($"Unknown zone in UseSpellHandler: {currentZoneID} player: {client.Player.Name}");
@@ -83,10 +87,31 @@ namespace DOL.GS.PacketHandler.Client.v168
             player.TargetInView = (flagSpeedData & 0xa000) != 0; // why 2 bits? that has to be figured out
             player.GroundTargetInView = (flagSpeedData & 0x1000) != 0;
 
-            GetSkill(player, spellLineIndex, spellLevel, out Skill sk, out SpellLine sl);
+            GetSkill(player, spellLineIndex, spellLevel, out Skill sk, out SpellLine sl, measure);
+            bool actionAccepted = sk != null && (sk is not Spell || sl != null);
+            ActionTimingMonitor.Record(
+                client,
+                packet,
+                ActionTimingKind.Spell,
+                (byte)spellLineIndex,
+                (byte)spellLevel,
+                name: sk?.Name,
+                outcome: actionAccepted ? ActionTimingOutcome.Accepted : ActionTimingOutcome.Rejected,
+                resolvedSkill: sk);
 
             if (sk is Spell spell && sl != null)
+            {
+                // [BT] castsequence
+                if (player.castingComponent.AwaitingSequenceInput && Properties.ALLOW_SPELL_SEQUENCES)
+                {
+                    player.castingComponent.HandleBinding(spell, sl);
+                    return;
+                }
+
+                measure.Start($"CastSpell");
                 player.CastSpell(spell, sl);
+                measure.End($"CastSpell");
+            }
             else if (sk is Styles.Style style)
                 player.styleComponent.ExecuteWeaponStyle(style);
             else if (sk is Ability ability)
@@ -100,12 +125,14 @@ namespace DOL.GS.PacketHandler.Client.v168
             }
         }
 
-        private static void GetSkill(GamePlayer player, int spellLineIndex, int spellLevel, out Skill sk, out SpellLine sl)
+        private static void GetSkill(GamePlayer player, int spellLineIndex, int spellLevel, out Skill sk, out SpellLine sl, PerformanceMeasurer measure)
         {
             sk = null;
             sl = null;
 
+            measure.Start($"GetAllUsableListSpells");
             var snap = player.GetAllUsableListSpells();
+            measure.End($"GetAllUsableListSpells");
 
             if (spellLineIndex >= snap.Count)
                 return;

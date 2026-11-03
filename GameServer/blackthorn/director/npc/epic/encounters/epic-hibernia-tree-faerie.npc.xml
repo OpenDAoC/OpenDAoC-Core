@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc respawnInterval="5m"
+     visibility="live"
+     id="epic-hibernia-tree-faerie"
+     version="2"
+     name="Tree Faerie"
+     model="387"
+     level="45"
+     size="35"
+     realm="0"
+     speed="0"
+     thinkInterval="1000">
+    <equiptemplate id="61b0d08d-e1ad-4911-bdb5-dfcad07edb38" />
+    <spawn regionId="241"
+           x="496000"
+           y="500000"
+           z="5318"
+           heading="2048" />
+    <behaviors>
+        <aggressive aggroLevel="0"
+                    aggroRange="0" />
+    </behaviors>
+</npc>

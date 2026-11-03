@@ -1,8 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using Blackthorn.GS;
 using DOL.GS.Keeps;
+using DOL.GS.ServerProperties;
 using DOL.GS.ServerRules;
 using Microsoft.Extensions.Caching.Memory;
+using System;
+using System.Collections.Generic;
 
 namespace DOL.GS.API;
 
@@ -17,7 +19,8 @@ public class Realm
 
     public string GetDFOwner()
     {
-        return GlobalConstants.RealmToName(DFEnterJumpPoint.DarknessFallOwner);
+        NPCArea_ZonePoint_DF.CheckDFOwner();
+        return GlobalConstants.RealmToName(NPCArea_ZonePoint_DF.DarknessFallOwner);
     }
 
     private static string RealmIDtoString(int realm)
@@ -51,6 +54,9 @@ public class Realm
             ClaimingGuild = keep.Guild?.Name;
             Level = keep.DifficultyLevel;
             UnderSiege = keep.InCombat ? 1 : 0;
+            ReforgeIntel = Properties.ENABLE_KEEP_REFORGE
+                ? DOL.GS.KeepReforgeService.GetIntelForKeep(keep)
+                : new DOL.GS.KeepReforgeIntel();
         }
 
         public string Name { get; set; }
@@ -59,6 +65,7 @@ public class Realm
         public string ClaimingGuild { get; set; }
         public int Level { get; set; }
         public int UnderSiege { get; set; }
+        public DOL.GS.KeepReforgeIntel ReforgeIntel { get; set; } = new();
     }
 
     public List<KeepInfo> GetKeepsByRealm(eRealm realm)
@@ -152,12 +159,16 @@ public class Realm
             Type = relic.RelicType.ToString();
             OriginalRealm = GlobalConstants.RealmToName(relic.OriginalRealm);
             CurrentRealm = RealmIDtoString((int) relic.Realm);
+            IsMounted = relic.IsMounted;
+            StatusText = RelicMgr.GetRelicStatusText(relic);
         }
 
         public string Name { get; set; }
         public string Type { get; set; }
         public string OriginalRealm { get; set; }
         public string CurrentRealm { get; set; }
+        public bool IsMounted { get; set; }
+        public string StatusText { get; set; }
     }
 
     public List<RelicInfo> GetAllRelics()

@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="hibernia-harmony-epic-25-cad-goddeau-iii"
+       version="14"
+       name="Epic - Cad Goddeau III"
+       startNpcId="cd649779-60b3-4e99-bb69-4fd66ded19be"
+       minLevel="25"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="hibernia-harmony-epic-30-cad-goddeau-iv">
+    <summary>Carry Bas' Jewel from Cathbad to the Old Hermit, endure the vision it reveals, and recover the armband that identifies the dark druid Riocard.</summary>
+    <story>Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. Cathbad believes the Jewel can show the Old Hermit which of four figures is corrupting the legacy of Cad Goddeau. The vision will not be gentle: whoever hides from the Jewel has already learned to strike through spirit, servant, and dream.</story>
+    
+    <eligibility>
+        <realm value="Hibernia" />
+        <class-any value="43, 47, 42, 55, 56" />
+        <quest-completed questId="hibernia-harmony-epic-20-cad-goddeau-ii" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="hibernia_harmony_epic_25_bas_jewel"
+                     count="1" />
+        <remove-item itemId="hibernia_harmony_epic_25_decorative_armband"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="declare-the-path">
+            <title>The Druid Beside Howth's Fire</title>
+            <description>Callough warned Cathbad that a true walker of Cad Goddeau's path might come seeking an ancient treasure.</description>
+            <goal>Tell Cathbad in Howth I walk the path of Cad Goddeau.</goal>
+            <npc-behaviors>
+                <npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">What brings you here? Callough sent word that one who could truthfully say [I walk the path of Cad Goddeau] might come seeking an old treasure.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="I walk the path of Cad Goddeau">
+                        <actions>
+                            <say-to-player target="event-player">Then you know why the forbidden histories matter. The Old Hermit needs a jewel that can reveal what ordinary sight cannot. Tell me if [I need Bas' Jewel].</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be"
+                             phrase="I walk the path of Cad Goddeau"
+                             prompt="Cathbad asks why you have come. Tell him [I walk the path of Cad Goddeau]." />
+            </objectives>
+        </step>
+        <step id="ask-for-bas-jewel">
+            <title>The Jewel from the Ebony Staff</title>
+            <description>Cathbad accepts that you walk the old path, but requires you to name the treasure that will let the Hermit see the unseen.</description>
+            <goal>Tell Cathbad in Howth I need Bas' Jewel.</goal>
+            <npc-behaviors>
+                <npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You walk the old path, but you must name what will let the Hermit see the unseen. Say [I need Bas' Jewel].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="I need Bas' Jewel">
+                        <actions>
+                            <say-to-player target="event-player">So you shall have it, if it is what you need. Take Bas' Jewel to the Old Hermit in the Valley of Bri Leith. With this, he can see what is unseen.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be"
+                             phrase="I need Bas' Jewel"
+                             prompt="Cathbad asks you to name the treasure. Say [I need Bas' Jewel]." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="hibernia_harmony_epic_25_bas_jewel"
+                           count="1" />
+                <message>Cathbad gives you Bas' Jewel.</message>
+            </on-complete>
+        </step>
+        <step id="reveal-the-four">
+            <title>What the Jewel Reveals</title>
+            <description>What you carry now bears the weight of What the Jewel Reveals. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Bas' Jewel to Old Hermit in the Valley of Bri Leith.</goal>
+            <npc-behaviors>
+                <npc npcId="528dc314-1f20-4a88-bf77-d20332ad4362">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have freed Harkin and returned already. What have you brought me? If it is Bas' Jewel, place it in my hands.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="hibernia_harmony_epic_25_bas_jewel">
+                        <actions>
+                            <say-to-player target="event-player">Ahh, Bas' Jewel. I have not seen it since it adorned Bas' Ebony Staff. Let us see what it reveals. I see four figures: Chief Neasan in his tree-home; Merle the Old upon a hill where there is silver; an unnamed Empyrean Watcher beside Moon Lake; and the druid Riocard among standing stones on a hilltop. One cannot bear even to approach the Jewel. The spirit guarding this vision bears the armband that will reveal the traitor. Defeat it, then take the armband to Chieftess Niamh of Innis Carthaig; she walks the path and will know its owner.</say-to-player>
+                            <broadcast radius="1000">The Old Hermit's voice falls silent. A Druid Spirit tears itself from the Jewel and cries, "Meddle not in magic beyond your power!"</broadcast>
+                            <spawn-npc-director definitionId="epic-hibernia-harmony-druid-spirit"
+                                                target="event-player"
+                                                count="1"
+                                                radius="90" />
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="528dc314-1f20-4a88-bf77-d20332ad4362"
+                              itemId="hibernia_harmony_epic_25_bas_jewel"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="hibernia_harmony_epic_25_bas_jewel"
+                             count="1" />
+                <give-item itemId="hibernia_harmony_epic_25_bas_jewel"
+                           count="1" />
+                <message>Defeat the Druid Spirit that appeared beside the Old Hermit.</message>
+            </on-complete>
+        </step>
+        <step id="recover-the-armband">
+            <title>The Spirit's Armband</title>
+            <description>Defeat the Druid Spirit spawned by the Old Hermit's vision. Its defeat reveals the armband that identifies Riocard.</description>
+            <goal>Defeat the Druid Spirit beside the Old Hermit to recover an armband.</goal>
+            <npc-behaviors>
+                <npc npcId="528dc314-1f20-4a88-bf77-d20332ad4362">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The vision is not finished. Face the Druid Spirit and claim the armband it guards.</say-to-player>
+                            <spawn-npc-director definitionId="epic-hibernia-harmony-druid-spirit"
+                                                target="event-player"
+                                                count="1"
+                                                radius="90" />
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <kill mobId="epic-hibernia-harmony-druid-spirit" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="hibernia_harmony_epic_25_decorative_armband"
+                           count="1" />
+                <message>You recover a Decorative Armband as the Druid Spirit dissolves.</message>
+            </on-complete>
+        </step>
+    </steps>
+        <rewards experience="18578295" money="10000" realmPoints="0" bountyPoints="0">
+        <item itemId="hibernia_harmony_epic_25_scarred_vest" count="1" class="43" />
+        <item itemId="hibernia_harmony_epic_25_earthen_scale_gloves" count="1" class="47" />
+        <item itemId="hibernia_harmony_epic_25_staff_mental_domination" count="1" class="42" />
+        <item itemId="hibernia_harmony_epic_25_staff_natural_tendencies" count="1" class="55" />
+        <item itemId="hibernia_harmony_epic_25_master_valewalkers_necklace" count="1" class="56" />
+    </rewards>
+</quest>

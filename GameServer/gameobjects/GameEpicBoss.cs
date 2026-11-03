@@ -1,19 +1,20 @@
 using System;
 using DOL.GS;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
     public class GameEpicBoss : GameNPC, IGameEpicNpc
     {
-        public override double MaxHealthScalingFactor => 1.5;
+        public override bool CanAwardKillCredit => true;
+        public override double MaxHealthScalingFactor => 1.0 * RaidEncounterHealthScalingFactor;// 1.5;
         public double DefaultArmorFactorScalingFactor => 1.6;
         public int ArmorFactorScalingFactorPetCap => 24;
-        public double ArmorFactorScalingFactor { get; set; }
+        public double ArmorFactorScalingFactor => EpicNpcArmorFactor.Resolve(this, this);
 
         public GameEpicBoss() : base()
         {
             DamageFactor = 2.25;
-            ArmorFactorScalingFactor = DefaultArmorFactorScalingFactor;
         }
 
         public override void ReturnToSpawnPoint(short speed)
@@ -31,6 +32,8 @@ namespace DOL.GS
 
             return base.HasAbility(keyName);
         }
+
+        public override int RespawnInterval { get => (3600 * 1000); set => base.RespawnInterval = value; }
     }
 }
 

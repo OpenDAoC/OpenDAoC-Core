@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
+using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using DOL.Database;
 
 namespace DOL.GS
@@ -69,7 +72,7 @@ namespace DOL.GS
 
 			if (m_lootGenerators != null) // did we find any loot generators
 			{
-				foreach (DbLootGenerator dbGenerator in m_lootGenerators)
+				foreach (var dbGenerator in m_lootGenerators)
 				{
 					ILootGenerator generator = GetGeneratorInCache(dbGenerator);
 					if (generator == null)
@@ -90,7 +93,9 @@ namespace DOL.GS
 						{
 							if (log.IsErrorEnabled)
 								log.Error("Could not find LootGenerator: " + dbGenerator.LootGeneratorClass + "!!!");
+
 							continue;
+					 
 						}
 						generator = (ILootGenerator)Activator.CreateInstance(generatorType);
 
@@ -396,6 +401,7 @@ namespace DOL.GS
 			{
 				foreach (ILootGenerator gen in m_globalGenerators)
 				{
+					if (gen == null) continue;
 					gen.Refresh(mob);
 				}
 			}
@@ -404,34 +410,93 @@ namespace DOL.GS
 
 		/// <summary>
 		/// Returns the loot for the given Mob
-		/// </summary>		
+		/// </summary>
 		/// <param name="mob"></param>
 		/// <param name="killer"></param>
+		/// <param name="measurer"></param>
+		/// <param name="includeKillTriggeredRewards">Set to false when previewing possible loot without an actual kill.</param>
 		/// <returns></returns>
-		public static DbItemTemplate[] GetLoot(GameNPC mob, GameObject killer)
+		public static List<DbItemTemplate> GetLoot(GameNPC mob, GameObject killer, PerformanceMeasurer measurer = null, bool includeKillTriggeredRewards = true)
 		{
-			LootList lootList = null;
+			List<LootList> oldSystemLootLists = new ();
 			List<ILootGenerator> generators = GetLootGenerators(mob);
-			foreach (ILootGenerator generator in generators)
+
+            List<DbItemTemplate> allLoot = new List<DbItemTemplate>();
+			measurer?.Start($"generator.GetLoot");
+            foreach (ILootGenerator generator in generators)
 			{
 				try
 				{
-					if (lootList == null)
-						lootList = generator.GenerateLoot(mob, killer);
+					var lootList = generator.GenerateLoot(mob, killer);
+					var loot = generator.GetLoot(lootList, killer);
+					if (loot != null)
+					{
+						allLoot.AddRange(loot);
+                    }
 					else
-						lootList.AddAll(generator.GenerateLoot(mob, killer));
+					{
+						oldSystemLootLists.Add(lootList);
+					}
 				}
 				catch (Exception e)
 				{
 					if (log.IsErrorEnabled)
 						log.Error("GetLoot", e);
 				}
-			}
-			if (lootList != null)
-				return lootList.GetLoot();
-			else
-				return [];
+            }
+            if (includeKillTriggeredRewards)
+            {
+                DbItemTemplate hiddenChestKey = LootChest.TryGetKeyDropForMob(mob, killer);
+                if (hiddenChestKey != null)
+                {
+                    allLoot.Add(hiddenChestKey);
+                }
+            }
+            measurer?.End($"generator.GetLoot");
+			/*
+            var chests = mob.GetItemsInRadius(2000);
+			foreach (var chest in chests)
+			{
+				if (chest is LootChest lootChest && lootChest.keyItem != null)
+				{
+					//allLoot.Add(lootChest.keyItem); 
+                }
+            }*/
+			measurer?.Start($"GetLoot exlpore1"); 
+            if (oldSystemLootLists.Count == 0)
+            {
+                AddKillTriggeredRewards(allLoot, mob, killer, includeKillTriggeredRewards);
+                return allLoot;
+            }
+            measurer?.End($"GetLoot exlpore1");
+
+
+            foreach (var list in oldSystemLootLists)
+			{
+				var oldSystemLoot = list.GetLoot();
+				allLoot.AddRange(oldSystemLoot);
+            }
+            measurer?.End($"GetLoot exlpore1");
+            measurer?.Start($"GetLoot exlpore2");
+
+            AddKillTriggeredRewards(allLoot, mob, killer, includeKillTriggeredRewards);
+            measurer?.End($"GetLoot exlpore2");
+            return allLoot;
 		}
+
+        private static void AddKillTriggeredRewards(List<DbItemTemplate> allLoot, GameNPC mob, GameObject killer, bool includeKillTriggeredRewards)
+        {
+            if (!includeKillTriggeredRewards)
+            {
+                return;
+            }
+
+            // Add exploration kill items if eligible.
+            LootList.AddExplorationKillItems(allLoot, mob, killer);
+            // Add zone tome items.
+            LootList.AddZoneTomeItems(allLoot, mob, killer);
+            DarknessFallsMerchantDropService.TryAddDrop(allLoot, mob, killer);
+        }
 
 		/// <summary>
 		/// Returns the ILootGenerators for the given mobs
@@ -470,6 +535,7 @@ namespace DOL.GS
 
 			foreach (ILootGenerator generator in allGenerators)
 			{
+				if (generator == null) continue;
 				if (generator.ExclusivePriority > 0)
 				{
 					if (exclusiveGenerator == null || exclusiveGenerator.ExclusivePriority < generator.ExclusivePriority)

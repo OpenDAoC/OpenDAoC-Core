@@ -7,7 +7,7 @@ namespace DOL.GS.Spells
 
         public CurePoisonSpellHandler(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line)
         {
-            m_spellTypesToRemove = ["DamageOverTime", "StyleBleeding"];
+            m_spellTypesToRemove = ["DamageOverTime", "NjessiVenom", "StyleBleeding"];
         }
     }
 }

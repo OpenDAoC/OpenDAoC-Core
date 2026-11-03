@@ -52,14 +52,14 @@ namespace DOL.GS.Keeps
 
 				HookPointInventory.YellowHPInventory.AddFirstFreeSlot(new HookPointItem("Boiling Oil", 70, 0x0A40, "DOL.GS.GameSiegeCauldron", 0x2800));
 
-				/*
-				HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("Healer", 10, 0x0A40, "DOL.GS.GameHealer", 0));
-				HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("Hastener", 10, 0x0A40, "DOL.GS.GameHastener", 0));
-				HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("BlackSmith", 1, 0x0A40, "DOL.GS.Blacksmith", 0));
-				HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("Dye Master", 1, 0x0A40, "DOL.GS.GameKeepGuard", 0));
-				HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("Arrow Merchant", 1, 0x0A40, "DOL.GS.GameKeepGuard", 0));
-				HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("Poison Merchant", 1, 0x0A40, "DOL.GS.GameKeepGuard", 0));
-				*/
+				
+				HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("Healer", 10, 0x0A40, "DOL.GS.Keeps.KeepHealer", 0));
+				HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("Hastener", 10, 0x0A40, "DOL.GS.Keeps.FrontierHastener", 0));
+				//HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("BlackSmith", 1, 0x0A40, "DOL.GS.Keeps.Artisan", 0));
+				//HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("Dye Master", 1, 0x0A40, "DOL.GS.GameKeepGuard", 0));
+				//HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("Arrow Merchant", 1, 0x0A40, "DOL.GS.GameKeepGuard", 0));
+				//HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("Poison Merchant", 1, 0x0A40, "DOL.GS.GameKeepGuard", 0));
+				
 			}
 		}
 
@@ -149,7 +149,7 @@ namespace DOL.GS.Keeps
 		/// <summary>
 		/// Gets a copy of all intems
 		/// </summary>
-		/// <returns>A list where key is the slot position and value is the ItemTemplate</returns>
+		/// <returns>A list where key is the slot position and value is the DbItemTemplate</returns>
 		public virtual ArrayList GetAllItems()
 		{
 			return hookpointItemList;
@@ -158,6 +158,8 @@ namespace DOL.GS.Keeps
 	}
 	public class HookPointItem
 	{
+		private const string HookpointBuyNextAllowedTickProp = "HOOKPOINT_BUY_NEXT_ALLOWED_TICK";
+
 		public HookPointItem()
 		{
 		}
@@ -216,23 +218,52 @@ namespace DOL.GS.Keeps
 
 		public void Invoke(GamePlayer player, int payType, GameKeepHookPoint hookpoint, GameKeepComponent component)
 		{
+			if (!hookpoint.IsAvailable)
+				return;
+
+			int cooldownSeconds = ServerProperties.Properties.HOOKPOINT_BUY_COOLDOWN_SECONDS;
+
+			if (cooldownSeconds > 0 && player.Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
+			{
+				long nextAllowedTick = player.TempProperties.GetProperty<long>(HookpointBuyNextAllowedTickProp);
+				long now = GameLoop.GameLoopTime;
+
+				if (nextAllowedTick > now)
+				{
+					player.Out.SendMessage(
+						$"You must wait {FormatCooldown(nextAllowedTick - now)} before buying another hookpoint item.",
+						eChatType.CT_System,
+						eChatLoc.CL_SystemWindow);
+					return;
+				}
+			}
+
 			if (!hookpoint.IsFree)
 			{
 				player.Out.SendMessage("The hookpoint is already used!", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 				return;
 			}
-			//1=or 2=BP 3=GuildBP 4=contract
-			//todo enum
+
+			// Validate object type before charging the player
+			GameLiving hookPointObj = CreateHPInstance(this.GameObjectType);
+			if (hookPointObj == null)
+			{
+				player.Out.SendMessage("This item cannot be placed at the hookpoint!", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			//1=gold 2=BP 3=GuildBP 4=contract
 			switch (payType)
 			{
 				case 1:
 					{
 						if (!player.RemoveMoney(Gold * 100 * 100, "You buy " + this.GetName(1, false) + "."))
 						{
-                            InventoryLogging.LogInventoryAction(player, "(keep)", eInventoryActionType.Merchant, Gold * 10000);
 							player.Out.SendMessage("You dont have enough money!", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 							return;
 						}
+						InventoryLogging.LogInventoryAction(player, "(keep)", eInventoryActionType.Merchant, Gold * 10000);
+						player.Out.SendMessage("You buy " + this.GetName(1, false) + ".", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 					} break;
 				case 2:
 					{
@@ -262,8 +293,6 @@ namespace DOL.GS.Keeps
 
 			}
 
-			GameLiving hookPointObj = CreateHPInstance(this.GameObjectType);
-			if (hookPointObj == null) return;
 			//use default value so no need to load
 			//hookPointObj.LoadFromDatabase(this.ObjectTemplate);
 			hookPointObj.CurrentRegion = player.CurrentRegion;
@@ -291,22 +320,62 @@ namespace DOL.GS.Keeps
 			{
 				((GameNPC)hookPointObj).RespawnInterval = -1;//do not respawn
 			}
-			hookPointObj.AddToWorld();
+			if (!hookPointObj.AddToWorld())
+			{
+				if (log.IsErrorEnabled)
+					log.Error($"HookPoint Invoke: AddToWorld failed for {this.GameObjectType} at hookpoint {hookpoint.ID} in region {hookPointObj.CurrentRegion?.ID}");
+				switch (payType)
+				{
+					case 1:
+						player.AddMoney(EMoneySource.Unknown, (long)Gold * 100 * 100);
+						InventoryLogging.LogInventoryAction("(keep)", player, eInventoryActionType.Merchant, Gold * 10000);
+						break;
+					case 2:
+						player.GainBountyPoints(Gold);
+						break;
+					case 3:
+						if (player.Guild != null)
+							player.Guild.BountyPoints += Gold;
+						break;
+				}
+				player.Out.SendMessage("Failed to place the object at the hookpoint!", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+				return;
+			}
 			if (hookPointObj is GameKeepGuard guard)
 			{
 				guard.Component.Keep.Guards.Add(hookPointObj.ObjectID.ToString(), guard);
-				guard.RespawnInterval = Util.Random(10, 30) * 60 * 1000;
+				guard.RespawnInterval = -1;
 			}
 			hookpoint.Object = hookPointObj;
 
 			//create the db entry
 			Database.DbKeepHookPointItem item = new Database.DbKeepHookPointItem(component.Keep.KeepID, component.ID, hookpoint.ID, GameObjectType);
 			GameServer.Database.AddObject(item);
+			hookpoint.PersistedItem = item;
+			player.Out.SendClearKeepComponentHookPoint(component, 0);
+
+			if (cooldownSeconds > 0)
+				player.TempProperties.SetProperty(HookpointBuyNextAllowedTickProp, GameLoop.GameLoopTime + cooldownSeconds * 1000L);
+		}
+
+		private static string FormatCooldown(long remainingMs)
+		{
+			long totalSeconds = (remainingMs + 999) / 1000;
+			long minutes = totalSeconds / 60;
+			long seconds = totalSeconds % 60;
+
+			if (minutes > 0 && seconds > 0)
+				return $"{minutes}m {seconds}s";
+
+			if (minutes > 0)
+				return $"{minutes}m";
+
+			return $"{seconds}s";
 		}
 
 		public static void Invoke(GameKeepHookPoint hookpoint, string objectType)
 		{
-			if (!hookpoint.IsFree)
+			if (!hookpoint.IsAvailable || !hookpoint.IsFree)
 				return;
 
 			GameLiving hookPointObj = CreateHPInstance(objectType);
@@ -344,11 +413,16 @@ namespace DOL.GS.Keeps
 			{
 				((GameNPC)hookPointObj).RespawnInterval = -1;//do not respawn
 			}
-			hookPointObj.AddToWorld();
+			if (!hookPointObj.AddToWorld())
+			{
+				if (log.IsErrorEnabled)
+					log.Error($"HookPoint Invoke: AddToWorld failed for {objectType} at hookpoint {hookpoint.ID} in region {hookPointObj.CurrentRegion?.ID}");
+				return;
+			}
 			if (hookPointObj is GameKeepGuard guard)
 			{
 				guard.Component.Keep.Guards.Add(hookPointObj.ObjectID.ToString(), guard);
-				guard.RespawnInterval = Util.Random(10, 30) * 60 * 1000;
+				guard.RespawnInterval = -1;//do not respawn
 			}
 			hookpoint.Object = hookPointObj;
 		}

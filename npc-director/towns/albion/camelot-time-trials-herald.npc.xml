@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="camelot-time-trials-herald"
+     version="2"
+     name="Sir Edric Vane"
+     model="40"
+     level="50"
+     size="50"
+     realm="1"
+     speed="0"
+     guild="Warden of the Trials"
+     thinkInterval="1000">
+    <!-- Sends Albion's adventurers to their Time Trials Portal in Avalon Marsh. -->
+    <spawn regionId="10"
+           x="36639"
+           y="30282"
+           z="8001"
+           heading="2048" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <emote name="Salute" />
+            <say-to-player target="event-player">Hail, {player.name}. Camelot's finest prove their mettle in the Time Trials: a fellowship, a darkened hall, and the sands of the hourglass running against them.</say-to-player>
+            <say-to-player target="event-player">Ride for the Time Trials Portal in Avalon Marsh. The Trial Guide who keeps watch there will set your fellowship upon its trial.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>

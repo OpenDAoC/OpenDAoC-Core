@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc respawnInterval="5m"
+     visibility="live"
+     id="epic-hibernia-harmony-harkin"
+     version="2"
+     name="Harkin"
+     model="361"
+     level="50"
+     size="50"
+     realm="3"
+     speed="0">
+    <spawn regionId="201"
+           x="34814"
+           y="32022"
+           z="7998"
+           heading="2407" />
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

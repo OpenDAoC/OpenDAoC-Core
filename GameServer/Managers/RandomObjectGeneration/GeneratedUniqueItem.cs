@@ -1,9 +1,10 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
-using DOL.Database;
+﻿using DOL.Database;
 using DOL.Events;
 using DOL.GS.ServerProperties;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace DOL.GS
 {
@@ -11,8 +12,9 @@ namespace DOL.GS
     /// GeneratedUniqueItem is a subclass of UniqueItem used to create RoG object
     /// Using it as a class is much more extendable to other usage than just loot and inventory
     /// </summary>
-    public class GeneratedUniqueItem : DbItemUnique {
-        
+    public class GeneratedUniqueItem : DbItemUnique
+    {
+
         //The following properties are weights for each roll
         //It is *not* a direct chance to receive the item. It is instead
         //a chance for that item type to be randomly selected as a valid generation type
@@ -37,14 +39,39 @@ namespace DOL.GS
 
         private eCharacterClass charClass = eCharacterClass.Unknown;
 
-        private static Dictionary<int,Spell> ProcSpells = new Dictionary<int,Spell>();
+        private Func<GeneratedUniqueItem, int> m_speedOverride = null;
+        private bool m_capBonusLines = false;
+
+        private static Dictionary<int, Spell> ProcSpells = new Dictionary<int, Spell>();
 
         protected static Dictionary<eProperty, string> hPropertyToMagicPrefix = new Dictionary<eProperty, string>();
 
         [ScriptLoadedEvent]
         public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
-        { 
+        {
             InitializeHashtables();
+        }
+
+        /// <summary>
+        /// Package ids marking every generated item. Items made from one (enhanced or keep-forged) copy the
+        /// package id, so it still marks them as one-of-a-kind random drops.
+        /// </summary>
+        public const string GeneratedPackageId = "GENERATED_ROG";
+        public const string EndgamePackageId = "ENDGAME_ROG";
+
+        public const string GeneratedDescriptionMarker = "Blackthorn ROG | ";
+        public const string EndgameDescriptionMarker = "Blackthorn Endgame ROG | ";
+
+        public static bool IsGenerated(DbItemTemplate template)
+        {
+            if (template == null)
+                return false;
+
+            if (template.PackageID is GeneratedPackageId or EndgamePackageId)
+                return true;
+
+            // Drops generated before regular drops carried a package id are known only by their description.
+            return template.Description?.Contains(GeneratedDescriptionMarker, StringComparison.Ordinal) == true;
         }
 
         public GeneratedUniqueItem()
@@ -91,8 +118,8 @@ namespace DOL.GS
 
         }
 
-        public GeneratedUniqueItem(bool toa, eRealm realm, eCharacterClass charClass, byte level, eObjectType type)
-            : this(toa, realm, charClass, level, type, GenerateItemType(type))
+        public GeneratedUniqueItem(bool toa, eRealm realm, eCharacterClass charClass, byte level, eObjectType type, double utilityMinimum = -1, double utilityMaximum = -1, Func<GeneratedUniqueItem, int> speedOverride = null)
+            : this(toa, realm, charClass, level, type, GenerateItemType(type), GenerateDamageType(type, charClass), utilityMinimum, utilityMaximum, speedOverride)
         {
 
         }
@@ -103,7 +130,7 @@ namespace DOL.GS
 
         }
 
-        public GeneratedUniqueItem(bool toa, eRealm realm, eCharacterClass charClass, byte level, eObjectType type, eInventorySlot slot, eDamageType dmg, int utilityMinimum = 15)
+        public GeneratedUniqueItem(bool toa, eRealm realm, eCharacterClass charClass, byte level, eObjectType type, eInventorySlot slot, eDamageType dmg, double utilityMinimum = -1, double utilityMaximum = -1, Func<GeneratedUniqueItem, int> speedOverride = null)
             : base()
         {
             this.Realm = (int)realm;
@@ -112,6 +139,8 @@ namespace DOL.GS
             this.Item_Type = (int)slot;
             this.Type_Damage = (int)dmg;
             this.charClass = charClass;
+            this.m_speedOverride = speedOverride;
+            this.m_capBonusLines = utilityMaximum > 0;
 
             // shouldn't need more Randomized public set values
 
@@ -128,19 +157,22 @@ namespace DOL.GS
             //if staff and magic..... focus
             this.GenerateMagicalBonuses(toa);
 
-            this.Color = GetRandomColorForRealm(realm);
 
             this.IsDropable = true;
             this.IsPickable = true;
             this.IsTradable = true;
-            this.CapUtility(this.Level, utilityMinimum);
+            if (utilityMaximum <= 0 && utilityMinimum < Level)
+            {
+                utilityMinimum = (double)(Level * 0.7);
+            }
+            this.CapUtility(this.Level, utilityMinimum, utilityMaximum);
 
             if (this.Level > 51)
             {
                 this.Level = 51;
             }
 
-            this.GenerateProc();
+            //this.GenerateProc();
 
             //item bonus
             int temp = this.Level - 15;
@@ -158,7 +190,8 @@ namespace DOL.GS
 
             this.GenerateItemWeight();
 
-            this.Description = "Atlas ROG | " + charClass.ToString();
+            this.Description = GeneratedDescriptionMarker + charClass.ToString();
+            this.PackageID = GeneratedPackageId;
 
             //don't add to database implicitly, must be done explicitly
             this.AllowAdd = false;
@@ -182,6 +215,11 @@ namespace DOL.GS
 
             maxQuality = Math.Max(maxQuality, minQuality);
 
+            GenerateItemQuality(minQuality, maxQuality);
+        }
+
+        public void GenerateItemQuality(int minQuality, int maxQuality)
+        {
             this.Quality = Util.Random(minQuality, maxQuality);
 
             this.Price = Money.SetAutoPrice(this.Level, this.Quality);
@@ -217,7 +255,7 @@ namespace DOL.GS
                 case eObjectType.LargeWeapons:
                 case eObjectType.Longbow:
                 case eObjectType.PolearmWeapon:
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                 case eObjectType.Scythe:
                 case eObjectType.Spear:
                 case eObjectType.Staff:
@@ -286,7 +324,7 @@ namespace DOL.GS
                 case eObjectType.Longbow:
                 case eObjectType.Piercing:
                 case eObjectType.PolearmWeapon:
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                 case eObjectType.Scythe:
                 case eObjectType.Shield:
                 case eObjectType.SlashingWeapon:
@@ -316,7 +354,7 @@ namespace DOL.GS
 
             this.ProcChance = 10;
 
-            if(((this.Object_Type >= (int)eObjectType._FirstWeapon && this.Object_Type <= (int)eObjectType._LastWeapon) || this.Object_Type == (int)eObjectType.Shield))
+            if (((this.Object_Type >= (int)eObjectType._FirstWeapon && this.Object_Type <= (int)eObjectType._LastWeapon) || this.Object_Type == (int)eObjectType.Shield))
             {
                 if (Util.Chance(50))
                 {
@@ -407,7 +445,7 @@ namespace DOL.GS
                     }
                 }
             }
-            else if(this.Object_Type >= (int)eObjectType._FirstArmor && this.Object_Type <= (int)eObjectType._LastArmor && this.Item_Type == Slot.TORSO)
+            else if (this.Object_Type >= (int)eObjectType._FirstArmor && this.Object_Type <= (int)eObjectType._LastArmor && this.Item_Type == Slot.TORSO)
             {
                 if (Util.Chance(50))
                 {
@@ -497,7 +535,7 @@ namespace DOL.GS
                         this.LevelRequirement = 40;
                     }
                 }
-                
+
             }
         }
 
@@ -511,27 +549,27 @@ namespace DOL.GS
                 validColors.Add(6); //grey
                 validColors.Add(4); //old yellow
             }
-            
+
             if (Level > 20)
             {
                 validColors.Add(17); //iron
                 validColors.Add(16); //bronze
             }
-            
+
             if (Level > 30)
             {
                 validColors.Add(18); //steel
                 validColors.Add(19); //alloy
                 validColors.Add(72); //grey1
             }
-            
+
             if (Level > 40)
             {
                 validColors.Add(22); //asterite
                 validColors.Add(20); //fine alloy
                 validColors.Add(73); //gray2
             }
-            
+
             if (Level > 50)
             {
                 validColors.Add(21); //mithril
@@ -541,32 +579,33 @@ namespace DOL.GS
                 validColors.Add(74); //grey3
                 validColors.Add(118); //charcoal
             }
-            
-            switch(realm){
+
+            switch (realm)
+            {
                 case eRealm.Hibernia:
                     if (Level > 10)
                     {
                         validColors.Add(2); //old green
                     }
-            
+
                     if (Level > 20)
                     {
                         validColors.Add(10); //leather green
-                        
+
                     }
-            
+
                     if (Level > 30)
                     {
                         validColors.Add(31); //yellow green
                         validColors.Add(32); //green
                     }
-            
+
                     if (Level > 40)
                     {
                         validColors.Add(33); //blue green
                         validColors.Add(68); //green1
                     }
-            
+
                     if (Level > 50)
                     {
                         validColors.Add(70); //green3
@@ -579,25 +618,25 @@ namespace DOL.GS
                     {
                         validColors.Add(1); //old red
                     }
-            
+
                     if (Level > 20)
                     {
                         validColors.Add(9); //leather red
-                        
+
                     }
-            
+
                     if (Level > 30)
                     {
                         validColors.Add(24); //yellow red
                         validColors.Add(27); //red
                     }
-            
+
                     if (Level > 40)
                     {
                         validColors.Add(64); //red1
                         validColors.Add(65); //red2
                     }
-            
+
                     if (Level > 50)
                     {
                         validColors.Add(66); //red3
@@ -610,25 +649,25 @@ namespace DOL.GS
                     {
                         validColors.Add(3); //old red
                     }
-            
+
                     if (Level > 20)
                     {
                         validColors.Add(14); //leather red
-                        
+
                     }
-            
+
                     if (Level > 30)
                     {
                         validColors.Add(34); //turqoise cloth
                         validColors.Add(35); //light blue
                     }
-            
+
                     if (Level > 40)
                     {
                         validColors.Add(36); //blue
                         validColors.Add(51); //blue1
                     }
-            
+
                     if (Level > 50)
                     {
                         validColors.Add(52); //blue2
@@ -646,7 +685,7 @@ namespace DOL.GS
         {
             // unique objects have more bonuses as level rises
 
-            int number = 0;
+            int number = 1;
 
             // WHRIA
             //if (this.Level>60) number++;
@@ -689,13 +728,12 @@ namespace DOL.GS
             if (this.Object_Type == (int)eObjectType.Magical && number < 1)
                 number = 1;
 
-
             bool fMagicScaled = false;
             bool fAddedBonus = false;
-
             double quality = (double)this.Quality * .01;
-
             double multiplier = (quality * quality * quality) + 0.20;
+            int maxAttempts = 25;
+            int currentAttempts = 0;
 
             if (toa)
             {
@@ -704,12 +742,21 @@ namespace DOL.GS
 
             for (int i = 0; i < number; i++)
             {
+                currentAttempts++;
                 eBonusType type = this.GetPropertyType(toa);
-                eProperty property = this.GetProperty(type);
+                eProperty property = this.GetProperty(ref type);
+                if (type == eBonusType.Stat && IsPureCaster(charClass))
+                {
+                    if (property == eProperty.Strength || property == eProperty.Quickness || BonusExists(property))
+                        property = GetCasterResistanceBonus();
+
+                    if (property >= eProperty.Resist_First && property <= eProperty.Resist_Last)
+                        type = eBonusType.Resist;
+                }
                 double tmpMulti = multiplier;
                 if (type == eBonusType.Stat)
                     tmpMulti = 1;
-                if (!this.BonusExists(property))
+                if (!this.BonusExists(property) && SpellCrafting.IsPropertyAppropriateForItem(property, (eObjectType)Object_Type, Item_Type))
                 {
                     int amount = (int)Math.Ceiling((double)GetBonusAmount(type, property));
                     this.WriteBonus(property, amount);
@@ -719,6 +766,10 @@ namespace DOL.GS
                         fMagicScaled = true;
                         multiplier *= 0.75;
                     }
+                }
+                else if (currentAttempts < maxAttempts) // safety guard in case we run out of valid bonuses
+                {
+                    i--; // try again, because we picked a bonus we couldn't use.
                 }
             }
 
@@ -776,12 +827,12 @@ namespace DOL.GS
             //allfocus
             if (CanAddFocus())
                 return eBonusType.Focus;
-            
-			// ToA allows stat cap bonuses
-			if (toa && Util.Chance(ToaItemChance))
-			{
-				return eBonusType.AdvancedStat;
-			}
+
+            // ToA allows stat cap bonuses
+            if (toa && Util.Chance(ToaItemChance))
+            {
+                return eBonusType.AdvancedStat;
+            }
 
             if (Level < 10)
             {
@@ -798,7 +849,7 @@ namespace DOL.GS
                 if (Util.Chance(ItemStatWeight)) { bonTypes.Add(eBonusType.Stat); }
                 if (Util.Chance(ItemResistWeight)) { bonTypes.Add(eBonusType.Resist); }
                 if (Util.Chance(ItemSkillWeight) && !HasSkill) { bonTypes.Add(eBonusType.Skill); }
-            
+
                 //if none of the object types were added, randomly pick between stat/resist
                 if (bonTypes.Count < 1)
                 {
@@ -809,7 +860,7 @@ namespace DOL.GS
 
                 return bonTypes[Util.Random(bonTypes.Count - 1)];
             }
-            
+
             //simple generation
             int rand = Util.Random(100);
             if (rand < 15)
@@ -821,17 +872,20 @@ namespace DOL.GS
 
         private bool HasSkill
         {
-            get { return (this.Bonus1Type == (int) eBonusType.Skill
-                || this.Bonus2Type == (int) eBonusType.Skill
-                || this.Bonus3Type == (int) eBonusType.Skill
-                || this.Bonus4Type == (int) eBonusType.Skill
-                || this.Bonus5Type == (int) eBonusType.Skill
-                || this.Bonus6Type == (int) eBonusType.Skill
-                || this.Bonus7Type == (int) eBonusType.Skill
-                || this.Bonus8Type == (int) eBonusType.Skill
-                || this.Bonus9Type == (int) eBonusType.Skill
-                || this.Bonus10Type == (int) eBonusType.Skill
-                ); }
+            get
+            {
+                return (this.Bonus1Type == (int)eBonusType.Skill
+                || this.Bonus2Type == (int)eBonusType.Skill
+                || this.Bonus3Type == (int)eBonusType.Skill
+                || this.Bonus4Type == (int)eBonusType.Skill
+                || this.Bonus5Type == (int)eBonusType.Skill
+                || this.Bonus6Type == (int)eBonusType.Skill
+                || this.Bonus7Type == (int)eBonusType.Skill
+                || this.Bonus8Type == (int)eBonusType.Skill
+                || this.Bonus9Type == (int)eBonusType.Skill
+                || this.Bonus10Type == (int)eBonusType.Skill
+                );
+            }
         }
 
         private bool CanAddFocus()
@@ -839,9 +893,6 @@ namespace DOL.GS
             if (this.Object_Type == (int)eObjectType.Staff)
             {
                 if (this.Bonus1Type != 0)
-                    return false;
-
-                if (this.Realm == (int)eRealm.Albion && this.Description == "friar")
                     return false;
 
                 return true;
@@ -852,7 +903,7 @@ namespace DOL.GS
         #endregion
 
         #region check valid stat
-        private eProperty GetProperty(eBonusType type)
+        private eProperty GetProperty(ref eBonusType type)
         {
             switch (type)
             {
@@ -949,11 +1000,14 @@ namespace DOL.GS
 
                         int index = 0;
                         index = validSkills.Count - 1;
-                        if (index < 1)
+                        if (index < 0)
                         {
                             // return a safe random stat
 
                             type = eBonusType.Stat;
+
+                            if (IsPureCaster(charClass))
+                                return GetWeightedStatForClass(charClass);
 
                             switch (Util.Random(0, 4))
                             {
@@ -1006,7 +1060,7 @@ namespace DOL.GS
         private bool IsCompetingSkillLine(eProperty prop)
         {
             List<eProperty> skillsToCheck = new List<eProperty>();
-            if(prop == eProperty.Skill_Slashing || prop == eProperty.Skill_Thrusting || prop == eProperty.Skill_Crushing)
+            if (prop == eProperty.Skill_Slashing || prop == eProperty.Skill_Thrusting || prop == eProperty.Skill_Crushing)
             {
                 skillsToCheck.Add(eProperty.Skill_Slashing);
                 skillsToCheck.Add(eProperty.Skill_Thrusting);
@@ -1098,6 +1152,33 @@ namespace DOL.GS
             return false;
         }
 
+        private static bool IsPureCaster(eCharacterClass characterClass)
+        {
+            return characterClass is eCharacterClass.Cabalist or eCharacterClass.Sorcerer
+                or eCharacterClass.Theurgist or eCharacterClass.Wizard or eCharacterClass.Necromancer
+                or eCharacterClass.Eldritch or eCharacterClass.Enchanter or eCharacterClass.Mentalist
+                or eCharacterClass.Animist or eCharacterClass.Runemaster or eCharacterClass.Spiritmaster
+                or eCharacterClass.Bonedancer;
+        }
+
+        private eProperty GetCasterResistanceBonus()
+        {
+            eProperty selected = eProperty.Undefined;
+            int candidates = 0;
+            for (int value = (int)eProperty.Resist_First; value <= (int)eProperty.Resist_Last; value++)
+            {
+                eProperty property = (eProperty)value;
+                if (BonusExists(property) || !SpellCrafting.IsPropertyAppropriateForItem(property, (eObjectType)Object_Type, Item_Type))
+                    continue;
+
+                // Reservoir sampling avoids allocating a list of eligible resistances.
+                if (Util.Random(1, ++candidates) == 1)
+                    selected = property;
+            }
+
+            return selected;
+        }
+
         private eProperty GetWeightedStatForClass(eCharacterClass charClass)
         {
             if (Util.Chance(10))
@@ -1140,17 +1221,17 @@ namespace DOL.GS
                 case eCharacterClass.Animist:
                     if (Util.Chance(20))
                         return eProperty.MaxMana;
-                    
+
                     //weight stats for casters towards dex, acu, con
-                    //keep some 10% chance of str or quick since useful for carrying/occasional melee
+                    // Prefer a resistance over low-value melee attributes.
                     if (rand <= 30)
                         return eProperty.Dexterity;
                     else if (rand <= 40)
-                        return eProperty.Strength;
+                        return GetCasterResistanceBonus();
                     else if (rand <= 70)
                         return eProperty.Intelligence;
                     else if (rand <= 80)
-                        return eProperty.Quickness;
+                        return GetCasterResistanceBonus();
                     else return eProperty.Constitution;
 
                 case eCharacterClass.Runemaster:
@@ -1159,15 +1240,15 @@ namespace DOL.GS
                     if (Util.Chance(20))
                         return eProperty.MaxMana;
                     //weight stats for casters towards dex, acu, con
-                    //keep some 10% chance of str or quick since useful for carrying/occasional melee
+                    // Prefer a resistance over low-value melee attributes.
                     if (rand <= 30)
                         return eProperty.Dexterity;
                     else if (rand <= 40)
-                        return eProperty.Strength;
+                        return GetCasterResistanceBonus();
                     else if (rand <= 70)
                         return eProperty.Piety;
                     else if (rand <= 80)
-                        return eProperty.Quickness;
+                        return GetCasterResistanceBonus();
                     else return eProperty.Constitution;
 
                 case eCharacterClass.Paladin:
@@ -1180,7 +1261,7 @@ namespace DOL.GS
                     else if (rand <= 75)
                         return eProperty.Piety;
                     else return eProperty.Constitution;
-                
+
                 case eCharacterClass.Cleric:
                 case eCharacterClass.Shaman:
                     if (Util.Chance(20))
@@ -1194,7 +1275,7 @@ namespace DOL.GS
                     else if (rand <= 80)
                         return eProperty.Piety;
                     else return eProperty.Constitution;
-                
+
                 case eCharacterClass.Thane:
                 case eCharacterClass.Reaver:
                     if (Util.Chance(20))
@@ -1220,7 +1301,7 @@ namespace DOL.GS
                         return eProperty.Constitution;
                     else return eProperty.Quickness;
 
-                
+
                 case eCharacterClass.Druid:
                     if (Util.Chance(20))
                         return eProperty.MaxMana;
@@ -1678,7 +1759,7 @@ namespace DOL.GS
                         property == eProperty.Skill_Sword ||
                         property == eProperty.Skill_Axe ||
                         property == eProperty.Skill_Hammer ||
-                        property == eProperty.Skill_Savagery ||
+                        //property == eProperty.Skill_Savagery ||
                         property == eProperty.Skill_HandToHand ||
                         property == eProperty.AllMeleeWeaponSkills ||
                         property == eProperty.AllSkills
@@ -1688,7 +1769,7 @@ namespace DOL.GS
                 case eCharacterClass.Healer:
                     if (property == eProperty.Skill_Mending ||
                         property == eProperty.Skill_Augmentation ||
-                        property == eProperty.Skill_Pacification ||
+                        //property == eProperty.Skill_Pacification ||
                         property == eProperty.AllFocusLevels ||
                         property == eProperty.AllMagicSkills ||
                         property == eProperty.AllSkills
@@ -1706,7 +1787,8 @@ namespace DOL.GS
                         return true;
                     return false;
                 case eCharacterClass.Hunter:
-                    if (property == eProperty.Skill_BeastCraft ||
+                    if (
+                        //property == eProperty.Skill_BeastCraft ||
                         property == eProperty.Skill_Stealth ||
                         property == eProperty.Skill_Sword ||
                         property == eProperty.Skill_Composite ||
@@ -1777,7 +1859,7 @@ namespace DOL.GS
             switch ((eObjectType)this.Object_Type)
             {
                 case eObjectType.Magical:
-                    return StatIsValidForRealm(property) && StatIsValidForClass(property);
+                    return StatIsValidForRealm(property) && property.SkillIsValidForMagical(charClass);
                 case eObjectType.Cloth:
                 case eObjectType.Leather:
                 case eObjectType.Studded:
@@ -1785,7 +1867,7 @@ namespace DOL.GS
                 case eObjectType.Chain:
                 case eObjectType.Scale:
                 case eObjectType.Plate:
-                    return StatIsValidForArmor(property) && StatIsValidForClass(property);
+                    return StatIsValidForArmor(property) && property.SkillIsValidForMagical(charClass);
                 case eObjectType.Axe:
                 case eObjectType.Blades:
                 case eObjectType.Blunt:
@@ -1803,7 +1885,7 @@ namespace DOL.GS
                 case eObjectType.Longbow:
                 case eObjectType.Piercing:
                 case eObjectType.PolearmWeapon:
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                 case eObjectType.Scythe:
                 case eObjectType.Shield:
                 case eObjectType.SlashingWeapon:
@@ -1814,12 +1896,12 @@ namespace DOL.GS
                 case eObjectType.FistWraps: //Maulers
                 case eObjectType.MaulerStaff: //Maulers
                 case eObjectType.TwoHandedWeapon:
-                    return StatIsValidForWeapon(property) && StatIsValidForClass(property);
+                    return StatIsValidForWeapon(property) && StatIsValidForClass(charClass, property);
             }
             return true;
         }
 
-        private bool StatIsValidForClass(eProperty property)
+        public static bool StatIsValidForClass(eCharacterClass charClass, eProperty property)
         {
             switch (property)
             {
@@ -1875,7 +1957,7 @@ namespace DOL.GS
             switch ((eObjectType)this.Object_Type)
             {
                 case eObjectType.Magical:
-                    return SkillIsValidForMagical(property);
+                    return property.SkillIsValidForMagical(charClass);
                 case eObjectType.Cloth:
                 case eObjectType.Leather:
                 case eObjectType.Studded:
@@ -1901,7 +1983,7 @@ namespace DOL.GS
                 case eObjectType.Longbow:
                 case eObjectType.Piercing:
                 case eObjectType.PolearmWeapon:
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                 case eObjectType.Scythe:
                 case eObjectType.Shield:
                 case eObjectType.SlashingWeapon:
@@ -1917,641 +1999,6 @@ namespace DOL.GS
             return true;
         }
 
-        private bool SkillIsValidForMagical(eProperty property)
-        {
-            int level = this.Level;
-            eRealm realm = (eRealm)this.Realm;
-            eObjectType type = (eObjectType)this.Object_Type;
-            eCharacterClass charClass = this.charClass;
-
-            switch (property)
-            {
-                case eProperty.Skill_Augmentation:
-                    {
-                        if (charClass != eCharacterClass.Healer &&
-                            charClass != eCharacterClass.Shaman)
-                        {
-                            return false;
-                        }
-                        else { return true; }
-
-                    }
-                case eProperty.Skill_Axe:
-                    {
-                        if (charClass != eCharacterClass.Berserker &&
-                            charClass != eCharacterClass.Warrior &&
-                            charClass != eCharacterClass.Skald &&
-                            charClass != eCharacterClass.Thane &&
-                            charClass != eCharacterClass.Savage &&
-                            charClass != eCharacterClass.Shadowblade)
-                        {
-                            return false;
-                        }
-
-                        return true;
-                    }
-                case eProperty.Skill_Battlesongs:
-                    {
-                        if (charClass != eCharacterClass.Skald)
-                        {
-                            return false;
-                        }
-
-                        return true;
-                    }
-                case eProperty.Skill_Pathfinding:
-                case eProperty.Skill_BeastCraft:
-                    {
-                        if (charClass != eCharacterClass.Hunter)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-                case eProperty.Skill_Blades:
-                    {
-                        if (charClass != eCharacterClass.Champion &&
-                            charClass != eCharacterClass.Hero &&
-                            charClass != eCharacterClass.Ranger &&
-                            charClass != eCharacterClass.Nightshade &&
-                            charClass != eCharacterClass.Blademaster &&
-                            charClass != eCharacterClass.Warden)
-                        {
-                            return false;
-                        }
-
-                        return true;
-                    }
-                case eProperty.Skill_Blunt:
-                    {
-                        if (charClass != eCharacterClass.Champion &&
-                            charClass != eCharacterClass.Hero &&
-                            charClass != eCharacterClass.Bard &&
-                            charClass != eCharacterClass.Blademaster &&
-                            charClass != eCharacterClass.Warden)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-                //Cloth skills
-                //witchcraft is unused except as a goto target for cloth checks
-                case eProperty.Skill_Arboreal:
-                    if (charClass != eCharacterClass.Valewalker &&
-                        charClass != eCharacterClass.Animist)
-                    {
-                        return false;
-                    }
-                    return true;
-                case eProperty.Skill_Matter:
-                case eProperty.Skill_Body:
-                    {
-                        if (charClass != eCharacterClass.Cabalist &&
-                            charClass != eCharacterClass.Sorcerer)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-
-                case eProperty.Skill_Earth:
-                case eProperty.Skill_Cold:
-                    {
-                        if (charClass != eCharacterClass.Theurgist &&
-                            charClass != eCharacterClass.Wizard)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-
-                case eProperty.Skill_Suppression:
-                case eProperty.Skill_Darkness:
-                    {
-                        if (charClass != eCharacterClass.Spiritmaster &&
-                            charClass != eCharacterClass.Runemaster &&
-                            charClass != eCharacterClass.Bonedancer)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-
-                case eProperty.Skill_Light:
-                case eProperty.Skill_Mana:
-                    {
-                        if (charClass != eCharacterClass.Enchanter &&
-                            charClass != eCharacterClass.Eldritch &&
-                            charClass != eCharacterClass.Mentalist)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-
-
-                case eProperty.Skill_Mind:
-                    if (charClass != eCharacterClass.Sorcerer) { return false; }
-                    goto case eProperty.Skill_Witchcraft;
-                case eProperty.Skill_Spirit:
-                    if (charClass != eCharacterClass.Cabalist) { return false; }
-                    goto case eProperty.Skill_Witchcraft;
-                case eProperty.Skill_Wind:
-                    if (charClass != eCharacterClass.Theurgist) { return false; }
-                    goto case eProperty.Skill_Witchcraft;
-                case eProperty.Skill_Fire:
-                    if (charClass != eCharacterClass.Wizard) { return false; }
-                    goto case eProperty.Skill_Witchcraft;
-                case eProperty.Skill_Death_Servant:
-                case eProperty.Skill_DeathSight:
-                case eProperty.Skill_Pain_working:
-                    if (charClass != eCharacterClass.Necromancer) { return false; }
-                    goto case eProperty.Skill_Witchcraft;
-
-                case eProperty.Skill_Summoning:
-                    if (charClass != eCharacterClass.Spiritmaster) { return false; }
-                    goto case eProperty.Skill_Witchcraft;
-                case eProperty.Skill_Runecarving:
-                    if (charClass != eCharacterClass.Runemaster) { return false; }
-                    goto case eProperty.Skill_Witchcraft;
-                case eProperty.Skill_BoneArmy:
-                    if (charClass != eCharacterClass.Bonedancer) { return false; }
-                    goto case eProperty.Skill_Witchcraft;
-
-                case eProperty.Skill_Void:
-                    if (charClass != eCharacterClass.Eldritch) { return false; }
-                    goto case eProperty.Skill_Witchcraft;
-                case eProperty.Skill_Enchantments:
-                    if (charClass != eCharacterClass.Enchanter) { return false; }
-                    goto case eProperty.Skill_Witchcraft;
-                case eProperty.Skill_Mentalism:
-                    if (charClass != eCharacterClass.Mentalist) { return false; }
-                    goto case eProperty.Skill_Witchcraft;
-                case eProperty.Skill_Creeping:
-                case eProperty.Skill_Verdant:
-                    if (charClass != eCharacterClass.Animist) { return false; }
-                    goto case eProperty.Skill_Witchcraft;
-
-
-
-                case eProperty.Skill_Hexing:
-                case eProperty.Skill_Cursing:
-                case eProperty.Skill_EtherealShriek:
-                case eProperty.Skill_PhantasmalWail:
-                case eProperty.Skill_SpectralForce:
-                    return false;
-
-                case eProperty.Skill_Witchcraft:
-                    {
-                        return true;
-                    }
-                case eProperty.Skill_Celtic_Dual:
-                    {
-                        if (charClass != eCharacterClass.Blademaster &&
-                            charClass != eCharacterClass.Ranger &&
-                            charClass != eCharacterClass.Nightshade)
-                        {
-                            return false;
-                        }
-
-                        return true;
-                    }
-                case eProperty.Skill_Celtic_Spear:
-                    {
-                        if (charClass != eCharacterClass.Hero)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-                case eProperty.Skill_Chants:
-                    {
-                        if (charClass != eCharacterClass.Paladin)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-                case eProperty.Skill_Composite:
-                case eProperty.Skill_RecurveBow:
-                case eProperty.Skill_Long_bows:
-                case eProperty.Skill_Archery:
-                    {
-                        if (charClass != eCharacterClass.Ranger &&
-                            charClass != eCharacterClass.Scout &&
-                            charClass != eCharacterClass.Hunter)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-                case eProperty.Skill_Critical_Strike:
-                case eProperty.Skill_Envenom:
-                case eProperty.Skill_Dementia:
-                case eProperty.Skill_Nightshade:
-                case eProperty.Skill_ShadowMastery:
-                case eProperty.Skill_VampiiricEmbrace:
-                    {
-                        if (charClass != eCharacterClass.Infiltrator &&
-                            charClass != eCharacterClass.Nightshade &&
-                            charClass != eCharacterClass.Shadowblade)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-                case eProperty.Skill_Cross_Bows:
-                    {
-                        if (charClass != eCharacterClass.Hunter &&
-                            charClass != eCharacterClass.Ranger &&
-                            charClass != eCharacterClass.Scout)
-                        {
-                            return false;
-                        }
-
-                        return true;
-                    }
-                case eProperty.Skill_Crushing:
-                    {
-                        if (charClass != eCharacterClass.Armsman &&
-                            charClass != eCharacterClass.Mercenary &&
-                            charClass != eCharacterClass.Paladin &&
-                            charClass != eCharacterClass.Reaver)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-                case eProperty.Skill_Dual_Wield:
-                    {
-                        if (charClass != eCharacterClass.Infiltrator &&
-                            charClass != eCharacterClass.Mercenary)
-                        {
-                            return false;
-                        }
-
-                        return true;
-                    }
-                case eProperty.Skill_Enhancement:
-                    {
-                        if (charClass != eCharacterClass.Friar &&
-                            charClass != eCharacterClass.Cleric)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-                case eProperty.Skill_Flexible_Weapon:
-                    {
-                        if (charClass != eCharacterClass.Reaver) { return false; }
-                        return true;
-                    }
-                case eProperty.Skill_Hammer:
-                    {
-                        if (charClass != eCharacterClass.Berserker &&
-                            charClass != eCharacterClass.Savage &&
-                            charClass != eCharacterClass.Skald &&
-                            charClass != eCharacterClass.Thane &&
-                            charClass != eCharacterClass.Warrior)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-                case eProperty.Skill_HandToHand:
-                    {
-                        if (charClass != eCharacterClass.Savage) { return false; }
-                        return true;
-                    }
-                case eProperty.Skill_Instruments:
-                    {
-                        if (charClass != eCharacterClass.Minstrel) { return false; }
-                        return true;
-                    }
-                case eProperty.Skill_Large_Weapon:
-                    {
-                        if (charClass != eCharacterClass.Champion &&
-                            charClass != eCharacterClass.Hero)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-                case eProperty.Skill_Left_Axe:
-                    {
-                        if (charClass != eCharacterClass.Berserker &&
-                            charClass != eCharacterClass.Shadowblade)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-                case eProperty.Skill_Music:
-                    {
-                        if (charClass != eCharacterClass.Bard) { return false; }
-                        return true;
-                    }
-                case eProperty.Skill_Nature:
-                    {
-                        if (charClass != eCharacterClass.Druid) { return false; }
-                        return true;
-                    }
-                case eProperty.Skill_Nurture:
-                case eProperty.Skill_Regrowth:
-                    {
-                        if (charClass != eCharacterClass.Bard &&
-                            charClass != eCharacterClass.Warden &&
-                            charClass != eCharacterClass.Druid)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-                case eProperty.Skill_OdinsWill:
-                    {
-                        return false;
-                    }
-                case eProperty.Skill_Pacification:
-                    {
-                        if (charClass != eCharacterClass.Healer) { return false; }
-                        return true;
-                    }
-                case eProperty.Skill_Parry:
-                    {
-                        if (charClass != eCharacterClass.Berserker && //midgard
-                            charClass != eCharacterClass.Savage &&
-                            charClass != eCharacterClass.Skald &&
-                            charClass != eCharacterClass.Thane &&
-                            charClass != eCharacterClass.Warrior &&
-                            charClass != eCharacterClass.Champion && //hibernia
-                            charClass != eCharacterClass.Hero &&
-                            charClass != eCharacterClass.Valewalker &&
-                            charClass != eCharacterClass.Blademaster &&
-                            charClass != eCharacterClass.Warden &&
-                            charClass != eCharacterClass.Armsman && //albion
-                            charClass != eCharacterClass.Friar &&
-                            charClass != eCharacterClass.Mercenary &&
-                            charClass != eCharacterClass.Paladin &&
-                            charClass != eCharacterClass.Reaver)
-                        {
-                            return false;
-                        }
-
-                        return true;
-                    }
-                case eProperty.Skill_Piercing:
-                    {
-                        if (charClass != eCharacterClass.Champion &&
-                            charClass != eCharacterClass.Hero &&
-                            charClass != eCharacterClass.Nightshade &&
-                            charClass != eCharacterClass.Blademaster &&
-                            charClass != eCharacterClass.Ranger)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-                case eProperty.Skill_Polearms:
-                    {
-                        if (charClass != eCharacterClass.Armsman) { return false; }
-                        return true;
-                    }
-                case eProperty.Skill_Rejuvenation:
-                    {
-                        if (charClass != eCharacterClass.Friar &&
-                            charClass != eCharacterClass.Cleric)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-                case eProperty.Skill_Savagery:
-                    {
-                        if (charClass != eCharacterClass.Savage) { return false; }
-                        return true;
-                    }
-                case eProperty.Skill_Scythe:
-                    {
-                        if (charClass != eCharacterClass.Valewalker) { return false; }
-                        return true;
-                    }
-                case eProperty.Skill_Shields:
-                    {
-                        if (charClass != eCharacterClass.Thane &&  //midgard
-                            charClass != eCharacterClass.Warrior &&
-                            charClass != eCharacterClass.Champion && //hibernia
-                            charClass != eCharacterClass.Hero &&
-                            charClass != eCharacterClass.Blademaster &&
-                            charClass != eCharacterClass.Armsman && //albion
-                            charClass != eCharacterClass.Mercenary &&
-                            charClass != eCharacterClass.Paladin &&
-                            charClass != eCharacterClass.Reaver &&
-                            charClass != eCharacterClass.Scout)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-                case eProperty.Skill_ShortBow:
-                    {
-                        return false;
-                    }
-                case eProperty.Skill_Smiting:
-                    {
-                        if (charClass != eCharacterClass.Cleric) { return false; }
-                        return true;
-                    }
-                case eProperty.Skill_SoulRending:
-                    {
-                        if (charClass != eCharacterClass.Reaver) { return false; }
-                        return true;
-                    }
-                case eProperty.Skill_Spear:
-                    {
-                        if (charClass != eCharacterClass.Hunter) { return false; }
-                        return true;
-                    }
-                case eProperty.Skill_Staff:
-                    {
-                        if (charClass != eCharacterClass.Friar) { return false; }
-                        return true;
-                    }
-                case eProperty.Skill_Stealth:
-                    {
-                        if (charClass != eCharacterClass.Infiltrator &&
-                            charClass != eCharacterClass.Nightshade &&
-                            charClass != eCharacterClass.Shadowblade &&
-                            charClass != eCharacterClass.Minstrel &&
-                            charClass != eCharacterClass.Hunter &&
-                            charClass != eCharacterClass.Ranger &&
-                            charClass != eCharacterClass.Scout)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-                case eProperty.Skill_Stormcalling:
-                    {
-                        if (charClass != eCharacterClass.Thane) { return false; }
-                        return true;
-                    }
-                case eProperty.Skill_Subterranean:
-                    {
-                        if (charClass != eCharacterClass.Shaman) { return false; }
-                        return true;
-                    }
-                case eProperty.Skill_Sword:
-                    {
-                        if (charClass != eCharacterClass.Berserker &&
-                            charClass != eCharacterClass.Hunter &&
-                            charClass != eCharacterClass.Savage &&
-                            charClass != eCharacterClass.Shadowblade &&
-                            charClass != eCharacterClass.Skald &&
-                            charClass != eCharacterClass.Thane &&
-                            charClass != eCharacterClass.Warrior)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-                case eProperty.Skill_Slashing:
-                    {
-                        if (charClass != eCharacterClass.Armsman &&
-                            charClass != eCharacterClass.Infiltrator &&
-                            charClass != eCharacterClass.Mercenary &&
-                            charClass != eCharacterClass.Minstrel &&
-                            charClass != eCharacterClass.Paladin &&
-                            charClass != eCharacterClass.Reaver &&
-                            charClass != eCharacterClass.Scout)
-                        {
-                            return false;
-                        }
-
-                        return true;
-                    }
-                case eProperty.Skill_Thrusting:
-                    {
-
-                        if (charClass != eCharacterClass.Armsman &&
-                            charClass != eCharacterClass.Infiltrator &&
-                            charClass != eCharacterClass.Mercenary &&
-                            charClass != eCharacterClass.Minstrel &&
-                            charClass != eCharacterClass.Paladin &&
-                            charClass != eCharacterClass.Reaver &&
-                            charClass != eCharacterClass.Scout)
-                        {
-                            return false;
-                        }
-
-                        return true;
-                    }
-                case eProperty.Skill_Two_Handed:
-                    {
-                        if (charClass != eCharacterClass.Armsman &&
-                            charClass != eCharacterClass.Paladin)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-                case eProperty.Skill_Valor:
-                    {
-                        if (charClass != eCharacterClass.Champion) { return false; }
-                        return true;
-                    }
-                case eProperty.AllArcherySkills:
-                    {
-                        if (charClass != eCharacterClass.Scout &&
-                            charClass != eCharacterClass.Hunter &&
-                            charClass != eCharacterClass.Ranger)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-                case eProperty.AllDualWieldingSkills:
-                    {
-                        if (charClass != eCharacterClass.Shadowblade &&
-                            charClass != eCharacterClass.Berserker &&
-                            charClass != eCharacterClass.Ranger &&
-                            charClass != eCharacterClass.Nightshade &&
-                            charClass != eCharacterClass.Blademaster &&
-                            charClass != eCharacterClass.Infiltrator &&
-                            charClass != eCharacterClass.Mercenary)
-                        {
-                            return false;
-                        }
-                        return true;
-                    }
-                case eProperty.AllMagicSkills:
-                    {
-                        if (charClass != eCharacterClass.Cabalist && //albion
-                            charClass != eCharacterClass.Cleric &&
-                            charClass != eCharacterClass.Necromancer &&
-                            charClass != eCharacterClass.Sorcerer &&
-                            charClass != eCharacterClass.Theurgist &&
-                            charClass != eCharacterClass.Wizard &&
-                            charClass != eCharacterClass.Animist && //hibernia
-                            charClass != eCharacterClass.Eldritch &&
-                            charClass != eCharacterClass.Enchanter &&
-                            charClass != eCharacterClass.Mentalist &&
-                            charClass != eCharacterClass.Valewalker &&
-                            charClass != eCharacterClass.Bonedancer && //midgard
-                            charClass != eCharacterClass.Runemaster &&
-                            charClass != eCharacterClass.Spiritmaster)
-                        {
-                            return false;
-                        }
-
-                        return true;
-                    }
-                case eProperty.AllMeleeWeaponSkills:
-                    {
-                        if (charClass != eCharacterClass.Berserker &&  //midgard
-                            charClass != eCharacterClass.Hunter &&
-                            charClass != eCharacterClass.Savage &&
-                            charClass != eCharacterClass.Shadowblade &&
-                            charClass != eCharacterClass.Skald &&
-                            charClass != eCharacterClass.Thane &&
-                            charClass != eCharacterClass.Warrior &&
-                            charClass != eCharacterClass.Blademaster && //hibernia
-                            charClass != eCharacterClass.Champion &&
-                            charClass != eCharacterClass.Hero &&
-                            charClass != eCharacterClass.Nightshade &&
-                            charClass != eCharacterClass.Ranger &&
-                            charClass != eCharacterClass.Valewalker &&
-                            charClass != eCharacterClass.Warden &&
-                            charClass != eCharacterClass.Armsman && //albion
-                            charClass != eCharacterClass.Friar &&
-                            charClass != eCharacterClass.Infiltrator &&
-                            charClass != eCharacterClass.Mercenary &&
-                            charClass != eCharacterClass.Minstrel &&
-                            charClass != eCharacterClass.Paladin &&
-                            charClass != eCharacterClass.Reaver &&
-                            charClass != eCharacterClass.Scout)
-                        {
-                            return false;
-                        }
-
-                        return true;
-                    }
-                case eProperty.AllSkills:
-                    {
-                        return true;
-                    }
-                case eProperty.Skill_Power_Strikes:
-                case eProperty.Skill_Magnetism:
-                case eProperty.Skill_MaulerStaff:
-                case eProperty.Skill_Aura_Manipulation:
-                case eProperty.Skill_FistWraps:
-                    {
-                        return false;
-                    }
-
-            }
-
-            return false;
-        }
 
 
         private bool SkillIsValidForArmor(eProperty property)
@@ -2630,22 +2077,7 @@ namespace DOL.GS
                 case eProperty.Skill_Pathfinding:
                 case eProperty.Skill_BeastCraft:
                     {
-                        if (charClass != eCharacterClass.Hunter)
-                        {
-                            return false;
-                        }
-                        if (level < 10)
-                        {
-                            if (type == eObjectType.Leather)
-                                return true;
-                            return false;
-                        }
-                        else
-                        {
-                            if (type == eObjectType.Studded)
-                                return true;
-                            return false;
-                        }
+                        return false;
                     }
                 case eProperty.Skill_Blades:
                     {
@@ -2788,6 +2220,10 @@ namespace DOL.GS
                 case eProperty.Skill_EtherealShriek:
                 case eProperty.Skill_PhantasmalWail:
                 case eProperty.Skill_SpectralForce:
+                case eProperty.Skill_Dementia:
+                case eProperty.Skill_Nightshade:
+                case eProperty.Skill_ShadowMastery:
+                case eProperty.Skill_VampiiricEmbrace:
                     return false;
 
                 case eProperty.Skill_Witchcraft:
@@ -2846,12 +2282,23 @@ namespace DOL.GS
                 case eProperty.Skill_Long_bows:
                 case eProperty.Skill_Archery:
                     {
+                        if (property == eProperty.Skill_Composite && charClass != eCharacterClass.Hunter)
+                            return false;
+
+                        if (property == eProperty.Skill_Long_bows && charClass != eCharacterClass.Scout)
+                            return false;
+
+                        if (property == eProperty.Skill_RecurveBow && charClass != eCharacterClass.Ranger)
+                            return false;
+
                         if (charClass != eCharacterClass.Ranger &&
                             charClass != eCharacterClass.Scout &&
-                            charClass != eCharacterClass.Hunter)
+                            charClass != eCharacterClass.Hunter &&
+                            property == eProperty.Skill_Archery)
                         {
                             return false;
                         }
+
                         if (level < 10)
                         {
                             if (type == eObjectType.Leather)
@@ -2869,10 +2316,6 @@ namespace DOL.GS
                     }
                 case eProperty.Skill_Critical_Strike:
                 case eProperty.Skill_Envenom:
-                case eProperty.Skill_Dementia:
-                case eProperty.Skill_Nightshade:
-                case eProperty.Skill_ShadowMastery:
-                case eProperty.Skill_VampiiricEmbrace:
                     {
                         if (charClass != eCharacterClass.Infiltrator &&
                             charClass != eCharacterClass.Nightshade &&
@@ -2880,8 +2323,10 @@ namespace DOL.GS
                         {
                             return false;
                         }
+
                         if (type == eObjectType.Leather)
                             return true;
+
                         return false;
                     }
                 case eProperty.Skill_Cross_Bows:
@@ -3159,25 +2604,7 @@ namespace DOL.GS
                     }
                 case eProperty.Skill_Pacification:
                     {
-                        if (charClass != eCharacterClass.Healer) { return false; }
-                        if (level < 10)
-                        {
-                            if (type == eObjectType.Leather)
-                                return true;
-                            return false;
-                        }
-                        else if (level < 20)
-                        {
-                            if (type == eObjectType.Studded)
-                                return true;
-                            return false;
-                        }
-                        else
-                        {
-                            if (type == eObjectType.Chain)
-                                return true;
-                            return false;
-                        }
+                        return false;
                     }
                 case eProperty.Skill_Parry:
                     {
@@ -3273,10 +2700,7 @@ namespace DOL.GS
                     }
                 case eProperty.Skill_Savagery:
                     {
-                        if (charClass != eCharacterClass.Savage) { return false; }
-                        if (type == eObjectType.Studded)
-                            return true;
-                        break;
+                        return false;
                     }
                 case eProperty.Skill_Scythe:
                     {
@@ -3757,7 +3181,7 @@ namespace DOL.GS
                     }
                 //archery things
                 case eProperty.Skill_Archery:
-                    if (type == eObjectType.CompositeBow || type == eObjectType.RecurvedBow || type == eObjectType.Longbow)
+                    if (type == eObjectType.CompositeBow || type == eObjectType.RecurveBow || type == eObjectType.Longbow)
                         return true;
                     break;
                 case eProperty.Skill_Composite:
@@ -3768,7 +3192,7 @@ namespace DOL.GS
                     }
                 case eProperty.Skill_RecurveBow:
                     {
-                        if (type == eObjectType.RecurvedBow)
+                        if (type == eObjectType.RecurveBow)
                             return true;
                         break;
                     }
@@ -3801,10 +3225,7 @@ namespace DOL.GS
                     }
                 case eProperty.Skill_BeastCraft:
                     {
-                        if (charClass != eCharacterClass.Hunter) { return false; }
-                        if (type == eObjectType.Spear)
-                            return true;
-                        break;
+                        return false;
                     }
                 case eProperty.Skill_Blades:
                     {
@@ -3985,13 +3406,7 @@ namespace DOL.GS
                     }
                 case eProperty.Skill_Nightshade:
                     {
-                        if (charClass != eCharacterClass.Nightshade)
-                        {
-                            return false;
-                        }
-                        if (type == eObjectType.Blades || type == eObjectType.Piercing || type == eObjectType.Shield)
-                            return true;
-                        break;
+                        return false;
                     }
                 case eProperty.Skill_OdinsWill:
                     {
@@ -4022,13 +3437,7 @@ namespace DOL.GS
                     return true;
                 case eProperty.Skill_Pathfinding:
                     {
-                        if (charClass != eCharacterClass.Ranger)
-                        {
-                            return false;
-                        }
-                        if (type == eObjectType.RecurvedBow || type == eObjectType.Piercing || type == eObjectType.Blades)
-                            return true;
-                        break;
+                        return false;
                     }
                 case eProperty.Skill_Piercing:
                     {
@@ -4053,10 +3462,7 @@ namespace DOL.GS
                     }
                 case eProperty.Skill_Savagery:
                     {
-                        if (charClass != eCharacterClass.Savage) { return false; }
-                        if (type == eObjectType.Sword || type == eObjectType.Axe || type == eObjectType.Hammer || type == eObjectType.HandToHand)
-                            return true;
-                        break;
+                        return false;
                     }
                 case eProperty.Skill_Scythe:
                     {
@@ -4143,7 +3549,7 @@ namespace DOL.GS
                         {
                             return false;
                         }
-                        if (type == eObjectType.Longbow || type == eObjectType.RecurvedBow || type == eObjectType.CompositeBow || (realm == eRealm.Albion && type == eObjectType.Shield && this.Type_Damage == 1) || type == eObjectType.Spear || type == eObjectType.Sword || type == eObjectType.Axe || type == eObjectType.LeftAxe || type == eObjectType.SlashingWeapon || type == eObjectType.ThrustWeapon || type == eObjectType.Piercing || type == eObjectType.Blades || (realm == eRealm.Albion && type == eObjectType.Instrument))
+                        if (type == eObjectType.Longbow || type == eObjectType.RecurveBow || type == eObjectType.CompositeBow || (realm == eRealm.Albion && type == eObjectType.Shield && this.Type_Damage == 1) || type == eObjectType.Spear || type == eObjectType.Sword || type == eObjectType.Axe || type == eObjectType.LeftAxe || type == eObjectType.SlashingWeapon || type == eObjectType.ThrustWeapon || type == eObjectType.Piercing || type == eObjectType.Blades || (realm == eRealm.Albion && type == eObjectType.Instrument))
                             return true;
                         break;
                     }
@@ -4213,10 +3619,7 @@ namespace DOL.GS
                     }
                 case eProperty.Skill_Pacification:
                     {
-                        if (charClass != eCharacterClass.Healer) { return false; }
-                        if (type == eObjectType.Hammer)
-                            return true;
-                        break;
+                        return false;
                     }
                 case eProperty.Skill_Dementia:
                     {
@@ -4233,7 +3636,7 @@ namespace DOL.GS
                         {
                             return false;
                         }
-                        if (type == eObjectType.CompositeBow || type == eObjectType.Longbow || type == eObjectType.RecurvedBow)
+                        if (type == eObjectType.CompositeBow || type == eObjectType.Longbow || type == eObjectType.RecurveBow)
                             return true;
                         break;
                     }
@@ -4309,7 +3712,7 @@ namespace DOL.GS
                             return false;
                         else if (type == eObjectType.Staff && this.Description != "friar") // do not add if caster staff
                             return false;
-                        else if (type == eObjectType.Longbow || type == eObjectType.CompositeBow || type == eObjectType.RecurvedBow || type == eObjectType.Crossbow || type == eObjectType.Fired || type == eObjectType.Instrument)
+                        else if (type == eObjectType.Longbow || type == eObjectType.CompositeBow || type == eObjectType.RecurveBow || type == eObjectType.Crossbow || type == eObjectType.Fired || type == eObjectType.Instrument)
                             return false;
                         else
                             return true;
@@ -4579,7 +3982,7 @@ namespace DOL.GS
                             return false;
                         break;
                     }
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                 case eObjectType.CompositeBow:
                 case eObjectType.Longbow:
                 case eObjectType.Crossbow:
@@ -4718,45 +4121,25 @@ namespace DOL.GS
         }
         #endregion
 
-        private void CapUtility(int mobLevel, int utilityMinimum)
+        private void AdjustUtilityTo(double target, double ceiling)
         {
-            int cap = 0;
-            if (utilityMinimum < 1) utilityMinimum = 1;
-
-            cap = mobLevel - 5;
-            
-            if (mobLevel > 70)
-                cap = mobLevel + (Util.Random(1, 5));
-            
-            if (mobLevel < 65)
-                cap -= (Util.Random(1, 5));
-            
-            if (mobLevel > 70 && cap < 60)
-                cap = mobLevel-10;
-            
-            if (cap > 80) cap = 80;
-
-            //randomize cap to be 80-105% of normal value
-            double random = (80 + Util.Random(25)) / 100.0;
-            cap = (int)Math.Floor(cap * random);
-
-            if (cap < 15)
-                cap = 15; //all items can gen with up to 15 uti
-
-            if (this.ProcSpellID != 0 || this.ProcSpellID1 != 0)
-                cap = (int)Math.Floor(cap * .7); //proc items generate with lower utility
-
             //bring uti up to floor first
-            if (GetTotalUtility() < utilityMinimum)
+            if (GetTotalUtility() < target)
             {
                 int worstline = 1;
                 int numAttempts = 0;
-                int utiScaleAttempts = 25;
-                while (GetTotalUtility() < utilityMinimum && numAttempts < utiScaleAttempts)
+                int utiScaleAttempts = m_capBonusLines ? 100 : 25;
+                HashSet<int> stalledLines = new HashSet<int>();
+                while (GetTotalUtility() < target && numAttempts < utiScaleAttempts)
                 {
                     //find highest utility line on the item
-                    worstline = GetLowestUtilitySingleLine();
+                    worstline = GetLowestUtilitySingleLine(stalledLines);
                     numAttempts++;
+
+                    if (worstline == 0)
+                        break;
+
+                    double utilityBefore = GetTotalUtility();
 
                     //lower the value of it by
                     //1-5% for resist
@@ -4798,15 +4181,18 @@ namespace DOL.GS
                             ExtraBonus = IncreaseSingleLineUtility(ExtraBonusType, ExtraBonus);
                             break;
                     }
+
+                    if (GetTotalUtility() <= utilityBefore)
+                        stalledLines.Add(worstline);
                     //then recalculate
                 }
             }
-            
+
             //then cap it down to cieling
-            if (GetTotalUtility() > cap)
+            if (GetTotalUtility() > ceiling)
             {
                 int bestline = 1;
-                while (GetTotalUtility() > cap)
+                while (GetTotalUtility() > ceiling)
                 {
                     //find highest utility line on the item
                     bestline = GetHighestUtilitySingleLine();
@@ -4854,6 +4240,42 @@ namespace DOL.GS
                     //then recalculate
                 }
             }
+        }
+
+        private void CapUtility(int mobLevel, double utilityMinimum, double utilityMaximum = -1)
+        {
+            int cap = 0;
+            if (utilityMinimum < 1) utilityMinimum = 1;
+
+            cap = mobLevel - 5;
+
+            if (mobLevel > 70)
+                cap = mobLevel + (Util.Random(1, 5));
+
+            if (mobLevel < 65)
+                cap -= (Util.Random(1, 5));
+
+            if (mobLevel > 70 && cap < 60)
+                cap = mobLevel - 10;
+
+            if (cap > 80) cap = 80;
+
+            //randomize cap to be 80-105% of normal value
+            double random = (80 + Util.Random(25)) / 100.0;
+            cap = (int)Math.Floor(cap * random);
+
+            if (cap < 15)
+                cap = 15; //all items can gen with up to 15 uti
+
+            if (this.ProcSpellID != 0 || this.ProcSpellID1 != 0)
+                cap = (int)Math.Floor(cap * .7); //proc items generate with lower utility
+
+            // [BT] Stuff
+            cap = m_capBonusLines ? (int)utilityMaximum : (int)(mobLevel * 1.1);
+            double diff = cap - utilityMinimum;
+            double chosenUtil = utilityMinimum + (Util.RandomDouble() * diff);
+
+            AdjustUtilityTo(chosenUtil, cap);
 
             //write name of item based off of capped lines
             int utiLine = GetHighestUtilitySingleLine();
@@ -4927,81 +4349,52 @@ namespace DOL.GS
 
             return highestLine;
         }
-        
+
         public int GetLowestUtilitySingleLine()
         {
-            double lowestUti = GetSingleUtility(Bonus1Type, Bonus1);
-            int lowestLine = lowestUti > 0 ? 1 : 0; //if line1 had a bonus, set it as highest line, otherwise default to 0
+            return GetLowestUtilitySingleLine(null);
+        }
 
-            if (GetSingleUtility(Bonus2Type, Bonus2) < lowestUti && IsValidUpscaleType(Bonus2Type))
+        private int GetLowestUtilitySingleLine(HashSet<int> excludedLines)
+        {
+            double lowestUtility = double.MaxValue;
+            int lowestLine = 0;
+
+            void Consider(int line, int property, int amount)
             {
-                lowestUti = GetSingleUtility(Bonus2Type, Bonus2);
-                lowestLine = 2;
+                if ((excludedLines != null && excludedLines.Contains(line)) || !IsValidUpscaleType(property))
+                    return;
+
+                double utility = GetSingleUtility(property, amount);
+                // Focus and empty lines must not prevent other bonuses from being scaled.
+                if (utility > 0 && utility < lowestUtility)
+                {
+                    lowestUtility = utility;
+                    lowestLine = line;
+                }
             }
 
-            if (GetSingleUtility(Bonus3Type, Bonus3) < lowestUti && IsValidUpscaleType(Bonus3Type))
-            {
-                lowestUti = GetSingleUtility(Bonus3Type, Bonus3);
-                lowestLine = 3;
-            }
-
-            if (GetSingleUtility(Bonus4Type, Bonus4) < lowestUti && IsValidUpscaleType(Bonus4Type))
-            {
-                lowestUti = GetSingleUtility(Bonus4Type, Bonus4);
-                lowestLine = 4;
-            }
-
-            if (GetSingleUtility(Bonus5Type, Bonus5) < lowestUti && IsValidUpscaleType(Bonus5Type))
-            {
-                lowestUti = GetSingleUtility(Bonus5Type, Bonus5);
-                lowestLine = 5;
-            }
-
-            if (GetSingleUtility(Bonus6Type, Bonus6) < lowestUti && IsValidUpscaleType(Bonus6Type))
-            {
-                lowestUti = GetSingleUtility(Bonus6Type, Bonus6);
-                lowestLine = 2;
-            }
-
-            if (GetSingleUtility(Bonus7Type, Bonus7) < lowestUti && IsValidUpscaleType(Bonus7Type))
-            {
-                lowestUti = GetSingleUtility(Bonus7Type, Bonus7);
-                lowestLine = 7;
-            }
-
-            if (GetSingleUtility(Bonus8Type, Bonus8) < lowestUti && IsValidUpscaleType(Bonus8Type))
-            {
-                lowestUti = GetSingleUtility(Bonus8Type, Bonus8);
-                lowestLine = 8;
-            }
-
-            if (GetSingleUtility(Bonus9Type, Bonus9) < lowestUti && IsValidUpscaleType(Bonus9Type))
-            {
-                lowestUti = GetSingleUtility(Bonus9Type, Bonus9);
-                lowestLine = 9;
-            }
-
-            if (GetSingleUtility(Bonus10Type, Bonus10) < lowestUti && IsValidUpscaleType(Bonus10Type))
-            {
-                lowestUti = GetSingleUtility(Bonus10Type, Bonus10);
-                lowestLine = 10;
-            }
-
-            if (GetSingleUtility(ExtraBonusType, ExtraBonus) < lowestUti && IsValidUpscaleType(ExtraBonusType))
-            {
-                lowestLine = 11;
-            }
-
+            Consider(1, Bonus1Type, Bonus1);
+            Consider(2, Bonus2Type, Bonus2);
+            Consider(3, Bonus3Type, Bonus3);
+            Consider(4, Bonus4Type, Bonus4);
+            Consider(5, Bonus5Type, Bonus5);
+            Consider(6, Bonus6Type, Bonus6);
+            Consider(7, Bonus7Type, Bonus7);
+            Consider(8, Bonus8Type, Bonus8);
+            Consider(9, Bonus9Type, Bonus9);
+            Consider(10, Bonus10Type, Bonus10);
+            Consider(11, ExtraBonusType, ExtraBonus);
             return lowestLine;
         }
 
         private bool IsValidUpscaleType(int BonusType)
         {
-            return BonusType != 0 
-                   && BonusType != 163 
-                   && BonusType != 164 
-                   && BonusType != 167 
-                   && BonusType != 168 
+            return BonusType != 0
+                   && BonusType != 163
+                   && BonusType != 164
+                   && BonusType != 167
+                   && BonusType != 168
                    && BonusType != 213;
         }
 
@@ -5072,7 +4465,7 @@ namespace DOL.GS
                 if (BonusType < 9 || BonusType == 156)
                 {
                     //reduce by 1-4, but not more than exists
-                    Bonus = Bonus + Util.Random(1, Math.Min(Bonus, 10)); //up to ~7 uti reduction
+                    Bonus = CapLine(Bonus + Util.Random(1, Math.Min(Bonus, 10)), 25); //up to ~7 uti reduction
                 }
                 else if (BonusType == 9)
                 {
@@ -5080,15 +4473,15 @@ namespace DOL.GS
                 }
                 else if (BonusType == 10)
                 {
-                    Bonus = Bonus + Util.Random(1, Math.Min(Bonus, 20)); //up to 5 uti reduction
+                    Bonus = CapLine(Bonus + Util.Random(1, Math.Min(Bonus, 20)), 60); //up to 5 uti reduction
                 }
                 else if (BonusType < 20)
                 {
-                    Bonus = Bonus + Util.Random(1, Math.Min(Bonus, 3)); //up to 6 uti reduction
+                    Bonus = CapLine(Bonus + Util.Random(1, Math.Min(Bonus, 3)), 8); //up to 6 uti reduction
                 }
                 else if (BonusType < 115)
                 {
-                    Bonus = Bonus + Util.Random(1, Math.Min(Bonus, 1)); //up to 5 uti reduction
+                    Bonus = CapLine(Bonus + Util.Random(1, Math.Min(Bonus, 1)), 5); //up to 5 uti reduction
                 }
                 else if (BonusType == 163
                          || BonusType == 164
@@ -5103,6 +4496,11 @@ namespace DOL.GS
             return Bonus;
         }
 
+        private int CapLine(int bonus, int max)
+        {
+            return m_capBonusLines ? Math.Min(bonus, max) : bonus;
+        }
+
         public double GetTotalUtility()
         {
             return ItemUtilityCalculator.GetTotalUtility(this);
@@ -5114,6 +4512,7 @@ namespace DOL.GS
         }
 
         #region generate item type
+
 
         private static eObjectType GenerateObjectType(eRealm realm, eCharacterClass charClass, byte level)
         {
@@ -5192,39 +4591,155 @@ namespace DOL.GS
         private static eGenerateType GetObjectTypeByWeight(byte level)
         {
             List<eGenerateType> genTypes = new List<eGenerateType>();
-
+            int ROG_ARMOR_CHANCE = 10;
+            int ROG_MAGICAL_CHANCE = 10;
+            int ROG_WEAPON_CHANCE = 10;
             //weighted so that early levels get many more weapons/armor
             if (level < 5)
             {
                 if (Util.Chance(45))
                     return eGenerateType.Weapon;
-                //else if (Util.Chance(15))
-                  //  return eGenerateType.Magical;
+                else if (Util.Chance(25))
+                    return eGenerateType.Magical;
                 else return eGenerateType.Armor;
             }
             else if (level < 10)
             {
                 if (Util.Chance(ArmorWeight)) { genTypes.Add(eGenerateType.Armor); }
-                //if (Util.Chance(ROG_MAGICAL_CHANCE)) { genTypes.Add(eGenerateType.Magical); }
+                if (Util.Chance(JewelryWeight)) { genTypes.Add(eGenerateType.Magical); }
                 if (Util.Chance(WeaponWeight)) { genTypes.Add(eGenerateType.Weapon); }
             }
             else
             {
                 if (Util.Chance(ArmorWeight + Util.Random(ArmorWeight))) { genTypes.Add(eGenerateType.Armor); }
                 if (Util.Chance(JewelryWeight)) { genTypes.Add(eGenerateType.Magical); }
-                if (Util.Chance(WeaponWeight + Util.Random(WeaponWeight)/2) ) { genTypes.Add(eGenerateType.Weapon); }
+                if (Util.Chance(WeaponWeight + Util.Random(WeaponWeight) / 2)) { genTypes.Add(eGenerateType.Weapon); }
             }
 
             //if none of the object types were added, default to armor
             if (genTypes.Count < 1)
             {
-                if(Util.Chance(50))
+                if (Util.Chance(50))
                     genTypes.Add(eGenerateType.Armor);
                 else
                     genTypes.Add(eGenerateType.Weapon);
             }
 
             return genTypes[Util.Random(genTypes.Count - 1)];
+        }
+
+        public static eObjectType PickRandomType(List<eObjectType> objectTypes)
+        {
+            if (objectTypes == null || objectTypes.Count == 0)
+                return eObjectType.Staff;
+
+            //clone existing list
+            List<eObjectType> outputList = new List<eObjectType>(objectTypes);
+
+            //add duplicate values
+            foreach (eObjectType type in objectTypes)
+            {
+                outputList.Add(type);
+            }
+
+            //get our random value from the list
+            int randomGrab = Util.Random(0, outputList.Count - 1);
+
+            //return a random type from our list of valid types
+            return outputList[randomGrab];
+        }
+
+        public static eObjectType GetAlbionWeaponUseSpec(GamePlayer player)
+        {
+            int minSpec = Properties.ROG_PLAYER_SPEC_MINIMUM;
+            eCharacterClass charClass = (eCharacterClass)player.CharacterClass.ID;
+            List<eObjectType> weaponTypes = new List<eObjectType>();
+            switch (charClass)
+            {
+                //staff classes
+                case eCharacterClass.Cabalist:
+                case eCharacterClass.Necromancer:
+                case eCharacterClass.Sorcerer:
+                case eCharacterClass.Theurgist:
+                case eCharacterClass.Wizard:
+                    weaponTypes.Add(eObjectType.Staff);
+                    break;
+                case eCharacterClass.Friar:
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Staff)) >= minSpec)
+                    {
+                        weaponTypes.Add(eObjectType.Staff);
+                    }
+                    else
+                    {
+                        weaponTypes.Add(eObjectType.CrushingWeapon); // if they are dead set on full rejuv
+                        weaponTypes.Add(eObjectType.Shield);
+                    }
+                    break;
+                case eCharacterClass.Paladin:
+                case eCharacterClass.Armsman:
+                case eCharacterClass.Reaver:
+                case eCharacterClass.Mercenary:
+                case eCharacterClass.Infiltrator:
+                case eCharacterClass.Minstrel:
+                case eCharacterClass.Scout:
+                    // some higher weight when specced in the 2h lines because they will also be specced in one hand lines on Albion
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Polearms)) >= minSpec)
+                    {
+                        weaponTypes.Add(eObjectType.PolearmWeapon);
+                        weaponTypes.Add(eObjectType.PolearmWeapon);
+                    }
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Two_Handed)) >= minSpec)
+                    {
+                        weaponTypes.Add(eObjectType.TwoHandedWeapon);
+                        weaponTypes.Add(eObjectType.TwoHandedWeapon);
+                    }
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Slashing)) >= minSpec)
+                        weaponTypes.Add(eObjectType.SlashingWeapon);
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Thrusting)) >= minSpec)
+                        weaponTypes.Add(eObjectType.ThrustWeapon);
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Crushing)) >= minSpec)
+                        weaponTypes.Add(eObjectType.CrushingWeapon);
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Cross_Bows)) >= minSpec)
+                        weaponTypes.Add(eObjectType.Crossbow);
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Flexible_Weapon)) >= minSpec)
+                        weaponTypes.Add(eObjectType.Flexible);
+
+                    if (charClass == eCharacterClass.Minstrel)
+                    {
+                        weaponTypes.Add(eObjectType.Instrument);
+                        weaponTypes.Add(eObjectType.Instrument);
+                    }
+
+                    if (charClass == eCharacterClass.Scout && player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Long_bows)) >= minSpec)
+                    {
+                        weaponTypes.Add(eObjectType.Longbow);
+                        weaponTypes.Add(eObjectType.Longbow);
+                    }
+
+                    // only give shields to ppl specced into shields, or minstrels
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Shields)) >= minSpec || charClass == eCharacterClass.Minstrel)
+                        weaponTypes.Add(eObjectType.Shield);
+                    break;
+
+                case eCharacterClass.Cleric:
+                    weaponTypes.Add(eObjectType.CrushingWeapon);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                default:
+                    return GetAlbionWeapon(charClass);
+            }
+
+            if (weaponTypes.Any() == false)
+                return GetAlbionWeapon(charClass);
+
+            return PickRandomType(weaponTypes);
         }
 
         public static eObjectType GetAlbionWeapon(eCharacterClass charClass)
@@ -5261,7 +4776,6 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.Staff);
                     weaponTypes.Add(eObjectType.Staff);
                     weaponTypes.Add(eObjectType.CrushingWeapon);
-                    weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Armsman:
                     weaponTypes.Add(eObjectType.PolearmWeapon);
@@ -5315,7 +4829,6 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.ThrustWeapon);
                     weaponTypes.Add(eObjectType.ThrustWeapon);
                     weaponTypes.Add(eObjectType.Crossbow);
-                    weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Scout:
                     weaponTypes.Add(eObjectType.SlashingWeapon);
@@ -5332,11 +4845,9 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.SlashingWeapon);
                     weaponTypes.Add(eObjectType.ThrustWeapon);
                     weaponTypes.Add(eObjectType.CrushingWeapon);
-                    weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Cleric:
                     weaponTypes.Add(eObjectType.CrushingWeapon);
-                    weaponTypes.Add(eObjectType.Staff);
                     weaponTypes.Add(eObjectType.Shield);
                     break;
                 default:
@@ -5345,24 +4856,120 @@ namespace DOL.GS
 
             //this list nonsense is kind of weird but we need to duplicate the 
             //items in the list to avoid apparent mid-number bias for random number gen
-
-            //clone existing list
-            List<eObjectType> outputList = new List<eObjectType>(weaponTypes);
-
-            //add duplicate values
-            foreach (eObjectType type in weaponTypes)
-            {
-                outputList.Add(type);
-            }
-
-            //get our random value from the list
-            int randomGrab = Util.Random(0, outputList.Count - 1);
-
-            //return a random type from our list of valid weapons
-            return outputList[randomGrab];
-
+            return PickRandomType(weaponTypes);
         }
 
+        public static List<eObjectType> GetAlbionWeaponTypes(eCharacterClass charClass)
+        {
+            List<eObjectType> weaponTypes = new List<eObjectType>();
+            /*
+			 * Albion Weapons
+			eObjectType.ThrustWeapon,
+			eObjectType.CrushingWeapon,
+			eObjectType.SlashingWeapon, 
+			eObjectType.Shield,
+			eObjectType.Staff,//
+			eObjectType.TwoHandedWeapon,
+			eObjectType.Longbow,//
+			eObjectType.Flexible,//
+			eObjectType.PolearmWeapon,
+			eObjectType.FistWraps, //Maulers//
+			eObjectType.MaulerStaff,//Maulers//
+			eObjectType.Instrument,//
+			eObjectType.Crossbow,
+			*/
+            switch (charClass)
+            {
+                //staff classes
+                case eCharacterClass.Cabalist:
+                case eCharacterClass.Necromancer:
+                case eCharacterClass.Sorcerer:
+                case eCharacterClass.Theurgist:
+                case eCharacterClass.Wizard:
+                    weaponTypes.Add(eObjectType.Staff);
+                    break;
+                case eCharacterClass.Friar:
+                    weaponTypes.Add(eObjectType.Staff);
+                    weaponTypes.Add(eObjectType.CrushingWeapon);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                case eCharacterClass.Armsman:
+                    weaponTypes.Add(eObjectType.PolearmWeapon);
+                    weaponTypes.Add(eObjectType.SlashingWeapon);
+                    weaponTypes.Add(eObjectType.ThrustWeapon);
+                    weaponTypes.Add(eObjectType.CrushingWeapon);
+                    weaponTypes.Add(eObjectType.TwoHandedWeapon);
+                    weaponTypes.Add(eObjectType.Crossbow);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                case eCharacterClass.Paladin:
+                    weaponTypes.Add(eObjectType.SlashingWeapon);
+                    weaponTypes.Add(eObjectType.ThrustWeapon);
+                    weaponTypes.Add(eObjectType.CrushingWeapon);
+                    weaponTypes.Add(eObjectType.TwoHandedWeapon);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                case eCharacterClass.Reaver:
+                    weaponTypes.Add(eObjectType.Flexible);
+                    weaponTypes.Add(eObjectType.SlashingWeapon);
+                    weaponTypes.Add(eObjectType.CrushingWeapon);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                case eCharacterClass.Minstrel:
+                    weaponTypes.Add(eObjectType.Instrument);
+                    weaponTypes.Add(eObjectType.SlashingWeapon);
+                    weaponTypes.Add(eObjectType.ThrustWeapon);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                case eCharacterClass.Infiltrator:
+                    weaponTypes.Add(eObjectType.SlashingWeapon);
+                    weaponTypes.Add(eObjectType.ThrustWeapon);
+                    weaponTypes.Add(eObjectType.Crossbow);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                case eCharacterClass.Scout:
+                    weaponTypes.Add(eObjectType.SlashingWeapon);
+                    weaponTypes.Add(eObjectType.ThrustWeapon);
+                    weaponTypes.Add(eObjectType.Longbow);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                case eCharacterClass.Mercenary:
+                    weaponTypes.Add(eObjectType.Fired); //shortbow
+                    weaponTypes.Add(eObjectType.SlashingWeapon);
+                    weaponTypes.Add(eObjectType.ThrustWeapon);
+                    weaponTypes.Add(eObjectType.CrushingWeapon);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                case eCharacterClass.Cleric:
+                    weaponTypes.Add(eObjectType.CrushingWeapon);
+                    weaponTypes.Add(eObjectType.Staff);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                case eCharacterClass.Acolyte:
+                    weaponTypes.Add(eObjectType.CrushingWeapon);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                case eCharacterClass.AlbionRogue:
+                    weaponTypes.Add(eObjectType.SlashingWeapon);
+                    weaponTypes.Add(eObjectType.ThrustWeapon);
+                    break;
+                case eCharacterClass.Disciple:
+                    weaponTypes.Add(eObjectType.Staff);
+                    break;
+                case eCharacterClass.Elementalist:
+                    weaponTypes.Add(eObjectType.Staff);
+                    break;
+                case eCharacterClass.Fighter:
+                    weaponTypes.Add(eObjectType.CrushingWeapon);
+                    weaponTypes.Add(eObjectType.ThrustWeapon);
+                    weaponTypes.Add(eObjectType.SlashingWeapon);
+                    break;
+
+            }
+
+            return weaponTypes;
+
+        }
         public static eObjectType GetAlbionArmorType(eCharacterClass charClass, byte level)
         {
 
@@ -5456,6 +5063,111 @@ namespace DOL.GS
                 default:
                     return eObjectType.Cloth;
             }
+        }
+        public static eObjectType GetWeaponType(eRealm realm, eCharacterClass charClass, GamePlayer player)
+        {
+            if (Properties.ROG_USE_PLAYER_SPEC)
+            {
+                switch (realm)
+                {
+                    case eRealm.Albion:
+                        return GetAlbionWeaponUseSpec(player);
+                    case eRealm.Midgard:
+                        return GetMidgardWeaponUseSpec(player);
+                    case eRealm.Hibernia:
+                        return GetHiberniaWeaponUseSpec(player);
+                }
+            }
+            else
+            {
+                switch (realm)
+                {
+                    case eRealm.Albion:
+                        return GetAlbionWeapon(charClass);
+                    case eRealm.Midgard:
+                        return GetMidgardWeapon(charClass);
+                    case eRealm.Hibernia:
+                        return GetHiberniaWeapon(charClass);
+                }
+            }
+
+            return eObjectType.AlchemyTincture;
+        }
+
+        public static eObjectType GetMidgardWeaponUseSpec(GamePlayer player)
+        {
+            int minSpec = Properties.ROG_PLAYER_SPEC_MINIMUM;
+            eCharacterClass charClass = (eCharacterClass)player.CharacterClass.ID;
+            List<eObjectType> weaponTypes = new List<eObjectType>();
+
+            switch (charClass)
+            {
+                //staff classes
+                case eCharacterClass.Bonedancer:
+                case eCharacterClass.Runemaster:
+                case eCharacterClass.Spiritmaster:
+                    weaponTypes.Add(eObjectType.Staff);
+                    break;
+                case eCharacterClass.Healer:
+                case eCharacterClass.Shaman:
+                    weaponTypes.Add(eObjectType.Staff);
+                    weaponTypes.Add(eObjectType.Hammer);
+                    weaponTypes.Add(eObjectType.Hammer);
+                    weaponTypes.Add(eObjectType.Hammer);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                case eCharacterClass.Savage:
+                case eCharacterClass.Hunter:
+                case eCharacterClass.Shadowblade:
+                case eCharacterClass.Berserker:
+                case eCharacterClass.Thane:
+                case eCharacterClass.Warrior:
+                case eCharacterClass.Skald:
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Hammer)) >= minSpec)
+                        weaponTypes.Add(eObjectType.Hammer);
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Sword)) >= minSpec)
+                        weaponTypes.Add(eObjectType.Sword);
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Axe)) >= minSpec)
+                        weaponTypes.Add(eObjectType.Axe);
+
+                    if (charClass == eCharacterClass.Savage && player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_HandToHand)) >= minSpec)
+                        weaponTypes.Add(eObjectType.HandToHand);
+
+                    if (charClass == eCharacterClass.Hunter)
+                    {
+                        if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Spear)) >= minSpec)
+                            weaponTypes.Add(eObjectType.Spear);
+
+                        if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Composite)) >= minSpec)
+                        {
+                            weaponTypes.Add(eObjectType.CompositeBow);
+                            weaponTypes.Add(eObjectType.CompositeBow);
+                        }
+                    }
+
+                    if (charClass == eCharacterClass.Berserker || charClass == eCharacterClass.Shadowblade)
+                    {
+                        if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Left_Axe)) >= minSpec)
+                        {
+                            weaponTypes.Add(eObjectType.LeftAxe);
+                            weaponTypes.Add(eObjectType.LeftAxe);
+                        }
+                    }
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Shields)) >= minSpec || charClass == eCharacterClass.Skald)
+                        weaponTypes.Add(eObjectType.Shield);
+
+                    break;
+                default:
+                    return GetMidgardWeapon(charClass);
+            }
+
+            if (weaponTypes.Any() == false)
+                return GetMidgardWeapon(charClass);
+
+            return PickRandomType(weaponTypes);
         }
 
         public static eObjectType GetMidgardWeapon(eCharacterClass charClass)
@@ -5561,22 +5273,86 @@ namespace DOL.GS
 
             //this list nonsense is kind of weird but we need to duplicate the 
             //items in the list to avoid apparent mid-number bias for random number gen
+            return PickRandomType(weaponTypes);
+        }
 
-            //clone existing list
-            List<eObjectType> outputList = new List<eObjectType>(weaponTypes);
+        public static List<eObjectType> GetMidgardWeaponTypes(eCharacterClass charClass)
+        {
 
-            //add duplicate values
-            foreach (eObjectType type in weaponTypes)
+            List<eObjectType> weaponTypes = new List<eObjectType>();
+            /*
+			 * Midgard Weapons
+			eObjectType.Sword,
+			eObjectType.Hammer,
+			eObjectType.Axe,
+			eObjectType.Shield,
+			eObjectType.Staff,
+			eObjectType.Spear,
+			eObjectType.CompositeBow,
+			eObjectType.LeftAxe,
+			eObjectType.HandToHand,
+			eObjectType.FistWraps,//Maulers
+			eObjectType.MaulerStaff,//Maulers
+			*/
+            switch (charClass)
             {
-                outputList.Add(type);
+                //staff classes
+                case eCharacterClass.Bonedancer:
+                case eCharacterClass.Runemaster:
+                case eCharacterClass.Spiritmaster:
+                    weaponTypes.Add(eObjectType.Staff);
+                    break;
+                case eCharacterClass.Healer:
+                case eCharacterClass.Shaman:
+                    weaponTypes.Add(eObjectType.Hammer);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                case eCharacterClass.Hunter:
+                    weaponTypes.Add(eObjectType.Spear);
+                    weaponTypes.Add(eObjectType.CompositeBow);
+                    weaponTypes.Add(eObjectType.Sword);
+                    break;
+                case eCharacterClass.Savage:
+                    weaponTypes.Add(eObjectType.HandToHand);
+                    weaponTypes.Add(eObjectType.Sword);
+                    weaponTypes.Add(eObjectType.Axe);
+                    weaponTypes.Add(eObjectType.Hammer);
+                    break;
+                case eCharacterClass.Shadowblade:
+                    weaponTypes.Add(eObjectType.Sword);
+                    weaponTypes.Add(eObjectType.Axe);
+                    weaponTypes.Add(eObjectType.LeftAxe);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                case eCharacterClass.Berserker:
+                    weaponTypes.Add(eObjectType.LeftAxe);
+                    weaponTypes.Add(eObjectType.Sword);
+                    weaponTypes.Add(eObjectType.Axe);
+                    weaponTypes.Add(eObjectType.Hammer);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                case eCharacterClass.Thane:
+                case eCharacterClass.Warrior:
+                case eCharacterClass.Skald:
+                case eCharacterClass.Viking:
+                    weaponTypes.Add(eObjectType.Sword);
+                    weaponTypes.Add(eObjectType.Axe);
+                    weaponTypes.Add(eObjectType.Hammer);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                case eCharacterClass.MidgardRogue:
+                    weaponTypes.Add(eObjectType.Sword);
+                    weaponTypes.Add(eObjectType.Axe);
+                    break;
+                case eCharacterClass.Seer:
+                    weaponTypes.Add(eObjectType.Hammer);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                default:
+                    //weaponTypes.Add(eObjectType.Staff);
+                    break;
             }
-
-            //get our random value from the list
-            int randomGrab = Util.Random(0, outputList.Count - 1);
-
-
-            //return a random type from our list of valid weapons
-            return outputList[randomGrab];
+            return weaponTypes;
 
         }
 
@@ -5652,6 +5428,82 @@ namespace DOL.GS
             }
         }
 
+        public static eObjectType GetHiberniaWeaponUseSpec(GamePlayer player)
+        {
+            int minSpec = Properties.ROG_PLAYER_SPEC_MINIMUM;
+            eCharacterClass charClass = (eCharacterClass)player.CharacterClass.ID;
+            List<eObjectType> weaponTypes = new List<eObjectType>();
+
+            switch (charClass)
+            {
+                //staff classes
+                case eCharacterClass.Eldritch:
+                case eCharacterClass.Enchanter:
+                case eCharacterClass.Mentalist:
+                case eCharacterClass.Animist:
+                    weaponTypes.Add(eObjectType.Staff);
+                    break;
+                case eCharacterClass.Valewalker:
+                    weaponTypes.Add(eObjectType.Scythe);
+                    break;
+                case eCharacterClass.Druid:
+                    weaponTypes.Add(eObjectType.Blades);
+                    weaponTypes.Add(eObjectType.Blunt);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+
+                case eCharacterClass.Nightshade:
+                case eCharacterClass.Champion:
+                case eCharacterClass.Hero:
+                case eCharacterClass.Warden:
+                case eCharacterClass.Ranger:
+                case eCharacterClass.Blademaster:
+                case eCharacterClass.Bard:
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Blunt)) >= minSpec)
+                        weaponTypes.Add(eObjectType.Blunt);
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Blades)) >= minSpec)
+                        weaponTypes.Add(eObjectType.Blades);
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Piercing)) >= minSpec)
+                        weaponTypes.Add(eObjectType.Piercing);
+
+                    if (charClass == eCharacterClass.Ranger && player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_RecurveBow)) >= minSpec)
+                    {
+                        weaponTypes.Add(eObjectType.RecurveBow);
+                        weaponTypes.Add(eObjectType.RecurveBow);
+                    }
+
+                    if (charClass == eCharacterClass.Hero || charClass == eCharacterClass.Champion)
+                    {
+                        if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Large_Weapon)) >= minSpec)
+                        {
+                            weaponTypes.Add(eObjectType.LargeWeapons);
+                            weaponTypes.Add(eObjectType.LargeWeapons);
+                        }
+                    }
+
+                    if (charClass == eCharacterClass.Hero && player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Celtic_Spear)) >= minSpec)
+                    {
+                        weaponTypes.Add(eObjectType.CelticSpear);
+                        weaponTypes.Add(eObjectType.CelticSpear);
+                    }
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Shields)) >= minSpec || charClass == eCharacterClass.Warden || charClass == eCharacterClass.Bard)
+                        weaponTypes.Add(eObjectType.Shield);
+
+                    break;
+                default:
+                    return GetHiberniaWeapon(charClass);
+            }
+
+            if (weaponTypes.Any() == false)
+                return GetHiberniaWeapon(charClass);
+
+            return PickRandomType(weaponTypes);
+
+        }
+
         public static eObjectType GetHiberniaWeapon(eCharacterClass charClass)
         {
             List<eObjectType> weaponTypes = new List<eObjectType>();
@@ -5665,7 +5517,7 @@ namespace DOL.GS
 			eObjectType.LargeWeapons,
 			eObjectType.CelticSpear,
 			eObjectType.Scythe,
-			eObjectType.RecurvedBow,
+			eObjectType.RecurveBow,
 			eObjectType.Instrument,
 			eObjectType.FistWraps,//Maulers
 			eObjectType.MaulerStaff,//Maulers
@@ -5688,17 +5540,15 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.Blades);
                     weaponTypes.Add(eObjectType.Piercing);
                     weaponTypes.Add(eObjectType.Piercing);
-                    weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Ranger:
                     weaponTypes.Add(eObjectType.Blades);
                     weaponTypes.Add(eObjectType.Piercing);
                     weaponTypes.Add(eObjectType.Blades);
                     weaponTypes.Add(eObjectType.Piercing);
-                    weaponTypes.Add(eObjectType.RecurvedBow);
-                    weaponTypes.Add(eObjectType.RecurvedBow);
-                    weaponTypes.Add(eObjectType.RecurvedBow);
-                    weaponTypes.Add(eObjectType.Shield);
+                    weaponTypes.Add(eObjectType.RecurveBow);
+                    weaponTypes.Add(eObjectType.RecurveBow);
+                    weaponTypes.Add(eObjectType.RecurveBow);
                     break;
                 case eCharacterClass.Champion:
                     weaponTypes.Add(eObjectType.Blades);
@@ -5733,7 +5583,6 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.Piercing);
                     weaponTypes.Add(eObjectType.Blunt);
                     weaponTypes.Add(eObjectType.Fired); //shortbow
-                    weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Warden:
                     weaponTypes.Add(eObjectType.Blades);
@@ -5747,7 +5596,6 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.Blades);
                     weaponTypes.Add(eObjectType.Blunt);
                     weaponTypes.Add(eObjectType.Shield);
-                    weaponTypes.Add(eObjectType.Staff);
                     break;
                 case eCharacterClass.Bard:
                     weaponTypes.Add(eObjectType.Blades);
@@ -5764,25 +5612,106 @@ namespace DOL.GS
 
             //this list nonsense is kind of weird but we need to duplicate the 
             //items in the list to avoid apparent mid-number bias for random number gen
-
-            //clone existing list
-            List<eObjectType> outputList = new List<eObjectType>(weaponTypes);
-
-            //add duplicate values
-            foreach (eObjectType type in weaponTypes)
-            {
-                outputList.Add(type);
-            }
-
-            //get our random value from the list
-            int randomGrab = Util.Random(0, outputList.Count - 1);
-
-
-            //return a random type from our list of valid weapons
-            return outputList[randomGrab];
-
+            return PickRandomType(weaponTypes);
         }
 
+        public static List<eObjectType> GetHiberniaWeaponTypes(eCharacterClass charClass)
+        {
+            List<eObjectType> weaponTypes = new List<eObjectType>();
+            /*
+			 * Hibernia Weapons
+			eObjectType.Blades,
+			eObjectType.Blunt,
+			eObjectType.Piercing,
+			eObjectType.Shield,
+			eObjectType.Staff,
+			eObjectType.LargeWeapons,
+			eObjectType.CelticSpear,
+			eObjectType.Scythe,
+			eObjectType.RecurveBow,
+			eObjectType.Instrument,
+			eObjectType.FistWraps,//Maulers
+			eObjectType.MaulerStaff,//Maulers
+			*/
+            switch (charClass)
+            {
+                //staff classes
+                case eCharacterClass.Eldritch:
+                case eCharacterClass.Enchanter:
+                case eCharacterClass.Mentalist:
+                case eCharacterClass.Animist:
+                    weaponTypes.Add(eObjectType.Staff);
+                    break;
+                case eCharacterClass.Valewalker:
+                    weaponTypes.Add(eObjectType.Scythe);
+                    break;
+                case eCharacterClass.Nightshade:
+                    weaponTypes.Add(eObjectType.Blades);
+                    weaponTypes.Add(eObjectType.Piercing);
+                    break;
+                case eCharacterClass.Ranger:
+                    weaponTypes.Add(eObjectType.Blades);
+                    weaponTypes.Add(eObjectType.Piercing);
+                    weaponTypes.Add(eObjectType.RecurveBow);
+                    break;
+                case eCharacterClass.Champion:
+                    weaponTypes.Add(eObjectType.Blades);
+                    weaponTypes.Add(eObjectType.Piercing);
+                    weaponTypes.Add(eObjectType.Blunt);
+                    weaponTypes.Add(eObjectType.LargeWeapons);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                case eCharacterClass.Hero:
+                    weaponTypes.Add(eObjectType.Blades);
+                    weaponTypes.Add(eObjectType.Piercing);
+                    weaponTypes.Add(eObjectType.Blunt);
+                    weaponTypes.Add(eObjectType.LargeWeapons);
+                    weaponTypes.Add(eObjectType.CelticSpear);
+                    weaponTypes.Add(eObjectType.Shield);
+                    weaponTypes.Add(eObjectType.Fired); //shortbow
+                    break;
+                case eCharacterClass.Blademaster:
+                    weaponTypes.Add(eObjectType.Blades);
+                    weaponTypes.Add(eObjectType.Piercing);
+                    weaponTypes.Add(eObjectType.Blunt);
+                    weaponTypes.Add(eObjectType.Fired); //shortbow
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                case eCharacterClass.Warden:
+                    weaponTypes.Add(eObjectType.Blades);
+                    weaponTypes.Add(eObjectType.Blunt);
+                    weaponTypes.Add(eObjectType.Shield);
+                    weaponTypes.Add(eObjectType.Fired); //shortbow
+                    break;
+                case eCharacterClass.Druid:
+                    weaponTypes.Add(eObjectType.Blades);
+                    weaponTypes.Add(eObjectType.Blunt);
+                    weaponTypes.Add(eObjectType.Shield);
+                    weaponTypes.Add(eObjectType.Staff);
+                    break;
+                case eCharacterClass.Bard:
+                    weaponTypes.Add(eObjectType.Blades);
+                    weaponTypes.Add(eObjectType.Blunt);
+                    weaponTypes.Add(eObjectType.Shield);
+                    weaponTypes.Add(eObjectType.Instrument);
+                    break;
+                case eCharacterClass.Magician:
+                    weaponTypes.Add(eObjectType.Staff);
+                    break;
+                case eCharacterClass.Forester:
+                    weaponTypes.Add(eObjectType.Staff);
+                    break;
+                case eCharacterClass.Naturalist:
+                    weaponTypes.Add(eObjectType.Blunt);
+                    break;
+                case eCharacterClass.Stalker:
+                    weaponTypes.Add(eObjectType.Piercing);
+                    break;
+
+            }
+            return weaponTypes;
+
+        }
         public static eObjectType GetHiberniaArmorType(eCharacterClass charClass, byte level)
         {
 
@@ -5910,7 +5839,7 @@ namespace DOL.GS
                 case eObjectType.CompositeBow:
                 case eObjectType.Fired:
                 case eObjectType.Longbow:
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                 case eObjectType.Crossbow:
                     return (eInventorySlot)Slot.RANGED;
                 case eObjectType.Magical:
@@ -5943,7 +5872,7 @@ namespace DOL.GS
                 case eObjectType.Piercing:
                 case eObjectType.CelticSpear:
                 case eObjectType.Longbow:
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                 case eObjectType.CompositeBow:
                 case eObjectType.Fired:
                 case eObjectType.Crossbow:
@@ -5971,7 +5900,7 @@ namespace DOL.GS
             return eDamageType.Natural;
         }
 
-        private static int GetMaxShieldSizeFromClass(eCharacterClass charClass)
+        public static int GetMaxShieldSizeFromClass(eCharacterClass charClass)
         {
             //shield size is based off of damage type
             //1 = small shield
@@ -6032,6 +5961,14 @@ namespace DOL.GS
         }
 
         private void SetWeaponSpeed()
+        {
+            SetGeneratedWeaponSpeed();
+
+            if (m_speedOverride != null)
+                this.SPD_ABS = m_speedOverride(this);
+        }
+
+        private void SetGeneratedWeaponSpeed()
         {
             // tolakram - reset speeds based on data from allakhazam 1-26-2008
             // removed specific left hand speed - left hand usable set based on speed in GenerateItemNameModel
@@ -6155,7 +6092,7 @@ namespace DOL.GS
                         this.SPD_ABS = Util.Random(28, 41);
                         return;
                     }
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                     {
                         this.SPD_ABS = Util.Random(45, 52);
                         return;
@@ -6242,7 +6179,7 @@ namespace DOL.GS
                     this.Weight = 20;
                     return;
                 case eObjectType.CompositeBow:
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                 case eObjectType.Longbow:
                 case eObjectType.Blunt:
                 case eObjectType.CrushingWeapon:
@@ -6371,19 +6308,35 @@ namespace DOL.GS
 
         #endregion
         bool m_named = false;
+        string m_magicPrefix = null;
         #region Naming and Modeling
         public bool WriteMagicalName(eProperty property)
         {
             if (hPropertyToMagicPrefix.TryGetValue(property, out string prefix) && !m_named)
             {
                 if (!string.IsNullOrEmpty(prefix))
+                {
                     Name = $"{prefix} {Name}";
+                    m_magicPrefix = prefix;
+                }
 
                 m_named = true;
                 return true;
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Renames the item after its current model, keeping the magical prefix. Returns false when the model has no name.
+        /// </summary>
+        public bool TryRenameFromModel()
+        {
+            if (!TryGetNameFromId(Model, out string baseName))
+                return false;
+
+            Name = string.IsNullOrEmpty(m_magicPrefix) ? baseName : $"{m_magicPrefix} {baseName}";
+            return true;
         }
 
 
@@ -6759,8 +6712,6 @@ namespace DOL.GS
                             name = GetNameFromId(model);
                         }
 
-                        if (Util.Chance(1))
-                            model = 3458; //1% chance of being a rolling pin
                         break;
                     }
                 case eObjectType.CelticSpear:
@@ -6919,35 +6870,22 @@ namespace DOL.GS
                     }
                 case eObjectType.Instrument:
                     {
-                        switch (this.DPS_AF)
+                        model = GetInstrumentModelForLevel(Level, realm);
+                        name = GetNameFromId(model);
+                        switch (name)
                         {
-                            case 0:
-                            case 1:
-                            case 2:
-                            case 3:
-                                {
-                                    model = GetInstrumentModelForLevel(Level, realm);
-                                    name = GetNameFromId(model);
-                                    break;
-                                }
-                                /*
-                                    {
-                                        name = "Drum";
-                                        model = 228;
-                                        break;
-                                    }
-
-                                    {
-                                        name = "Lute";
-                                        model = 227;
-                                        break;
-                                    }
-
-                                    {
-                                        name = "Flute";
-                                        model = 325;
-                                        break;
-                                    }*/
+                            case "Drum":
+                                this.DPS_AF = 1;
+                                break;
+                            case "Lute":
+                                this.DPS_AF = 2;
+                                break;
+                            case "Flute":
+                                this.DPS_AF = 3;
+                                break;
+                            case "Harp":
+                                this.DPS_AF = 4;
+                                break;
                         }
                         break;
                     }
@@ -7139,7 +7077,7 @@ namespace DOL.GS
                         }
                         break;
                     }
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                     {
                         model = GetBowModelForLevel(Level, eRealm.Hibernia);
                         if (this.SPD_ABS > 49)
@@ -8603,7 +8541,7 @@ namespace DOL.GS
                     {
                         validModels.Add(318);
                     }
-                    if(Level > 20)
+                    if (Level > 20)
                         validModels.Add(1030);
                     if (Level > 30)
                     {
@@ -8615,25 +8553,14 @@ namespace DOL.GS
 
                     if (Level > 50)
                         validModels.Add(660);
-                    
+
                     break;
                 default:
                     validModels.Add(2);
                     break;
             }
 
-            
-            if(Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3662);
-            }
-            /*
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3705);
-            }*/
+
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -8669,7 +8596,7 @@ namespace DOL.GS
                     if (Level > 40)
                     {
                         validModels.Add(1010);
-                        validModels.Add(1011);                      
+                        validModels.Add(1011);
                     }
 
                     if (Level > 50)
@@ -8679,18 +8606,6 @@ namespace DOL.GS
                         validModels.Add(654);
                     }
 
-                    if (Util.Chance(1) && Level > 40)
-                    {
-                        validModels.Clear();
-                        validModels.Add(3681);
-                        validModels.Add(3680);
-                    }
-                    if (Util.Chance(1) && Level > 50)
-                    {
-                        validModels.Clear();
-                        validModels.Add(3723);
-                        validModels.Add(3724);
-                    }
 
                     break;
                 default:
@@ -8698,17 +8613,6 @@ namespace DOL.GS
                     break;
             }
 
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3662);
-            }
-            /*
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3705);
-            }*/
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -8781,18 +8685,6 @@ namespace DOL.GS
                     break;
             }
 
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3658);
-            }
-            /*
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3701);
-            }*/
-
             return validModels[Util.Random(validModels.Count - 1)];
         }
 
@@ -8820,7 +8712,7 @@ namespace DOL.GS
 
                     if (Level > 50)
                     {
-                        validModels.Add(473);                        
+                        validModels.Add(473);
                     }
                     break;
                 case eRealm.Albion:
@@ -8874,20 +8766,6 @@ namespace DOL.GS
                     validModels.Add(445);
                     break;
             }
-
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3675);
-                validModels.Add(3674);
-            }
-            /*
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3717);
-                validModels.Add(3718);
-            }*/
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -8955,7 +8833,7 @@ namespace DOL.GS
                     if (Level > 40)
                     {
                         validModels.Add(1031);
-                        validModels.Add(1034); 
+                        validModels.Add(1034);
                     }
                     if (Level > 50)
                         validModels.Add(1028);
@@ -8965,17 +8843,6 @@ namespace DOL.GS
                     break;
             }
 
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3661);
-            }
-            /*
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3704);
-            }*/
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -9062,12 +8929,6 @@ namespace DOL.GS
                     break;
             }
 
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3676);
-                validModels.Add(3677);
-            }
             /*
             if (Util.Chance(1) && Level > 50)
             {
@@ -9093,32 +8954,18 @@ namespace DOL.GS
                         validModels.Add(2661);
                     if (Level > 40)
                     {
-                        
+
                     }
                     if (Level > 50)
                     {
                         validModels.Add(2208);
-                        
+
                     }
                     break;
                 default:
                     validModels.Add(846);
                     break;
             }
-
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                
-                validModels.Add(3657);
-            }
-            /*
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3700);
-                validModels.Add(3817);
-            }*/
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -9201,19 +9048,6 @@ namespace DOL.GS
                     break;
             }
 
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3721);
-                validModels.Add(3722);
-            }
-            /*
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3721);
-                validModels.Add(3722);
-            }*/
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -9237,20 +9071,10 @@ namespace DOL.GS
                             if (Level > 40)
                             {
                                 validModels.Add(873);
-                                if (Util.Chance(1))
-                                {
-                                    validModels.Clear();
-                                    validModels.Add(3672);
-                                }
                             }
                             if (Level > 50)
                             {
                                 validModels.Add(874);
-                                if (Util.Chance(1))
-                                {
-                                    validModels.Clear();
-                                    validModels.Add(3715);
-                                }
                             }
                             break;
                         case eDamageType.Crush:
@@ -9261,14 +9085,6 @@ namespace DOL.GS
                                 validModels.Add(870);
                             if (Level > 30)
                                 validModels.Add(875);
-                            if (Level > 40 &&  Util.Chance(1))
-                                validModels.Add(3673);
-                            if (Level > 50 && Util.Chance(1))
-                            {
-
-                                validModels.Add(3833);
-                                validModels.Add(3716);
-                            }
                             break;
                         case eDamageType.Thrust:
                             validModels.Add(26);
@@ -9281,20 +9097,10 @@ namespace DOL.GS
                             if (Level > 40)
                             {
                                 validModels.Add(871);
-                                if (Util.Chance(1))
-                                {
-                                    validModels.Clear();
-                                    validModels.Add(3671);
-                                }
                             }
                             if (Level > 50)
                             {
                                 validModels.Add(872);
-                                if (Util.Chance(1))
-                                {
-                                    validModels.Clear();
-                                    validModels.Add(3714);
-                                }
                             }
                             break;
                     }
@@ -9368,17 +9174,6 @@ namespace DOL.GS
                     break;
             }
 
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3660);
-            }
-            /*
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3703);
-            }*/
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -9429,7 +9224,7 @@ namespace DOL.GS
                     if (Level > 50)
                     {
                         validModels.Add(851);
-                        validModels.Add(852); 
+                        validModels.Add(852);
                     }
                     break;
                 default:
@@ -9437,19 +9232,6 @@ namespace DOL.GS
                     break;
             }
 
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3824);
-                validModels.Add(3663);
-            }
-            /*
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3706);
-                validModels.Add(3823);
-            }*/
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -9473,15 +9255,6 @@ namespace DOL.GS
                             if (Level > 40)
                             {
                                 validModels.Add(2669);
-                                if(Util.Chance(1))
-                                    validModels.Add(3653);
-                            }
-                            if (Level > 50 && Util.Chance(1))
-                            {
-                                validModels.Clear();
-                                validModels.Add(3696);
-                                validModels.Add(3815);
-                                validModels.Add(3952);
                             }
                             break;
                         case eDamageType.Slash:
@@ -9497,14 +9270,6 @@ namespace DOL.GS
                             if (Level > 40)
                             {
                                 validModels.Add(2670);
-                                if (Util.Chance(1))
-                                    validModels.Add(3654);
-                            }
-                            if (Level > 50 && Util.Chance(1))
-                            {
-                                validModels.Add(3697);
-                                validModels.Add(3814);
-                                validModels.Add(3951);
                             }
                             break;
                     }
@@ -9540,22 +9305,12 @@ namespace DOL.GS
                                 validModels.Add(972);
                                 validModels.Add(974);
                                 validModels.Add(976);
-                                if (Util.Chance(1))
-                                {
-                                    validModels.Add(3686);
-                                    validModels.Add(3687);
-                                }                                
                             }
                             if (Level > 50)
                             {
                                 validModels.Add(978);
                                 validModels.Add(980);
                                 validModels.Add(982);
-                                if (Util.Chance(1))
-                                {
-                                    validModels.Add(3729);
-                                    validModels.Add(3730);
-                                }                                
                             }
                             break;
                         case eDamageType.Slash:
@@ -9573,22 +9328,12 @@ namespace DOL.GS
                                 validModels.Add(971);
                                 validModels.Add(973);
                                 validModels.Add(975);
-                                if (Util.Chance(1))
-                                {
-                                    validModels.Add(3682);
-                                    validModels.Add(3683);
-                                }                                
                             }
                             if (Level > 50)
                             {
                                 validModels.Add(977);
                                 validModels.Add(979);
                                 validModels.Add(981);
-                                if (Util.Chance(1))
-                                {
-                                    validModels.Add(3725);
-                                    validModels.Add(3726);
-                                }
                             }
                             break;
                     }
@@ -9617,7 +9362,7 @@ namespace DOL.GS
                     if (Level > 40)
                     {
                         validModels.Add(893);
-                        validModels.Add(894); 
+                        validModels.Add(894);
                     }
                     break;
                 default:
@@ -9625,18 +9370,6 @@ namespace DOL.GS
                     break;
             }
 
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3656);
-            }
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3816);
-                validModels.Add(3953);
-                validModels.Add(3699);
-            }
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -9659,15 +9392,6 @@ namespace DOL.GS
                         validModels.Add(932);
                         validModels.Add(926);
                         validModels.Add(927);
-                        if(Util.Chance(1))
-                            validModels.Add(3665);
-                    }
-                    if (Level > 50 && Util.Chance(1))
-                    {
-                        validModels.Clear();
-                        validModels.Add(3825);
-                        validModels.Add(3708);
-                        validModels.Add(3885);
                     }
                     break;
                 default:
@@ -9705,7 +9429,7 @@ namespace DOL.GS
                         validModels.Add(881);
                         validModels.Add(1168);
                         validModels.Add(1167);
-                        validModels.Add(1170); 
+                        validModels.Add(1170);
                     }
                     break;
                 case eRealm.Hibernia:
@@ -9749,17 +9473,7 @@ namespace DOL.GS
                     break;
             }
 
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3667);
-            }
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3710);
-            }
-            
+
             return validModels[Util.Random(validModels.Count - 1)];
         }
 
@@ -9793,8 +9507,6 @@ namespace DOL.GS
                                 validModels.Add(1164);
                                 validModels.Add(1165);
                             }
-                            if (Level > 50 && Util.Chance(1))
-                                validModels.Add(3888);
                             break;
                         case 2:
                             validModels.Add(1055);
@@ -9824,8 +9536,6 @@ namespace DOL.GS
                                 validModels.Add(1161);
                                 validModels.Add(1162);
                             }
-                            if (Level > 50 && Util.Chance(1))
-                                validModels.Add(3889);
                             break;
                         case 3:
                             validModels.Add(1082);
@@ -9855,8 +9565,6 @@ namespace DOL.GS
                                 validModels.Add(1155);
                                 validModels.Add(1156);
                             }
-                            if (Level > 50 && Util.Chance(1))
-                                validModels.Add(3890);
                             break;
                     }
                     break;
@@ -9879,8 +9587,6 @@ namespace DOL.GS
                                 validModels.Add(1119);
                                 validModels.Add(1120);
                             }
-                            if (Level > 50 && Util.Chance(1))
-                                validModels.Add(3965);
                             break;
                         case 2:
                             validModels.Add(1094);
@@ -9910,8 +9616,6 @@ namespace DOL.GS
                                 validModels.Add(1116);
                                 validModels.Add(1117);
                             }
-                            if (Level > 50 && Util.Chance(1))
-                                validModels.Add(3966);
                             break;
                         case 3:
                             validModels.Add(1058);
@@ -9941,8 +9645,6 @@ namespace DOL.GS
                                 validModels.Add(1122);
                                 validModels.Add(1123);
                             }
-                            if (Level > 50 && Util.Chance(1))
-                                validModels.Add(3967);
                             break;
                     }
                     break;
@@ -9965,14 +9667,12 @@ namespace DOL.GS
                                 validModels.Add(1140);
                                 validModels.Add(1141);
                             }
-                            if(Level > 30)
+                            if (Level > 30)
                             {
                                 validModels.Add(1130);
                                 validModels.Add(1131);
                                 validModels.Add(1132);
                             }
-                            if (Level > 50 && Util.Chance(1))
-                                validModels.Add(3929);
                             break;
                         case 2:
                             validModels.Add(1097);
@@ -9996,8 +9696,6 @@ namespace DOL.GS
                                 validModels.Add(1128);
                                 validModels.Add(1129);
                             }
-                            if (Level > 50 && Util.Chance(1))
-                                validModels.Add(3930);
                             break;
                         case 3:
                             validModels.Add(1079);
@@ -10027,8 +9725,6 @@ namespace DOL.GS
                                 validModels.Add(1143);
                                 validModels.Add(1144);
                             }
-                            if (Level > 50 && Util.Chance(1))
-                                validModels.Add(3931);
                             break;
                     }
                     break;
@@ -10060,46 +9756,36 @@ namespace DOL.GS
             }
             if (Level > 30)
             {
-                if(realm == eRealm.Albion)
+                if (realm == eRealm.Albion)
                 {
                     validModels.Add(2976);
                     validModels.Add(2977);
                     validModels.Add(2978);
-                } else if (realm == eRealm.Hibernia)
+                }
+                else if (realm == eRealm.Hibernia)
                 {
                     validModels.Add(2979);
                     validModels.Add(2980);
                     validModels.Add(2981);
                 }
-               
+
             }
-            if(Level > 40)
+            if (Level > 40)
             {
                 validModels.Add(2114);
                 validModels.Add(2115);
                 validModels.Add(2116);
                 validModels.Add(2117);
             }
-            if (Level > 50 && Util.Chance(1))
+            if (Level == 50)
             {
+                validModels.Clear();
+                validModels.Add(2116);
+                validModels.Add(3280);
                 validModels.Add(3688);
-                validModels.Add(3731);
-                validModels.Add(3848);
-                if (Util.Chance(50))
-                {
-                    if (realm == eRealm.Albion)
-                        validModels.Add(3985);
-                    if (realm == eRealm.Hibernia)
-                        validModels.Add(3908);
-                }
-                if (Util.Chance(5))
-                {
-                    if (realm == eRealm.Albion)
-                        validModels.Add(3280);
-                    if (realm == eRealm.Hibernia)
-                        validModels.Add(3239);
-                }
+
             }
+
             return validModels[Util.Random(validModels.Count - 1)];
         }
 
@@ -10107,6 +9793,17 @@ namespace DOL.GS
 
         #region Naming
         private static string GetNameFromId(int modelId)
+        {
+            return TryGetNameFromId(modelId, out string name) ? name : "Staff";
+        }
+
+        private static bool TryGetNameFromId(int modelId, out string name)
+        {
+            name = LookupNameFromId(modelId);
+            return name != null;
+        }
+
+        private static string LookupNameFromId(int modelId)
         {
             switch (modelId)
             {
@@ -10501,7 +10198,7 @@ namespace DOL.GS
                 case 1004:
                     return "Trident";
                 default:
-                    return "Staff";
+                    return null;
             }
         }
         #endregion
@@ -10546,7 +10243,7 @@ namespace DOL.GS
             return appliedExtension;
         }
 
-        private static string ArmorSlotToName(eInventorySlot slot, eObjectType type)
+        public static string ArmorSlotToName(eInventorySlot slot, eObjectType type)
         {
             switch (slot)
             {
@@ -10654,7 +10351,8 @@ namespace DOL.GS
         #endregion
 
         #region definitions
-        public enum eBonusType {
+        public enum eBonusType
+        {
             Stat,
             AdvancedStat,
             Resist,
@@ -10662,7 +10360,8 @@ namespace DOL.GS
             Focus,
         }
 
-        public enum eGenerateType {
+        public enum eGenerateType
+        {
             Weapon,
             Armor,
             Magical,
@@ -10846,7 +10545,7 @@ namespace DOL.GS
         // the following are doubled up to work around an apparent mid-number bias to the random number generator
 
         // note that weapon array has been adjusted to add weight to more commonly used items
-        private static eObjectType[] AlbionWeapons = new eObjectType[]
+        public static eObjectType[] AlbionWeapons = new eObjectType[]
         {
             eObjectType.ThrustWeapon,
             eObjectType.CrushingWeapon,
@@ -10857,49 +10556,19 @@ namespace DOL.GS
             eObjectType.Longbow,
             eObjectType.Flexible,
             eObjectType.PolearmWeapon,
-            eObjectType.FistWraps, //Maulers
-			eObjectType.MaulerStaff,//Maulers
-			eObjectType.Instrument,
-            eObjectType.Crossbow,
-            eObjectType.ThrustWeapon,
-            eObjectType.CrushingWeapon,
-            eObjectType.SlashingWeapon,
-            eObjectType.Shield,
-            eObjectType.Staff,
-            eObjectType.TwoHandedWeapon,
-            eObjectType.Longbow,
-            eObjectType.Flexible,
-            eObjectType.PolearmWeapon,
-            eObjectType.FistWraps, //Maulers
-			eObjectType.MaulerStaff,//Maulers
-			eObjectType.Instrument,
-            eObjectType.Crossbow,
+            eObjectType.Instrument,
         };
 
-        private static eObjectType[] AlbionArmor = new eObjectType[]
+        public static eObjectType[] AlbionArmor = new eObjectType[]
         {
-            eObjectType.Cloth,
-            eObjectType.Leather,
-            eObjectType.Studded,
-            eObjectType.Chain,
-            eObjectType.Plate,
             eObjectType.Cloth,
             eObjectType.Leather,
             eObjectType.Studded,
             eObjectType.Chain,
             eObjectType.Plate,
         };
-        private static eObjectType[] MidgardWeapons = new eObjectType[]
+        public static eObjectType[] MidgardWeapons = new eObjectType[]
         {
-            eObjectType.Sword,
-            eObjectType.Hammer,
-            eObjectType.Axe,
-            eObjectType.Shield,
-            eObjectType.Staff,
-            eObjectType.Spear,
-            eObjectType.CompositeBow ,
-            eObjectType.LeftAxe,
-            eObjectType.HandToHand,
             eObjectType.Sword,
             eObjectType.Hammer,
             eObjectType.Axe,
@@ -10911,19 +10580,15 @@ namespace DOL.GS
             eObjectType.HandToHand,
         };
 
-        private static eObjectType[] MidgardArmor = new eObjectType[]
+        public static eObjectType[] MidgardArmor = new eObjectType[]
         {
-            eObjectType.Cloth,
-            eObjectType.Leather,
-            eObjectType.Studded,
-            eObjectType.Chain,
             eObjectType.Cloth,
             eObjectType.Leather,
             eObjectType.Studded,
             eObjectType.Chain,
         };
 
-        private static eObjectType[] HiberniaWeapons = new eObjectType[]
+        public static eObjectType[] HiberniaWeapons = new eObjectType[]
         {
             eObjectType.Blades,
             eObjectType.Blunt,
@@ -10933,30 +10598,12 @@ namespace DOL.GS
             eObjectType.LargeWeapons,
             eObjectType.CelticSpear,
             eObjectType.Scythe,
-            eObjectType.RecurvedBow,
+            eObjectType.RecurveBow,
             eObjectType.Instrument,
-            eObjectType.FistWraps,//Maulers
-			eObjectType.MaulerStaff,//Maulers
-			eObjectType.Blades,
-            eObjectType.Blunt,
-            eObjectType.Piercing,
-            eObjectType.Shield,
-            eObjectType.Staff,
-            eObjectType.LargeWeapons,
-            eObjectType.CelticSpear,
-            eObjectType.Scythe,
-            eObjectType.RecurvedBow,
-            eObjectType.Instrument,
-            eObjectType.FistWraps,//Maulers
-			eObjectType.MaulerStaff,//Maulers
         };
 
-        private static eObjectType[] HiberniaArmor = new eObjectType[]
+        public static eObjectType[] HiberniaArmor = new eObjectType[]
         {
-            eObjectType.Cloth,
-            eObjectType.Leather,
-            eObjectType.Reinforced,
-            eObjectType.Scale,
             eObjectType.Cloth,
             eObjectType.Leather,
             eObjectType.Reinforced,

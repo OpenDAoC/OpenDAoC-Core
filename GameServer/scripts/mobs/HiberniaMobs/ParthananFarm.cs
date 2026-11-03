@@ -5,6 +5,7 @@ using DOL.AI.Brain;
 using DOL.GS;
 using DOL.GS.PacketHandler;
 using DOL.Logging;
+using static Google.Protobuf.Compiler.CodeGeneratorResponse.Types;
 
 namespace DOL.GS
 {
@@ -14,10 +15,10 @@ namespace DOL.GS
 
         public Parthanan() : base(new ParthananBrain()) { }
 
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
             ParthananFarmRegistry.GetByTrashPackageId(PackageID)?.OnTrashDeath(this);
-            base.ProcessDeath(killer);
+            base.ProcessDeath(killer, measure);
         }
 
         protected override bool ShouldBeVisible()
@@ -112,11 +113,11 @@ namespace DOL.GS
             return true;
         }
 
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
             Message.MessageToArea(this, "The amalgamate parthanan collapses into a heap, and the surviving parthanan drift back to the fields.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
             ParthananFarmRegistry.GetByBossPackageId(PackageID)?.OnBossDeath();
-            base.ProcessDeath(killer);
+            base.ProcessDeath(killer, measure);
         }
 
         private int RitualEffectLoop(ECSGameTimer timer)
@@ -164,8 +165,8 @@ namespace DOL.AI.Brain
         public string FarmId { get; init; }
         public string TrashPackageId { get; init; }
         public string BossPackageId { get; init; }
-        public int MinKillsToSacrifice { get; init; } = 60;
-        public int MaxKillsToSacrifice { get; init; } = 120;
+        public int MinKillsToSacrifice { get; init; } = 1000;
+        public int MaxKillsToSacrifice { get; init; } = 2000;
         public int MinionsRequiredForSacrifice { get; init; } = 5;
         public ushort GatherScanRadius { get; init; } = 3000;
         public ushort BossDuplicateCheckRadius { get; init; } = 8000;
@@ -180,24 +181,24 @@ namespace DOL.AI.Brain
                 FarmId = "ParthananFarmConnacht",
                 TrashPackageId = "ParthananConnacht",
                 BossPackageId = "ParthananBossConnacht",
-                MinKillsToSacrifice = 60,
-                MaxKillsToSacrifice = 120,
+                MinKillsToSacrifice = 1000,
+                MaxKillsToSacrifice = 2000,
             },
             new()
             {
                 FarmId = "ParthananFarmLoughDerg",
                 TrashPackageId = "ParthananLoughDerg",
                 BossPackageId = "ParthananBossLoughDerg",
-                MinKillsToSacrifice = 60,
-                MaxKillsToSacrifice = 120,
+                MinKillsToSacrifice = 1000,
+                MaxKillsToSacrifice = 2000,
             },
             new()
             {
                 FarmId = "ParthananFarmLoughGur",
                 TrashPackageId = "ParthananLoughGur",
                 BossPackageId = "ParthananBossLoughGur",
-                MinKillsToSacrifice = 60,
-                MaxKillsToSacrifice = 120,
+                MinKillsToSacrifice = 1000,
+                MaxKillsToSacrifice = 2000,
             }
         ];
 

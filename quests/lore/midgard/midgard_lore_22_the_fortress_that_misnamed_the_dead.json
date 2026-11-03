@@ -1,0 +1,137 @@
+{
+  "id": "midgard_lore_22_the_fortress_that_misnamed_the_dead",
+  "name": "The Fortress That Misnamed the Dead",
+  "storytext": "Gudmund has named the duty between living mouths and dead memory, but Gothi of Hel says the next proof should come from living oathbreakers before the chain descends into any tomb. The Blodfelag fortress ground shows what happens when living raiders use dead names as cover for appetite.",
+  "summary": "Gothi of Hel sends you through the Blodfelag fortress camps to prove how living oathbreakers are misusing the dead names.",
+  "acceptText": "Gothi of Hel says a tomb can wait while the living are still lying in daylight. The Blodfelag misuse dead names loudly enough to be answered above ground.",
+  "finishText": "Gothi of Hel says the Blodfelag proved the living half of the corruption: dead names are being used as excuses by oathbreakers, and now the dead must be asked what danger first taught them to warn.",
+  "minLevel": 20,
+  "maxLevel": 24,
+  "recommendedLevel": 22,
+  "moneyReward": 0,
+  "expReward": 3300000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_18_names_for_the_unquiet_dead",
+  "startNpcNames": [
+    "Gothi of Hel"
+  ],
+  "metadata": {
+    "chain": "The Ashen Watch-Oath",
+    "chapterRole": "Living oathbreaker proof",
+    "overarchingStory": "Long ago, Midgard's roads were guarded by an oath between the living and the remembered dead. The living kept names warm by speech and feast-right; the dead warned the roads when oathbreakers, wolf-law, or Drakulv hunger pressed too close. That pact has frayed, and each chapter follows a verified Midgard place where the old warning has started speaking again.",
+    "dbAnchors": "Verified in local MariaDB blackthorn: Gothi of Hel Realm=2 Region=101; Blodfelag Fortress Entrance, Blodfelag Camp Two, and Blodfelag's Road Camp area controllers Realm=0 Region=240; blodfelag wolfwarrior, blodfelag haxa, and blodfelag livvakt Realm=0 Region=240 around the Blodfelag fortress cluster."
+  },
+  "steps": [
+    {
+      "stepId": "mid-lore-22-hel",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Gothi of Hel why the chain turns to living oathbreakers before the tomb.",
+      "targetCount": 1,
+      "npcName": "Gothi of Hel",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Gudmund has given you the living half: names are bread for the dead. Before I send you below stone, I want the daylight lie broken where everyone can see it. The Blodfelag have learned to use dead names as excuse, as if a remembered watcher gives raiders the right to steal, bind, and boast. That is not the oath. Go to the fortress ground and its road camps. Prove that living oathbreakers are twisting the watch before we ask the dead why the watch was raised."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-22-fortress",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Reach Blodfelag Fortress Entrance and test the living misuse of dead names.",
+      "targetCount": 1,
+      "areaName": "Blodfelag Fortress Entrance",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At Blodfelag Fortress Entrance, the old names sound abused by living mouths rather than guarded by dead ones."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-22-wolfwarriors",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat Blodfelag wolfwarriors using dead names as cover for raiding.",
+      "targetCount": 5,
+      "mobName": "blodfelag wolfwarrior"
+    },
+    {
+      "stepId": "mid-lore-22-camp-two",
+      "order": 4,
+      "type": "travel_to_area",
+      "description": "Travel to Blodfelag Camp Two and test whether the misuse spreads through the camp.",
+      "targetCount": 1,
+      "areaName": "Blodfelag Camp Two",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At Blodfelag Camp Two, the misuse has become camp language rather than one warrior's boast."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-22-haxa",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat Blodfelag haxa shaping dead names into raider permission.",
+      "targetCount": 4,
+      "mobName": "blodfelag haxa"
+    },
+    {
+      "stepId": "mid-lore-22-road-camp",
+      "order": 6,
+      "type": "travel_to_area",
+      "description": "Travel to Blodfelag's Road Camp and close the daylight proof.",
+      "targetCount": 1,
+      "areaName": "Blodfelag's Road Camp",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At Blodfelag's Road Camp, the corruption reaches the road itself: dead names used as permission by the living."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-22-livvakt",
+      "order": 7,
+      "type": "kill_enemies",
+      "description": "Defeat Blodfelag livvakt guarding the road-camp lie.",
+      "targetCount": 3,
+      "mobName": "blodfelag livvakt",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The daylight lie breaks. The living have misused dead names, and now the dead must be asked what the names were meant to warn against."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-22-return",
+      "order": 8,
+      "type": "talk_to_npc",
+      "description": "Return to Gothi of Hel with the Blodfelag proof.",
+      "targetCount": 1,
+      "npcName": "Gothi of Hel",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then the living half of the corruption is proven. The Blodfelag did not honor the dead; they used dead names as a cloak for appetite, and that insult matters because it teaches the same lie the Drakulv will later polish. Now the tomb has a reason to speak. We will not go below because caves are convenient or because mystery needs a door. We go because living oathbreakers have dragged the dead into their excuse, and the dead deserve witness before judgment."
+        }
+      ]
+    }
+  ]
+}

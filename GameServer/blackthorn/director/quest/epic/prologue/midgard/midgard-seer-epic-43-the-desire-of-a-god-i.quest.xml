@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="midgard-seer-epic-43-the-desire-of-a-god-i"
+       version="5"
+       name="Epic - The Desire of a God I"
+       startNpcId="04023759-fe1c-4662-9366-c515c8520467"
+       minLevel="43"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-seer-epic-45-the-desire-of-a-god-ii">
+    <summary>Unmask Loki's first agents by defeating Vagn and Thorkatla.</summary>
+    <story>Inaksha and Miri see Loki reaching for Mimir's Rod through mortal servants.</story>
+    <notes>Sources: Allakhazam quest 709 and supplied shaman log, stages 0-10. Production verifies Inaksha, Miri, Vagn, and Thorkatla. The level-49 capture records 1,460,541,480 XP.</notes>
+    <offer-npcs>
+        <npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="26, 28" />
+        <quest-completed questId="midgard-seer-epic-40-mimirs-protection" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="seer43note" count="1" />
+        <remove-item itemId="seer43flame1" count="1" />
+        <remove-item itemId="seer43flame2" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="00-inaksha">
+            <title>Inaksha's Warning</title>
+            <description>Inaksha has learned that Loki is reaching for the Rod of Mimir through mortal servants. Speak with her in Haggerfel before asking Miri what the visions reveal.</description>
+            <goal>Speak with Inaksha in Haggerfel.</goal>
+            <npc-behaviors>
+                <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Rod of Mimir is no longer threatened by distant hands alone. Loki reaches for it through mortal servants, and the first sign of his design has appeared in vision. Go to Miri in Jordheim; she may know which servant moves first.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
+            </objectives>
+        </step>
+        <step id="01-miri">
+            <title>Visions of Loki</title>
+            <description>After Inaksha's warning, speak with Miri in Jordheim and ask what her visions reveal about Loki's servants.</description>
+            <goal>Ask Miri in Jordheim about visions of Loki.</goal>
+            <npc-behaviors>
+                <npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">My visions have shown Loki reaching toward Mimir's Rod through mortal hands. If you have come to hear what I saw, ask me about the [visions of Loki].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="visions of Loki">
+                        <actions>
+                            <say-to-player target="event-player">I have confirmed that Loki is seeking Mimir's Rod, and I have seen Vagn carrying the god's enchanted flame as his first servant.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506"
+                             phrase="visions of Loki" />
+            </objectives>
+        </step>
+        <step id="02-vagn">
+            <title>Vagn at Dirge's Corner</title>
+            <description>Vagn and his followers wait in Yggdra Forest south of Outpost Arvakr. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Vagn north east of Vindsaul Faste in Yggdra Forest.</goal>
+            <objectives>
+                <kill mobId="a972efa1-a29f-4618-8a0c-cea8b2146239" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="seer43note" />
+                <give-item itemId="seer43flame1" />
+            </on-complete>
+        </step>
+        <step id="03-read">
+            <title>Vagn's Evidence</title>
+            <description>Use Vagn's note and dancing flame. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Use Vagn's note to reveal the next clue.</goal>
+            <objectives>
+                <use-item itemId="seer43note" />
+            </objectives>
+        </step>
+        <step id="04-thorkatla">
+            <title>Thorkatla's Attack</title>
+            <description>Stop Thorkatla south-southeast of Fensalir Guardtower in Uppland. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Thorkatla north east of Fensalir Faste in Uppland.</goal>
+            <objectives>
+                <kill mobId="95cfc573-629f-4826-a214-6e4f39ac0f35" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="seer43flame2" />
+            </on-complete>
+        </step>
+        <step id="05-inaksha">
+            <title>Loki's First Move</title>
+            <description>Return Vagn's note and both flames to Inaksha. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Vagn's note and both flames to Inaksha in Haggerfel.</goal>
+            <npc-behaviors>
+                <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
+                    <on-receive-item itemId="seer43note">
+                        <actions>
+                            <say-to-player target="event-player">Vagn's note confirms that Loki's servants are moving with purpose, and its warning completes the evidence you have carried from the forest. Give me the two dancing flames as well, so I can read the shape of Loki's first move.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="seer43flame1">
+                        <actions>
+                            <say-to-player target="event-player">This is Vagn's dancing flame, and it confirms that Loki's will has reached the first servant. Bring me Thorkatla's flame as well; only together can these signs reveal Loki's first move.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="seer43flame2">
+                        <actions>
+                            <say-to-player target="event-player">Thorkatla's dancing flame joins Vagn's. With both signs before me, I can read the path Loki opened toward Mimir's Rod. You have carried the evidence home, and this chapter is complete.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467"
+                              itemId="seer43note" />
+                <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467"
+                              itemId="seer43flame1" />
+                <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467"
+                              itemId="seer43flame2" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="seer43note" />
+                <remove-item itemId="seer43flame1" />
+                <remove-item itemId="seer43flame2" />
+            </on-complete>
+        </step>
+    </steps>
+        <rewards experience="1460541480" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_892704" count="1" class="26" />
+        <item itemId="dbe_37866" count="1" class="28" />
+    </rewards>
+</quest>

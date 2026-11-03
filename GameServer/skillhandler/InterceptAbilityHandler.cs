@@ -1,5 +1,6 @@
 using System.Reflection;
 using DOL.GS.PacketHandler;
+using DOL.GS.PlayerClass;
 using DOL.Language;
 
 namespace DOL.GS.SkillHandler
@@ -36,7 +37,7 @@ namespace DOL.GS.SkillHandler
 
             if (target == player)
             {
-                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Skill.Ability.Intercept.CannotUse.CantInterceptYourself"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("You cannot intercept attacks on yourself!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
@@ -60,7 +61,14 @@ namespace DOL.GS.SkillHandler
             }
 
             CancelOurEffectThenAddOnTarget(player, target);
-            player.DisableSkill(ab, REUSE_TIMER);
+
+            // [BT] Hero, Armsman, Warrior: Intercept cooldown reduced from 60 to 30s
+            int disableDuration = REUSE_TIMER;
+
+            if (player.CharacterClass is ClassArmsman or ClassHero or ClassWarrior)
+                disableDuration /= 2;
+
+            player.DisableSkill(ab, disableDuration);
         }
 
         public static void CheckExistingEffectsOnTarget(GameLiving source, GameLiving target, bool cancelOurs, out bool foundOurEffect, out InterceptECSGameEffect effectFromAnotherSource)

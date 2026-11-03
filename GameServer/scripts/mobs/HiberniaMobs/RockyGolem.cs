@@ -1,5 +1,5 @@
 ﻿using System;
-using DOL.AI;
+using System.Collections.Generic;
 using DOL.AI.Brain;
 using DOL.GS.PacketHandler;
 
@@ -7,15 +7,20 @@ namespace DOL.GS
 {
 	public class RockyGolem : GameNPC
 	{
-		public RockyGolem() : base() { }
-        #region Stats
-        public override short Constitution { get => base.Constitution; set => base.Constitution = 200; }
-        public override short Dexterity { get => base.Dexterity; set => base.Dexterity = 200; }
+		private RockyGolemPortal _portal;
+
+		#region Stats
+		public override short Constitution { get => base.Constitution; set => base.Constitution = 200; }
+		public override short Dexterity { get => base.Dexterity; set => base.Dexterity = 200; }
 		public override short Quickness { get => base.Quickness; set => base.Quickness = 80; }
 		public override short Strength { get => base.Strength; set => base.Strength = 180; }
 		#endregion
+
 		public override bool AddToWorld()
 		{
+			_portal?.Delete();
+			_portal = null;
+
 			Name = "rocky golem";
 			Model = 114;
 			Level = (byte)Util.Random(40, 42);
@@ -23,253 +28,143 @@ namespace DOL.GS
 			MeleeDamageType = eDamageType.Crush;
 			Race = 2003;
 			Flags = 0;
-			
-			RockyGolemBrain sbrain = new RockyGolemBrain();
-			SetOwnBrain(sbrain);
-			LoadedFromScript = false;//load from database
+			SetOwnBrain(new RockyGolemBrain());
+			LoadedFromScript = false;
 			SaveIntoDatabase();
-			bool success = base.AddToWorld();
-			if (success)
-			{
-				new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(PrepareTeleport), 1000);			
-			}
-			return success;
+			return base.AddToWorld();
 		}
-		public void BroadcastMessage(String message)
+
+		public override void Die(GameObject killer)
 		{
+			base.Die(killer);
 			foreach (GamePlayer player in GetPlayersInRadius(1000))
 			{
-				player.Out.SendMessage(message, eChatType.CT_Say, eChatLoc.CL_SystemWindow);
+				player.Out.SendSpellCastAnimation(this, 2803, 3);
+				player.Out.SendMessage($"The {Name} says, \"Ahh, I feel the power of the stone... through the living rock I send you!\"", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
 			}
+			SpawnPortal();
 		}
-		private protected int PrepareTeleport(ECSGameTimer timer)
-        {
-			BroadcastMessage(String.Format("The {0} says, \"Ahh, I feel the power of the stone... through the living rock I send you!\"",Name));
-			foreach (GamePlayer player in GetPlayersInRadius(2000))
-			{
-				if (player != null)
-					player.Out.SendSpellCastAnimation(this, 2803, 3);
-			}
 
-			new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(TeleportPlayers), 3000);
-			return 0;
-        }
-		private protected int TeleportPlayers(ECSGameTimer timer)
-        {
-			//region 224
-			//1st teleports
-			Point3D port1a = new Point3D(34172, 30368, 14748); //heading 16
-			Point3D port1b = new Point3D(34173, 30381, 15310); //heading 1999
-			Point3D port1c = new Point3D(34171, 30381, 16366); //heading 2017
-			//2nd teleports
-			Point3D port2a = new Point3D(30876, 32132, 14492); //heading 3058
-			Point3D port2b = new Point3D(30878, 32133, 16410); //heading 3042
-			Point3D port2c = new Point3D(30900, 32131, 15654); //heading 997
-			//3th teleports
-			Point3D port3a = new Point3D(30112, 32645, 13980); //heading 3018
-			Point3D port3b = new Point3D(30131, 32643, 14940); //heading 1029
-			Point3D port3c = new Point3D(30131, 32643, 13021); //heading 865
+		private void SpawnPortal()
+		{
+			if (!TryGetDestinations(out var d)) return;
 
-			switch(PackageID)
+			_portal = new RockyGolemPortal(d.x1, d.y1, d.z1, d.h1, d.name1, d.x2, d.y2, d.z2, d.h2, d.name2);
+			_portal.CurrentRegionID = CurrentRegionID;
+			_portal.X = SpawnPoint.X;
+			_portal.Y = SpawnPoint.Y;
+			_portal.Z = SpawnPoint.Z;
+			_portal.Heading = SpawnHeading;
+			_portal.AddToWorld();
+		}
+
+		private bool TryGetDestinations(out (int x1, int y1, int z1, int h1, string name1, int x2, int y2, int z2, int h2, string name2) d)
+		{
+			switch (PackageID)
 			{
-                #region 1st teleports
-                case "TreibhPort1a":
-				switch (Util.Random(1, 2))
-				{
-					case 1:
-						foreach (GamePlayer player in GetPlayersInRadius(100))
-						{
-								if (player != null && player.IsAlive && player.IsWithinRadius(port1a, 70))
-									player.MoveTo(CurrentRegionID, 34173, 30381, 15310, 1999);
-						}
-						break;
-					case 2:
-						foreach (GamePlayer player in GetPlayersInRadius(100))
-						{
-								if (player != null && player.IsAlive && player.IsWithinRadius(port1a, 70))
-									player.MoveTo(CurrentRegionID, 34171, 30381, 16366, 2017);
-						}
-						break;
-				}
-				break;
-				case "TreibhPort1b":
-					switch (Util.Random(1, 2))
-					{
-						case 1:
-							foreach (GamePlayer player in GetPlayersInRadius(100))
-							{
-								if (player != null && player.IsAlive && player.IsWithinRadius(port1b, 70))
-									player.MoveTo(CurrentRegionID, 34172, 30368, 14748, 16);
-							}
-							break;
-						case 2:
-							foreach (GamePlayer player in GetPlayersInRadius(100))
-							{
-								if (player != null && player.IsAlive && player.IsWithinRadius(port1b, 70))
-									player.MoveTo(CurrentRegionID, 34171, 30381, 16366, 2017);
-							}
-							break;
-					}
-					break;
-				case "TreibhPort1c":
-					switch (Util.Random(1, 2))
-					{
-						case 1:
-							foreach (GamePlayer player in GetPlayersInRadius(100))
-							{
-								if (player != null && player.IsAlive && player.IsWithinRadius(port1c, 70))
-									player.MoveTo(CurrentRegionID, 34172, 30368, 14748, 16);
-							}
-							break;
-						case 2:
-							foreach (GamePlayer player in GetPlayersInRadius(100))
-							{
-								if (player != null && player.IsAlive && player.IsWithinRadius(port1c, 70))
-									player.MoveTo(CurrentRegionID, 34173, 30381, 15310, 1999);
-							}
-							break;
-					}
-					break;
+				#region 1st teleports
+				case "TreibhPort1a": d = (34173, 30381, 15310, 1999, "Middle Platform", 34171, 30381, 16366, 2017, "Upper Platform"); return true;
+				case "TreibhPort1b": d = (34172, 30368, 14748,   16, "Lower Platform",  34171, 30381, 16366, 2017, "Upper Platform"); return true;
+				case "TreibhPort1c": d = (34172, 30368, 14748,   16, "Lower Platform",  34173, 30381, 15310, 1999, "Middle Platform"); return true;
 				#endregion
 				#region 2nd teleports
-				case "TreibhPort2a":
-					switch (Util.Random(1, 2))
-					{
-						case 1:
-							foreach (GamePlayer player in GetPlayersInRadius(100))
-							{
-								if (player != null && player.IsAlive && player.IsWithinRadius(port2a, 70))
-									player.MoveTo(CurrentRegionID, 30878, 32133, 16410, 3042);
-							}
-							break;
-						case 2:
-							foreach (GamePlayer player in GetPlayersInRadius(100))
-							{
-								if (player != null && player.IsAlive && player.IsWithinRadius(port2a, 70))
-									player.MoveTo(CurrentRegionID, 30900, 32131, 15654, 997);
-							}
-							break;
-					}
-				break;
-				case "TreibhPort2b":
-					switch (Util.Random(1, 2))
-					{
-						case 1:
-							foreach (GamePlayer player in GetPlayersInRadius(100))
-							{
-								if (player != null && player.IsAlive && player.IsWithinRadius(port2b, 70))
-									player.MoveTo(CurrentRegionID, 30876, 32132, 14492, 3058);
-							}
-							break;
-						case 2:
-							foreach (GamePlayer player in GetPlayersInRadius(100))
-							{
-								if (player != null && player.IsAlive && player.IsWithinRadius(port2b, 70))
-									player.MoveTo(CurrentRegionID, 30900, 32131, 15654, 997);
-							}
-							break;
-					}
-					break;
-				case "TreibhPort2c":
-					switch (Util.Random(1, 2))
-					{
-						case 1:
-							foreach (GamePlayer player in GetPlayersInRadius(100))
-							{
-								if (player != null && player.IsAlive && player.IsWithinRadius(port2c, 70))
-									player.MoveTo(CurrentRegionID, 30876, 32132, 14492, 3058);
-							}
-							break;
-						case 2:
-							foreach (GamePlayer player in GetPlayersInRadius(100))
-							{
-								if (player != null && player.IsAlive && player.IsWithinRadius(port2c, 70))
-									player.MoveTo(CurrentRegionID, 30878, 32133, 16393, 3042);
-							}
-							break;
-					}
-					break;
+				case "TreibhPort2a": d = (30878, 32133, 16410, 3042, "Upper Platform",  30900, 32131, 15654,  997, "Middle Platform"); return true;
+				case "TreibhPort2b": d = (30876, 32132, 14492, 3058, "Lower Platform",  30900, 32131, 15654,  997, "Middle Platform"); return true;
+				case "TreibhPort2c": d = (30876, 32132, 14492, 3058, "Lower Platform",  30878, 32133, 16393, 3042, "Upper Platform");  return true;
 				#endregion
-				#region 3th teleports
-				case "TreibhPort3a":
-					switch (Util.Random(1, 2))
-					{
-						case 1:
-							foreach (GamePlayer player in GetPlayersInRadius(100))
-							{
-								if (player != null && player.IsAlive && player.IsWithinRadius(port3a, 70))
-									player.MoveTo(CurrentRegionID, 30131, 32643, 14940, 1029);
-							}
-							break;
-						case 2:
-							foreach (GamePlayer player in GetPlayersInRadius(100))
-							{
-								if (player != null && player.IsAlive && player.IsWithinRadius(port3a, 70))
-									player.MoveTo(CurrentRegionID, 30131, 32643, 13021, 865);
-							}
-							break;
-					}
-				break;
-				case "TreibhPort3b":
-					switch (Util.Random(1, 2))
-					{
-						case 1:
-							foreach (GamePlayer player in GetPlayersInRadius(100))
-							{
-								if (player != null && player.IsAlive && player.IsWithinRadius(port3b, 70))
-									player.MoveTo(CurrentRegionID, 30112, 32645, 13980, 3018);
-							}
-							break;
-						case 2:
-							foreach (GamePlayer player in GetPlayersInRadius(100))
-							{
-								if (player != null && player.IsAlive && player.IsWithinRadius(port3b, 70))
-									player.MoveTo(CurrentRegionID, 30131, 32643, 13021, 865);
-							}
-							break;
-					}
-					break;
-				case "TreibhPort3c":
-					switch (Util.Random(1, 2))
-					{
-						case 1:
-							foreach (GamePlayer player in GetPlayersInRadius(100))
-							{
-								if (player != null && player.IsAlive && player.IsWithinRadius(port3c, 70))
-									player.MoveTo(CurrentRegionID, 30112, 32645, 13980, 3018);
-							}
-							break;
-						case 2:
-							foreach (GamePlayer player in GetPlayersInRadius(100))
-							{
-								if (player != null && player.IsAlive && player.IsWithinRadius(port3c, 70))
-									player.MoveTo(CurrentRegionID, 30131, 32643, 14940, 1029);
-							}
-							break;
-					}
-					break;
-					#endregion
+				#region 3rd teleports
+				case "TreibhPort3a": d = (30131, 32643, 14940, 1029, "Upper Platform",  30131, 32643, 13021,  865, "Lower Platform"); return true;
+				case "TreibhPort3b": d = (30112, 32645, 13980, 3018, "Middle Platform", 30131, 32643, 13021,  865, "Lower Platform"); return true;
+				case "TreibhPort3c": d = (30112, 32645, 13980, 3018, "Middle Platform", 30131, 32643, 14940, 1029, "Upper Platform");  return true;
+				#endregion
+				default: d = default; return false;
+			}
+		}
+	}
+
+	public class RockyGolemPortal : GameNPC
+	{
+		private static readonly TimeSpan CooldownDuration = TimeSpan.FromSeconds(5);
+
+		private readonly object _lock = new object();
+		private readonly Dictionary<string, DateTime> _cooldowns = new Dictionary<string, DateTime>();
+		private readonly HashSet<string> _pendingPlayers = new HashSet<string>();
+
+		private readonly int _x1, _y1, _z1, _h1, _x2, _y2, _z2, _h2;
+		private readonly string _name1, _name2;
+
+		public RockyGolemPortal(
+			int x1, int y1, int z1, int h1, string name1,
+			int x2, int y2, int z2, int h2, string name2)
+		{
+			_x1 = x1; _y1 = y1; _z1 = z1; _h1 = h1; _name1 = name1;
+			_x2 = x2; _y2 = y2; _z2 = z2; _h2 = h2; _name2 = name2;
+		}
+
+		public override bool AddToWorld()
+		{
+			Name = "spirit of rocky golem";
+			Model = 114;
+			Level = 1;
+			Size = 50;
+			Flags = eFlags.PEACE | eFlags.GHOST;
+			LoadedFromScript = true;
+			return base.AddToWorld();
+		}
+
+		public override bool Interact(GamePlayer player)
+		{
+			if (!base.Interact(player)) return false;
+			TurnTo(player, 10000);
+			lock (_lock) _pendingPlayers.Add(player.InternalID);
+			player.Out.SendMessage(
+				$"The spirit of rocky golem beckons you.\nWhere do you wish to go?\n[{_name1}]\n[{_name2}]",
+				eChatType.CT_System, eChatLoc.CL_PopupWindow);
+			return true;
+		}
+
+		public override bool WhisperReceive(GameLiving source, string str)
+		{
+			if (source is not GamePlayer player) return base.WhisperReceive(source, str);
+
+			bool wasPending;
+			lock (_lock) wasPending = _pendingPlayers.Remove(player.InternalID);
+			if (!wasPending) return base.WhisperReceive(source, str);
+
+			if (str == _name1)      Teleport(player, _x1, _y1, _z1, _h1);
+			else if (str == _name2) Teleport(player, _x2, _y2, _z2, _h2);
+			else                    return base.WhisperReceive(source, str);
+
+			return true;
+		}
+
+		private void Teleport(GamePlayer player, int x, int y, int z, int heading)
+		{
+			if (!player.IsAlive) return;
+
+			lock (_lock)
+			{
+				if (_cooldowns.TryGetValue(player.InternalID, out DateTime last) && DateTime.UtcNow - last < CooldownDuration)
+				{
+					player.Out.SendMessage("The spirit's power is not yet ready for you.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					return;
+				}
+				_cooldowns[player.InternalID] = DateTime.UtcNow;
 			}
 
-			Brain.FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);
-            return 0;
-        }		
+			player.MoveTo(CurrentRegionID, x, y, z, (ushort)heading);
+		}
 	}
 }
 namespace DOL.AI.Brain
 {
 	public class RockyGolemBrain : StandardMobBrain
 	{
-		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-		public RockyGolemBrain() : base()
+		public RockyGolemBrain()
 		{
 			AggroLevel = 0;
 			AggroRange = 400;
 			ThinkInterval = 1500;
-		}
-		public override void Think()
-		{
-			base.Think();
 		}
 	}
 }

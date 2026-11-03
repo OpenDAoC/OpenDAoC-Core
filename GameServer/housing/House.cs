@@ -7,6 +7,7 @@ using System.Reflection;
 using DOL.Database;
 using DOL.Language;
 using DOL.Logging;
+using DOL.GS.Services;
 
 namespace DOL.GS.Housing
 {
@@ -76,11 +77,11 @@ namespace DOL.GS.Housing
 
         // Required implementations that depend on db context.
         public abstract void InitializePermissionLevels();
-        public abstract bool AddPermission(GamePlayer player, PermissionType permType, int permLevel);
-        public abstract bool AddPermission(string targetName, PermissionType permType, int permLevel);
-        public abstract void RemovePermission(int slot);
+        public abstract bool AddPermission(GamePlayer player, PermissionType permType, int permLevel, GamePlayer actor = null);
+        public abstract bool AddPermission(string targetName, PermissionType permType, int permLevel, GamePlayer actor = null);
+        public abstract void RemovePermission(int slot, GamePlayer actor = null);
         public abstract void ClearAndDeletePermissions();
-        public abstract void AdjustPermissionSlot(int slot, int newPermLevel);
+        public abstract void AdjustPermissionSlot(int slot, int newPermLevel, GamePlayer actor = null);
         public abstract void SaveIntoDatabase();
         public abstract void LoadFromDatabase();
         public abstract bool AddPorch();
@@ -92,6 +93,15 @@ namespace DOL.GS.Housing
         public abstract bool FillHookPoint(uint position, string templateID, ushort heading, int index);
         public abstract void EmptyHookPoint(GamePlayer player, GameObject obj, bool addToInventory = true);
         public abstract int GetAvailableVaultSlot();
+
+        public static bool IsHouseVaultTemplate(string templateId)
+        {
+            if (string.IsNullOrEmpty(templateId))
+                return false;
+
+            DbItemTemplate template = GameServer.Database.FindObjectByKey<DbItemTemplate>(templateId);
+            return template != null && (eObjectType) template.Object_Type is eObjectType.HouseVault;
+        }
 
         public eRealm Realm
         {
@@ -136,6 +146,11 @@ namespace DOL.GS.Housing
         protected House(DbHouse dbHouse)
         {
             _databaseItem = dbHouse ?? throw new ArgumentNullException(nameof(dbHouse));
+        }
+
+        protected static bool CanAddItemToBackpack(GamePlayer player, DbInventoryItem item)
+        {
+            return player?.Inventory.FindFirstPartiallyFullSlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack, item) != eInventorySlot.Invalid;
         }
 
         public void SendUpdate()
@@ -346,11 +361,21 @@ namespace DOL.GS.Housing
 
         public Point3D GetHookPointLocation(uint n)
         {
-            if (n > HousingConstants.MaxHookpointLocations)
+            if (n > HousingConstants.MaxHookpointLocations || Model <= 0)
                 return null;
 
-            int[] coords = HousingConstants.RelativeHookpointsCoords[Model][n];
+            var hookpointsForModel = HousingConstants.RelativeHookpointsCoords[Model];
+            if (hookpointsForModel == null)
+                return null;
+
+            int[] coords = hookpointsForModel[n];
             return coords == null ? null : new(X + coords[0], Y + coords[1], 25000 + coords[2]);
+        }
+
+        public bool CanPlaceHookPointItem(uint position, int objectType)
+        {
+            return HousingHookpointRules.IsItemAllowed(
+                HousingHookpointRules.GetStoreType(position), objectType);
         }
 
         protected int GetHookPointPosition(int objX, int objY)
@@ -384,18 +409,29 @@ namespace DOL.GS.Housing
             if (player == null)
                 return null;
 
-            var charPermissions = CharXPermissions.Values.Where(cp => cp.TargetName == player.Name && (PermissionType) cp.PermissionType is PermissionType.Player);
-
-            if (charPermissions.Any())
-                return charPermissions.First();
-
             var acctPermissions = CharXPermissions.Values.Where(cp => cp.TargetName == player.Client.Account.Name && (PermissionType) cp.PermissionType is PermissionType.Account);
 
             if (acctPermissions.Any())
                 return acctPermissions.First();
 
+            var charPermissions = CharXPermissions.Values.Where(cp => cp.TargetName == player.Name && (PermissionType) cp.PermissionType is PermissionType.Player);
+
+            if (charPermissions.Any())
+                return charPermissions.First();
+
             if (player.Guild != null)
             {
+                if (_databaseItem.GuildHouse && OwnerID == player.Guild.GuildID && player.GuildRank != null)
+                {
+                    var guildRankPermissions = CharXPermissions.Values.Where(cp =>
+                        (PermissionType) cp.PermissionType is PermissionType.GuildRank &&
+                        (string.Equals(cp.TargetName, player.GuildRank.Title, StringComparison.OrdinalIgnoreCase) ||
+                         cp.TargetName == player.GuildRank.RankLevel.ToString()));
+
+                    if (guildRankPermissions.Any())
+                        return guildRankPermissions.First();
+                }
+
                 var guildPermissions = CharXPermissions.Values.Where(cp => player.Guild.Name == cp.TargetName && (PermissionType) cp.PermissionType is PermissionType.Guild);
 
                 if (guildPermissions.Any())
@@ -676,10 +712,19 @@ namespace DOL.GS.Housing
             if (Emblem == emblem)
                 return;
 
+            int previousEmblem = Emblem;
             Emblem = emblem;
             ConsignmentMerchant?.SetEmblem();
             SaveIntoDatabase();
             SendUpdate();
+
+            AuditLogService.Record(OwnerID, Name, AuditLogService.HouseAppearanceChanged, new
+            {
+                house = AuditLogService.SnapshotHouse(this),
+                change = "emblem",
+                previousValue = previousEmblem,
+                newValue = emblem
+            });
         }
 
         private int GetOpenPermissionSlot()
@@ -705,7 +750,7 @@ namespace DOL.GS.Housing
             }
         }
 
-        public override bool AddPermission(GamePlayer player, PermissionType permType, int permLevel)
+        public override bool AddPermission(GamePlayer player, PermissionType permType, int permLevel, GamePlayer actor = null)
         {
             if (player == null)
                 return false;
@@ -722,10 +767,20 @@ namespace DOL.GS.Housing
             GameServer.Database.AddObject(housePermission);
 
             _housePermissions.TryAdd(GetOpenPermissionSlot(), housePermission);
+
+            AuditLogService.Record(actor?.ObjectId ?? OwnerID, actor?.Name ?? Name, AuditLogService.HousePermissionChanged, new
+            {
+                actor = AuditLogService.SnapshotPlayer(actor),
+                house = AuditLogService.SnapshotHouse(this),
+                action = "added",
+                targetName,
+                permissionType = permType.ToString(),
+                permissionLevel = permLevel
+            });
             return true;
         }
 
-        public override bool AddPermission(string targetName, PermissionType permType, int permLevel)
+        public override bool AddPermission(string targetName, PermissionType permType, int permLevel, GamePlayer actor = null)
         {
             foreach (DbHouseCharsXPerms perm in _housePermissions.Values)
             {
@@ -737,16 +792,37 @@ namespace DOL.GS.Housing
             GameServer.Database.AddObject(housePermission);
 
             _housePermissions.TryAdd(GetOpenPermissionSlot(), housePermission);
+
+            AuditLogService.Record(actor?.ObjectId ?? OwnerID, actor?.Name ?? Name, AuditLogService.HousePermissionChanged, new
+            {
+                actor = AuditLogService.SnapshotPlayer(actor),
+                house = AuditLogService.SnapshotHouse(this),
+                action = "added",
+                targetName,
+                permissionType = permType.ToString(),
+                permissionLevel = permLevel
+            });
             return true;
         }
 
-        public override void RemovePermission(int slot)
+        public override void RemovePermission(int slot, GamePlayer actor = null)
         {
             if (!_housePermissions.TryGetValue(slot, out DbHouseCharsXPerms matchedPerm))
                 return;
 
             _housePermissions.TryRemove(slot, out _);
             GameServer.Database.DeleteObject(matchedPerm);
+
+            AuditLogService.Record(actor?.ObjectId ?? OwnerID, actor?.Name ?? Name, AuditLogService.HousePermissionChanged, new
+            {
+                actor = AuditLogService.SnapshotPlayer(actor),
+                house = AuditLogService.SnapshotHouse(this),
+                action = "removed",
+                slot,
+                targetName = matchedPerm.TargetName,
+                permissionType = ((PermissionType) matchedPerm.PermissionType).ToString(),
+                previousPermissionLevel = matchedPerm.PermissionLevel
+            });
         }
 
         public override void ClearAndDeletePermissions()
@@ -762,7 +838,7 @@ namespace DOL.GS.Housing
             _housePermissions.Clear();
         }
 
-        public override void AdjustPermissionSlot(int slot, int newPermLevel)
+        public override void AdjustPermissionSlot(int slot, int newPermLevel, GamePlayer actor = null)
         {
             if (!_housePermissions.TryGetValue(slot, out DbHouseCharsXPerms permission))
                 return;
@@ -770,8 +846,21 @@ namespace DOL.GS.Housing
             if (newPermLevel is < HousingConstants.MinPermissionLevel or > HousingConstants.MaxPermissionLevel)
                 return;
 
+            int previousPermissionLevel = permission.PermissionLevel;
             permission.PermissionLevel = newPermLevel;
             GameServer.Database.SaveObject(permission);
+
+            AuditLogService.Record(actor?.ObjectId ?? OwnerID, actor?.Name ?? Name, AuditLogService.HousePermissionChanged, new
+            {
+                actor = AuditLogService.SnapshotPlayer(actor),
+                house = AuditLogService.SnapshotHouse(this),
+                action = "updated",
+                slot,
+                targetName = permission.TargetName,
+                permissionType = ((PermissionType) permission.PermissionType).ToString(),
+                previousPermissionLevel,
+                newPermissionLevel = newPermLevel
+            });
         }
 
         public override void SaveIntoDatabase()
@@ -830,6 +919,11 @@ namespace DOL.GS.Housing
             Porch = true;
             SendUpdate();
             SaveIntoDatabase();
+            AuditLogService.Record(OwnerID, Name, AuditLogService.HousePorchChanged, new
+            {
+                house = AuditLogService.SnapshotHouse(this),
+                action = "added"
+            });
             return true;
         }
 
@@ -842,6 +936,11 @@ namespace DOL.GS.Housing
             Porch = false;
             SendUpdate();
             SaveIntoDatabase();
+            AuditLogService.Record(OwnerID, Name, AuditLogService.HousePorchChanged, new
+            {
+                house = AuditLogService.SnapshotHouse(this),
+                action = "removed"
+            });
             return true;
         }
 
@@ -915,19 +1014,35 @@ namespace DOL.GS.Housing
             DatabaseItem.HasConsignment = true;
             SaveIntoDatabase();
 
+            AuditLogService.Record(OwnerID, Name, AuditLogService.HouseConsignmentChanged, new
+            {
+                house = AuditLogService.SnapshotHouse(this),
+                action = "added",
+                startingMoney = startValue
+            });
+
             return true;
         }
 
         public override bool RemoveConsignmentMerchant()
         {
-            if (ConsignmentMerchant == null)
-                return false;
+            WhereClause consignmentItems = DB.Column("OwnerID").IsEqualTo(OwnerID)
+                .And(DB.Column("SlotPosition").IsGreaterOrEqualTo((int) eInventorySlot.Consignment_First))
+                .And(DB.Column("SlotPosition").IsLessOrEqualTo((int) eInventorySlot.Consignment_Last));
 
-            foreach (DbInventoryItem item in ConsignmentMerchant.GetDbItems())
+            // Delist the items while keeping them in the cache.  The next merchant placed for
+            // this owner uses the cache to restore the items to its inventory.
+            foreach (DbInventoryItem cachedItem in MarketCache.SearchItems(new ItemQuery(Owner: OwnerID)))
+                MarketCache.UpdateItem(cachedItem, static (item, _) => item.OwnerLot = 0, 0);
+
+            foreach (DbInventoryItem item in DOLDB<DbInventoryItem>.SelectObjects(consignmentItems))
             {
                 item.OwnerLot = 0;
                 GameServer.Database.SaveObject(item);
             }
+
+            if (ConsignmentMerchant == null)
+                return false;
 
             DbHouseConsignmentMerchant houseCM = DOLDB<DbHouseConsignmentMerchant>.SelectObject(DB.Column("HouseNumber").IsEqualTo(HouseNumber));
 
@@ -943,6 +1058,11 @@ namespace DOL.GS.Housing
             DatabaseItem.HasConsignment = false;
 
             SaveIntoDatabase();
+            AuditLogService.Record(OwnerID, Name, AuditLogService.HouseConsignmentChanged, new
+            {
+                house = AuditLogService.SnapshotHouse(this),
+                action = "removed"
+            });
             return true;
         }
 
@@ -955,14 +1075,27 @@ namespace DOL.GS.Housing
             }
 
             DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("housing_consignment_deed");
-
-            if (itemTemplate == null || !RemoveConsignmentMerchant())
+            if (itemTemplate == null)
             {
                 ChatUtil.SendSystemMessage(player, "Couldn't pick up the Consignment Merchant due to an internal error.");
                 return;
             }
 
-            if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, GameInventoryItem.Create(itemTemplate)))
+            DbInventoryItem deed = GameInventoryItem.Create(itemTemplate);
+
+            if (!CanAddItemToBackpack(player, deed))
+            {
+                ChatUtil.SendSystemMessage(player, LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.PickupObject.BackpackFull"));
+                return;
+            }
+
+            if (!RemoveConsignmentMerchant())
+            {
+                ChatUtil.SendSystemMessage(player, "Couldn't pick up the Consignment Merchant due to an internal error.");
+                return;
+            }
+
+            if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, deed))
             {
                 ChatUtil.SendSystemMessage(player, LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.PickupObject.BackpackFull"));
                 return;
@@ -973,6 +1106,7 @@ namespace DOL.GS.Housing
 
         public override void Edit(GamePlayer player, List<int> changes)
         {
+            object previousHouse = AuditLogService.SnapshotHouse(this);
             MerchantTradeItems items = player.InHouse ? HouseTemplateMgr.IndoorMenuItems : HouseTemplateMgr.OutdoorMenuItems;
 
             if (items == null)
@@ -1097,6 +1231,16 @@ namespace DOL.GS.Housing
 
             SaveIntoDatabase();
             SendUpdate();
+
+            AuditLogService.Record(player, AuditLogService.HouseAppearanceChanged, new
+            {
+                actor = AuditLogService.SnapshotPlayer(player),
+                house = AuditLogService.SnapshotHouse(this),
+                previousHouse,
+                changes,
+                price,
+                area = player.InHouse ? "interior" : "exterior"
+            });
         }
 
         public override bool FillHookPoint(uint position, string templateID, ushort heading, int index)
@@ -1188,6 +1332,27 @@ namespace DOL.GS.Housing
                 return;
             }
 
+            DbInventoryItem inventoryItem = null;
+
+            if (addToInventory)
+            {
+                DbItemTemplate template = GameServer.Database.FindObjectByKey<DbItemTemplate>(obj.OwnerID);
+
+                if (template == null)
+                {
+                    ChatUtil.SendSystemMessage(player, "Couldn't pick up that hookpoint item due to an internal error.");
+                    return;
+                }
+
+                inventoryItem = GameInventoryItem.Create(template);
+
+                if (!CanAddItemToBackpack(player, inventoryItem))
+                {
+                    ChatUtil.SendSystemMessage(player, LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.PickupObject.BackpackFull"));
+                    return;
+                }
+            }
+
             GameServer.Database.DeleteObject(items);
             obj.Delete();
 
@@ -1200,23 +1365,27 @@ namespace DOL.GS.Housing
 
             if (addToInventory)
             {
-                DbItemTemplate template = GameServer.Database.FindObjectByKey<DbItemTemplate>(obj.OwnerID);
-
-                if (template != null)
-                {
-                    if (player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, GameInventoryItem.Create(template)))
-                        InventoryLogging.LogInventoryAction($"(HOUSE;{HouseNumber})", player, eInventoryActionType.Loot, template);
-                }
+                if (player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, inventoryItem))
+                    InventoryLogging.LogInventoryAction($"(HOUSE;{HouseNumber})", player, eInventoryActionType.Loot, inventoryItem.Template);
             }
+
+            AuditLogService.Record(player, AuditLogService.HouseDecorationRemoved, new
+            {
+                actor = AuditLogService.SnapshotPlayer(player),
+                house = AuditLogService.SnapshotHouse(this),
+                hookPoint = position,
+                templateId = obj.OwnerID,
+                returnedToInventory = addToInventory
+            });
         }
 
         public override int GetAvailableVaultSlot()
         {
             bool[] slots = new bool[MAX_VAULT_COUNT];
 
-            foreach (DbHouseHookPointItem housePointItem in DOLDB<DbHouseHookPointItem>.SelectObjects(DB.Column("HouseNumber").IsEqualTo(HouseNumber).And(DB.Column("ItemTemplateID").IsLike("%_vault"))))
+            foreach (DbHouseHookPointItem housePointItem in DOLDB<DbHouseHookPointItem>.SelectObjects(DB.Column("HouseNumber").IsEqualTo(HouseNumber)))
             {
-                if (housePointItem.Index is >= 0 and < MAX_VAULT_COUNT)
+                if (housePointItem.Index is >= 0 and < MAX_VAULT_COUNT && IsHouseVaultTemplate(housePointItem.ItemTemplateID))
                     slots[housePointItem.Index] = true;
             }
 
@@ -1305,21 +1474,21 @@ namespace DOL.GS.Housing
 
         public override void InitializePermissionLevels() { }
 
-        public override bool AddPermission(GamePlayer player, PermissionType permType, int permLevel)
+        public override bool AddPermission(GamePlayer player, PermissionType permType, int permLevel, GamePlayer actor = null)
         {
             return false;
         }
 
-        public override bool AddPermission(string targetName, PermissionType permType, int permLevel)
+        public override bool AddPermission(string targetName, PermissionType permType, int permLevel, GamePlayer actor = null)
         {
             return false;
         }
 
-        public override void RemovePermission(int slot) { }
+        public override void RemovePermission(int slot, GamePlayer actor = null) { }
 
         public override void ClearAndDeletePermissions() { }
 
-        public override void AdjustPermissionSlot(int slot, int newPermLevel) { }
+        public override void AdjustPermissionSlot(int slot, int newPermLevel, GamePlayer actor = null) { }
 
         public override void SaveIntoDatabase() { }
 

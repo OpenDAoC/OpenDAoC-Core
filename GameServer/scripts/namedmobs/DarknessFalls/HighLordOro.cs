@@ -74,7 +74,7 @@ namespace DOL.GS
 
             return base.HasAbility(keyName);
         }
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
             foreach (GameNPC npc in GetNPCsInRadius(5000))
             {
@@ -83,7 +83,7 @@ namespace DOL.GS
                     npc.Die(killer);
                 }
             }
-            base.ProcessDeath(killer);
+            base.ProcessDeath(killer, measure);
         }
     }
 }

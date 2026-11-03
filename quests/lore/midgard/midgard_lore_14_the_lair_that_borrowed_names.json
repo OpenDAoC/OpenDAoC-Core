@@ -1,0 +1,142 @@
+{
+  "id": "midgard_lore_14_the_lair_that_borrowed_names",
+  "name": "The Camps That Borrowed Names",
+  "storytext": "The tomte near Jordheim West Gate were imitating old oath-words without understanding them. Tordis believes the next proof should be taken from the real tomte camps outside the city, where the same borrowed names may be moving between raiders rather than hiding below ground.",
+  "summary": "Tordis sends you through nearby tomte camps to learn whether the west-road warning is spreading camp to camp.",
+  "acceptText": "Tordis says copied words are dangerous because fools repeat them loudly and clever enemies repeat them correctly. The nearby tomte camps can show whether this warning is spreading by habit.",
+  "finishText": "Tordis says the camps prove the warning did not begin with one noisy raider band. The tomte borrowed names from something older, and the chain must now carry that proof toward the dead.",
+  "minLevel": 12,
+  "maxLevel": 16,
+  "recommendedLevel": 14,
+  "moneyReward": 0,
+  "expReward": 75000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_10_the_west_gate_warning",
+  "startNpcNames": [
+    "Tordis"
+  ],
+  "metadata": {
+    "chain": "The Ashen Watch-Oath",
+    "chapterRole": "Borrowed-name proof",
+    "overarchingStory": "Long ago, Midgard's roads were guarded by an oath between the living and the remembered dead. The living kept names warm by speech and feast-right; the dead warned the roads when oathbreakers, wolf-law, or Drakulv hunger pressed too close. That pact has frayed, and each chapter follows a verified Midgard place where the old warning has started speaking again.",
+    "dbAnchors": "Verified in local MariaDB blackthorn: Tordis Realm=2 Region=101; Tomte Camp, Bonk's Tomte Camp, and Smack's Tomte Camp area controllers Realm=0 Region=240; tomte plunderer, tomte pillager, and tomte aggressor Realm=0 Region=240 near the tomte camp cluster."
+  },
+  "steps": [
+    {
+      "stepId": "mid-lore-14-tordis",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Tordis why the tomte warning matters beyond Jordheim West Gate.",
+      "targetCount": 1,
+      "npcName": "Tordis",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The west gate taught us the tomte near Jordheim can mimic the shape of an oath, but mimicry is not yet proof of mastery. I do not want you sent into a hole simply because a hole sounds mysterious. The real question is whether the words are moving through the camps outside the city, from one noisy mouth to another, until borrowed warning becomes camp habit. Walk the tomte ground, break the raiders who carry the phrase, and learn whether this is spreading like gossip or being taught with purpose."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Tordis wants proof that the old road-names are spreading through nearby tomte camps, not merely echoing from one gate raid."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-14-tomte-camp",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to Tomte Camp and test the first camp rumor.",
+      "targetCount": 1,
+      "areaName": "Tomte Camp",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At Tomte Camp, the west-road warning feels less like a single omen and more like a phrase being traded around."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-14-plunderers",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat tomte plunderers carrying the borrowed warning through the camp.",
+      "targetCount": 5,
+      "mobName": "tomte plunderer"
+    },
+    {
+      "stepId": "mid-lore-14-bonk",
+      "order": 4,
+      "type": "travel_to_area",
+      "description": "Travel to Bonk's Tomte Camp and test whether the warning has spread.",
+      "targetCount": 1,
+      "areaName": "Bonk's Tomte Camp",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At Bonk's Tomte Camp, the borrowed names sound rougher, as if the raiders are using old duty as camp bravado."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-14-pillagers",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat tomte pillagers repeating the borrowed warning.",
+      "targetCount": 4,
+      "mobName": "tomte pillager"
+    },
+    {
+      "stepId": "mid-lore-14-smack",
+      "order": 6,
+      "type": "travel_to_area",
+      "description": "Travel to Smack's Tomte Camp and close the camp-to-camp proof.",
+      "targetCount": 1,
+      "areaName": "Smack's Tomte Camp",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At Smack's Tomte Camp, the warning has clearly become a shared habit rather than a single raider's noise."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-14-aggressors",
+      "order": 7,
+      "type": "kill_enemies",
+      "description": "Defeat tomte aggressors carrying the borrowed words furthest from the west gate.",
+      "targetCount": 4,
+      "mobName": "tomte aggressor",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The tomte borrowed the names and spread them by camp habit, but they did not create the older hunger behind the words."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-14-return",
+      "order": 8,
+      "type": "talk_to_npc",
+      "description": "Return to Tordis with proof from Nisse's Lair.",
+      "targetCount": 1,
+      "npcName": "Tordis",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "So the camps borrowed the names, and borrowing means there is a lender somewhere beyond the noise. That matters. A stolen oath can be laughed at when it sits in one raider's mouth, but when several camps repeat it, the realm has to ask who taught the lesson and what price they expect. Audun must hear this before the chain moves outward. He knows the old forms of guest-right and death-right better than I do, and he will know where borrowed names become remembered names."
+        }
+      ]
+    }
+  ]
+}

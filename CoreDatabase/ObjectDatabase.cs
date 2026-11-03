@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Data;
 using System.Globalization;
 using System.Linq;
 using System.Linq.Expressions;
@@ -10,6 +11,7 @@ using DOL.Database.Attributes;
 using DOL.Database.Connection;
 using DOL.Database.Handlers;
 using DOL.Logging;
+using DOL.Timing;
 
 namespace DOL.Database
 {
@@ -105,7 +107,7 @@ namespace DOL.Database
 					continue;
 				}
 				
-				foreach (var allowed in grp.GroupBy(item => item.AllowAdd))
+				foreach (var allowed in grp.GroupBy(item => item.AllowAdd && !item.IsDatabaseWriteProtected))
 				{
 					if (allowed.Key)
 					{
@@ -150,7 +152,7 @@ namespace DOL.Database
 						if (log.IsWarnEnabled)
 						{
 							foreach (var obj in allowed)
-								log.WarnFormat("AddObject: DataObject ({0}) not allowed to be added to Database", obj);
+								log.WarnFormat("AddObject: DataObject ({0}) not allowed to be added to Database or is write-protected", obj);
 						}
 						success = false;
 					}
@@ -190,39 +192,54 @@ namespace DOL.Database
 					continue;
 				}
 				
-				var objs = grp.Where(obj => obj.Dirty).ToArray();
-				var results = SaveObjectImpl(tableHandler, objs);
-				var resultsByObjs = results.Select((result, index) => new { Success = result, DataObject = objs[index] })
-					.GroupBy(obj => obj.Success);
-				
-				foreach (var resultGrp in resultsByObjs)
+				foreach (var allowed in grp.GroupBy(item => !item.IsDatabaseWriteProtected))
 				{
-					if (resultGrp.Key)
+					if (!allowed.Key)
 					{
-						// Save in Precache if tablehandler use it
-						if (tableHandler.UsesPreCaching)
+						if (log.IsWarnEnabled)
 						{
-							var primary = tableHandler.PrimaryKey;
-							if (primary != null)
+							foreach (var obj in allowed)
+								log.WarnFormat("SaveObject: DataObject ({0}) is write-protected and cannot be saved to Database", obj);
+						}
+
+						success = false;
+						continue;
+					}
+
+					var objs = allowed.Where(obj => obj.Dirty).ToArray();
+					var results = SaveObjectImpl(tableHandler, objs);
+					var resultsByObjs = results.Select((result, index) => new { Success = result, DataObject = objs[index] })
+						.GroupBy(obj => obj.Success);
+
+					foreach (var resultGrp in resultsByObjs)
+					{
+						if (resultGrp.Key)
+						{
+							// Save in Precache if tablehandler use it
+							if (tableHandler.UsesPreCaching)
 							{
-								foreach (var successObj in resultGrp.Select(obj => obj.DataObject))
-									tableHandler.SetPreCachedObject(primary.GetValue(successObj), successObj);
+								var primary = tableHandler.PrimaryKey;
+								if (primary != null)
+								{
+									foreach (var successObj in resultGrp.Select(obj => obj.DataObject))
+										tableHandler.SetPreCachedObject(primary.GetValue(successObj), successObj);
+								}
 							}
 						}
-					}
-					else
-					{
-						if (log.IsErrorEnabled)
+						else
 						{
-							foreach(var obj in resultGrp)
-								log.ErrorFormat("SaveObject: DataObject ({0}) could not be saved into database...", obj.DataObject);
+							if (log.IsErrorEnabled)
+							{
+								foreach(var obj in resultGrp)
+									log.ErrorFormat("SaveObject: DataObject ({0}) could not be saved into database...", obj.DataObject);
+							}
+							success = false;
 						}
-						success = false;
 					}
+
+					if (tableHandler.HasRelations)
+						success &= SaveObjectRelations(tableHandler, allowed);
 				}
-				
-				if (tableHandler.HasRelations)
-					success &= SaveObjectRelations(tableHandler, grp);				
 			}
 			return success;
 		}
@@ -258,7 +275,7 @@ namespace DOL.Database
 					continue;
 				}
 				
-				foreach (var allowed in grp.GroupBy(item => item.AllowDelete))
+				foreach (var allowed in grp.GroupBy(item => item.AllowDelete && !item.IsDatabaseWriteProtected))
 				{
 					if (allowed.Key)
 					{
@@ -303,7 +320,7 @@ namespace DOL.Database
 						if (log.IsWarnEnabled)
 						{
 							foreach (var obj in allowed)
-								log.WarnFormat("DeleteObject: DataObject ({0}) not allowed to be deleted from Database", obj);
+								log.WarnFormat("DeleteObject: DataObject ({0}) not allowed to be deleted from Database or is write-protected", obj);
 						}
 						success = false;
 					}
@@ -344,7 +361,7 @@ namespace DOL.Database
 				foreach (var grp in groups)
 				{
 					// Group by object that can be added or saved
-					foreach (var allowed in grp.GroupBy(obj => grp.Key ? obj.Remote.Dirty : obj.Remote.AllowAdd))
+					foreach (var allowed in grp.GroupBy(obj => !obj.Remote.IsDatabaseWriteProtected && (grp.Key ? obj.Remote.Dirty : obj.Remote.AllowAdd)))
 					{
 						if (allowed.Key)
 						{
@@ -383,7 +400,17 @@ namespace DOL.Database
 						else
 						{
 							// Objects that could not be added can lead to failure
-							if (!grp.Key)
+							if (allowed.Any(obj => obj.Remote.IsDatabaseWriteProtected))
+							{
+								if (log.IsWarnEnabled)
+								{
+									foreach (var obj in allowed.Where(obj => obj.Remote.IsDatabaseWriteProtected))
+										log.WarnFormat("SaveObjectRelations: Related DataObject ({0}) is write-protected and cannot be saved to Database", obj.Remote);
+								}
+								success = false;
+							}
+
+							if (!grp.Key && allowed.Any(obj => !obj.Remote.IsDatabaseWriteProtected))
 							{
 								if (log.IsWarnEnabled)
 								{
@@ -427,7 +454,7 @@ namespace DOL.Database
 					.SelectMany(obj => obj).Where(obj => obj.Remote != null && obj.Remote.IsPersisted)
 					: dataObjects.Select(obj => new { Local = obj, Remote = (DataObject)relation.GetValue(obj) }).Where(obj => obj.Remote != null && obj.Remote.IsPersisted);
 				
-				foreach (var grp in groups.GroupBy(obj => obj.Remote.AllowDelete))
+				foreach (var grp in groups.GroupBy(obj => obj.Remote.AllowDelete && !obj.Remote.IsDatabaseWriteProtected))
 				{
 					if (grp.Key)
 					{
@@ -530,7 +557,9 @@ namespace DOL.Database
 					{
 						// Check if Loading is needed
 						if (!(relation.Relation.AutoLoad || force))
+						{
 							continue;
+						}
 						
 						var remoteName = AttributeUtil.GetTableOrViewName(relation.ValueType);
 						try
@@ -542,7 +571,6 @@ namespace DOL.Database
 							// Select Object On Relation Constraint
 							var localBind = tableHandler.FieldElementBindings.Single(bind => bind.ColumnName.Equals(relation.Relation.LocalField, StringComparison.OrdinalIgnoreCase));
 							var remoteBind = remoteHandler.FieldElementBindings.Single(bind => bind.ColumnName.Equals(relation.Relation.RemoteField, StringComparison.OrdinalIgnoreCase));
-							
 							FillObjectRelationsImpl(relation, localBind, remoteBind, remoteHandler, grp);
 						}
 						catch (Exception re)
@@ -579,6 +607,7 @@ namespace DOL.Database
 		/// <param name="dataObjects">DataObjects to Populate</param>
 		protected virtual void FillObjectRelationsImpl(ElementBinding relationBind, ElementBinding localBind, ElementBinding remoteBind, DataTableHandler remoteHandler, IEnumerable<DataObject> dataObjects)
 		{
+			List<DataObject> dataObjectList = dataObjects.ToList();
 			Type type = relationBind.ValueType;
 			bool isElementType = false;
 
@@ -591,7 +620,7 @@ namespace DOL.Database
 			if (remoteHandler.UsesPreCaching)
 			{
 				// This Select directly corresponds to each item in dataObjects, maintaining order.
-				var objsResults = dataObjects.Select(obj =>
+				var objsResults = dataObjectList.Select(obj =>
 				{
 					if (remoteHandler.PrimaryKeys.All(pk => pk.ColumnName.Equals(remoteBind.ColumnName, StringComparison.OrdinalIgnoreCase)))
 					{
@@ -625,13 +654,13 @@ namespace DOL.Database
 					}
 				});
 
-				var resultByObjsFromCache = dataObjects.Zip(objsResults, (dataObj, results) => new { DataObject = dataObj, Results = results });
+				var resultByObjsFromCache = dataObjectList.Zip(objsResults, (dataObj, results) => new { DataObject = dataObj, Results = results });
 				AssignRelations(resultByObjsFromCache, isElementType, type, relationBind);
 				FillObjectRelations(resultByObjsFromCache.SelectMany(result => result.Results), false);
 				return;
 			}
 
-			List<object> localKeys = dataObjects
+			List<object> localKeys = dataObjectList
 				.Select(o => localBind.GetValue(o))
 				.Where(v => v != null)
 				.Distinct()
@@ -639,7 +668,7 @@ namespace DOL.Database
 
 			if (localKeys.Count == 0)
 			{
-				foreach (DataObject obj in dataObjects)
+				foreach (DataObject obj in dataObjectList)
 					relationBind.SetValue(obj, null);
 
 				return;
@@ -647,9 +676,11 @@ namespace DOL.Database
 
 			WhereClause batchWhereClause = DB.Column(remoteBind.ColumnName).IsIn(localKeys);
 			IEnumerable<DataObject> allRelatedObjects = MultipleSelectObjectsImpl(remoteHandler, [batchWhereClause]).FirstOrDefault() ?? Enumerable.Empty<DataObject>();
-			ILookup<object, DataObject> relatedObjectsMap = allRelatedObjects.ToLookup(r => remoteBind.GetValue(r));
+			List<DataObject> allRelatedObjectList = allRelatedObjects.ToList();
 
-			var resultByObjs = dataObjects.Select(obj =>
+			ILookup<object, DataObject> relatedObjectsMap = allRelatedObjectList.ToLookup(r => remoteBind.GetValue(r));
+
+			var resultByObjs = dataObjectList.Select(obj =>
 			{
 				object localKeyValue = localBind.GetValue(obj);
 				IEnumerable<DataObject> related;
@@ -717,6 +748,39 @@ namespace DOL.Database
 		{
 			return FindObjectsByKey<TObject>(new [] { key }).FirstOrDefault();
 		}
+
+		/// <summary>
+		/// Retrieve a DataObject from database based on its primary key value, optionally loading its relations.
+		/// </summary>
+		/// <param name="key">Primary Key Value</param>
+		/// <param name="loadRelations">Whether relations marked for automatic loading should be populated.</param>
+		/// <returns>Object found or null if not found</returns>
+		public TObject FindObjectByKey<TObject>(object key, bool loadRelations = true)
+			where TObject : DataObject
+		{
+			if (loadRelations)
+				return FindObjectByKey<TObject>(key);
+
+			var tableHandler = GetTableOrViewHandler(typeof(TObject));
+			if (tableHandler == null)
+			{
+				if (log.IsErrorEnabled)
+					log.ErrorFormat("FindObjectByKey: DataObject Type ({0}) not registered !", typeof(TObject).FullName);
+
+				throw new DatabaseException(string.Format("Table {0} is not registered for Database Connection...", typeof(TObject).FullName));
+			}
+
+			if (tableHandler.UsesPreCaching)
+				return tableHandler.GetPreCachedObject(key)?.CreateDatabaseWriteProtectedCopy() as TObject;
+
+			TObject obj = FindObjectByKeyImpl(tableHandler, new [] { key }).FirstOrDefault() as TObject;
+			if (obj != null)
+			{
+				obj.ProtectFromDatabaseWrites();
+				obj.TakeSnapshot();
+			}
+			return obj;
+		}
 		
 		/// <summary>
 		/// Retrieve a Collection of DataObjects from database based on their primary key values
@@ -764,7 +828,39 @@ namespace DOL.Database
 		public List<TObject> SelectObjects<TObject>(WhereClause whereClause)
 			where TObject : DataObject
 		{
-			return MultipleSelectObjects<TObject>(new[] { whereClause }).First();
+			return MultipleSelectObjects<TObject>(new[] { whereClause }).FirstOrDefault();
+		}
+
+		public List<TObject> SelectObjectsRaw<TObject>(string where)
+			where TObject : DataObject
+		{
+			var tableHandler = GetTableOrViewHandler(typeof(TObject));
+			if (tableHandler == null)
+			{
+				if (log.IsErrorEnabled)
+					log.ErrorFormat("SelectObjects: DataObject Type ({0}) not registered !", typeof(TObject).FullName);
+
+				throw new DatabaseException(string.Format("Table {0} is not registered for Database Connection...", typeof(TObject).FullName));
+			}
+
+			long start = MonotonicTime.NowMs;
+			
+			//	var objs = SelectObjectsRawImpl(tableHandler, where, parameters).Select(res => res.OfType<TObject>().ToArray());
+			var objs = SelectObjectsRawImpl(tableHandler, where).Select(res => res as TObject).ToList();
+
+			FillObjectRelations(objs.Select(obj => obj), false);
+
+			if (log.IsDebugEnabled)
+				log.DebugFormat("SelectObjectsRaw: SQL RawQuery exec time {0}ms", MonotonicTime.NowMs - start);
+			else if (log.IsWarnEnabled)
+			{
+				long diff = MonotonicTime.NowMs - start;
+
+				if (diff > LONG_EXEC_THRESHOLD)
+					log.WarnFormat("SelectObjectsRaw: SQL RawQuery took {0}ms!\n{1}", diff, where);
+			}
+
+			return objs;
 		}
 
 		public List<List<TObject>> MultipleSelectObjects<TObject>(IEnumerable<WhereClause> whereClauseBatch)
@@ -868,6 +964,19 @@ namespace DOL.Database
 			throw new NotImplementedException();
 		}
 
+		/// <summary>
+		/// Execute a parameterized raw non-query on the database.
+		/// </summary>
+		public virtual bool ExecuteNonQuery(string rawQuery, IEnumerable<QueryParameter> parameters)
+		{
+			throw new NotImplementedException();
+		}
+
+		public virtual void ExecuteReader(string rawQuery, IEnumerable<QueryParameter> parameters, Action<IDataReader> read)
+		{
+			throw new NotImplementedException();
+		}
+
 		#endregion
 
 		#region Implementation
@@ -895,15 +1004,16 @@ namespace DOL.Database
 		/// <returns>True if objects were deleted successfully; false otherwise</returns>
 		protected abstract IEnumerable<bool> DeleteObjectImpl(DataTableHandler tableHandler, IEnumerable<DataObject> dataObjects);
 
-		/// <summary>
-		/// Retrieve a Collection of DataObjects Sets from database filtered by Parametrized Where Expression
-		/// </summary>
-		/// <param name="tableHandler">Table Handler for these DataObjects</param>
-		/// <param name="whereExpression">Parametrized Where Expression</param>
-		/// <param name="parameters">Parameters for filtering</param>
-		/// <param name="isolation">Isolation Level</param>
-		/// <returns>Collection of DataObjects Sets matching Parametrized Where Expression</returns>
-		protected abstract List<List<DataObject>> SelectObjectsImpl(DataTableHandler tableHandler, string whereExpression, IEnumerable<IEnumerable<QueryParameter>> parameters, Transaction.EIsolationLevel isolation);
+        /// <summary>
+        /// Retrieve a Collection of DataObjects Sets from database filtered by Parametrized Where Expression
+        /// </summary>
+        /// <param name="tableHandler">Table Handler for these DataObjects</param>
+        /// <param name="whereExpression">Parametrized Where Expression</param>
+        /// <param name="parameters">Parameters for filtering</param>
+        /// <param name="isolation">Isolation Level</param>
+        /// <returns>Collection of DataObjects Sets matching Parametrized Where Expression</returns>
+        protected abstract List<List<DataObject>> SelectObjectsImpl(DataTableHandler tableHandler, string whereExpression, IEnumerable<IEnumerable<QueryParameter>> parameters, Transaction.EIsolationLevel isolation);
+        protected abstract List<DataObject> SelectObjectsRawImpl(DataTableHandler tableHandler, string whereExpression);
 
 		protected abstract List<List<DataObject>> MultipleSelectObjectsImpl(DataTableHandler tableHandler, IEnumerable<WhereClause> whereClauseBatch);
 

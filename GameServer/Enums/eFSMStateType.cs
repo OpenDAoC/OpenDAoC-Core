@@ -9,6 +9,8 @@
         ROAMING,
         RETURN_TO_SPAWN,
         PATROLLING,
-        PASSIVE
+        PASSIVE,
+        ATTACKING_TOWN,
+        TOWN_DEFENSE
     }
 }

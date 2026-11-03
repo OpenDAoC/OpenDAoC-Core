@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="midgard-rogue-epic-45-war-concluded-ii"
+       version="2"
+       name="Epic - War Concluded II"
+       startNpcId="epic-midgard-fionnuala"
+       minLevel="45"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-rogue-epic-48-war-concluded-iii">
+    <summary>Hear Fionnuala's warning, kill Ajniollia in Vanern Swamp, give her scroll to Masrim, and report the handoff to Morlin Caan.</summary>
+    <story>Fionnuala identifies Ajniollia as another keeper of the Hibernian conspiracy. After Ajniollia falls, her scroll reaches Masrim, whose ancestors must interpret the evidence before Morlin receives the report.</story>
+    <notes>Allakhazam's index labels this continuation level 47 in its level-45 row; its archived walkthrough reports 608+ million XP for the level-47 stage. Ajniollia's source location is Vanern Swamp 45,800 by 62,830.</notes>
+    <offer-npcs>
+        <npc npcId="epic-midgard-fionnuala" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="25, 23" />
+        <quest-completed questId="midgard-rogue-epic-43-war-concluded-i" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="rog45scroll"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="00-fionnuala">
+            <title>Fionnuala's Warning</title>
+            <description>Speak with Fionnuala in Yggdra Forest and learn why Ajniollia is the next name in the Hibernian conspiracy.</description>
+            <goal>Speak with Fionnuala in Yggdra Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-fionnuala">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have come at the right moment. Masrim's materials confirm what I feared, and the pattern they reveal is more deliberate than any border raid or passing alliance. Someone in Hibernia has been carrying the conspiracy forward through trusted keepers, each one holding only enough knowledge to protect the next name. The name that now stands before us is Ajniollia. She is in Vanern Swamp, and she may be carrying the next proof of who directs this design. Find her, end her part in the chain, and bring back whatever she guarded so I can determine whether the danger reaches farther than we believed.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-midgard-fionnuala" />
+            </objectives>
+        </step>
+        <step id="01-ajniollia">
+            <title>Ajniollia</title>
+            <description>The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Ajniollia in Vanern Swamp.</goal>
+            <objectives>
+                <kill mobId="epic-midgard-ajniollia" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="rog45scroll"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="02-masrim-scroll">
+            <title>Masrim's Scroll</title>
+            <description>Carry Ajniollia's scroll from Vanern Swamp to Masrim in Fort Atla. The evidence must reach the seer who can judge its meaning.</description>
+            <goal>Give Ajniollia's scroll to Masrim in Fort Atla.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-masrim">
+                    <on-receive-item itemId="rog45scroll">
+                        <actions>
+                            <say-to-player target="event-player">You have brought Ajniollia's scroll to me, and I can feel the importance of the message before I know what it contains. I am blind and cannot read its contents with my own eyes, but blindness has never meant that I stand without counsel. I will place the scroll with the questions I have carried to my ancestors and ask them to follow the meaning hidden within it. Do not let this evidence remain in your keeping while the enemy changes its plans. Return to Morlin Caan in Jordheim and tell him that Ajniollia's scroll has reached me, that the Hibernian conspiracy is deeper than one keeper, and that my report will follow when the dead have answered.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="epic-midgard-masrim"
+                              itemId="rog45scroll"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="rog45scroll"
+                             count="1" />
+            </on-complete>
+        </step>
+        <step id="03-report-morlin">
+            <title>Morlin's Reckoning</title>
+            <description>Masrim has accepted Ajniollia's scroll and begun consulting her ancestors. Return to Morlin Caan in Jordheim and report that the evidence has reached Fort Atla.</description>
+            <goal>Report to Morlin Caan in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Masrim's report has reached me through the road between Fort Atla and Jordheim, and I understand why she sent you before her ancestors finished their answer. You defeated Ajniollia, carried the scroll she guarded into Masrim's hands, and confirmed that the Hibernian conspiracy has not ended with the fall of one keeper. I will record this evidence beside the accounts of Pellinistra, Eibhilin, and the undead command we have pursued across Midgard. Masrim must now follow the message into its next danger, while you carry the knowledge that this war is being directed by hands still hidden from us.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" />
+            </objectives>
+            <on-complete>
+                <complete-quest />
+            </on-complete>
+        </step>
+    </steps>
+                                                                <rewards experience="608000000" money="20000" realmPoints="0" bountyPoints="0">
+                                    <item itemId="rog48snow" count="1" class="25" />
+                                    <item itemId="rog48dance" count="1" class="23" />
+                                </rewards>
+</quest>

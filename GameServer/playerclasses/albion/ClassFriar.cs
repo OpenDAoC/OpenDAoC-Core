@@ -10,11 +10,12 @@ namespace DOL.GS.PlayerClass
 		public ClassFriar()
 			: base()
 		{
+			// [BT] Friar: Tertiary Stat attribute changed from Strength to Dexterity.
 			m_profession = "PlayerClass.Profession.DefendersofAlbion";
 			m_specializationMultiplier = 15;
 			m_primaryStat = eStat.PIE;
 			m_secondaryStat = eStat.CON;
-			m_tertiaryStat = eStat.STR;
+			m_tertiaryStat = eStat.DEX;
 			m_manaStat = eStat.PIE;
 			// Damage table is unknown.
 			// Uthgard had 360 (from DoL).
@@ -22,7 +23,7 @@ namespace DOL.GS.PlayerClass
 			// Phoenix had 400 (staff), but was buffed to 420.
 			// Live (late 2025) has 400.
 			m_wsbase = 380;
-			m_baseHP = 720;
+			m_baseHP = 770;
 		}
 
 		public override bool HasAdvancedFromBaseClass()

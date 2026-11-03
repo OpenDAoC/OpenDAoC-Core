@@ -17,7 +17,21 @@ namespace DOL.AI
         public ServiceObjectId ServiceObjectId { get; } = new(ServiceObjectType.Brain);
         public virtual GameNPC Body { get; set; }
         public virtual int ThinkInterval { get; set; } = 2500;
-        public bool IsActive => Body != null && Body.IsAlive && Body.ObjectState is GameObject.eObjectState.Active && Body.IsVisibleToPlayers;
+        public bool IsActive
+        {
+            get
+            {
+                if (Body == null || !Body.IsAlive || Body.ObjectState is not GameObject.eObjectState.Active)
+                    return false;
+
+                return NpcBrainRegionOverrides.GetMode(Body) switch
+                {
+                    NpcBrainRegionMode.ForcedOn => true,
+                    NpcBrainRegionMode.ForcedOff => false,
+                    _ => Body.IsVisibleToPlayers
+                };
+            }
+        }
         public long NextThinkTick { get; set; }
         protected virtual int ThinkOffsetOnStart => Util.Random(750, 3000);
 
@@ -41,6 +55,10 @@ namespace DOL.AI
         /// <returns>true if started</returns>
         public virtual bool Start()
         {
+            // [BT]
+            if (NpcBrainRegionOverrides.IsForcedOff(Body))
+                return false;
+
             if (!ServiceObjectStore.Add(this))
                 return false;
 
@@ -60,7 +78,8 @@ namespace DOL.AI
                 return false;
 
             // Without `IsActive` check, charming a NPC that's returning to spawn would teleport it.
-            if (!Body.IsAtSpawn && !IsActive)
+            // [BT] Region-forced-off brains should stop thinking without moving every mob back home.
+            if (!NpcBrainRegionOverrides.IsForcedOff(Body) && !Body.IsAtSpawn && !IsActive)
                 Body.MoveInRegion(Body.CurrentRegionID, Body.SpawnPoint.X, Body.SpawnPoint.Y, Body.SpawnPoint.Z, Body.SpawnHeading);
 
             FSM?.SetCurrentState(eFSMStateType.WAKING_UP);
@@ -121,12 +140,39 @@ namespace DOL.AI
         }
 
         /// <summary>
+        /// Stops the brain thinking, for use when being replaced by a new brain
+        /// </summary>
+        /// <returns>true if stopped</returns>
+        public virtual bool Pause()
+        {
+            FSM?.SetCurrentState(eFSMStateType.IDLE);
+            return ServiceObjectStore.Remove(this);
+        }
+
+        /// <summary>
+        /// Removes player references that can no longer be used by a brain. Scripted encounter
+        /// brains often keep a short-lived target list between casts; a disconnected player must
+        /// not remain rooted there until the encounter resets.
+        /// </summary>
+        protected static void PruneInactivePlayers(List<GamePlayer> players)
+        {
+            players?.RemoveAll(static player => player == null
+                || player.ObjectState is not GameObject.eObjectState.Active
+                || !player.IsAlive);
+        }
+
+        /// <summary>
         /// Receives all messages of the body
         /// </summary>
         /// <param name="e">The event received</param>
         /// <param name="sender">The event sender</param>
         /// <param name="args">The event arguments</param>
         public virtual void Notify(DOLEvent e, object sender, EventArgs args) { }
+
+        public virtual void KillFSM()
+        {
+            FSM?.KillFSM();
+        }
 
         /// <summary>
         /// This method is called whenever the brain does some thinking

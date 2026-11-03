@@ -14,15 +14,12 @@ namespace DOL.GS
 
         protected ushort m_startModel = 0;
 
-        public override ushort Icon {
-            get
-            {
-                if (Owner is GameNPC) return 411;
-                else return 3034;
-            }
-        }
-        public override string Name { get { return "Charge"; } }
-        public override bool HasPositiveEffect { get { return true; } }
+        // Reference to the speed boost effect so we can cancel it when the player attacks
+        public ECSGameEffect SpeedEffect { get; set; }
+
+        public override ushort Icon => Owner is GameNPC ? (ushort)411 : (ushort)3034;
+        public override string Name => "Charge";
+        public override bool HasPositiveEffect => true;
 
         public override void OnStartEffect()
         {
@@ -51,32 +48,12 @@ namespace DOL.GS
                 return;
 
             //m_startTick = living.CurrentRegion.Time;
-            foreach (GamePlayer t_player in Owner.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            foreach (GamePlayer playerInRange in Owner.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
-                t_player.Out.SendSpellEffectAnimation(Owner, Owner, 7035, 0, false, 1);
+                playerInRange.Out.SendSpellEffectAnimation(Owner, Owner, 7035, 0, false, 1);
             }
-
-            ////sets player into combat mode
-            //living.LastAttackTickPvP = m_startTick;
-            //ArrayList speedSpells = new ArrayList();
-            //lock (living.EffectList.Lock)
-            //{
-            //    foreach (IGameEffect effect in living.EffectList)
-            //    {
-            //        if (effect is GameSpellEffect == false) continue;
-            //        if ((effect as GameSpellEffect).Spell.SpellType == eSpellType.SpeedEnhancement)
-            //            speedSpells.Add(effect);
-            //    }
-            //}
-            //foreach (GameSpellEffect spell in speedSpells)
-            //    spell.Cancel(false);
-            //m_living.BuffBonusMultCategory1.Set((int)eProperty.MaxSpeed, this, PropertyCalc.MaxSpeedCalculator.SPEED3);
-            //m_living.TempProperties.setProperty("Charging", true);
-            //if (m_living is GamePlayer)
-            //    ((GamePlayer)m_living).Out.SendUpdateMaxSpeed();
-            //StartTimers();
-            //m_living.EffectList.Add(this);
         }
+        
         public override void OnStopEffect()
         {
             Cancel(false);
@@ -84,15 +61,9 @@ namespace DOL.GS
 
         public void Cancel(bool playerCancel)
         {
-            //m_living.TempProperties.removeProperty("Charging");
-            //m_living.EffectList.Remove(this);
-            //m_living.BuffBonusMultCategory1.Remove((int)eProperty.MaxSpeed, this);
             //Send messages
             if (OwnerPlayer != null)
             {
-                //GamePlayer player = m_living as GamePlayer;
-                //player.Out.SendUpdateMaxSpeed();
-                
                 // "You no longer seem so crazy!"
                 OwnerPlayer.Out.SendMessage(LanguageMgr.GetTranslation(OwnerPlayer.Client, "Effects.ChargeEffect.EndCharge"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 // "{0} ceases their charge!"

@@ -13,7 +13,14 @@ namespace DOL.GS.RealmAbilities
 	public class RealmAbility : Ability
 	{
 		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-		public RealmAbility(DbAbility ability, int level) : base(ability, level) { }
+
+        /// <summary>
+        /// max level this RA can reach
+        /// </summary>
+        public virtual int MaxLevel => 0;
+		public override eSkillPage SkillType => eSkillPage.RealmAbilities;
+
+        public RealmAbility(DbAbility ability, int level) : base(ability, level) { }
 
 		public virtual int CostForUpgrade(int currentLevel)
 		{
@@ -29,14 +36,12 @@ namespace DOL.GS.RealmAbilities
 		{
 			return true;
 		}
-
-		/// <summary>
-		/// max level this RA can reach
-		/// </summary>
-		public virtual int MaxLevel
+		
+		public virtual bool CheckRequirement(GamePlayer player, int level)
 		{
-			get { return 0; }
+			return true;
 		}
+
 
 		/// <summary>
 		/// Delve for this RA
@@ -55,34 +60,38 @@ namespace DOL.GS.RealmAbilities
 					w.AddKeyValuePair(string.Format("TrainingCost_{0}", i + 1), CostForUpgrade(i));
 			}
 		}
-
-		public override string Name
-		{
-			get
-			{
-				//Lifeflight: Right after a RA is trained the m_name already contains the roman numerals
-				//So check to see if it ends with the correct RomanLevel, and if so just return m_name
-				if (m_name.EndsWith(getRomanLevel()))
-					return m_name;
-				else
-					return (Level <= 1) ? base.Name : m_name + " " + getRomanLevel();
-			}
-		}
-
-
-		public override eSkillPage SkillType
-		{
-			get
-			{
-				return eSkillPage.RealmAbilities;
-			}
-		}
 	}
 
 	public class TimedRealmAbility : RealmAbility
 	{
 
-		public TimedRealmAbility(DbAbility ability, int level) : base(ability, level) { }
+		public override int MaxLevel => ServerProperties.Properties.USE_NEW_ACTIVES_RAS_SCALING ? 5 : 3;
+
+		public override IList<string> DelveInfo
+		{
+			get
+			{
+				IList<string> list = base.DelveInfo;
+				int size = list.Count;
+				AddEffectsInfo(list);
+
+				if (list.Count > size)
+				{ // something was added
+					list.Insert(size, "");	// add empty line
+				}
+
+				size = list.Count;
+				AddReUseDelayInfo(list);
+				if (list.Count > size)
+				{ // something was added
+					list.Insert(size, "");	// add empty line
+				}
+
+				return list;
+			}
+		}
+
+        public TimedRealmAbility(DbAbility ability, int level) : base(ability, level) { }
 
 		public override int CostForUpgrade(int level)
 		{
@@ -100,15 +109,15 @@ namespace DOL.GS.RealmAbilities
 			}
 			else
 			{
-				return (level + 1) * 5;
+				return 10;
 			}
 
-			
+
 		}
 
 		public override bool CheckRequirement(GamePlayer player)
 		{
-			return true;
+			return player.Level >=40;
 		}
 
 		public virtual int GetReUseDelay(int level)
@@ -141,20 +150,6 @@ namespace DOL.GS.RealmAbilities
 		{
 		}
 
-		public override int MaxLevel
-		{
-			get
-			{
-				if(ServerProperties.Properties.USE_NEW_ACTIVES_RAS_SCALING)
-				{
-					return 5;
-				}
-				else
-				{
-					return 3;
-				}
-			}
-		}
 
 		public override void AddDelve(ref MiniDelveWriter w)
 		{
@@ -169,30 +164,6 @@ namespace DOL.GS.RealmAbilities
 		public virtual void DisableSkill(GameLiving living)
 		{
 			living.DisableSkill(this, GetReUseDelay(Level) * 1000);
-		}
-
-		public override IList<string> DelveInfo
-		{
-			get
-			{
-				IList<string> list = base.DelveInfo;
-				int size = list.Count;
-				AddEffectsInfo(list);
-
-				if (list.Count > size)
-				{ // something was added
-					list.Insert(size, "");	// add empty line
-				}
-
-				size = list.Count;
-				AddReUseDelayInfo(list);
-				if (list.Count > size)
-				{ // something was added
-					list.Insert(size, "");	// add empty line
-				}
-
-				return list;
-			}
 		}
 
 
@@ -262,6 +233,13 @@ namespace DOL.GS.RealmAbilities
 		public virtual bool CheckPreconditions(GameLiving living, long bitmask)
 		{
 			GamePlayer player = living as GamePlayer;
+			if (!CheckRequirement(player))
+            {
+                player.Out.SendMessage($"You do not meet the requirements to use this realm ability!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return true;
+
+            }
+
 			if ((bitmask & DEAD) != 0 && !living.IsAlive)
 			{
 				if (player != null)
@@ -356,15 +334,11 @@ namespace DOL.GS.RealmAbilities
 	public abstract class StyleRealmAbility : TimedRealmAbility
 	{
 		public Style StyleToUse;
+		public override int MaxLevel => 1;
 
-		public StyleRealmAbility(DbAbility ability, int level) : base(ability, level)
+        public StyleRealmAbility(DbAbility ability, int level) : base(ability, level)
 		{
 			StyleToUse = CreateStyle();
-		}
-
-		public override int MaxLevel
-		{
-			get { return 1; }
 		}
 
 		public override int CostForUpgrade(int currentLevel)
@@ -396,7 +370,9 @@ namespace DOL.GS.RealmAbilities
 
 	public class L5RealmAbility : RealmAbility
 	{
-		public L5RealmAbility(DbAbility ability, int level) : base(ability, level) { }
+		public override int MaxLevel => ServerProperties.Properties.USE_NEW_PASSIVES_RAS_SCALING ? 9 : 5;
+
+        public L5RealmAbility(DbAbility ability, int level) : base(ability, level) { }
 
 		public override int CostForUpgrade(int level)
 		{
@@ -441,34 +417,13 @@ namespace DOL.GS.RealmAbilities
 				return Level <= 5;
 			}
 		}
-
-		public override int MaxLevel
-		{
-			get
-			{
-				if (ServerProperties.Properties.USE_NEW_PASSIVES_RAS_SCALING)
-				{
-					return 9;
-				}
-				else
-				{
-					return 5;
-				}
-			}
-		}
 	}
 
 	public class RR5RealmAbility : TimedRealmAbility
 	{
-		public RR5RealmAbility(DbAbility ability, int level) : base(ability, level) { }
-
-		public override int MaxLevel
-		{
-			get
-			{
-				return 1;
-			}
-		}
+		public override int MaxLevel => 1;
+        
+        public RR5RealmAbility(DbAbility ability, int level) : base(ability, level) { }
 
 		public override bool CheckRequirement(GamePlayer player)
 		{
@@ -479,32 +434,5 @@ namespace DOL.GS.RealmAbilities
 		{
 			return 0;
 		}
-
 	}
-
-	/*
-	public class L1RealmAbility : TimedRealmAbility
-	{
-		public L1RealmAbility(DBAbility ability, int level) : base(ability, level) { }
-
-		public override int MaxLevel
-		{
-			get
-			{
-				return 1;
-			}
-		}
-
-		public override bool CheckRequirement(GamePlayer player)
-		{
-			return player.RealmLevel >= 40;
-		}
-
-		public override int CostForUpgrade(int level)
-		{
-			return 14;
-		}
-
-	}
-	*/
 }

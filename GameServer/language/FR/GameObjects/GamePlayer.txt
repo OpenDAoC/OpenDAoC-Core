@@ -83,7 +83,7 @@ GamePlayer.DrowningTimerCallback.CannotBreath:		Vous ne pouvez pas respirer sous
 GamePlayer.DrowningTimerCallback.Take5%Damage:		Vous perdez 5% de votre total de points de vie.
 GamePlayer.DuelStop.DuelEnds:				Votre duel se termine.
 GamePlayer.GainBountyPoints.YouGet:			Vous obtenez {0} primes de royaume.
-GamePlayer.GainCraftingSkill.GainSkill:         Vous gagnez une compétence en {0}. ({1})
+GamePlayer.GainCraftingSkill.GainSkill:         Vous gagnez une +{0} compétence en {1}. ({2})
 GamePlayer.GainCraftingSkill.ReachedSkill:      {0} a atteind le titre "Légendaire" en {1}
 GamePlayer.GainExperience.CampBonus:         ({0} bonus de camp)
 GamePlayer.GainExperience.CannotRaise:         Vous ne pouvez pas atteindre le niveau 6 avant d'avoir choisi votre voie!     

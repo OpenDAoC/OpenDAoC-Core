@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="midgard-rogue-epic-20-a-war-of-old-ii"
+       version="6"
+       name="Epic - A War of Old II"
+       startNpcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"
+       minLevel="20"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-rogue-epic-25-a-war-of-old-iii">
+    <summary>Return to Morlin Caan, hear Masrim's warning about Lieutenant Salurn, question Keapi in Nalliten, and defeat the undead lieutenant.</summary>
+    <story>Scout Argyle was only one splinter of Arthur's lost army. Masrim's ancestors now sense an undead lieutenant raiding the roads between Nalliten and Myrkwood. The dead do not tire, fear, or spare travelers. Find the officer who still commands them and break another link in the old invasion.</story>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="25, 23" />
+        <quest-completed questId="midgard-rogue-epic-15-a-war-of-old-i" />
+    </eligibility>
+    <steps>
+        <step id="speak-with-morlin">
+            <title>Morlin's Warning</title>
+            <description>Morlin Caan has heard that Masrim knows of more Albion undead. Speak with him in Jordheim, then carry his direction to Masrim in Fort Atla.</description>
+            <goal>Speak with Morlin Caan in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have returned to me at the right time. The old reports were not the end of the matter: Masrim has heard of more Albion undead moving through Midgard, and her knowledge may point us toward the officer still directing them. Go to Masrim in Fort Atla and hear what she has learned. She will tell you which witness can place Lieutenant Salurn and his raiders on the road, but you must first give her my direction and listen before you take up the hunt. Do not mistake this for a simple request to kill whatever dead soldier you find. Masrim has followed this threat through reports, memory, and the warnings of her ancestors, and the next step depends on carrying her account back to the named people rather than chasing a rumor of your own.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" />
+            </objectives>
+        </step>
+        <step id="answer-masrims-summons">
+            <title>Masrim's Warning</title>
+            <description>Morlin has sent you to Masrim in Fort Atla, where she has heard of more Albion undead and can name the officer behind the raids.</description>
+            <goal>Speak with Masrim in Fort Atla.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-masrim">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Morlin sent you because he understands that the reports have grown beyond a single restless patrol. My ancestors have heard of more Albion undead, and their account gives a name to the danger: Lieutenant Salurn, an officer whose dead followers have been raiding the roads near Nalliten and southern Myrkwood. I will not send you after him on rumor alone. Go to Keapi, the poison merchant in Nalliten, and ask her about the Albion undead. She has heard the travelers' reports and can tell you where Salurn's group was last seen. Listen to her before you take the road, because the dead still move with purpose, and learning the path of their command matters as much as striking down the lieutenant who carries it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-midgard-masrim" />
+            </objectives>
+        </step>
+        <step id="ask-keapi-about-the-undead">
+            <title>Keapi's Warning</title>
+            <description>Masrim's visions name Lieutenant Salurn and place his last attacks near Nalliten. Ask Keapi about the Albion undead; she will tell you where Salurn and his armsmen were last seen.</description>
+            <goal>Speak with Keapi in Nalliten about Albion undead.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-keapi">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I give you a guarded look, because I have already guessed that Masrim's warning brought you to Nalliten. Travelers have carried troubling reports to me from the roads: Albion dead move with discipline, and an officer named Lieutenant Salurn appears to direct their violence. If you truly came to learn where the undead have gone, do not waste my time with a vague request. Ask me plainly about the [Albion undead], and I will decide whether you are prepared to hear where Salurn and his armsmen were last seen. The answer is dangerous, but ignorance will not make the roads safer.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Albion undead">
+                        <actions>
+                            <say-to-player>I study you with open suspicion, then lower my voice so the travelers around us will not hear the name you have brought into Nalliten. These reports are not tavern gossip: Lieutenant Salurn commands Albion dead who strike without fatigue, fear, or mercy, and I have heard that his armsmen move along the road toward the high ridge southeast of Nalliten, south of the Cursed Tomb. Masrim was right to send you here. Take my account seriously, travel to that ridge, and defeat Salurn and the undead soldiers gathered under his command. If the lieutenant falls, the road may have a chance to breathe again, and Morlin will have more than rumor to carry forward.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-midgard-keapi"
+                             phrase="Albion undead"
+                             prompt="You have reached Nalliten because Masrim heard of more Albion undead, not because you wandered here by chance. Keapi has listened to the travelers who survived the raids and can tell you where Lieutenant Salurn's group was last seen. Ask her directly about the [Albion undead], then listen carefully to the answer; once she names the road and the ridge, carry her warning into the field and face the officer who still commands the dead. Do not leave this conversation with a vague promise: her account is the direction that sends you to the next objective." />
+            </objectives>
+        </step>
+        <step id="destroy-lieutenant-salurn">
+            <title>The Lieutenant on the Ridge</title>
+            <description>Keapi sends you southeast, toward the high ridge south of the Cursed Tomb. Lieutenant Salurn and his undead armsmen were last seen there.</description>
+            <goal>Defeat Lieutenant Salurn in Myrkwood Forest.</goal>
+            <objectives>
+                <kill mobId="epic-midgard-lieutenant-salurn" />
+            </objectives>
+        </step>
+        <step id="report-to-masrim">
+            <title>Safer Roads, Deeper Questions</title>
+            <description>Salurn falls still promising to haunt Midgard's dreams. The roads are safer, but the magic raising Arthur's soldiers remains.</description>
+            <goal>Speak with Masrim in Fort Atla.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-masrim">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have returned from the road, and I can hear in your silence that Lieutenant Salurn no longer commands the raiders who threatened the travelers. His fall matters, but it does not end the older force that keeps raising Albion dead in Midgard. My ancestors will search the memory of the land for the next remnant and the hand that still gives these soldiers purpose. Carry this report back to Morlin Caan in Jordheim and tell him that the officer has fallen, while the greater mystery remains. He will know what this chapter has earned you and what duty waits when the trail opens again.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-midgard-masrim" />
+            </objectives>
+        </step>
+        <step id="return-to-morlin">
+            <title>Morlin's Special Gift</title>
+            <description>Masrim gives the thanks of Gotar and sends word to Morlin. Return to Morlin Caan beside the temple in Jordheim.</description>
+            <goal>Speak with Morlin Caan in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Masrim's report has reached me, and I understand what your work in Gotar has accomplished. Lieutenant Salurn and his raiders have been stopped, but the force that keeps calling Arthur's dead back to the road has not yet been named or broken. You carried the warning from Masrim to Keapi, followed the account to Salurn, and returned with the truth instead of a boast. Accept the reward prepared for this chapter, and remember that the next stage will ask what commands the dead after their officers fall. When you reach the proper level, return to me and I will tell you where the search continues.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" />
+            </objectives>
+        </step>
+    </steps>
+        <rewards experience="2583696" money="6000" realmPoints="0" bountyPoints="0">
+        <item itemId="midgard_rogue_epic_20_a_war_of_old_ii_reward_25" count="1" class="23" />
+        <item itemId="midgard_rogue_epic_20_a_war_of_old_ii_reward_23" count="1" class="25" />
+    </rewards>
+</quest>

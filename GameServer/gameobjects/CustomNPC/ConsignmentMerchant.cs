@@ -1,10 +1,12 @@
-﻿using System.Collections.Frozen;
+using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using DOL.Database;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 using DOL.Logging;
 
 namespace DOL.GS
@@ -22,7 +24,8 @@ namespace DOL.GS
         public virtual int FirstDbSlot => (int) eInventorySlot.Consignment_First;
         public virtual int LastDbSlot => (int) eInventorySlot.Consignment_Last;
 
-        private static FrozenDictionary<string, GameLocation> _tokenDestinations = new Dictionary<string, GameLocation>()
+        // [BT] Changed visibility.
+        public static FrozenDictionary<string, GameLocation> _tokenDestinations = new Dictionary<string, GameLocation>()
         {
             // ALBION
             {"caerwent_entrance", new("", 2, 584832, 561279, 3576, 2144)},
@@ -78,6 +81,9 @@ namespace DOL.GS
             if (!base.Interact(player))
                 return false;
 
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return false;
+
             player.ActiveInventoryObject?.RemoveObserver(player);
             player.ActiveInventoryObject = this;
 
@@ -89,7 +95,7 @@ namespace DOL.GS
 
             if (house.CanUseConsignmentMerchant(player, ConsignmentPermissions.Any))
             {
-                player.Out.SendInventoryItemsUpdate(GetClientInventory(), eInventoryWindowType.ConsignmentOwner);
+                player.Out.SendInventoryItemsUpdate(GetClientInventory(player), eInventoryWindowType.ConsignmentOwner);
                 long amount = TotalMoney;
                 player.Out.SendConsignmentMerchantMoney(amount);
 
@@ -97,7 +103,7 @@ namespace DOL.GS
                     player.Out.SendMessage($"Your merchant currently holds {amount} Bounty Points.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
             }
             else
-                player.Out.SendInventoryItemsUpdate(GetClientInventory(), eInventoryWindowType.ConsignmentViewer);
+                player.Out.SendInventoryItemsUpdate(GetClientInventory(player), eInventoryWindowType.ConsignmentViewer);
 
             return true;
         }
@@ -147,6 +153,9 @@ namespace DOL.GS
             if (source is not GamePlayer player)
                 return false;
 
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return false;
+
             if (!player.IsWithinRadius(this, 500))
             {
                 player.Out.SendMessage($"You are to far away to give anything to {Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -168,12 +177,12 @@ namespace DOL.GS
             return base.ReceiveItem(source, item);
         }
 
-        public virtual string GetOwner()
+        public virtual string GetOwner(GamePlayer player)
         {
             return CurrentHouse.OwnerID;
         }
 
-        public virtual IEnumerable<DbInventoryItem> GetDbItems()
+        public virtual IEnumerable<DbInventoryItem> GetDbItems(GamePlayer player)
         {
             House house = CurrentHouse;
 
@@ -185,12 +194,12 @@ namespace DOL.GS
             return MarketCache.SearchItems(query);
         }
 
-        private DbInventoryItem GetDbItem(int clientSlot)
+        private DbInventoryItem GetDbItem(GamePlayer player, int clientSlot)
         {
             int slotOffset = (int) FirstClientSlot - FirstDbSlot;
 
             // Should find a way to optimize this.
-            foreach (DbInventoryItem item in GetDbItems())
+            foreach (DbInventoryItem item in GetDbItems(player))
             {
                 int slot = item.SlotPosition + slotOffset;
 
@@ -201,12 +210,12 @@ namespace DOL.GS
             return null;
         }
 
-        public virtual Dictionary<int, DbInventoryItem> GetClientInventory()
+        public virtual Dictionary<int, DbInventoryItem> GetClientInventory(GamePlayer player)
         {
             Dictionary<int, DbInventoryItem> inventory = [];
             int slotOffset = (int) FirstClientSlot - FirstDbSlot;
 
-            foreach (DbInventoryItem item in GetDbItems())
+            foreach (DbInventoryItem item in GetDbItems(player))
             {
                 int slot = item.SlotPosition + slotOffset;
 
@@ -217,9 +226,9 @@ namespace DOL.GS
             return inventory;
         }
 
-        public virtual bool TryGetItem(int clientSlot, out DbInventoryItem item)
+        public virtual bool TryGetItem(GamePlayer player, int clientSlot, out DbInventoryItem item)
         {
-            item = GetDbItem(clientSlot);
+            item = GetDbItem(player, clientSlot);
             return item != null;
         }
 
@@ -230,24 +239,46 @@ namespace DOL.GS
 
         public virtual bool MoveItem(GamePlayer player, eInventorySlot fromClientSlot, eInventorySlot toClientSlot, ushort count)
         {
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return false;
+
             if (fromClientSlot == toClientSlot)
                 return false;
 
             if (CurrentHouse == null || !CanHandleMove(player, fromClientSlot, toClientSlot))
                 return false;
 
+            if (GameInventoryObjectExtensions.IsCharacterInventorySlot(fromClientSlot) &&
+                GameInventoryObjectExtensions.IsHousingInventorySlot(toClientSlot) &&
+                ItemLock.IsBlocked(player, player.Inventory.GetItem(fromClientSlot), "listed on a consignment merchant"))
+            {
+                return false;
+            }
+
             return GetState()?.ProcessMoveItem(player, this, fromClientSlot, toClientSlot, count) ?? false;
         }
 
         public virtual bool OnAddItem(GamePlayer player, DbInventoryItem item, int previousSlot)
         {
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return false;
+
             if (ServerProperties.Properties.MARKET_ENABLE_LOG)
                 log.Debug($"CM: {player.Name}:{player.Client.Account.Name} adding '{item.Name}' to consignment merchant on lot {HouseNumber}.");
 
             // Update owner lot and ID before adding to the cache, so that the item can be retrieved when its price will be set (from another packet).
             item.OwnerLot = HouseNumber;
-            item.OwnerID = GetOwner();
+            item.OwnerID = GetOwner(player);
             MarketCache.AddItem(item);
+
+            AuditLogService.Record(player, AuditLogService.HouseConsignmentItemListed, new
+            {
+                player = AuditLogService.SnapshotPlayer(player),
+                house = AuditLogService.SnapshotHouse(CurrentHouse),
+                item = AuditLogService.SnapshotItem(item),
+                previousSlot,
+                newSlot = item.SlotPosition
+            });
             return true;
         }
 
@@ -257,9 +288,18 @@ namespace DOL.GS
                 log.Debug($"CM: {player.Name}:{player.Client.Account.Name} removing '{item.Name}' from consignment merchant on lot {HouseNumber}.");
 
             // Remove from the cache before changing item data.
+            object itemSnapshot = AuditLogService.SnapshotItem(item);
             MarketCache.RemoveItem(item);
             item.OwnerLot = 0;
             item.SellPrice = 0;
+
+            AuditLogService.Record(player, AuditLogService.HouseConsignmentItemUnlisted, new
+            {
+                player = AuditLogService.SnapshotPlayer(player),
+                house = AuditLogService.SnapshotHouse(CurrentHouse),
+                item = itemSnapshot,
+                previousSlot
+            });
             return true;
         }
 
@@ -272,6 +312,9 @@ namespace DOL.GS
 
         public virtual bool SetSellPrice(GamePlayer player, eInventorySlot slot, uint price)
         {
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return false;
+
             if (player.ActiveInventoryObject is not GameConsignmentMerchant)
                 return false;
 
@@ -282,10 +325,18 @@ namespace DOL.GS
 
             eInventorySlot clientSlot = slot + (int) FirstClientSlot;
 
-            if (!TryGetItem((int) clientSlot, out DbInventoryItem item))
+            if (!TryGetItem(player, (int) clientSlot, out DbInventoryItem item))
                 return false;
 
-            MarketCache.UpdateItem(item, static (item, price) => item.SellPrice = item.IsTradable ? (int) price : 0, price);
+            //MarketCache.UpdateItem(item, static (item, price) => item.SellPrice = item.IsTradable ? (int) price : 0, price);
+
+            // [BT]
+            int previousPrice = item.SellPrice;
+            MarketCache.UpdateItem(item, static (item, price) =>
+            {
+                item.SellPrice = item.IsTradable ? (int)price : 0;
+                item.ListedTime = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            }, price);
 
             if (item.IsTradable)
             {
@@ -300,6 +351,18 @@ namespace DOL.GS
 
             if (item.Dirty)
                 GameServer.Database.SaveObject(item);
+
+            AuditLogService.Record(player, AuditLogService.HouseConsignmentPriceChanged, new
+            {
+                player = AuditLogService.SnapshotPlayer(player),
+                house = AuditLogService.SnapshotHouse(house),
+                item = AuditLogService.SnapshotItem(item),
+                previousPrice,
+                newPrice = item.SellPrice
+            });
+
+            // Push the updated price to the client(s) so it appears without reopening the window.
+            GetState()?.NotifyItemUpdate(player, this, (int) clientSlot, item);
 
             return true;
         }
@@ -319,22 +382,56 @@ namespace DOL.GS
             GetState()?.RemoveObserver(player);
         }
 
+        public virtual void AddWebObserver(GamePlayer player)
+        {
+            GetState()?.AddWebObserver(player);
+        }
+
+        public virtual void RemoveWebObserver(GamePlayer player)
+        {
+            GetState()?.RemoveWebObserver(player);
+        }
+
         public void WithdrawMoney(GamePlayer player)
         {
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return;
+
             GetState()?.WithdrawMoney(player, this);
+        }
+
+        // Withdraws up to amount from the merchant, or all of it when amount is <= 0. Returns the amount actually withdrawn.
+        public long WithdrawMoney(GamePlayer player, long amount)
+        {
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return 0;
+
+            return GetState()?.WithdrawMoney(player, this, amount) ?? 0;
         }
 
         public bool HasPermissionToMove(GamePlayer player)
         {
+            if (!CharacterModeRules.CanUseSharedEconomy(player, true))
+                return false;
+
             House house = CurrentHouse;
             return house != null && house.CanUseConsignmentMerchant(player, ConsignmentPermissions.AddRemove);
+        }
+
+        public bool HasPermissionToWithdraw(GamePlayer player)
+        {
+            if (!CharacterModeRules.CanUseSharedEconomy(player, true))
+                return false;
+
+            House house = CurrentHouse;
+            return house != null && house.CanUseConsignmentMerchant(player, ConsignmentPermissions.Withdraw);
         }
 
         public void UpdateItems()
         {
             // This is needed in case the player had his house repossessed, and they bought a new one on a different lot.
 
-            IEnumerable<DbInventoryItem> items = GetDbItems();
+            IEnumerable<DbInventoryItem> items = GetDbItems(null);
 
             foreach (DbInventoryItem item in items)
                 MarketCache.UpdateItem(item, static (item, lot) => item.OwnerLot = lot, HouseNumber);
@@ -347,7 +444,10 @@ namespace DOL.GS
 
         public void OnPlayerBuy(GamePlayer player, eInventorySlot fromClientSlot, eInventorySlot toClientSlot, bool usingMarketExplorer = false)
         {
-            if (!TryGetItem((int) fromClientSlot, out DbInventoryItem fromItem))
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return;
+
+            if (!TryGetItem(player, (int) fromClientSlot, out DbInventoryItem fromItem))
             {
                 ChatUtil.SendErrorMessage(player, "I can't find the item you want to purchase!");
 

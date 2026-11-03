@@ -54,6 +54,15 @@ namespace DOL.GS
         EnduranceRegenBuff,
         PowerRegenBuff,
 
+        //crafting
+        ExtraCraftPoints,
+        
+        //rested
+        Rested,
+
+        // [BT] Custom relic buffs
+        ThidrankirelicXPBuff,
+
         #endregion
 
         #region Negative Effects
@@ -101,7 +110,6 @@ namespace DOL.GS
         ThrustResistDebuff,
         NaturalResistDebuff,
         AllMeleeResistsDebuff,
-
         #endregion
 
         //other
@@ -136,6 +144,7 @@ namespace DOL.GS
         Shade,
         DirtyTricks,
         DirtyTricksDetrimental,
+        ArcheryReduction,
         Charge,
         NPCStunImmunity,
         NPCMezImmunity,
@@ -149,6 +158,7 @@ namespace DOL.GS
         MajesticWill,
         TrueSight,
         ShadowRun,
+        ShadowRunCCImmunity,
         Vanish,
         BatteryOfLife,
         RuneOfDecimation,
@@ -158,6 +168,23 @@ namespace DOL.GS
         Volley,
         StrikingTheSoul,
         SpeedOfSound,
-        Ichor
+        Ichor,
+        BGBolster,
+        DownLevel,
+        SeveringTheTether,
+        SputinsLegacy,
+        SputinsLegacyRezz,
+        DashingDefense,
+        BlissfulIgnorance,
+        LoadTest,
+        LoadTestHeal,
+        BattleYellTaunt,
+        StealthPrevention,
+        StealthLore,
+        SupplyLines,
+
+
+        HeatColdMatterDebuff,
+        BodyEnergySpiritDebuff
     }
 }

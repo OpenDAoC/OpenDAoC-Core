@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="draft"
+       id="mithra-03-bleeders-tithe"
+       version="1"
+       name="Epic - The Bleeder's Tithe"
+       startNpcId="cassian-mithra"
+       minLevel="13"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="mithra-04-sunlight-owed">
+    <summary>Destroy the blood tally that turned Mithra's bleeders into sacrificial witnesses.</summary>
+    <story>Anilius cultivated bleeders to keep a sealed court fed. His tally names soldiers as livestock and priests as creditors.</story>
+    <items>
+        <item id="mithra_blood_tally"
+              name="Mithra Blood Tally"
+              model="499" />
+        <item id="mithra_ashen_tally"
+              name="Ashen Blood Tally"
+              model="499" />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <quest-completed questId="mithra-02-tomb-built-backwards" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="mithra_blood_tally"
+                     count="1" />
+        <remove-item itemId="mithra_ashen_tally"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="learn-the-count">
+            <title>No Soldier Is a Tithe</title>
+            <description>Tell Cassian [Albion does not tithe its dead].</description>
+            <npc-behaviors>
+                <npc npcId="cassian-mithra">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Anilius counted soldiers beside beasts. Give me the law plainly: [Albion does not tithe its dead].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Albion does not tithe its dead">
+                        <actions>
+                            <emote name="Salute" />
+                            <say-to-player target="event-player">Then carry that judgment to Anilius.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="cassian-mithra"
+                             phrase="Albion does not tithe its dead" />
+            </objectives>
+        </step>
+        <step id="take-the-tally">
+            <title>Anilius's Accounting</title>
+            <description>Defeat Anilius and seize his blood tally.</description>
+            <objectives>
+                <kill mobId="30f519f8-94f9-4ec2-b66a-84462f8cb2b3" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="mithra_blood_tally"
+                           count="1" />
+                <message>The tally records every death as payment toward a priest's survival.</message>
+            </on-complete>
+        </step>
+        <step id="burn-the-account">
+            <title>Cancel the Debt</title>
+            <description>Use the Blood Tally and burn its false accounting away.</description>
+            <objectives>
+                <use-item itemId="mithra_blood_tally" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="mithra_blood_tally"
+                             count="1" />
+                <give-item itemId="mithra_ashen_tally"
+                           count="1" />
+                <play-effect effectId="7011" />
+                <dialogue>Cold fire crosses the names without consuming them. Three remain bright: Nascita, Virilis, Favonius.</dialogue>
+            </on-complete>
+        </step>
+        <step id="return-the-names">
+            <title>Creditors Named</title>
+            <description>Return the ashen tally to Cassian.</description>
+            <objectives>
+                <deliver-item npcId="cassian-mithra"
+                              itemId="mithra_ashen_tally" />
+            </objectives>
+            <on-complete>
+                <say npcId="cassian-mithra">Three creditors remain. Let the soldiers' names be their summons.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="100000"
+             money="9000"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

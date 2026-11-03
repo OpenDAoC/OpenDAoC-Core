@@ -1,0 +1,150 @@
+{
+  "id": "midgard_fun_lore_08_the_toast_that_refused_to_end",
+  "name": "The Toast That Refused to End",
+  "storytext": "Barkeep Banak of Jordheim says a proper Midwinter toast is supposed to warm a hall, embarrass one loud fool, and finish before the soup notices. Unfortunately, a drunken dwarf has revived an older version so long and self-important that local pooks have stolen its funniest line simply to punish everyone involved. Banak wants the matter ended before the city loses an evening to sacred overexplaining.",
+  "summary": "Barkeep Banak wants you to carry a good, short toast out to Pook Rock and recover the missing laugh before Midwinter becomes unbearably solemn.",
+  "acceptText": "Banak says all good northern customs become dangerous when given to men who enjoy hearing themselves improve them. He presses warm cider into your hands and asks you to rescue the feast from scholarship.",
+  "finishText": "The drunken dwarf wipes tears from his eyes and declares the toast healthy again. Banak says good, because the next missing piece of Midwinter courtesy belongs to the dead, and the dead are even worse than drunkards when denied their proper laugh.",
+  "minLevel": 7,
+  "maxLevel": 10,
+  "recommendedLevel": 8,
+  "moneyReward": 0,
+  "expReward": 2400,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "startNpcNames": [
+    "Barkeep Banak"
+  ],
+  "metadata": {
+    "chain": "The Five Useful Embarrassments",
+    "chapterRole": "Comic opening witness",
+    "overarchingStory": "Midgard's old Midwinter customs were never meant to be solemn perfection. They were meant to keep people brave, generous, and pleasantly impossible to intimidate. But several parts of the old seasonal etiquette have been lost, improved, miscopied, or stolen, and the realm has grown oddly stiff in all the wrong places. Each chapter restores one useful embarrassment until Midgard remembers how to face winter with dignity, appetite, and a sense of humor."
+  },
+  "steps": [
+    {
+      "stepId": "mid-fun-08-banak",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Barkeep Banak how a toast became a public burden.",
+      "targetCount": 1,
+      "npcName": "Barkeep Banak",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "CustomClass",
+          "data": "DOL.GS.TriggerResultHandler_QuestScene",
+          "data2": "[{\"delayMs\":0,\"type\":\"npc_turn_to_player\"},{\"delayMs\":250,\"type\":\"npc_emote\",\"data\":\"Laugh\"},{\"delayMs\":900,\"type\":\"npc_say\",\"data\":\"A toast should rise, strike once, and sit down before anyone brave enough to clap changes their mind. Ours has grown antlers. A drunken dwarf added three ancestors, two side-arguments, and a moral. The pooks stole the final laugh out of protest. If you'll rescue the feast, answer with [Shorter is braver].\"}]"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Banak says Midwinter in Jordheim is being strangled by a toast that has mistaken itself for literature."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-08-whisper",
+      "order": 2,
+      "type": "whisper_to_npc",
+      "description": "Give Banak the only acceptable answer to an overlong toast.",
+      "targetCount": 1,
+      "npcName": "Barkeep Banak",
+      "regionId": 101,
+      "phrase": "Shorter is braver",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "A scholar would hate you. I approve."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-08-cider",
+      "order": 3,
+      "type": "receive_item_from_npc",
+      "description": "Receive Banak's cider for the proper toast.",
+      "targetCount": 1,
+      "npcName": "Barkeep Banak",
+      "regionId": 101,
+      "itemId": "apple_cider"
+    },
+    {
+      "stepId": "mid-fun-08-pook-rock",
+      "order": 4,
+      "type": "travel_to_area",
+      "description": "Reach Pook Rock where stolen laughter always goes to admire itself.",
+      "targetCount": 1,
+      "areaName": "Pook Rock",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Pook Rock feels like exactly the place where a joke would go if it wanted applause before returning to honest work."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-08-offer-cider",
+      "order": 5,
+      "type": "use_item",
+      "description": "Set out the cider and call the proper toast back into company.",
+      "targetCount": 1,
+      "itemId": "apple_cider",
+      "regionId": 240,
+      "prerequisite": {
+        "type": "BeInArea",
+        "areaName": "Pook Rock",
+        "failMessage": "You must stand at Pook Rock to lure the stolen laugh back into the toast."
+      },
+      "triggerResults": [
+        {
+          "type": "DestroyItem",
+          "data": "apple_cider"
+        },
+        {
+          "type": "PlayerEmote",
+          "data": "Cheer"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The cider steams in the cold and somewhere nearby a group of invisible critics begin snorting at one another."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-08-pranksters",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat hobgoblin pranksters trying to keep the toast absurd forever.",
+      "targetCount": 4,
+      "mobName": "hobgoblin prankster"
+    },
+    {
+      "stepId": "mid-fun-08-dwarf",
+      "order": 7,
+      "type": "talk_to_npc",
+      "description": "Tell the drunken dwarf the laugh has been recovered.",
+      "targetCount": 1,
+      "npcName": "drunken dwarf",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCEmote",
+          "data": "Laugh"
+        },
+        {
+          "type": "NPCSay",
+          "data": "Excellent. A toast that survives mockery is a real Midgard toast. One that collapses under its own importance deserves wolves. Now, if Banak is done glaring at me, tell Bragi's folk the dead are waiting for their winter joke."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The toast is healthy again, and the next missing Midwinter custom belongs to the dead."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "id": "albion_lore_10_the_stones_remember",
+  "name": "The Stones Remember",
+  "storytext": "Squire Graid thinks the trouble on the road has already reached Salisbury's older places. Men have begun digging where they should have left silence intact, and the dead beneath the plains are not always patient when the living disturb oath-ground. If the road is being challenged, Salisbury's graves may already be answering in their own fashion.",
+  "summary": "Squire Graid sends you to Salisbury Plains, where tomb raiders may be unsealing older answers to Albion's broken road-peace.",
+  "acceptText": "Graid says he would rather be wrong and mocked than right and late. If the tomb raiders are only after trinkets, the matter ends there. If they are unearthing words, signs, or boundaries better left sleeping, the realm has a deeper problem.",
+  "finishText": "Laius' Spirit says the plains have begun listening. The dead are not rising because they were summoned to war, but because the living are speaking around them without reverence. He calls this the first true proof that Albion's peace is being remembered without being renewed.",
+  "minLevel": 8,
+  "maxLevel": 13,
+  "recommendedLevel": 10,
+  "moneyReward": 0,
+  "expReward": 10500,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "questDependency": "albion_lore_05_roads_before_the_crown",
+  "startNpcNames": [
+    "Squire Graid"
+  ],
+  "metadata": {
+    "chain": "The Broken King's Peace",
+    "chapterRole": "First proof",
+    "overarchingStory": "Albion's king's peace was once renewed by road, household, and holy witness. Now the land remembers the old words, but no longer yields easy obedience, and each chapter reveals another part of that covenant rising to judge the realm."
+  },
+  "steps": [
+    {
+      "stepId": "albion-lore-10-graid",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Squire Graid why the Salisbury graves matter to road-trouble.",
+      "targetCount": 1,
+      "npcName": "Squire Graid",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Roads are not only dirt and wheel-ruts. In Albion they are promises: who may pass, who must be protected, and whose peace is being carried. Tomb raiders have been scratching at the old ground here. If they are stirring markers and burial signs, they may be teaching the dead to hear the realm badly."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Graid believes the raiders may be disturbing oath-ground rather than merely looting it."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-10-salisbury",
+      "order": 2,
+      "type": "travel_to_zone",
+      "description": "Search Salisbury Plains where the old graves have been disturbed.",
+      "targetCount": 1,
+      "zoneName": "Salisbury Plains",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The plains feel wrong in a quiet way. Not haunted, exactly, but listened through."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-10-diggers",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat tomb raider diggers opening the old ground.",
+      "targetCount": 5,
+      "mobName": "tomb raider digger"
+    },
+    {
+      "stepId": "albion-lore-10-laius",
+      "order": 4,
+      "type": "talk_to_npc",
+      "description": "Tell Laius' Spirit what the raiders were doing.",
+      "targetCount": 1,
+      "npcName": "Laius' Spirit",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Yes. I can feel it now. Those fools did not merely open earth. They loosened memory. The old dead of Salisbury do not yet accuse Albion, but they have begun to listen for whether the peace still knows its own name."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Laius' Spirit says the graves of Salisbury are now listening for whether Albion still renews the peace it claims."
+        }
+      ]
+    }
+  ]
+}

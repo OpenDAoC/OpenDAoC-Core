@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using DOL.AI.Brain;
+using DOL.GS.Keeps;
 using DOL.GS.Spells;
 
 namespace DOL.GS
@@ -39,10 +40,11 @@ namespace DOL.GS
                 // "{0} is confused!"
                 OnEffectStartsMsg(false, false, true);
 
-                // Theurgist pets die when confused.
+                // Theurgist pets and Animist FnF shrooms die when confused.
                 // This isn't strictly accurate to 1.65 gameplay, where they don't die if there is only one pet and its target is the one casting the spell.
                 // But live gameplay is an inconsistent mess in this regard, so this is a reasonable simplification.
-                if (npc.Brain is TheurgistPetBrain)
+                if (npc.Brain is TheurgistPetBrain || npc.Brain is TurretFNFBrain ||
+                    npc.Brain is AttackOwnerBrain { OriginalBrain: TheurgistPetBrain or TurretFNFBrain })
                 {
                     npc.Die(SpellHandler.Caster);
                     End();
@@ -71,10 +73,15 @@ namespace DOL.GS
             List<GameLiving> targetList = (SpellHandler as ConfusionSpellHandler).TargetList;
             targetList.Clear();
             bool doAttackFriend = SpellHandler.Spell.Value < 0 && Util.Chance(Convert.ToInt32(Math.Abs(SpellHandler.Spell.Value)));
+            GameLiving caster = SpellHandler.Caster;
 
             foreach (GamePlayer target in npc.GetPlayersInRadius(750))
             {
                 if (!GameServer.ServerRules.IsAllowedToAttack(npc, target, true))
+                    continue;
+
+                // Only attack players who are already on aggro list OR related to the caster
+                if (!brain.IsInAggroList(target) && !IsRelatedToCaster(target, caster))
                     continue;
 
                 if (doAttackFriend || target.Realm != npc.Realm)
@@ -86,6 +93,18 @@ namespace DOL.GS
                 if (!GameServer.ServerRules.IsAllowedToAttack(npc, target, true))
                     continue;
 
+                // For NPCs, only restrict if it's a pet owned by an unrelated player
+                if (target.Brain is IControlledBrain controlledBrain)
+                {
+                    GamePlayer owner = controlledBrain.GetPlayerOwner();
+                    if (owner != null)
+                    {
+                        // Pet owner must be on aggro list or related to caster
+                        if (!brain.IsInAggroList(owner) && !IsRelatedToCaster(owner, caster))
+                            continue;
+                    }
+                }
+
                 if (doAttackFriend || target.Realm != npc.Realm)
                     targetList.Add(target);
             }
@@ -96,6 +115,28 @@ namespace DOL.GS
             brain.Disengage();
             GameLiving randomTarget = targetList[Util.Random(targetList.Count - 1)];
             brain.AddToAggroList(randomTarget, 0, true);
+        }
+
+        private bool IsRelatedToCaster(GameLiving target, GameLiving caster)
+        {
+            // Target is the caster themselves
+            if (target == caster)
+                return true;
+
+            // Check if caster is a player with group/battlegroup
+            if (caster is GamePlayer casterPlayer && target is GamePlayer targetPlayer)
+            {
+                // Check if target is in caster's group
+                if (casterPlayer.Group != null && casterPlayer.Group.IsInTheGroup(targetPlayer))
+                    return true;
+
+                // Check if target is in caster's battlegroup
+                if (casterPlayer.TempProperties.GetProperty<object>("BattleGroup") is BattleGroup battleGroup &&
+                    battleGroup.IsInTheBattleGroup(targetPlayer))
+                    return true;
+            }
+
+            return false;
         }
     }
 }

@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
+using DOL.AI.Brain;
+using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
@@ -17,13 +20,13 @@ namespace DOL.GS
 
         private const string ALREADY_CASTING_MESSAGE = "You are already casting a spell!";
         private const int NO_QUEUE_INPUT_BUFFER = 250; // 250ms is roughly equivalent to the delay between inputs imposed by the client.
+        private const int CHARM_INPUT_BUFFER = 250; // Minimum delay between two pulsing charm inputs, matching the delay between inputs imposed by the client.
 
         private readonly Queue<StartSkillRequest> _startSkillRequests = new(); // This isn't the actual spell queue. Also contains abilities.
         private readonly Queue<CastSpellRequest> _castSpellRequestPool = new();
         private readonly Queue<UseAbilityRequest> _useAbilityRequestPool = new();
         private readonly Lock _startSkillRequestsLock = new();
         private readonly DuringCastLosCheckListener _duringCastLosCheckListener;
-        private readonly EndOfCastLosCheckListener _endOfCastLosCheckListener;
 
         public GameLiving Owner { get; }
         public SpellHandler SpellHandler { get; protected set; }
@@ -32,11 +35,14 @@ namespace DOL.GS
         public ServiceObjectId ServiceObjectId { get; } = new(ServiceObjectType.CastingComponent);
         public bool IsCasting => SpellHandler != null; // May not be actually casting yet.
 
+        public bool AwaitingSequenceInput = false;
+        public int SequenceBindingNumber = 0;
+        public Dictionary<int, DoublebindEntry> CastSequences = new();
+
         protected CastingComponent(GameLiving owner)
         {
             Owner = owner;
             _duringCastLosCheckListener = new(this);
-            _endOfCastLosCheckListener = new(this);
         }
 
         public static CastingComponent Create(GameLiving living)
@@ -66,6 +72,8 @@ namespace DOL.GS
                 startSkillRequest.ResetAndReturn();
             }
 
+            SpellHandler?.Tick();
+
             if (SpellHandler != null)
             {
                 SpellHandler.Tick();
@@ -78,6 +86,82 @@ namespace DOL.GS
                 Stop();
         }
 
+        public void HandleBinding(Skill skill, Skill skillLine)
+        {
+            if (Owner is not GamePlayer player || !AwaitingSequenceInput || !Properties.ALLOW_SPELL_SEQUENCES)
+                return;
+
+            if (skill is not Spell spell || skillLine is not SpellLine line)
+            {
+                player.Out.SendMessage("Only spells can be bound to a doublebind.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            if (spell.SpellType == eSpellType.Sequence)
+            {
+                player.Out.SendMessage("A doublebind cannot be bound to another doublebind.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            if (IsCharmSpell(spell, line))
+            {
+                player.Out.SendMessage("Charm spells cannot be doublebound.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            var bindingNumber = SequenceBindingNumber;
+            if (bindingNumber == 0)
+            {
+                player.Out.SendMessage("You must first bind a doublebind to a key.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                AwaitingSequenceInput = false;
+                return;
+            }
+
+            if (!CastSequences.TryGetValue(bindingNumber, out var entry))
+            {
+                entry = new DoublebindEntry();
+                CastSequences[bindingNumber] = entry;
+            }
+
+            if (entry.Spell1 == null)
+            {
+                entry.Spell1 = spell;
+                entry.Line1 = line;
+                player.Out.SendMessage($"Bound {spell.Name} as spell 1. Cast one more spell to complete the doublebind.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+            else if (entry.Spell2 == null)
+            {
+                bool bothHarmful = entry.Spell1.IsHarmful && spell.IsHarmful;
+                bool bothHelpful = entry.Spell1.IsHelpful && spell.IsHelpful;
+                bool bothInstant = entry.Spell1.IsInstantCast && spell.IsInstantCast;
+
+                if (bothHarmful)
+                {
+                    player.Out.SendMessage("You cannot bind two offensive spells.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                if (bothHelpful && !bothInstant)
+                {
+                    player.Out.SendMessage("Two defensive spells can only be doublebound if both are instant cast.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                if (bothInstant && !bothHelpful)
+                {
+                    player.Out.SendMessage("When binding an offensive and a defensive spell, only one of them may be instant cast.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                entry.Spell2 = spell;
+                entry.Line2 = line;
+                player.Out.SendMessage($"Bound {spell.Name} as spell 2. Doublebind {bindingNumber} complete.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                AwaitingSequenceInput = false;
+                SequenceBindingNumber = 0;
+                player.Out.SendUpdatePlayerSkills(true);
+            }
+        }
+
         public bool RequestCastSpell(
             Spell spell,
             SpellLine spellLine,
@@ -85,8 +169,9 @@ namespace DOL.GS
             GameLiving target = null, // Always null for players.
             bool checkLos = true)
         {
+            // The LoS checker is only asked where server LoS isn't authoritative.
             GamePlayer losChecker = checkLos && spell.RequiresLosCheck() ? GetLosChecker(target) : null;
-            return RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, losChecker);
+            return RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, losChecker, checkLos);
         }
 
         protected virtual bool RequestCastSpellInternal(
@@ -94,7 +179,8 @@ namespace DOL.GS
             SpellLine spellLine,
             ISpellCastingAbilityHandler spellCastingAbilityHandler,
             GameLiving target,
-            GamePlayer losChecker)
+            GamePlayer losChecker,
+            bool checkLos)
         {
             if (Owner.IsIncapacitated)
                 Owner.Notify(GameLivingEvent.CastFailed, this, new CastFailedEventArgs(null, CastFailedEventArgs.Reasons.CrowdControlled));
@@ -102,12 +188,46 @@ namespace DOL.GS
             if (!CanCastSpell())
                 return false;
 
+            // [BT] Stuff
+            if (Owner is GamePlayer player)
+            {
+                var spellMap = player.BolsterSpellMap;
+                if (player.Bolstered && spellMap != null && spellMap.TryGetValue(spell.ID, out Spell bolsteredSpell))
+                {
+                    Spell spellToCast = new Spell(bolsteredSpell, bolsteredSpell.SpellType);
+                    spellToCast.Name = spell.Name;
+                    spellToCast.ID = spell.ID;
+                    spellToCast.CastTime = spell.CastTime;
+                    spell = spellToCast;
+                }
+                else
+                {
+                    if (player.Bolstered && player.BolsterType == EBolsterType.DownLevel && spell.Level > player.DownLevelTo)
+                    {
+                        player.Out.SendMessage($"{spell.Name} is too high level for you to cast, cancel your Level Downgrade effect first.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+
+                        if (log.IsInfoEnabled)
+                        {
+                            string mapDump = player.BolsterSpellMap == null
+                                ? "<null>"
+                                : string.Join(", ", player.BolsterSpellMap.Select(kvp => $"{kvp.Key}->{kvp.Value?.ID}:{kvp.Value?.Name}(L{kvp.Value?.Level})"));
+
+                            log.Info($"[DownLevel] Blocked cast of '{spell.Name}' (ID {spell.ID}, Level {spell.Level}) for {player.Name} " +
+                                     $"(real level {player.Level}, DownLevelTo {player.DownLevelTo}). " +
+                                     $"BolsterSpellMap has {player.BolsterSpellMap?.Count ?? 0} entries: {mapDump}");
+                        }
+
+                        return false;
+                    }
+                }
+            }
+
             lock (_startSkillRequestsLock)
             {
                 if (!_castSpellRequestPool.TryDequeue(out CastSpellRequest request))
                     request = new();
 
-                request.Init(this, spell, spellLine, spellCastingAbilityHandler, target, losChecker);
+                request.Init(this, spell, spellLine, spellCastingAbilityHandler, target, losChecker, checkLos);
                 _startSkillRequests.Enqueue(request);
             }
 
@@ -137,7 +257,7 @@ namespace DOL.GS
             else if (Owner is GamePlayer)
                 checkLos = Properties.CHECK_LOS_DURING_PLAYER_CAST;
 
-            if (!checkLos || SpellHandler.LosChecker == null)
+            if (!checkLos || !SpellHandler.CheckLos || !SpellHandler.Spell.RequiresLosCheck())
             {
                 SpellHandler.HasLos = true;
                 return;
@@ -157,12 +277,134 @@ namespace DOL.GS
 
         public bool StartEndOfCastLosCheck(GameLiving target, SpellHandler spellHandler)
         {
-            if (SpellHandler.LosChecker == null || target == null || target == Owner)
+            ArgumentNullException.ThrowIfNull(spellHandler);
+            if (!spellHandler.CheckLos || target == null || target == Owner || !ServerLineOfSight.IsAuthoritative(Owner, target))
                 return false;
 
-            _endOfCastLosCheckListener.AddPendingLosCheck(target, spellHandler);
-            SpellHandler.LosChecker.Out.SendLosCheckRequest(Owner, target, _endOfCastLosCheckListener);
+            // An explicit per-target check also applies to cones, which intentionally
+            // skip the ordinary selected-target check at cast start.
+            LosCheckResponse response = ServerLineOfSight.HasLineOfSight(Owner, target)
+                ? LosCheckResponse.True
+                : LosCheckResponse.False;
+            spellHandler.OnEndOfCastLosCheck(target, response);
             return true;
+        }
+
+        public void CancelSequenceBinding()
+        {
+            if (!AwaitingSequenceInput)
+                return;
+
+            var bindingNumber = SequenceBindingNumber;
+            AwaitingSequenceInput = false;
+            SequenceBindingNumber = 0;
+
+            if (bindingNumber > 0)
+                CastSequences.Remove(bindingNumber);
+
+            if (Owner is GamePlayer player)
+            {
+                player.Out.SendMessage("Doublebind cancelled.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendUpdatePlayerSkills(true);
+            }
+        }
+
+        public void CastDoublebind(int slotNumber)
+        {
+            if (!CastSequences.TryGetValue(slotNumber, out var entry))
+                return;
+
+            GamePlayer player = Owner as GamePlayer;
+
+            if (player != null && Commands.AbstractCommandHandler.IsSpammingCommand(player, $"doublebind{slotNumber}", 200))
+                return;
+
+            if (IsCasting)
+            {
+                SpellHandler currentHandler = SpellHandler;
+
+                if (currentHandler?.Spell.IsFocus == true && currentHandler.CastState is eCastState.Focusing)
+                {
+                    InterruptCasting(false);
+                }
+                else if (player != null
+                         && entry.Spell1 != null && entry.Spell2 != null
+                         && !entry.Spell1.IsInstantCast && !entry.Spell2.IsInstantCast)
+                {
+                    // Both spells have cast times — only one can be queued without clipping the other.
+                    QueueAppropriateDoublebindSpell(player, entry);
+                    return;
+                }
+                // At least one spell is instant or only one spell is bound — safe to fall through.
+                // Instants fire immediately during casting; at most one cast-time spell gets queued.
+            }
+
+            if (entry.Spell1 != null)
+                RequestCastSpell(entry.Spell1, entry.Line1);
+
+            if (entry.Spell2 != null)
+                RequestCastSpell(entry.Spell2, entry.Line2);
+        }
+
+        private void QueueAppropriateDoublebindSpell(GamePlayer player, DoublebindEntry entry)
+        {
+            GameLiving target = player.TargetObject as GameLiving;
+            bool targetIsEnemy = target != null && GameServer.ServerRules.IsAllowedToAttack(player, target, true);
+
+            Spell spell;
+            SpellLine line;
+
+            if (targetIsEnemy)
+            {
+                if (entry.Spell1.IsHarmful)
+                    (spell, line) = (entry.Spell1, entry.Line1);
+                else
+                    (spell, line) = (entry.Spell2, entry.Line2);
+            }
+            else
+            {
+                if (entry.Spell1.IsHelpful)
+                    (spell, line) = (entry.Spell1, entry.Line1);
+                else
+                    (spell, line) = (entry.Spell2, entry.Line2);
+            }
+
+            RequestCastSpell(spell, line);
+        }
+
+        public void ClearSequencesOnRespec()
+        {
+            if (Properties.CLEAR_SPELL_SEQUENCES_ON_RESPEC)
+            {
+                if (CastSequences.Any()) // can be called multiple times during respec, so only clear if there are sequences to clear
+                {
+                    CastSequences.Clear();
+                    if (Owner is GamePlayer player)
+                    {
+                        var sequences = DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId));
+                        GameServer.Database.DeleteObject(sequences);
+                    }
+                }
+            }
+        }
+
+        public Spell FindVisibleDoublebindSpellByInternalId(int internalId)
+        {
+            foreach (var binding in CastSequences
+                         .Where(entry => entry.Value?.Spell1 != null)
+                         .OrderBy(entry => entry.Key))
+            {
+                ushort icon = binding.Value.Spell1?.Icon ?? 1;
+                string name = binding.Value.Spell2 != null
+                    ? $"{binding.Value.Spell1.Name} / {binding.Value.Spell2.Name}"
+                    : binding.Value.Spell1.Name;
+
+                Spell spell = new SequenceSpell(name, 190000 + binding.Key, icon, binding.Key, binding.Key);
+                if (spell.InternalID == internalId)
+                    return spell;
+            }
+
+            return null;
         }
 
         public void RequestUseAbility(Ability ability)
@@ -249,6 +491,194 @@ namespace DOL.GS
                 SpellHandler = null;
         }
 
+        public void OnPlayerSaveIntoDatabase()
+        {
+            if (Owner is not BTPlayer player)
+                return;
+
+            var existingSequences = DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId)) ?? new List<DBCharacterXSequenceBinding>();
+            var activeSpecId = player.SpecIdBeforeSwitching;
+            var activeBindings = player.castingComponent.CastSequences
+                .Where(sequence => sequence.Value?.Spell1 != null)
+                .ToList();
+            var activeBindingSlots = activeBindings
+                .Select(sequence => sequence.Key)
+                .ToHashSet();
+
+            foreach (var existingBinding in existingSequences)
+            {
+                if (existingBinding.SpecId != activeSpecId)
+                    continue;
+
+                if (!activeBindingSlots.Contains(existingBinding.BindingSlot))
+                    GameServer.Database.DeleteObject(existingBinding);
+            }
+
+            foreach (var sequence in activeBindings)
+            {
+                try
+                {
+                    var currentSeq = existingSequences.FirstOrDefault(seq => seq.BindingSlot == sequence.Key && seq.SpecId == activeSpecId)
+                                     ?? new DBCharacterXSequenceBinding
+                                     {
+                                         DOLCharactersObjectId = player.ObjectId,
+                                         BindingSlot = sequence.Key,
+                                         LastModifiedTime = DateTime.Now,
+                                         SpecId = activeSpecId
+                                     };
+                    bool isNewBinding = currentSeq.DOLCharactersXSequenceBinding_ID == 0;
+
+                    currentSeq.SpecId = activeSpecId;
+                    currentSeq.Bind1Skill = sequence.Value.Spell1.ID;
+                    currentSeq.Bind1Line = sequence.Value.Line1.Name.TrimEnd('?');
+                    currentSeq.Bind1SkillType = (int)sequence.Value.Spell1.SkillType;
+
+                    if (sequence.Value.Spell2 != null)
+                    {
+                        currentSeq.Bind2Skill = sequence.Value.Spell2.ID;
+                        currentSeq.Bind2Line = sequence.Value.Line2.Name.TrimEnd('?');
+                        currentSeq.Bind2SkillType = (int)sequence.Value.Spell2.SkillType;
+                    }
+                    else
+                    {
+                        currentSeq.Bind2Skill = 0;
+                        currentSeq.Bind2Line = null;
+                        currentSeq.Bind2SkillType = 0;
+                    }
+
+                    currentSeq.Bind3Skill = 0;
+                    currentSeq.Bind3Line = null;
+                    currentSeq.Bind3SkillType = 0;
+
+                    currentSeq.LastModifiedTime = DateTime.Now;
+
+                    if (isNewBinding)
+                        GameServer.Database.AddObject(currentSeq);
+                    else
+                        GameServer.Database.SaveObject(currentSeq);
+                }
+                catch (Exception)
+                {
+                    player.Out.SendMessage($"Error saving doublebind {sequence.Key} and it has been deleted.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    var existingBinding = existingSequences.FirstOrDefault(seq => seq.BindingSlot == sequence.Key && seq.SpecId == activeSpecId);
+                    if (existingBinding != null)
+                        GameServer.Database.DeleteObject(existingBinding);
+                    player.castingComponent.CastSequences.Remove(sequence.Key);
+                }
+            }
+        }
+
+        public void OnPlayerLoadFromDatabase()
+        {
+            if (Owner is not BTPlayer player)
+                return;
+
+            var activeSpecId = player.SpecIdBeforeSwitching;
+
+            // The login load reads the bindings off the game loop; anything else reads them here.
+            var sequences = player.TakeLoginSequenceBindings()
+                            ?? DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId))
+                            ?? new List<DBCharacterXSequenceBinding>();
+
+            CastSequences.Clear();
+
+            // Force a fresh snapshot during login load. The non-updating accessors can return
+            // a stale cached view if another subsystem touched usable skills earlier in init.
+            var listSpellSnap = player.GetAllUsableListSpells(true);
+            var skillSnap = player.GetAllUsableSkills(true);
+            foreach (var sequence in sequences)
+            {
+                if (sequence.SpecId != activeSpecId)
+                    continue;
+
+                try
+                {
+                    static string NormalizeLineName(string lineName)
+                    {
+                        return string.IsNullOrWhiteSpace(lineName) ? null : lineName.TrimEnd('?');
+                    }
+
+                    (Spell spell, SpellLine line) resolveSpell(int id, string expectedLineName, int expectedSkillType)
+                    {
+                        if (id == 0)
+                            return (null, null);
+
+                        string normalizedLineName = NormalizeLineName(expectedLineName);
+                        List<(Spell spell, SpellLine line)> candidates = new();
+
+                        foreach (var list in listSpellSnap)
+                        {
+                            foreach (var skill in list.Item2)
+                            {
+                                if (skill is Spell s && s.ID == id)
+                                    candidates.Add((s, list.Item1));
+                            }
+                        }
+
+                        foreach (var tuple in skillSnap)
+                        {
+                            if (tuple.Item1 is Spell s && s.ID == id && tuple.Item2 is SpellLine line)
+                                candidates.Add((s, line));
+                        }
+
+                        if (candidates.Count == 0)
+                            return (null, null);
+
+                        return candidates
+                            .OrderByDescending(candidate =>
+                            {
+                                int score = 0;
+
+                                if (candidate.line != null && normalizedLineName != null
+                                    && string.Equals(NormalizeLineName(candidate.line.Name), normalizedLineName, StringComparison.Ordinal))
+                                {
+                                    score += 4;
+                                }
+
+                                if (expectedSkillType != 0 && (int)candidate.spell.SkillType == expectedSkillType)
+                                    score += 2;
+
+                                return score;
+                            })
+                            .ThenByDescending(candidate => candidate.spell.Level)
+                            .First();
+                    }
+
+                    var (spell1, line1) = resolveSpell(sequence.Bind1Skill, sequence.Bind1Line, sequence.Bind1SkillType);
+                    var (spell2, line2) = resolveSpell(sequence.Bind2Skill, sequence.Bind2Line, sequence.Bind2SkillType);
+
+                    if ((spell1 != null && IsCharmSpell(spell1, line1)) || (spell2 != null && IsCharmSpell(spell2, line2)))
+                    {
+                        player.Out.SendMessage($"Doublebind {sequence.BindingSlot} contained a charm spell and has been removed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        GameServer.Database.DeleteObject(sequence);
+                        continue;
+                    }
+
+                    if (spell1 != null && line1 != null)
+                    {
+                        var entry = new DoublebindEntry { Spell1 = spell1, Line1 = line1 };
+                        if (spell2 != null && line2 != null)
+                        {
+                            entry.Spell2 = spell2;
+                            entry.Line2 = line2;
+                        }
+                        player.castingComponent.CastSequences[sequence.BindingSlot] = entry;
+                    }
+                }
+                catch (Exception)
+                {
+                    player.Out.SendMessage($"Error loading doublebind {sequence.BindingSlot} and it has been deleted.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    GameServer.Database.DeleteObject(sequence);
+                }
+            }
+        }
+        
+
+        private static bool IsCharmSpell(Spell spell, SpellLine line)
+        {
+            return spell.SpellType is eSpellType.Charm && line?.Spec == Specs.Instruments;
+        }
+
         protected virtual bool CanCastSpell()
         {
             return !Owner.IsCrowdControlled && !Owner.IsSilenced;
@@ -277,6 +707,114 @@ namespace DOL.GS
                 return;
 
             _useAbilityRequestPool.Enqueue(request);
+        }
+
+        public void UpdateSequences()
+        {
+            if (!CastSequences.Any())
+                return;
+
+            if (Owner is not BTPlayer player)
+                return;
+
+            bool changed = false;
+            var spellsByType = new Dictionary<eSpellType, List<Spell>>();
+
+            if (player.CharacterClass.ClassType == eClassType.ListCaster)
+            {
+                foreach (var spellLine in player.GetAllUsableListSpells(true))
+                {
+                    foreach (var skill in spellLine.Item2)
+                    {
+                        if (skill is Spell listCasterSpell)
+                        {
+                            if (spellsByType.TryGetValue(listCasterSpell.SpellType, out var spellList))
+                                spellList.Add(listCasterSpell);
+                            else
+                                spellsByType[listCasterSpell.SpellType] = [listCasterSpell];
+                        }
+                    }
+                }
+            }
+
+            foreach (var tuple in player.GetAllUsableSkills(true))
+            {
+                if (tuple.Item1 is Spell spell)
+                {
+                    if (spellsByType.TryGetValue(spell.SpellType, out var spellList))
+                        spellList.Add(spell);
+                    else
+                        spellsByType[spell.SpellType] = [spell];
+                }
+            }
+
+            HashSet<int> toRemove = new();
+            foreach (var kvp in CastSequences)
+            {
+                var entry = kvp.Value;
+                if (entry == null) continue;
+
+                var newSpell1 = TryUpgradeSpell(entry.Spell1, spellsByType);
+                var newSpell2 = TryUpgradeSpell(entry.Spell2, spellsByType);
+
+                if (newSpell1 == null && entry.Spell1 != null)
+                {
+                    player.Out.SendMessage($"You no longer have {entry.Spell1.Name} and a replacement cannot be found. Doublebind {kvp.Key} removed.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    toRemove.Add(kvp.Key);
+                    continue;
+                }
+
+                if (newSpell2 == null && entry.Spell2 != null)
+                {
+                    player.Out.SendMessage($"You no longer have {entry.Spell2.Name} and a replacement cannot be found. Doublebind {kvp.Key} removed.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    toRemove.Add(kvp.Key);
+                    continue;
+                }
+
+                if (newSpell1 != null && newSpell1 != entry.Spell1)
+                {
+                    player.Out.SendMessage($"Doublebind {kvp.Key}: Replaced {entry.Spell1.Name} with {newSpell1.Name}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    entry.Spell1 = newSpell1;
+                    changed = true;
+                }
+
+                if (newSpell2 != null && newSpell2 != entry.Spell2)
+                {
+                    player.Out.SendMessage($"Doublebind {kvp.Key}: Replaced {entry.Spell2.Name} with {newSpell2.Name}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    entry.Spell2 = newSpell2;
+                    changed = true;
+                }
+            }
+
+            foreach (var key in toRemove)
+            {
+                CastSequences.Remove(key);
+                changed = true;
+            }
+
+            if (changed)
+                player.Out.SendUpdatePlayerSkills(true);
+        }
+
+        private Spell TryUpgradeSpell(Spell spell, Dictionary<eSpellType, List<Spell>> spellsByType)
+        {
+            if (spell == null)
+                return null;
+
+            if (!spellsByType.TryGetValue(spell.SpellType, out var candidates))
+                return null;
+
+            var sorted = candidates.OrderByDescending(s => s.Level);
+            foreach (var candidate in sorted)
+            {
+                if (candidate.ID == spell.ID)
+                    return spell;
+
+                if (candidate.Group == spell.Group && candidate.SharedTimerGroup == spell.SharedTimerGroup)
+                    return candidate;
+            }
+
+            return null;
         }
 
         public bool CheckCooldown(Spell spell)
@@ -321,9 +859,10 @@ namespace DOL.GS
             private SpellLine _spellLine;
             private ISpellCastingAbilityHandler _spellCastingAbilityHandler;
             private GameLiving _target;
-            private GamePlayer _losChecker; // Only used by NPCs.
+            private GamePlayer _losChecker; // Asked where server LoS isn't authoritative.
+            private bool _checkLos;
 
-            public void Init(CastingComponent castingComponent, Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler, GameLiving target, GamePlayer losChecker)
+            public void Init(CastingComponent castingComponent, Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler, GameLiving target, GamePlayer losChecker, bool checkLos = true)
             {
                 Init(castingComponent);
                 _spell = spell;
@@ -331,6 +870,7 @@ namespace DOL.GS
                 _spellCastingAbilityHandler = spellCastingAbilityHandler;
                 _target = target;
                 _losChecker = losChecker;
+                _checkLos = checkLos;
             }
 
             public override void ResetAndReturn()
@@ -340,12 +880,20 @@ namespace DOL.GS
                 _spellCastingAbilityHandler = null;
                 _target = null;
                 _losChecker = null;
+                _checkLos = true;
                 CastingComponent.ReturnToPool(this);
                 base.ResetAndReturn();
             }
 
             public override void StartSkill()
             {
+                // [BT] Pulsing charm has no recast delay on cast, so without this the client's key repeat rate is the only limit to how fast it can be recharmed.
+                if (_spell.IsPulsing && _spell.SpellType is eSpellType.Charm && CastingComponent.Owner is GamePlayer charmCaster &&
+                    Commands.AbstractCommandHandler.IsSpammingCommand(charmCaster, "charmspell", CHARM_INPUT_BUFFER))
+                {
+                    return;
+                }
+
                 // Cancel pulsing spell if already active.
                 if (_spell.IsPulsing && CastingComponent.Owner.ActivePulseSpells.ContainsKey(_spell.SpellType))
                 {
@@ -369,6 +917,7 @@ namespace DOL.GS
                 newSpellHandler.Ability = _spellCastingAbilityHandler;
                 newSpellHandler.Target = _target;
                 newSpellHandler.LosChecker = _losChecker;
+                newSpellHandler.CheckLos = _checkLos;
                 Spell newSpell = newSpellHandler.Spell;
 
                 SpellHandler currentSpellHandler = CastingComponent.SpellHandler;
@@ -432,7 +981,14 @@ namespace DOL.GS
 
                         if (player.SpellQueue)
                         {
-                            player.Out.SendMessage($"{ALREADY_CASTING_MESSAGE} You prepare this spell as a follow up!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                            // [BT] Archery/Throw spell follow-up messages; every other spell keeps the generic text.
+                            string followUpMessage = newSpellHandler switch
+                            {
+                                HybridThrowSpellHandler => "You prepare a follow up throw!",
+                                HybridRangedShotSpellHandler => "You are already preparing a shot! You prepare this shot as a follow up!",
+                                _ => $"{ALREADY_CASTING_MESSAGE} You prepare this spell as a follow up!"
+                            };
+                            player.Out.SendMessage(followUpMessage, eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                             CastingComponent.QueuedSpellHandler = newSpellHandler;
                         }
                         else if (currentSpellHandler.IsInCastingPhase && currentSpellHandler.IsCastEndingSoon(NO_QUEUE_INPUT_BUFFER))
@@ -447,6 +1003,29 @@ namespace DOL.GS
                         newSpellHandler.Tick();
                     else
                     {
+                        if (newSpellHandler is HybridRangedShotSpellHandler && CastingComponent.Owner is GamePlayer hybridOwner)
+                        {
+                            // [BT] Hybrid ranged shots are meant to be usable straight off the hotbar without
+                            // first manually switching to the ranged weapon slot (unlike the traditional
+                            // ranged-attack button, which requires it already active) — auto-equip it here,
+                            // before this cast is registered as CurrentSpellHandler, since
+                            // GamePlayer.SwitchWeapon cancels whatever spell is currently casting and we don't
+                            // want it cancelling the very cast we're about to start.
+                            if (hybridOwner.ActiveWeaponSlot is not eActiveWeaponSlot.Distance && hybridOwner.Inventory.GetItem(eInventorySlot.DistanceWeapon) != null)
+                                hybridOwner.SwitchWeapon(eActiveWeaponSlot.Distance);
+
+                            // Nothing is currently casting, so this would normally start a brand new cast bar
+                            // right away — but if this player already has an unresolved hybrid archery hold
+                            // pending (an earlier hybrid shot's own cast bar already finished and it's just
+                            // waiting on a valid target), a fresh press here is a stray re-press, not a real new
+                            // shot. See HybridRangedShotSpellHandler.RetryPendingHold.
+                            if (hybridOwner.attackComponent.AttackState)
+                            {
+                                HybridRangedShotSpellHandler.RetryPendingHold(hybridOwner);
+                                return;
+                            }
+                        }
+
                         CastingComponent.SpellHandler = newSpellHandler;
                         newSpellHandler.Tick();
                     }
@@ -476,6 +1055,14 @@ namespace DOL.GS
                 // Only players are currently supported.
                 if (CastingComponent.Owner is not GamePlayer player || !CastingComponent.CheckCooldown(Ability))
                     return;
+
+                // [BT] Stuff
+                if (player is BTPlayer btp)
+                    btp.OnDoAction(EPlayerAction.UseAbility, new UseAbilityEventArgs(Ability.KeyName));
+
+                // Track TimedRealmAbility usage for fight metrics
+                if (Ability is RealmAbilities.TimedRealmAbility)
+                    Services.PvPFightTrackingService.TrackRealmAbilityUsage(player, Ability.KeyName);
 
                 IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler(Ability.KeyName);
 
@@ -531,61 +1118,21 @@ namespace DOL.GS
                 if (SpellHandler == null)
                     return 0;
 
-                SpellHandler.LosChecker.Out.SendLosCheckRequest(Owner, SpellHandler.Target, this);
+                if (SpellHandler.Target == null)
+                    return 0;
+
+                LosCheckHandler.Request(Owner, SpellHandler.Target, this, SpellHandler.LosChecker);
                 return Interval;
             }
         }
 
-        // Currently unused, most likely outdated.
-        private class EndOfCastLosCheckListener : ILosCheckListener
-        {
-            private CastingComponent _castingComponent;
-            private Dictionary<ushort, List<SpellHandler>> _pendingLosChecks;
+    }
 
-            public EndOfCastLosCheckListener(CastingComponent castingComponent)
-            {
-                _castingComponent = castingComponent;
-            }
-
-            public void AddPendingLosCheck(GameLiving target, SpellHandler spellHandler)
-            {
-                _pendingLosChecks ??= new();
-
-                if (_pendingLosChecks.TryGetValue(target.ObjectID, out var list))
-                    list.Add(spellHandler);
-                else
-                    _pendingLosChecks[target.ObjectID] = [spellHandler]; // Consider pooling if end of cast LoS checks become common.
-            }
-
-            public void HandleLosCheckResponse(GamePlayer player, LosCheckResponse response, ushort targetId)
-            {
-                if (_pendingLosChecks == null)
-                {
-                    if (log.IsErrorEnabled)
-                        log.Error($"{nameof(EndOfCastLosCheckListener)} encountered null {nameof(_pendingLosChecks)}");
-
-                    return;
-                }
-
-                if (!_pendingLosChecks.Remove(targetId, out var spellHandlers))
-                    return;
-
-                if (_castingComponent.Owner.CurrentRegion.GetObject(targetId) is not GameLiving target)
-                    return;
-
-                foreach (SpellHandler spellHandler in spellHandlers)
-                {
-                    if (spellHandler.CastState is not eCastState.Finished)
-                    {
-                        if (log.IsWarnEnabled)
-                            log.Warn($"{nameof(EndOfCastLosCheckListener)} received LoS response for spell handler not in {nameof(eCastState.Finished)} state. (Spell handler: {spellHandler})");
-
-                        continue;
-                    }
-
-                    spellHandler.OnEndOfCastLosCheck(target, response);
-                }
-            }
-        }
+    public class DoublebindEntry
+    {
+        public Spell Spell1 { get; set; }
+        public SpellLine Line1 { get; set; }
+        public Spell Spell2 { get; set; }
+        public SpellLine Line2 { get; set; }
     }
 }

@@ -38,6 +38,17 @@ namespace DOL.Database
             }
         }
 
+        [DataElement(AllowDbNull = false)]
+        public string LootTableName
+        {
+            get;
+            set
+            {
+                Dirty = true;
+                field = value;
+            }
+        }
+
         [DataElement(AllowDbNull = true)]
         public string ExamineArticle
         {

@@ -56,6 +56,20 @@ namespace DOL.GS
             _tooltipIdToEffect.Remove(effect.TooltipId);
         }
 
+        // Clears every game effect icon currently shown on the client. Used when the player disables the buff bar.
+        public void ClearClientIcons()
+        {
+            _owner.Out.SendClearAllIcons(ref _lastUpdateEffectsCount);
+        }
+
+        // Re-sends every active effect to the client, catching it up on anything missed while suppressed. Used when
+        // the player re-enables the buff bar, so `HideGameEffectIcons` must already be cleared - the packet layer
+        // drops icon updates while it is set.
+        public void RefreshClientIcons()
+        {
+            _owner.Out.SendUpdateIcons(ref _lastUpdateEffectsCount, forced: true);
+        }
+
         private void SendPlayerUpdates()
         {
             if (_requestedPlayerUpdates is EffectHelper.PlayerUpdate.None)
@@ -78,7 +92,14 @@ namespace DOL.GS
             if ((requestedUpdates & EffectHelper.PlayerUpdate.Icons) != 0)
             {
                 _owner.Group?.UpdateMemberIcons(_owner, false);
+
+                // The packet layer drops this when the player has suppressed the buff bar; the launcher mirror below
+                // is unaffected.
                 _owner.Out.SendUpdateIcons(ref _lastUpdateEffectsCount);
+
+                // Mirrors the same icon list to the launcher. Runs after the packet so it can never affect it.
+                if (_owner is BTPlayer btPlayer)
+                    btPlayer.StatusEffectPublisher.Publish();
             }
 
             if ((requestedUpdates & EffectHelper.PlayerUpdate.Stats) != 0)

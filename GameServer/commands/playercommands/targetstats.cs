@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.PacketHandler;
@@ -7,7 +7,7 @@ using static DOL.GS.NpcTemplateMgr;
 namespace DOL.GS.Commands
 {
     [Cmd("&targetstats",
-        ePrivLevel.Player,
+        ePrivLevel.GM,
         "Display various combat related info about your target",
         "/targetstats")]
     public class TargetStatsCommandHandler : AbstractCommandHandler, ICommandHandler
@@ -105,7 +105,7 @@ namespace DOL.GS.Commands
                     info.Add($"Variance range:  {lowerVariance:0.00}~{upperVariance:0.00}");
                     info.Add($"Attack speed:  {target.AttackSpeed(weapon) / 1000.0:0.00#}");
 
-                    double defensePenetration = target.attackComponent.CalculateDefensePenetration(weapon, client.Player.Level);
+                    double defensePenetration = target.attackComponent.CalculateDefensePenetration(weapon, client.Player.LevelToUse);
                     string defensePenetrationString = $"Defense penetration:  {defensePenetration * 100:0.00}%";
 
                     if (attackType is AttackData.eAttackType.MeleeTwoHand)
@@ -241,6 +241,7 @@ namespace DOL.GS.Commands
             {
                 info.Add("");
                 info.Add("+ Miscellaneous:");
+                info.Add($"Race:  {SkillBase.GetRaceName(target.Race)}");
                 info.Add($"Level:  {target.Level}");
                 info.Add($"Health:  {target.Health} / {target.MaxHealth}");
 

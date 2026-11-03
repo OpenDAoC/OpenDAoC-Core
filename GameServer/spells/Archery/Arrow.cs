@@ -19,6 +19,8 @@ namespace DOL.GS.Spells
 			get { return false; }
 		}
 
+		protected override eRelicType RelicDamageType => eRelicType.Strength;
+
 		protected override double CalculateDamageEffectiveness()
 		{
 			// Half of the damage is magical.
@@ -228,7 +230,7 @@ namespace DOL.GS.Spells
 					if (target.Inventory != null)
 						armor = target.Inventory.GetItem((eInventorySlot)ad.ArmorHitLocation);
 
-					double ws = (caster.Level * 8 * (1.0 + (caster.GetModified(eProperty.Dexterity) - 50) / 200.0));
+					double ws = (caster.LevelToUse * 8 * (1.0 + (caster.GetModified(eProperty.Dexterity) - 50) / 200.0));
 
 					damage *= ((ws + 90.68) / (target.GetArmorAF(ad.ArmorHitLocation) + 20 * 4.67));
 					damage *= 1.0 - Math.Min(0.85, ad.Target.GetArmorAbsorb(ad.ArmorHitLocation));
@@ -239,7 +241,7 @@ namespace DOL.GS.Spells
 					effectiveness += (caster.GetModified(eProperty.SpellDamage) * 0.01);
 					damage = damage * effectiveness;
 
-					damage *= RelicMgr.GetRelicBonusModifier(caster, eRelicType.Magic);
+					damage *= RelicMgr.GetDamageMultiplier(attacker: caster, target: target, type: m_handler.RelicDamageType);
 
 					if (damage < 0) damage = 0;
 

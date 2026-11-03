@@ -96,14 +96,14 @@ namespace DOL.GS
 			base.AddToWorld();
 			return true;
 		}
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			foreach (GameNPC npc in GetNPCsInRadius(8000))
 			{
 				if (npc != null && npc.IsAlive && npc.Brain is TorchOfLightBrain)
 					npc.RemoveFromWorld();
 			}
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
         }
     }
 }
@@ -303,7 +303,7 @@ namespace DOL.GS
 {
 	public class TorchOfLight : GameNPC
 	{
-		public TorchOfLight() : base() { }
+		public TorchOfLight() : base() { IsNamed = true; }
 
         public override short Dexterity { get => base.Dexterity; set => base.Dexterity = 140; }
         public override short Intelligence { get => base.Intelligence; set => base.Intelligence = 100; }

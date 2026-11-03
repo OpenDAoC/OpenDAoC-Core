@@ -1,5 +1,4 @@
 using DOL.GS.PacketHandler;
-using DOL.Language;
 
 namespace DOL.GS.Spells
 {
@@ -10,38 +9,37 @@ namespace DOL.GS.Spells
 
         public TurretsReleaseSpellHandler(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
 
+        private GameLiving GetRadiusCenter()
+        {
+            return Caster.TargetObject is TurretPet turret && turret.Owner == Caster
+                ? turret
+                : Caster;
+        }
+
         public override bool CheckBeginCast(GameLiving selectedTarget)
         {
             if (Caster is not GamePlayer)
                 return false;
 
-            // The main pet is automatically selected by 'SpellHandler.Tick()' and overwrites any target the player may have.
-            // But we want to make Release Clump useable even when there is no main pet to target.
-            if (Caster.TargetObject is TurretPet turret && turret.Owner == Caster)
+            GameLiving center = GetRadiusCenter();
+            TurretPet firstTurret = null;
+
+            foreach (GameNPC npc in center.GetNPCsInRadius(Spell.Radius))
             {
-                Target = turret;
-                selectedTarget = turret;
-            }
-            else
-            {
-                if (selectedTarget == null)
+                if (npc is TurretPet turret && npc.IsAlive && Caster.IsControlledNPC(npc))
                 {
-                    if (Caster is GamePlayer)
-                        MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "TurretsRelease.CheckBeginCast.NoSelectedTarget"), eChatType.CT_SpellResisted);
-
-                    return false;
-                }
-
-                if (selectedTarget is not TurretPet target || target.Owner != Caster)
-                {
-                    if (Caster is GamePlayer)
-                        MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "TurretsRelease.CheckBeginCast.NoSelectedTarget"), eChatType.CT_SpellResisted);
-
-                    return false;
+                    firstTurret = turret;
+                    break;
                 }
             }
 
-            return base.CheckBeginCast(selectedTarget);
+            if (firstTurret == null)
+            {
+                MessageToCaster("There are no turrets in range to release.", eChatType.CT_SpellResisted);
+                return false;
+            }
+
+            return base.CheckBeginCast(firstTurret);
         }
 
         public override void FinishSpellCast(GameLiving target)
@@ -52,16 +50,18 @@ namespace DOL.GS.Spells
 
         public override void ApplyEffectOnTarget(GameLiving target)
         {
-            if (target == null || target.CurrentRegion == null)
+            GameLiving center = GetRadiusCenter();
+
+            if (center.CurrentRegion == null)
                 return;
 
-            foreach (GameNPC npc in target.GetNPCsInRadius((ushort) Spell.Radius))
+            foreach (GameNPC npc in center.GetNPCsInRadius(Spell.Radius))
             {
                 if (npc is not TurretPet || !npc.IsAlive)
                     continue;
 
                 if (Caster.IsControlledNPC(npc))
-                    npc.Die(Caster);
+                    npc.Die(npc);
             }
         }
     }

@@ -27,8 +27,8 @@ namespace DOL.GS.Trainer
 	/// Forester Trainer
 	/// </summary>
 	[NPCGuildScript("Forester Trainer", eRealm.Hibernia)]		// this attribute instructs DOL to use this script for all "Forester Trainer" NPC's in Albion (multiple guilds are possible for one script)
-	public class ForesterTrainer : GameTrainer
-	{
+	public class ForesterTrainer : BaseTrainer
+    {
 		public override eCharacterClass TrainedClass
 		{
 			get { return eCharacterClass.Forester; }
@@ -90,7 +90,7 @@ namespace DOL.GS.Trainer
 			switch (text) {
 				case "Animist":
 					if(player.Race == (int) eRace.Celt || player.Race == (int) eRace.Firbolg || player.Race == (int) eRace.Sylvan){
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"So, you seek to awaken the very life force of nature, do you? An Animist, rooted in the deep magic of the forest, calls upon the spirits of plants and earth itself to unleash untamed fury upon their enemies. Through twisting vines, explosive spores, and creeping tanglers, Animists command a power that is ancient and wild.\n\nTo the Animist, the forest is not a backdrop. It is battlefield and brother. West of Tir na Nog, past the stone paths and into the wild, the Druid Grove awaits. Here, roots strike like spears and leaves whisper ancient truths. You will not command nature. You will become it.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Animist is not available to your race. Please choose another.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
@@ -98,7 +98,7 @@ namespace DOL.GS.Trainer
 					return true;
 				case "Valewalker":
 					if(player.Race == (int) eRace.Celt || player.Race == (int) eRace.Firbolg || player.Race == (int) eRace.Sylvan){
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"There are those who speak to the trees. And then there are those who fight with them. The Valewalker calls on the deep forces of the earth, not to command them from afar, but to become one with their fury. Wielding the mighty scythe and cloaked in living magic, they strike like nature itself: sudden, fierce, and beautiful. This path is not open to all. In the heart of Tir na Nog, among the quiet places where druids gather, you may find a teacher, if they find you worthy. Prove that your strength is not just muscle, but rooted in the deep magic of the land.\n\nTwilight made flesh, the Valewalker stands between realms, part spirit, part vengeance. In the Druid Grove, among ancient trees in the west of Tir na Nog, you will bind nature’s wrath to your scythe. This is not a path for the timid. Life and death will walk beside you. Learn to lead them.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Valewalker is not available to your race. Please choose another.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);

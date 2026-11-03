@@ -58,7 +58,7 @@ namespace DOL.GS.Spells
                 foreach (IControlledBrain controlledBodyControlledBrain in controlledBodyControlledBrainList)
                     cumulativeLevel += controlledBodyControlledBrain?.Body != null ? controlledBodyControlledBrain.Body.Level : 0;
 
-                byte newPetLevel = (byte) (Caster.Level * m_spell.Damage * -0.01);
+                byte newPetLevel = (byte) (Caster.LevelToUse * m_spell.Damage * -0.01);
 
                 if (newPetLevel > m_spell.Value)
                     newPetLevel = (byte) m_spell.Value;

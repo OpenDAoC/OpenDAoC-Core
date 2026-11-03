@@ -1,0 +1,65 @@
+{
+  "KeepId": 50,
+  "WorldCenter": [
+    653184,
+    345569
+  ],
+  "ZoneId": 15,
+  "ZoneOffset": [
+    598016,
+    286720
+  ],
+  "LocalGridCorners": [
+    [
+      215,
+      229
+    ],
+    [
+      215,
+      230
+    ],
+    [
+      216,
+      229
+    ],
+    [
+      216,
+      230
+    ]
+  ],
+  "NativePid": 36624,
+  "NativeKeepAddress": "0x149b570",
+  "NativeKeepZ": 4696,
+  "NativeTerrainCorners": [
+    4696,
+    4696,
+    4696,
+    4696
+  ],
+  "DatTerrainCorners": [
+    4696,
+    4696,
+    4696,
+    4696
+  ],
+  "CsvTerrainCorners": [
+    4480,
+    4480,
+    4480,
+    4480
+  ],
+  "ScaleFactor": 8,
+  "OffsetFactor": 48,
+  "RootCause": "Exporter ZoneFile resolves csv before dat for every payload; csv015 contains stale duplicate terrain PCXs. Native live terrain and keep base match dat015 exactly.",
+  "PayloadHashes": {
+    "source-frontier15/offset.pcx": "f79ecd4e70c1b6c138444470f632e5c86d5d02049b9ff43f5d9760ead1978ad0",
+    "source-frontier15/SECTOR.DAT": "73051e3714999ae88b5b2053fdb9e53b63906f9f2921edc4e83b9892d7b9509a",
+    "source-frontier15/terrain.pcx": "0fa79b047426221100fac92832e7f21de461e4642ebae7deb8f60ea2bbf5bc3a",
+    "running-frontier15/offset.pcx": "f79ecd4e70c1b6c138444470f632e5c86d5d02049b9ff43f5d9760ead1978ad0",
+    "running-frontier15/SECTOR.DAT": "73051e3714999ae88b5b2053fdb9e53b63906f9f2921edc4e83b9892d7b9509a",
+    "running-frontier15/terrain.pcx": "0fa79b047426221100fac92832e7f21de461e4642ebae7deb8f60ea2bbf5bc3a",
+    "source-frontier15-csv/offset.pcx": "03ef7c8f5974ffa1282d3660a60bab7b7276244213df5a148954934b63db1285",
+    "source-frontier15-csv/SECTOR.DAT": "4966306dd664230f4bc3c5d55a817b8d0464c2ba25a6990d82c3d2cfa2de5fc1",
+    "source-frontier15-csv/terrain.pcx": "0a2eea62a46fc51d488456e69c6172275ffd868ff7ad41a0338ce787a1ea77bf"
+  }
+}

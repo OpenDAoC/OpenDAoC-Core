@@ -28,12 +28,22 @@ namespace OpenDAoC.Pathing
         [LibraryImport(LIBRARY_NAME)]
         [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         [return: MarshalAs(UnmanagedType.Bool)]
+        public static partial bool CloneNavMeshWithTiles(IntPtr mesh, ReadOnlySpan<byte> records, int length, out IntPtr result);
+
+        [LibraryImport(LIBRARY_NAME)]
+        [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [return: MarshalAs(UnmanagedType.Bool)]
         public static partial bool CreateNavMeshQuery(IntPtr meshPtr, ref IntPtr queryPtr);
 
         [LibraryImport(LIBRARY_NAME)]
         [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static partial bool FreeNavMeshQuery(IntPtr queryPtr);
+
+        [LibraryImport(LIBRARY_NAME)]
+        [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        public static partial EDtStatus GetConnectivityComponent(IntPtr query, ReadOnlySpan<float> position,
+            ReadOnlySpan<float> extents, ReadOnlySpan<EDtPolyFlags> flags, ulong revision, out ulong component, out int complete);
 
         [LibraryImport(LIBRARY_NAME)]
         [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -127,5 +137,15 @@ namespace OpenDAoC.Pathing
             Span<ulong> outputPolyRefs,
             out int outputPolyCount,
             int maxPolyCount);
+
+        [LibraryImport(LIBRARY_NAME)]
+        [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        public static partial EDtStatus GetPolyVertices(
+            IntPtr meshPtr,
+            ulong polyRef,
+            Span<float> vertices,
+            out int vertexCount,
+            int maxVertices,
+            out EDtPolyFlags flags);
     }
 }

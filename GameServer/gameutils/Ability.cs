@@ -137,10 +137,6 @@ namespace DOL.GS
 		{
 		}
 
-		/// <summary>
-		/// Active Abilities (clicked by icon) are called back here
-		/// </summary>
-		/// <param name="living"></param>
 		public virtual void Execute(GameLiving living)
 		{
 		}
@@ -183,7 +179,7 @@ namespace DOL.GS
 		/// get the level represented as roman numbers
 		/// </summary>
 		/// <returns></returns>
-		protected string getRomanLevel()
+		public string getRomanLevel()
 		{
 			int remain = Level;
 			if (remain > 3999)

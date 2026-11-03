@@ -28,11 +28,11 @@ namespace DOL.GS
 			return base.AddToWorld();
 		}
 
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			Message.MessageToArea(this, "Ick bursts apart, and a writhing knot of worms spills out!", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
 			SpawnWorms();
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
 		}
 
 		private void SpawnWorms()

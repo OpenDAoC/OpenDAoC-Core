@@ -21,9 +21,9 @@ namespace DOL.GS.PropertyCalc
 
             // Summoned pets use their owner's level.
             if (living is GameSummonedPet summonedPet && summonedPet.Brain is IControlledBrain brain)
-                level = brain.Owner.Level;
+                level = brain.Owner.LevelToUse;
             else
-                level = living.Level;
+                level = living.LevelToUse;
 
             return level + bonus;
         }

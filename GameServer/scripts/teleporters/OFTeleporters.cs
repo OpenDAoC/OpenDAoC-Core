@@ -1,10 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using DOL.AI.Brain;
 using DOL.Database;
-using DOL.GS.Effects;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Scripts
 {
@@ -12,6 +13,9 @@ namespace DOL.GS.Scripts
     {
         public override bool AddToWorld()
         {
+            if (Brain is not AssistantTeleporterBrain)
+                SetOwnBrain(new AssistantTeleporterBrain());
+
             if (!base.AddToWorld())
                 return false;
 
@@ -24,48 +28,57 @@ namespace DOL.GS.Scripts
             switch (Realm)
             {
                 case eRealm.Albion:
-                {
                     Name = "Master Elementalist";
                     Model = 61;
-                    LoadEquipmentTemplateFromDatabase("master_elementalist");
-                }
+                    LoadEquipmentTemplateFromDatabase("MasterElementalist");
                     break;
                 case eRealm.Hibernia:
-                {
                     Name = "Seoltoir";
-                    Model = 342;
+                    Model = 304;
                     LoadEquipmentTemplateFromDatabase("seoltoir");
-                }
                     break;
                 case eRealm.Midgard:
-                {
                     Name = "Gothi of Odin";
                     Model = 153;
-                    LoadEquipmentTemplateFromDatabase("master_runemaster");
-                }
+                    LoadEquipmentTemplateFromDatabase("seoltoir");
                     break;
             }
 
-            SetOwnBrain(new AssistantTeleporterBrain());
+            BroadcastLivingEquipmentUpdate();
 
             return true;
         }
 
         public void CastEffect()
-        {
+        { 
+            Spell spell = SkillBase.GetSpellByID(4310);
+            // Send the casting animation to all players within visibility range
             foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
-                player.Out.SendSpellCastAnimation(this, 4468, 50);
+                player.Out.SendSpellCastAnimation(this, 4310, 40);
+                
+                new ECSGameTimer(this, (timer) =>
+                {
+                    player.Out.SendSpellEffectAnimation(this, this, spell.ClientEffect, 0, false, 1);
+                    return 0;
+                }, 4000);
+               
             }
         }
     }
 
     public class OFTeleporter : GameNPC
     {
-        //Re-Port every 45 seconds.
+        private long lastTeleportTime = 0;
         private int ReportInterval = ServerProperties.Properties.OF_REPORT_INTERVAL;
 
-        //RvR medallions
+        private static readonly Dictionary<eRealm, string> RealmMessages = new Dictionary<eRealm, string>
+        {
+            { eRealm.Albion, "From sodden ground to the glow of the moon, let each vessel in this circle depart to lands now lost from the light of our fair Camelot!" },
+            { eRealm.Midgard, "Huginn and Munnin guide you all and return with news of your journeys." },
+            { eRealm.Hibernia, "Go forth and rid Hibernia of the threat of foreign barbarians and fools forever." }
+        };
+
         private const string HadrianID = "hadrian_necklace";
         private const string EmainID = "emain_necklace";
         private const string OdinID = "odin_necklace";
@@ -73,144 +86,187 @@ namespace DOL.GS.Scripts
         private const string CainID = "druimcain_necklace";
         private const string SnowdoniaID = "snowdonia_necklace";
         private const string HomeID = "home_necklace";
-
-        //QoL medallions
-        private const string BindID = "bind_necklace";
         private const string CityID = "city_necklace";
-        
-        //Beta medallions
         private const string KeepID = "keep_necklace";
-
-        //housing medallions
         private const string AlbionHousingEntID = "housing_entrance_necklace";
         private const string HiberniaHousingEntID = "housing_entrance_necklace";
         private const string MidgardHousingEntID = "housing_entrance_necklace";
         private const string GuildHouseID = "guild_house_necklace";
         private const string HearthBindID = "hearth_bind_necklace";
         private const string PersonalHouseID = "personal_house_necklace";
-
-        //BG medallions
         private const string BattlegroundsID = "battlegrounds_necklace";
-
-        //Other medallions
         private const string DarknessFallsID = "df_necklace";
+        private const string DarknessSealsPortID = "darkness_seals_port";
 
-        private IList<OFAssistant> m_ofAssistants;
-
+        private IList<OFAssistant> _assistants;
         private IList<OFAssistant> Assistants
         {
-            get { return m_ofAssistants; }
-            set { m_ofAssistants = value; }
+            get
+            {
+                if (_assistants == null)
+                {
+                    _assistants = new List<OFAssistant>();
+                    foreach (GameNPC assistant in GetNPCsInRadius(5000))
+                    {
+                        if (assistant is OFAssistant ofAssistant)
+                        {
+                            _assistants.Add(ofAssistant);
+                        }
+                    }
+                }
+                return _assistants;
+            }
         }
 
         private static Spell PORT_SPELL;
+        private static Spell SECOND_PORT_SPELL;
         private ECSGameTimer castTimer;
         private ECSGameTimer followupTimer;
 
+        public void CastEffect()
+        {
+            Spell spell = SkillBase.GetSpellByID(4310);
+            foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                player.Out.SendSpellCastAnimation(this, 4310, 40);
+                
+                new ECSGameTimer(this, (timer) =>
+                {
+                    player.Out.SendSpellEffectAnimation(this, this, spell.ClientEffect, 0, false, 1);
+                    return 0;
+                }, 4000);
+            }
+        }
         public void StartTeleporting()
         {
-            if (castTimer is null)
-                castTimer = new(this, CastTimerCallback);
-
-            if (followupTimer is null)
-                followupTimer = new(this, CastTimerCallback);
-
-            bool cast = CastSpell(PORT_SPELL, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
-            if (GetSkillDisabledDuration(PORT_SPELL) > 0)
-                cast = false;
-
-            if (Assistants == null)
+            // Use GameLoop.GameLoopTime for the current time in milliseconds
+            long currentTime = GameLoop.GameLoopTime;
+    
+            if (currentTime - lastTeleportTime >= ReportInterval * 1000)
             {
-                Assistants = new List<OFAssistant>();
-            }
+                lastTeleportTime = currentTime;
 
-            if (Assistants.Count < 5)
-            {
-                //cache our assistants on first run
-                foreach (GameNPC assistant in GetNPCsInRadius(5000))
-                {
-                    if (assistant is OFAssistant)
-                        Assistants.Add(assistant as OFAssistant);
-                }
-            }
+                if (castTimer == null)
+                    castTimer = new(this, CastTimerCallback);
 
-            if (cast)
-            {
-                string portMessage = string.Empty;
+                if (followupTimer == null)
+                    followupTimer = new(this, CastTimerCallback);
 
-                switch (Realm)
-                {
-                    case eRealm.Albion:
-                    {
-                        portMessage =
-                            "From sodden ground to the glow of the moon, let each vessel in this circle depart to lands now lost from the light of our fair Camelot!";
-                        break;
-                    }
-                    case eRealm.Midgard:
-                    {
-                        portMessage = "Huginn and Munnin guide you all and return with news of your journeys.";
-                        break;
-                    }
-                    case eRealm.Hibernia:
-                    {
-                        portMessage =
-                            "Go forth and rid Hibernia of the threat of foreign barbarians and fools forever.";
-                        break;
-                    }
-                }
+                int delay = 20000; // 20 seconds delay so players can still grab the first port if they enter the area and start off the porting sequence
+                
+                // Start the synchronized effect for PORT_SPELL 20 seconds from interval start
+                new ECSGameTimer(this, SynchronizedEffectCallback, + delay);
 
-                foreach (GamePlayer player in GetPlayersInRadius(500))
-                {
-                    player.Out.SendMessage(this.Name + " says, \"" + portMessage + "\"", eChatType.CT_Say,
-                        eChatLoc.CL_ChatWindow);
-                }
+                // Start castTimer for PORT_SPELL 26 seconds from start of interval
+                castTimer.Start(6000+ delay);
 
-                castTimer.Start(PORT_SPELL.CastTime);
-                followupTimer.Start(PORT_SPELL.CastTime + 10000);
+                // Start the synchronized effect for SECOND_PORT_SPELL from interval start
+                new ECSGameTimer(this, SynchronizedEffectCallback, 40000+ delay);
 
-                foreach (OFAssistant assi in Assistants)
-                {
-                    assi.CastEffect();
-                }
+                // Start followupTimer for SECOND_PORT_SPELL
+                followupTimer.Start(46000 + delay); 
             }
         }
 
         private int CastTimerCallback(ECSGameTimer selfRegenerationTimer)
         {
+            OFTeleporter ofTel = this as OFTeleporter;
             if (selfRegenerationTimer == castTimer)
             {
-                foreach (OFAssistant assi in Assistants)
+                // Cast PORT_SPELL 1 second after the synchronized effect would have occurred
+                ofTel.CastSpell(PORT_SPELL, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
+                Spell spell = PORT_SPELL;
+
+                foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                 {
-                    assi.CastEffect();
+                    new ECSGameTimer(this, (timer) => 
+                    {
+                        player.Out.SendSpellEffectAnimation(this, this, spell.ClientEffect, 0, false, 1);
+                        return 0;
+                    }, 5000); 
                 }
+
+                // Schedule NecklaceTeleport to happen 5 seconds after PORT_SPELL starts casting
+                new ECSGameTimer(this, (timer) => 
+                {
+                    NecklaceTeleport(); 
+                    return 0;
+                }, 5250); 
+
+                // Reset the castTimer for the next loop cycle using ReportInterval
+                castTimer.Start(ReportInterval * 1000);
+                
+
             }
+            else if (selfRegenerationTimer == followupTimer)
+            {
+                // Cast SECOND_PORT_SPELL 1 second after the synchronized effect would have occurred
+                ofTel.CastSpell(SECOND_PORT_SPELL, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
+                Spell spell = SECOND_PORT_SPELL; // Corrected from PORT_SPELL
+                
+                foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                {
+                    new ECSGameTimer(this, (timer) => 
+                    {
+                        player.Out.SendSpellEffectAnimation(this, this, spell.ClientEffect, 0, false, 1);
+                        return 0;
+                    }, 5000); 
+                }
 
-            DbInventoryItem medallion;
+                // Schedule NecklaceTeleport
+                new ECSGameTimer(this, (timer) => 
+                {
+                    NecklaceTeleport(); 
+                    return 0;
+                }, 5250); 
 
-            foreach (GamePlayer player in GetPlayersInRadius(500))
+                // Reset for the next loop cycle. PORT_SPELL will start after ReportInterval, 
+                // so we set followupTimer to start 20 seconds after that
+                followupTimer.Start(ReportInterval * 1000);
+            }
+            return 0;
+        }
+
+         private int SynchronizedEffectCallback(ECSGameTimer timer)
+        {
+            // Both teleporter and assistants cast the synchronized effect
+            foreach (OFAssistant assi in Assistants)
+            {
+                assi.CastEffect();
+            }
+            this.CastEffect(); // Assuming you add this method to OFTeleporter
+            return 0; 
+        }
+
+        private void NecklaceTeleport()
+        {
+            foreach (GamePlayer player in GetPlayersInRadius(400)) // 400 = same size of platform, when npc in middle
             {
                 GameLocation PortLocation = null;
-                medallion = player.Inventory.GetItem(eInventorySlot.Mythical);
+                DbInventoryItem medallion = player.Inventory.GetItem(eInventorySlot.Mythical);
+
 
                 switch (player.Realm)
                 {
                     case eRealm.Albion:
-                    {
                         if (medallion != null)
                         {
                             switch (medallion.Id_nb)
                             {
                                 case OdinID:
-                                    PortLocation = new GameLocation("Odin Alb", 100, 596364, 631509, 5971);
+                                    PortLocation = new GameLocation("Odin Alb", (int)ERegion.MidgardMainland, 596364, 631509, 5971);
                                     break;
                                 case EmainID:
-                                    PortLocation = new GameLocation("Emain Alb", 200, 475835, 343661, 4080);
+                                    PortLocation = new GameLocation("Emain Alb", (int)ERegion.HiberniaMainland, 475835, 343661, 4080);
                                     break;
                                 case SnowdoniaID:
-                                    PortLocation = new GameLocation("Snowdonia Alb", 1, 527608, 358918, 3083);
+                                    DbTeleport snowdoniaPort = WorldMgr.GetTeleportLocation(eRealm.Albion, ":Snowdonia Fortress");
+                                    PortLocation = snowdoniaPort != null
+                                        ? new GameLocation("Snowdonia Alb", (ushort) snowdoniaPort.RegionID, snowdoniaPort.X, snowdoniaPort.Y, snowdoniaPort.Z, (ushort) snowdoniaPort.Heading)
+                                        : new GameLocation("Snowdonia Alb", (int)ERegion.AlbionMainland, 527608, 358918, 8320);
                                     break;
                                 case HomeID:
-                                    PortLocation = new GameLocation("Home Alb", 1, 584285, 477200, 2600);
+                                    PortLocation = new GameLocation("Home Alb", (int)ERegion.AlbionMainland, 584285, 477200, 2600);
                                     break;
                                 case CityID:
                                     PortLocation = new GameLocation("City Alb", 10, 36226, 29820, 7971);
@@ -220,57 +276,41 @@ namespace DOL.GS.Scripts
                                     {
                                         break;
                                     }
-                                    PortLocation = new GameLocation("Caer Berkstead", 1, 584271, 390681,  5848, 2160);
+                                    PortLocation = new GameLocation("Caer Berkstead", (int)ERegion.AlbionMainland, 584271, 390681, 5848, 2160);
                                     break;
                                 case BattlegroundsID:
-                                {
-                                    // if (player.Level is >= 15 and <= 19)
-                                    // {
-                                    //     if (player.RealmPoints >= 125)
-                                    //     {
-                                    //         break;
-                                    //     }
-                                    //
-                                    //     PortLocation = new GameLocation("Abermenai Alb", 253, 38113, 53507, 4160, 3268);
-                                    // }
-                                    // else 
-                                    if (player.Level is >= 20 and <= 24)
+                                    // Get battleground info from database to check restrictions
+                                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(299); // Thidranki BT
+                                    if (player.Client.Account.PrivLevel > 1)
                                     {
-                                        if (player.RealmPoints >= 7125)
-                                        {
-                                            break;
-                                        }
-
-                                        PortLocation = new GameLocation("Thidranki Alb", 252, 38113, 53507, 4160, 3268);
+                                        // Staff members bypass all restrictions
+                                        PortLocation = new GameLocation("Old Thidranki Alb", 238, 554222, 635086, 5466, 2069);
                                     }
-                                    // else if (player.Level is >= 25 and <= 29)
-                                    // {
-                                    //     if (player.RealmPoints >= 1375)
-                                    //     {
-                                    //         break;
-                                    //     }
-                                    //
-                                    //     PortLocation = new GameLocation("Murdaigean Alb", 251, 38113, 53507, 4160,
-                                    //         3268);
-                                    // }
-                                    else if (player.Level is >= 34 and <= 39)
+                                    else if (battleground != null)
                                     {
-                                        if (player.RealmPoints >= 122500)
+                                        // Check level and realm rank restrictions from battleground table
+                                        if (player.Level >= battleground.MinLevel && player.Level <= battleground.MaxLevel &&
+                                            player.RealmLevel <= battleground.MaxRealmLevel)
                                         {
-                                            break;
+                                            PortLocation = new GameLocation("Old Thidranki Alb", 238, 554222, 635086, 5466, 2069);
                                         }
-
-                                        PortLocation = new GameLocation("Caledonia Alb", 250, 38113, 53507, 4160, 3268);
+                                        else
+                                        {
+                                            player.Out.SendMessage("You don't meet the requirements to enter this battleground.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                        }
                                     }
-
+                                    else
+                                    {
+                                        // Battleground not found in database - send error message
+                                        player.Out.SendMessage("BG NOT FOUND: You cannot port to battleground.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    }
                                     break;
-                                }
                                 case DarknessFallsID:
+                                case DarknessSealsPortID:
                                     PortLocation = new GameLocation("DF Alb", 249, 31670, 27908, 22893);
                                     break;
                                 case AlbionHousingEntID:
                                     PortLocation = new GameLocation("Housing Entrance Alb", 2, 584736, 561341, 3576, 2268);
-                                    
                                     break;
                                 case PersonalHouseID:
                                     House house = HouseMgr.GetHouseByPlayer(player);
@@ -278,10 +318,7 @@ namespace DOL.GS.Scripts
                                     {
                                         goto case AlbionHousingEntID; // Fall through, port to housing entrance.
                                     }
-                                    else
-                                    {
-                                        PortLocation = house.OutdoorJumpPoint;
-                                    }
+                                    PortLocation = house.OutdoorJumpPoint;
                                     break;
                                 case GuildHouseID:
                                     House guildHouse = HouseMgr.GetGuildHouseByPlayer(player);
@@ -289,13 +326,9 @@ namespace DOL.GS.Scripts
                                     {
                                         goto case AlbionHousingEntID; // Fall through, port to housing entrance.
                                     }
-                                    else
-                                    {
-                                        PortLocation = guildHouse.OutdoorJumpPoint;
-                                    }
+                                    PortLocation = guildHouse.OutdoorJumpPoint;
                                     break;
                                 case HearthBindID:
-                                    // Check if player has set a house bind
                                     if (!(player.BindHouseRegion > 0))
                                     {
                                         SayTo(player, "Sorry, you haven't set any house bind point yet.");
@@ -308,9 +341,7 @@ namespace DOL.GS.Scripts
                                         player.BindHouseXpos, player.BindHouseYpos, 700);
                                     if (houses.Count == 0)
                                     {
-                                        SayTo(player,
-                                            "I'm afraid I can't teleport you to your hearth since the house at your " +
-                                            "house bind location has been torn down.");
+                                        SayTo(player, "I'm afraid I can't teleport you to your hearth since the house at your house bind location has been torn down.");
                                         goto case AlbionHousingEntID;
                                     }
 
@@ -321,8 +352,7 @@ namespace DOL.GS.Scripts
 
                                     foreach (KeyValuePair<uint, DbHouseHookPointItem> targetHouseItem in hookpointItems)
                                     {
-                                        if (((GameObject) targetHouseItem.Value.GameObject).GetName(0, false).ToLower()
-                                            .EndsWith("bindstone"))
+                                        if (((GameObject)targetHouseItem.Value.GameObject).GetName(0, false).ToLower().EndsWith("bindstone"))
                                         {
                                             hasBindstone = true;
                                             break;
@@ -331,18 +361,13 @@ namespace DOL.GS.Scripts
 
                                     if (!hasBindstone)
                                     {
-                                        SayTo(player,
-                                            "I'm sorry to tell that the bindstone of your current house bind location " +
-                                            "has been removed, so I'm not able to teleport you there.");
+                                        SayTo(player, "I'm sorry to tell that the bindstone of your current house bind location has been removed, so I'm not able to teleport you there.");
                                         goto case AlbionHousingEntID;
                                     }
 
-                                    // Check if the player has the permission to bind at the house bind stone
                                     if (!targetHouse.CanBindInHouse(player))
                                     {
-                                        SayTo(player,
-                                            "You're no longer allowed to bind at the house bindstone you've previously " +
-                                            "chosen, hence I'm not allowed to teleport you there.");
+                                        SayTo(player, "You're no longer allowed to bind at the house bindstone you've previously chosen, hence I'm not allowed to teleport you there.");
                                         goto case AlbionHousingEntID;
                                     }
 
@@ -350,25 +375,23 @@ namespace DOL.GS.Scripts
                                     break;
                             }
                         }
-                    }
                         break;
                     case eRealm.Midgard:
-                    {
                         if (medallion != null)
                         {
                             switch (medallion.Id_nb)
                             {
                                 case HadrianID:
-                                    PortLocation = new GameLocation("Hadrian Mid", 1, 655200, 293217, 4879);
+                                    PortLocation = new GameLocation("Hadrian Mid", (int)ERegion.AlbionMainland, 655200, 293217, 4879);
                                     break;
                                 case EmainID:
-                                    PortLocation = new GameLocation("Emain Mid", 200, 474107, 295199, 3871);
+                                    PortLocation = new GameLocation("Emain Mid", (int)ERegion.HiberniaMainland, 474107, 295199, 3871);
                                     break;
                                 case VindsaulID:
-                                    PortLocation = new GameLocation("Vindsaul Faste Mid", 100, 704916, 738544, 5704);
+                                    PortLocation = new GameLocation("Vindsaul Faste Mid", (int)ERegion.MidgardMainland, 704916, 738544, 5704);
                                     break;
                                 case HomeID:
-                                    PortLocation = new GameLocation("Home Mid", 100, 766811, 669605, 5736);
+                                    PortLocation = new GameLocation("Home Mid", (int)ERegion.MidgardMainland, 766811, 669605, 5736);
                                     break;
                                 case CityID:
                                     PortLocation = new GameLocation("City Mid", 101, 31746, 27429, 8792);
@@ -378,51 +401,36 @@ namespace DOL.GS.Scripts
                                     {
                                         break;
                                     }
-                                    PortLocation = new GameLocation("Glenlock Faste", 100, 707024, 657565, 5184, 2050);
+                                    PortLocation = new GameLocation("Glenlock Faste", (int)ERegion.MidgardMainland, 707024, 657565, 5184, 2050);
                                     break;
                                 case BattlegroundsID:
-                                {
-                                    // if (player.Level >= 15 && player.Level <= 19)
-                                    // {
-                                    //     if (player.RealmPoints >= 125)
-                                    //     {
-                                    //         break;
-                                    //     }
-                                    //
-                                    //     PortLocation = new GameLocation("Abermenai Mid", 253, 53568, 23643, 4530);
-                                    // }
-                                    // else 
-                                    if (player.Level >= 20 && player.Level <= 24)
+                                    // Get battleground info from database to check restrictions
+                                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(299); // Thidranki BT
+                                    if (player.Client.Account.PrivLevel > 1)
                                     {
-                                        if (player.RealmPoints >= 7125)
-                                        {
-                                            break;
-                                        }
-
-                                        PortLocation = new GameLocation("Thidranki Mid", 252, 53568, 23643, 4530);
+                                        // Staff members bypass all restrictions
+                                        PortLocation = new GameLocation("Old Thidranki Mid", 238, 570761, 605899, 5760, 649);
                                     }
-                                    // else if (player.Level >= 25 && player.Level <= 29)
-                                    // {
-                                    //     if (player.RealmPoints >= 1375)
-                                    //     {
-                                    //         break;
-                                    //     }
-                                    //
-                                    //     PortLocation = new GameLocation("Murdaigean Mid", 251, 53568, 23643, 4530);
-                                    // }
-                                    else if (player.Level is >= 34 and <= 39)
+                                    else if (battleground != null)
                                     {
-                                        if (player.RealmPoints >= 122500)
+                                        // Check level and realm rank restrictions from battleground table
+                                        if (player.Level >= battleground.MinLevel && player.Level <= battleground.MaxLevel && player.RealmLevel <= battleground.MaxRealmLevel)
                                         {
-                                            break;
+                                            PortLocation = new GameLocation("Old Thidranki Mid", 238, 570761, 605899, 5760, 649);
                                         }
-
-                                        PortLocation = new GameLocation("Caledonia Mid", 250, 53568, 23643, 4530);
+                                        else
+                                        {
+                                            player.Out.SendMessage("You don't meet the requirements to enter this battleground.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                        }
                                     }
-
+                                    else
+                                    {
+                                        // Battleground not found in database - send error message
+                                        player.Out.SendMessage("BG NOT FOUND: You cannot port to battleground.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    }
                                     break;
-                                }
                                 case DarknessFallsID:
+                                case DarknessSealsPortID:
                                     PortLocation = new GameLocation("DF Mid", 249, 18584, 18887, 22892);
                                     break;
                                 case MidgardHousingEntID:
@@ -434,10 +442,7 @@ namespace DOL.GS.Scripts
                                     {
                                         goto case MidgardHousingEntID; // Fall through, port to housing entrance.
                                     }
-                                    else
-                                    {
-                                        PortLocation = house.OutdoorJumpPoint;
-                                    }
+                                    PortLocation = house.OutdoorJumpPoint;
                                     break;
                                 case GuildHouseID:
                                     House guildHouse = HouseMgr.GetGuildHouseByPlayer(player);
@@ -445,13 +450,9 @@ namespace DOL.GS.Scripts
                                     {
                                         goto case MidgardHousingEntID; // Fall through, port to housing entrance.
                                     }
-                                    else
-                                    {
-                                        PortLocation = guildHouse.OutdoorJumpPoint;
-                                    }
+                                    PortLocation = guildHouse.OutdoorJumpPoint;
                                     break;
                                 case HearthBindID:
-                                    // Check if player has set a house bind
                                     if (!(player.BindHouseRegion > 0))
                                     {
                                         SayTo(player, "Sorry, you haven't set any house bind point yet.");
@@ -464,9 +465,7 @@ namespace DOL.GS.Scripts
                                         player.BindHouseXpos, player.BindHouseYpos, 700);
                                     if (houses.Count == 0)
                                     {
-                                        SayTo(player,
-                                            "I'm afraid I can't teleport you to your hearth since the house at your " +
-                                            "house bind location has been torn down.");
+                                        SayTo(player, "I'm afraid I can't teleport you to your hearth since the house at your house bind location has been torn down.");
                                         goto case MidgardHousingEntID;
                                     }
 
@@ -477,8 +476,7 @@ namespace DOL.GS.Scripts
 
                                     foreach (KeyValuePair<uint, DbHouseHookPointItem> targetHouseItem in hookpointItems)
                                     {
-                                        if (((GameObject) targetHouseItem.Value.GameObject).GetName(0, false).ToLower()
-                                            .EndsWith("bindstone"))
+                                        if (((GameObject)targetHouseItem.Value.GameObject).GetName(0, false).ToLower().EndsWith("bindstone"))
                                         {
                                             hasBindstone = true;
                                             break;
@@ -487,18 +485,13 @@ namespace DOL.GS.Scripts
 
                                     if (!hasBindstone)
                                     {
-                                        SayTo(player,
-                                            "I'm sorry to tell that the bindstone of your current house bind location " +
-                                            "has been removed, so I'm not able to teleport you there.");
+                                        SayTo(player, "I'm sorry to tell that the bindstone of your current house bind location has been removed, so I'm not able to teleport you there.");
                                         goto case MidgardHousingEntID;
                                     }
 
-                                    // Check if the player has the permission to bind at the house bind stone
                                     if (!targetHouse.CanBindInHouse(player))
                                     {
-                                        SayTo(player,
-                                            "You're no longer allowed to bind at the house bindstone you've previously " +
-                                            "chosen, hence I'm not allowed to teleport you there.");
+                                        SayTo(player, "You're no longer allowed to bind at the house bindstone you've previously chosen, hence I'm not allowed to teleport you there.");
                                         goto case MidgardHousingEntID;
                                     }
 
@@ -506,25 +499,23 @@ namespace DOL.GS.Scripts
                                     break;
                             }
                         }
-                    }
                         break;
                     case eRealm.Hibernia:
-                    {
                         if (medallion != null)
                         {
                             switch (medallion.Id_nb)
                             {
                                 case OdinID:
-                                    PortLocation = new GameLocation("Odin Hib", 100, 596055, 581400, 6031);
+                                    PortLocation = new GameLocation("Odin Hib", (int)ERegion.MidgardMainland, 596055, 581400, 6031);
                                     break;
                                 case HadrianID:
-                                    PortLocation = new GameLocation("Hadrian Hib", 1, 605743, 293676, 4839);
+                                    PortLocation = new GameLocation("Hadrian Hib", (int)ERegion.AlbionMainland, 605743, 293676, 4839);
                                     break;
                                 case CainID:
-                                    PortLocation = new GameLocation("Druim Cain Hib", 200, 421788, 486493, 1824);
+                                    PortLocation = new GameLocation("Druim Cain Hib", (int)ERegion.HiberniaMainland, 421788, 486493, 1824);
                                     break;
                                 case HomeID:
-                                    PortLocation = new GameLocation("Home Hib", 200, 334386, 420071, 5184);
+                                    PortLocation = new GameLocation("Home Hib", (int)ERegion.HiberniaMainland, 334386, 420071, 5184);
                                     break;
                                 case CityID:
                                     PortLocation = new GameLocation("City Hib", 201, 34140, 32058, 8047);
@@ -534,51 +525,37 @@ namespace DOL.GS.Scripts
                                     {
                                         break;
                                     }
-                                    PortLocation = new GameLocation("Dun nGed", 200, 397316, 399496, 4328,3030);
+                                    PortLocation = new GameLocation("Dun nGed", (int)ERegion.HiberniaMainland, 397316, 399496, 4328, 3030);
                                     break;
                                 case BattlegroundsID:
-                                {
-                                    // if (player.Level >= 15 && player.Level <= 19)
-                                    // {
-                                    //     if (player.RealmPoints >= 125)
-                                    //     {
-                                    //         break;
-                                    //     }
-                                    //
-                                    //     PortLocation = new GameLocation("Abermenai Hib", 253, 17367, 18248, 4320);
-                                    // }
-                                    // else 
-                                    if (player.Level >= 20 && player.Level <= 24)
+                                    // Get battleground info from database to check restrictions
+                                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(299); // Thidranki BT
+                                    if (player.Client.Account.PrivLevel > 1)
                                     {
-                                        if (player.RealmPoints >= 7125)
-                                        {
-                                            break;
-                                        }
-
-                                        PortLocation = new GameLocation("Thidranki Hib", 252, 17367, 18248, 4320);
+                                        // Staff members bypass all restrictions
+                                        PortLocation = new GameLocation("Old Thidranki Hib", 238, 533604, 599349, 5808, 3530);
                                     }
-                                    // else if (player.Level >= 25 && player.Level <= 29)
-                                    // {
-                                    //     if (player.RealmPoints >= 1375)
-                                    //     {
-                                    //         break;
-                                    //     }
-                                    //
-                                    //     PortLocation = new GameLocation("Murdaigean Hib", 251, 17367, 18248, 4320);
-                                    // }
-                                    else if (player.Level is >= 34 and <= 39)
+                                    else if (battleground != null)
                                     {
-                                        if (player.RealmPoints >= 122500)
+                                        // Check level and realm rank restrictions from battleground table
+                                        if (player.Level >= battleground.MinLevel && player.Level <= battleground.MaxLevel &&
+                                            player.RealmLevel <= battleground.MaxRealmLevel)
                                         {
-                                            break;
+                                            PortLocation = new GameLocation("Old Thidranki Hib", 238, 533604, 599349, 5808, 3530);
                                         }
-
-                                        PortLocation = new GameLocation("Caledonia Hib", 250, 17367, 18248, 4320);
+                                        else
+                                        {
+                                            player.Out.SendMessage("You don't meet the requirements to enter this battleground.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                        }
                                     }
-
+                                    else
+                                    {
+                                        // Battleground not found in database - send error message
+                                        player.Out.SendMessage("BG NOT FOUND: You cannot port to battleground.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    }
                                     break;
-                                }
                                 case DarknessFallsID:
+                                case DarknessSealsPortID:
                                     PortLocation = new GameLocation("DF Hib", 249, 46385, 40298, 21357);
                                     break;
                                 case HiberniaHousingEntID:
@@ -590,10 +567,7 @@ namespace DOL.GS.Scripts
                                     {
                                         goto case HiberniaHousingEntID; // Fall through, port to housing entrance.
                                     }
-                                    else
-                                    {
-                                        PortLocation = house.OutdoorJumpPoint;
-                                    }
+                                    PortLocation = house.OutdoorJumpPoint;
                                     break;
                                 case GuildHouseID:
                                     House guildHouse = HouseMgr.GetGuildHouseByPlayer(player);
@@ -601,13 +575,9 @@ namespace DOL.GS.Scripts
                                     {
                                         goto case HiberniaHousingEntID; // Fall through, port to housing entrance.
                                     }
-                                    else
-                                    {
-                                        PortLocation = guildHouse.OutdoorJumpPoint;
-                                    }
+                                    PortLocation = guildHouse.OutdoorJumpPoint;
                                     break;
                                 case HearthBindID:
-                                    // Check if player has set a house bind
                                     if (!(player.BindHouseRegion > 0))
                                     {
                                         SayTo(player, "Sorry, you haven't set any house bind point yet.");
@@ -620,9 +590,7 @@ namespace DOL.GS.Scripts
                                         player.BindHouseXpos, player.BindHouseYpos, 700);
                                     if (houses.Count == 0)
                                     {
-                                        SayTo(player,
-                                            "I'm afraid I can't teleport you to your hearth since the house at your " +
-                                            "house bind location has been torn down.");
+                                        SayTo(player, "I'm afraid I can't teleport you to your hearth since the house at your house bind location has been torn down.");
                                         goto case HiberniaHousingEntID;
                                     }
 
@@ -633,8 +601,7 @@ namespace DOL.GS.Scripts
 
                                     foreach (KeyValuePair<uint, DbHouseHookPointItem> targetHouseItem in hookpointItems)
                                     {
-                                        if (((GameObject) targetHouseItem.Value.GameObject).GetName(0, false).ToLower()
-                                            .EndsWith("bindstone"))
+                                        if (((GameObject)targetHouseItem.Value.GameObject).GetName(0, false).ToLower().EndsWith("bindstone"))
                                         {
                                             hasBindstone = true;
                                             break;
@@ -643,18 +610,13 @@ namespace DOL.GS.Scripts
 
                                     if (!hasBindstone)
                                     {
-                                        SayTo(player,
-                                            "I'm sorry to tell that the bindstone of your current house bind location " +
-                                            "has been removed, so I'm not able to teleport you there.");
+                                        SayTo(player, "I'm sorry to tell that the bindstone of your current house bind location has been removed, so I'm not able to teleport you there.");
                                         goto case HiberniaHousingEntID;
                                     }
 
-                                    // Check if the player has the permission to bind at the house bind stone
                                     if (!targetHouse.CanBindInHouse(player))
                                     {
-                                        SayTo(player,
-                                            "You're no longer allowed to bind at the house bindstone you've previously " +
-                                            "chosen, hence I'm not allowed to teleport you there.");
+                                        SayTo(player, "You're no longer allowed to bind at the house bindstone you've previously chosen, hence I'm not allowed to teleport you there.");
                                         goto case HiberniaHousingEntID;
                                     }
 
@@ -662,42 +624,76 @@ namespace DOL.GS.Scripts
                                     break;
                             }
                         }
-                    }
                         break;
                 }
 
-                //Move the player to the designated port location.
                 if (PortLocation != null)
                 {
-                    //Remove the Necklace.
+                    if (Properties.REALM_SWITCHING_ENABLED)
+                    {
+                        // Get the target zone
+                        Zone targetZone = WorldMgr.GetRegion(PortLocation.RegionID)?.GetZone(PortLocation.X, PortLocation.Y);
+
+                        // Check if target is RvR zone and player cannot access it
+                        if (targetZone != null && targetZone.IsRvR && !RealmSwitchingTimer.CanAccessRvR(player))
+                        {
+                            double timeLeft = RealmSwitchingTimer.GetTimeLeftOnTimer(player);
+                            string message = string.Format(Properties.REALM_SWITCH_RVR_DENIED_MESSAGE, Math.Ceiling(timeLeft));
+
+                            player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            player.Out.SendMessage("You cannot enter this RvR zone due to realm switching restrictions.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+
+                            if (Properties.LOG_REALM_SWITCHING)
+                            {
+                                log.Info($"Player {player.Name} denied access to RvR zone via zonepoint due to realm switching timer");
+                            }
+
+                            return; // Don't teleport the player
+                        }
+                    }
+
                     player.Inventory.RemoveItem(medallion);
                     player.MoveTo(PortLocation);
                 }
             }
-
-            return 0;
         }
-
         public override bool AddToWorld()
         {
+            if (Brain is not MainTeleporterBrain)
+                SetOwnBrain(new MainTeleporterBrain());
+
             if (!base.AddToWorld())
                 return false;
 
             if (PORT_SPELL == null)
             {
-                DbSpell buffSpell = new()
+                PORT_SPELL = new Spell(new DbSpell
                 {
-                    ClientEffect = 4468,
+                    ClientEffect = 4369,
                     CastTime = 5,
-                    Icon = 4468,
-                    Duration = ReportInterval,
+                    Icon = 4369,
+                    Duration = 0,
                     Target = eSpellTarget.SELF.ToString(),
                     Type = eSpellType.SpecArmorFactorBuff.ToString(),
                     Name = "TELEPORTER_EFFECT",
-                    RecastDelay = ReportInterval
-                };
-
-                PORT_SPELL = new Spell(buffSpell, 0);
+                    RecastDelay = 0 
+                }, 0);
+            }
+            
+            if (SECOND_PORT_SPELL == null)
+            {
+                SECOND_PORT_SPELL = new Spell(new DbSpell
+                {
+                    ClientEffect = 4369,
+                    CastTime = 5,
+                    Icon = 4369,
+                    Duration = 0,
+                    Target = eSpellTarget.SELF.ToString(),
+                    Type = eSpellType.SpecArmorFactorBuff.ToString(),
+                    Name = "TELEPORTER_EFFECT",
+                    RecastDelay = 0
+                }, 0);
             }
 
             if (Realm == eRealm.None)
@@ -708,31 +704,58 @@ namespace DOL.GS.Scripts
             switch (Realm)
             {
                 case eRealm.Albion:
-                {
                     Name = "Master Visur";
                     Model = 63;
                     LoadEquipmentTemplateFromDatabase("visur");
-                }
                     break;
                 case eRealm.Hibernia:
-                {
                     Name = "Glasny";
                     Model = 342;
-                    LoadEquipmentTemplateFromDatabase("glasny");
-                }
+                    SetEquipmentTemplateForHibernia();
                     break;
                 case eRealm.Midgard:
-                {
                     Name = "Stor Gothi Annark";
                     Model = 153;
-                    LoadEquipmentTemplateFromDatabase("stor_gothi");
-                }
+                    SetEquipmentTemplateForMidgard();
                     break;
             }
 
-            SetOwnBrain(new MainTeleporterBrain());
+            BroadcastLivingEquipmentUpdate();
 
             return true;
+        }
+
+        private void SetEquipmentTemplateForAlbion()
+        {
+            GameNpcInventoryTemplate template = new GameNpcInventoryTemplate();
+            template.AddNPCEquipment(eInventorySlot.Cloak, 57, 66);
+            template.AddNPCEquipment(eInventorySlot.TorsoArmor, 1005, 86);
+            template.AddNPCEquipment(eInventorySlot.LegsArmor, 140, 6);
+            template.AddNPCEquipment(eInventorySlot.ArmsArmor, 141, 6);
+            template.AddNPCEquipment(eInventorySlot.HandsArmor, 142, 6);
+            template.AddNPCEquipment(eInventorySlot.FeetArmor, 143, 6);
+            template.AddNPCEquipment(eInventorySlot.TwoHandWeapon, 1166);
+            Inventory = template.CloseTemplate();
+        }
+
+        private void SetEquipmentTemplateForHibernia()
+        {
+            GameNpcInventoryTemplate template = new GameNpcInventoryTemplate();
+            template.AddNPCEquipment(eInventorySlot.TorsoArmor, 66, 7);
+            template.AddNPCEquipment(eInventorySlot.HandsArmor, 381);
+            template.AddNPCEquipment(eInventorySlot.FeetArmor, 402);
+            Inventory = template.CloseTemplate();
+        }
+
+        private void SetEquipmentTemplateForMidgard()
+        {
+            GameNpcInventoryTemplate template = new GameNpcInventoryTemplate();
+            template.AddNPCEquipment(eInventorySlot.Cloak, 57, 26);
+            template.AddNPCEquipment(eInventorySlot.TorsoArmor, 245, 26);
+            template.AddNPCEquipment(eInventorySlot.LegsArmor, 246, 26);
+            template.AddNPCEquipment(eInventorySlot.HandsArmor, 248, 26);
+            template.AddNPCEquipment(eInventorySlot.FeetArmor, 249, 26);
+            Inventory = template.CloseTemplate();
         }
 
         private bool IsAllowedToKeepJump(GamePlayer player)
@@ -741,52 +764,163 @@ namespace DOL.GS.Scripts
             switch (player.Realm)
             {
                 case eRealm.Albion:
-                    keeps.Add(55); // Caer Hurbury
-                    keeps.Add(56); // Caer Renaris
-                    keeps.Add(51); // Caer Berkstead
+                    keeps.AddRange(new[] { 55, 56, 51 }); break;
+                case eRealm.Midgard:
+                    keeps.AddRange(new[] { 81, 80, 79 }); break;
+                case eRealm.Hibernia:
+                    keeps.AddRange(new[] { 105, 106, 103 }); break;
+            }
+
+            return keeps.All(keepId => 
+            {
+                var keep = GameServer.KeepManager.GetKeepByID(keepId);
+                return keep.Realm == player.Realm && !keep.InCombat;
+            });
+        }
+
+        /// <summary>What a holder whispers to be sent home without waiting for the ceremony.</summary>
+        private const string HomeCommand = "home";
+
+        /// <summary>
+        /// The border keep this player may be sent back to from here, or null when the passage is
+        /// not theirs: no standing, not an enemy frontier, or a relic in their hands.
+        /// </summary>
+        private GameLocation GetHomePassage(GamePlayer player)
+        {
+            if (player == null || GameRelic.IsPlayerCarryingRelic(player))
+                return null;
+
+            return FrontierMobilityPolicy.CanPortHomeFrom(player, this)
+                ? FrontierMobilityPolicy.GetHomeBorderKeep(player.Realm)
+                : null;
+        }
+
+        public override bool WhisperReceive(GameLiving source, string text)
+        {
+            if (!base.WhisperReceive(source, text))
+                return false;
+
+            if (source is not GamePlayer player || !text.Trim().Equals(HomeCommand, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            GameLocation home = GetHomePassage(player);
+
+            if (home == null)
+                return false;
+
+            SayTo(player, "Go safely.");
+            player.MoveTo(home);
+            return true;
+        }
+
+       public override bool Interact(GamePlayer player)
+        {
+            if (!base.Interact(player) || GameRelic.IsPlayerCarryingRelic(player) || player == null || (player.Realm != this.Realm && player.Client.Account.PrivLevel == 1))
+                return false;
+
+            TurnTo(player, 600);
+
+            // Frontier Mobility is a standing ticket home, offered rather than taken: a holder
+            // deep in somebody else's frontier may go back at once instead of waiting for the
+            // ceremony everyone else queues for, but they ask for it like any other passage.
+            GameLocation offeredHome = GetHomePassage(player);
+
+            if (offeredHome != null)
+                SayTo(player, $"Your standing needs no ceremony. Whisper [{HomeCommand}] and I will send you to {offeredHome.Name} at once.");
+
+            // Ensure timers are initialized
+            if (castTimer == null)
+            {
+                castTimer = new(this, CastTimerCallback);
+                castTimer.Start(ReportInterval * 1000); // Start with the full interval if not already started
+            }
+            if (followupTimer == null)
+            {
+                followupTimer = new(this, CastTimerCallback);
+                // Note: followupTimer might not need to be started here if it's only for SECOND_PORT_SPELL
+            }
+
+            long currentTime = GameLoop.GameLoopTime;
+            long timeToPortSpell = castTimer.NextTick - currentTime;
+            long timeToSecondPortSpell = followupTimer.NextTick - currentTime;
+            
+            // Adjust the window for PORT_SPELL
+            const long beforeWindow = 12000; // 11 seconds before in milliseconds
+            const long afterWindow = 9000;  // 9 seconds after in milliseconds
+
+            // Check if we're within the window for PORT_SPELL
+            if ((timeToPortSpell <= afterWindow && timeToPortSpell >= -beforeWindow))
+            {
+                // No interaction or message during this time
+                return false;
+            }
+
+            // Now check for SECOND_PORT_SPELL, but only if we're not in the PORT_SPELL window
+            if (timeToSecondPortSpell <= afterWindow && timeToSecondPortSpell >= -beforeWindow)
+            {
+                // No interaction or message during SECOND_PORT_SPELL window
+                return false;
+            }
+
+            // Calculate time for PORT_SPELL if outside the safety window
+            long minutesToPortSpell = (timeToPortSpell / 1000) / 60;
+            long secondsToPortSpell = (timeToPortSpell / 1000) % 60;
+
+            // Calculate time for SECOND_PORT_SPELL if outside the safety window
+            long minutesToSecondPortSpell = (timeToSecondPortSpell / 1000) / 60;
+            long secondsToSecondPortSpell = (timeToSecondPortSpell / 1000) % 60;
+
+            // Determine which spell is next to cast based on which timer has the least time remaining
+            string nextSpellMessage;
+            if (timeToPortSpell <= timeToSecondPortSpell)
+            {
+                nextSpellMessage = $"Hello Adventurer, our next portal ceremony starts in {(minutesToPortSpell > 0 ? $"{minutesToPortSpell} minutes " : "")}{secondsToPortSpell} seconds.";
+            }
+            else
+            {
+                nextSpellMessage = $"Hello Adventurer, our secondary portal ceremony starts in {(minutesToSecondPortSpell > 0 ? $"{minutesToSecondPortSpell} minutes " : "")}{secondsToSecondPortSpell} seconds.";
+            }
+            
+            string reinforcementText = "";
+                
+            switch (player.Realm)
+            {
+                case eRealm.Albion:
+                    reinforcementText = FrontierPortalService.AlbPrimaryActive
+                        ? "Hadrian's Wall (Primary)"
+                        : FrontierPortalService.AlbSecondaryActive
+                            ? "Pennine Mountains (Secondary)"
+                            : "Unavailable";
                     break;
                 case eRealm.Midgard:
-                    keeps.Add(81); // Arvakr Faste
-                    keeps.Add(80); // Fensalir Faste
-                    keeps.Add(79); // Glenlock Faste
+                    reinforcementText = FrontierPortalService.MidPrimaryActive
+                        ? "Odin's Gate (Primary)"
+                        : FrontierPortalService.MidSecondaryActive
+                            ? "Jamtland Mountains (Secondary)"
+                            : "Unavailable";
                     break;
                 case eRealm.Hibernia:
-                    keeps.Add(105); // Dun Scathaig
-                    keeps.Add(106); // Dun Ailinne
-                    keeps.Add(103); // Dun nGed
+                    reinforcementText = FrontierPortalService.HibPrimaryActive
+                        ? "Emain Macha (Primary)"
+                        : FrontierPortalService.HibSecondaryActive
+                            ? "Breifine (Secondary)"
+                            : "Unavailable";
                     break;
             }
-
-            var allowed = true;
-            foreach (var keep in keeps)
-            {
-                var keepToCheck = GameServer.KeepManager.GetKeepByID(keep);
-                if (keepToCheck.Realm == player.Realm && !keepToCheck.InCombat) continue;
-                allowed = false;
-                break;
-            }
-
-            return allowed;
+            
+            // Display message in the player's combat log
+            player.Out.SendMessage(nextSpellMessage, eChatType.CT_System, eChatLoc.CL_ChatWindow);
+            player.Out.SendMessage($"Our current home reinforcement location is: {reinforcementText}", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+            return true;
         }
     }
-
     public class MainTeleporterBrain : StandardMobBrain
     {
         public override void Think()
         {
             OFTeleporter teleporter = Body as OFTeleporter;
 
-            GameSpellEffect effect = null;
-
-            foreach (GameSpellEffect activeEffect in teleporter.EffectList)
-            {
-                if (activeEffect.Name == "TELEPORTER_EFFECT")
-                {
-                    effect = activeEffect;
-                }
-            }
-
-            if (effect != null || teleporter.IsCasting)
+            if (teleporter.EffectList.Any(e => e.Name == "TELEPORTER_EFFECT") || teleporter.IsCasting)
                 return;
 
             teleporter.StartTeleporting();

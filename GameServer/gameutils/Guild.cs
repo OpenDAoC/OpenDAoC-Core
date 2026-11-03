@@ -26,6 +26,7 @@ namespace DOL.GS
 			GcHear,
 			GcSpeak,
 			Invite,
+			SelfInvite,
 			OcHear,
 			OcSpeak,
 			Remove,
@@ -133,6 +134,18 @@ namespace DOL.GS
 			set
 			{
 				this.m_DBguild.Webpage = value;
+			}
+		}
+
+		public string DiscordID
+		{
+			get
+			{
+				return m_DBguild.DiscordID;
+			}
+			set
+			{
+				m_DBguild.DiscordID = value;
 			}
 		}
 
@@ -258,12 +271,13 @@ namespace DOL.GS
 				return;
 			}
 
-			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client, "Scripts.Player.Guild.DepositAmount", amount), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+			string stringAmount = Money.GetString(amount);
+			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client, "Scripts.Player.Guild.DepositAmount", stringAmount), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
 
 			foreach (GamePlayer guildPlayer in GetListOfOnlineMembers())
 			{
 				if (guildPlayer != player)
-					guildPlayer.Out.SendMessage(LanguageMgr.GetTranslation(guildPlayer.Client.Account.Language, "Scripts.Player.Guild.DepositsAmount", player.Name, amount), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+					guildPlayer.Out.SendMessage(LanguageMgr.GetTranslation(guildPlayer.Client.Account.Language, "Scripts.Player.Guild.DepositsAmount", player.Name, stringAmount), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
 			}
 
 			ChangeBank(newBank, true);
@@ -306,7 +320,7 @@ namespace DOL.GS
 			}
 
 			ChangeBank(newBank, true);
-			player.AddMoney(amount);
+			player.AddMoney(EMoneySource.GuildBank, amount);
 			InventoryLogging.LogInventoryAction($"(GUILD;{Name})", player, eInventoryActionType.Other, amount);
 			player.SaveIntoDatabase();
 			return true;
@@ -494,6 +508,12 @@ namespace DOL.GS
 			}
 		}
 
+		public long CurrentWeekRps
+		{
+			get { return this.m_DBguild.CurrentWeekRps; }
+			set { this.m_DBguild.CurrentWeekRps = value; }
+		}
+
 		public long BountyPoints
 		{
 			get 
@@ -659,6 +679,7 @@ namespace DOL.GS
 				addPlayer.Out.SendMessage("You have agreed to join " + this.Name + "!", eChatType.CT_Group, eChatLoc.CL_SystemWindow);
 				addPlayer.Out.SendMessage("Your current rank is " + addPlayer.GuildRank.Title + "!", eChatType.CT_Group, eChatLoc.CL_SystemWindow);
 				SendMessageToGuildMembers(addPlayer.Name + " has joined the guild!", eChatType.CT_Group, eChatLoc.CL_SystemWindow);
+				GuildWindowApi.TrackNewMember(this, addPlayer.DBCharacter);
 			}
 			catch (Exception e)
 			{
@@ -815,6 +836,10 @@ namespace DOL.GS
                         {
                             return member.GuildRank.Buff;
                         }
+                    case Guild.eRank.SelfInvite:
+                        {
+                            return member.GuildRank.SelfInvite;
+                        }
                     default:
                         {
                             if (log.IsWarnEnabled)
@@ -959,6 +984,7 @@ namespace DOL.GS
 			set
 			{
 				m_DBguild.BonusStartTime = value;
+				TryStartGuildBuffTimer();
 			}
 		}
 
@@ -1041,7 +1067,7 @@ namespace DOL.GS
 
 		public void TryStartGuildBuffTimer()
 		{
-			if (IsStartingGuild || ShouldGuildBuffExpire())
+			if (IsStartingGuild)
 				return;
 
 			_guidBuffTimer ??= new(this);
@@ -1081,6 +1107,7 @@ namespace DOL.GS
 					return Interval;
 
 				_guild.BonusType = eBonusType.None;
+				_guild.BonusStartTime = DateTime.MinValue;
 
 				foreach (GamePlayer player in _guild.GetListOfOnlineMembers())
 					player.Out.SendMessage(MESSAGE, eChatType.CT_Guild, eChatLoc.CL_ChatWindow);

@@ -151,6 +151,7 @@ namespace DOL.AI.Brain
 		{
 			if (Body.IsAlive && HasAggro)
 			{
+				PruneInactivePlayers(Port_Enemys);
 				foreach (GamePlayer player in Body.GetPlayersInRadius(2500))
 				{
 					if (player != null)

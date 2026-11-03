@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="epic-midgard-arakane"
+     version="1"
+     name="Arakane"
+     model="405"
+     level="10"
+     size="50"
+     realm="0"
+     speed="180"
+     respawnInterval="5m">
+    <spawn regionId="240"
+           x="756832"
+           y="790392"
+           z="4516"
+           heading="2831" />
+</npc>

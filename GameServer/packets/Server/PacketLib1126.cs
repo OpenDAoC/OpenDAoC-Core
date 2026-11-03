@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
@@ -93,7 +93,7 @@ namespace DOL.GS.PacketHandler
 				}
 			}
 
-			int firstSlot = (int) realm * 100;
+			int firstSlot = (int) realm * 100 + (m_gameClient.CharacterPage == 2 ? 10 : 0);
 			int lastSlot = firstSlot + 9;
 			uint enableRealmSwitcherBit = (uint) (GameServer.ServerRules.IsAllowedCharsInAllRealms(m_gameClient) ? 1 : 0);
 
@@ -128,7 +128,8 @@ namespace DOL.GS.PacketHandler
 						continue;
 					}
 
-					if (!itemsByOwnerId.TryGetValue(character.ObjectId, out Dictionary<eInventorySlot, DbInventoryItem> charItems))
+					Dictionary<eInventorySlot, DbInventoryItem> charItems;
+					if (character.IsPermanentDeathLocked() || !itemsByOwnerId.TryGetValue(character.ObjectId, out charItems))
 						charItems = new();
 
 					byte extensionTorso = 0;
@@ -154,6 +155,10 @@ namespace DOL.GS.PacketHandler
 						if (locationDescription.Length > 22)
 							locationDescription = locationDescription[..22];
 					}
+
+					string permanentDeathLocation = character.GetPermanentDeathLockLocation();
+					if (!string.IsNullOrEmpty(permanentDeathLocation))
+						locationDescription = permanentDeathLocation;
 
 					string className = string.Empty;
 
@@ -225,11 +230,24 @@ namespace DOL.GS.PacketHandler
 					pak.WriteByte((byte) ((extensionTorso << 4) | (character.IsCloakHoodUp ? 0x1 : 0x0)));
 					pak.WriteByte(character.CustomisationStep); // 1 = auto generate config, 2= config ended by player, 3= enable config to player
 					pak.WriteByte(character.MoodType);
-					pak.Fill(0x0, 13);
+
+					// [BT] Stuff
+					int emblem = leftHandWeapon?.Emblem ?? 0;
+					if (emblem == 0 && cloak != null)
+						emblem = cloak.Emblem;
+					if (emblem > 0xFF)
+					{
+						pak.WriteByte(0x01);
+					} else
+					{
+						pak.WriteByte(0x00);
+					}
+					pak.Fill(0x0, 12);
+
 					pak.WritePascalStringIntLE(locationDescription);
 					pak.WritePascalStringIntLE(className);
 					pak.WritePascalStringIntLE(raceName);
-					pak.WriteShortLowEndian((ushort) character.CurrentModel);
+					pak.WriteShortLowEndian(character.GetCharacterSelectionModel());
 					pak.WriteByte((byte) character.Region);
 
 					if (region == null || (int) m_gameClient.ClientType > region.Expansion)

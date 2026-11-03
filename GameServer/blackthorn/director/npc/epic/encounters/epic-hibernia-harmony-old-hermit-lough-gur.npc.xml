@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="528dc314-1f20-4a88-bf77-d20332ad4362" version="2" name="Old Hermit" model="292" level="50" size="50" realm="3" speed="0" respawnInterval="5m" guild="King Handreas">
+    <spawn regionId="241" x="410459" y="537987" z="4928" heading="3060" />
+    <equiptemplate id="e4326bc4-301c-43fa-8bf7-960016d40bc5" />
+    <behaviors><passive /></behaviors>
+</npc>

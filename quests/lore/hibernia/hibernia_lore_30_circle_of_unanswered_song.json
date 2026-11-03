@@ -1,0 +1,147 @@
+{
+    "id":  "hibernia_lore_30_circle_of_unanswered_song",
+    "name":  "Circle of Unanswered Song",
+    "category":  "lore",
+    "realm":  3,
+    "questDependency":  "hibernia_lore_25_the_refused_gift",
+    "storytext":  "Aingeal sends you to Sheeroe because that land is less courteous about its mysteries than Lough Derg or Mount Collory. In Sheeroe Hills, ruined glimmer courts, summoning circles, and half-spoken powers already sit closer to the surface. If the old geas is failing there, it will not hide behind quiet listening or restrained refusal. It will sound like a song that expects an answer and grows more dangerous each time none is given. That is why this chapter begins with a tablet, not a blade. The first thing you must do in Sheeroe is listen to the shape of the unanswered song before you strike anything that carries it.",
+    "summary":  "Take Aingeal\u0027s inscribed tablet into Sheeroe, sound the Summoning Stone Circle properly, and break the glimmering creatures already answering the wrong song there.",
+    "acceptText":  "Go into Sheeroe with care. Start at its entrance, then go on to the Summoning Stone Circle and use the tablet there. Only after you have heard what kind of answer the place is trying to draw should you begin breaking the creatures feeding it.",
+    "finishText":  "Aingeal says the circle has confirmed the next grim truth: Sheeroe is not waiting for a rite. It is replaying one with half its answer missing. That means even stranger places may now be taking up the same song. The silver beneath Coruscating Mine should be tested before it begins echoing it too.",
+    "minLevel":  30,
+    "maxLevel":  34,
+    "recommendedLevel":  30,
+    "moneyReward":  0,
+    "expReward":  6500000,
+    "repeatable":  false,
+    "startObject":  {
+                        "Name":  "Aingeal",
+                        "RegionID":  241
+                    },
+    "metadata":  {
+                     "chapterRole":  "the summoning grounds answer aloud",
+                     "overarchingStory":  "An old geas that once kept courtesy between Hibernia, its sacred places, and the hidden courts is fraying. Stone, water, tomb, hill, and mine are beginning to remember only half the bargain, and the realm must learn the full song again before the veil turns hostile.",
+                     "chain":  "The Courtesy Beneath the Veil",
+                     "dbAnchors":  "Verified in production MariaDB: Aingeal Realm=3 Region=241; Sheeroe Hills Entrance and Summoning Stone Circle are exploration area controllers Realm=0 Region=241; glimmerling Realm=0 Region=241 level 36-39 count 84; Sheeroe Hills zone Region=241 ZoneID=216 InGame=1."
+                 },
+    "steps":  [
+                  {
+                      "stepId":  "hib-lore-30-aingeal",
+                      "order":  1,
+                      "type":  "talk_to_npc",
+                      "description":  "Hear Aingeal explain why Sheeroe must now be tested.",
+                      "targetCount":  1,
+                      "npcName":  "Aingeal",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "Mount Collory suffered the breach with grace. Sheeroe will not. That place is too close to old courts, old summonings, and too many things that enjoy being half-seen. If the refused exchange has reached its circles, you will hear it there with far less ambiguity. Listen first. Strike second."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The chain moves into open ritual ground. Sheeroe is where the broken geas becomes loud enough to name more clearly."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-30-tablet",
+                      "order":  2,
+                      "type":  "receive_item_from_npc",
+                      "description":  "Take Aingeal\u0027s inscribed tablet.",
+                      "targetCount":  1,
+                      "npcName":  "Aingeal",
+                      "regionId":  241,
+                      "itemId":  "Carved_Tablet,_1_of_3"
+                  },
+                  {
+                      "stepId":  "hib-lore-30-entrance",
+                      "order":  3,
+                      "type":  "travel_to_area",
+                      "description":  "Reach the Sheeroe Hills Entrance and step into the hills with the proper caution.",
+                      "targetCount":  1,
+                      "areaName":  "Sheeroe Hills Entrance",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Sheeroe does not hide its strangeness. The very air seems willing to continue a ceremony that no living hand can now remember from beginning to end."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-30-circle",
+                      "order":  4,
+                      "type":  "travel_to_area",
+                      "description":  "Go to the Summoning Stone Circle where the unanswered song is strongest.",
+                      "targetCount":  1,
+                      "areaName":  "Summoning Stone Circle",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The circle feels mid-rite, as though the place has been trying to finish a summoning by sheer repetition after forgetting what answer once completed it."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-30-use-tablet",
+                      "order":  5,
+                      "type":  "use_item",
+                      "description":  "Use Aingeal\u0027s inscribed tablet within the Summoning Stone Circle and listen to the unanswered song.",
+                      "targetCount":  1,
+                      "itemId":  "Carved_Tablet,_1_of_3",
+                      "regionId":  241,
+                      "prerequisite":  {
+                                           "type":  "BeInArea",
+                                           "areaName":  "Summoning Stone Circle",
+                                           "failMessage":  "You must stand within the Summoning Stone Circle to use Aingeal\u0027s tablet."
+                                       },
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The tablet gives back a cadence rather than a message. The circle is not broken in the crude sense. It is repeating invitation, expectation, and demand without the old consenting answer that once made the act lawful."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-30-glimmerlings",
+                      "order":  6,
+                      "type":  "kill_enemies",
+                      "description":  "Break glimmerlings feeding on the circle\u0027s unanswered song.",
+                      "targetCount":  5,
+                      "mobName":  "glimmerling",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The smaller glimmer-creatures gather like scraps of a court that no longer remembers its law. They are symptoms of the rite\u0027s failure, but active ones."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-30-return",
+                      "order":  7,
+                      "type":  "talk_to_npc",
+                      "description":  "Return to Aingeal with Sheeroe\u0027s answer.",
+                      "targetCount":  1,
+                      "npcName":  "Aingeal",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "Then Sheeroe confirms it plainly. The old geas is no longer failing only where memory is soft. It is failing in places built for answer and invitation alike. That means even silver and stone below ground may now be taking up the same half-song. Seek Scryer Muwn next. He should hear what the mine is likely to echo."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Aingeal sends the chain toward Coruscating Mine. What Sheeroe sang aloud may soon be echoed below the silver seams of Hibernia."
+                                             }
+                                         ]
+                  }
+              ]
+}

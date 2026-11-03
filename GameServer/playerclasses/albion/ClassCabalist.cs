@@ -27,11 +27,12 @@ namespace DOL.GS.PlayerClass
 		public ClassCabalist()
 			: base()
 		{
+			// [BT] Cabalist: Tertiary Stat attribute changed from Quickness to Constitution.
 			m_profession = "PlayerClass.Profession.GuildofShadows";
 			m_specializationMultiplier = 10;
 			m_primaryStat = eStat.INT;
 			m_secondaryStat = eStat.DEX;
-			m_tertiaryStat = eStat.QUI;
+			m_tertiaryStat = eStat.CON;
 			m_manaStat = eStat.INT;
 		}
 

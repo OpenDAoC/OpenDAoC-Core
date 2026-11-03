@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 
 #include "DetourCommon.h"
 #include "DetourNavMesh.h"
@@ -13,6 +14,7 @@
 constexpr auto MAX_POLY = 256;
 constexpr auto MAX_NODES = 4096;
 
+
 enum dtPolyFlags : unsigned short
 {
 	WALK = 0x01,        // Ability to walk (ground, grass, road)
@@ -25,6 +27,9 @@ enum dtPolyFlags : unsigned short
 
 DLLEXPORT bool LoadNavMesh(char const* file, dtNavMesh** const mesh);
 DLLEXPORT bool FreeNavMesh(dtNavMesh* meshPtr);
+// Build a replacement without mutating the active mesh. Records are little-endian
+// x,y,layer,size followed by a serialized Detour tile (size 0 removes that tile).
+DLLEXPORT bool CloneNavMeshWithTiles(const dtNavMesh* mesh, const unsigned char* records, int length, dtNavMesh** result);
 
 DLLEXPORT bool CreateNavMeshQuery(dtNavMesh* mesh, dtNavMeshQuery** const query);
 DLLEXPORT bool FreeNavMeshQuery(dtNavMeshQuery* query);
@@ -38,3 +43,7 @@ DLLEXPORT dtStatus HasLineOfSight(dtNavMeshQuery* query, float start[], float en
 DLLEXPORT dtStatus UpdateFlags(dtNavMesh* navMesh, dtPolyRef polyRefs[], int polyCount, unsigned short flagsToRemove, unsigned short flagsToAdd);
 DLLEXPORT dtStatus GetPolyAt(dtNavMeshQuery *query, float center[], float polyPickExt[], dtPolyFlags queryFilter[], dtPolyRef polyRef[], float *point);
 DLLEXPORT dtStatus GetPolysInBox(dtNavMeshQuery *query, float center[], float polyPickExt[], dtPolyFlags queryFilter[], dtPolyRef polyRefs[], int *polyCount, int maxPolys);
+DLLEXPORT dtStatus GetPolyVertices(dtNavMesh *navMesh, dtPolyRef polyRef, float *vertices, int *vertexCount, int maxVertices, unsigned short *flags);
+
+DLLEXPORT dtStatus GetConnectivityComponent(dtNavMeshQuery* query, float position[], float extents[],
+    dtPolyFlags flags[], std::uint64_t revision, dtPolyRef* component, int* complete);

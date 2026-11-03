@@ -46,7 +46,91 @@ namespace DOL.GS
             
             public string clientVersion;
 
+            public int btObjectType;
+            public int btItemType;
+            public int btMinUtility;
 
+            /*
+            public int btBonus1Type;
+            public int btBonus2Type;
+            public int btBonus3Type;*/
+
+            public int btBonus1Type
+            {
+                get;
+                set;
+            }
+            public int btBonus1Value
+            {
+                get;
+                set;
+            }
+            public int btBonus2Type
+            {
+                get;
+                set;
+            }
+            public int btBonus2Value
+            {
+                get;
+                set;
+            }
+            public int btBonus3Type
+            {
+                get;
+                set;
+            }
+            public int btBonus3Value
+            {
+                get;
+                set;
+            }
+            public bool btUsableOnly
+            {
+                get;
+                set;
+            }
+            public bool btUseableInLeftHandOnly
+            {
+                get;
+                set;
+            }
+            public int btHandFilter
+            {
+                get;
+                set;
+            }
+            public int btDamageType
+            {
+                get;
+                set;
+            } 
+            public int? btZoneId
+            {
+                get;
+                set;
+            }
+            public bool isBtSearch
+            {
+                get;
+                set;
+            }
+            public bool unlockedItems
+            {
+                get;set;
+
+            }
+            public string btProcType
+            {
+                get; set;
+
+            }
+            public string btChargeType
+            {
+                get; set;
+
+            }
+            public int characterClass { get; set; }
             #region Market Explorer Packets Debug
             /*
 
@@ -493,7 +577,7 @@ namespace DOL.GS
             m_searchPlayer = player;
         }
 
-        public virtual List<DbInventoryItem> FindItems(SearchData search)
+        public virtual List<DbInventoryItem> FindItems(BTPlayer player, SearchData search)
         {
             m_searchHasError = false;
 
@@ -503,8 +587,17 @@ namespace DOL.GS
             Stopwatch watch = Stopwatch.StartNew();
 
             IEnumerable<DbInventoryItem> candidates = GetInitialCandidates(search);
-            candidates = ApplyFilters(candidates, search);
-            List<DbInventoryItem> items = candidates.Take(ServerProperties.Properties.MARKET_SEARCH_LIMIT).ToList();
+            candidates = ApplyFilters(player, candidates, search);
+            List<DbInventoryItem> items = null;
+            if (search.isBtSearch)
+            {
+                //pagination is done in a different place for bt api search
+                items = candidates.ToList(); 
+            }
+            else
+            {
+                items = candidates.Take(ServerProperties.Properties.MARKET_SEARCH_LIMIT).ToList();
+            }
 
             watch.Stop();
 
@@ -533,14 +626,14 @@ namespace DOL.GS
         /// <summary>
         /// Apply all filters to candidates using efficient LINQ operations
         /// </summary>
-        private IEnumerable<DbInventoryItem> ApplyFilters(IEnumerable<DbInventoryItem> candidates, SearchData search)
+        private IEnumerable<DbInventoryItem> ApplyFilters(BTPlayer player, IEnumerable<DbInventoryItem> candidates, SearchData search)
         {
             // Basic filters.
             candidates = candidates.Where(item =>
                 item != null &&
                 item.IsTradable &&
                 item.SellPrice > 0 &&
-                item.OwnerLot > 0
+                (item.OwnerLot > 0 || PlayerMarketService.IsListing(item))
             );
 
             // Name filter.
@@ -573,6 +666,11 @@ namespace DOL.GS
             if (search.damageType > 0)
                 candidates = candidates.Where(item => CheckForDamageType(item, search.damageType));
 
+            // The native 1.127 market window sends the selected Item Ability in proc.
+            // It applies to both usable effects and procs, including the secondary slots.
+            if (search.proc > 0)
+                candidates = candidates.Where(item => HasLegacyItemAbility(item, search.proc));
+
             // Bonus filters.
             if (search.bonus1 > 0)
                 candidates = ApplyBonusFilter(candidates, search.bonus1, search.bonus1Value);
@@ -583,7 +681,180 @@ namespace DOL.GS
             if (search.bonus3 > 0)
                 candidates = ApplyBonusFilter(candidates, search.bonus3, search.bonus3Value);
 
+            //[BT]
+            if (search.btObjectType > 0)
+            {
+                if (search.btObjectType == (int)eObjectType.GenericWeapon)
+                    candidates = candidates.Where(item =>
+                        (item.Object_Type >= (int)eObjectType.GenericWeapon && item.Object_Type <= (int)eObjectType._LastWeapon)
+                        || item.Object_Type == (int)eObjectType.Shield
+                        || item.Object_Type == (int)eObjectType.Instrument);
+                else if (search.btObjectType == (int)eObjectType._FirstArmor)
+                    candidates = candidates.Where(item =>
+                        item.Object_Type >= (int)eObjectType._FirstArmor && item.Object_Type <= (int)eObjectType._LastArmor);
+                else
+                    candidates = candidates.Where(item => item.Object_Type == search.btObjectType);
+            }
+            if (search.btItemType > 0)
+            {
+                // character class is not the Player, but their search filter.
+                // if a character like Merc or Infil search the two hand slot, it should return right or left hand weapons they can place there
+                // but Shadowblades and Berserkers are ignored because they can equip two handed weapons.
+                if (search.characterClass != 0 && search.btItemType == (int)eInventorySlot.TwoHandWeapon &&
+                    BTUtils.IsDualWielderWithoutTwoHandSlot(characterClass: (eCharacterClass)search.characterClass))
+                {
+                    search.btItemType = (int)eInventorySlot.RightHandWeapon;
+                }
+
+                if (search.btItemType == (int)eInventorySlot.LeftHandWeapon)
+                {
+                    candidates = candidates.Where(item =>
+                        item.Item_Type == search.btItemType ||
+                        (GlobalConstants.IsWeapon(item.Object_Type) && item.Hand == 2 && item.Item_Type != (int)eInventorySlot.DistanceWeapon));
+                }
+                else if (search.btItemType == (int)eInventorySlot.RightHandWeapon)
+                {
+                    candidates = candidates.Where(item =>
+                        item.Item_Type == search.btItemType ||
+                        (GlobalConstants.IsWeapon(item.Object_Type) && (item.Hand == 0 || item.Hand == 2 && item.Object_Type != (int)eObjectType.Shield) && item.Item_Type != (int)eInventorySlot.DistanceWeapon));
+                }
+                else if (search.btItemType == (int)eInventorySlot.TwoHandWeapon)
+                {
+                    candidates = candidates.Where(item =>
+                        item.Item_Type == search.btItemType ||
+                        (GlobalConstants.IsWeapon(item.Object_Type) && item.Hand == 1 &&
+                         item.Item_Type != (int)eInventorySlot.DistanceWeapon));
+                }
+                else
+                {
+                    candidates = candidates.Where(item => item.Item_Type == search.btItemType);
+                }
+            }
+            if (search.btMinUtility > 0)
+                candidates = candidates.Where(item => item.Utility >= search.btMinUtility);
+            if (search.btBonus1Type > 0) {
+                candidates = candidates.Where(item =>
+                    (item.Bonus1Type == search.btBonus1Type && item.Bonus1 >= search.btBonus1Value)
+                    || (item.Bonus2Type == search.btBonus1Type && item.Bonus2 >= search.btBonus1Value)
+                    || (item.Bonus3Type == search.btBonus1Type && item.Bonus3 >= search.btBonus1Value)
+                    || (item.Bonus4Type == search.btBonus1Type && item.Bonus4 >= search.btBonus1Value)
+                    || (item.Bonus5Type == search.btBonus1Type && item.Bonus5 >= search.btBonus1Value)
+                    || (item.Bonus6Type == search.btBonus1Type && item.Bonus6 >= search.btBonus1Value)
+                    || (item.Bonus7Type == search.btBonus1Type && item.Bonus7 >= search.btBonus1Value)
+                    || (item.Bonus8Type == search.btBonus1Type && item.Bonus8 >= search.btBonus1Value)
+                    || (item.Bonus9Type == search.btBonus1Type && item.Bonus9 >= search.btBonus1Value)
+                    || (item.Bonus10Type == search.btBonus1Type && item.Bonus10 >= search.btBonus1Value));
+            }
+            if (search.btBonus2Type > 0) {
+                candidates = candidates.Where(item =>
+                    (item.Bonus1Type == search.btBonus2Type && item.Bonus1 >= search.btBonus2Value)
+                    || (item.Bonus2Type == search.btBonus2Type && item.Bonus2 >= search.btBonus2Value)
+                    || (item.Bonus3Type == search.btBonus2Type && item.Bonus3 >= search.btBonus2Value)
+                    || (item.Bonus4Type == search.btBonus2Type && item.Bonus4 >= search.btBonus2Value)
+                    || (item.Bonus5Type == search.btBonus2Type && item.Bonus5 >= search.btBonus2Value)
+                    || (item.Bonus6Type == search.btBonus2Type && item.Bonus6 >= search.btBonus2Value)
+                    || (item.Bonus7Type == search.btBonus2Type && item.Bonus7 >= search.btBonus2Value)
+                    || (item.Bonus8Type == search.btBonus2Type && item.Bonus8 >= search.btBonus2Value)
+                    || (item.Bonus9Type == search.btBonus2Type && item.Bonus9 >= search.btBonus2Value)
+                    || (item.Bonus10Type == search.btBonus2Type && item.Bonus10 >= search.btBonus2Value));
+            }
+            if (search.btBonus3Type > 0) {
+                candidates = candidates.Where(item =>
+                    (item.Bonus1Type == search.btBonus3Type && item.Bonus1 >= search.btBonus3Value) 
+                    || (item.Bonus2Type == search.btBonus3Type && item.Bonus2 >= search.btBonus3Value)
+                    || (item.Bonus3Type == search.btBonus3Type && item.Bonus3 >= search.btBonus3Value)
+                    || (item.Bonus4Type == search.btBonus3Type && item.Bonus4 >= search.btBonus3Value)
+                    || (item.Bonus5Type == search.btBonus3Type && item.Bonus5 >= search.btBonus3Value)
+                    || (item.Bonus6Type == search.btBonus3Type && item.Bonus6 >= search.btBonus3Value)
+                    || (item.Bonus7Type == search.btBonus3Type && item.Bonus7 >= search.btBonus3Value)
+                    || (item.Bonus8Type == search.btBonus3Type && item.Bonus8 >= search.btBonus3Value)
+                    || (item.Bonus9Type == search.btBonus3Type && item.Bonus9 >= search.btBonus3Value)
+                    || (item.Bonus10Type == search.btBonus3Type && item.Bonus10 >= search.btBonus3Value));
+            }
+            if (search.btDamageType > 0)
+            {
+                candidates = candidates.Where(item => item.Type_Damage == search.btDamageType);
+            }
+            if (search.btUsableOnly)
+            {
+                candidates = candidates.Where(item => BTUtils.IsItemGoodForPlayer(player, item.Template));
+            }
+            else if (search.characterClass != 0)
+            {
+                candidates = candidates.Where(item => BTUtils.IsItemGoodForClass(search.characterClass, item.Template));
+            }
+
+            // HandFilter:
+            // 0 = Any
+            // 1 = Two-Handed
+            // 2 = Left Hand
+            // 3 = Main Hand Only
+
+            // However, in the database:
+            // 0 = Main
+            // 1 = Two-Handed
+            // 2 = Left Hand
+            int handFilter = search.btHandFilter;
+            if (handFilter == 0 && search.btUseableInLeftHandOnly)
+                handFilter = 2;
+
+            if (handFilter == 1)
+            {
+                candidates = candidates.Where(item =>
+                    GlobalConstants.IsWeapon(item.Object_Type) && item.Hand == 1);
+            }
+            else if (handFilter == 2)
+            {
+                candidates = candidates.Where(item =>
+                    GlobalConstants.IsWeapon(item.Object_Type) && item.Hand == 2);
+            }
+            else if (handFilter == 3)
+            {
+                candidates = candidates.Where(item =>
+                    GlobalConstants.IsWeapon(item.Object_Type) && item.Hand == 0);
+            }
+
+            if (!string.IsNullOrEmpty(search.btProcType))
+            {
+                if (ItemSpellTypeCache.TryGetSpellIds(search.btProcType, out IReadOnlySet<int> procSpellIds))
+                    candidates = candidates.Where(item =>
+                        procSpellIds.Contains(item.ProcSpellID) || procSpellIds.Contains(item.ProcSpellID1));
+                else
+                    candidates = [];
+            }
+            if (!string.IsNullOrEmpty(search.btChargeType))
+            {
+                if (ItemSpellTypeCache.TryGetSpellIds(search.btChargeType, out IReadOnlySet<int> chargeSpellIds))
+                    candidates = candidates.Where(item =>
+                        chargeSpellIds.Contains(item.SpellID) || chargeSpellIds.Contains(item.SpellID1));
+                else
+                    candidates = [];
+            }
+
             return candidates;
+        }
+
+        private static bool HasLegacyItemAbility(DbInventoryItem item, int itemAbilityId)
+        {
+            if (itemAbilityId is 25 or 64)
+            {
+                bool hasProc = item.ProcSpellID > 0 || item.ProcSpellID1 > 0;
+                bool isDefensiveProcContainer = GlobalConstants.IsArmor(item.Object_Type)
+                    || item.Object_Type == (int)eObjectType.Shield;
+
+                return hasProc && (itemAbilityId == 64) == isDefensiveProcContainer;
+            }
+
+            return MatchesLegacyItemAbility(itemAbilityId, item.SpellID)
+                || MatchesLegacyItemAbility(itemAbilityId, item.SpellID1)
+                || MatchesLegacyItemAbility(itemAbilityId, item.ProcSpellID)
+                || MatchesLegacyItemAbility(itemAbilityId, item.ProcSpellID1);
+        }
+
+        private static bool MatchesLegacyItemAbility(int itemAbilityId, int spellId)
+        {
+            return ItemSpellTypeCache.TryGetSpellType(spellId, out eSpellType spellType)
+                && ItemSpellTypeCache.MatchesLegacyItemAbility(itemAbilityId, spellType);
         }
 
         /// <summary>

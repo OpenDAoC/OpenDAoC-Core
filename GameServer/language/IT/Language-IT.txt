@@ -707,7 +707,7 @@ Scripts.Players.Boot.YouRemoved:				Sei stato espulso dalla casa da {0}!
 Scripts.Players.Broadcast.Message:				[Broadcast] {0}: {1}
 Scripts.Players.Broadcast.NoHere:				Non puoi inviare messaggi broadcast qui.
 Scripts.Players.Broadcast.NoText:				Devi scrivere il testo da inviare in broadcast...
-Scripts.Players.Region.Message:					[Region] {0}: {1}
+Scripts.Players.Region.Message:					[Zone] {0}: {1}
 Scripts.Players.LFG.Message:					[LFG] {0}: {1}
 Scripts.Players.Trade.Message:					[Trade] {0}: {1}
 
@@ -917,8 +917,10 @@ Titles.Level.Level20:					Livello {0}
 Titles.PrivLevel.Administrator:				Amministratore
 Titles.PrivLevel.Gamemaster:				Gamemaster
 # /Solokills
-Titles.Solokills.DuelMaster:				Duel Master
 Titles.Solokills.LoneEnforcer:				Lone Enforcer
+Titles.Solokills.LoneSlayer:				Lone Slayer
+Titles.Solokills.LoneExecutioner:			Lone Executioner
+Titles.Solokills.LoneAssassin:				Lone Assassin
 # /Time
 Titles.Time.Account.ElderTitle:				Elder
 Titles.Time.Character.Veteran:				Veteran
@@ -953,6 +955,10 @@ PlayerStatistic.Solo.AlbionPlayer:			Albion Uccisi da Solo
 PlayerStatistic.Solo.HiberniaPlayer:			Hibernia Uccisi da Solo
 PlayerStatistic.Solo.MidgardPlayer:			Midgard Uccisi da Solo
 PlayerStatistic.Solo.TotalPlayers:			Total Uccisi da Solo
+
+# /Against the Odds
+PlayerStatistic.AgainstOdds.Title:			Against the Odds
+PlayerStatistic.AgainstOdds.Kills:			Kills
 
 # /Capture
 PlayerStatistic.Capture.Title:				Report Catture

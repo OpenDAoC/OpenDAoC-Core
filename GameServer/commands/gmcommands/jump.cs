@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DOL.Database;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
 using DOL.Language;
@@ -25,8 +26,9 @@ namespace DOL.GS.Commands
 		"GMCommands.Jump.Usage.RelXYZ",
 		"GMCommands.Jump.Usage.Push",
 		"GMCommands.Jump.Usage.Pop",
-		"/jump refresh - force a world refresh around you"
-		)]
+        "/jump refresh - force a world refresh around you",
+        "/jump list - shows a list of all the spots you can jump to"
+        )]
 	public class JumpCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
 		private const string TEMP_KEY_JUMP = "JumpLocStack";
@@ -42,16 +44,58 @@ namespace DOL.GS.Commands
 					client.Player.PlayerObjectCache.Clear();
 					return;
 				}
-				#endregion Refresh
-				#region Jump to GT
-				if (args.Length == 3 && args[1].ToLower() == "to" && args[2].ToLower() == "gt")
+                #endregion Refresh
+
+                List<DbTeleport> teleportSpots = GameServer.Database.SelectAllObjects<DbTeleport>().ToList();
+                if (args.Length == 2 && args[1].ToLower() == "list")
+                {
+					List<Region> regions = teleportSpots.Select(a => a.RegionID).Distinct().Select(a => WorldMgr.GetRegion((ushort)a)).Where(a => a != null).ToList();
+					string msg = "";
+					foreach (Region region in regions.OrderBy(a => a.Name))
+					{
+						msg += $"{region.Description}:\n";
+						foreach (DbTeleport teleport in teleportSpots.Where(a => a.RegionID == region.ID).OrderBy(a => a.TeleportID))
+						{
+							msg += $"    {teleport.TeleportID}\n";
+						}
+						msg += " ";
+						if (msg.Length > 300)
+						{
+							client.Player.Out.SendMessage(msg, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							msg = "";
+						}
+                    }
+                    client.Player.Out.SendMessage(msg, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+
+
+                    return;
+                }
+				if (args.Length == 2)
+				{
+					DbTeleport teleport = teleportSpots.Where(a => a.TeleportID.ToLower() == args[1].ToLower()).FirstOrDefault();
+
+					if (teleport != null)
+					{
+						client.Player.MoveTo((ushort)teleport.RegionID, teleport.X, teleport.Y, teleport.Z, (ushort)teleport.Heading);
+						return;
+					}
+				}
+                #region Jump to GT
+                if (args.Length == 3 && args[1].ToLower() == "to" && args[2].ToLower() == "gt")
 				{
 					client.Player.MoveTo(client.Player.CurrentRegionID, client.Player.GroundTarget.X, client.Player.GroundTarget.Y, client.Player.GroundTarget.Z, client.Player.Heading);
 					return;
 				}
-				#endregion Jump to GT
-				#region Jump to house
-				else if (args.Length >= 3 && args[1].ToLower() == "to" && (args[2].ToLower() == "house" || args[2].ToLower() == "myhouse"))
+                #endregion Jump to GT
+
+                if (args.Length == 3 && args[1].ToLower() == "to" && args[2].ToLower() == "target")
+                {
+                    client.Player.MoveTo(client.Player.TargetObject.CurrentRegionID, client.Player.TargetObject.X, client.Player.TargetObject.Y, client.Player.TargetObject.Z, client.Player.Heading);
+                    return;
+                }
+                #region Jump to house
+                else if (args.Length >= 3 && args[1].ToLower() == "to" && (args[2].ToLower() == "house" || args[2].ToLower() == "myhouse"))
 				{
 					House house = null;
 					if (args[2] == "myhouse")
@@ -113,12 +157,17 @@ namespace DOL.GS.Commands
 
 					if (targetPlayer == null)
 					{
-						GameNPC[] npcs = WorldMgr.GetNPCsByName(args[2], eRealm.None);
+						GameNPC[] npcs = client.Player.GetNPCsInRadius(50000).Where(a => a.Name == args[2]).ToArray();
+						if (npcs.Length == 0)
+						{
+							npcs = WorldMgr.GetNPCsByName(args[2], eRealm.None);
+						}
 
-						if (npcs.Length > 0)
+
+                        if (npcs.Length > 0)
 						{
 							// for multiple npc's first try to jump to the npc in the players current region
-							GameNPC jumpTarget = npcs[0];
+							GameNPC jumpTarget = npcs.OrderBy(a => a.GetDistanceTo(client.Player)).FirstOrDefault();
 
 							foreach (GameNPC npc in npcs)
 							{
@@ -247,7 +296,14 @@ namespace DOL.GS.Commands
 					}
 					if (CheckExpansion(targetPlayer.Client, targetPlayer.Client, 249))
 					{
-						targetPlayer.MoveTo(497, 33278, 35168, 16220, 2056);
+						if (targetPlayer.MoveTo(497, 33278, 35168, 16220, 2056))
+						{
+							targetPlayer.BindRegion = targetPlayer.CurrentRegionID;
+							targetPlayer.BindXpos = targetPlayer.X;
+							targetPlayer.BindYpos = targetPlayer.Y;
+							targetPlayer.BindZpos = targetPlayer.Z;
+							targetPlayer.BindHeading = targetPlayer.Heading;
+						}
 						return;
 					}
 					return;

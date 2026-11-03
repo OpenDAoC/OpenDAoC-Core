@@ -1,0 +1,20 @@
+{
+  "name": "blackthorn-bug-triage-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Blackthorn bug-report agents for Discord intake and automated triage.",
+  "scripts": {
+    "discord": "node src/discord-bot.mjs",
+    "triage": "node src/triage-bugs.mjs",
+    "triage:dry-run": "BUG_TRIAGE_DRY_RUN=true node src/triage-bugs.mjs"
+  },
+  "dependencies": {
+    "discord.js": "^14.26.4",
+    "dotenv": "^16.4.7",
+    "openai": "^6.44.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

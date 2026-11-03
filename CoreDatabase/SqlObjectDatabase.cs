@@ -5,9 +5,13 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
 using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading;
 using DOL.Database.Attributes;
 using DOL.Database.Connection;
+using DOL.Database.Diagnostics;
 using DOL.Database.UniqueID;
 using DOL.Timing;
 
@@ -20,6 +24,7 @@ namespace DOL.Database
     {
         private static readonly Lock _lock = new();
         private static ConcurrentDictionary<Type, Func<DataObject>> _dataObjectConstructorCache = new();
+        private static readonly JsonSerializerOptions s_jsonOptions = CreateJsonSerializerOptions();
 
         /// <summary>
         /// Create a new instance of <see cref="SqlObjectDatabase"/>
@@ -100,6 +105,173 @@ namespace DOL.Database
         }
         #endregion
 
+        /// <summary>
+        /// Inserts two new rows in one transaction and statement. Both must belong to the same
+        /// registered, relation-free table with non-generated primary keys. Object state and
+        /// pre-cache entries are published only after commit, so a rejected pair stays unpersisted.
+        /// </summary>
+        public bool AddObjectsAtomically(DataObject first, DataObject second)
+            => WriteRowAndPair(null, first, second);
+
+        /// <summary>
+        /// Saves one existing row and inserts a new pair in a single transaction. Only the
+        /// supplied row's mapped fields are saved; its related objects are not persisted.
+        /// A missing row or failed insert rolls back all three row writes.
+        /// </summary>
+        public bool SaveRowAndAddObjectsAtomically(DataObject row, DataObject first, DataObject second)
+            => row != null && WriteRowAndPair(row, first, second);
+
+        private bool WriteRowAndPair(DataObject row, DataObject first, DataObject second)
+        {
+            if (first == null || second == null || ReferenceEquals(first, second) || first.GetType() != second.GetType()
+                || !first.AllowAdd || !second.AllowAdd || first.IsDatabaseWriteProtected || second.IsDatabaseWriteProtected
+                || first.IsPersisted || second.IsPersisted)
+                return false;
+
+            DataTableHandler table = GetTableHandler(first.GetType());
+            if (table == null || table.HasRelations)
+                return false;
+
+            foreach (ElementBinding binding in table.FieldElementBindings)
+                if (binding.PrimaryKey?.AutoIncrement == true)
+                    return false;
+
+            DataTableHandler rowTable = null;
+            if (row != null)
+            {
+                if (!row.IsPersisted || row.IsDeleted || row.IsDatabaseWriteProtected)
+                    return false;
+                rowTable = GetTableHandler(row.GetType());
+                if (rowTable == null)
+                    return false;
+            }
+
+            bool diagnostics = DatabaseDiagnostics.IsRecordingEnabled;
+            long start = diagnostics ? MonotonicTime.NowMs : 0;
+            DbConnection connection = null;
+            DbTransaction transaction = null;
+            bool committed = false;
+            try
+            {
+                first.ObjectId ??= IdGenerator.GenerateID();
+                second.ObjectId ??= IdGenerator.GenerateID();
+                StringBuilder sql = new();
+                sql.Append("INSERT INTO `").Append(table.TableName).Append("` (");
+                int column = 0;
+                foreach (ElementBinding binding in table.FieldElementBindings)
+                {
+                    if (column++ > 0) sql.Append(',');
+                    sql.Append('`').Append(binding.ColumnName).Append('`');
+                }
+                sql.Append(") VALUES (");
+                List<QueryParameter> parameters = new(column * 2);
+                for (int rowIndex = 0; rowIndex < 2; rowIndex++)
+                {
+                    if (rowIndex > 0) sql.Append(",(");
+                    column = 0;
+                    foreach (ElementBinding binding in table.FieldElementBindings)
+                    {
+                        if (column > 0) sql.Append(',');
+                        string parameter = $"@p{rowIndex}_{column++}";
+                        sql.Append(parameter);
+                        parameters.Add(CreateQueryParameter(parameter, binding, rowIndex == 0 ? first : second));
+                    }
+                    sql.Append(')');
+                }
+
+                connection = CreateConnection(ConnectionString);
+                OpenConnection(connection);
+                transaction = connection.BeginTransaction();
+                if (row != null)
+                {
+                    List<ElementBinding> dirty = row.GetDirtyBindings(rowTable);
+                    if (dirty.Count == 0)
+                        return false;
+                    StringBuilder update = new();
+                    update.Append("UPDATE `").Append(rowTable.TableName).Append("` SET ");
+                    List<QueryParameter> updateParameters = new(dirty.Count + 1);
+                    for (int i = 0; i < dirty.Count; i++)
+                    {
+                        if (i > 0) update.Append(',');
+                        string parameter = $"@u{i}";
+                        update.Append('`').Append(dirty[i].ColumnName).Append("`=").Append(parameter);
+                        updateParameters.Add(CreateQueryParameter(parameter, dirty[i], row));
+                    }
+                    update.Append(" WHERE ");
+                    int keys = 0;
+                    foreach (ElementBinding binding in rowTable.FieldElementBindings)
+                    {
+                        if (binding.PrimaryKey == null) continue;
+                        if (keys > 0) update.Append(" AND ");
+                        string parameter = $"@k{keys++}";
+                        update.Append('`').Append(binding.ColumnName).Append("`=").Append(parameter);
+                        updateParameters.Add(CreateQueryParameter(parameter, binding, row));
+                    }
+                    if (keys == 0)
+                        return false;
+                    using DbCommand updateCommand = connection.CreateCommand();
+                    updateCommand.Transaction = transaction;
+                    updateCommand.CommandText = update.ToString();
+                    FillSQLParameter(updateParameters, updateCommand.Parameters);
+                    if (updateCommand.ExecuteNonQuery() != 1)
+                        return false;
+                }
+                using DbCommand command = connection.CreateCommand();
+                command.Transaction = transaction;
+                command.CommandText = sql.ToString();
+                FillSQLParameter(parameters, command.Parameters);
+                if (command.ExecuteNonQuery() != 2)
+                    return false;
+                transaction.Commit();
+                committed = true;
+
+                first.Dirty = second.Dirty = false;
+                first.IsPersisted = second.IsPersisted = true;
+                first.IsDeleted = second.IsDeleted = false;
+                if (row != null)
+                {
+                    row.Dirty = false;
+                    row.TakeSnapshot();
+                    if (rowTable.UsesPreCaching && rowTable.PrimaryKey != null)
+                        rowTable.SetPreCachedObject(rowTable.PrimaryKey.GetValue(row), row);
+                }
+                if (table.UsesPreCaching && table.PrimaryKey != null)
+                {
+                    table.SetPreCachedObject(table.PrimaryKey.GetValue(first), first);
+                    table.SetPreCachedObject(table.PrimaryKey.GetValue(second), second);
+                }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                if (log.IsErrorEnabled)
+                    log.Error($"Could not insert row pair into {table.TableName}", ex);
+                // A post-commit cache failure must not tell the caller to refund a saved purchase.
+                return committed;
+            }
+            finally
+            {
+                if (transaction != null)
+                {
+                    if (!committed)
+                    {
+                        try { transaction.Rollback(); }
+                        catch (Exception ex) { if (log.IsErrorEnabled) log.Error("Could not roll back row pair", ex); }
+                    }
+                    try { transaction.Dispose(); }
+                    catch (Exception ex) { if (log.IsErrorEnabled) log.Error("Could not dispose row-pair transaction", ex); }
+                }
+                if (connection != null)
+                {
+                    try { CloseConnection(connection); }
+                    catch (Exception ex) { if (log.IsErrorEnabled) log.Error("Could not close row-pair connection", ex); }
+                }
+                if (diagnostics)
+                    DatabaseDiagnostics.Record(row == null ? table.TableName : rowTable.TableName + "+" + table.TableName,
+                        row == null ? "insert" : "transaction", MonotonicTime.NowMs - start, committed ? row == null ? 2 : 3 : 0);
+            }
+        }
+
         #region ObjectDatabase Objects Implementations
         /// <summary>
         /// Adds new DataObjects to the database.
@@ -109,6 +281,8 @@ namespace DOL.Database
         /// <returns>True if objects were added successfully; false otherwise</returns>
         protected override IEnumerable<bool> AddObjectImpl(DataTableHandler tableHandler, IEnumerable<DataObject> dataObjects)
         {
+            bool collectDiagnostics = DatabaseDiagnostics.IsRecordingEnabled;
+            long diagnosticsStart = collectDiagnostics ? MonotonicTime.NowMs : 0;
             var success = new List<bool>();
             if (!dataObjects.Any())
                 return success;
@@ -134,7 +308,7 @@ namespace DOL.Database
                     obj.ObjectId = IdGenerator.GenerateID();
 
                 // Build Parameters
-                var parameters = objs.Select(obj => columns.Select(col => new QueryParameter(col.ParamName, col.Binding.GetValue(obj), col.Binding.ValueType)));
+                var parameters = objs.Select(obj => columns.Select(col => CreateQueryParameter(col.ParamName, col.Binding, obj)));
 
                 // Primary Key Auto Inc Handler
                 if (usePrimaryAutoInc)
@@ -195,6 +369,8 @@ namespace DOL.Database
                     log.ErrorFormat("Error while adding data objects in table: {0}\n{1}", tableHandler.TableName, e);
             }
 
+            if (collectDiagnostics)
+                DatabaseDiagnostics.Record(tableHandler.TableName, "insert", MonotonicTime.NowMs - diagnosticsStart, success.Count);
             return success;
         }
 
@@ -206,13 +382,19 @@ namespace DOL.Database
         /// <returns>True if objects were saved successfully; false otherwise</returns>
         protected override IEnumerable<bool> SaveObjectImpl(DataTableHandler tableHandler, IEnumerable<DataObject> dataObjects)
         {
+            bool collectDiagnostics = DatabaseDiagnostics.IsRecordingEnabled;
+            long diagnosticsStart = collectDiagnostics ? MonotonicTime.NowMs : 0;
             List<bool> success = new();
 
             // Pre-filter to only process objects that have been marked as Dirty.
             List<DataObject> dataObjectList = dataObjects.Where(obj => obj.Dirty).ToList();
 
             if (dataObjectList.Count == 0)
+            {
+                if (collectDiagnostics)
+                    DatabaseDiagnostics.Record(tableHandler.TableName, "update", MonotonicTime.NowMs - diagnosticsStart, 0);
                 return success;
+            }
 
             // Get Primary Key info once. This is used for the WHERE clause on every UPDATE.
             List<ElementBinding> primaryKeyBindings = tableHandler.FieldElementBindings.Where(bind => bind.PrimaryKey != null).ToList();
@@ -262,8 +444,8 @@ namespace DOL.Database
                         cmd.CommandText = commandText;
 
                         // Add only the required parameters for this specific command.
-                        var dirtyParameters = dirtyBindings.Select(b => new QueryParameter($"@{b.ColumnName}", b.GetValue(dataObject), b.ValueType));
-                        var primaryParameters = primaryKeyBindings.Select(b => new QueryParameter($"@{b.ColumnName}", b.GetValue(dataObject), b.ValueType));
+                        var dirtyParameters = dirtyBindings.Select(b => CreateQueryParameter($"@{b.ColumnName}", b, dataObject));
+                        var primaryParameters = primaryKeyBindings.Select(b => CreateQueryParameter($"@{b.ColumnName}", b, dataObject));
 
                         FillSQLParameter(dirtyParameters.Concat(primaryParameters), cmd.Parameters);
 
@@ -346,6 +528,8 @@ namespace DOL.Database
                 }
             }
 
+            if (collectDiagnostics)
+                DatabaseDiagnostics.Record(tableHandler.TableName, "update", MonotonicTime.NowMs - diagnosticsStart, dataObjectList.Count);
             return success;
         }
 
@@ -357,6 +541,8 @@ namespace DOL.Database
         /// <returns>True if objects were deleted successfully; false otherwise</returns>
         protected override IEnumerable<bool> DeleteObjectImpl(DataTableHandler tableHandler, IEnumerable<DataObject> dataObjects)
         {
+            bool collectDiagnostics = DatabaseDiagnostics.IsRecordingEnabled;
+            long diagnosticsStart = collectDiagnostics ? MonotonicTime.NowMs : 0;
             var success = new List<bool>();
             if (!dataObjects.Any())
                 return success;
@@ -373,7 +559,7 @@ namespace DOL.Database
                             string.Join(" AND ", primary.Select(col => string.Format("`{0}` = @{0}", col.ColumnName))));
 
                 var objs = dataObjects.ToArray();
-                var parameters = objs.Select(obj => primary.Select(pk => new QueryParameter(string.Format("@{0}", pk.ColumnName), pk.GetValue(obj), pk.ValueType)));
+                var parameters = objs.Select(obj => primary.Select(pk => CreateQueryParameter(string.Format("@{0}", pk.ColumnName), pk, obj)));
 
                 var affected = ExecuteNonQueryImpl(command, parameters);
                 var resultByObjects = affected.Select((result, index) => new { Result = result, DataObject = objs[index] });
@@ -389,7 +575,14 @@ namespace DOL.Database
                     else
                     {
                         if (log.IsErrorEnabled)
+                        {
                             log.ErrorFormat("Error deleting data object from table {0} Object = {1} --- keyvalue changed? {2}\n{3}", tableHandler.TableName, result.DataObject, command, Environment.StackTrace);
+                            //[BT extra logging]
+                            if (result.DataObject is DbInventoryItem im)
+                            {
+                                log.ErrorFormat("DbInventoryItem Id_nb: {0}, OwnerID: {1}, IsPersisted: {2}, IsDeleted: {3}", im.Id_nb, im.OwnerID, im.IsPersisted, im.IsDeleted);
+                            }
+                        }
                         success.Add(false);
                     }
                 }
@@ -400,6 +593,8 @@ namespace DOL.Database
                     log.ErrorFormat("Error while deleting data object in table: {0}\n{1}", tableHandler.TableName, e);
             }
 
+            if (collectDiagnostics)
+                DatabaseDiagnostics.Record(tableHandler.TableName, "delete", MonotonicTime.NowMs - diagnosticsStart, success.Count);
             return success;
         }
         #endregion
@@ -444,6 +639,8 @@ namespace DOL.Database
         /// <returns>a positive integer representing the number of objects that matched the given criteria; zero if no such objects existed</returns>
         protected override int GetObjectCountImpl<TObject>(string whereExpression)
         {
+            bool collectDiagnostics = DatabaseDiagnostics.IsRecordingEnabled;
+            long diagnosticsStart = collectDiagnostics ? MonotonicTime.NowMs : 0;
             string tableName = AttributeUtil.GetTableOrViewName(typeof(TObject));
             DataTableHandler tableHandler;
             if (!TableDatasets.TryGetValue(tableName, out tableHandler))
@@ -457,6 +654,8 @@ namespace DOL.Database
 
             var count = ExecuteScalarImpl(command);
 
+            if (collectDiagnostics)
+                DatabaseDiagnostics.Record(tableName, "count", MonotonicTime.NowMs - diagnosticsStart, 1);
             return count is long ? (int)((long)count) : (int)count;
         }
 
@@ -490,8 +689,39 @@ namespace DOL.Database
             return dataObjects;
         }
 
+        protected override List<DataObject> SelectObjectsRawImpl(DataTableHandler tableHandler, string whereExpression)
+        {
+            bool collectDiagnostics = DatabaseDiagnostics.IsRecordingEnabled;
+            long diagnosticsStart = collectDiagnostics ? MonotonicTime.NowMs : 0;
+            var columns = tableHandler.FieldElementBindings.ToArray();
+
+            string command = null;
+            command = $"SELECT {string.Join(", ", columns.Select(col => string.Format("`{0}`", col.ColumnName)))} FROM `{tableHandler.TableName}` WHERE {whereExpression}";
+            /*
+            if (!string.IsNullOrEmpty(whereExpression))
+                command = string.Format("SELECT {0} FROM `{1}` WHERE {2}",
+                                        string.Join(", ", columns.Select(col => string.Format("`{0}`", col.ColumnName))),
+                                        tableHandler.TableName,
+                                        whereExpression);
+            else
+                command = string.Format("SELECT {0} FROM `{1}`",
+                                        string.Join(", ", columns.Select(col => string.Format("`{0}`", col.ColumnName))),
+                                        tableHandler.TableName);*/
+
+            var primary = columns.FirstOrDefault(col => col.PrimaryKey != null);
+            var dataObjects = new List<List<DataObject>>();
+            ExecuteSelectImpl(command, reader => FillQueryResultList(reader, tableHandler, columns, primary, dataObjects));
+
+            List<DataObject> results = dataObjects.FirstOrDefault()?.ToList() ?? new List<DataObject>();
+            if (collectDiagnostics)
+                DatabaseDiagnostics.Record(tableHandler.TableName, "select_raw", MonotonicTime.NowMs - diagnosticsStart, results.Count);
+            return results;
+        }
+
         protected override List<List<DataObject>> MultipleSelectObjectsImpl(DataTableHandler tableHandler, IEnumerable<WhereClause> whereClauseBatch)
         {
+            bool collectDiagnostics = DatabaseDiagnostics.IsRecordingEnabled;
+            long diagnosticsStart = collectDiagnostics ? MonotonicTime.NowMs : 0;
             var columns = tableHandler.FieldElementBindings.ToArray();
 
             string selectFromExpression = string.Format("SELECT {0} FROM `{1}` ",
@@ -503,6 +733,8 @@ namespace DOL.Database
 
             ExecuteSelectImpl(selectFromExpression, whereClauseBatch, reader => FillQueryResultList(reader, tableHandler, columns, primary, dataObjects));
 
+            if (collectDiagnostics)
+                DatabaseDiagnostics.Record(tableHandler.TableName, "select", MonotonicTime.NowMs - diagnosticsStart, dataObjects.Sum(result => result.Count));
             return dataObjects;
         }
 
@@ -557,7 +789,9 @@ namespace DOL.Database
 
             try
             {
-                if (bind.ValueType == typeof(bool))
+                if (bind.IsJson)
+                    bind.SetValue(obj, DeserializeJsonValue(Convert.ToString(value), bind.ValueType));
+                else if (bind.ValueType == typeof(bool))
                     bind.SetValue(obj, Convert.ToBoolean(value));
                 else if (bind.ValueType == typeof(char))
                     bind.SetValue(obj, Convert.ToChar(value));
@@ -609,6 +843,215 @@ namespace DOL.Database
             }
         }
 
+        private static QueryParameter CreateQueryParameter(string name, ElementBinding binding, DataObject obj)
+        {
+            object value = binding.GetValue(obj);
+            if (binding.IsJson)
+                return new QueryParameter(name, SerializeJsonValue(value), typeof(string));
+
+            return new QueryParameter(name, value, binding.ValueType);
+        }
+
+        private static string SerializeJsonValue(object value)
+        {
+            if (value == null)
+                return null;
+
+            if (value is string stringValue)
+                return NormalizeJsonStorageValue(stringValue);
+
+            return JsonSerializer.Serialize(value, value.GetType(), s_jsonOptions);
+        }
+
+        private static object DeserializeJsonValue(string value, Type valueType)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return null;
+
+            string json = NormalizeJsonStorageValue(value);
+            if (valueType == typeof(string))
+                return json;
+
+            return JsonSerializer.Deserialize(json, valueType, s_jsonOptions);
+        }
+
+        private static string NormalizeJsonStorageValue(string value)
+        {
+            string json = value.Trim();
+
+            for (int i = 0; i < 4; i++)
+            {
+                if (json.StartsWith("//"))
+                {
+                    json = json.Substring(2).TrimStart();
+                    continue;
+                }
+
+                if (!json.StartsWith("\"") || !json.EndsWith("\""))
+                    break;
+
+                try
+                {
+                    string decodedJson = JsonSerializer.Deserialize<string>(json, s_jsonOptions);
+                    if (string.IsNullOrWhiteSpace(decodedJson) || decodedJson == json)
+                        break;
+
+                    json = decodedJson.Trim();
+                    continue;
+                }
+                catch
+                {
+                    json = json.Substring(1, json.Length - 2).Trim();
+                    if (json.Contains("\\\""))
+                        json = json.Replace("\\\"", "\"");
+                }
+            }
+
+            return json;
+        }
+
+        private static JsonSerializerOptions CreateJsonSerializerOptions()
+        {
+            var options = new JsonSerializerOptions();
+            options.Converters.Add(new LenientBoolJsonConverter());
+            options.Converters.Add(new LenientInt32JsonConverter());
+            options.Converters.Add(new LenientNullableInt32JsonConverter());
+            options.Converters.Add(new LenientInt32ListJsonConverter());
+            return options;
+        }
+
+        private static bool TryReadInt32(ref Utf8JsonReader reader, out int value)
+        {
+            switch (reader.TokenType)
+            {
+                case JsonTokenType.Number:
+                    return reader.TryGetInt32(out value);
+                case JsonTokenType.String:
+                    return int.TryParse(reader.GetString(), out value);
+                default:
+                    value = 0;
+                    return false;
+            }
+        }
+
+        private sealed class LenientBoolJsonConverter : JsonConverter<bool>
+        {
+            public override bool Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            {
+                switch (reader.TokenType)
+                {
+                    case JsonTokenType.True:
+                        return true;
+                    case JsonTokenType.False:
+                    case JsonTokenType.Null:
+                        return false;
+                    case JsonTokenType.Number when TryReadInt32(ref reader, out int intValue):
+                        return intValue != 0;
+                    case JsonTokenType.String:
+                        string stringValue = reader.GetString();
+                        if (bool.TryParse(stringValue, out bool parsedBool))
+                            return parsedBool;
+                        if (int.TryParse(stringValue, out int parsedInt))
+                            return parsedInt != 0;
+                        return false;
+                    default:
+                        reader.Skip();
+                        return false;
+                }
+            }
+
+            public override void Write(Utf8JsonWriter writer, bool value, JsonSerializerOptions options)
+            {
+                writer.WriteBooleanValue(value);
+            }
+        }
+
+        private sealed class LenientInt32JsonConverter : JsonConverter<int>
+        {
+            public override int Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            {
+                if (TryReadInt32(ref reader, out int value))
+                    return value;
+
+                if (reader.TokenType is not JsonTokenType.Null)
+                    reader.Skip();
+
+                return 0;
+            }
+
+            public override void Write(Utf8JsonWriter writer, int value, JsonSerializerOptions options)
+            {
+                writer.WriteNumberValue(value);
+            }
+        }
+
+        private sealed class LenientNullableInt32JsonConverter : JsonConverter<int?>
+        {
+            public override int? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            {
+                if (reader.TokenType == JsonTokenType.Null)
+                    return null;
+
+                if (TryReadInt32(ref reader, out int value))
+                    return value;
+
+                reader.Skip();
+                return null;
+            }
+
+            public override void Write(Utf8JsonWriter writer, int? value, JsonSerializerOptions options)
+            {
+                if (value.HasValue)
+                    writer.WriteNumberValue(value.Value);
+                else
+                    writer.WriteNullValue();
+            }
+        }
+
+        private sealed class LenientInt32ListJsonConverter : JsonConverter<List<int>>
+        {
+            public override List<int> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            {
+                if (reader.TokenType == JsonTokenType.Null)
+                    return null;
+
+                List<int> values = new();
+                if (reader.TokenType != JsonTokenType.StartArray)
+                {
+                    reader.Skip();
+                    return values;
+                }
+
+                while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+                {
+                    if (TryReadInt32(ref reader, out int value))
+                    {
+                        values.Add(value);
+                        continue;
+                    }
+
+                    if (reader.TokenType is not JsonTokenType.Null)
+                        reader.Skip();
+                }
+
+                return values;
+            }
+
+            public override void Write(Utf8JsonWriter writer, List<int> value, JsonSerializerOptions options)
+            {
+                if (value == null)
+                {
+                    writer.WriteNullValue();
+                    return;
+                }
+
+                writer.WriteStartArray();
+                foreach (int item in value)
+                    writer.WriteNumberValue(item);
+                writer.WriteEndArray();
+            }
+        }
+
         protected abstract DbParameter ConvertToDBParameter(QueryParameter queryParameter);
         #endregion
 
@@ -619,6 +1062,8 @@ namespace DOL.Database
         public abstract EConnectionType ConnectionType {	get; }
         #endregion
 
+
+        public static bool DISABLE_PREPARED_STATEMENTS = true;
         #region Table Implementation
         /// <summary>
         /// Check for Table Existence, Create or Alter accordingly
@@ -628,6 +1073,71 @@ namespace DOL.Database
         #endregion
 
         #region Select Implementation
+        protected virtual void ExecuteSelectImpl(string query, Action<IDataReader> Reader)
+        {
+            if (log.IsDebugEnabled)
+                log.DebugFormat("ExecuteSelectImpl: {0}", query);
+
+            DbConnection conn = null;
+
+            try
+            {
+                conn = CreateConnection(ConnectionString);
+
+                using (var cmd = conn.CreateCommand())
+                {
+                    try
+                    {
+                        OpenConnection(conn);
+                        long start = (DateTime.UtcNow.Ticks / 10000);
+
+                        cmd.CommandText = query;
+                        if (!DISABLE_PREPARED_STATEMENTS)
+                        {
+                            cmd.Prepare();
+                        }
+
+                        using (var reader = cmd.ExecuteReader())
+                        {
+                            try
+                            {
+                                Reader(reader);
+                            }
+                            catch (Exception es)
+                            {
+                                if (log.IsWarnEnabled)
+                                    log.WarnFormat("ExecuteSelectImpl: Exception in Select Callback : {2}{0}{2}{1}", es, Environment.StackTrace, Environment.NewLine);
+                            }
+                            finally
+                            {
+                                reader.Close();
+                            }
+                        }
+                        if (log.IsDebugEnabled)
+                            log.DebugFormat("ExecuteSelectImpl: SQL Select exec time {0}ms", ((DateTime.UtcNow.Ticks / 10000) - start));
+                        else if (log.IsWarnEnabled && (DateTime.UtcNow.Ticks / 10000) - start > 500)
+                            log.WarnFormat("ExecuteSelectImpl: SQL Select took {0}ms!\n{1}", ((DateTime.UtcNow.Ticks / 10000) - start), query);
+
+                    }
+                    catch (Exception e)
+                    {
+                        if (!HandleException(e))
+                        {
+                            if (log.IsErrorEnabled)
+                                log.ErrorFormat("ExecuteSelectImpl: UnHandled Exception in Select Query \"{0}\"\n{1}", query, e);
+
+                            throw;
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                if (conn != null)
+                    CloseConnection(conn);
+            }
+        }
+        
         protected virtual void ExecuteSelectImpl(string SQLCommand, IEnumerable<IEnumerable<QueryParameter>> parameters, Action<IDataReader> Reader)
         {
             if (log.IsDebugEnabled)
@@ -737,7 +1247,7 @@ namespace DOL.Database
                             cmd.CommandText = selectFromExpression + whereClause.ParameterizedText;
                             FillSQLParameter(whereClause.Parameters, cmd.Parameters);
 
-                            using (var reader = cmd.ExecuteReader())
+                            using ( var reader = cmd.ExecuteReader())
                             {
                                 try
                                 {
@@ -801,9 +1311,14 @@ namespace DOL.Database
         /// <returns>True if the Command succeeded</returns>
         public override bool ExecuteNonQuery(string rawQuery)
         {
+            bool collectDiagnostics = DatabaseDiagnostics.IsRecordingEnabled;
+            long diagnosticsStart = collectDiagnostics ? MonotonicTime.NowMs : 0;
             try
             {
-                return ExecuteNonQueryImpl(rawQuery) > 0;
+                bool result = ExecuteNonQueryImpl(rawQuery) > 0;
+                if (collectDiagnostics)
+                    DatabaseDiagnostics.Record("raw", "non_query", MonotonicTime.NowMs - diagnosticsStart, result ? 1 : 0, rawQuery);
+                return result;
             }
             catch (Exception e)
             {
@@ -811,7 +1326,37 @@ namespace DOL.Database
                     log.ErrorFormat("Error while executing raw query \"{0}\"\n{1}", rawQuery, e);
             }
 
+            if (collectDiagnostics)
+                DatabaseDiagnostics.Record("raw", "non_query", MonotonicTime.NowMs - diagnosticsStart, 0, rawQuery);
             return false;
+        }
+
+        public override bool ExecuteNonQuery(string rawQuery, IEnumerable<QueryParameter> parameters)
+        {
+            long diagnosticsStart = MonotonicTime.NowMs;
+            try
+            {
+                int affected = ExecuteNonQueryImpl(rawQuery, parameters ?? Array.Empty<QueryParameter>());
+                DatabaseDiagnostics.Record("raw", "non_query", MonotonicTime.NowMs - diagnosticsStart, affected);
+                return affected > 0;
+            }
+            catch (Exception e)
+            {
+                if (log.IsErrorEnabled)
+                    log.ErrorFormat("Error while executing parameterized raw query \"{0}\"\n{1}", rawQuery, e);
+            }
+
+            DatabaseDiagnostics.Record("raw", "non_query", MonotonicTime.NowMs - diagnosticsStart, 0);
+            return false;
+        }
+
+        public override void ExecuteReader(string rawQuery, IEnumerable<QueryParameter> parameters, Action<IDataReader> read)
+        {
+            bool collectDiagnostics = DatabaseDiagnostics.IsRecordingEnabled;
+            long diagnosticsStart = collectDiagnostics ? MonotonicTime.NowMs : 0;
+            ExecuteSelectImpl(rawQuery, new[] { parameters ?? Array.Empty<QueryParameter>() }, read);
+            if (collectDiagnostics)
+                DatabaseDiagnostics.Record("raw", "select", MonotonicTime.NowMs - diagnosticsStart, 0, rawQuery);
         }
 
         /// <summary>

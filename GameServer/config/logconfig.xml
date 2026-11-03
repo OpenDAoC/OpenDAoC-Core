@@ -75,6 +75,24 @@
 			archiveSuffixFormat=".{1:yyyy-MM-dd}.{0:0}"
 			archiveAboveSize="104857600"
 			archiveEvery="Day" />
+
+		<target xsi:type="File"
+				name="structuredFile"
+				fileName="${logDirectory}/structured.json"
+				keepFileOpen="true"
+				archiveFileName="${logDirectory}/structured.json"
+				archiveSuffixFormat=".{1:yyyy-MM-dd}.{0:0}"
+				archiveAboveSize="104857600"
+				archiveEvery="Day"
+				maxArchiveDays="7">
+			<layout xsi:type="JsonLayout">
+				<attribute name="timestamp" layout="${longdate:universalTime=true}" />
+				<attribute name="level" layout="${level:upperCase=true}"/>
+				<attribute name="logger" layout="${logger}" />
+				<attribute name="message" layout="${message}" />
+				<attribute name="exception" layout="${exception:format=tostring}" />
+			</layout>
+		</target>
 	</targets>
 
 	<rules>
@@ -126,5 +144,8 @@
 		<logger name="*"
 			level="Error"
 			writeTo="errorFile" />
+		<logger name="*"
+			minlevel="Debug"
+			writeTo="structuredFile" />
 	</rules>
 </nlog>

@@ -1,0 +1,333 @@
+﻿## Albion
+# /FriarTrainer
+FriarTrainer.Interact.Text1:		    	{0} says: 'Welcome, {1}. Would you like to join the [Defenders of Albion] and become a Friar? However, you should not make a hasty decision. Let me first tell you a little about the life that a Friar leads. As a member of the Defenders of Albion and the brothers and sisters within the Church, Friars have access to enhancements and healing spells that clerics also use. Friars are known as fighting clerics. Their healing abilities make them useful for groups, but their combat skills make them wonderful companions for both monster hunting and the war of the realms. Since Friars are offensive in many ways, they only wear light leather armor. However, they can learn to dodge enemy blows and have discovered advanced enhancement spells for themselves, which increase their survival chances in difficult situations.'
+FriarTrainer.Interact.Text2:				{0} says: 'Balance your faith and your combat skills, {1}. Both are essential for a true Friar.'
+FriarTrainer.Interact.Text3:				{0} says: 'Return your Novice Robe to me. We will get you another one that is more appropriate for your position.'"
+FriarTrainer.Interact.Text4:		    	{0} says: 'Ah, welcome! I have something that might help you. Please accept this token of dignity for your continued service to the Defenders of Albion. Now go, may honor and glory find you.'"
+FriarTrainer.ReceiveItem.Text1:				{0} says: 'Here, take your new robes, {1}. Wear them always. They shall remind you of your faith. Once you bear the title of Fanatic, return to me.'"
+FriarTrainer.WhisperReceive.Text1:	    	We welcome you to our community. Here we are all equal. We stand at your service. Here, take your Novice Robe. Always wear it and be reminded of your faith by it. Once you are a Sub chaplain, bring it to the Defenders of Albion in Camelot. Then we shall see if you need such an item again.
+FriarTrainer.WhisperReceiveCase.Text1:		defenders of albion
+
+# /CabalistTrainer
+CabalistTrainer.Interact.Text1:             {0} says: 'Cabalists are powerful spellcasters who summon and control various forms of alchemical creations and elementals. They excel in using their creations to weaken and destroy enemies. Do you wish to be trained as a Cabalist and follow the [Path of Alchemy]?'
+CabalistTrainer.Interact.Text2:             {0} says: 'Mastering the art of alchemy requires both intellect and intuition, {1}. Let your mind guide your magic.'
+CabalistTrainer.Interact.Text3:
+CabalistTrainer.Interact.Text4:
+CabalistTrainer.WhisperReceive.Text1:       Welcome, {0}. You are now a Cabalist. Take this gift to aid you in your alchemical pursuits. May your creations be both powerful and obedient.
+CabalistTrainer.WhisperReceiveCase.Text1:   path of alchemy
+
+# /ClericTrainer
+ClericTrainer.Interact.Text1:               {0} says: 'Clerics are holy warriors dedicated to protecting and healing their allies through divine magic. They wield both healing and protective spells to keep their companions safe. Do you wish to be trained as a Cleric and follow the [Path of Light]?'
+ClericTrainer.Interact.Text2:               {0} says: 'A Cleric's duty is sacred, {1}. Use your divine powers wisely and justly.'
+ClericTrainer.Interact.Text3:
+ClericTrainer.Interact.Text4:
+ClericTrainer.WhisperReceive.Text1:         Welcome, {0}. You are now a Cleric. Take this gift to aid you in your holy mission. May the light guide and protect you.
+ClericTrainer.WhisperReceiveCase.Text1:     path of light
+
+# /PaladinTrainer
+PaladinTrainer.Interact.Text1:              {0} says: 'Paladins are noble warriors who fight with both martial skill and divine magic. They protect their allies with auras and heal them in battle. Do you wish to be trained as a Paladin and follow the [Path of Chivalry]?'
+PaladinTrainer.Interact.Text2:              {0} says: 'A Paladin's honor and duty go hand in hand, {1}. Fight with valor and protect those who cannot protect themselves.'
+PaladinTrainer.Interact.Text3:
+PaladinTrainer.Interact.Text4:
+PaladinTrainer.WhisperReceive.Text1:        Welcome, {0}. You are now a Paladin. Take this gift to aid you in your noble quest. May your sword and spirit be ever strong.
+PaladinTrainer.WhisperReceive.Text2:        Very well then! Choose your weapon, and your initiation into the Church of Albion will be complete. Would you prefer to wield a [crushing weapon], a [slashing weapon], a [thrusting weapon], or a [two-handed weapon]?
+PaladinTrainer.WhisperReceiveCase.Text1:    path of chivalry
+
+# /WizardTrainer
+WizardTrainer.Interact.Text1:               {0} says: 'Wizards are master spellcasters who wield the elements to cause massive destruction. They excel in dealing damage with fire, ice, and lightning. Do you wish to be trained as a Wizard and follow the [Path of Elements]?'
+WizardTrainer.Interact.Text2:               {0} says: 'Mastery of the elements requires both study and practice, {1}. Use your power wisely.'
+WizardTrainer.Interact.Text3:
+WizardTrainer.Interact.Text4:
+WizardTrainer.WhisperReceive.Text1:         Welcome, {0}. You are now a Wizard. Take this gift to aid you in mastering the elements. May your spells be powerful and precise.
+WizardTrainer.WhisperReceiveCase.Text1:     path of elements
+
+# /NecromancerTrainer
+NecromancerTrainer.Interact.Text1:              {0} says: 'Necromancers command the powers of death and the undead, summoning minions to fight for them and casting dark spells to weaken their foes. Do you wish to be trained as a Necromancer and follow the [Path of Shadows]?'
+NecromancerTrainer.Interact.Text2:              {0} says: 'Respect the balance between life and death, {1}. Your power comes with great responsibility.'
+NecromancerTrainer.Interact.Text3:
+NecromancerTrainer.Interact.Text4:
+NecromancerTrainer.WhisperReceive.Text1:        Welcome, {0}. You are now a Necromancer. Take this gift to aid you in your dark arts. May your minions be loyal and your power ever growing.
+NecromancerTrainer.WhisperReceiveCase.Text1:    path of shadows
+
+# /TheurgistTrainer
+TheurgistTrainer.Interact.Text1:            {0} says: 'Theurgists are spellcasters who summon elemental constructs to fight for them, using a combination of magic and summoned beings to control the battlefield. Do you wish to be trained as a Theurgist and follow the [Path of Conjuring]?'
+TheurgistTrainer.Interact.Text2:            {0} says: 'Your constructs are an extension of your will, {1}. Command them with precision and power.'
+TheurgistTrainer.Interact.Text3:
+TheurgistTrainer.Interact.Text4:
+TheurgistTrainer.WhisperReceive.Text1:      Welcome, {0}. You are now a Theurgist. Take this gift to aid you in your conjuring. May your summons be powerful and obedient.
+TheurgistTrainer.WhisperReceiveCase.Text1:  path of conjuring
+
+# /SorcererTrainer
+SorcererTrainer.Interact.Text1:             {0} says: 'Sorcerers are powerful spellcasters who use dark and mind-affecting magic to control and destroy their enemies. They excel in both damage and crowd control. Do you wish to be trained as a Sorcerer and follow the [Path of Shadows]?'
+SorcererTrainer.Interact.Text2:             {0} says: 'Control your mind and your magic, {1}. A true Sorcerer is both powerful and cunning.'
+SorcererTrainer.Interact.Text3:
+SorcererTrainer.Interact.Text4:
+SorcererTrainer.WhisperReceive.Text1:       Welcome, {0}. You are now a Sorcerer. Take this gift to aid you in your dark arts. May your spells be both powerful and precise.
+SorcererTrainer.WhisperReceiveCase.Text1:   path of shadows
+
+# /MinstrelTrainer
+MinstrelTrainer.Interact.Text1:             {0} says: 'Minstrels are versatile performers who inspire their allies with music while weakening their foes. They can charm enemies, boost morale, and provide various forms of support. Do you wish to be trained as a Minstrel and follow the [Path of Melody]?'
+MinstrelTrainer.Interact.Text2:             {0} says: 'Your music is your weapon, {1}. Use it to inspire and to control the flow of battle.'
+MinstrelTrainer.Interact.Text3:
+MinstrelTrainer.Interact.Text4:
+MinstrelTrainer.WhisperReceive.Text1:       Welcome, {0}. You are now a Minstrel. Take this gift to aid you in your performances. May your songs inspire courage and bring victory.
+MinstrelTrainer.WhisperReceiveCase.Text1:   path of melody
+
+# /MercenaryTrainer
+MercenaryTrainer.Interact.Text1:            {0} says: 'Mercenaries are skilled fighters who excel in dual-wielding weapons and dealing significant damage in melee combat. They are versatile and can adapt to various combat situations. Do you wish to be trained as a Mercenary and follow the [Path of War]?'
+MercenaryTrainer.Interact.Text2:            {0} says: 'A Mercenary must be adaptable and skilled, {1}. Master your weapons and use them to dominate the battlefield.'
+MercenaryTrainer.Interact.Text3:
+MercenaryTrainer.Interact.Text4:
+MercenaryTrainer.WhisperReceive.Text1:      Welcome, {0}. You are now a Mercenary. Take this gift to aid you in your battles. Fight with skill and honor.
+MercenaryTrainer.WhisperReceive.Text2:      Very well then! Choose your weapon, and your initiation into the ranks of the Mercenaries will be complete. Would you prefer a [slashing weapon], a [thrusting weapon], or a [crushing weapon]?
+MercenaryTrainer.WhisperReceiveCase.Text1:  path of war
+
+# /ScoutTrainer
+ScoutTrainer.Interact.Text1:                {0} says: 'Scouts are expert marksmen and trackers, using their bows to deal significant damage from a distance. They are also adept at stealth and reconnaissance. Do you wish to be trained as a Scout and follow the [Path of the Hawk]?'
+ScoutTrainer.Interact.Text2:                {0} says: 'Precision and patience are your greatest allies, {1}. Become one with your surroundings.'
+ScoutTrainer.Interact.Text3:				{0} says: 'Welcome {1} to Scout Training! I offer you some [arrows] to get more experience with your bow.'
+ScoutTrainer.Interact.Text4:
+ScoutTrainer.WhisperReceive.Text1:          Welcome, {0}. You are now a Scout. Take this gift to aid you in your hunts. May your aim be true and your steps silent.
+ScoutTrainer.WhisperReceive.Text2:			Here are some Rough Clout Blunt Arrows to help you practice your archery skills, {0}. Use them well!
+ScoutTrainer.WhisperReceiveCase.Text1:      path of the hawk
+ScoutTrainer.WhisperReceiveCase.Text2:     arrows
+
+# /InfiltratorTrainer
+InfiltratorTrainer.Interact.Text1:              {0} says: 'Infiltrators are masters of stealth and subterfuge, excelling in sneaking behind enemy lines and striking with deadly precision. They are skilled in the use of daggers and poisons, making them formidable assassins. Do you wish to be trained as an Infiltrator and follow the [Path of Shadows]?'
+InfiltratorTrainer.Interact.Text2:              {0} says: 'Patience and precision are the keys to an Infiltrator's success, {1}. Hone your skills and strike when the moment is right.'
+InfiltratorTrainer.Interact.Text3:              
+InfiltratorTrainer.Interact.Text4:
+InfiltratorTrainer.WhisperReceive.Text1:        Welcome, {0}. You are now an Infiltrator. Take this gift to aid you in your covert operations. May your steps be silent and your strikes lethal.
+InfiltratorTrainer.WhisperReceive.Text2:        As an Infiltrator, you must choose your weapon wisely. Would you prefer to wield a [slashing weapon] or a [thrusting weapon]?
+InfiltratorTrainer.WhisperReceiveCase.Text1:    path of shadows
+
+# /ArmsmanTrainer
+ArmsmanTrainer.Interact.Text1:              {0} says: 'Armsmen are the backbone of Albion’s military, excelling in the use of heavy armor and powerful weapons. They are formidable frontline fighters who can endure and dish out great damage. Do you wish to be trained as an Armsman and follow the [Path of Valor]?'
+ArmsmanTrainer.Interact.Text2:              {0} says: 'Strength and endurance are crucial for an Armsman, {1}. Train hard and let your courage guide you.'
+ArmsmanTrainer.Interact.Text3:
+ArmsmanTrainer.Interact.Text4:
+ArmsmanTrainer.WhisperReceive.Text1:        Welcome, {0}. You are now an Armsman. Take this gift to aid you in your battles. May your strength and valor lead you to victory.
+ArmsmanTrainer.WhisperReceive.Text2:        Very well then! Choose your weapon, and your initiation into the ranks of the Armsmen will be complete. Would you prefer a [slashing weapon], a [thrusting weapon], a [crushing weapon], or a [polearm weapon]?
+ArmsmanTrainer.WhisperReceiveCase.Text1:    path of valor
+
+# /ReaverTrainer
+ReaverTrainer.Interact.Text1:               {0} says: 'Reavers are dark knights who blend martial prowess with dark magic, using powerful attacks and lifedraining spells. They are relentless in combat, capable of dealing damage and sustaining themselves through their dark arts. Do you wish to be trained as a Reaver and follow the [Path of Retribution]?'
+ReaverTrainer.Interact.Text2:               {0} says: 'Master the balance between your blade and your dark magic, {1}. Both are essential to your power.'
+ReaverTrainer.Interact.Text3:
+ReaverTrainer.Interact.Text4:
+ReaverTrainer.WhisperReceive.Text1:         Welcome, {0}. You are now a Reaver. Take this gift to aid you in your quest for retribution. May your strikes be deadly and your spirit unyielding.
+ReaverTrainer.WhisperReceive.Text2:         Very well then! Choose your weapon, and your initiation into the Church of Albion will be complete. Would you prefer a flexible [slashing weapon] or a flexible [crushing weapon]?
+ReaverTrainer.WhisperReceiveCase.Text1:     path of retribution
+
+## Hibernia
+# /AnimistTrainer
+AnimistTrainer.Interact.Text1:				{0} says: 'Animists can animate plant life and create other natural phenomena to use them for spells that harm their enemies. For example, they can create a creature that quickly moves to its target and then explodes. Or a tower that guards an area and casts various destruction spells on any enemy intruder. Animists can have different towers simultaneously, depending on their experience level. While others follow the path of nature and feel the need to protect it, Animists try to become nature. Do you wish to be trained as an Animist and walk the [Path of Affinity]?'
+AnimistTrainer.Interact.Text2:              {0} says: 'As an Animist, you will learn the secrets of nature. Be patient, {1}, and let the plants guide you.'
+AnimistTrainer.Interact.Text3:
+AnimistTrainer.Interact.Text4:
+AnimistTrainer.WhisperReceive.Text1:	    	You now belong to the Animists, {0}. Welcome to the Path of Affinity.
+AnimistTrainer.WhisperReceiveCase.Text1:	    path of affinity
+
+# /ValewalkerTrainer
+ValewalkerTrainer.Interact.Text1:			    {0} says: 'Valewalkers are unique fighters who blend powerful melee combat with nature-based magic. They wield scythes and use spells to enhance their abilities, making them versatile and deadly in close combat. Do you wish to be trained as a Valewalker and follow the [Path of the Vale]?'
+ValewalkerTrainer.Interact.Text2:				{0} says: 'Valewalkers balance the art of magic and melee. Do not rush, {1}, for mastering both requires time and perseverance.'
+ValewalkerTrainer.Interact.Text3:
+ValewalkerTrainer.Interact.Text4:
+ValewalkerTrainer.WhisperReceive.Text1:			Welcome, {0}. You are now a Valewalker. Take this gift to aid you in blending melee combat with nature's magic. Walk the vale with strength and grace.
+ValewalkerTrainer.WhisperReceiveCase.Text1:		path of the vale
+
+# /EnchanterTrainer
+EnchanterTrainer.Interact.Text1:			{0} says: 'Do you want to train as an Enchanter and follow the [Path of Essence]? Life as an Enchanter is as rewarding as it is dangerous, but it is up to you.'"
+EnchanterTrainer.Interact.Text2:			{0} says: 'You are learning quickly, {1}. However, you should not rush it. There is still so much to learn.'"
+EnchanterTrainer.Interact.Text3:
+EnchanterTrainer.Interact.Text4:
+EnchanterTrainer.WhisperReceive.Text1:			Welcome, {0}. From this day on, you belong to the ranks of the Enchanters. Here, {0}. Take this as a gift. It shall aid you on your path.
+EnchanterTrainer.WhisperReceiveCase.Text1:		path of essence
+
+# /MentalistTrainer
+MentalistTrainer.Interact.Text1:			{0} says: 'Hello {1}. Would you like to learn the Path of Harmony and the great power of the Mentalists? They are pure spellcasters with the ability to heal their realm companions and control the minds of their enemies. Like other spellcasters in Hibernia, Mentalists explore and study the magic of nature through the sun, the moon, and mentalism. Their mentalism grants them many controlling elemental spells, which have proven useful in critical situations in the frontier. Their minor healing abilities make them suitable background healers, especially in critical situations. In addition to the combat abilities that Mentalists gain through their summoned creatures, they also master damage spells. Do you want to train as a Mentalist and walk the [Path of Harmony]?'
+MentalistTrainer.Interact.Text2:			{0} says: 'Our path is hard and relentless, {1}. I can only train your skills. Knowledge and wisdom you must gain yourself.'"
+MentalistTrainer.Interact.Text3:
+MentalistTrainer.Interact.Text4:
+MentalistTrainer.WhisperReceive.Text1:	    	Then I am pleased to welcome you among us, {0}. You have chosen a hard path, but as I can see, hardship is not unfamiliar to you. Welcome to our ranks, welcome! Take this. It shall serve you on your life path as a Mentalist.
+MentalistTrainer.WhisperReceiveCase.Text1:		path of harmony
+
+# /EldritchTrainer
+EldritchTrainer.Interact.Text1:			        {0} says: 'Eldritch are powerful spellcasters who draw on the dark energies of the universe to unleash devastating spells on their enemies. They specialize in destructive magic and crowd control, making them formidable foes on the battlefield. Do you wish to be trained as an Eldritch and follow the [Path of the Arcane]?'
+EldritchTrainer.Interact.Text2:				    {0} says: 'The path of an Eldritch is fraught with danger, {1}. Harness the power of darkness and light with great caution.'
+EldritchTrainer.Interact.Text3:
+EldritchTrainer.Interact.Text4:
+EldritchTrainer.WhisperReceive.Text1:			Welcome, {0}. You have joined the ranks of the Eldritch. Take this gift to harness the dark energies of the universe. Unleash your power with wisdom.
+EldritchTrainer.WhisperReceiveCase.Text1:		path of the arcane
+
+# /WardenTrainer
+WardenTrainer.Interact.Text1:		        {0} says: 'Wardens are protectors and healers, using their skills to defend their allies and enhance their abilities. They are equipped with a variety of spells and combat techniques that make them essential members of any group. Do you wish to be trained as a Warden and follow the [Path of the Guardian]?'	
+WardenTrainer.Interact.Text2:			    {0} says: 'Wardens are protectors of Hibernia. Your journey will be tough, {1}, but your shield and healing spells will safeguard our lands.'
+WardenTrainer.Interact.Text3:
+WardenTrainer.Interact.Text4:
+WardenTrainer.WhisperReceive.Text1:			Welcome, {0}. You are now among the Wardens. Take this gift to aid you in your guardianship and healing. Protect and defend with all your might.
+WardenTrainer.WhisperReceiveCase.Text1:		path of the guardian
+
+# /DruidTrainer
+DruidTrainer.Interact.Text1:			    {0} says: 'Druids are guardians of nature, wielding the powers of the earth to heal allies and harm enemies. They can summon natural forces, transform into powerful creatures, and protect their companions with ancient magic. Do you wish to be trained as a Druid and follow the [Path of Nature]?'
+DruidTrainer.Interact.Text2:		        {0} says: 'Druids draw their power from nature itself. Learn to nurture and heal, {1}, and the land will respond to your call.'		
+DruidTrainer.Interact.Text3:
+DruidTrainer.Interact.Text4:
+DruidTrainer.WhisperReceive.Text1:			Welcome, {0}. From now on, you are one of the Druids. Take this gift to connect with nature and protect the land. May the earth guide and protect you.
+DruidTrainer.WhisperReceiveCase.Text1:	    path of nature
+
+# /BardTrainer
+BardTrainer.Interact.Text1:                 {0} says: 'Bards are the heart of any group, using their musical talents to inspire allies and weaken enemies. They can heal, charm, and protect their companions while providing invaluable support in combat. Do you wish to be trained as a Bard and follow the [Path of Harmony]?'
+BardTrainer.Interact.Text2:                 {0} says: 'As a Bard, your music will inspire and protect. {1}, your melody must be pure and strong to lead our people.'
+BardTrainer.Interact.Text3:
+BardTrainer.Interact.Text4:
+BardTrainer.WhisperReceive.Text1:           Welcome, {0}. You are now a Bard. Take this gift to enhance your musical talents and inspire your allies. May your songs bring hope and courage.
+BardTrainer.WhisperReceiveCase.Text1:       path of harmony
+
+# /BlademasterTrainer
+BlademasterTrainer.Interact.Text1:                  {0} says: 'Blademasters are unmatched in their expertise with dual-wielding weapons, delivering rapid and deadly strikes to their opponents. Their agility and combat prowess make them fearsome fighters in any battle. Do you wish to be trained as a Blademaster and follow the [Path of the Sword]?'
+BlademasterTrainer.Interact.Text2:                  {0} says: 'Blademasters excel in combat with dual weapons. Practice diligently, {1}, for your skill will turn the tide of battle.'
+BlademasterTrainer.Interact.Text3:
+BlademasterTrainer.Interact.Text4:
+BlademasterTrainer.WhisperReceive.Text1:            Welcome, {0}. You have joined the ranks of the Blademasters. Here is a gift to aid you in your dual-wielding prowess. Fight with honor and skill.
+BlademasterTrainer.WhisperReceiveCase.Text1:        path of the sword
+
+# /ChampionTrainer
+ChampionTrainer.Interact.Text1:               {0} says: 'Champions combine martial prowess with magical abilities to weaken and overpower their enemies. They wield heavy weapons with deadly precision and cast spells to debilitate their foes, making them formidable in both solo combat and group battles. Do you wish to be trained as a Champion and follow the [Path of Valor]?'
+ChampionTrainer.Interact.Text2:               {0} says: 'Champions combine martial prowess with magical abilities. {1}, hone your skills carefully, for both strength and sorcery are needed to prevail.'
+ChampionTrainer.Interact.Text3:
+ChampionTrainer.Interact.Text4:
+ChampionTrainer.WhisperReceive.Text1:         Welcome, {0}. From this day forth, you are one of the Champions. Take this gift to aid you in your journey. May your valor shine.
+ChampionTrainer.WhisperReceiveCase.Text1:     path of valor
+
+# /HeroTrainer
+HeroTrainer.Interact.Text1:				{0} says: 'Heros are the basic fighter class of the realm Hibernia. They can specialize in all Hibernian weapons. They can also wear any Hibernian armor. Heros can call upon their inner beast and transform themselves into a giant stag, which provides a slight improvement to their health. The Hero possesses lost energy, which he focuses on in melee combat, but he also has some practice in protective and evasive spells. Heros are sought after because of their weapon and killing skills. Do you want to live the life of a Hero and walk the [Path of Focus]?'
+HeroTrainer.Interact.Text2:				{0} says: '{1}, you have become tougher, but you are still too soft for my taste.'"
+HeroTrainer.Interact.Text3:
+HeroTrainer.Interact.Text4:
+HeroTrainer.WhisperReceive.Text1:			Then welcome, {0}. Go out and honor us with your deeds. Here is a gift for you. Try not to drop it, Hero.
+HeroTrainer.WhisperReceiveCase.Text1:		path of focus
+
+# /NightshadeTrainer
+NightshadeTrainer.Interact.Text1:               {0} says: 'Nightshades are masters of stealth and assassination, striking from the shadows with deadly precision. They can become nearly invisible, move silently, and deliver devastating attacks before their enemies even know they are there. Do you wish to be trained as a Nightshade and follow the [Path of Shadows]?'
+NightshadeTrainer.Interact.Text2:               {0} says: 'Nightshades move unseen in the shadows. {1}, learn to strike swiftly and silently, for you are Hibernia’s hidden blade.'
+NightshadeTrainer.Interact.Text3:
+NightshadeTrainer.Interact.Text4:
+NightshadeTrainer.WhisperReceive.Text1:         Welcome to the shadows, {0}. You are now one of the Nightshades. Take this gift to assist you in your silent endeavors. Strike true and unseen.
+NightshadeTrainer.WhisperReceiveCase.Text1:     path of shadows
+
+# /RangerTrainer
+RangerTrainer.Interact.Text1:               {0} says: 'Rangers are skilled archers and survivalists, adept at striking from a distance and tracking their enemies. They can lay traps, call upon the aid of animals, and blend into their surroundings, making them versatile and dangerous. Do you wish to be trained as a Ranger and follow the [Path of the Wild]?'
+RangerTrainer.Interact.Text2:               {0} says: 'Rangers are masters of stealth and archery. Patience and precision, {1}, will make you a deadly hunter.'
+RangerTrainer.Interact.Text3:				{0} says: 'Welcome {1} to Ranger Training! I offer you some [arrows] to get more experience with your bow.'
+RangerTrainer.Interact.Text4:
+RangerTrainer.WhisperReceive.Text1:         Welcome, {0}. You are now among the Rangers. Take this gift to help you navigate the wilds and strike your enemies from afar. May your aim be true.
+RangerTrainer.WhisperReceive.Text2:         Here are some Rough Clout Blunt Arrows to help you practice your archery skills, {0}. Use them well!
+RangerTrainer.WhisperReceiveCase.Text1:     path of the wild
+RangerTrainer.WhisperReceiveCase.Text2:     arrows
+
+
+## Midgard
+# /BerserkerTrainer
+BerserkerTrainer.Interact.Text1:                {0} says: 'Berserkers are fierce warriors who channel their rage into devastating melee attacks. They can enter a frenzied state, increasing their damage output significantly. Do you wish to be trained as a Berserker and follow the [Path of Rage]?'
+BerserkerTrainer.Interact.Text2:                {0} says: 'To master the Berserker's fury, you must learn to control your anger, {1}. It is both your greatest weapon and your greatest challenge.'
+BerserkerTrainer.Interact.Text3:
+BerserkerTrainer.Interact.Text4:
+BerserkerTrainer.WhisperReceive.Text1:          Welcome, {0}. You are now a Berserker. Take this gift to aid you in unleashing your fury in battle. Fight with honor and rage.
+BerserkerTrainer.WhisperReceiveCase.Text1:      path of rage
+
+# /BonedancerTrainer
+BonedancerTrainer.Interact.Text1:               {0} says: 'Bonedancers can animate the skeletal remains of fallen warriors to fight for them. They command an array of undead minions to overwhelm their enemies. Do you wish to be trained as a Bonedancer and follow the [Path of Bone]?'
+BonedancerTrainer.Interact.Text2:               {0} says: 'Mastering the Bonedancer's art requires patience and control, {1}. Your minions are an extension of your will.'
+BonedancerTrainer.Interact.Text3:
+BonedancerTrainer.Interact.Text4:
+BonedancerTrainer.WhisperReceive.Text1:         Welcome, {0}. You are now a Bonedancer. Take this gift to aid you in commanding your undead army. May your minions serve you well.
+BonedancerTrainer.WhisperReceiveCase.Text1:     path of bone
+
+# /HealerTrainer
+HealerTrainer.Interact.Text1:                   {0} says: 'Healers are vital to any group, using their abilities to mend wounds and bolster their allies. They can also protect their comrades with powerful defensive spells. Do you wish to be trained as a Healer and follow the [Path of Life]?'
+HealerTrainer.Interact.Text2:                   {0} says: 'Healing is a sacred duty, {1}. Your power will be the difference between life and death for your allies.'
+HealerTrainer.Interact.Text3:
+HealerTrainer.Interact.Text4:
+HealerTrainer.WhisperReceive.Text1:             Welcome, {0}. You are now a Healer. Take this gift to aid you in your sacred duty. May your hands bring life and protection.
+HealerTrainer.WhisperReceiveCase.Text1:         path of life
+
+# /HunterTrainer
+HunterTrainer.Interact.Text1:                   {0} says: 'Hunters are masters of the bow and experts in tracking and survival. They can tame beasts to fight alongside them. Do you wish to be trained as a Hunter and follow the [Path of the Beast]?'
+HunterTrainer.Interact.Text2:                   {0} says: 'A Hunter's skills are honed through patience and keen observation, {1}. Become one with the wild.'
+HunterTrainer.Interact.Text3:					{0} says: 'Welcome {1} to Hunter Training! I offer you some [arrows] to get more experience with your bow.'
+HunterTrainer.Interact.Text4:
+HunterTrainer.WhisperReceive.Text1:             Welcome, {0}. You are now a Hunter. Take this gift to aid you in your hunts. May your aim be true and your beast loyal.
+HunterTrainer.WhisperReceive.Text2:				Here are some Rough Clout Blunt Arrows to help you practice your archery skills, {0}. Use them well!
+HunterTrainer.WhisperReceiveCase.Text1:         path of the beast
+HunterTrainer.WhisperReceiveCase.Text2:			arrows
+
+# /SkaldTrainer
+SkaldTrainer.Interact.Text1:                    {0} says: 'Skalds are warrior-poets who inspire their allies with powerful songs and tales. They can wield weapons while chanting spells that boost morale and hinder enemies. Do you wish to be trained as a Skald and follow the [Path of Song]?'
+SkaldTrainer.Interact.Text2:                    {0} says: 'A Skald's voice is as important as their blade, {1}. Use both to lead and inspire.'
+SkaldTrainer.Interact.Text3:
+SkaldTrainer.Interact.Text4:
+SkaldTrainer.WhisperReceive.Text1:              Welcome, {0}. You are now a Skald. Take this gift to aid you in your journeys. May your songs inspire courage and your blade strike true.
+SkaldTrainer.WhisperReceiveCase.Text1:          path of song
+
+# /WarriorTrainer
+WarriorTrainer.Interact.Text1:                  {0} says: 'Warriors are the backbone of Midgard's armies, excelling in various forms of melee combat. They are tough and resilient, able to withstand great damage. Do you wish to be trained as a Warrior and follow the [Path of the Shield]?'
+WarriorTrainer.Interact.Text2:                  {0} says: 'A Warrior must be steadfast and strong, {1}. Your resolve will be tested in battle.'
+WarriorTrainer.Interact.Text3:
+WarriorTrainer.Interact.Text4:
+WarriorTrainer.WhisperReceive.Text1:            Welcome, {0}. You are now a Warrior. Take this gift to aid you in your battles. Stand firm and fight with honor.
+WarriorTrainer.WhisperReceiveCase.Text1:        path of the shield
+
+# /ShamanTrainer
+ShamanTrainer.Interact.Text1:                   {0} says: 'Shamans wield the powers of nature and the spirits to heal and support their allies, as well as to debilitate their foes. Do you wish to be trained as a Shaman and follow the [Path of the Spirit]?'
+ShamanTrainer.Interact.Text2:                   {0} says: 'As a Shaman, {1}, you must learn to balance your powers for both offense and defense.'
+ShamanTrainer.Interact.Text3:
+ShamanTrainer.Interact.Text4:
+ShamanTrainer.WhisperReceive.Text1:             Welcome, {0}. You are now a Shaman. Take this gift to aid you in your spiritual journey. May the spirits guide and protect you.
+ShamanTrainer.WhisperReceiveCase.Text1:         path of the spirit
+
+# /ShadowbladeTrainer
+ShadowbladeTrainer.Interact.Text1:              {0} says: 'Shadowblades are stealthy assassins who use their agility and cunning to strike from the shadows. They excel in ambush tactics and dealing swift, lethal blows. Do you wish to be trained as a Shadowblade and follow the [Path of Shadows]?'
+ShadowbladeTrainer.Interact.Text2:              {0} says: 'Stealth and precision are your greatest tools, {1}. Master them to become a true Shadowblade.'
+ShadowbladeTrainer.Interact.Text3:
+ShadowbladeTrainer.Interact.Text4:
+ShadowbladeTrainer.WhisperReceive.Text1:        Welcome, {0}. You are now a Shadowblade. Take this gift to aid you in your stealthy endeavors. Strike swiftly and disappear.
+ShadowbladeTrainer.WhisperReceiveCase.Text1:    path of shadows
+
+# /SavageTrainer
+SavageTrainer.Interact.Text1:                   {0} says: 'Savages are brutal fighters who use their primal instincts and ferocity in battle. They can dual-wield weapons and perform powerful attacks. Do you wish to be trained as a Savage and follow the [Path of the Beast]?'
+SavageTrainer.Interact.Text2:                   {0} says: 'Harness your inner beast, {1}, and let your instincts guide you in battle.'
+SavageTrainer.Interact.Text3:
+SavageTrainer.Interact.Text4:
+SavageTrainer.WhisperReceive.Text1:             Welcome, {0}. You are now a Savage. Take this gift to aid you in unleashing your primal fury. Fight with savagery and honor.
+SavageTrainer.WhisperReceiveCase.Text1:         path of the beast
+
+# /ThaneTrainer
+ThaneTrainer.Interact.Text1:                    {0} says: 'Thanes are mighty warriors who can call upon the power of Thor to smite their enemies with lightning. They blend melee combat with powerful magic. Do you wish to be trained as a Thane and follow the [Path of Thunder]?'
+ThaneTrainer.Interact.Text2:                    {0} says: 'As a Thane, {1}, you must balance your strength and your magical prowess to be effective.'
+ThaneTrainer.Interact.Text3:
+ThaneTrainer.Interact.Text4:
+ThaneTrainer.WhisperReceive.Text1:              Welcome, {0}. You are now a Thane. Take this gift to aid you in wielding the power of Thor. May your strikes be as fierce as lightning.
+ThaneTrainer.WhisperReceiveCase.Text1:          path of thunder
+
+# /RunemasterTrainer
+RunemasterTrainer.Interact.Text1:               {0} says: 'Runemasters are masters of ancient runes, harnessing their power to cast potent spells that can damage, protect, or control. They excel in both offensive and defensive magic. Do you wish to be trained as a Runemaster and follow the [Path of Runes]?'
+RunemasterTrainer.Interact.Text2:               {0} says: 'The power of the runes is vast, {1}. It takes wisdom and patience to master them fully.'
+RunemasterTrainer.Interact.Text3:
+RunemasterTrainer.Interact.Text4:
+RunemasterTrainer.WhisperReceive.Text1:         Welcome, {0}. You are now a Runemaster. Take this gift to aid you in mastering the ancient runes. May your spells be powerful and precise.
+RunemasterTrainer.WhisperReceiveCase.Text1:     path of runes
+
+# /SpiritmasterTrainer
+SpiritmasterTrainer.Interact.Text1:             {0} says: 'Spiritmasters commune with the spirits of the dead, summoning them to fight and casting powerful spells to control the battlefield. They wield both destructive and controlling magic. Do you wish to be trained as a Spiritmaster and follow the [Path of Spirits]?'
+SpiritmasterTrainer.Interact.Text2:             {0} says: 'The spirits you command must be respected, {1}. Treat them well, and they will serve you faithfully.'
+SpiritmasterTrainer.Interact.Text3:
+SpiritmasterTrainer.Interact.Text4:
+SpiritmasterTrainer.WhisperReceive.Text1:       Welcome, {0}. You are now a Spiritmaster. Take this gift to aid you in your spiritual journey. May the spirits guide and protect you.
+SpiritmasterTrainer.WhisperReceiveCase.Text1:   path of spirits
+
+
+
+
+
+

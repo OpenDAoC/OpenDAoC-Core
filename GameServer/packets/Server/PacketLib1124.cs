@@ -1,13 +1,16 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Reflection;
 using DOL.AI.Brain;
 using DOL.Database;
+using DOL.GS.Behaviour;
 using DOL.GS.Keeps;
 using DOL.GS.PlayerClass;
 using DOL.GS.Quests;
 using DOL.Language;
+using DOL.Network;
 
 namespace DOL.GS.PacketHandler
 {
@@ -27,10 +30,26 @@ namespace DOL.GS.PacketHandler
 			icons = 1;
 		}
 
+		protected override byte InventoryWeaponSlots => GetInventoryWeaponSlots(m_gameClient.Player);
+
+		internal static byte GetInventoryWeaponSlots(GameLiving living)
+		{
+			byte slots = living.VisibleActiveWeaponSlots;
+			// The client's inventory highlights ranged only when the LEFT nibble is 3.
+			// One-handed thrown weapons use F3 in gameplay; advertise 33 to the inventory
+			// without changing active weapons, bonuses, or observer equipment packets.
+			if (living.ActiveWeaponSlot == eActiveWeaponSlot.Distance
+				&& living.ActiveWeapon?.Object_Type == (int)eObjectType.Thrown)
+				return (byte)((slots & 0x0F) | 0x30);
+
+			return slots;
+		}
+
 		public override void SendKeepInfo(IGameKeep keep)
 		{
 			if (m_gameClient.Player == null)
 				return;
+			if (keep == null) return;
 
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.KeepInfo)))
 			{
@@ -49,58 +68,85 @@ namespace DOL.GS.PacketHandler
 			}
 		}
 
+		static int equipmentUpdates = 0;
 		public override void SendLivingEquipmentUpdate(GameLiving living)
 		{
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.EquipmentUpdate)))
 			{
-				List<DbInventoryItem> items = null;
-				if (living.Inventory != null)
-					items = living.Inventory.VisibleItems;
-
-				pak.WriteShort((ushort)living.ObjectID);
-				pak.WriteByte((byte)living.VisibleActiveWeaponSlots);
-				pak.WriteByte((byte)living.CurrentSpeed); // new in 189b+, speed
-				pak.WriteByte((byte)((living.IsCloakInvisible ? 0x01 : 0x00) | (living.IsHelmInvisible ? 0x02 : 0x00))); // new in 189b+, cloack/helm visibility
-				pak.WriteByte((byte)((living.IsCloakHoodUp ? 0x01 : 0x00) | (int)living.rangeAttackComponent.ActiveQuiverSlot)); //bit0 is hood up bit4 to 7 is active quiver
-
-				if (items != null)
-				{
-					pak.WriteByte((byte)items.Count);
-					foreach (DbInventoryItem item in items)
-					{
-						ushort model = (ushort)(item.Model & 0x1FFF);
-						int slot = item.SlotPosition;
-						//model = GetModifiedModel(model);
-						int texture = item.Emblem != 0 ? item.Emblem : item.Color;
-						if (item.SlotPosition == Slot.LEFTHAND || item.SlotPosition == Slot.CLOAK) // for test only cloack and shield
-							slot = slot | ((texture & 0x010000) >> 9); // slot & 0x80 if new emblem
-						pak.WriteByte((byte)slot);
-						if ((texture & ~0xFF) != 0)
-							model |= 0x8000;
-						else if ((texture & 0xFF) != 0)
-							model |= 0x4000;
-						if (item.Effect != 0)
-							model |= 0x2000;
-
-						pak.WriteShort(model);
-
-						if (item.SlotPosition > Slot.RANGED || item.SlotPosition < Slot.RIGHTHAND)
-							pak.WriteByte((byte)item.Extension);
-
-						if ((texture & ~0xFF) != 0)
-							pak.WriteShort((ushort)texture);
-						else if ((texture & 0xFF) != 0)
-							pak.WriteByte((byte)texture);
-						if (item.Effect != 0)
-							pak.WriteShort((ushort)item.Effect); // effect changed to short
-					}
-				}
-				else
-				{
-					pak.WriteByte(0x00);
-				}
+				WriteLivingEquipmentUpdate(pak, living);
 
 				SendTCP(pak);
+			}
+		}
+
+		internal static void WriteLivingEquipmentUpdate(GSTCPPacketOut pak, GameLiving living)
+		{
+			List<DbInventoryItem> items = null;
+			if (living.Inventory != null)
+				items = living.Inventory.VisibleItems;
+
+			pak.WriteShort((ushort)living.ObjectID);
+
+			byte visibleSlots = living.VisibleActiveWeaponSlots;
+			bool remapInstrument = living.ActiveWeaponSlot == eActiveWeaponSlot.Distance
+				&& living.ActiveWeapon?.Object_Type == (int)eObjectType.Instrument;
+			if (remapInstrument)
+			{
+				int rightHand = visibleSlots & 0x0F;
+				int leftHand = (visibleSlots & 0xF0) >> 4;
+				if (rightHand == 0x03) rightHand = 0x02;
+				if (leftHand == 0x03) leftHand = 0x02;
+				visibleSlots = (byte)((leftHand << 4) | rightHand);
+			}
+			pak.WriteByte(visibleSlots);
+			pak.WriteByte((byte)living.CurrentSpeed); // new in 189b+, speed
+			pak.WriteByte((byte)((living.IsCloakInvisible ? 0x01 : 0x00) | (living.IsHelmInvisible ? 0x02 : 0x00))); // new in 189b+, cloack/helm visibility
+			pak.WriteByte((byte)((living.IsCloakHoodUp ? 0x01 : 0x00) | (int)living.rangeAttackComponent.ActiveQuiverSlot)); //bit0 is hood up bit4 to 7 is active quiver
+
+			if (items != null)
+			{
+				pak.WriteByte((byte)items.Count);
+				foreach (DbInventoryItem item in items)
+				{
+					ushort model = (ushort)(item.Model & 0x1FFF);
+					int slot = item.SlotPosition;
+					// Active instruments render in the two-hand slot on these clients.
+					// Swap both slots so the instrument cannot overwrite the melee model.
+					if (remapInstrument)
+					{
+						if (slot == (int)eInventorySlot.DistanceWeapon)
+							slot = (int)eInventorySlot.TwoHandWeapon;
+						else if (slot == (int)eInventorySlot.TwoHandWeapon)
+							slot = (int)eInventorySlot.DistanceWeapon;
+					}
+					//model = GetModifiedModel(model);
+					int texture = item.Emblem != 0 ? item.Emblem : item.Color;
+					if (item.SlotPosition == Slot.LEFTHAND || item.SlotPosition == Slot.CLOAK) // for test only cloack and shield
+						slot = slot | ((texture & 0x010000) >> 9); // slot & 0x80 if new emblem
+					pak.WriteByte((byte)slot);
+					if ((texture & ~0xFF) != 0)
+						model |= 0x8000;
+					else if ((texture & 0xFF) != 0)
+						model |= 0x4000;
+					if (item.Effect != 0)
+						model |= 0x2000;
+
+					pak.WriteShort(model);
+
+					if (item.SlotPosition > Slot.RANGED || item.SlotPosition < Slot.RIGHTHAND)
+						pak.WriteByte((byte)item.Extension);
+
+					if ((texture & ~0xFF) != 0)
+						pak.WriteShort((ushort)texture);
+					else if ((texture & 0xFF) != 0)
+						pak.WriteByte((byte)texture);
+					if (item.Effect != 0)
+						pak.WriteShort((ushort)item.Effect); // effect changed to short
+				}
+			}
+			else
+			{
+				pak.WriteByte(0x00);
 			}
 		}
 
@@ -118,13 +164,23 @@ namespace DOL.GS.PacketHandler
 			}
 		}
 
+		static int npcCreates = 0;
 		public override void SendNPCCreate(GameNPC npc)
 		{
 			if (m_gameClient.Player == null || npc.IsVisibleTo(m_gameClient.Player) == false)
 				return;
+			if (m_gameClient.Player.IsSimulatedPlayer) return;
 
-			// Mines are not shown to enemy players.
-			if (npc is GameMine)
+            if ((npc.Flags & GameNPC.eFlags.INVISIBLETOPLAYERS) != 0 && m_gameClient.Account.PrivLevel == (int)ePrivLevel.Player)
+			{
+				return;
+			}
+
+            npcCreates += 1;
+
+
+            // Mines are not shown to enemy players.
+            if (npc is GameMine)
 			{
 				if (GameServer.ServerRules.IsAllowedToAttack((npc as GameMine).Owner, m_gameClient.Player, true))
 					return;
@@ -141,7 +197,7 @@ namespace DOL.GS.PacketHandler
 
 					if (npc.IsMoving && !npc.IsAtDestination)
 					{
-						speed = npc.CurrentSpeed;
+						speed = npc.movementComponent.SpeedForClient;
 						speedZ = (ushort) npc.movementComponent.Velocity.Z;
 					}
 
@@ -230,7 +286,7 @@ namespace DOL.GS.PacketHandler
 					if (questIndicator == eQuestIndicator.Pending)
 						flags3 |= 0x20;
 
-					pak.WriteByte(flags3); // new in 1.71 (region instance ID from StoC_0x20) OR flags 3?
+                    pak.WriteByte(flags3); // new in 1.71 (region instance ID from StoC_0x20) OR flags 3?
 					pak.WriteShort(0x00); // new in 1.71 unknown
 
 					string name = npc.Name;
@@ -487,9 +543,311 @@ namespace DOL.GS.PacketHandler
 			}
 		}
 
-		protected override void SendQuestPacket(AbstractQuest quest, byte index)
-		{
-			if (quest == null)
+		public override void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, PlayerRewardQuestProgress quest)
+        {
+            SendQuestWindow(questGiver, player, quest, false);
+        }
+
+        public override void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, RewardQuestTemplate quest)
+        {
+            SendQuestWindow(questGiver, player, quest, true);
+        }
+
+
+        public override void SendQuestWindow(GameObject questGiver, GamePlayer player, RewardQuestBase quest, bool offer) // patch 0026
+        {
+            using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.Dialog)))
+            {
+                pak.WriteShort((offer) ? (byte)0x22 : (byte)0x21); // Dialog
+				ushort clientQuestId = 1;
+				if (offer)
+					player.TempProperties.SetProperty(PlayerRewardQuestProgress.QUEST_ID_PROPERTY_KEY, (RewardQuestTemplate)quest);
+				else
+					player.TempProperties.SetProperty(PlayerRewardQuestProgress.QUEST_ID_PROPERTY_KEY, quest);
+                pak.WriteShort(clientQuestId);
+                pak.WriteShort((ushort)questGiver.ObjectID);
+                pak.WriteByte(0x00); // unknown
+                pak.WriteByte(0x00); // unknown
+                pak.WriteByte(0x00); // unknown
+                pak.WriteByte(0x00); // unknown
+                pak.WriteByte((offer) ? (byte)0x02 : (byte)0x01); // Accept/Decline or Finish/Not Yet
+                pak.WriteByte(0x01); // Wrap
+
+				string name = quest.Name;
+				if (quest.DBDataQuest.RecommendedLevel > 0)
+				{
+					name = $"{name} - Lvl {quest.DBDataQuest.RecommendedLevel}";
+				}
+				pak.WritePascalString(TruncateToByteLimit(name, byte.MaxValue));
+				pak.WritePascalString(TruncateToByteLimit($"Recommended Level: {quest.DBDataQuest.RecommendedLevel}", byte.MaxValue));
+
+				/*  String personalizedSummary = BehaviourUtils.GetPersonalizedMessage(quest.QuestLogDescription, player);
+                  if (personalizedSummary.Length > 255)
+                  {
+                      pak.WritePascalString(personalizedSummary.Substring(0, 255)); // Summary is max 255 bytes or client will crash !
+                  }
+                  else
+                  {
+                      pak.WritePascalString(personalizedSummary);
+                  }
+                */
+				//pak.WritePascalString("");
+                if (offer)
+                {
+                    String personalizedStory = BehaviourUtils.GetPersonalizedMessage(quest.Story, player);
+					if (personalizedStory == null)
+					{
+						personalizedStory = $"Missing story";
+
+                    }
+					personalizedStory = TruncateToByteLimit(personalizedStory, MAX_STORY_LENGTH);
+					pak.WriteShort((ushort)BaseServer.DefaultEncoding.GetByteCount(personalizedStory));
+					pak.WriteNonNullTerminatedString(personalizedStory);
+                }
+                else
+                {
+					if (string.IsNullOrEmpty(quest.FinishText))
+					{
+
+                        pak.WriteShort((ushort)"Finished".Length);
+                        //pak.WriteStringBytes("Finished");
+                        pak.WriteNonNullTerminatedString("Finished");
+                    }
+					else
+					{
+						string finishText = TruncateToByteLimit(quest.FinishText, MAX_STORY_LENGTH);
+						pak.WriteShort((ushort)BaseServer.DefaultEncoding.GetByteCount(finishText));
+						pak.WriteNonNullTerminatedString(finishText);
+					}
+                }
+
+                pak.WriteShort(clientQuestId);
+                IReadOnlyList<DQRQuestGoal> rewardWindowGoals = quest.RewardWindowGoals ?? quest.Goals;
+                pak.WriteByte((byte)rewardWindowGoals.Count); // #goals count
+                foreach (DQRQuestGoal goal in rewardWindowGoals)
+                {
+					if (!goal.HideFromJournal) 
+                    {
+						pak.WritePascalString(TruncateToByteLimit($"{goal.Description}\r", byte.MaxValue));
+					}
+                }
+                pak.WriteInt((uint)(quest.RewardMoney));
+                pak.WriteByte((byte)quest.ExperiencePercent(player));
+                pak.WriteByte((byte)quest.FinalRewards.Count);
+                int rewardLoc = 0;
+                int optionalRewardLoc = 7;
+				int questIndex = questGiver.RewardQuestTemplates
+					.Select((questTemplate, index) => (questTemplate, index))
+					.Where(entry => entry.questTemplate.ID == quest.ID)
+					.Select(entry => entry.index)
+					.DefaultIfEmpty(-1)
+					.First();
+                foreach (DbItemTemplate reward in quest.FinalRewards)
+                {
+                    //WriteItemData(pak, GameInventoryItem.Create(reward), (quest.ID * 16 + rewardLoc));
+                    WriteItemData(pak, GameInventoryItem.Create(reward), (questIndex * 16 + rewardLoc));
+                    ++rewardLoc;
+                }
+                pak.WriteByte((byte)quest.NumOptionalRewardsChoice);
+                pak.WriteByte((byte)quest.OptionalRewards.Count);
+                foreach (DbItemTemplate reward in quest.OptionalRewards)
+                {
+                    ++optionalRewardLoc;
+                    //WriteItemData(pak, GameInventoryItem.Create(reward), (quest.ID * 16 + optionalRewardLoc));
+                    WriteItemData(pak, GameInventoryItem.Create(reward), (questIndex * 16 + optionalRewardLoc));
+                }
+                SendTCP(pak);
+            }
+        }
+
+        /// <summary>
+        /// patch 0020
+        /// </summary>       
+        protected virtual void WriteItemData(GSTCPPacketOut pak, DbInventoryItem item, int questID)
+        {
+            if (item == null)
+            {
+                pak.Fill(0x00, 24); //item.Effect changed to short 1.119
+                return;
+            }
+
+            pak.WriteShort((ushort)questID); // need to send an objectID for reward quest delve to work 1.115+
+            pak.WriteByte((byte)item.Level);
+
+            int value1; // some object types use this field to display count
+            int value2; // some object types use this field to display count
+            switch (item.Object_Type)
+            {
+                case (int)eObjectType.GenericItem:
+                    value1 = item.Count & 0xFF;
+                    value2 = (item.Count >> 8) & 0xFF;
+                    break;
+                case (int)eObjectType.Arrow:
+                case (int)eObjectType.Bolt:
+                case (int)eObjectType.Poison:
+                    value1 = item.Count;
+                    value2 = item.SPD_ABS;
+                    break;
+                case (int)eObjectType.Thrown:
+                    value1 = item.DPS_AF;
+                    value2 = item.Count;
+                    break;
+                case (int)eObjectType.Instrument:
+                    value1 = (item.DPS_AF == 2 ? 0 : item.DPS_AF);
+                    value2 = 0;
+                    break; // unused
+                case (int)eObjectType.Shield:
+                    value1 = item.Type_Damage;
+                    value2 = item.DPS_AF;
+                    break;
+                case (int)eObjectType.AlchemyTincture:
+                case (int)eObjectType.SpellcraftGem:
+                    value1 = 0;
+                    value2 = 0;
+                    /*
+					must contain the quality of gem for spell craft and think same for tincture
+					*/
+                    break;
+                case (int)eObjectType.HouseWallObject:
+                case (int)eObjectType.HouseFloorObject:
+                case (int)eObjectType.GardenObject:
+                    value1 = 0;
+                    value2 = item.SPD_ABS;
+                    /*
+					Value2 byte sets the width, only lower 4 bits 'seem' to be used (so 1-15 only)
+
+					The byte used for "Hand" (IE: Mini-delve showing a weapon as Left-Hand
+					usabe/TwoHanded), the lower 4 bits store the height (1-15 only)
+					*/
+                    break;
+
+                default:
+                    value1 = item.DPS_AF;
+                    value2 = item.SPD_ABS;
+                    break;
+            }
+            pak.WriteByte((byte)value1);
+            pak.WriteByte((byte)value2);
+
+            if (item.Object_Type == (int)eObjectType.GardenObject)
+                pak.WriteByte((byte)(item.DPS_AF));
+            else
+                pak.WriteByte((byte)(item.Hand << 6));
+
+            pak.WriteByte((byte)((item.Type_Damage > 3 ? 0 : item.Type_Damage << 6) | item.Object_Type));
+            pak.WriteByte(0x00); //unk 1.112
+            pak.WriteShort((ushort)item.Weight);
+            pak.WriteByte(item.ConditionPercent); // % of con
+            pak.WriteByte(item.DurabilityPercent); // % of dur
+            pak.WriteByte((byte)item.Quality); // % of qua
+            pak.WriteByte((byte)item.Bonus); // % bonus
+            pak.WriteByte((byte)item.BonusLevel); // 1.109
+            pak.WriteShort((ushort)item.Model);
+            pak.WriteByte((byte)item.Extension);
+            int flag = 0;
+            int emblem = item.Emblem;
+            int color = item.Color;
+            if (emblem != 0)
+            {
+                pak.WriteShort((ushort)emblem);
+                flag |= (emblem & 0x010000) >> 16; // = 1 for newGuildEmblem
+            }
+            else
+            {
+                pak.WriteShort((ushort)color);
+            }
+            //flag |= 0x01; // newGuildEmblem
+            // Enable craft button if the item can be modified and the player has alchemy or spellcrafting
+            eCraftingSkill skill = CraftingMgr.GetCraftingSkill(item);
+            switch (skill)
+            {
+                case eCraftingSkill.ArmorCrafting:
+                case eCraftingSkill.Fletching:
+                case eCraftingSkill.Tailoring:
+                case eCraftingSkill.WeaponCrafting:
+                    if (m_gameClient.Player.CraftingSkills.ContainsKey(eCraftingSkill.Alchemy)
+                        || m_gameClient.Player.CraftingSkills.ContainsKey(eCraftingSkill.SpellCrafting))
+                        flag |= 0x04; // enable craft button
+                    break;
+
+                default:
+                    break;
+            }
+
+            ushort icon1 = 0;
+            ushort icon2 = 0;
+            string spell_name1 = "";
+            string spell_name2 = "";
+            if (item.Object_Type != (int)eObjectType.AlchemyTincture)
+            {
+                if (item.SpellID > 0/* && item.Charges > 0*/)
+                {
+                    SpellLine chargeEffectsLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
+                    if (chargeEffectsLine != null)
+                    {
+                        List<Spell> spells = SkillBase.GetSpellList(chargeEffectsLine.KeyName);
+                        foreach (Spell spl in spells)
+                        {
+                            if (spl.ID == item.SpellID)
+                            {
+                                flag |= 0x08;
+                                icon1 = spl.Icon;
+                                spell_name1 = spl.Name; // or best spl.Name ?
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (item.SpellID1 > 0/* && item.Charges > 0*/)
+                {
+                    SpellLine chargeEffectsLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
+                    if (chargeEffectsLine != null)
+                    {
+                        List<Spell> spells = SkillBase.GetSpellList(chargeEffectsLine.KeyName);
+                        foreach (Spell spl in spells)
+                        {
+                            if (spl.ID == item.SpellID1)
+                            {
+                                flag |= 0x10;
+                                icon2 = spl.Icon;
+                                spell_name2 = spl.Name; // or best spl.Name ?
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            pak.WriteByte((byte)flag);
+            if ((flag & 0x08) == 0x08)
+            {
+                pak.WriteShort((ushort)icon1);
+                pak.WritePascalString(spell_name1);
+            }
+            if ((flag & 0x10) == 0x10)
+            {
+                pak.WriteShort((ushort)icon2);
+                pak.WritePascalString(spell_name2);
+            }
+            pak.WriteShort((ushort)item.Effect); // changed to short 1.119
+            string name = item.Name;
+            if (item.Count > 1)
+                name = item.Count + " " + name;
+            if (item.SellPrice > 0)
+            {
+                if (ServerProperties.Properties.CONSIGNMENT_USE_BP)
+                    name += "[" + item.SellPrice.ToString() + " BP]";
+                else
+                    name += "[" + Money.GetString(item.SellPrice) + "]";
+            }
+            if (name == null) name = "";
+            if (name.Length > 55)
+                name = name.Substring(0, 55);
+            pak.WritePascalString(name);
+        }
+
+        protected override void SendQuestPacket(AbstractQuest quest, byte index)
+        {
+            if (quest == null)
 			{
 				using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.QuestEntry)))
 				{
@@ -503,74 +861,162 @@ namespace DOL.GS.PacketHandler
 					return;
 				}
 			}
-			else if (quest is RewardQuest)
-			{
-				RewardQuest rewardQuest = quest as RewardQuest;
+            else if (quest is PlayerRewardQuestProgress)
+            {
+                PlayerRewardQuestProgress rquest = quest as PlayerRewardQuestProgress;
+				if (rquest.HideFromJournal) return;
 				using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.QuestEntry)))
-				{
-					pak.WriteByte((byte)index);
-					pak.WriteByte((byte)rewardQuest.Name.Length);
-					pak.WriteShort(0x00); // unknown
-					pak.WriteByte((byte)rewardQuest.Goals.Count);
-					pak.WriteByte((byte)rewardQuest.Level);
-					pak.WriteNonNullTerminatedString(rewardQuest.Name);
-					pak.WritePascalString(rewardQuest.Description);
-					int goalindex = 0;
-					foreach (RewardQuest.QuestGoal goal in rewardQuest.Goals)
+                {
+                    pak.WriteByte((byte)index);
+                    pak.WriteByte((byte)rquest.Name.Length);
+                    var currentGoal = rquest.CurrentGoal;
+					List<DQRQuestGoal> validGoals = rquest.Goals.Where(a => a.IsActive).ToList();
+
+					bool showFakeFinishGoal = validGoals.Count == 0 && rquest.UsesInFieldFinishCommand;
+					 
+                    pak.WriteShort(0x00); // unknown
+					byte validGoalCount = (byte)validGoals.Count;
+					if (showFakeFinishGoal)
 					{
-						goalindex++;
-						String goalDesc = String.Format("{0}\r", goal.Description);
-						pak.WriteShortLowEndian((ushort)goalDesc.Length);
-						pak.WriteNonNullTerminatedString(goalDesc);
-						pak.WriteShortLowEndian((ushort)goal.ZoneID2);
-						pak.WriteShortLowEndian((ushort)goal.XOffset2);
-						pak.WriteShortLowEndian((ushort)goal.YOffset2);
-						pak.WriteShortLowEndian(0x00);  // unknown
-						pak.WriteShortLowEndian((ushort)goal.Type);
-						pak.WriteShortLowEndian(0x00);  // unknown
-						pak.WriteShortLowEndian((ushort)goal.ZoneID1);
-						pak.WriteShortLowEndian((ushort)goal.XOffset1);
-						pak.WriteShortLowEndian((ushort)goal.YOffset1);
-						pak.WriteByte((byte)((goal.IsAchieved) ? 0x01 : 0x00));
-						if (goal.QuestItem == null)
+						validGoalCount += 1;
+					}
+
+                    pak.WriteByte((byte)(validGoalCount));
+                    pak.WriteByte((byte)rquest.Level);
+                   // pak.WriteStringBytes(rquest.Name);
+                    pak.WriteNonNullTerminatedString(rquest.Name);
+                    string description = rquest.QuestLogDescription;
+					if (description.Length > 250)
+					{
+						description = description.Substring(0, 250);
+					}
+                    pak.WritePascalString(description);
+                    int goalindex = 0;
+
+                    foreach (DQRQuestGoal goal in validGoals)
+                    {
+						if (goal == null) continue;
+                        goalindex++;
+						if (goal.Description == null)
 						{
-							pak.WriteByte(0x00);
+							goal.Description = $"No description";
+						}
+                        String goalDesc = String.Format($"{goal.Description}\r", goal.Description);
+						if (!goal.HideFromJournal)
+						{
+							pak.WriteShortLowEndian((ushort)goalDesc.Length);
+							//pak.WriteStringBytes(goalDesc);
+                            pak.WriteNonNullTerminatedString(goalDesc);
+                        }	
+                        // TODO commented out until i find out what these are used for
+                        //pak.WriteShortLowEndian((ushort)goal.ZoneID2);
+                        //pak.WriteShortLowEndian((ushort)goal.XOffset2);
+                        //pak.WriteShortLowEndian((ushort)goal.YOffset2);
+                        pak.Fill(0, 6);
+                        pak.WriteShortLowEndian(0x00);  // unknown
+                        pak.WriteShortLowEndian((ushort)goal.Type);
+                        pak.WriteShortLowEndian(0x00);  // unknown
+						if (rquest.CurrentGoal == null || rquest.CurrentGoal.ID != goal.ID)
+                        {
+                            pak.WriteShortLowEndian(0);
+                            pak.WriteShortLowEndian(0);
+							pak.WriteShortLowEndian(0);
 						}
 						else
-						{
-							pak.WriteByte((byte)goalindex);
-							WriteTemplateData(pak, goal.QuestItem, 1);
+                        {
+                            pak.WriteShortLowEndian((ushort)goal.ZoneID);
+                            pak.WriteShortLowEndian((ushort)goal.XOffset);
+							pak.WriteShortLowEndian((ushort)goal.YOffset);
 						}
-					}
-					SendTCP(pak);
-					return;
-				}
-			}
+                        pak.WriteByte((byte)((goal.IsAchieved) ? 0x01 : 0x00));
+                        if (goal.QuestItem == null)
+                        {
+                            pak.WriteByte(0x00);
+                        }
+                        else
+                        {
+                            pak.WriteByte((byte)goalindex);
+                            WriteTemplateData(pak, goal.QuestItem, 1);
+                        }
+                    }
+					//Ugly
+                    if (showFakeFinishGoal)
+                    {
+                        goalindex++;
+						String goalDescf = $"Use the mystical /finish command to finish this quest!";
+                        String goalDesc = String.Format($"{goalDescf}\r", goalDescf);
+                        pak.WriteShortLowEndian((ushort)goalDesc.Length);
+                        //pak.WriteStringBytes(goalDesc);
+                        pak.WriteNonNullTerminatedString(goalDesc); 
+						pak.Fill(0, 6);
+                        pak.WriteShortLowEndian(0x00);  // unknown
+                        pak.WriteShortLowEndian(4); //type
+                        pak.WriteShortLowEndian(0x00);  // unknown
+						//zoneid, x, y
+                        pak.WriteShortLowEndian(0);
+                        pak.WriteShortLowEndian(0);
+                        pak.WriteShortLowEndian(0);
+                        pak.WriteByte((byte)(0x00));
+                        pak.WriteByte(0x00); //questitem
+
+                    }
+                    SendTCP(pak);
+                    return;
+                }
+            }
 			else
 			{
 				using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.QuestEntry)))
 				{
 					pak.WriteByte(index);
 
-					ReadOnlySpan<char> nameSpan = $"{quest.Name} (Level {quest.Level})";
-					ReadOnlySpan<char> descSpan = $"[Step #{quest.Step}]: {quest.Description}";
-
-					if (nameSpan.Length > byte.MaxValue)
-						nameSpan = nameSpan[..byte.MaxValue];
-
-					if (descSpan.Length > byte.MaxValue)
-						descSpan = descSpan[..byte.MaxValue];
-
-					pak.WriteByte((byte) nameSpan.Length);
-					pak.WriteShortLowEndian((ushort) descSpan.Length);
+					string name = string.Format("{0} (Level {1})", quest.Name, quest.Level);
+					string desc = string.Format("[Step #{0}]: {1}", quest.Step, quest.QuestLogDescription);
+					if (name.Length > byte.MaxValue)
+					{
+						if (log.IsWarnEnabled)
+						{
+							log.Warn(quest.GetType().ToString() + ": name is too long for 1.68+ clients (" + name.Length + ") '" + name + "'");
+						}
+						name = name.Substring(0, byte.MaxValue);
+					}
+					if (desc.Length > byte.MaxValue)
+					{
+						if (log.IsWarnEnabled)
+						{
+							log.Warn(quest.GetType().ToString() + ": description is too long for 1.68+ clients (" + desc.Length + ") '" + desc + "'");
+						}
+						desc = desc.Substring(0, byte.MaxValue);
+					}
+					pak.WriteByte((byte)name.Length);
+					pak.WriteShortLowEndian((ushort)desc.Length);
 					pak.WriteByte(0); // Quest Zone ID ?
 					pak.WriteByte(0);
-					pak.WriteNonNullTerminatedString(nameSpan); //Write Quest Name without trailing 0
-					pak.WriteNonNullTerminatedString(descSpan); //Write Quest Description without trailing 0
+				//	pak.WriteNonNullTerminatedString(nameSpan); //Write Quest Name without trailing 0
+					//pak.WriteNonNullTerminatedString(descSpan); //Write Quest Description without trailing 
+                    pak.WriteNonNullTerminatedString(name); //Write Quest Name without trailing 0
+                    pak.WriteNonNullTerminatedString(desc); //Write Quest Description without trailing 0
 
-					SendTCP(pak);
+                    SendTCP(pak);
 				}
 			}
+		}
+
+		/// <summary>Returns the longest whole-character prefix that fits the protocol byte limit.</summary>
+		internal static string TruncateToByteLimit(string value, int maxBytes)
+		{
+			if (string.IsNullOrEmpty(value) || maxBytes <= 0) return string.Empty;
+			if (BaseServer.DefaultEncoding.GetByteCount(value) <= maxBytes) return value;
+
+			int end = 0;
+			while (end < value.Length)
+			{
+				int next = end + 1;
+				if (char.IsHighSurrogate(value[end]) && next < value.Length && char.IsLowSurrogate(value[next])) next++;
+				if (BaseServer.DefaultEncoding.GetByteCount(value.AsSpan(0, next)) > maxBytes) break;
+				end = next;
+			}
+			return value.Substring(0, end);
 		}
 
 		public override void SendRegions(ushort regionId)
@@ -928,8 +1374,26 @@ namespace DOL.GS.PacketHandler
 			//flag |= 0x01; // newGuildEmblem
 			flag |= 0x02; // enable salvage button
 			AbstractCraftingSkill skill = CraftingMgr.getSkillbyEnum(m_gameClient.Player.CraftingPrimarySkill);
-			if (skill != null && skill is AdvancedCraftingSkill/* && ((AdvancedCraftingSkill)skill).IsAllowedToCombine(_gameClient.Player, item)*/)
+			if (skill != null && skill is AdvancedCraftingSkill)
 				flag |= 0x04; // enable craft button
+			else {
+				// Enable craft button if the item can be modified
+				eCraftingSkill skilla = CraftingMgr.GetCraftingSkill(item);
+				switch (skilla)
+				{
+					case eCraftingSkill.ArmorCrafting:
+					case eCraftingSkill.Fletching:
+					case eCraftingSkill.Tailoring:
+					case eCraftingSkill.WeaponCrafting:
+						if (m_gameClient.Player.CraftingSkills.ContainsKey(eCraftingSkill.Alchemy)
+							|| m_gameClient.Player.CraftingSkills.ContainsKey(eCraftingSkill.SpellCrafting))
+							flag |= 0x04; // enable craft button
+						break;
+
+					default:
+						break;
+				}
+			}
 			ushort icon1 = 0;
 			ushort icon2 = 0;
 			string spell_name1 = string.Empty;
@@ -984,6 +1448,9 @@ namespace DOL.GS.PacketHandler
 				else
 					name += "[" + Money.GetString(item.SellPrice) + "]";
 			}
+
+			if (item.Object_Type == (int)eObjectType.Instrument && item.Quality > 0)
+				name += $" ({item.Quality}%)";
 
 			ReadOnlySpan<char> nameSpan = name == null ? [] : name;
 

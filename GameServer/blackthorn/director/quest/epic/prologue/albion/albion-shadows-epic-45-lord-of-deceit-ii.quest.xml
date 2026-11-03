@@ -1,0 +1,403 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-shadows-epic-45-lord-of-deceit-ii"
+       version="4"
+       name="Epic - Lord of Deceit II"
+       startNpcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"
+       minLevel="45"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-shadows-epic-48-lord-of-deceit-iii">
+    <summary>Seize the isolationists' documents and Belgrik's Book of Lore so Rhodri can identify the force behind the uprising.</summary>
+    <story>Delfina's reports did not name the supplier. Rhodri broadens the search to the isolationists and Ravenclan giants.</story>
+    <notes>Archive source: Allakhazam quest 376, Lord of Deceit (level 45), its walkthrough/comments, and linked rewards citem 3331, 3481, 5166, 8076, 9444, and 21550. The archive route is the player's class trainer, Captain Rhodri at Snowdonia Fortress, the Isolationist Courier in Pennine Mountains, Lieutenant Kuebler at Castle Sauvage, Belgrik in Pennine Mountains, Captain Rhodri again, and the player's class trainer for the reward. It lists Mercenary, Cabalist, Infiltrator, Reaver, Necromancer, and Heretic, levels 45 through 50, one regular completion, experience and coin, and the prior Lord of Deceit chapter. Archive comments disagree on field coordinates and XP: the walkthrough cites approximately 1.3 billion XP, one level-49 comment reports 1,970,786,560, and the supplied live capture records 4,706,009,088; the live capture remains the authored XP value. The archive confirms coin but publishes no stable numeric amount, so money remains 0 rather than inventing a value. Realm and bounty points remain 0.
+
+        Live MariaDB verification through /home/codex/BT-Live.cnf on 2026-10-03: Captain Rhodri is Mob_ID 45d3ac8c-b693-4acf-af70-e0f36585e1d4, level 50, realm 1, region 239 Albion, Snowdonia zone, x 527928 y 359821 z 9088, NPCTemplateID 60158922, DOL.GS.GameNPC, inside the Snowdonia Fortress area. Lieutenant Kuebler is Mob_ID 6fe0cc46-82e9-45f8-9182-359730296e97, level 49, realm 1, region 239 Albion, Forest Sauvage zone, x 585106 y 476080 z 3480, NPCTemplateID 60163286, inside the Castle Sauvage area. Belgrik is the unique exact-name named mob, Mob_ID 3664e958-17b8-4cb1-bc45-8f4ab9192166, level 51, realm 0, region 239 Albion, Pennine Mountains zone, x 570945 y 389285 z 4024, NPCTemplateID 60158349; the nearby Belgrik Camp controller is not used as a quest target. The normal Isolationist Courier is one live level-47 realm-0 row in region 239 Pennine Mountains, at x 624958 y 399296 z 5109, with the quest Director definition as its stable ObjectId; the objective intentionally matches the verified name rather than a spawn UUID. Its camp population also contains verified level-46-to-48 isolationist mobs. Ravenclan giant population is 75 live level-50-to-52 realm-0 rows in region 239, including the level-51 camp population near Belgrik; no normal Ravenclan giant is a required objective.
+
+        The five Camelot class trainers are Magus Agyfen, Mob_ID 15d9eccd-1c32-44a6-9c2e-40ced10783da, level 50, realm 1, region 10 Region010, City of Camelot zone, x 32210 y 26804 z 7995, NPCTemplateID 60163584, DOL.GS.Trainer.CabalistTrainer; Master Eadig, Mob_ID 3da67908-4a4c-47d9-90b7-d9cd9c76d5ed, level 50, realm 1, region 10, x 31749 y 28047 z 8000, NPCTemplateID 60163764, DOL.GS.Trainer.InfiltratorTrainer; Master Almund, Mob_ID 99992240, level 50, realm 1, region 10, x 31731 y 27150 z 8000, NPCTemplateID 60163746, DOL.GS.Trainer.MercenaryTrainer; Tatia, Mob_ID 28981c35-381d-4600-a37f-d3ec378b7855, level 50, realm 1, region 10, x 31382 y 27259 z 7823, NPCTemplateID 60166813, DOL.GS.Trainer.NecromancerTrainer; and Charone, Mob_ID 8a5ed225-fcfb-4c5b-94d9-29cf46e8a186, level 25, realm 1, region 10, x 32537 y 26741 z 7830, NPCTemplateID 60159103, DOL.GS.Trainer.ReaverTrainer. No live HereticTrainer row exists in Camelot. The two verified eligible Heretic trainers are Disciple Vahreen, Mob_ID fcd77d06-acf8-4b23-8183-9dca12b9abd9, level 25, realm 1, region 239, x 508536 y 476315 z 2304, inside Humberton Village, and Mob_ID 3b653576-45d1-412a-b9de-436492740fa6, level 25, realm 1, region 239, x 561594 y 512050 z 2448, inside Cotswold Village; both use NPCTemplateID 60159962 and DOL.GS.Trainer.DiscipleTrainer. They are the supported alternative Heretic offer locations rather than an invented Camelot anchor.
+
+        Live reward verification confirms Glimmering_Mantle exists with model 57, object type 41, item type 26, and utility 28 as the structural cloak base. The five cloak rewards are synchronized custom templates s45i, s45m, s45n, s45r, and s45c; their authored stats preserve the archive's names, Albion realm, level 47, quality 100, cloak slot, 2.00 lb weight, 35% default bonus, level-45 requirement, class mapping, bonus lines, bonus levels, and archive utilities 51.00, 45.30, 34.00, 48.33, and 21.30. The live BT_Aithnes_Bracelet301 template exists with model 598, object type 41, item type 33, and utility 11.83; it is used only as the verified structural base for the custom s45h Bracelet of Heretical Health, whose explicit stats preserve the archive's level 47, 100 quality, 0.30 lb weight, Albion realm, class 33 restriction, 35% bonus, 28 bonus level, 45 requirement, Constitution 18, Piety 18, Body Resist 6, Spirit Resist 6, and utility 48.00. The next definition is albion-shadows-epic-48-lord-of-deceit-iii, which begins at level 48 and is maintained as a separate chapter; this chapter does not rewrite its continuation mapping.</notes>
+    <offer-npcs>
+        <npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"
+             class="13" />
+        <npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed"
+             class="9" />
+        <npc npcId="99992240"
+             class="11" />
+        <npc npcId="28981c35-381d-4600-a37f-d3ec378b7855"
+             class="12" />
+        <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186"
+             class="19" />
+    </offer-npcs>
+    
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="13, 9, 11, 12, 19" />
+        <quest-completed questId="albion-shadows-epic-43-lord-of-deceit-i" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="s45docs"
+                     count="1" />
+        <remove-item itemId="s45book"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="00-cabalist-trainer"
+              optional="true">
+            <title>Magus Agyfen's Charge</title>
+            <description>Magus Agyfen gives a Cabalist the next charge in Camelot before the investigation moves to Snowdonia.</description>
+            <goal>Speak with Magus Agyfen, your Cabalist trainer, in Camelot.</goal>
+            <conditions>
+                <class value="13" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Magus Agyfen weighs your report with the calm of a trainer who knows that a Cabalist's greatest danger is mistaking a partial answer for the truth. Captain Rhodri has found that Delfina's reports leave the source of the uprising hidden, and he needs an agent who can carry the next question into hostile country. Go to Rhodri in Snowdonia Fortress, hear his instructions, and return with the evidence he names; what you recover will decide which enemy's history must be faced.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da" />
+            </objectives>
+            <on-complete>
+                <message>Magus Agyfen sends you to Captain Rhodri in Snowdonia Fortress.</message>
+            </on-complete>
+        </step>
+        <step id="00-infiltrator-trainer"
+              optional="true">
+            <title>Master Eadig's Charge</title>
+            <description>Master Eadig gives an Infiltrator the next charge in Camelot before the investigation moves to Snowdonia.</description>
+            <goal>Speak with Master Eadig, your Infiltrator trainer, in Camelot.</goal>
+            <conditions>
+                <class value="9" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Eadig studies you as though patience were another weapon, then tells you that Captain Rhodri's case has outgrown the first reports. The isolationists and the Ravenclan giants may know more than the frightened witnesses in Camelot, but information guarded by fear must be taken with care. Go to Rhodri in Snowdonia Fortress, accept the assignment he gives you, and bring back the documents and history he needs. Your silence on the road will matter as much as your blade.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed" />
+            </objectives>
+            <on-complete>
+                <message>Master Eadig sends you to Captain Rhodri in Snowdonia Fortress.</message>
+            </on-complete>
+        </step>
+        <step id="00-mercenary-trainer"
+              optional="true">
+            <title>Master Almund's Charge</title>
+            <description>Master Almund gives a Mercenary the next charge in Camelot before the investigation moves to Snowdonia.</description>
+            <goal>Speak with Master Almund, your Mercenary trainer, in Camelot.</goal>
+            <conditions>
+                <class value="11" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="99992240">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Almund gives you the look reserved for a fighter who has already survived the easy part of a campaign. Captain Rhodri has traced the uprising beyond the first witnesses, toward isolationists in the Pennine Mountains and a Ravenclan giant named Belgrik. Go to Rhodri in Snowdonia Fortress and learn exactly what must be recovered. When you return, the evidence must be strong enough to make Camelot listen, not merely another tale of steel used in anger.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="99992240" />
+            </objectives>
+            <on-complete>
+                <message>Master Almund sends you to Captain Rhodri in Snowdonia Fortress.</message>
+            </on-complete>
+        </step>
+        <step id="00-necromancer-trainer"
+              optional="true">
+            <title>Tatia's Charge</title>
+            <description>Tatia gives a Necromancer the next charge in Camelot before the investigation moves to Snowdonia.</description>
+            <goal>Speak with Tatia, your Necromancer trainer, in Camelot.</goal>
+            <conditions>
+                <class value="12" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="28981c35-381d-4600-a37f-d3ec378b7855">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Tatia's voice is quiet, but the warning beneath it is not: the dead leave traces in histories as surely as the living leave testimony. Captain Rhodri's search has moved toward the isolationists and Ravenclan, and he needs someone who can distinguish a useful account from a convenient lie. Go to Rhodri in Snowdonia Fortress, receive the assignment, and recover what he requests from the Pennine Mountains. Bring each piece home so the truth cannot be buried beneath the next rumor.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="28981c35-381d-4600-a37f-d3ec378b7855" />
+            </objectives>
+            <on-complete>
+                <message>Tatia sends you to Captain Rhodri in Snowdonia Fortress.</message>
+            </on-complete>
+        </step>
+        <step id="00-reaver-trainer"
+              optional="true">
+            <title>Charone's Charge</title>
+            <description>Charone gives a Reaver the next charge in Camelot before the investigation moves to Snowdonia.</description>
+            <goal>Speak with Charone, your Reaver trainer, in Camelot.</goal>
+            <conditions>
+                <class value="19" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Charone tells you that a Reaver must know when a battle is only the visible edge of a deeper treachery. Captain Rhodri has followed the uprising from Delfina's reports toward the isolationists and the Ravenclan population in the Pennine Mountains, where a named giant may hold the history that the first evidence cannot provide. Go to Rhodri in Snowdonia Fortress, accept his order, and return with what the Pennine Mountains surrender. The next decision will rest on whether you bring proof or only another story.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186" />
+            </objectives>
+            <on-complete>
+                <message>Charone sends you to Captain Rhodri in Snowdonia Fortress.</message>
+            </on-complete>
+        </step>
+        <step id="01-rhodri">
+            <title>The Isolationists</title>
+            <description>Captain Rhodri has finished reviewing Delfina's reports and waits at Snowdonia Fortress with the next assignment.</description>
+            <goal>Speak with Captain Rhodri in Snowdonia Fortress.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Delfina's reports contain no useful mention of the goblins, so we must widen the search without announcing that Sir Bors is hunting Albion's own dissidents. The isolationists in the Pennine Mountains keep their own counsel, yet one of their couriers may carry the account that connects this uprising to its true sponsor. Defeat the Isolationist Courier and return the documents that follow, if any are recovered. We do not claim the isolationists caused the trouble; their knowledge may instead reveal who directed it. Once I have the papers, Lieutenant Kuebler at Castle Sauvage will send you toward the Ravenclan history the documents cannot provide.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
+            </objectives>
+        </step>
+        <step id="02-courier">
+            <title>Isolationist Courier</title>
+            <description>The Isolationist Courier moves among the isolationist population in the Pennine Mountains. Defeat the courier so its documents can reach Captain Rhodri.</description>
+            <goal>Defeat the isolationist courier in Pennine Mountains.</goal>
+            <objectives>
+                <kill mobId="isolationist courier"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="s45docs"
+                           count="1" />
+                <message>You recover the Isolationist Documents.</message>
+            </on-complete>
+        </step>
+        <step id="03-docs">
+            <title>The Ravenclan Book</title>
+            <description>Return the Isolationist Documents to Captain Rhodri at Snowdonia Fortress so he can compare them with Delfina's reports.</description>
+            <goal>Give the Isolationist Documents to Captain Rhodri in Snowdonia Fortress.</goal>
+            <objectives>
+                <deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                              itemId="s45docs"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="s45docs"
+                             count="1" />
+                <message>Rhodri sends you to Lieutenant Kuebler for the location of the Ravenclan Book of Lore.</message>
+            </on-complete>
+        </step>
+        <step id="04-kuebler">
+            <title>Belgrik</title>
+            <description>Lieutenant Kuebler waits at Castle Sauvage with the direction to the Ravenclan history.</description>
+            <goal>Speak with Lieutenant Kuebler in Castle Sauvage.</goal>
+            <npc-behaviors>
+                <npc npcId="6fe0cc46-82e9-45f8-9182-359730296e97">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I have studied the Isolationist Documents and find that their silence points toward a deeper history rather than an easy accusation. The Ravenclan population in the Pennine Mountains keeps a named giant called Belgrik, and Rhodri believes Belgrik's Book of Lore may explain what the courier's papers cannot. Travel into the Pennine Mountains, defeat Belgrik, and recover the book from that victory. Return it to Captain Rhodri at Snowdonia Fortress so the two accounts can be read together before Albion commits itself to the next chapter.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="6fe0cc46-82e9-45f8-9182-359730296e97" />
+            </objectives>
+            <on-complete>
+                <message>Kuebler identifies Belgrik among the Ravenclan population in the Pennine Mountains.</message>
+            </on-complete>
+        </step>
+        <step id="05-belgrik">
+            <title>Book of Lore</title>
+            <description>Belgrik is the named Ravenclan giant in the Pennine Mountains. Defeat him to recover the Book of Lore.</description>
+            <goal>Defeat Belgrik in Pennine Mountains.</goal>
+            <objectives>
+                <kill mobId="3664e958-17b8-4cb1-bc45-8f4ab9192166" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="s45book"
+                           count="1" />
+                <message>You recover the Ravenclan Book of Lore.</message>
+            </on-complete>
+        </step>
+        <step id="06-book">
+            <title>The Ellyllon Revealed</title>
+            <description>Captain Rhodri's scribes need the Ravenclan Book of Lore. Return it to Snowdonia Fortress.</description>
+            <goal>Give the Book of Lore to Captain Rhodri in Snowdonia Fortress.</goal>
+            <objectives>
+                <deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                              itemId="s45book"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="s45book"
+                             count="1" />
+                <message>Rhodri sends your reward to your class trainer in Camelot.</message>
+            </on-complete>
+            <transitions>
+                <transition to="07i">
+                    <conditions>
+                        <class value="9" />
+                    </conditions>
+                </transition>
+                <transition to="07m">
+                    <conditions>
+                        <class value="11" />
+                    </conditions>
+                </transition>
+                <transition to="07c">
+                    <conditions>
+                        <class value="13" />
+                    </conditions>
+                </transition>
+                <transition to="07n">
+                    <conditions>
+                        <class value="12" />
+                    </conditions>
+                </transition>
+                <transition to="07r" />
+            </transitions>
+        </step>
+        <step id="07i">
+            <title>Master Eadig</title>
+            <description>Master Eadig holds Captain Rhodri's reward for an Infiltrator in Camelot.</description>
+            <goal>Speak with Master Eadig in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Eadig listens to your account without interrupting, then lets the silence settle before he answers. You carried Rhodri's investigation from the Isolationist Courier to Belgrik and returned with evidence strong enough to separate a hidden design from a frightened rumor. That patience is the discipline an Infiltrator must bring to every uncertain trail. I commend your success and award you Ignuixs' Portable Shadow, a cloak suited to the quiet work still waiting beyond this chapter. Carry its lesson with you: the truth is often won by the one who notices what others overlook.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed" />
+            </objectives>
+            <on-complete>
+                <message>Master Eadig presents Rhodri's reward.</message>
+            </on-complete>
+        </step>
+        <step id="07m">
+            <title>Master Almund</title>
+            <description>Master Almund holds Captain Rhodri's reward for a Mercenary in Camelot.</description>
+            <goal>Speak with Master Almund in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="99992240">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Almund hears how you carried the documents and the Book of Lore through danger, then gives a measured nod reserved for a fighter who brought more than force to a difficult cause. Belgrik's defeat and Rhodri's recovered history have given Albion a clearer answer than the first reports could offer. You stood where the evidence demanded and returned when the work was done. I commend your success and award you the Cloak of the Shadowy Embers. Wear it as a reminder that a Mercenary's strength is greatest when it serves judgment, loyalty, and the lives that depend on both.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="99992240" />
+            </objectives>
+            <on-complete>
+                <message>Master Almund presents Rhodri's reward.</message>
+            </on-complete>
+        </step>
+        <step id="07c">
+            <title>Magus Agyfen</title>
+            <description>Magus Agyfen holds Captain Rhodri's reward for a Cabalist in Camelot.</description>
+            <goal>Speak with Magus Agyfen in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Magus Agyfen considers the documents and the Book of Lore as though weighing two halves of one uncertain truth. You followed the chain from Rhodri's first charge, faced the isolationists' courier, and brought Belgrik's history back instead of allowing fear to decide the meaning of either account. That is the patience of a Cabalist: power guided by understanding rather than impulse. I commend your success and award you the Warm Construct Cloak. Let its guarded strength remind you that every mystery carries a cost, and every answer creates a duty to use what you have learned wisely.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da" />
+            </objectives>
+            <on-complete>
+                <message>Magus Agyfen presents Rhodri's reward.</message>
+            </on-complete>
+        </step>
+        <step id="07n">
+            <title>Tatia</title>
+            <description>Tatia holds Captain Rhodri's reward for a Necromancer in Camelot.</description>
+            <goal>Speak with Tatia in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="28981c35-381d-4600-a37f-d3ec378b7855">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Tatia receives your report with the stillness of someone who understands how much history can be lost when the living refuse to remember it. You returned the Isolationist Documents and the Book of Lore to Captain Rhodri, giving his investigation a chance to distinguish a hidden cause from the stories fear had gathered around it. Your work has preserved knowledge that might otherwise have been buried beneath the next battle. I commend your success and award you the Cloak of Forgotten Curses. Keep its name close to your thoughts: forgotten truths do not cease to shape the fate of those who leave them unattended.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="28981c35-381d-4600-a37f-d3ec378b7855" />
+            </objectives>
+            <on-complete>
+                <message>Tatia presents Rhodri's reward.</message>
+            </on-complete>
+        </step>
+        <step id="07r">
+            <title>Charone</title>
+            <description>Charone holds Captain Rhodri's reward for a Reaver in Camelot.</description>
+            <goal>Speak with Charone in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Charone studies the road you have crossed and the enemy history you carried home, then reminds you that a Reaver's victory is never only the moment when a foe falls. You endured the isolationists' danger, faced Belgrik among the Ravenclan population, and returned both pieces of evidence so Rhodri could judge the threat without surrendering to rumor. I commend your success and award you the Cloak of Murky Secrets. May it remind you that hidden powers are not defeated by courage alone, but courage gives truth the chance to be brought into the light.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186" />
+            </objectives>
+            <on-complete>
+                <message>Charone presents Rhodri's reward.</message>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="4706009088"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="s45i"
+              count="1"
+              class="9" />
+        <item itemId="s45m"
+              count="1"
+              class="11" />
+        <item itemId="s45c"
+              count="1"
+              class="13" />
+        <item itemId="s45n"
+              count="1"
+              class="12" />
+        <item itemId="s45r"
+              count="1"
+              class="19" />
+    </rewards>
+</quest>

@@ -18,6 +18,10 @@ namespace DOL.GS
             if (Util.Chance(CalculateChanceToGainPoint(player, recipe.Level)))
             {
                 player.GainCraftingSkill(eCraftingSkill.BasicCrafting, 1);
+                
+                // Check for extra craft points spell and grant bonus
+                CheckForExtraCraftPointsSpell(player, eCraftingSkill.BasicCrafting);
+                
                 player.Out.SendUpdateCraftingSkills();
             }
         }

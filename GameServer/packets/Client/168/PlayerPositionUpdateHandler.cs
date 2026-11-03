@@ -1,7 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
 using DOL.Database;
+using DOL.GS.Commands;
+using DOL.GS.Keeps;
+using DOL.GS.ServerProperties;
 using DOL.Language;
 using DOL.Logging;
 
@@ -11,6 +15,8 @@ namespace DOL.GS.PacketHandler.Client.v168
     public class PlayerPositionUpdateHandler : PacketHandler
     {
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+
+        private const string BORDER_KEEP_KICK_IN_PROGRESS = "BorderKeepKickInProgress";
 
         protected override void HandlePacketInternal(GameClient client, GSPacketIn packet)
         {
@@ -22,6 +28,18 @@ namespace DOL.GS.PacketHandler.Client.v168
                 return;
 
             Handle(client, packet);
+
+            // Broadcast the BG leader's position as a minimap icon to all battlegroup members.
+            // Use isInBG as a cheap pre-check before touching TempProperties.
+            if (client.Player.isInBG)
+            {
+                BattleGroup bg = client.Player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+                if (bg != null)
+                {
+                    if (bg.IsBGLeader(client.Player))
+                        bg.BroadcastLeaderIcon();
+                }
+            }
         }
 
         private static void Handle(GameClient client, GSPacketIn packet)
@@ -103,12 +121,25 @@ namespace DOL.GS.PacketHandler.Client.v168
                 }
 
                 bool zoneChange = newZone != client.Player.LastPositionUpdateZone;
+                bool inBorderKeepSafeArea = BorderKeeps.IsInBorderKeepSafeArea(newZone.ID, (int) y);
 
                 if (zoneChange)
                 {
                     //If the region changes -> make sure we don't take any falling damage
                     if (client.Player.LastPositionUpdateZone != null && newZone.ZoneRegion.ID != client.Player.LastPositionUpdateZone.ZoneRegion.ID)
                         client.Player.MaxLastZ = int.MinValue;
+
+                    if (!HomelandProtection.CheckAccess(client.Player, newZone, moveToBind: false))
+                        return;
+
+                    if (newZone.IsRvR && !inBorderKeepSafeArea)
+                    {
+                        if (!RealmSwitchingTimer.CheckRvRZoneAccess(client.Player, newZone, moveToBind: false))
+                        {
+                            // Access denied: restore the last accepted position instead of teleporting to bind.
+                            return;
+                        }
+                    }
 
                     /*
                      * "You have entered Burial Tomb."
@@ -133,10 +164,50 @@ namespace DOL.GS.PacketHandler.Client.v168
                     client.Out.SendMessage(screenDescription, eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
                     client.Player.LastPositionUpdateZone = newZone;
                 }
+                else if (newZone.IsRvR && BorderKeeps.IsBorderKeepZone(newZone.ID))
+                {
+                    // Player is already in a border keep zone (no zone change). Enforce the safe area boundary.
+                    if (inBorderKeepSafeArea)
+                        client.Player.TempProperties.RemoveProperty(BORDER_KEEP_KICK_IN_PROGRESS);
+                    else if (!client.Player.TempProperties.GetProperty<bool>(BORDER_KEEP_KICK_IN_PROGRESS))
+                    {
+                        if (!RealmSwitchingTimer.CheckRvRZoneAccess(client.Player, newZone, moveToBind: false))
+                        {
+                            client.Player.TempProperties.SetProperty(BORDER_KEEP_KICK_IN_PROGRESS, true);
+                            return;
+                        }
+                    }
+                    else
+                        return; // kick already in progress, discard position packet until teleport completes
+                }
 
                 client.Player.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
                 client.Player.Heading = heading;
                 client.Player.OnPositionUpdateFromPacket(new(x, y, z));
+
+                if (newZone.IsRvR && Properties.REALM_SWITCHING_ENABLED && client.Player is BTPlayer rvrPlayer)
+                {
+                    if (zoneChange || BorderKeeps.IsBorderKeepZone(newZone.ID))
+                        rvrPlayer.CheckRealmSwitchingTimer();
+                    else
+                        rvrPlayer.RefreshRealmSwitchingTimer();
+                }
+
+                // [BT] Check for any fall-through issues in Capital Cities
+                switch (client.Player.CurrentRegion.ID)
+                {
+                    case 10: // Camelot
+                        CheckCamelotFallThrough(client.Player);
+                        break;
+                    case 101: // Jordheim
+                        CheckJordheimFallThrough(client.Player);
+                        break;
+                    case 201: // Tir na Nog
+                        CheckTirNaNogFallThrough(client.Player);
+                        break;
+                    default:
+                        break;
+                }
 
                 client.Player.CheckAreas(newZone);
 
@@ -175,6 +246,19 @@ namespace DOL.GS.PacketHandler.Client.v168
                 // Close trade window.
                 if (client.Player.TradeWindow?.Partner != null && !client.Player.IsWithinRadius(client.Player.TradeWindow.Partner, WorldMgr.GIVE_ITEM_DISTANCE))
                     client.Player.TradeWindow.CloseTrade();
+
+                if (client.Player is BTPlayer btPlayer)
+                {
+                    btPlayer.HandlePlayerPositionChange();
+                    if (zoneChange)
+                    {
+
+                        btPlayer.WebSocket.SendPlayerInfo();
+                        // Track capital city visits
+                        TrackCapitalCityVisit(btPlayer);
+                    }
+
+                }
             }
 
             static void HandlePacketPre1124(GameClient client, GSPacketIn packet)
@@ -240,6 +324,12 @@ namespace DOL.GS.PacketHandler.Client.v168
                     //If the region changes -> make sure we don't take any falling damage
                     if (client.Player.LastPositionUpdateZone != null && newZone.ZoneRegion.ID != client.Player.LastPositionUpdateZone.ZoneRegion.ID)
                         client.Player.MaxLastZ = int.MinValue;
+
+                    if (!HomelandProtection.CheckAccess(client.Player, newZone, moveToBind: false))
+                        return;
+
+                    if (newZone.IsRvR && !RealmSwitchingTimer.CheckRvRZoneAccess(client.Player, newZone, moveToBind: false))
+                        return;
 
                     // Update water level and diving flag for the new zone
                     // commenting this out for now, creates a race condition when teleporting within same region, jumping player back and forth as player xyz isnt updated yet.
@@ -434,6 +524,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                     if ((player.InHouse || otherPlayer.InHouse) && otherPlayer.CurrentHouse != player.CurrentHouse)
                         continue;
+
+                    if (otherPlayer is FakePlayer) continue;
 
                     if (otherPlayer.CanDetect(player))
                     {
@@ -806,6 +898,138 @@ namespace DOL.GS.PacketHandler.Client.v168
             PET_IN_VIEW_IN__DIVING_OUT =    1 << 2,
             DIVING_IN__STEALTHED_OUT =      1 << 1,
             WIREFRAME =                     1
+        }
+
+        /// <summary>
+        /// Track if player has visited their realm's capital city
+        /// </summary>
+        private static void TrackCapitalCityVisit(BTPlayer btPlayer)
+        {
+            // Define the capital city region IDs for each realm
+            ushort capitalRegionId;
+            switch (btPlayer.Realm)
+            {
+                case eRealm.Albion:
+                    capitalRegionId = 10; // City of Camelot
+                    break;
+                case eRealm.Midgard:
+                    capitalRegionId = 101; // Jordheim
+                    break;
+                case eRealm.Hibernia:
+                    capitalRegionId = 201; // Tir Na Nog
+                    break;
+                default:
+                    return; // Unknown realm
+            }
+            
+            // Only track if player is actually in their capital region
+            if (btPlayer.CurrentRegionID != capitalRegionId)
+                return;
+            
+            // Check if already tracked
+            string capitalVisitKey = $"visited_capital_{capitalRegionId}";
+            if (btPlayer.ExploreList.Contains(capitalVisitKey))
+                return;
+            
+            if (!ExplorationProgressService.MarkExplored(btPlayer, capitalVisitKey, "capital_visit"))
+                return;
+            
+            // Notify player
+            string capitalName = btPlayer.Realm switch
+            {
+                eRealm.Albion => "City of Camelot",
+                eRealm.Midgard => "Jordheim",
+                eRealm.Hibernia => "Tir Na Nog",
+                _ => "the capital city"
+            };
+            
+            btPlayer.Out.SendMessage($"You can now release to {capitalName}!",
+                eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+        }
+
+
+        /// <summary>
+        /// Checks if the player has fallen through the floor in Tir na Nog and teleports them to safety
+        /// </summary>
+        private static void CheckTirNaNogFallThrough(GamePlayer player)
+        {
+            // Check if player is in Tir na Nog (region 201)
+            if (player.CurrentRegionID != 201)
+                return;
+
+            if (player.Z >= 0 && player.Z <= 650)
+            {
+                const int safeX = 34186;
+                const int safeY = 32074;
+                const int safeZ = 8047;
+                const ushort safeHeading = 1041;
+
+                if (log.IsInfoEnabled)
+                    log.Info($"Player {player.Name} fell through floor in Tir na Nog at Z={player.Z}. Teleporting to safety.");
+
+                // Notify the player
+                player.Out.SendMessage("You have fallen through the world! Teleporting you to safety.",
+                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+                // Teleport the player to the safe location
+                player.MoveTo(201, safeX, safeY, safeZ, safeHeading);
+            }
+        }
+
+        /// <summary>
+        /// Checks if the player has fallen through the floor in Camelot and teleports them to safety
+        /// </summary>
+        private static void CheckCamelotFallThrough(GamePlayer player)
+        {
+            // Check if player is in Camelot (region 10)
+            if (player.CurrentRegionID != 10)
+                return;
+
+            if (player.Z >= 0 && player.Z <= 6000)
+            {
+                const int safeX = 36222;
+                const int safeY = 29881;
+                const int safeZ = 7969;
+                const ushort safeHeading = 31;
+
+                if (log.IsInfoEnabled)
+                    log.Info($"Player {player.Name} fell through floor in Camelot City at Z={player.Z}. Teleporting to safety.");
+
+                // Notify the player
+                player.Out.SendMessage("You have fallen through the world! Teleporting you to safety.",
+                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+                // Teleport the player to the safe location
+                player.MoveTo(10, safeX, safeY, safeZ, safeHeading);
+            }
+        }
+
+        /// <summary>
+        /// Checks if the player has fallen through the floor in Jordheim and teleports them to safety
+        /// </summary>
+        private static void CheckJordheimFallThrough(GamePlayer player)
+        {
+            // Check if player is in Jordheim (region 101)
+            if (player.CurrentRegionID != 101)
+                return;
+
+            if (player.Z >= 0 && player.Z <= 7000)
+            {
+                const int safeX = 31739;
+                const int safeY = 27651;
+                const int safeZ = 8798;
+                const ushort safeHeading = 2075;
+
+                if (log.IsInfoEnabled)
+                    log.Info($"Player {player.Name} fell through floor in Jordheim at Z={player.Z}. Teleporting to safety.");
+
+                // Notify the player
+                player.Out.SendMessage("You have fallen through the world! Teleporting you to safety.",
+                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+                // Teleport the player to the safe location
+                player.MoveTo(101, safeX, safeY, safeZ, safeHeading);
+            }
         }
     }
 }

@@ -25,7 +25,7 @@ namespace DOL.GS.RealmAbilities
 		public override int CostForUpgrade(int level) { return 14; }
 		public override int GetReUseDelay(int level) { return 1800; } // 15 mins
 
-		public override bool CheckRequirement(GamePlayer player) { return player.HasAbilityType(typeof(AtlasOF_Trip));}
+        public override bool CheckRequirement(GamePlayer player) { return player.Level >= 40 && player.GetAbility<AtlasOF_Trip>()?.Level >= 1; }
 
         private void CreateSpell(GamePlayer caster)
         {

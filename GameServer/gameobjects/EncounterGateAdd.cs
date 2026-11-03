@@ -12,7 +12,7 @@ namespace DOL.GS
 
         protected abstract bool IsGateOwner(GameNPC npc);
 
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
             if (CountsTowardGate)
             {
@@ -34,7 +34,7 @@ namespace DOL.GS
                     owner.GateCounter?.IncrementKills();
             }
 
-            base.ProcessDeath(killer);
+            base.ProcessDeath(killer, measure);
         }
     }
 }

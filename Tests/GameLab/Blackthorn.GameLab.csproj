@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Blackthorn.GameLab</AssemblyName>
+    <RootNamespace>Blackthorn.GameLab</RootNamespace>
+    <BaseIntermediateOutputPath>..\..\build\Tests\Blackthorn.GameLab\$(Configuration)\</BaseIntermediateOutputPath>
+    <IntermediateOutputPath>..\..\build\Tests\Blackthorn.GameLab\$(Configuration)\obj\</IntermediateOutputPath>
+    <OutputPath>..\..\build\Tests\Blackthorn.GameLab\$(Configuration)\lib\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\GameServer\GameServer.csproj" />
+    <Compile Include="..\Blackthorn\API\InMemoryObjectDatabase.cs" Link="Data\InMemoryObjectDatabase.cs" />
+  </ItemGroup>
+</Project>

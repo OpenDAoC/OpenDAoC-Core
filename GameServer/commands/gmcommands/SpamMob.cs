@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -121,7 +122,7 @@ namespace DOL.GS.Commands
                     int.TryParse(args[2], out temp);
                     if (temp == 0)
                     {
-                        temp = 1;
+                        temp = 1;   
                     }
                     
                     int radius;
@@ -190,6 +191,10 @@ namespace DOL.GS.Commands
                 mob.Flags |= GameNPC.eFlags.PEACE;
                 mob.Flags ^= GameNPC.eFlags.PEACE;
                 mob.AddToWorld();
+
+                mob.Inventory = NGGCommandHandler.GetRandomGameNpcInventoryTemplate();
+                mob.BroadcastLivingEquipmentUpdate();
+
                 //mob.LoadedFromScript = false; // allow saving
                 //mob.SaveIntoDatabase();
                 //client.Out.SendMessage("Mob created: OID=" + mob.ObjectID, eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -212,14 +217,27 @@ namespace DOL.GS.SpamMob
     public class SpamMobBrain : StandardMobBrain
     {
         public SpamMobBrain()
+            :base()
         {
         }
 
         public override void Think()
         {
             base.Think();
+            if (!Body.IsCasting)
+            {
+                CheckSpells(eCheckSpellType.Defensive);
+            }
         }
 
+        public override int AggroRange { get => 2000; set => base.AggroRange = value; }
+
+        public override bool CanAggroTarget(GameLiving target)
+        {
+            return GameServer.ServerRules.IsAllowedToAttack(Body, target, true);
+
+        }
+        public override int AggroLevel { get => 100; set => base.AggroLevel = value; }
         public override bool CheckSpells(eCheckSpellType type)
         {
             if (Body.IsCasting)
@@ -279,6 +297,232 @@ namespace DOL.GS.SpamMob
 
             return casted;
         }
+
+
+        protected override GameLiving FindTargetForDefensiveSpell(Spell spell)
+        {
+            if (spell == null) return null;
+            if (Body.GetSkillDisabledDuration(spell) > 0) return null;
+
+            bool casted = false;
+
+            // clear current target, set target based on spell type, cast spell, return target to original target
+            GameObject lastTarget = Body.TargetObject;
+
+            Body.TargetObject = null;
+            switch (spell.SpellType)
+            {
+                #region Buffs
+                case eSpellType.AcuityBuff:
+                case eSpellType.AFHitsBuff:
+                case eSpellType.AllMagicResistBuff:
+                case eSpellType.ArmorAbsorptionBuff:
+                case eSpellType.BaseArmorFactorBuff:
+                case eSpellType.SpecArmorFactorBuff:
+                case eSpellType.BodyResistBuff:
+                case eSpellType.BodySpiritEnergyBuff:
+                case eSpellType.CelerityBuff:
+                case eSpellType.ColdResistBuff:
+                case eSpellType.CombatSpeedBuff:
+                case eSpellType.ConstitutionBuff:
+                case eSpellType.CourageBuff:
+                case eSpellType.CrushSlashTrustBuff:
+                case eSpellType.DexterityBuff:
+                case eSpellType.DexterityQuicknessBuff:
+                case eSpellType.EffectivenessBuff:
+                case eSpellType.EnduranceRegenBuff:
+                case eSpellType.EnergyResistBuff:
+                case eSpellType.FatigueConsumptionBuff:
+                case eSpellType.FlexibleSkillBuff:
+                case eSpellType.HasteBuff:
+                case eSpellType.HealthRegenBuff:
+                case eSpellType.HeatColdMatterBuff:
+                case eSpellType.HeatResistBuff:
+                case eSpellType.HeroismBuff:
+                case eSpellType.KeepDamageBuff:
+                case eSpellType.MagicResistBuff:
+                case eSpellType.MatterResistBuff:
+                case eSpellType.MeleeDamageBuff:
+                case eSpellType.MesmerizeDurationBuff:
+                case eSpellType.MLABSBuff:
+                case eSpellType.PaladinArmorFactorBuff:
+                case eSpellType.ParryBuff:
+                case eSpellType.PowerHealthEnduranceRegenBuff:
+                case eSpellType.PowerRegenBuff:
+                case eSpellType.SavageCombatSpeedBuff:
+                case eSpellType.SavageCrushResistanceBuff:
+                case eSpellType.SavageDPSBuff:
+                case eSpellType.SavageParryBuff:
+                case eSpellType.SavageSlashResistanceBuff:
+                case eSpellType.SavageThrustResistanceBuff:
+                case eSpellType.SpiritResistBuff:
+                case eSpellType.StrengthBuff:
+                case eSpellType.StrengthConstitutionBuff:
+                case eSpellType.SuperiorCourageBuff:
+                case eSpellType.ToHitBuff:
+                case eSpellType.WeaponSkillBuff:
+                case eSpellType.DamageAdd:
+                case eSpellType.OffensiveProc:
+                case eSpellType.DefensiveProc:
+                case eSpellType.DamageShield:
+                case eSpellType.DamageOverTime:
+                    {
+                        // Buff self, if not in melee, but not each and every mob
+                        // at the same time, because it looks silly.
+                        if (!LivingHasEffect(Body, spell) && !Body.attackComponent.AttackState && Util.Chance(40) && spell.Target != eSpellTarget.PET)
+                        {
+                            Body.TargetObject = Body;
+                            break;
+                        }
+                        if (Body.ControlledBrain != null && Body.ControlledBrain.Body != null && Util.Chance(40) && Body.GetDistanceTo(Body.ControlledBrain.Body) <= spell.Range && !LivingHasEffect(Body.ControlledBrain.Body, spell) && spell.Target != eSpellTarget.SELF)
+                        {
+                            Body.TargetObject = Body.ControlledBrain.Body;
+                            break;
+                        }
+                        break;
+                    }
+                #endregion Buffs
+
+                #region Disease Cure/Poison Cure/Summon
+                case eSpellType.CureDisease:
+                    if (Body.IsDiseased)
+                    {
+                        Body.TargetObject = Body;
+                        break;
+                    }
+                    if (Body.ControlledBrain != null && Body.ControlledBrain.Body != null && Body.ControlledBrain.Body.IsDiseased
+                        && Body.GetDistanceTo(Body.ControlledBrain.Body) <= spell.Range && spell.Target != eSpellTarget.SELF)
+                    {
+                        Body.TargetObject = Body.ControlledBrain.Body;
+                        break;
+                    }
+                    break;
+                case eSpellType.CurePoison:
+                   /*8 if (LivingIsPoisoned(Body))
+                    {
+                        Body.TargetObject = Body;
+                        break;
+                    }*/
+                    if (Body.ControlledBrain != null && Body.ControlledBrain.Body != null /*&& LivingIsPoisoned(Body.ControlledBrain.Body)*/
+                        && Body.GetDistanceTo(Body.ControlledBrain.Body) <= spell.Range && spell.Target != eSpellTarget.SELF)
+                    {
+                        Body.TargetObject = Body.ControlledBrain.Body;
+                        break;
+                    }
+                    break;
+                case eSpellType.SummonMinion:
+                    //If the list is null, lets make sure it gets initialized!
+                    if (Body.ControlledNpcList == null)
+                        Body.InitControlledBrainArray(2);
+                    else
+                    {
+                        //Let's check to see if the list is full - if it is, we can't cast another minion.
+                        //If it isn't, let them cast.
+                        IControlledBrain[] icb = Body.ControlledNpcList;
+                        int numberofpets = 0;
+                        for (int i = 0; i < icb.Length; i++)
+                        {
+                            if (icb[i] != null)
+                                numberofpets++;
+                        }
+                        if (numberofpets >= icb.Length)
+                            break;
+                    }
+                    Body.TargetObject = Body;
+                    break;
+                #endregion Disease Cure/Poison Cure/Summon
+
+                #region Heals
+                case eSpellType.CombatHeal:
+                case eSpellType.Heal:
+                case eSpellType.HealOverTime:
+                case eSpellType.MercHeal:
+                case eSpellType.OmniHeal:
+                case eSpellType.PBAoEHeal:
+                case eSpellType.SpreadHeal:
+                    if (spell.Target == eSpellTarget.SELF)
+                    {
+                        // if we have a self heal and health is less than 75% then heal, otherwise return false to try another spell or do nothing
+                        if (Body.HealthPercent < ServerProperties.Properties.NPC_HEAL_THRESHOLD)
+                        {
+                            Body.TargetObject = Body;
+                        }
+                        break;
+                    }
+
+                    // Chance to heal self when dropping below 30%, do NOT spam it.
+                    if (Body.HealthPercent < (ServerProperties.Properties.NPC_HEAL_THRESHOLD / 2.0)
+                        && Util.Chance(10) && spell.Target != eSpellTarget.PET)
+                    {
+                        Body.TargetObject = Body;
+                        break;
+                    }
+
+                    if (Body.ControlledBrain != null && Body.ControlledBrain.Body != null
+                        && Body.GetDistanceTo(Body.ControlledBrain.Body) <= spell.Range
+                        && Body.ControlledBrain.Body.HealthPercent < ServerProperties.Properties.NPC_HEAL_THRESHOLD
+                        && spell.Target != eSpellTarget.SELF)
+                    {
+                        Body.TargetObject = Body.ControlledBrain.Body;
+                        break;
+                    }
+                    break;
+                #endregion
+
+                //case "SummonAnimistFnF":
+                //case "SummonAnimistPet":
+                case eSpellType.SummonCommander:
+                case eSpellType.SummonDruidPet:
+                case eSpellType.SummonHunterPet:
+                case eSpellType.SummonNecroPet:
+                case eSpellType.SummonUnderhill:
+                case eSpellType.SummonSimulacrum:
+                case eSpellType.SummonSpiritFighter:
+                    //case "SummonTheurgistPet":
+                    if (Body.ControlledBrain != null)
+                        break;
+                    Body.TargetObject = Body;
+                    break;
+
+                default:
+                    //log.Warn($"CheckDefensiveSpells() encountered an unknown spell type [{spell.SpellType}]");
+                    break;
+            }
+            if ((spell.Duration == 0 || (Body.TargetObject is GameLiving living && LivingHasEffect(living, spell) == false)))
+            {
+                if (Body.TargetObject != null)
+                {
+                    casted = Body.CastSpell(spell, m_mobSpellLine);
+
+                    if (casted && spell.CastTime > 0)
+                    {
+                        if (Body.IsMoving)
+                            Body.StopFollowing();
+
+                        if (Body.TargetObject != Body)
+                            Body.TurnTo(Body.TargetObject);
+                    }
+                }
+                else if (spell.Target ==  eSpellTarget.SELF)
+                {
+                    casted = Body.CastSpell(spell, m_mobSpellLine);
+
+                    if (casted && spell.CastTime > 0)
+                    {
+                        if (Body.IsMoving)
+                            Body.StopFollowing();
+
+                        if (Body.TargetObject != Body)
+                            Body.TurnTo(Body.TargetObject);
+                    }
+
+                }
+            }
+
+            Body.TargetObject = lastTarget;
+
+            return lastTarget as GameLiving ;
+        }
     }
 
     public class SpamMobNPC : GameNPC
@@ -289,6 +533,7 @@ namespace DOL.GS.SpamMob
         private Spell con;
         private Spell dex;
 
+        public static string spellType = "";
 
         public SpamMobNPC() : base(new SpamMobBrain())
         {
@@ -414,6 +659,32 @@ namespace DOL.GS.SpamMob
                 con,
                 dex
             };
+
+            if (dbspells == null)
+            {
+                //dbspells = GameServer.Database.SelectObjects<DbSpell>(DB.Column("Type").IsEqualTo("DirectDamage").Or(DB.Column("Type").IsEqualTo("Bolt")).Or(DB.Column("Type").IsEqualTo("DamageOverTime"))).ToList();
+
+                if (string.IsNullOrEmpty(spellType))
+                {
+                    dbspells = GameServer.Database.SelectAllObjects<DbSpell>().ToList();
+
+                } else
+                {
+
+                    dbspells = GameServer.Database.SelectObjects<DbSpell>(DB.Column("Type").IsEqualTo(spellType)).ToList();
+                }
+                dbspells = dbspells.Where(a => !string.IsNullOrEmpty(a.Target) && a.Target != "ground" && a.Type != "PetSpell").ToList();
+                dbspells = dbspells.Where(a => !string.IsNullOrEmpty(a.Type) && !(a.Type.Contains("Necro"))).ToList();
+            }
+            var toAdd = dbspells.Where(a => a.Type.Contains("Theurg") == false).OrderBy(a => System.Guid.NewGuid().ToString()).Take(10).ToList();
+
+            Spells = new List<Spell>();
+            foreach (var spell in toAdd)
+            {
+                Spells.Add(new Spell(spell, 39));
+            }
+
         }
+        static List<DbSpell> dbspells = null;
     }
 }

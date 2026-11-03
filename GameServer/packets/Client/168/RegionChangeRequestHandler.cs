@@ -20,6 +20,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
         protected override void HandlePacketInternal(GameClient client, GSPacketIn packet)
         {
+            return;
             ushort zonePointId = client.Version >= GameClient.eClientVersion.Version1126 ? packet.ReadShortLowEndian() : packet.ReadShort();
             eRealm playerRealm = client.Player.Realm;
 
@@ -81,7 +82,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             DbBattleground bg = GameServer.KeepManager.GetBattleground(zonePoint.TargetRegion);
 
-            if (bg != null && client.Player.Level < bg.MinLevel && client.Player.Level > bg.MaxLevel && client.Player.RealmLevel >= bg.MaxRealmLevel)
+            if (bg != null && client.Player.Level < bg.MinLevel && client.Player.Level > bg.MaxLevel && client.Player.RealmLevel > bg.MaxRealmLevel)
                 return;
 
             IJumpPointHandler customHandler = null;

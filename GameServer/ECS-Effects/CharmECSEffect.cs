@@ -1,5 +1,5 @@
-﻿using System.Linq;
 using DOL.AI.Brain;
+using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
 using DOL.Language;
@@ -40,6 +40,10 @@ namespace DOL.GS
 
             ClientService.CreateObjectForPlayers(charmNpc);
             charmSpellHandler.SendEffectAnimation(charmNpc, 0, false, 1);
+            if (EffectListService.GetEffectOnTarget(charmNpc, eEffect.SeveringTheTether) is AtlasOF_SeveringTheTetherECSEffect severingEffect)
+            {
+                severingEffect.ApplyBrain(newBrain);
+            }
         }
 
         public override void OnStopEffect()
@@ -50,8 +54,19 @@ namespace DOL.GS
             if (Owner is not GameNPC charmNpc)
                 return;
 
-            foreach (ECSGameSpellEffect immunityEffect in charmNpc.effectListComponent.GetSpellEffects().Where(e => e.TriggersImmunity && e is ECSImmunityEffect))
-                immunityEffect.End();
+            // Mentalists clear crowd control effects when releasing pets, Minstrels do not
+            if (SpellHandler.Caster is GamePlayer caster && 
+                caster.CharacterClass?.ID == (int)eCharacterClass.Mentalist)
+            {
+                foreach (ECSGameSpellEffect effect in charmNpc.effectListComponent.GetSpellEffects())
+                {
+                    if (effect.EffectType is eEffect.Stun)
+                        continue;
+
+                    if (effect.TriggersImmunity || effect is ECSImmunityEffect)
+                        effect.End();
+                }
+            }
 
             ControlledMobBrain oldBrain = SpellHandler.Caster.ControlledBrain as ControlledMobBrain;
             SpellHandler.Caster.RemoveControlledBrain(oldBrain);
@@ -68,7 +83,9 @@ namespace DOL.GS
                 if (charmNpc.Brain == null)
                     charmNpc.AddBrain(new StandardMobBrain());
 
-                if (charmNpc.Brain is IOldAggressiveBrain aggroBrain)
+                IOldAggressiveBrain aggroBrain = charmNpc.Brain as IOldAggressiveBrain;
+
+                if (aggroBrain != null)
                 {
                     aggroBrain.ClearAggroList();
 
@@ -77,7 +94,7 @@ namespace DOL.GS
                         SpellHandler.Caster.IsAlive &&
                         !SpellHandler.Caster.IsStealthed)
                     {
-                        aggroBrain.AddToAggroList(SpellHandler.Caster, SpellHandler.Caster.Level * 10);
+                        aggroBrain.AddToAggroList(SpellHandler.Caster, SpellHandler.Caster.LevelToUse * 10);
                         charmNpc.StartAttack(SpellHandler.Caster);
                         charmNpc.LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;
                     }
@@ -111,6 +128,19 @@ namespace DOL.GS
                 }
 
                 keepSongAlive = charmNpc.IsAlive && charmNpc.IsWithinRadius(SpellHandler.Caster, ControlledMobBrain.MAX_OWNER_FOLLOW_DIST);
+
+                if (aggroBrain != null)
+                {
+                    StandardMobBrain newBrain = aggroBrain as StandardMobBrain;
+
+                    if (EffectListService.GetEffectOnTarget(charmNpc, eEffect.SeveringTheTether) is AtlasOF_SeveringTheTetherECSEffect severingEffect)
+                    {
+                        newBrain.FSM.SetCurrentState(eFSMStateType.AGGRO);
+                        newBrain.AddToAggroList(SpellHandler.Caster, 999999, true);
+                        charmNpc.StartAttack(SpellHandler.Caster);
+                        charmNpc.LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;
+                    }
+                }
             }
 
             if (!keepSongAlive)

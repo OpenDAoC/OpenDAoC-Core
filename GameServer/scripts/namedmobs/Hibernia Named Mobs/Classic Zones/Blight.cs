@@ -9,7 +9,7 @@ namespace DOL.GS
 {
 	public class Blight : GameEpicBoss
 	{
-		public Blight() : base() { }
+		public Blight() : base() { IsNamed = true; }
 		public BlightController Owner;
 
 		[ScriptLoadedEvent]
@@ -110,11 +110,11 @@ namespace DOL.GS
 			return 0;
 		}
 
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			int respawnTime = ServerProperties.Properties.SET_EPIC_GAME_ENCOUNTER_RESPAWNINTERVAL * 60000;
 			new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(SpawnFireBlight), respawnTime);
-            base.ProcessDeath(killer);
+            base.ProcessDeath(killer, measure);
         }
 		private int SpawnFireBlight(ECSGameTimer timer)
         {
@@ -230,6 +230,7 @@ namespace DOL.GS
 	{
 		public FireBlight() : base()
 		{
+			IsNamed = true;
 		}
 		public BlightController Owner;
 		public override int GetResist(eDamageType damageType)
@@ -292,11 +293,11 @@ namespace DOL.GS
 		}
 		
 		#endregion
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			if (Owner?.Brain is BlightControllerBrain brain)
 				++brain.FireBlightsKilled;
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
         }
     }
 }
@@ -338,6 +339,7 @@ namespace DOL.GS
 	{
 		public LateBlight() : base()
 		{
+			IsNamed = true;
 		}
 		public BlightController Owner;
 		public override int GetResist(eDamageType damageType)
@@ -399,11 +401,11 @@ namespace DOL.GS
 		}
 		
 		#endregion
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			if (Owner?.Brain is BlightControllerBrain brain)
 				++brain.LateBlightsKilled;
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
 		}
 	}
 }
@@ -445,6 +447,7 @@ namespace DOL.GS
 	{
 		public FleshBlight() : base()
 		{
+			IsNamed = true;
 		}
 		public BlightController Owner;
 		public override int GetResist(eDamageType damageType)
@@ -506,11 +509,11 @@ namespace DOL.GS
 			return 0;
 		}
 		#endregion
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			if (Owner?.Brain is BlightControllerBrain brain)
 				++brain.FleshBlightsKilled;
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
 		}
 	}
 }

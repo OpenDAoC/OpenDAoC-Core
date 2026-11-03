@@ -6,10 +6,10 @@ using DOL.Language;
 namespace DOL.GS.Commands
 {
 	[CmdAttribute(
-		"&cast",
+		"&gcast",
 		ePrivLevel.GM,
 		"GMCommands.Cast.Description",
-		"/cast loadspell <spellid> Load a spell from the DB into the global spell cache",
+		"/gcast loadspell <spellid> Load a spell from the DB into the global spell cache",
 		"GMCommands.Cast.Usage")]
 	public class CastCommandHandler : AbstractCommandHandler, ICommandHandler
 	{

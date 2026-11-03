@@ -18,6 +18,7 @@
  */
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using DOL.Database;
 
 namespace DOL.GS
@@ -45,16 +46,26 @@ namespace DOL.GS
 		{
 		}
 
-		/// <summary>
-		/// Generate loot for given mob
-		/// </summary>
-		/// <param name="mob"></param>
-		/// <param name="killer"></param>
-		/// <returns></returns>
-		public virtual LootList GenerateLoot(GameNPC mob, GameObject killer)
+        public virtual List<DbItemTemplate> GetLoot(LootList lootList, GameObject killer)
+        {
+			return null;
+		}
+
+        /// <summary>
+        /// Generate loot for given mob
+        /// </summary>
+        /// <param name="mob"></param>
+        /// <param name="killer"></param>
+        /// <returns></returns>
+        public virtual LootList GenerateLoot(GameNPC mob, GameObject killer)
 		{
 			LootList loot = new LootList();
 			return loot;
 		}
+
+		public virtual int GetItemDropChance(DbLootTemplate lootTemplate, GameNPC mob, GameObject killer)
+		{
+			return lootTemplate.Chance;
+        }
 	}
 }

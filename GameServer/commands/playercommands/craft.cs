@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.Keeps;
 
@@ -81,7 +82,6 @@ namespace DOL.GS.Commands
                 #endregion
 
                 #region buy
-
                 if (args[1] == "buy")
                 {
                     int amount = 1;
@@ -97,69 +97,115 @@ namespace DOL.GS.Commands
                     var recipe = client.Player.TempProperties.GetProperty<Recipe>(CraftAction.RECIPE_TO_CRAFT_PROPERTY);
                     if (recipe != null)
                     {
-                        if (client.Player.TargetObject is GameMerchant merchant)
+                        // Search for merchants within the player's radius
+                        ushort radius = 500; // Set the desired radius for searching
+                        var npcsInRadius = client.Player.GetNPCsInRadius(radius);
+
+                        IList<Ingredient> recipeIngredients;
+
+                        lock (recipe.Lock)
                         {
-                            var merchantitems = DOLDB<DbMerchantItem>.SelectObjects(DB.Column("ItemListID")
-                                .IsEqualTo(merchant.TradeItems.ItemsListID));
+                            recipeIngredients = recipe.Ingredients;
+                        }
 
-                            IList<Ingredient> recipeIngredients;
+                        var purchasedIngredients = new HashSet<string>();
 
-                            lock (recipe.Lock)
+                        // Loop through each NPC in the radius
+                        foreach (var npc in npcsInRadius)
+                        {
+                            if (npc is GameMerchant merchant && merchant.TradeItems != null)
                             {
-                                recipeIngredients = recipe.Ingredients;
-                            }
-                            
-                            foreach (var ingredient in recipeIngredients)
-                            {
-                                foreach (var items in merchantitems)
+                                var merchantitems = DOLDB<DbMerchantItem>.SelectObjects(
+                                    DB.Column("ItemListID").IsEqualTo(merchant.TradeItems.ItemsListID));
+
+                                foreach (var ingredient in recipeIngredients)
                                 {
-                                    var item =
-                                        GameServer.Database.FindObjectByKey<DbItemTemplate>(items.ItemTemplateID);
-                                    if (item != ingredient.Material) continue;
-                                    merchant.OnPlayerBuy(client.Player, items.SlotPosition, items.PageNumber,
-                                        ingredient.Count * amount);
+                                    // Skip if already purchased
+                                    if (purchasedIngredients.Contains(ingredient.Material.Id_nb))
+                                        continue;
+
+                                    foreach (var items in merchantitems)
+                                    {
+                                        var item = GameServer.Database.FindObjectByKey<DbItemTemplate>(items.ItemTemplateID);
+                                        if (item == null || item.Id_nb == "beetle_carapace") continue;
+
+                                        if (item == ingredient.Material)
+                                        {
+                                            merchant.OnPlayerBuy(client.Player, items.SlotPosition, items.PageNumber,
+                                                ingredient.Count * amount);
+
+                                            // Mark ingredient as bought so no other merchant sells it again
+                                            purchasedIngredients.Add(ingredient.Material.Id_nb);
+                                            break;
+                                        }
+                                    }
                                 }
                             }
 
-                            return;
-                        }
-                        else if (client.Player.TargetObject is GameGuardMerchant guardMerchant)
-                        {
-                            var merchantitems = DOLDB<DbMerchantItem>.SelectObjects(DB.Column("ItemListID")
-                                .IsEqualTo(guardMerchant.TradeItems.ItemsListID));
-
-                            IList<Ingredient> recipeIngredients;
-
-                            lock (recipe.Lock)
+                            else if (npc is GameGuardMerchant guardMerchant && guardMerchant.TradeItems != null)
                             {
-                                recipeIngredients = recipe.Ingredients;
-                            }
-                            
-                            foreach (var ingredient in recipeIngredients)
-                            {
-                                foreach (var items in merchantitems)
+                                var merchantitems = DOLDB<DbMerchantItem>.SelectObjects(
+                                    DB.Column("ItemListID").IsEqualTo(guardMerchant.TradeItems.ItemsListID));
+
+                                foreach (var ingredient in recipeIngredients)
                                 {
-                                    var item =
-                                        GameServer.Database.FindObjectByKey<DbItemTemplate>(items.ItemTemplateID);
-                                    if (item != ingredient.Material) continue;
-                                    guardMerchant.OnPlayerBuy(client.Player, items.SlotPosition, items.PageNumber,
-                                        ingredient.Count * amount);
+                                    if (purchasedIngredients.Contains(ingredient.Material.Id_nb))
+                                        continue;
+
+                                    foreach (var items in merchantitems)
+                                    {
+                                        var item = GameServer.Database.FindObjectByKey<DbItemTemplate>(items.ItemTemplateID);
+                                        if (item == null || item.Id_nb == "beetle_carapace") continue;
+
+                                        if (item == ingredient.Material)
+                                        {
+                                            guardMerchant.OnPlayerBuy(client.Player, items.SlotPosition, items.PageNumber,
+                                                ingredient.Count * amount);
+
+                                            purchasedIngredients.Add(ingredient.Material.Id_nb);
+                                            break;
+                                        }
+                                    }
                                 }
                             }
+                            else if (npc is GuardCurrencyMerchant guardCurrencyMerchant && guardCurrencyMerchant.TradeItems != null)
+                            {
+                                var merchantitems = DOLDB<DbMerchantItem>.SelectObjects(
+                                    DB.Column("ItemListID").IsEqualTo(guardCurrencyMerchant.TradeItems.ItemsListID));
 
-                            return;
+                                foreach (var ingredient in recipeIngredients)
+                                {
+                                    if (purchasedIngredients.Contains(ingredient.Material.Id_nb))
+                                        continue;
+
+                                    foreach (var items in merchantitems)
+                                    {
+                                        var item = GameServer.Database.FindObjectByKey<DbItemTemplate>(items.ItemTemplateID);
+                                        if (item == null || item.Id_nb == "beetle_carapace") continue;
+
+                                        if (item == ingredient.Material)
+                                        {
+                                            guardCurrencyMerchant.OnPlayerBuy(client.Player, items.SlotPosition, items.PageNumber,
+                                                ingredient.Count * amount);
+
+                                            purchasedIngredients.Add(ingredient.Material.Id_nb);
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
                         }
-                        DisplayMessage(client, "You must target a merchant");
-                        return;
                     }
-
-                    DisplayMessage(client, "No recipe selected, start crafting an item first");
+                    else
+                    {
+                        DisplayMessage(client, "No recipe selected, start crafting an item first");
+                    }
                 }
+
 
                 #endregion
 
                 #region buyto
-
                 if (args[1] == "buyto")
                 {
                     if (args.Length < 3)
@@ -168,79 +214,153 @@ namespace DOL.GS.Commands
                         return;
                     }
 
-                    if (int.TryParse(args[2], out int amount))
+                    if (!int.TryParse(args[2], out int amount) || amount <= 0)
                     {
-                        if (amount == 0)
-                        {
-                            amount = 1;
-                        }
-                    }
-                    else
-                    {
-                        DisplayMessage(client, "Use: /craft buyto <#>");
-                        return;
+                        amount = 1;
                     }
 
                     var recipe = client.Player.TempProperties.GetProperty<Recipe>(CraftAction.RECIPE_TO_CRAFT_PROPERTY);
                     if (recipe != null)
                     {
-                        if (client.Player.TargetObject is GameMerchant merchant)
+                        ushort radius = 500; // same as buy
+                        var npcsInRadius = client.Player.GetNPCsInRadius(radius);
+
+                        IList<Ingredient> recipeIngredients;
+                        lock (recipe.Lock)
                         {
-                            var merchantitems = DOLDB<DbMerchantItem>.SelectObjects(DB.Column("ItemListID")
-                                .IsEqualTo(merchant.TradeItems.ItemsListID));
-
-                            IList<Ingredient> recipeIngredients;
-
-                            lock (recipe.Lock)
-                            {
-                                recipeIngredients = recipe.Ingredients;
-                            }
-
-                            var playerItems = new List<DbInventoryItem>(); 
-
-                            lock (client.Player.Inventory.Lock)
-                            {
-                                foreach (var pItem in client.Player.Inventory.AllItems)
-                                {
-                                    if (pItem.SlotPosition < (int)eInventorySlot.FirstBackpack ||
-                                        pItem.SlotPosition > (int)eInventorySlot.LastBackpack)
-                                        continue; 
-                                    playerItems.Add(pItem);
-                                }
-                            }
-
-                            foreach (var ingredient in recipeIngredients)
-                            {
-                                foreach (var items in merchantitems)
-                                {
-                                    var item =
-                                        GameServer.Database.FindObjectByKey<DbItemTemplate>(items.ItemTemplateID);
-                                    if (item != ingredient.Material) continue;
-                                    int playerAmount = 0;
-
-                                    foreach (var pItem in playerItems)
-                                    {
-                                        if (pItem.Template == ingredient.Material)
-                                            playerAmount += pItem.Count;
-                                    }
-
-                                    merchant.OnPlayerBuy(client.Player, items.SlotPosition, items.PageNumber,
-                                        (ingredient.Count * amount) - playerAmount);
-                                }
-                            }
-
-                            DisplayMessage(client, $"Bought items to craft {amount}x {recipe.Product.Name}");
-                            return;
+                            recipeIngredients = recipe.Ingredients;
                         }
 
-                        DisplayMessage(client, "You must target a merchant");
+                        var playerItems = new List<DbInventoryItem>();
+                        lock (client.Player.Inventory.Lock)
+                        {
+                            foreach (var pItem in client.Player.Inventory.AllItems)
+                            {
+                                if (pItem.SlotPosition < (int)eInventorySlot.FirstBackpack ||
+                                    pItem.SlotPosition > (int)eInventorySlot.LastBackpack)
+                                    continue;
+
+                                playerItems.Add(pItem);
+                            }
+                        }
+
+                        // prevent duplicate buys across merchants
+                        var purchasedIngredients = new HashSet<string>();
+
+                        foreach (var npc in npcsInRadius)
+                        {
+                            if (npc is GameMerchant merchant && merchant.TradeItems != null)
+                            {
+                                var merchantitems = DOLDB<DbMerchantItem>.SelectObjects(
+                                    DB.Column("ItemListID").IsEqualTo(merchant.TradeItems.ItemsListID));
+
+                                foreach (var ingredient in recipeIngredients)
+                                {
+                                    if (purchasedIngredients.Contains(ingredient.Material.Id_nb))
+                                        continue;
+
+                                    foreach (var items in merchantitems)
+                                    {
+                                        var item = GameServer.Database.FindObjectByKey<DbItemTemplate>(items.ItemTemplateID);
+                                        if (item == null || item.Id_nb == "beetle_carapace") continue;
+                                        if (item != ingredient.Material) continue;
+
+                                        int playerAmount = 0;
+                                        foreach (var pItem in playerItems)
+                                        {
+                                            if (pItem.Template == ingredient.Material)
+                                                playerAmount += pItem.Count;
+                                        }
+
+                                        int missing = (ingredient.Count * amount) - playerAmount;
+                                        if (missing > 0)
+                                        {
+                                            merchant.OnPlayerBuyUnits(player: client.Player, item_slot: items.SlotPosition, pagenumber: items.PageNumber, count: missing);
+                                            purchasedIngredients.Add(ingredient.Material.Id_nb);
+                                        }
+                                        break;
+                                    }
+                                }
+                            }
+                            else if (npc is GameGuardMerchant guardMerchant && guardMerchant.TradeItems != null)
+                            {
+                                var merchantitems = DOLDB<DbMerchantItem>.SelectObjects(
+                                    DB.Column("ItemListID").IsEqualTo(guardMerchant.TradeItems.ItemsListID));
+
+                                foreach (var ingredient in recipeIngredients)
+                                {
+                                    if (purchasedIngredients.Contains(ingredient.Material.Id_nb))
+                                        continue;
+
+                                    foreach (var items in merchantitems)
+                                    {
+                                        var item = GameServer.Database.FindObjectByKey<DbItemTemplate>(items.ItemTemplateID);
+                                        if (item == null || item.Id_nb == "beetle_carapace") continue;
+                                        if (item != ingredient.Material) continue;
+
+                                        int playerAmount = 0;
+                                        foreach (var pItem in playerItems)
+                                        {
+                                            if (pItem.Template == ingredient.Material)
+                                                playerAmount += pItem.Count;
+                                        }
+
+                                        int missing = (ingredient.Count * amount) - playerAmount;
+                                        if (missing > 0)
+                                        {
+                                            guardMerchant.OnPlayerBuyUnits(player: client.Player, item_slot: items.SlotPosition, pagenumber: items.PageNumber, count: missing);
+                                            purchasedIngredients.Add(ingredient.Material.Id_nb);
+                                        }
+                                        break;
+                                    }
+                                }
+                            }
+                            else if (npc is GuardCurrencyMerchant guardCurrencyMerchant && guardCurrencyMerchant.TradeItems != null)
+                            {
+                                var merchantitems = DOLDB<DbMerchantItem>.SelectObjects(
+                                    DB.Column("ItemListID").IsEqualTo(guardCurrencyMerchant.TradeItems.ItemsListID));
+
+                                foreach (var ingredient in recipeIngredients)
+                                {
+                                    if (purchasedIngredients.Contains(ingredient.Material.Id_nb))
+                                        continue;
+
+                                    foreach (var items in merchantitems)
+                                    {
+                                        var item = GameServer.Database.FindObjectByKey<DbItemTemplate>(items.ItemTemplateID);
+                                        if (item == null || item.Id_nb == "beetle_carapace") continue;
+                                        if (item != ingredient.Material) continue;
+
+                                        int playerAmount = 0;
+                                        foreach (var pItem in playerItems)
+                                        {
+                                            if (pItem.Template == ingredient.Material)
+                                                playerAmount += pItem.Count;
+                                        }
+
+                                        int missing = (ingredient.Count * amount) - playerAmount;
+                                        if (missing > 0)
+                                        {
+                                            guardCurrencyMerchant.OnPlayerBuyUnits(player: client.Player, item_slot: items.SlotPosition, pagenumber: items.PageNumber, count: missing);
+                                            purchasedIngredients.Add(ingredient.Material.Id_nb);
+                                        }
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+
+                        DisplayMessage(client, $"Bought missing items to craft {amount}x {recipe.Product.Name}");
                         return;
                     }
+                    else
+                    {
 
-                    DisplayMessage(client, "No recipe selected, start crafting an item first");
+                        DisplayMessage(client, "No recipe selected, start crafting an item first");
+                    }
                 }
-
                 #endregion
+
             }
             else
             {

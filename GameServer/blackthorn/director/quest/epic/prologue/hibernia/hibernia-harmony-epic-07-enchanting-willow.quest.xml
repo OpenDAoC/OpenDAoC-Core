@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="hibernia-harmony-epic-07-enchanting-willow"
+       version="13"
+       name="Epic - Enchanting Willow"
+       startNpcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64"
+       minLevel="7"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="hibernia-harmony-epic-11-wug-s-jug">
+    <summary>Hear Ciar and Lucan's conflicting accounts, defeat Ciar, and claim your class reward. Her death begins Dying Favor, a separate task to deliver her living willow branch to Torrance in Ardee.</summary>
+    <story>A woman named Ciar claims that a spirit called Lucan has made her prisoner. Lucan admits to binding her, but says he did so to protect the grove's last living willow. Your trainer asks you to hear them both before deciding what their conflict demands. When Ciar falls, the binding breaks and a living branch survives; its fate becomes a new charge, Dying Favor.</story>
+    <notes>Sources: Allakhazam Enchanting Willow (quest 81), Dying Favor (quest 211), and the archived reward-item pages. The current five-class Harmony Epic roster is retained; Bainshee and Vampiir are not eligible for the linked chapters in this classic chain. Torrance is now located in Ardee, matching the updated world placement. The archived Druid rewards list both Jewel of the Forest and Nature Totem; these are presented as a Druid-only reward choice. All six reward definitions use verified base templates with archived stat overrides. Nature Totem has no same-name item template in the live DB, so it is defined from its archived stats using an existing Druid-jewelry template.</notes>
+    <offer-npcs>
+        <npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64"
+             class="43" />
+        <npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0"
+             class="47" />
+        <npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959"
+             class="42" />
+        <npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd"
+             class="55" />
+        <npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6"
+             class="56" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Hibernia" />
+        <class-any value="43, 47, 42, 55, 56" />
+    </eligibility>
+    <steps>
+        <step id="receive-the-trainers-warning"
+              optional="true">
+            <title>The Dead-Birch Grove</title>
+            <description>A strange binding has withered a birch grove east of Mag Mell. Ciar waits among the trees and calls herself its prisoner.</description>
+            <goal>Speak with Fuinhel, your Valewalker trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="56" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I want you to begin with a story that refuses a simple answer. Ciar says Lucan has made her prisoner, while Lucan claims he bound her to protect the last living willow. Go to Ciar in Lough Derg and hear her account, then travel to Lucan in Connacht and hear his. Do not decide who is right from the first voice you hear. Return to Ciar after Lucan speaks, and be ready to defend yourself if the truth turns the conversation into a fight.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6" />
+            </objectives>
+            <on-complete>
+                <message>Your Path of Harmony trainer sends you to Ciar in the withered grove east of Mag Mell.</message>
+            </on-complete>
+        </step>
+        <step id="receive-the-trainers-warning-blademaster"
+              optional="true">
+            <title>The Dead-Birch Grove</title>
+            <description>A strange binding has withered a birch grove east of Mag Mell. Ciar waits among the trees and calls herself its prisoner.</description>
+            <goal>Speak with Luighseach, your Blademaster trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="43" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I will not send you into this dispute with only one account in your ears. Ciar says Lucan has made her a prisoner, but Lucan says his binding protects the last living willow. Speak with Ciar in Lough Derg, then cross to Connacht and hear Lucan before you choose a side. Return to Ciar afterward. If words fail and she attacks, defend yourself, but remember that a blade can end a quarrel without proving who began it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64" />
+            </objectives>
+            <on-complete>
+                <message>Your Path of Harmony trainer sends you to Ciar in the withered grove east of Mag Mell.</message>
+            </on-complete>
+        </step>
+        <step id="receive-the-trainers-warning-druid"
+              optional="true">
+            <title>The Dead-Birch Grove</title>
+            <description>A strange binding has withered a birch grove east of Mag Mell. Ciar waits among the trees and calls herself its prisoner.</description>
+            <goal>Speak with Daray, your Druid trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="47" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I want you to hear both sides before you disturb the balance between them. Ciar says Lucan has imprisoned her, while Lucan claims the binding protects the last living willow. Speak with Ciar in Lough Derg, travel to Lucan in Connacht, and listen for what each voice leaves unsaid. Return to Ciar after Lucan answers. If the conflict becomes violent, defend yourself, but do not mistake survival for certainty about the truth.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0" />
+            </objectives>
+            <on-complete>
+                <message>Your Path of Harmony trainer sends you to Ciar in the withered grove east of Mag Mell.</message>
+            </on-complete>
+        </step>
+        <step id="receive-the-trainers-warning-mentalist"
+              optional="true">
+            <title>The Dead-Birch Grove</title>
+            <description>A strange binding has withered a birch grove east of Mag Mell. Ciar waits among the trees and calls herself its prisoner.</description>
+            <goal>Speak with Ena, your Mentalist trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="42" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I want you to begin with a story that refuses a simple answer. Ciar says Lucan has made her prisoner, while Lucan claims he bound her to protect the last living willow. Go to Ciar in Lough Derg and hear her account, then travel to Lucan in Connacht and hear his. Do not decide who is right from the first voice you hear. Return to Ciar after Lucan speaks, and be ready to defend yourself if the truth turns the conversation into a fight.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959" />
+            </objectives>
+            <on-complete>
+                <message>Your Path of Harmony trainer sends you to Ciar in the withered grove east of Mag Mell.</message>
+            </on-complete>
+        </step>
+        <step id="receive-the-trainers-warning-animist"
+              optional="true">
+            <title>The Dead-Birch Grove</title>
+            <description>A strange binding has withered a birch grove east of Mag Mell. Ciar waits among the trees and calls herself its prisoner.</description>
+            <goal>Speak with Fuinshata, your Animist trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="55" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I need you to treat this conflict as more than a simple tale of a victim and a villain. Ciar says Lucan has made her prisoner, while Lucan claims he bound her to protect the last living willow. Hear Ciar in Lough Derg, then hear Lucan in Connacht before you judge either one. Return to Ciar when his account is known, and face the danger that follows if she decides the truth must be silenced by force.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd" />
+            </objectives>
+            <on-complete>
+                <message>Your Path of Harmony trainer sends you to Ciar in the withered grove east of Mag Mell.</message>
+            </on-complete>
+        </step>
+        <step id="hear-ciars-plea">
+            <title>Ciar's Account</title>
+            <description>Ciar has finally found someone willing to hear her. She names the cruel spirit Lucan as both guardian and jailer.</description>
+            <goal>Speak with Ciar in Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">At last, someone has come willing to hear me. I am Ciar, and Lucan has bound me beneath a spell I cannot break. He calls himself guardian, but no guardian should keep another soul from choosing her own road. He says the binding protects the grove; I say it is a prison made from fear and old blame. Find him in Connacht and ask what gives him the right to judge me. Listen closely: a spirit may speak of sacrifice as though the cost belonged to someone else. If he admits his part in this, return to me, and I will answer for what he has done.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8" />
+            </objectives>
+            <on-complete>
+                <dialogue>Ciar sends you to confront Lucan, but her eagerness to see the ghost destroyed gives you reason to hear his side first.</dialogue>
+            </on-complete>
+        </step>
+        <step id="hear-lucans-testimony">
+            <title>The Guardian's Truth</title>
+            <description>Ciar sends you to confront Lucan, but her eagerness to see the ghost destroyed gives you reason to hear his side first.</description>
+            <goal>Speak with Lucan in Connacht.</goal>
+            <npc-behaviors>
+                <npc npcId="dc9cba7d-b5c8-43d1-b2f8-f3fd67bf60f7">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">So she sent you to measure my guilt with her words. I will not pretend that I bound her; I did. But she has given you only the wound, not what caused it. Her power turned the living willow against the grove, and the binding was the only way I knew to keep that life from being spent entirely. Yet a prison does not become just because its keeper fears what lies beyond it. Return to Ciar and let her answer for her deeds. Do not strike first; if she attacks, defend yourself. When she falls, take the branch she leaves to Torrance in Ardee. It is proof that something living survived us both.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="dc9cba7d-b5c8-43d1-b2f8-f3fd67bf60f7" />
+            </objectives>
+        </step>
+        <step id="make-ciar-reveal-herself">
+            <title>The Prisoner Unmasked</title>
+            <description>Your mercy toward Lucan has exposed Ciar's true nature, and she cannot allow his warning to leave the grove.</description>
+            <goal>Speak with Ciar in Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You went to Lucan and came back without lowering your eyes. So he has told you his version, and perhaps even admitted that the binding was his work. He can speak of fear and protection until his cruelty sounds like duty, but he will never give back the years I lost to his judgment. You should not have returned; I cannot let his story leave this place alive in your keeping. I will make you understand what he has held at bay, and I will not permit you to stand between me and my freedom. Defend yourself now, for I will not ask again.</say-to-player>
+                            <start-attack target="event-player"
+                                          resetAtTether="true" />
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8" />
+            </objectives>
+        </step>
+        <step id="defeat-ciar">
+            <title>Ciar's Last Test</title>
+            <description>Ciar's final assault leaves the binding broken. The living branch she protected passes into your hands, and her death sets Dying Favor in motion.</description>
+            <goal>Defeat Ciar in Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8">
+                    <on-death>
+                        <actions>
+                            <broadcast radius="700">Ciar falls, and the binding releases its hold. The air stills around the grove as the last of her magic fades.</broadcast>
+                        </actions>
+                    </on-death>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <kill mobId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="hibernia_harmony_epic_07_live_willow_branch"
+                           count="1" />
+                <message>You receive a Live Willow Branch.</message>
+                <start-quest questId="hibernia-harmony-epic-07-dying-favor" />
+            </on-complete>
+        </step>
+    </steps>
+        <rewards experience="15000" money="500" realmPoints="0" bountyPoints="0">
+        <item itemId="hibernia_harmony_epic_07_swordsmans_belt" count="1" class="43" />
+        <item itemId="hibernia_harmony_epic_07_jewel_of_the_forest" count="1" class="47" choice="true" />
+        <item itemId="hibernia_harmony_epic_07_nature_totem" count="1" class="47" choice="true" />
+        <item itemId="hibernia_harmony_epic_07_stone_loop_mentalist" count="1" class="42" />
+        <item itemId="hibernia_harmony_epic_07_pretty_pebble_ring" count="1" class="55" />
+        <item itemId="dbe_477050" count="1" class="56" />
+    </rewards>
+</quest>

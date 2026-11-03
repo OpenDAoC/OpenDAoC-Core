@@ -44,7 +44,7 @@ namespace DOL.GS.Behaviour
         /// AINV : checks inventory for V:int(1)[string] instances of item N:ItemTemplate[Item's Id_nb:string]
         /// </summary>
         /// <remarks>Tested</remarks>
-        InventoryItem,
+        DbInventoryItem,
         // AREQ : checks requirement list r##n# (requirement lists described further)
         /// <summary>
         /// CLAS : checks for player class N:int[string]

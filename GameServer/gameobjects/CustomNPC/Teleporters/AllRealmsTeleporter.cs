@@ -28,17 +28,17 @@ namespace DOL.GS
 			{
 				case eRealm.Albion:
 					sRet.Append("Would you like to teleport to?\n[Camelot]\n[Albion Frontiers] or [Battlegrounds]\n[Albion Darkness Falls]\n");
-					sRet.Append("[Albion Mainland]\n[Albion Dungeons]\n[Albion Shrouded Isles]\n[Albion Oceanus]\n");
+					sRet.Append("[Albion Mainland]\n[Albion Dungeons]\n[Albion Oceanus]\n");
 					sRet.Append("[Housing]\n[Hibernia] or [Midgard]");
 					break;
 				case eRealm.Midgard:
 					sRet.Append("Would you like to teleport to?\n[Jordheim]\n[Midgard Frontiers] or [Battlegrounds]\n[Midgard Darkness Falls]\n");
-					sRet.Append("[Midgard Mainland]\n[Midgard Dungeons]\n[Midgard Shrouded Isles]\n[Midgard Oceanus]\n");
+					sRet.Append("[Midgard Mainland]\n[Midgard Dungeons]\n[Midgard Oceanus]\n");
 					sRet.Append("[Housing]\n[Albion] or [Hibernia]");
 					break;
 				case eRealm.Hibernia:
 					sRet.Append("Would you like to teleport to?\n[Tir na Nog]\n[Hibernia Frontiers] or [Battlegrounds]\n[Hibernia Darkness Falls]\n");
-					sRet.Append("[Hibernia Mainland]\n[Hibernia Dungeons]\n[Hibernia Shrouded Isles]\n[Hibernia Oceanus]\n");
+					sRet.Append("[Hibernia Mainland]\n[Hibernia Dungeons]\n[Hibernia Oceanus]\n");
 					sRet.Append("[Housing]\n[Albion] or [Midgard]");
 					break;
 				default:
@@ -133,7 +133,7 @@ namespace DOL.GS
 					if (!ServerProperties.Properties.DISABLE_TUTORIAL && player.Level <= 15)
 						sRet.Append("[Hafheim] (Levels 1-9)\n");
 					sRet.Append("[Mularn] (Levels 10-14)\n[Fort Veldon] (Levels 15-19)\n");
-					sRet.Append("[Audliten] (Levels 20-24)\n[Huginfell] (Levels 25-29)\n[Fort Atla] (Levels 30-34)\n");
+					sRet.Append("[Audliten] (Levels 20-24)\n[Huginfel] (Levels 25-29)\n[Fort Atla] (Levels 30-34)\n");
 					sRet.Append("[Gna Faste] (Levels 35+)\n[Vindsaul Faste] (Levels 35+)\n[Raumarik] (Levels 45+)\n[Malmohus] (Levels 45+)\n");
 					sRet.Append("[Kobold Undercity]");
 					SayTo(player, sRet.ToString());
@@ -147,7 +147,6 @@ namespace DOL.GS
 					return true;
 				case "MIDGARD SHROUDED ISLES":
 					sRet.Append("Where in Aegir would you like to go?\n");
-					sRet.Append("[Aegirhamn]\n[Bjarken]\n[Hagall]\n[Knarr]");
 					SayTo(player, sRet.ToString());
 					return true;
 
@@ -171,12 +170,6 @@ namespace DOL.GS
 					sRet.Append("[Muire Tomb] (Levels 10-18)\n[Spraggon Den] (Levels 18-26)\n[Koalinth Caverns] (Levels 26-34)\n");
 					sRet.Append("[Treibh Caillte] (Levels 34-42)\n[Coruscating Mine] (Levels 42-50)\n");
 					sRet.Append("[Tur Suil] (Levels 50+)\n[Fomor] (Epic)\n[Galladoria] (Epic)");
-					SayTo(player, sRet.ToString());
-					return true;
-
-				case "HIBERNIA SHROUDED ISLES":
-					sRet.Append("Where in Hy Brasil would you like to go?\n");
-					sRet.Append("[Domnann]\n[Droighaid]\n[Aalid Feie]\n[Necht]");
 					SayTo(player, sRet.ToString());
 					return true;
 
@@ -313,19 +306,11 @@ namespace DOL.GS
 					realmTarget = eRealm.Midgard;
 					text = "Oceanus";
 					break;
-				// SI cities
-				case "AEGIRHAMN":
-				case "BJARKEN":
-				case "HAGALL":
-				case "KNARR":
-					SayTo(player, "The Shrouded Isles await you.");
-					realmTarget = eRealm.Midgard;
-					break;
 				// Mainland destinations
 				case "MULARN":
 				case "FORT VELDON":
 				case "AUDLITEN":
-				case "HUGINFELL":
+				case "HUGINFEL":
 				case "FORT ATLA":
 				case "GNA FASTE":
 				case "RAUMARIK":
@@ -397,13 +382,6 @@ namespace DOL.GS
 					text = "Oceanus";
 					break;
 				// SI locations
-				case "DOMNANN":
-				case "NECHT":
-				case "AALID FEIE":
-				case "DROIGHAID":
-					SayTo(player, "The Shrouded Isles await you.");
-					realmTarget = eRealm.Hibernia;
-					break;
 				// Mainland locations
 				case "MAG MELL":
 				case "TIR NA MBEO":

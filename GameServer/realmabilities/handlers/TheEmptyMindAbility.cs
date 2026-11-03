@@ -27,13 +27,14 @@ namespace DOL.GS.RealmAbilities
             int effectiveness = GetEffectiveness();
 
             //new TheEmptyMindEffect(effectiveness, GetDuration()).Start(living);
-            ECSGameEffectFactory.Create(new(living, 30000, 1, CreateSpell(living)), static (in i) => new StatBuffECSEffect(i));
+            // [BT] Call GetDuration.
+            ECSGameEffectFactory.Create(new(living, GetDuration(), 1, CreateSpell(living)), static (in i) => new StatBuffECSEffect(i));
             DisableSkill(living);
         }
 
         public override int GetReUseDelay(int level)
         {
-            return 600;
+            return 900;
         }
 
         protected virtual int GetDuration()
@@ -59,9 +60,9 @@ namespace DOL.GS.RealmAbilities
             {
                 switch (Level)
                 {
-                    case 1: return 0;
-                    case 2: return 20;
-                    case 3: return 30;
+                    case 1: return 5;
+                    case 2: return 10;
+                    case 3: return 15;
                     default: return 0;
                 }
             }

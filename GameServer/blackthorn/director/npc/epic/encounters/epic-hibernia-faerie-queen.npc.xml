@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Summon-only copy of live Mob_ID 100030790. The database row is removed separately. -->
+<npc visibility="live"
+     id="100030790"
+     version="1"
+     name="Faerie Queen"
+     model="387"
+     level="57"
+     size="50"
+     realm="0"
+     speed="191"
+     factionId="81"
+     bodyType="Magical"
+     meleeDamageType="Thrust"
+     flags="0">
+    <equiptemplate id="4371e9db-7087-47ea-b031-63206f81c92a" />
+    <behaviors>
+        <aggressive aggroLevel="100"
+                     aggroRange="500" />
+    </behaviors>
+</npc>

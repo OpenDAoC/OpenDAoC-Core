@@ -51,8 +51,13 @@ namespace DOL.GS
                 TickMonitor monitor = new();
                 livingBeingKilled.Killed.ProcessDeath(livingBeingKilled.Killer);
 
-                if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                    log.Warn($"Long {Instance.ServiceName}.{nameof(Tick)} for {livingBeingKilled} Time: {elapsedMs}ms");
+                if (monitor.IsLongTick(out long elapsedMs))
+                {
+                    Diagnostics.RecordLongOperation("reaper", livingBeingKilled.Killed?.GetType().Name, elapsedMs, livingBeingKilled.ToString());
+
+                    if (log.IsWarnEnabled)
+                        log.Warn($"Long {Instance.ServiceName}.{nameof(Tick)} for {livingBeingKilled} Time: {elapsedMs}ms");
+                }
             }
             catch (Exception e)
             {
@@ -62,8 +67,24 @@ namespace DOL.GS
             {
                 if (livingBeingKilled != null)
                 {
-                    ServiceObjectStore.Remove(livingBeingKilled);
-                    livingBeingKilled.Killed.OnReaperServiceHandlingComplete();
+                    // Removal from the service array is deferred until the next update. Clear the
+                    // object graph now so the array's tail slot cannot retain a player/NPC and killer
+                    // for another tick (or indefinitely if the service stops before its next update).
+                    try
+                    {
+                        ServiceObjectStore.Remove(livingBeingKilled);
+                    }
+                    finally
+                    {
+                        try
+                        {
+                            livingBeingKilled.Killed?.OnReaperServiceHandlingComplete();
+                        }
+                        finally
+                        {
+                            livingBeingKilled.ReleaseReferences();
+                        }
+                    }
                 }
             }
         }
@@ -96,6 +117,12 @@ namespace DOL.GS
         {
             Killed = killed;
             Killer = killer;
+        }
+
+        internal void ReleaseReferences()
+        {
+            Killed = null;
+            Killer = null;
         }
 
         public override string ToString()

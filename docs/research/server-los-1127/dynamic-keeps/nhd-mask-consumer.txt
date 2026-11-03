@@ -1,0 +1,150 @@
+0x58c7e6: call 0x58999b
+0x58c7eb: xor eax, eax
+0x58c7ed: add esp, 0xc
+0x58c7f0: cmp word ptr [ebx + 0xa], ax
+0x58c7f4: mov dword ptr [ebp - 8], eax
+0x58c7f7: mov dword ptr [ebp - 4], eax
+0x58c7fa: jbe 0x58c930
+0x58c800: jmp 0x58c808
+0x58c802: mov edi, dword ptr [ebp - 0x14]
+0x58c805: mov esi, dword ptr [ebp - 0x18]
+0x58c808: movzx eax, word ptr [ebp - 4]
+0x58c80c: movzx edx, word ptr [ebp - 8]
+0x58c810: lea ecx, [eax + eax*2]
+0x58c813: lea ecx, [esi + ecx*4]
+0x58c816: shl eax, 4
+0x58c819: add eax, edi
+0x58c81b: fld dword ptr [ecx + 8]
+0x58c81e: mov dword ptr [ebp - 0x24], ecx
+0x58c821: fsub dword ptr [ebp - 0xc]
+0x58c824: mov edi, eax
+0x58c826: fstp dword ptr [ecx + 8]
+0x58c829: fld dword ptr [ecx + 0x14]
+0x58c82c: fsub dword ptr [ebp - 0xc]
+0x58c82f: fstp dword ptr [ecx + 0x14]
+0x58c832: mov esi, dword ptr [ebx + 0x7c]
+0x58c835: cmp byte ptr [edx + esi], 0
+0x58c839: je 0x58c847
+0x58c83b: lea esi, [ebx + 0x58]
+0x58c83e: movsd dword ptr es:[edi], dword ptr [esi]
+0x58c83f: movsd dword ptr es:[edi], dword ptr [esi]
+0x58c840: movsd dword ptr es:[edi], dword ptr [esi]
+0x58c841: movsd dword ptr es:[edi], dword ptr [esi]
+0x58c842: lea esi, [ebx + 0x38]
+0x58c845: jmp 0x58c879
+0x58c847: fldz
+0x58c849: lea esi, [ebp - 0x4c]
+0x58c84c: fstp dword ptr [ebp - 0x4c]
+0x58c84f: fldz
+0x58c851: fstp dword ptr [ebp - 0x48]
+0x58c854: fldz
+0x58c856: fstp dword ptr [ebp - 0x44]
+0x58c859: fldz
+0x58c85b: fstp dword ptr [ebp - 0x40]
+0x58c85e: fldz
+0x58c860: movsd dword ptr es:[edi], dword ptr [esi]
+0x58c861: fstp dword ptr [ebp - 0x5c]
+0x58c864: movsd dword ptr es:[edi], dword ptr [esi]
+0x58c865: fldz
+0x58c867: fstp dword ptr [ebp - 0x58]
+0x58c86a: fldz
+0x58c86c: movsd dword ptr es:[edi], dword ptr [esi]
+0x58c86d: fstp dword ptr [ebp - 0x54]
+0x58c870: fldz
+0x58c872: movsd dword ptr es:[edi], dword ptr [esi]
+0x58c873: fstp dword ptr [ebp - 0x50]
+0x58c876: lea esi, [ebp - 0x5c]
+0x58c879: lea edi, [eax + 0x10]
+0x58c87c: movsd dword ptr es:[edi], dword ptr [esi]
+0x58c87d: movsd dword ptr es:[edi], dword ptr [esi]
+0x58c87e: movsd dword ptr es:[edi], dword ptr [esi]
+0x58c87f: movsd dword ptr es:[edi], dword ptr [esi]
+0x58c880: fld dword ptr [ecx + 8]
+0x58c883: fcomp dword ptr [ebx + 0x1c]
+0x58c886: fnstsw ax
+0x58c888: test ah, 5
+0x58c88b: jp 0x58c91b
+0x58c891: fld dword ptr [ebx + 0x1c]
+0x58c894: fsub dword ptr [ecx + 8]
+0x58c897: fstp dword ptr [ebp - 0x20]
+0x58c89a: call 0x7710ad
+0x58c89f: mov dword ptr [ebp - 0x10], eax
+0x58c8a2: fild dword ptr [ebp - 0x10]
+0x58c8a5: fmul dword ptr [0x967770]
+0x58c8ab: fstp dword ptr [ebp - 0x10]
+0x58c8ae: call 0x7710ad
+0x58c8b3: mov dword ptr [ebp - 0x1c], eax
+0x58c8b6: fild dword ptr [ebp - 0x1c]
+0x58c8b9: mov eax, dword ptr [ebp - 0x24]
+0x58c8bc: fld dword ptr [ebx + 0x28]
+0x58c8bf: lea esi, [ebp - 0x30]
+0x58c8c2: fsub dword ptr [ebx + 0x20]
+0x58c8c5: mov edi, eax
+0x58c8c7: fmulp st(1)
+0x58c8c9: fmul dword ptr [0x96749c]
+0x58c8cf: fadd dword ptr [ebx + 0x20]
+0x58c8d2: fst dword ptr [ebp - 0x1c]
+0x58c8d5: fld dword ptr [ebp - 0x10]
+0x58c8d8: fcos
+0x58c8da: fmulp st(1)
+0x58c8dc: fld dword ptr [ebp - 0x10]
+0x58c8df: fsin
+0x58c8e1: fmul dword ptr [ebp - 0x1c]
+0x58c8e4: fld dword ptr [ebx + 0x18]
+0x58c8e7: fsub dword ptr [ebp - 0x20]
+0x58c8ea: fst dword ptr [ebp - 0x20]
+0x58c8ed: fld st(2)
+0x58c8ef: fstp dword ptr [ebp - 0x30]
+0x58c8f2: fld st(1)
+0x58c8f4: fstp dword ptr [ebp - 0x2c]
+0x58c8f7: fstp dword ptr [ebp - 0x28]
+0x58c8fa: movsd dword ptr es:[edi], dword ptr [esi]
+0x58c8fb: fld st(1)
+0x58c8fd: fstp dword ptr [ebp - 0x3c]
+0x58c900: movsd dword ptr es:[edi], dword ptr [esi]
+0x58c901: fst dword ptr [ebp - 0x38]
+0x58c904: fstp st(0)
+0x58c906: movsd dword ptr es:[edi], dword ptr [esi]
+0x58c907: fstp st(0)
+0x58c909: fld dword ptr [ebp - 0x20]
+0x58c90c: fadd dword ptr [ebx + 0x30]
+0x58c90f: lea edi, [eax + 0xc]
+0x58c912: fstp dword ptr [ebp - 0x34]
+0x58c915: lea esi, [ebp - 0x3c]
+0x58c918: movsd dword ptr es:[edi], dword ptr [esi]
+0x58c919: movsd dword ptr es:[edi], dword ptr [esi]
+0x58c91a: movsd dword ptr es:[edi], dword ptr [esi]
+0x58c91b: add dword ptr [ebp - 4], 2
+0x58c91f: mov ax, word ptr [ebp - 4]
+0x58c923: inc dword ptr [ebp - 8]
+0x58c926: cmp ax, word ptr [ebx + 0xa]
+0x58c92a: jb 0x58c802
+0x58c930: mov eax, dword ptr [ebx + 4]
+0x58c933: mov eax, dword ptr [eax + 0xd4]
+0x58c939: or byte ptr [eax + 0x32], 1
+0x58c93d: mov eax, dword ptr [ebp + 8]
+0x58c940: mov dword ptr [ebx + 0x78], eax
+0x58c943: jmp 0x58c947
+0x58c945: fstp st(0)
+0x58c947: pop edi
+0x58c948: pop esi
+0x58c949: leave
+0x58c94a: ret 4
+0x58c94d: push ebp
+0x58c94e: mov ebp, esp
+0x58c950: sub esp, 0x24
+0x58c953: push ebx
+0x58c954: mov ebx, eax
+0x58c956: push esi
+0x58c957: mov si, word ptr [ebx + 8]
+0x58c95b: movzx eax, si
+0x58c95e: mov dword ptr [ebp - 4], eax
+0x58c961: fild dword ptr [ebp - 4]
+0x58c964: fmul dword ptr [ebp + 8]
+0x58c967: call 0x77733c
+0x58c96c: test ax, ax
+0x58c96f: mov word ptr [ebx + 0xc], ax
+0x58c973: jne 0x58ca04
+0x58c979: mov eax, dword ptr [ebx + 4]
+0x58c97c: mov eax, dword ptr [eax + 0xd4]
+0x58c982: mov eax, dword ptr [eax + 0x28]

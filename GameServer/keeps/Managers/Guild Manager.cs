@@ -38,8 +38,8 @@ namespace DOL.GS.Keeps
 		public static void SendLevelChangeMessage(AbstractGameKeep keep)
 		{
 			string message = "Your guild's keep " + keep.Name + " is now level " + keep.Level;
-			if (keep.Level != ServerProperties.Properties.MAX_KEEP_LEVEL)
-				message += ", it is on the way to level " + ServerProperties.Properties.MAX_KEEP_LEVEL.ToString();
+			if (keep.Level != keep.TargetLevel && keep.TargetLevel != 0)
+				message += ", it is on the way to level " + keep.TargetLevel;
 			SendMessageToGuild(message, keep.Guild);
 		}
 
@@ -49,14 +49,12 @@ namespace DOL.GS.Keeps
             string changeleveltext = string.Empty;
             int nextlevel = 0;
 
-            byte maxlevel = (byte)ServerProperties.Properties.MAX_KEEP_LEVEL;
-
-            if (keep.Level < maxlevel)
+			if (keep.Level < keep.TargetLevel)
             {
                 changeleveltext = "upgrade";
                 nextlevel = keep.Level + 1;
             }
-            else if (keep.Level > maxlevel)
+			else if (keep.Level > keep.TargetLevel)
             {
                 changeleveltext = "downgrade";
                 nextlevel = keep.Level - 1;
@@ -65,7 +63,7 @@ namespace DOL.GS.Keeps
             {
                 return;
             }
-			message = "Your guild is starting to " + changeleveltext + " its area " + keep.Name + " to level " + maxlevel;
+			message = "Your guild is starting to " + changeleveltext + " its area " + keep.Name + " to level " + keep.TargetLevel;
 			TimeSpan time = keep.ChangeLevelTimeRemaining;
 			message += " It will take ";
 			if (time.Hours > 0)
@@ -74,6 +72,12 @@ namespace DOL.GS.Keeps
 				message += time.Minutes + " minute(s)";
 			else message += time.Seconds + " second(s)";
 			message += " to reach the next level.";
+			SendMessageToGuild(message, keep.Guild);
+		}
+
+		public static void SendChangeLevelCancelledMessage(AbstractGameKeep keep)
+		{
+			string message = "Your guild's keep " + keep.Name + " will remain at level " + keep.Level + ". The pending level change has been cancelled.";
 			SendMessageToGuild(message, keep.Guild);
 		}
 	}

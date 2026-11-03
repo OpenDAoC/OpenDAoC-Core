@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc respawnInterval="5m"
+     visibility="live"
+     id="epic-midgard-red-hagen"
+     version="1"
+     name="Red Hagen"
+     model="212"
+     level="54"
+     size="55"
+     realm="0"
+     speed="120">
+    <spawn regionId="240"
+           x="654568"
+           y="765327"
+           z="4751"
+           heading="1809" />
+    <behaviors>
+        <aggressive aggroLevel="100"
+                    aggroRange="500" />
+    </behaviors>
+</npc>

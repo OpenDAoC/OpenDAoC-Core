@@ -28,13 +28,14 @@ namespace DOL.GS
 		/// Normal player
 		/// </summary>
 		Player = 1,
+		InternalTester = 2,
 		/// <summary>
 		/// A GM
 		/// </summary>
-		GM = 2,
+		GM = 8,
 		/// <summary>
 		/// An Admin
 		/// </summary>
-		Admin = 3,
+		Admin = 10,
 	}
 }

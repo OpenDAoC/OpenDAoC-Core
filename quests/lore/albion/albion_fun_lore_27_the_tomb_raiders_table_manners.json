@@ -1,0 +1,119 @@
+{
+  "id": "albion_fun_lore_27_the_tomb_raiders_table_manners",
+  "name": "The Tomb Raiders' Table Manners",
+  "storytext": "Sir Merin has traced the turnip ceremonies to tomb raiders near Salisbury who are teaching stolen etiquette as if it were a siege engine. They believe Albion's courtesy can be weaponized by forcing decent people to honor the wrong things at the wrong time.",
+  "summary": "Sir Merin sends you to Tomb Raider Tentcamp to break a school of stolen table manners before the turnip cult learns better posture.",
+  "acceptText": "Sir Merin says there is a difference between courtly grace and surrendering your judgment because someone has arranged forks with confidence.",
+  "finishText": "Sir Barcroft says the table-manner plot is absurd, but not harmless. Albion's courtesy must remain brave enough to refuse false claims.",
+  "minLevel": 25,
+  "maxLevel": 29,
+  "recommendedLevel": 27,
+  "moneyReward": 0,
+  "expReward": 22000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "questDependency": "albion_fun_lore_17_prydwens_pompous_pickle",
+  "startNpcNames": [
+    "Sir Merin"
+  ],
+  "metadata": {
+    "chain": "The Most Noble Order of the Suspicious Turnip",
+    "chapterRole": "Buried method and sharper warning",
+    "overarchingStory": "Albion's law of oath, witness, and courtesy has been pranked by something small, muddy, and alarmingly good at exploiting ceremony. Each chapter proves that the king's peace needs humility as much as grandeur, because a realm that cannot laugh at its own procedures may eventually be ruled by a root vegetable."
+  },
+  "steps": [
+    {
+      "stepId": "alb-fun-27-merin",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Sir Merin who is teaching the turnip cult table manners.",
+      "targetCount": 1,
+      "npcName": "Sir Merin",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The matter has left comedy and entered strategy, which is a humiliating sentence when the subject remains a turnip. Scouts report tomb raiders near Salisbury practicing courtly bows, seating precedence, and the correct pause before insulting a guest. They are not becoming civilized; they are learning how to trap civilized people. If a villain knows exactly how long honor will hesitate, he can move during the hesitation. Go to Tomb Raider Tentcamp, disrupt their lessons, and answer with [Manners serve judgment]."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-fun-27-oath",
+      "order": 2,
+      "type": "whisper_to_npc",
+      "description": "Give Sir Merin the rule that manners must obey.",
+      "targetCount": 1,
+      "npcName": "Sir Merin",
+      "regionId": 239,
+      "phrase": "Manners serve judgment",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Hold to that. Courtesy is not weakness wearing perfume. It is strength disciplined enough to make room for others without abandoning the truth. The raiders have misunderstood the whole thing beautifully, which is why they are dangerous in a very stupid way. Break their lesson, recover any scrap of their turnip doctrine if one appears, and take your account to Sir Barcroft at Prydwen. He knows the difference between a feast, a hearing, and a room full of men pretending cutlery can conquer Albion."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-fun-27-tentcamp",
+      "order": 3,
+      "type": "travel_to_area",
+      "description": "Reach Tomb Raider Tentcamp and interrupt the stolen etiquette lesson.",
+      "targetCount": 1,
+      "areaName": "Tomb Raider Tentcamp",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The camp has the tense air of people practicing politeness for deeply impolite reasons."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-fun-27-mercenaries",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat mercenary tomb raiders drilling the cult in weaponized table manners.",
+      "targetCount": 6,
+      "mobName": "mercenary tomb raider",
+      "regionId": 239
+    },
+    {
+      "stepId": "alb-fun-27-giant-skeletons",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat giant skeletons being used as silent banquet guests.",
+      "targetCount": 4,
+      "mobName": "giant skeleton",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The etiquette lesson ends with less bowing than planned and considerably more fleeing."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-fun-27-barcroft",
+      "order": 6,
+      "type": "talk_to_npc",
+      "description": "Report the stolen etiquette lesson to Sir Barcroft.",
+      "targetCount": 1,
+      "npcName": "Sir Barcroft",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Weaponized manners. I would laugh, but I have attended enough councils to know the concept is real. You have shown the heart of the matter: the turnip was never meant to win a case. It was meant to teach scoundrels that good people can be stalled by the appearance of proper form. Albion must remain courteous, yes, but courtesy is a door, not a cage. If this conspiracy continues, it will seek a grander stage, somewhere loud enough that refusal itself looks like dishonor."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Sir Barcroft believes the turnip conspiracy will attempt one final public claim."
+        }
+      ]
+    }
+  ]
+}

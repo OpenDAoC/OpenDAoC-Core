@@ -64,7 +64,7 @@ namespace DOL.GS
 			base.AddToWorld();
 			return true;
 		}
-        public override void EnemyKilled(GameLiving enemy)
+        public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)
         {
 			if (enemy != null && enemy is GamePlayer)
             {
@@ -93,14 +93,14 @@ namespace DOL.GS
 			}
             base.EnemyKilled(enemy);
         }
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			foreach (GameNPC npc in GetNPCsInRadius(5000))
 			{
 				if (npc != null && npc.IsAlive && npc.RespawnInterval == -1 && npc.PackageID == "RisnirCrussAdd")
 					npc.Die(this);
 			}
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
         }
     }
 }

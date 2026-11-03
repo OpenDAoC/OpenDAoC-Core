@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="epic-albion-arawnite-assassin"
+     version="3"
+     name="Arawnite Assassin"
+     model="48"
+     level="30"
+     size="50"
+     realm="0"
+     protectFromNpcAttacks="true"
+     speed="240"
+     cloakHoodUp="true">
+    <equipment>
+        <item slot="TorsoArmor"
+              model="245"
+              color="43" />
+        <item slot="Cloak"
+              model="57"
+              color="43" />
+        <item slot="RightHandWeapon"
+              model="457"
+              color="0" />
+        <item slot="ArmsArmor"
+              model="33"
+              color="43" />
+        <item slot="HandsArmor"
+              model="34"
+              color="43" />
+        <item slot="LegsArmor"
+              model="32"
+              color="43" />
+        <item slot="FeetArmor"
+              model="40"
+              color="0" />
+    </equipment>
+    <on-aggro>
+        <actions>
+            <broadcast radius="1200">The Arawnite Assassin says, “Fool! Did you think it was Bors I was after? He is much too hard a target, surrounded by the caution of command and the loyalty of men who still believe his cause can be defended. You will prove an easier catch, and a more amusing trophy, because every road you travelled has taught us where Albion's agents run when they believe a warning has made them safe. You carried the case, heard the report, and returned exactly as the Arawnites intended; now your courage will serve the tale of our victory.”</broadcast>
+        </actions>
+    </on-aggro>
+    <on-death>
+        <actions>
+            <broadcast radius="1200">The Arawnite Assassin says, “I thank thee for the help into the darkness of death. My endurance of life has been paid in full, yet the bargain that sent me here is not erased by my failure. Bors still has enemies, Rhodri still carries a case that can change the court's judgment, and the Arawnites will remember the agent who turned our ambush against us. Peace beckons to me, but it will not reach the border while fear and treachery still choose their messengers. Carry this victory home, if you can.”</broadcast>
+        </actions>
+    </on-death>
+</npc>

@@ -48,14 +48,29 @@ namespace DOL.GS
                 if (Diagnostics.CheckServiceObjectCount)
                     Interlocked.Increment(ref Instance.EntityCount);
 
+                // A timer callback commonly closes over its owner. Delete the owner before
+                // the next timer tick so the callback cannot keep a disconnected player (or
+                // bot) rooted until its normal interval/expiry.
+                if (timer.Owner?.ObjectState is GameObject.eObjectState.Deleted)
+                {
+                    timer.Stop();
+                    return;
+                }
+
                 if (!GameServiceUtils.ShouldTick(timer.NextTick))
                     return;
 
                 TickMonitor monitor = new();
                 timer.Tick();
 
-                if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                    log.Warn($"Long {Instance.ServiceName}.{nameof(Tick)} for Timer Callback: {timer.CallbackInfo?.DeclaringType}:{timer.CallbackInfo?.Name}  Owner: {timer.Owner?.Name} Time: {elapsedMs}ms");
+                if (monitor.IsLongTick(out long elapsedMs))
+                {
+                    string callback = $"{timer.CallbackInfo?.DeclaringType}:{timer.CallbackInfo?.Name}";
+                    Diagnostics.RecordLongOperation("timer", callback, elapsedMs, timer.Owner?.Name);
+
+                    if (log.IsWarnEnabled)
+                        log.Warn($"Long {Instance.ServiceName}.{nameof(Tick)} for Timer Callback: {callback}  Owner: {timer.Owner?.Name} Time: {elapsedMs}ms");
+                }
             }
             catch (Exception e)
             {

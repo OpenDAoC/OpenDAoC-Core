@@ -1,0 +1,125 @@
+{
+  "id": "midgard_lore_33_the_seithkona_unbraiding",
+  "name": "The Seithkona Unbraiding",
+  "storytext": "Adriane says the Seithkona Stone Pillar Circle has begun braiding the ledger's restored words into prophecy. Prophecy is dangerous when it stops warning and starts ordering. She asks you to stand in the circle, use the focus charm, and cut loose the seithkona who have bound choice into fate.",
+  "summary": "Adriane sends you to the Seithkona Stone Pillar Circle to unbraid false prophecy from the hearth-rune ledger.",
+  "acceptText": "Adriane says a warning shows the cliff. False prophecy pushes you over it and calls that wisdom.",
+  "finishText": "Adriane says the braid has loosened. The ledger can warn again without pretending the future has already voted.",
+  "minLevel": 31,
+  "maxLevel": 35,
+  "recommendedLevel": 33,
+  "moneyReward": 0,
+  "expReward": 2600000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_28_dvalins_smith_word",
+  "startNpcNames": [
+    "Adriane"
+  ],
+  "metadata": {
+    "chain": "The Hearth-Rune Ledger",
+    "chapterRole": "False fate unbound",
+    "overarchingStory": "The restored ledger must remain a living law, not a fixed prophecy that steals choice from Midgard.",
+    "dbAnchors": "Verified in production: Adriane Realm=2 Region=240; Seithkona Stone Pillar Circle area controller Realm=0 Region=240; seithkona, seithr orb Realm=0 Region=240; Black_Onyx_Focus_Charm item template exists."
+  },
+  "steps": [
+    {
+      "stepId": "mid-hearth-33-adriane",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask Adriane how the seithkona have twisted the ledger.",
+      "targetCount": 1,
+      "npcName": "Adriane",
+      "regionId": 240,
+      "phrase": "I will unbraid the false fate",
+      "prompt": "The seithkona have taken welcome, watch, threshold, return, and craft, then braided them into a command: this is how winter must end. A warning is not a chain. If you will unbraid the false fate, answer with [I will unbraid the false fate].",
+      "response": "Take a focus charm. Hold it in the pillar circle until the braid shows its knots, then cut loose the voices that call choice a childish superstition."
+    },
+    {
+      "stepId": "mid-hearth-33-charm",
+      "order": 2,
+      "type": "receive_item_from_npc",
+      "description": "Receive Adriane's focus charm.",
+      "targetCount": 1,
+      "npcName": "Adriane",
+      "regionId": 240,
+      "itemId": "Black_Onyx_Focus_Charm"
+    },
+    {
+      "stepId": "mid-hearth-33-circle",
+      "order": 3,
+      "type": "travel_to_area",
+      "description": "Travel to the Seithkona Stone Pillar Circle.",
+      "targetCount": 1,
+      "areaName": "Seithkona Stone Pillar Circle",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The pillar circle hums with a future trying to sound inevitable."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-33-use",
+      "order": 4,
+      "type": "use_item",
+      "description": "Use the focus charm in the pillar circle to reveal the false braid.",
+      "targetCount": 1,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "regionId": 240,
+      "prerequisite": {
+        "type": "BeInArea",
+        "areaName": "Seithkona Stone Pillar Circle",
+        "failMessage": "You must stand in the Seithkona Stone Pillar Circle to unbraid the false fate."
+      },
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The charm pulls five cold threads into sight: welcome, watch, threshold, return, and craft, all knotted into command."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-33-orbs",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Shatter seithr orbs holding the false braid together.",
+      "targetCount": 4,
+      "mobName": "seithr orb"
+    },
+    {
+      "stepId": "mid-hearth-33-seithkona",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat seithkona binding the ledger into false fate.",
+      "targetCount": 5,
+      "mobName": "seithkona",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The braid loosens. The future becomes a road again instead of a locked door."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-33-return",
+      "order": 7,
+      "type": "talk_to_npc",
+      "description": "Tell Adriane the false fate has been unbraided.",
+      "targetCount": 1,
+      "npcName": "Adriane",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then the ledger still belongs to the living. Good. The runic stones will ask whether the living remember enough to deserve that freedom."
+        }
+      ]
+    }
+  ]
+}

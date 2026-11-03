@@ -33,7 +33,9 @@ namespace DOL.GS.Trainer
 			get { return eCharacterClass.Reaver; }
 		}
 
-		public ReaverTrainer() : base()
+        public const string WEAPON_ID1 = "reaver_item";
+
+        public ReaverTrainer() : base()
 		{
 		}
 
@@ -44,30 +46,30 @@ namespace DOL.GS.Trainer
 		/// <returns></returns>
 		public override bool Interact(GamePlayer player)
 		{
-			if (!base.Interact(player)) return false;
+            if (!base.Interact(player)) return false;
 			
-			// check if class matches.
-			if (player.CharacterClass.ID == (int)TrainedClass)
-			{
-				OfferTraining(player);
-			}
-			else
-			{
-				// perhaps player can be promoted
-				if (CanPromotePlayer(player))
-				{
-					player.Out.SendMessage(this.Name + " says, \"You have come to seek admittance into the [Temple of Arawn] to worship the old god that your ancestors worshipped?\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
-					if (!player.IsLevelRespecUsed)
-					{
-						OfferRespecialize(player);
-					}
-				}
-				else
-				{
-					CheckChampionTraining(player);
-				}
-			}
-			return true;
+            // check if class matches.
+            if (player.CharacterClass.ID == (int) TrainedClass)
+            {
+                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "ReaverTrainer.Interact.Text2", this.Name,  player.GetName(0, false)), eChatType.CT_Say, eChatLoc.CL_ChatWindow);
+            }
+            else
+            {
+                // perhaps player can be promoted
+                if (CanPromotePlayer(player))
+                {
+                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "ReaverTrainer.Interact.Text1", this.Name), eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                    if (!player.IsLevelRespecUsed)
+                    {
+                        OfferRespecialize(player);
+                    }
+                }
+                else
+                {
+                    CheckChampionTraining(player);
+                }
+            }
+            return true;
 		}
 
 		/// <summary>
@@ -78,23 +80,35 @@ namespace DOL.GS.Trainer
 		/// <returns></returns>
 		public override bool WhisperReceive(GameLiving source, string text)
 		{
-			if (!base.WhisperReceive(source, text)) return false;
-			GamePlayer player = source as GamePlayer;
-			
-			switch (text) {
-				case "Temple of Arawn":
-					// promote player to other class
-					if (CanPromotePlayer(player))
-					{
-						//TODO:
-						//##Melarlian says, "You have come to seek admittance into the [Temple of Arawn] to worship the old god that your ancestors worshipped?"
-						//##Melarlian says, "Very well then. Choose your weapon, and it shall be done. Know that once this choice is made, there is no return. You may choose a flexible [slashing] or a flexible [crushing] weapon?"
-						//##Melarlian says, "Here is your Whip of the Initiate. Welcome to the Temple of Arawn, Calaoron."
-						PromotePlayer(player, (int)eCharacterClass.Reaver, "Welcome to the Temple of Arawn, " + player.Name + ".", null);	// TODO: gifts
-					}
-					break;
-			}
-			return true;
+            if (!base.WhisperReceive(source, text)) return false;
+            GamePlayer player = source as GamePlayer;
+            
+                
+                // promote player to other class
+                if (CanPromotePlayer(player)) 
+                {
+                //only 1 weapon per zyfrig  https://docs.google.com/spreadsheets/d/116T-Ao77DLzaaywT0gx_ohWEateHSf9m4_uwyAMexiE/edit?gid=612402066#gid=612402066
+
+                PromotePlayer(player, (int)eCharacterClass.Reaver, LanguageMgr.GetTranslation(player.Client.Account.Language, "ReaverTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
+                player.ReceiveItem(this, WEAPON_ID1);
+                /*
+                    switch (text)
+                    {
+                        case "Path of Retribution":
+                            player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "ReaverTrainer.WhisperReceive.Text2"), eChatType.CT_Say, eChatLoc.CL_PopupWindow);
+                            break;
+                        case "slashing weapon":
+                            PromotePlayer(player, (int)eCharacterClass.Reaver, LanguageMgr.GetTranslation(player.Client.Account.Language, "ReaverTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
+                            //player.ReceiveItem(this,WEAPON_ID1);
+                            break;
+                        case "crushing weapon":
+                            PromotePlayer(player, (int)eCharacterClass.Reaver, LanguageMgr.GetTranslation(player.Client.Account.Language, "ReaverTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
+                            //player.ReceiveItem(this,WEAPON_ID2);
+                            break;
+                    }
+                */
+            }
+            return true;
 		}
 	}
 }

@@ -37,12 +37,13 @@ namespace DOL.GS.Commands
                 return;
 
             long lastAdviceTick = client.Player.TempProperties.GetProperty<long>(advTimeoutString);
-            int slowModeLength = Properties.ADVICE_SLOWMODE_LENGTH * 1000;
+            int slowModeSeconds = Properties.ADVICE_SLOWMODE_LENGTH;
+            int slowModeLength = slowModeSeconds * 1000;
 
             if ((GameLoop.GameLoopTime - lastAdviceTick) < slowModeLength && client.Account.PrivLevel == 1) // 60 secs
             {
                 // Message: You must wait {0} seconds before using this command again.
-                ChatUtil.SendSystemMessage(client, "PLCommands.Advice.List.Wait", Properties.ADVICE_SLOWMODE_LENGTH - (GameLoop.GameLoopTime - lastAdviceTick) / 1000);
+                ChatUtil.SendSystemMessage(client, "PLCommands.Advice.List.Wait", slowModeSeconds - (GameLoop.GameLoopTime - lastAdviceTick) / 1000);
                 return;
             }
 
@@ -88,10 +89,32 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayersForRealmWideChatMessage(client.Player))
+            // Check if cross-realm chat is enabled
+            if (Properties.ENABLE_ADVICE_XREALM_CHAT)
             {
-                // Message: [ADVICE {0}] {1}: {2}
-                ChatUtil.SendAdviceMessage(otherPlayer, "Social.SendAdvice.Msg.Channel", GetRealmString(client.Player.Realm), client.Player.Name, msg);
+                // Send to all players
+                foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayers())
+                {
+                    // Skip if the receiving player has the sender on their ignore list
+                    if (otherPlayer.IgnoreList.Contains(client.Player.Name))
+                        continue;
+
+                    // Message: [ADVICE {0}] {1}: {2}
+                    ChatUtil.SendAdviceMessage(otherPlayer, "Social.SendAdvice.Msg.Channel", GetRealmString(client.Player.Realm), client.Player.Name, msg);
+                }
+            }
+            else
+            {
+                // Send only to players in the same realm
+                foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayers(RealmPredicate, client.Player.Realm))
+                {
+                    // Skip if the receiving player has the sender on their ignore list
+                    if (otherPlayer.IgnoreList.Contains(client.Player.Name))
+                        continue;
+
+                    // Message: [ADVICE {0}] {1}: {2}
+                    ChatUtil.SendAdviceMessage(otherPlayer, "Social.SendAdvice.Msg.Channel", GetRealmString(client.Player.Realm), client.Player.Name, msg);
+                }
             }
 
             if (Properties.DISCORD_ACTIVE)
@@ -103,6 +126,11 @@ namespace DOL.GS.Commands
             static bool Predicate(GamePlayer player, (eRealm realm, bool isGm) args)
             {
                 return player.Advisor && ((player.Realm == args.realm && !player.IsAnonymous) || args.isGm);
+            }
+
+            static bool RealmPredicate(GamePlayer player, eRealm realm)
+            {
+                return player.Realm == realm;
             }
         }
 

@@ -14,6 +14,7 @@ namespace DOL.Database
         private bool _allowDelete = true;
         private string _objectId;
         private int? _cachedHash;
+        private bool _isDatabaseWriteProtected;
 
         public virtual bool UsesPreCaching => AttributeUtil.GetPreCachedFlag(GetType());
 
@@ -22,6 +23,13 @@ namespace DOL.Database
 
         [Browsable(false)]
         public bool IsPersisted { get; set; }
+
+        /// <summary>
+        /// Gets whether this object is prohibited from being added, saved, or deleted through the database.
+        /// Objects loaded without relations are write-protected because they are only partially hydrated.
+        /// </summary>
+        [Browsable(false)]
+        public bool IsDatabaseWriteProtected => _isDatabaseWriteProtected;
 
         [Browsable(false)]
         public virtual bool AllowAdd
@@ -73,6 +81,21 @@ namespace DOL.Database
             _snapshot = (DataObject) MemberwiseClone();
             _snapshot._snapshot = null;
             _snapshot.Dirty = false;
+        }
+
+        internal void ProtectFromDatabaseWrites()
+        {
+            _isDatabaseWriteProtected = true;
+        }
+
+        internal DataObject CreateDatabaseWriteProtectedCopy()
+        {
+            var obj = (DataObject) MemberwiseClone();
+            obj._snapshot = null;
+            obj.Dirty = false;
+            obj.ProtectFromDatabaseWrites();
+            obj.TakeSnapshot();
+            return obj;
         }
 
         public List<ElementBinding> GetDirtyBindings(DataTableHandler tableHandler)

@@ -15,7 +15,8 @@ namespace DOL.GS
         private bool _wasMeleeWeaponSwitchForced; // Used to prevent NPCs from switching to their ranged weapon automatically if they explicitly switched to a melee weapon during combat.
 
         private static int LosCheckInterval => Properties.CHECK_LOS_DURING_RANGED_ATTACK_MINIMUM_INTERVAL;
-        private bool IsArcherGuardOrImmobile => _npcOwner is GuardArcher || _npcOwner.MaxSpeedBase == 0;
+        private bool IsArcherGuardOrImmobile => (_npcOwner is GuardArcher || _npcOwner.MaxSpeedBase == 0)
+            && _npcOwner.Brain is not RelicSquadGuardBrain;
 
         public NpcAttackAction(GameNPC owner) : base(owner)
         {
@@ -66,6 +67,19 @@ namespace DOL.GS
 
             if (!_npcOwner.IsAttacking)
                 return false;
+
+            // Controlled pets can keep acting on stealthed targets only while their owner can still detect them.
+            if (_npcOwner.Brain is IControlledBrain controlledBrain && _target is GamePlayer stealthedPlayer && stealthedPlayer.IsStealthed)
+            {
+                GamePlayer petOwner = controlledBrain.GetPlayerOwner();
+
+                if (petOwner == null || ((petOwner.CharacterClass.ID != (int) eCharacterClass.Hunter || _npcOwner is not GameSummonedPet) && !petOwner.CanDetect(stealthedPlayer)))
+                {
+                    (_npcOwner.Brain as StandardMobBrain)?.RemoveFromAggroList(stealthedPlayer);
+                    _npcOwner.StopAttack();
+                    return false;
+                }
+            }
 
             int meleeAttackRange = _npcOwner.MeleeAttackRange;
             int maxSpeed = _npcOwner.MaxSpeed;
@@ -337,7 +351,6 @@ namespace DOL.GS
         private abstract class CheckLosTimerBase : ECSGameTimerWrapperBase, ILosCheckListener
         {
             protected readonly NpcAttackAction _attackAction;
-            private GamePlayer _losChecker;
 
             public GameLiving Target { get; private set; }
             public GameLiving ResolvedTarget { get; set; }
@@ -360,27 +373,20 @@ namespace DOL.GS
                 if (newTarget == null)
                 {
                     Target = null;
-                    _losChecker = null;
                     Stop();
                     return;
                 }
 
                 Target = newTarget;
-                RefreshLosCheckerForCurrentTarget();
                 Start(0);
-            }
-
-            public void RefreshLosCheckerForCurrentTarget()
-            {
-                _losChecker = _attackAction._npcOwner.Brain.GetLosChecker(Target);
             }
 
             protected override int OnTick(ECSGameTimer timer)
             {
-                if (_losChecker == null || Owner.ObjectState is not eObjectState.Active)
+                if (Target == null || Owner.ObjectState is not eObjectState.Active)
                     return 0;
 
-                _losChecker.Out.SendLosCheckRequest(Owner, Target, this);
+                LosCheckHandler.Request(Owner, Target, this);
                 return LosCheckInterval;
             }
 
@@ -390,12 +396,9 @@ namespace DOL.GS
                 if (_attackAction._npcOwner.CurrentRegion.GetObject(targetId) is not GameLiving target || target != Target)
                     return;
 
-                // Refresh the LoS checker if the current one stops responding, and wait for a reply.
+                // A client checker stopped responding; the next tick asks again.
                 if (response is LosCheckResponse.Timeout && IsAlive)
-                {
-                    RefreshLosCheckerForCurrentTarget();
                     return;
-                }
 
                 ResolvedTarget = target;
                 HasLos = response is LosCheckResponse.True;

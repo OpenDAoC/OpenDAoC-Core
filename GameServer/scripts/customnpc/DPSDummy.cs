@@ -233,7 +233,10 @@ namespace DOL.GS
                 DbInventoryItem invItem = new()
                 {
                     Item_Type = slot,
-                    Object_Type = (int) armorType
+                    Object_Type = (int) armorType,
+                    Level = Level,
+                    Condition = 50000,
+                    MaxCondition = 50000
                 };
 
                 invItem = GenerateItemNameModel(invItem);
@@ -272,7 +275,7 @@ namespace DOL.GS
             }
 
             item.Quality = 100;
-            item.Condition = 100;
+            item.Condition = 50000;
             return item;
         }
 

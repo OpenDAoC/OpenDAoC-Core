@@ -7,11 +7,27 @@
           "type": "process",
           "args": [
               "build",
-              "${workspaceFolder}/Net5/DOLdotnetLinux.sln",
+              "${workspaceFolder}/DOLLinux.sln",
               "/property:GenerateFullPaths=true",
               "/consoleloggerparameters:NoSummary"
           ],
           "problemMatcher": "$msCompile"
+      },
+      {
+          "label": "build-detour",
+          "type": "shell",
+          "command": "cmake -DCMAKE_BUILD_TYPE=Release .. && make && rm -f \"${workspaceFolder}/Debug/lib/Detour.so\" && cp Detour.so \"${workspaceFolder}/Debug/lib/Detour.so\"",
+          "options": {
+              "cwd": "${workspaceFolder}/Pathing/Detour/build"
+          }
+      },
+      {
+          "label": "build-server",
+          "dependsOn": [
+              "build-detour",
+              "build"
+          ],
+          "dependsOrder": "sequence"
       },
       {
           "label": "publish",
@@ -19,7 +35,7 @@
           "type": "process",
           "args": [
               "publish",
-              "${workspaceFolder}/Net5/DOLdotnetLinux.sln",
+              "${workspaceFolder}/DOLLinux.sln",
               "/property:GenerateFullPaths=true",
               "/consoleloggerparameters:NoSummary"
           ],

@@ -1,4 +1,5 @@
 using System;
+using DOL.GS.AntiCheat;
 using DOL.GS.ServerProperties;
 using DOL.GS.Styles;
 
@@ -67,10 +68,29 @@ namespace DOL.GS.PacketHandler.Client.v168
                 }
             }
 
+            ActionTimingMonitor.Record(
+                client,
+                packet,
+                ActionTimingKind.Skill,
+                (byte)index,
+                (byte)type,
+                name: sk?.Name,
+                outcome: sk == null ? ActionTimingOutcome.Rejected : ActionTimingOutcome.Accepted,
+                resolvedSkill: sk);
+
             // we really got a skill !
             if (sk == null)
             {
                 player.Out.SendMessage("Skill is not implemented.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            // [BT] Casting sequence.
+            bool awaitingSequenceInput = player.castingComponent.AwaitingSequenceInput;
+
+            if (awaitingSequenceInput && sk is not Style && Properties.ALLOW_SPELL_SEQUENCES)
+            {
+                player.castingComponent.HandleBinding(sk, sksib);
                 return;
             }
 
@@ -82,10 +102,15 @@ namespace DOL.GS.PacketHandler.Client.v168
             }
             else if (sk is Ability ability)
                 player.castingComponent.RequestUseAbility(ability);
-            else if (sk is Spell spell)
+            else if (sk is Spell spell && sksib is SpellLine spellLine)
             {
-                if (sksib is SpellLine spellLine)
-                    player.CastSpell(spell, spellLine);
+                if (player.castingComponent.AwaitingSequenceInput && Properties.ALLOW_SPELL_SEQUENCES)
+                {
+                    player.castingComponent.HandleBinding(spell, spellLine);
+                    return;
+                }
+
+                player.CastSpell(spell, spellLine);
             }
             else if (sk is Style style)
             {
@@ -99,8 +124,19 @@ namespace DOL.GS.PacketHandler.Client.v168
                         return;
                     }
 
-                    player.Out.SendMessage($"You will now use {style.Name} as your backup.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    player.styleComponent.AutomaticBackupStyle = style;
+                    bool success = player.styleComponent.CreateAutomaticBackupStyleKey(style, out var key, out string outputReason);
+                    if (!success)
+                    {
+                        player.Out.SendMessage($"Failed to set automatic backup style: {outputReason}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return;
+                    }
+
+                    player.Out.SendMessage(outputReason, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.styleComponent.AutomaticBackupStyleMap[key] = style;
+
+                    if (player is BTPlayer btPlayer)
+                        btPlayer.OnDoAction(EPlayerAction.ConfigureBackupStyle, EventArgs.Empty);
+
                     return;
                 }
 

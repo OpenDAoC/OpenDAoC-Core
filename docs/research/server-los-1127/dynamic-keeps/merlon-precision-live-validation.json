@@ -1,0 +1,38 @@
+{
+  "before": [
+    "PreciseMovement=<652335.44, 344558.72, 5284.3667>",
+    "Merlon probe: server=False;client=True;status=Completed;elapsed=94"
+  ],
+  "observedSourceFeet": [
+    652335.4375,
+    344558.71875,
+    5284.366699
+  ],
+  "roundedSourceFeet": [
+    652335,
+    344558,
+    5284
+  ],
+  "targetFeet": [
+    652246,
+    344437,
+    4696
+  ],
+  "nativeFloatOffset": 50,
+  "serverFloatOffset": 55,
+  "isolation": "Integer source hits frame for float offsets50 and55; fractional source clears for both. Source rounding explains this measured mismatch independently of target float policy.",
+  "afterMerlonSeed": [
+    "Merlon: rounded ray clear=False; precise ray clear=True; solid wall clear=False"
+  ],
+  "afterWindowSeed": [
+    "Retained window NPC endpoint clear=True; retained solid-wall ray clear=False"
+  ],
+  "validation": {
+    "focusedLosTestsPassed": 128,
+    "timeTrialsPassed": 109,
+    "startupSeconds": 131.937,
+    "state": "running"
+  },
+  "modelHeightsSha256": "c763f8e7408661c911ac540e4238a0c814ecdfa4f81c3bdf13375ab0a473b0ee",
+  "freshClientAfterRestart": "not yet repeated; original completed client reply was True; restored exact ray and caller wiring validated by live fixture and tests"
+}

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="epic-albion-master-ferowl"
+     version="1"
+     name="Master Ferowl"
+     model="61"
+     level="50"
+     size="51"
+     realm="1"
+     speed="0"
+     respawnInterval="5m"
+     guild="">
+    <spawn regionId="239"
+           x="559461"
+           y="510653"
+           z="2712"
+           heading="3607" />
+    <equipment>
+        <item slot="FeetArmor"
+              model="143"
+              color="0" />
+        <item slot="TorsoArmor"
+              model="58"
+              color="38" />
+        <item slot="Cloak"
+              model="57"
+              color="34" />
+        <item slot="TwoHandWeapon"
+              model="19"
+              color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

@@ -146,5 +146,9 @@ namespace DOL.Events
         /// The InterruptExpired event is fired when a living's interrupt timer expires.
         /// </summary>
         public static readonly GameLivingEvent InterruptExpired = new GameLivingEvent("GameLiving.InterruptExpired");
+        /// <summary>
+        /// The LootItem event is fired when a living loots an item
+        /// </summary>
+        public static readonly GameLivingEvent LootItem = new GameLivingEvent("GameLiving.LootItem");
     }
 }

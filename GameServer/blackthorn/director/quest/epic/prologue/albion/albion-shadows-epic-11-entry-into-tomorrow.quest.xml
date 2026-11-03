@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-shadows-epic-11-entry-into-tomorrow"
+       version="7"
+       name="Epic - Entry Into Tomorrow"
+       startNpcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"
+       minLevel="11"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-shadows-epic-15-rebellion-accepted">
+    <summary>Begin with your Guild of Shadows trainer in Camelot, recover two rough Crediac stones from Frund and Agisthil, have Omis shape them at Swanton Keep, and use the finished Crediac against Brodic in Black Mountains South.</summary>
+    <story>Your trainer sends you to Captain Dillon in Black Mountains South, where an undead wanderer named Brodic has outlasted ordinary steel. Frund and Agisthil stole the rough stones needed to make a Crediac, so you must recover both, carry them to Omis at Swanton Keep, and return with the finished stone to the hills near Ludlow. When Brodic falls, the Crediac will have served the purpose for which this chapter was entrusted to you.</story>
+    <notes>
+        Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=80, Entry Into Tomorrow. The archive lists Albion, Cabalist, Infiltrator, Mercenary, Necromancer, Reaver, and Heretic, levels 11 through 50, one regular completion, and the trainer to Captain Dillon to Frund, Agisthil, Omis, Brodic, and Captain Dillon route. The period sources disagree on northern and southern Black Mountains wording; the later correction and the live anchors support Captain Dillon, Frund, Agisthil, and Brodic in zone 2 Black Mtns. South, with Omis in zone 3 Black Mtns. North at verified Swanton Keep. The route therefore does not add an invented travel or inspection step.
+
+        Live MariaDB verification on 2026-10-02: Magus Agyfen is the Cabalist trainer at 15d9eccd-1c32-44a6-9c2e-40ced10783da, level 50, realm 1, region 10 City of Camelot, coordinates 32210,26804,7995, template 60163584. Master Eadig is the Infiltrator trainer at 3da67908-4a4c-47d9-90b7-d9cd9c76d5ed, level 50, realm 1, region 10, coordinates 31749,28047,8000, template 60163764. Master Almund is the Mercenary trainer at 99992240, level 50, realm 1, region 10, coordinates 31731,27150,8000, template 60163746. Tatia is the Necromancer trainer at 28981c35-381d-4600-a37f-d3ec378b7855, level 50, realm 1, region 10, coordinates 31382,27259,7823, template 60166813. Charone is the Reaver trainer at 8a5ed225-fcfb-4c5b-94d9-29cf46e8a186, level 25, realm 1, region 10, coordinates 32537,26741,7830, template 60159103. No Camelot HereticTrainer row exists; the only live DiscipleTrainer rows are Disciple Vahreen at fcd77d06-acf8-4b23-8183-9dca12b9abd9 in Humberton Village, level 25, coordinates 508536,476315,2304, and 3b653576-45d1-412a-b9de-436492740fa6 in Cotswold Village, level 25, coordinates 561594,512050,2448. Both are offered to Heretics and the branch accepts either verified trainer.
+
+        The route anchors are Captain Dillon at a0ed2247-cac8-4e85-8b44-1282b6a7df2c, level 43, realm 1, region 239, coordinates 536186,490780,3133; Frund at 3ce2271f-b9f6-4504-b55a-250da35504ba, level 12, neutral realm, region 239, coordinates 491870,484675,1020; Agisthil at 23288262-3dde-40ea-9b58-6e2ab612f326, level 13, neutral realm, region 239, coordinates 537342,451714,2972; Omis at 5eddf464-2886-4084-8607-5a7c5aaff750, level 8, realm 1, region 239, coordinates 510333,381845,8032; and Brodic at dab4b582-ce93-4f91-ae77-26b8536f652b, level 11, neutral realm, region 239, coordinates 520454,444330,3449. The live zone rows are City of Camelot in region 10, Black Mtns. South zone 2, and Black Mtns. North zone 3 in region 239. Verified nearby named areas are Camelot Bind Area, Ludlow Village, Swanton Keep, Humberton Village, and Cotswold Village. The source names the twin towers and thieves camp, but no matching named area is present for those field anchors, so the journal uses verified zone and NPC names only.
+
+        The archive reward pages identify Amulet of Feline Graces for Infiltrators, Bookworm's Ring for Cabalists, Might for Mercenaries, Gem of Black Death for Reavers, Flayed Skin Necklace for Necromancers, and Shield of Heretical Thoughts for Heretics. A later catalog also lists Arawn's Beads for Necromancers, but the archived 2003 route specifically names Flayed Skin Necklace, so the quest grants that single Necromancer reward rather than both. Live templates were queried for WispHeartAmulet, dbe_544043, dbe_886189, dbe_515737, dbe_980587, and small_training_shield. Their live rows contain unrelated modern bonuses, realms, weights, utilities, or class restrictions, so every documented archive field is explicitly overridden below. WispHeartAmulet and small_training_shield are verified structural templates because the exact Feline and Heretical Thoughts templates are absent. The Feline, Might, and Flayed archive pages do not publish utility; those custom definitions leave utility at zero rather than invent a value. The archive publishes Bookworm utility 13.00, Gem utility 16.00, and Shield utility 17.00. The archive does not publish numeric completion experience or coin, so the old 76000 and 1500 values are removed and the rewards retain zero for both; realm and bounty points are also zero.
+
+        The original Crediac glow is a source-described clue, not a Quest Director aggro or proximity event. Omis explains it in dialogue, the player carries the quest-owned Crediac, and Brodic's completion consumes it. The next quest remains albion-shadows-epic-15-rebellion-accepted; live MariaDB verifies Captain Rhodri at 45d3ac8c-b693-4acf-af70-e0f36585e1d4, level 50, realm 1, region 239, coordinates 527928,359821,9088, in Snowdonia zone 12.
+    </notes>
+    <offer-npcs>
+        <npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"
+             class="13" />
+        <npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed"
+             class="9" />
+        <npc npcId="99992240"
+             class="11" />
+        <npc npcId="28981c35-381d-4600-a37f-d3ec378b7855"
+             class="12" />
+        <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186"
+             class="19" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="13, 9, 11, 12, 19" />
+        <quest-completed questId="albion-shadows-epic-07-supply-run" />
+    </eligibility>
+    
+    <on-accept>
+        <message>Your Guild of Shadows trainer has given you the first charge. Speak with that trainer in Camelot, then seek Captain Dillon in Black Mountains South.</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="albion_shadows_epic_11_frunds_rough_stone"
+                     count="1" />
+        <remove-item itemId="albion_shadows_epic_11_agisthils_rough_stone"
+                     count="1" />
+        <remove-item itemId="albion_shadows_epic_11_crediac"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="speak-with-cabalist-trainer"
+              optional="true">
+            <title>Begin with Magus Agyfen</title>
+            <description>Magus Agyfen waits in Camelot with the first instruction for a Cabalist who has completed the earlier Guild of Shadows charge.</description>
+            <goal>Speak with Magus Agyfen, your Cabalist trainer, in Camelot.</goal>
+            <conditions>
+                <class value="13" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Magus Agyfen: The Guild of Shadows does not measure a Cabalist by the quiet of the room in which a duty begins, but by what that Cabalist does when the road leaves Camelot. Captain Dillon stands in Black Mountains South near Ludlow, where an undead wanderer named Brodic has outlasted ordinary steel. Go to Dillon and hear the whole charge. He will tell you why Frund and Agisthil matter, why Omis must shape the stones, and what you must carry back when the danger has been faced.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da" />
+            </objectives>
+            <on-complete>
+                <message>Magus Agyfen has set your path toward Captain Dillon and Black Mountains South.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-infiltrator-trainer"
+              optional="true">
+            <title>Begin with Master Eadig</title>
+            <description>Master Eadig waits in Camelot with the first instruction for an Infiltrator who has completed the earlier Guild of Shadows charge.</description>
+            <goal>Speak with Master Eadig, your Infiltrator trainer, in Camelot.</goal>
+            <conditions>
+                <class value="9" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Eadig: An Infiltrator earns a place in the Guild of Shadows by knowing when patience has ended and action must begin. Captain Dillon waits in Black Mountains South near Ludlow, where Brodic, an undead wanderer, has survived every ordinary attempt to end his threat. Go to Dillon and listen closely. He will name the thieves who stole the rough stones, send you to Omis for the making of a Crediac, and expect you to return after the darkness has been cut away.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed" />
+            </objectives>
+            <on-complete>
+                <message>Master Eadig has set your path toward Captain Dillon and Black Mountains South.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-mercenary-trainer"
+              optional="true">
+            <title>Begin with Master Almund</title>
+            <description>Master Almund waits in Camelot with the first instruction for a Mercenary who has completed the earlier Guild of Shadows charge.</description>
+            <goal>Speak with Master Almund, your Mercenary trainer, in Camelot.</goal>
+            <conditions>
+                <class value="11" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="99992240">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Almund: A Mercenary is trusted with the work that remains when softer answers have failed. Captain Dillon has such work in Black Mountains South near Ludlow. Brodic, an undead wanderer, cannot be ended by common steel, and two thieves named Frund and Agisthil have taken the rough stones needed to make the answer. Go to Dillon first. He will give you the names, the order of the road, and the duty of returning once Omis has made the Crediac whole.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="99992240" />
+            </objectives>
+            <on-complete>
+                <message>Master Almund has set your path toward Captain Dillon and Black Mountains South.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-necromancer-trainer"
+              optional="true">
+            <title>Begin with Tatia</title>
+            <description>Tatia waits in Camelot with the first instruction for a Necromancer who has completed the earlier Guild of Shadows charge.</description>
+            <goal>Speak with Tatia, your Necromancer trainer, in Camelot.</goal>
+            <conditions>
+                <class value="12" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="28981c35-381d-4600-a37f-d3ec378b7855">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Tatia: The dead do not always stay quiet, and the Guild of Shadows has heard one name carried through Black Mountains South near Ludlow. Brodic has become a danger that ordinary steel cannot finish. Go to Captain Dillon and learn why the answer depends on two rough stones stolen by Frund and Agisthil. After you recover them, Omis will shape their promise into a Crediac. Carry that finished stone back into the hills, face what waits there, and return to Dillon with the truth of what you have done.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="28981c35-381d-4600-a37f-d3ec378b7855" />
+            </objectives>
+            <on-complete>
+                <message>Tatia has set your path toward Captain Dillon and Black Mountains South.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-reaver-trainer"
+              optional="true">
+            <title>Begin with Charone</title>
+            <description>Charone waits in Camelot with the first instruction for a Reaver who has completed the earlier Guild of Shadows charge.</description>
+            <goal>Speak with Charone, your Reaver trainer, in Camelot.</goal>
+            <conditions>
+                <class value="19" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Charone: A Reaver knows that some evils cling to the world with more than a living body's strength. Captain Dillon waits in Black Mountains South near Ludlow, where Brodic has become such an evil. Go to Dillon before you draw a blade. He will explain how Frund and Agisthil stole the rough stones, how Omis at Swanton Keep can shape them into a Crediac, and why the finished stone must return to the hills before this chapter can be brought safely back to the Guild.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186" />
+            </objectives>
+            <on-complete>
+                <message>Charone has set your path toward Captain Dillon and Black Mountains South.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-captain-dillon">
+            <title>Meet Captain Dillon</title>
+            <description>Captain Dillon waits in the tower near Ludlow with the charge that will carry this chapter beyond Camelot.</description>
+            <goal>Speak with Captain Dillon in the Black Mountains South.</goal>
+            <npc-behaviors>
+                <npc npcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Captain Dillon: You have come from Camelot at the right hour. Something dead walks in Black Mountains South, and the name Brodic has begun to trouble every road near Ludlow. Ordinary steel will not finish him. Frund and Agisthil, thieves hiding in these hills, stole the two rough stones needed to make a Crediac. Defeat each of them and recover the stones, then take both to Omis at Swanton Keep in Black Mountains North. When Omis has shaped the Crediac, carry it back toward these hills and use its warning to meet Brodic before returning here.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c" />
+            </objectives>
+            <on-complete>
+                <message>Captain Dillon has given you the names and order of the work: Frund, Agisthil, Omis, Brodic, and the road back.</message>
+            </on-complete>
+        </step>
+        <step id="recover-frunds-stone">
+            <title>Recover Frund's Stone</title>
+            <description>Frund holds one of the rough Crediac stones in the south west corner of Black Mountains South. Recover it and keep it safe for Omis.</description>
+            <goal>Defeat Frund in Black Mountains South.</goal>
+            <objectives>
+                <kill mobId="3ce2271f-b9f6-4504-b55a-250da35504ba" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_shadows_epic_11_frunds_rough_stone"
+                           count="1" />
+                <message>You recover Frund's rough Crediac stone.</message>
+            </on-complete>
+        </step>
+        <step id="recover-agisthils-stone">
+            <title>Recover Agisthil's Stone</title>
+            <description>Agisthil holds the second rough Crediac stone in the north east corner of Black Mountains South. Recover it so Omis can join the two stones.</description>
+            <goal>Defeat Agisthil in Black Mountains South.</goal>
+            <objectives>
+                <kill mobId="23288262-3dde-40ea-9b58-6e2ab612f326" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_shadows_epic_11_agisthils_rough_stone"
+                           count="1" />
+                <message>You recover Agisthil's rough Crediac stone.</message>
+            </on-complete>
+        </step>
+        <step id="deliver-rough-crediac-stones-to-omis"
+              requiredObjectives="2">
+            <title>Have Omis Shape the Crediac</title>
+            <description>Carry both rough Crediac stones to Omis at Swanton Keep in Black Mountains North so he can join them into a finished Crediac.</description>
+            <goal>Deliver Frund's and Agisthil's Rough Crediac Stones to Omis at Swanton Keep.</goal>
+            <npc-behaviors>
+                <npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Omis: Captain Dillon still remembers the old work, then. Place both rough stones in my hands, Frund's and Agisthil's, and I will keep them from the thieves who carried them away. Neither stone is enough by itself, so do not mistake the first delivery for the end of the road. When both pieces meet, I can cut and polish the shape that will warn you when Brodic is close and give you a chance to finish what ordinary steel could not. Bring me both stones, and I will make the Crediac whole.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="5eddf464-2886-4084-8607-5a7c5aaff750"
+                              itemId="albion_shadows_epic_11_frunds_rough_stone" />
+                <deliver-item npcId="5eddf464-2886-4084-8607-5a7c5aaff750"
+                              itemId="albion_shadows_epic_11_agisthils_rough_stone" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_shadows_epic_11_frunds_rough_stone"
+                             count="1" />
+                <remove-item itemId="albion_shadows_epic_11_agisthils_rough_stone"
+                             count="1" />
+                <give-item itemId="albion_shadows_epic_11_crediac"
+                           count="1" />
+                <say npcId="5eddf464-2886-4084-8607-5a7c5aaff750">Omis: The two rough stones have answered one another, and the Crediac is whole. Carry it back toward Black Mountains South and the hills near Ludlow. Its warmth and light will guide your attention when Brodic is close, but the stone cannot fight in your place. Meet the undead wanderer, let the Crediac do the work for which it was shaped, and return to Captain Dillon after the danger has been broken. Keep your purpose steady, because the road from here is short in distance but heavy with consequence.</say>
+            </on-complete>
+        </step>
+        <step id="slay-brodic">
+            <title>End Brodic's Shadow</title>
+            <description>Carry the finished Crediac into the northern part of Black Mountains South and face Brodic when its warmth warns that he is close.</description>
+            <goal>Defeat Brodic in the northern part of Black Mountains South.</goal>
+            <objectives>
+                <kill mobId="dab4b582-ce93-4f91-ae77-26b8536f652b" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_shadows_epic_11_crediac"
+                             count="1" />
+                <play-effect effectId="7011" />
+                <message>The Crediac shatters as Brodic falls.</message>
+            </on-complete>
+        </step>
+        <step id="return-to-captain-dillon">
+            <title>Return to Captain Dillon</title>
+            <description>Return to Captain Dillon in Black Mountains South and report that Brodic has been defeated.</description>
+            <goal>Speak with Captain Dillon in Black Mountains South.</goal>
+            <objectives>
+                <interact-npc npcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c" />
+            </objectives>
+            <on-complete>
+                <say npcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c">Captain Dillon: Then Brodic is gone, and Black Mountains South has one less shadow moving through it. You recovered the stones from Frund and Agisthil, carried them to Omis at Swanton Keep, accepted the Crediac he shaped, and used it when the dead wanderer came near. That work demanded more than a sharp weapon; it demanded that you trust the order of the charge and carry each part to the next. I will send word to Camelot of what you have done. When you reach level fifteen, seek Captain Rhodri at Snowdonia Fortress for the next chapter.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="0"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="dbe_544043"
+              count="1"
+              class="13" />
+        <item itemId="dbe_886189"
+              count="1"
+              class="11" />
+        <item itemId="albion_shadows_epic_11_reward_infiltrator_feline"
+              count="1"
+              class="9" />
+        <item itemId="dbe_515737"
+              count="1"
+              class="19" />
+        <item itemId="dbe_980587"
+              count="1"
+              class="12" />
+    </rewards>
+</quest>

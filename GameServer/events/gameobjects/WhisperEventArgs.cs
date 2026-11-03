@@ -31,17 +31,9 @@ namespace DOL.Events
 		/// </summary>
 		/// <param name="target">the target of the whisper</param>
 		/// <param name="text">the text being whispered</param>
-		public WhisperEventArgs(GameObject target, string text) : base(text)
+		public WhisperEventArgs(GameObject target, GameObject source, string text) : base(target, source, text)
 		{
-			this.target = target;
 		}
 
-		/// <summary>
-		/// Gets the target of the whisper
-		/// </summary>
-		public GameObject Target
-		{
-			get { return target; }
-		}
-	}
+    }
 }

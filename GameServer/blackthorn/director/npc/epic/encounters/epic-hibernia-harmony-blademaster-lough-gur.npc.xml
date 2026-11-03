@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="a7bfb7b6-21dd-4216-b88b-d38104968b4b" version="3" name="Blademaster" model="287" level="16" size="50" realm="0" speed="190" respawnInterval="5m" guild="Guardian of the Hollow Oak">
+    <spawn regionId="241" x="411132" y="538050" z="4928" heading="2315" />
+    <equiptemplate id="2064da99-3f23-4066-a80f-6e949329467e" />
+    <behaviors><aggressive aggroLevel="0" aggroRange="0" /></behaviors>
+</npc>

@@ -13,11 +13,14 @@ namespace DOL.GS.ServerRules
 		{
 			return "standard PvE server rules";
 		}
-
-		public override bool IsAllowedToAttack(GameLiving attacker, GameLiving defender, bool quiet)
+        public override bool IsAllowedToAttack(GameLiving attacker, GameLiving defender, bool quiet, bool ignoreAttackerDeath = false)
 		{
-			if (!base.IsAllowedToAttack(attacker, defender, quiet))
+			if (!base.IsAllowedToAttack(attacker, defender, quiet, ignoreAttackerDeath))
 				return false;
+
+			// [BT] Training dummies: any player may attack one, whatever the realms.
+			if (TrainingDummyPlayer.IsAllowedToAttack(attacker, defender) == true)
+				return true;
 
 			// if controlled NPC - do checks for owner instead
 			if (attacker is GameNPC)
@@ -60,6 +63,9 @@ namespace DOL.GS.ServerRules
 			{
 				//allow confused mobs to attack same realm
 				if (attacker is GameNPC && (attacker as GameNPC).IsConfused)
+					return true;
+
+				if (defender is GameNPC npcDef && npcDef.effectListComponent.ContainsEffectForEffectType(eEffect.SeveringTheTether))
 					return true;
 
 				// else, don't allow mobs to attack mobs
@@ -138,16 +144,21 @@ namespace DOL.GS.ServerRules
 
 		public override bool IsAllowedToGroup(GamePlayer source, GamePlayer target, bool quiet)
 		{			
-			return true;
+			if (source == null || target == null || IsGroupingBlockedByTimeTrial(source, target, quiet))
+				return false;
+			return CharacterModeRules.CanInteract(source, target, quiet);
 		}
 
 		public override bool IsAllowedToJoinGuild(GamePlayer source, Guild guild)
 		{
-			return true;
+			return CharacterModeRules.CanUseGuildSystems(source);
 		}
 
 		public override bool IsAllowedToTrade(GameLiving source, GameLiving target, bool quiet)
 		{
+			if (source is GamePlayer sourcePlayer && target is GamePlayer targetPlayer)
+				return CharacterModeRules.CanInteract(sourcePlayer, targetPlayer, quiet);
+
 			return true;
 		}
 

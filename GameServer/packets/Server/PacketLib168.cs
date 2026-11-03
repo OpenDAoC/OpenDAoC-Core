@@ -4,12 +4,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Reflection;
+using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.Effects;
 using DOL.GS.Housing;
 using DOL.GS.Keeps;
-using DOL.GS.PacketHandler.Client.v168;
 using DOL.GS.PlayerTitles;
 using DOL.GS.Quests;
 using DOL.GS.RealmAbilities;
@@ -217,7 +217,7 @@ namespace DOL.GS.PacketHandler
 							pak.WriteByte(
 								(byte) ((((characters[j].Race & 0x10) << 2) + (characters[j].Race & 0x0F)) | (characters[j].Gender << 4)));
 							// race max value can be 0x1F
-							pak.WriteShortLowEndian((ushort) characters[j].CurrentModel);
+							pak.WriteShortLowEndian(characters[j].GetCharacterSelectionModel());
 							pak.WriteByte((byte) characters[j].Region);
 							if (reg == null || (int) m_gameClient.ClientType > reg.Expansion)
 								pak.WriteByte(0x00);
@@ -596,6 +596,7 @@ namespace DOL.GS.PacketHandler
 			if (m_gameClient.ClientState == GameClient.eClientState.CharScreen)
 				return;
 
+
 			// types not supported by 1.68+ clients
 			switch (type)
 			{
@@ -702,6 +703,7 @@ namespace DOL.GS.PacketHandler
 
 		public virtual void SendObjectGuildID(GameObject obj, Guild guild)
 		{
+			if (m_gameClient.Player.IsSimulatedPlayer) return;
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.ObjectGuildID)))
 			{
 				pak.WriteShort(obj.ObjectID);
@@ -883,6 +885,8 @@ namespace DOL.GS.PacketHandler
 			else if (obj is GameNPC npc)
 				oType = npc.Health > 0 ? 1 : 0;
 
+			if (m_gameClient.Player != null && m_gameClient.Player.IsSimulatedPlayer) return;
+			
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.RemoveObject)))
 			{
 				pak.WriteShort(obj.ObjectID);
@@ -1027,7 +1031,7 @@ namespace DOL.GS.PacketHandler
 
 				if (npc.IsMoving && !npc.IsAtDestination)
 				{
-					speed = npc.CurrentSpeed;
+					speed = npc.movementComponent.SpeedForClient;
 					speedZ = (ushort) npc.movementComponent.Velocity.Z;
 				}
 
@@ -1376,7 +1380,7 @@ namespace DOL.GS.PacketHandler
 				SendTCP(pak);
 			}
 
-			m_gameClient.Player.TempProperties.SetProperty(DialogResponseHandler.GROUP_INVITE_KEY, invitingPlayer.Name);
+			m_gameClient.Player.TempProperties.SetProperty(Client.v168.DialogResponseHandler.GROUP_INVITE_KEY, invitingPlayer.Name);
 		}
 
 		public virtual void SendGuildInviteCommand(GamePlayer invitingPlayer, string inviteMessage)
@@ -1395,10 +1399,10 @@ namespace DOL.GS.PacketHandler
 				SendTCP(pak);
 			}
 
-			m_gameClient.Player.TempProperties.SetProperty(DialogResponseHandler.GUILD_INVITE_KEY, invitingPlayer.Name);
+			m_gameClient.Player.TempProperties.SetProperty(Client.v168.DialogResponseHandler.GUILD_INVITE_KEY, invitingPlayer.Name);
 		}
-
-		public virtual void SendGuildLeaveCommand(GamePlayer invitingPlayer, string inviteMessage)
+        private const ushort MAX_STORY_LENGTH = 1000;
+        public virtual void SendGuildLeaveCommand(GamePlayer invitingPlayer, string inviteMessage)
 		{
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.Dialog)))
 			{
@@ -1413,35 +1417,22 @@ namespace DOL.GS.PacketHandler
 				pak.WriteByte(0x00);
 				SendTCP(pak);
 			}
-		}
-
-		public virtual void SendQuestOfferWindow(GameNPC questNPC, GamePlayer player, RewardQuest quest)
+        }
+        public virtual void SendQuestWindow(GameObject questGiver, GamePlayer player, RewardQuestBase quest, bool offer) // patch 0026
 		{
 		}
+        public virtual void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, PlayerRewardQuestProgress quest)
+        {
+        }
 
-		public virtual void SendQuestRewardWindow(GameNPC questNPC, GamePlayer player, RewardQuest quest)
-		{
-		}
+        public virtual void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, RewardQuestTemplate quest)
+        {
+        }
 
-		public virtual void SendQuestOfferWindow(GameNPC questNPC, GamePlayer player, DataQuest quest)
-		{
-		}
 
-		public virtual void SendQuestRewardWindow(GameNPC questNPC, GamePlayer player, DataQuest quest)
-		{
-		}
-
-		protected virtual void SendQuestWindow(GameNPC questNPC, GamePlayer player, RewardQuest quest, bool offer)
-		{
-		}
-
-		protected virtual void SendQuestWindow(GameNPC questNPC, GamePlayer player, DataQuest quest, bool offer)
-		{
-		}
-
-		// i'm reusing the questsubscribe command for quest abort since its 99% the same, only different event dets fired
-		// data 3 defines wether it's subscribe or abort
-		public virtual void SendQuestSubscribeCommand(GameNPC invitingNPC, ushort questid, string inviteMessage)
+        // i'm reusing the questsubscribe command for quest abort since its 99% the same, only different event dets fired
+        // data 3 defines wether it's subscribe or abort
+        public virtual void SendQuestSubscribeCommand(GameNPC invitingNPC, ushort questid, string inviteMessage)
 		{
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.Dialog)))
 			{
@@ -1532,10 +1523,7 @@ namespace DOL.GS.PacketHandler
 
 		public virtual bool SendLosCheckRequest(GameObject source, GameObject target, ILosCheckListener listener)
 		{
-			if (m_gameClient.ClientState is not GameClient.eClientState.Playing)
-				return false;
-
-			return m_gameClient.Player.LosCheckHandler.StartLosCheck(source, target, listener);
+			return m_gameClient.Player?.LosCheckHandler.StartLosCheck(source, target, listener) ?? false;
 		}
 
 		public virtual void SendQuestListUpdate()
@@ -1931,7 +1919,7 @@ namespace DOL.GS.PacketHandler
 					pak.WriteShort((ushort) Money.GetCopper(m_gameClient.Player.TradeWindow.PartnerTradeMoney));
 
 					pak.WriteShort(0x0000);
-					ArrayList items = m_gameClient.Player.TradeWindow.PartnerTradeItems;
+                    List<DbInventoryItem> items = m_gameClient.Player.TradeWindow.PartnerTradeItems;
 					if (items != null)
 					{
 						pak.WriteByte((byte) items.Count);
@@ -2282,6 +2270,11 @@ namespace DOL.GS.PacketHandler
 			if (m_gameClient.Player == null)
 				return;
 
+            if (m_gameClient.Player is BTPlayer btp)
+            {
+                //this is so ugly, but saves so much time:)
+                btp.WebSocket.SendPlayerInfo();
+            }
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.VariousUpdate)))
 			{
 				pak.WriteByte(0x08); //subcode
@@ -2628,10 +2621,10 @@ namespace DOL.GS.PacketHandler
 
 
 			// send RA usable by this class
-			var raList = SkillBase.GetClassRealmAbilities(m_gameClient.Player.CharacterClass.ID).Where(ra => !(ra is RR5RealmAbility));
+			var raList = RealmAbilityTraining.GetAvailableAbilities(m_gameClient.Player);
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.TrainerWindow)))
 			{
-				pak.WriteByte((byte) raList.Count());
+				pak.WriteByte((byte) raList.Count);
 				pak.WriteByte((byte) m_gameClient.Player.RealmSpecialtyPoints);
 				pak.WriteByte(1);
 				pak.WriteByte(0);
@@ -2748,10 +2741,14 @@ namespace DOL.GS.PacketHandler
 			}
 		}
 
+		// The player can suppress the game client's buff bar. Checked by every icon update so no call site can leak
+		// an icon through; `SendClearAllIcons` is deliberately exempt so hiding can still wipe what is on screen.
+		protected bool AreEffectIconsSuppressed => m_gameClient.Player is GamePlayer player && player.HideGameEffectIcons;
+
 		public virtual void SendUpdateIcons(IList changedEffects, ref int lastUpdateEffectsCount)
 		{
 			byte fxcount = 0;
-			if (m_gameClient.Player == null)
+			if (m_gameClient.Player == null || AreEffectIconsSuppressed)
 				return;
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.UpdateIcons)))
 			{
@@ -2789,6 +2786,24 @@ namespace DOL.GS.PacketHandler
 		public virtual void SendUpdateIcons(ref int lastUpdateEffectsCount, bool forced)
 		{
 			SendUpdateIcons(null, ref lastUpdateEffectsCount);
+		}
+
+		// Legacy clients receive the full effect list on every update, so an empty list clears the buff bar.
+		public virtual void SendClearAllIcons(ref int lastUpdateEffectsCount)
+		{
+			if (m_gameClient.Player == null)
+				return;
+
+			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.UpdateIcons)))
+			{
+				pak.WriteByte(0); // effects count
+				pak.WriteByte(0); // unknown
+				pak.WriteByte(0); // unknown
+				pak.WriteByte(0); // unknown
+				SendTCP(pak);
+			}
+
+			lastUpdateEffectsCount = 0;
 		}
 
 		public virtual void SendLevelUpSound()
@@ -3820,7 +3835,7 @@ namespace DOL.GS.PacketHandler
 				else
 				{
 					ReadOnlySpan<char> nameSpan = quest.Name;
-					ReadOnlySpan<char> descSpan = quest.Description;
+					ReadOnlySpan<char> descSpan = "";// quest.Description;
 
 					if (nameSpan.Length > byte.MaxValue)
 						nameSpan = nameSpan[..byte.MaxValue];
@@ -3973,7 +3988,7 @@ namespace DOL.GS.PacketHandler
 								(byte) (updatedSlot - (int) eInventorySlot.Consignment_First + (int) eInventorySlot.HousingInventory_First));
 						else
 							pak.WriteByte((byte) (updatedSlot));
-						DbInventoryItem item = m_gameClient.Player.Inventory.GetItem((eInventorySlot) updatedSlot);
+						DbInventoryItem item = m_gameClient.Player.Inventory.GetVisualItem((eInventorySlot) updatedSlot);
 
 						if (item == null)
 						{
@@ -4124,8 +4139,8 @@ namespace DOL.GS.PacketHandler
 			pak.WriteByte((byte) (item.PlacementMode - 2));
 		}
 
-		public virtual void SendDelveInfo(string info)
-		{
+		public virtual void SendDelveInfo(string info, string from = "")
+        {
 		}
 	}
 }

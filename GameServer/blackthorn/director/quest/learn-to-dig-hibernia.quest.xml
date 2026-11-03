@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="draft"
+       id="learn-to-dig-hibernia"
+       version="1"
+       name="What the Barrow Keeps"
+       category="Journal"
+       startNpcId="nessa-dig"
+       minLevel="1"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="muire-01-courtesy-for-hellhag">
+    <summary>Nessa the Sifter teaches how to search the remains of your fallen foes for the loot they carry.</summary>
+    <story>Nessa reads the land the way druids read leaves: closely, and with expectations. She says every fallen thing settles its debts into whatever it leaves behind, and she means to show you where those debts are kept.</story>
+    <eligibility>
+        <realm value="Hibernia" />
+    </eligibility>
+    <on-accept>
+        <message>Nessa smiles. "Any creature you slay leaves remains worth sifting. Go lay two down, then sift what they leave behind."</message>
+    </on-accept>
+    <steps>
+        <step id="hunt">
+            <title>Spoils of the Fight</title>
+            <description>Defeat any 2 creatures near Tir Na Nog. Whatever a creature carries in life lingers on its remains after death.</description>
+            <objectives>
+                <kill count="2" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="nessa-dig">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Any hostile creature will serve. When one falls, pause before moving on. Its remains can be sifted.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="dig">
+            <title>Sift the Remains</title>
+            <description>Stand close to the remains of the last creature you killed and type /dig to search through them for potential loot.</description>
+            <objectives>
+                <use-command command="dig" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="nessa-dig">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Stand near your last kill and type /dig. Be patient, and the remains will reveal what they keep.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="report">
+            <title>The Sifter's Blessing</title>
+            <description>Return to Nessa the Sifter in Tir Na Nog.</description>
+            <objectives>
+                <interact-npc npcId="nessa-dig" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="nessa-dig">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Well done. Sift every kill from this day forward. The land rewards those who take only what is offered, but take it thoroughly.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+    </steps>
+    <rewards experience="300"
+             money="150"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="draft"
+     id="ardee-puddle-druid"
+     version="1"
+     name="Maeve of the Shallow Deep"
+     model="679"
+     level="20"
+     size="50"
+     realm="3"
+     speed="180"
+     guild="Druid of One Puddle"
+     thinkInterval="500">
+    <!-- Production-grounded hibernia town spawn; fixed and fully script-owned. -->
+    <spawn regionId="241"
+           x="340873"
+           y="468276"
+           z="5200"
+           heading="3120" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">This puddle reflects the whole sky. Whisper [wisdom], but wipe your boots first.</say-to-player>
+        </actions>
+    </on-interact>
+    <on-whisper phrase="wisdom">
+        <conditions>
+            <event-player-within radius="500" />
+        </conditions>
+        <actions>
+            <emote name="Meditate" />
+            <say-to-player target="event-player">The puddle says: avoid deep conclusions before breakfast.</say-to-player>
+        </actions>
+    </on-whisper>
+</npc>

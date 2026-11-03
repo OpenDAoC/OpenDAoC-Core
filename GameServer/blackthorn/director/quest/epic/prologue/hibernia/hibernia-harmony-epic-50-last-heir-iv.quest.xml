@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="hibernia-harmony-epic-50-last-heir-iv"
+       version="9"
+       name="Epic - Last Heir IV"
+       startNpcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64"
+       minLevel="49"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Defeat Cailean, return Develin's Horn to Donnchadh, receive Chieftess Niamh's letter, and deliver it to Talriese, the armor merchant in Innis Carthaig.</summary>
+    <story>You have followed Morven's shadow from the first warning to Cailean, the creation whose defeat closes this hunt. Develin's Horn is the proof carried from the previous trial; return it to Donnchadh at Innis Parthanan Farm, then bring word of the victory to Chieftess Niamh. She will put her authority behind your service with a letter to Talriese, the armor merchant across town. His answer is the armor prepared for your calling, and the fitting close to this long pursuit. Revelin's ring is a separate, optional kindness.</story>
+    <notes>Sources: Allakhazam Last Heir level-50 archive and the corrected original flow supplied for this quest. The main route is: defeat Cailean, give Develin's Horn to Donnchadh at Innis Parthanan Farm, receive a letter from Chieftess Niamh, then deliver it to Talriese, the armor merchant across Innis Carthaig. The user confirmed that Talriese is NPC ID e87390f6-dd86-4560-bf78-dd63894b94f9, which is the existing recipient reference used by the delivery objective. Revelin's Ring is an optional side quest started after Donnchadh accepts the horn; it is not a prerequisite for Niamh or the armor reward. The ring remains 30 hits, 10% Cold resistance, and 10% Crush resistance. The Revelin NPC spawn data is in the accompanying local NPC XML. XP, coin, and class armor rewards are retained. On abandon, the horn is removed and reissued so it remains available to restart level 50 whether the player had already handed it to Donnchadh or still carried it; the level-50 letter is discarded.</notes>
+    <offer-npcs>
+        <npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64"
+             class="43" />
+        <npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0"
+             class="47" />
+        <npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959"
+             class="42" />
+        <npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd"
+             class="55" />
+        <npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6"
+             class="56" />
+    </offer-npcs>
+    <legacy-repair-items>
+        <item itemId="harm47horn" count="1" />
+        <item itemId="harm50letter" count="1" />
+    </legacy-repair-items>
+    
+    <eligibility>
+        <realm value="Hibernia" />
+        <class-any value="43, 47, 42, 55, 56" />
+        <quest-completed questId="hibernia-harmony-epic-47-last-heir-iii" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="harm47horn"
+                     count="1" />
+        <give-item itemId="harm47horn"
+                   count="1" />
+        <remove-item itemId="harm50letter"
+                     count="1" />
+        <message>Develin's Horn remains in your keeping, ready should you take up the hunt again.</message>
+    </on-abandon>
+    <steps>
+        <step id="01-cailean">
+            <title>Morven's Creation</title>
+            <description>Find Cailean in the Cursed Forest, northwest of Granny Fort near the lake. Defeat him, then take Develin's Horn from your earlier hunt to Donnchadh at Innis Parthanan Farm.</description>
+            <goal>Defeat Cailean in the Cursed Forest.</goal>
+            <objectives>
+                <kill mobId="e61473fc-2cfc-404f-9260-8a2f7b53c7bc" />
+            </objectives>
+        </step>
+        <step id="02-horn">
+            <title>The Horn Returned</title>
+            <description>Give Develin's Horn to Donnchadh at Innis Parthanan Farm. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Develin's Horn to Donnchadh at Innis Parthanan Farm.</goal>
+            <npc-behaviors>
+                <npc npcId="5a9cb235-34c3-43f7-a131-06336a6fc984">
+                    <on-receive-item itemId="harm47horn">
+                        <actions>
+                            <say-to-player target="event-player">Develin's Horn is accepted. You have followed this trouble from the whispers around Morven's heir to its source: Cailean has fallen, and the hunt set before you is fulfilled. The horn is proof of the path you carried through, not a thing to be prized for itself; the old story has claimed enough already. Chieftess Niamh should hear what happened. Go to her in Innis Carthaig and tell her Cailean is dead. If you wish, Revelin has an optional ring to offer, separate from your report to Niamh.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="5a9cb235-34c3-43f7-a131-06336a6fc984"
+                              itemId="harm47horn"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="harm47horn"
+                             count="1" />
+                <start-quest questId="hibernia-harmony-epic-50-revelin-ring" />
+            </on-complete>
+        </step>
+        <step id="03-niamh">
+            <title>The Last Heir</title>
+            <description>Cailean's defeat should not disappear as another rumor of Morven's curse. Bring your account to Chieftess Niamh in Innis Carthaig. She will recognize your service with a letter of authority for Talriese, who has the armor prepared for your calling.</description>
+            <goal>Speak with Chieftess Niamh and receive her letter for Talriese in Innis Parthanan Farm.</goal>
+            <npc-behaviors>
+                <npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Cailean has fallen, and Donnchadh has accepted Develin's Horn. Your deeds have brought Morven's long shadow to its last turn, but a victory deserves more than a brief report that fades from memory. I entrust you with this letter for Talriese, written in my authority as Chieftess and naming the service you have completed. He will answer it with the armor prepared for your calling. Carry it across Innis Carthaig and place your trust in my word. Revelin's ring is a kindness apart from this charge; whether you claim it or not, you have earned this recognition.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6" />
+            </objectives>
+            <on-complete>
+                <message>Niamh entrusts you with her letter for Talriese; her authority carries your deed beyond the farm and forest. Take it across town.</message>
+                <give-item itemId="harm50letter"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="04-armor-merchant">
+            <title>Talriese's Armor</title>
+            <description>Talriese waits across Innis Carthaig. Niamh's letter carries her recognition of your service and her order for armor suited to your calling. Give it to him; he will place the six prepared pieces in your hands and bring the hunt for Morven's creation to its close.</description>
+            <goal>Give Niamh's letter to Talriese in Innis Carthaig.</goal>
+            <npc-behaviors>
+                <npc npcId="e87390f6-dd86-4560-bf78-dd63894b94f9">
+                    <on-receive-item itemId="harm50letter">
+                        <actions>
+                            <say-to-player target="event-player">Chieftess Niamh's letter is clear: the deed is witnessed, and I am to equip you with the armor of your calling. I know something of the road written between its lines—the horn returned to Donnchadh, the hunt for Cailean, and the resolve it took to see a long duty through. These six pieces were prepared for your discipline, not as ornament for an old name, but as protection for the life you have chosen. Take them as Hibernia's answer to your service. Morven's story brought you here, but what you do in this armor will be your own. May you wear it with purpose; a hard-won ending is also the beginning of a life beyond the quest.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="e87390f6-dd86-4560-bf78-dd63894b94f9"
+                              itemId="harm50letter"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="harm50letter"
+                             count="1" />
+            </on-complete>
+        </step>
+    </steps>
+                <rewards experience="5882511360" money="120000" realmPoints="0" bountyPoints="0">
+            <item itemId="BlademasterEpicBoots" count="1" class="43" />
+            <item itemId="BlademasterEpicGloves" count="1" class="43" />
+            <item itemId="BlademasterEpicVest" count="1" class="43" />
+            <item itemId="BlademasterEpicHelm" count="1" class="43" />
+            <item itemId="BlademasterEpicLegs" count="1" class="43" />
+            <item itemId="BlademasterEpicArms" count="1" class="43" />
+            <item itemId="DruidEpicBoots" count="1" class="47" />
+            <item itemId="DruidEpicVest" count="1" class="47" />
+            <item itemId="DruidEpicHelm" count="1" class="47" />
+            <item itemId="DruidEpicGloves" count="1" class="47" />
+            <item itemId="DruidEpicLegs" count="1" class="47" />
+            <item itemId="DruidEpicArms" count="1" class="47" />
+            <item itemId="MentalistEpicBoots" count="1" class="42" />
+            <item itemId="MentalistEpicHelm" count="1" class="42" />
+            <item itemId="MentalistEpicGloves" count="1" class="42" />
+            <item itemId="MentalistEpicLegs" count="1" class="42" />
+            <item itemId="MentalistEpicArms" count="1" class="42" />
+            <item itemId="MentalistEpicVest" count="1" class="42" />
+            <item itemId="AnimistEpicBoots" count="1" class="55" />
+            <item itemId="AnimistEpicHelm" count="1" class="55" />
+            <item itemId="AnimistEpicGloves" count="1" class="55" />
+            <item itemId="AnimistEpicLegs" count="1" class="55" />
+            <item itemId="AnimistEpicVest" count="1" class="55" />
+            <item itemId="AnimistEpicArms" count="1" class="55" />
+            <item itemId="ValewalkerEpicBoots" count="1" class="56" />
+            <item itemId="ValewalkerEpicHelm" count="1" class="56" />
+            <item itemId="ValewalkerEpicGloves" count="1" class="56" />
+            <item itemId="ValewalkerEpicLegs" count="1" class="56" />
+            <item itemId="ValewalkerEpicVest" count="1" class="56" />
+            <item itemId="ValewalkerEpicArms" count="1" class="56" />
+        </rewards>
+</quest>

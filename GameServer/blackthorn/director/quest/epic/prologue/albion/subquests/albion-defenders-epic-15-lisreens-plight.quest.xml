@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-defenders-epic-15-lisreens-plight"
+       version="8"
+       name="Epic - Lisreen's Plight"
+       startNpcId="99992215"
+       nativeOffer="false"
+       minLevel="15"
+       maxLevel="50"
+       repeatLimit="1"
+       category="Epic">
+    <!--
+        Archive audit source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=501
+        The archive identifies this as an Albion level 15-50 regular quest for Armsman, Scout,
+        Friar, and Theurgist characters. Its route is trainer -> Archibald Oakheart -> ebony
+        fellwood heart from druid seers -> the Salisbury slave camp -> Archibald -> Lady Nimue.
+        The live MariaDB contains the four Camelot trainers, Archibald, Lady Nimue, twelve normal
+        "druid seer" rows, and the Slaver Lands exploration-area controller. The archive's two
+        crate groups are not represented by live WorldObject rows, so the supported /search
+        command is gated by entry into the verified Slaver Lands controller instead of naming or
+        requiring an invented physical crate. Name-matched druid seers remain intentionally broad
+        because the Quest Director runtime receives the normal mob name, not a fixed spawn ID.
+
+        The archive reward page publishes Circlet of the Lake as a level-15 ring with Constitution
+        +3, Crush Resist +4%, and Slash Resist +4%, but no model. No exact live itemtemplate exists;
+        the quest-local reward below uses verified Ring_of_the_Maddened ring geometry and overrides
+        the published reward stats. The 91,920 XP and 300 copper values are the established local
+        adaptation because the archive does not publish numeric amounts.
+
+        This is one of four active child investigations under Legend of the Lake I. It intentionally
+        has no direct nextQuestId. The parent advances to albion-defenders-epic-20-legend-of-the-
+        lake-ii after its required child investigations and sends the player to Lady Nimue at level 20.
+    -->
+    <summary>Recover Lady Nimue's dagger Lisreen from the Salisbury Plains slave camp.</summary>
+    <story>Lady Nimue's dagger Lisreen lies hidden among stolen blades in the Salisbury Plains slave camp. Archibald Oakheart knows that an ebony fellwood heart can reveal the dagger's presence. Recover that heart from a druid seer, carry it into Slaver Lands, and use the search command to find the dagger before returning both the proof and the blade to the people whose next chapter depends on them.</story>
+    <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=501. Live MariaDB verification used the four Camelot class trainers, Archibald Oakheart, Lady Nimue, the normal druid seer population, the Northwest Tower controller, and the Slaver Lands controller. The archive mentions crate groups, but no matching live WorldObject rows exist, so the quest uses the supported search command after verified area entry. The exact Circlet of the Lake template is absent from live itemtemplate; the local reward preserves the archive's published level, ring slot, bonuses, realm, and class eligibility while inheriting only verified ring geometry from Ring_of_the_Maddened. Numeric experience and money remain the established local adaptation because the archive gives no amounts. This child quest intentionally has no direct next quest; its parent advances to Legend of the Lake II at level 20 from Lady Nimue.</notes>
+    
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="2, 10, 3, 5" />
+        <quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="albion_defenders_epic_15_fellwood_heart"
+                     count="1" />
+        <remove-item itemId="albion_defenders_epic_15_lisreen"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="ask-about-lisreen"
+              requiredObjectives="1">
+            <title>Nimue's Lost Dagger</title>
+            <description>Archibald Oakheart at Campacorentin Station knows why Lady Nimue's dagger matters and what can reveal it.</description>
+            <goal>Speak with Archibald Oakheart about Lisreen at Campacorentin Station.</goal>
+            <npc-behaviors>
+                <npc npcId="90d43f9e-a9b0-43bb-92a4-bd0ec354f46a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have reached Archibald Oakheart, and the name you carry from Lady Nimue opens a wound that has not closed. Her dagger, Lisreen, was taken into the Salisbury Plains slave camp with other stolen blades. Archibald knows the slavers will not surrender it willingly, yet he also knows the dagger can be found without turning the whole camp into a blind search. Ask him about [Lisreen] and listen for the proof that can distinguish Nimue's blade from every lesser weapon. Once he has answered, the next road will lead through Salisbury Plains, where a druid seer carries what you need to reveal the dagger's presence.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Lisreen">
+                        <actions>
+                            <say-to-player target="event-player">Lisreen is no ordinary keepsake. Lady Nimue carried the dagger through years of vows, and the slavers now hold it among weapons stolen from people who may never see their own names restored. An ebony fellwood heart will answer the blade's hidden resonance. Travel into Salisbury Plains, defeat a druid seer near Northwest Tower, and take the heart that remains. Then carry that heart into Slaver Lands and use the search command. The heart will tell the search when Lisreen is close, and the dagger can finally be carried home to Lady Nimue.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="90d43f9e-a9b0-43bb-92a4-bd0ec354f46a"
+                             phrase="Lisreen"
+                             prompt="Archibald Oakheart is ready to explain the danger surrounding [Lisreen]. Ask him about the dagger, why its loss matters to Lady Nimue and the Defenders, what proof can reveal it among the Salisbury Plains slave camp's stolen weapons, which place you must reach before searching, and what you must return to Nimue after the blade is recovered. His answer should carry you into the next chapter rather than leave you with a directionless errand." />
+            </objectives>
+        </step>
+        <step id="take-fellwood-heart"
+              requiredObjectives="1">
+            <title>The Seers' Dark Heart</title>
+            <description>Travel to Salisbury Plains near Northwest Tower and defeat a druid seer to recover an Ebony Fellwood Heart.</description>
+            <goal>Defeat a druid seer near Northwest Tower in Salisbury Plains.</goal>
+            <objectives>
+                <kill mobId="druid seer"
+                      match="name"
+                      count="1" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_defenders_epic_15_fellwood_heart"
+                           count="1" />
+                <message>You recover an Ebony Fellwood Heart.</message>
+            </on-complete>
+        </step>
+        <step id="search-slaver-lands"
+              requiredObjectives="2">
+            <title>Search Slaver Lands</title>
+            <description>Carry the Ebony Fellwood Heart into Slaver Lands in Salisbury Plains, then use the search command to reveal Lisreen.</description>
+            <goal>Enter Slaver Lands in Salisbury Plains, then use /search.</goal>
+            <objectives>
+                <enter-area areaId="589cd8c1-7500-464f-acda-9ea8d4911c91" />
+                <use-command command="search" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_defenders_epic_15_lisreen"
+                           count="1" />
+                <message>The fellwood heart answers the search, and you recover Lisreen from the stolen blades.</message>
+            </on-complete>
+        </step>
+        <step id="show-heart-to-archibald"
+              requiredObjectives="1">
+            <title>Oakheart's Proof</title>
+            <description>Return the Ebony Fellwood Heart to Archibald Oakheart at Campacorentin Station so he can confirm the dagger's recovery.</description>
+            <goal>Give the Ebony Fellwood Heart to Archibald Oakheart at Campacorentin Station.</goal>
+            <objectives>
+                <deliver-item npcId="90d43f9e-a9b0-43bb-92a4-bd0ec354f46a"
+                              itemId="albion_defenders_epic_15_fellwood_heart" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_defenders_epic_15_fellwood_heart"
+                             count="1" />
+                <dialogue>Archibald Oakheart studies the recovered heart and lets the silence around it speak before he answers. The old method has not failed: the heart found Lisreen, and the proof now belongs to the story rather than to your pack. He tells you that Lady Nimue must receive the dagger herself, because its return closes the wound opened when it was stolen and gives her the knowledge needed for the Defenders' next investigation. Keep Lisreen safe, travel to Lady Nimue in Camelot Hills, and place the recovered blade in her hands. What began as a missing weapon has become a promise carried from the seers, through the slavers, and back to the woman who remembers its first oath.</dialogue>
+            </on-complete>
+        </step>
+        <step id="return-lisreen"
+              requiredObjectives="1">
+            <title>Return Nimue's Dagger</title>
+            <description>Return Lisreen to Lady Nimue in Camelot Hills and close the chapter that began with the dagger's disappearance.</description>
+            <goal>Give Lisreen to Lady Nimue in Camelot Hills.</goal>
+            <objectives>
+                <deliver-item npcId="99992215"
+                              itemId="albion_defenders_epic_15_lisreen" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_defenders_epic_15_lisreen"
+                             count="1" />
+            </on-complete>
+        </step>
+    </steps>
+        <rewards experience="91920" money="300" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_defenders_epic_15_circlet_of_the_lake" count="1" />
+    </rewards>
+</quest>

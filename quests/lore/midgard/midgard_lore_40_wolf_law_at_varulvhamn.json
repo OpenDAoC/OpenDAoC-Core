@@ -1,0 +1,134 @@
+{
+  "id": "midgard_lore_40_wolf_law_at_varulvhamn",
+  "name": "Wolf-Law in the Open",
+  "storytext": "Miri's cave-law echo points toward the werewolf halls and camps outside Varulvhamn, where hunger has old teeth and older excuses. Gythja of Loki says the werewolves have learned to speak the watch-oath backward, turning warning into invitation and dead witness into permission.",
+  "summary": "Gythja of Loki sends you through the werewolf camps outside Varulvhamn to break the backward-speaking wolf-law.",
+  "acceptText": "Gythja of Loki says a wolf that admits hunger can be fought. A wolf that calls hunger justice must be corrected before it becomes a king.",
+  "finishText": "Gythja of Loki says the wolf-law was only a messenger. The Drakulv have been courting the oath's dead watchers, asking them to abandon warning and join the devouring dark.",
+  "minLevel": 38,
+  "maxLevel": 43,
+  "recommendedLevel": 40,
+  "moneyReward": 0,
+  "expReward": 760000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_36_the_cold_missionaries",
+  "startNpcNames": [
+    "Gythja of Loki"
+  ],
+  "metadata": {
+    "chain": "The Ashen Watch-Oath",
+    "chapterRole": "Open-air wolf-law confrontation",
+    "overarchingStory": "Long ago, Midgard's roads were guarded by an oath between the living and the remembered dead. The living kept names warm by speech and feast-right; the dead warned the roads when oathbreakers, wolf-law, or Drakulv hunger pressed too close. That pact has frayed, and each chapter follows a verified Midgard place where the old warning has started speaking again.",
+    "dbAnchors": "Verified in local MariaDB blackthorn: Gythja of Loki Realm=2 Region=101; Werewolf Camp, Northern Werewolf Outpost, and Southern Werewolf Outpost area controllers Realm=0 Region=240; werewolf warder, werewolf shaman, werewolf commander, and werewolf champion Realm=0 Region=240 near the werewolf camp cluster."
+  },
+  "steps": [
+    {
+      "stepId": "mid-lore-40-loki",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask Gythja of Loki how to answer wolf-law in the open camps.",
+      "targetCount": 1,
+      "npcName": "Gythja of Loki",
+      "regionId": 101,
+      "phrase": "the dead watch forward",
+      "prompt": "The werewolves speak the dead names backward so warning becomes welcome, which is clever in the way a knife hidden in bread is clever. Do not admire it for long. We do not need to begin by walking into Varulvhamn as if every truth must be buried under a roof of stone. The camps outside already preach wolf-law loudly enough. Laugh once, because Loki's children should never let a lie think itself solemn, and then strike hard. If they ask what law you carry, answer [the dead watch forward].",
+      "response": "Good. Now go make the backward-speaking things regret learning grammar, and do try to come back with all the important pieces still attached. More seriously, carry that phrase like a blade with no ornament on it. The wolves will try to make hunger sound like destiny and destiny sound like law. Do not argue with the sermon. Break the mouths preaching it, and listen for the colder voice hiding behind them."
+    },
+    {
+      "stepId": "mid-lore-40-camp",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Reach Werewolf Camp and confront the first open wolf-law.",
+      "targetCount": 1,
+      "areaName": "Werewolf Camp",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At Werewolf Camp, the corrected phrase meets hunger that wants to sound like destiny."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-40-warders",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat werewolf warders repeating the dead names backward.",
+      "targetCount": 5,
+      "mobName": "werewolf warder"
+    },
+    {
+      "stepId": "mid-lore-40-north",
+      "order": 4,
+      "type": "travel_to_area",
+      "description": "Travel to Northern Werewolf Outpost and test the backward law there.",
+      "targetCount": 1,
+      "areaName": "Northern Werewolf Outpost",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At Northern Werewolf Outpost, wolf-law has become command rather than rumor."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-40-shamans",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat werewolf shamans preserving the backward oath.",
+      "targetCount": 3,
+      "mobName": "werewolf shaman"
+    },
+    {
+      "stepId": "mid-lore-40-south",
+      "order": 6,
+      "type": "travel_to_area",
+      "description": "Travel to Southern Werewolf Outpost and break the open-air sermon.",
+      "targetCount": 1,
+      "areaName": "Southern Werewolf Outpost",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At Southern Werewolf Outpost, the backward oath is no longer hidden; it is a challenge."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-40-commanders",
+      "order": 7,
+      "type": "kill_enemies",
+      "description": "Defeat werewolf commanders and champions enforcing wolf-law in the open.",
+      "targetCount": 3,
+      "mobName": "werewolf commander",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The last advisor's chant breaks apart into one clear warning: the dead are being courted by something colder than wolves."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-40-return",
+      "order": 8,
+      "type": "talk_to_npc",
+      "description": "Return to Gythja of Loki with the broken backward chant.",
+      "targetCount": 1,
+      "npcName": "Gythja of Loki",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "There it is. The wolves were messengers wearing appetite, and they were proud enough of the costume to forget who taught them the lines. Better that you broke them in the open where their boast could be seen, not only in a cave where echoes flatter every sermon. Something wants the dead to stop warning us and start welcoming the dark; something has promised them freedom from memory if they betray the roads they once guarded. That answer belongs to Skadi and the high cold truth beyond cleverness."
+        }
+      ]
+    }
+  ]
+}

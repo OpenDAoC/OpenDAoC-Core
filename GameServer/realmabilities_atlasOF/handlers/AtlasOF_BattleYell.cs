@@ -1,56 +1,21 @@
+using System;
 using DOL.Database;
-using DOL.GS.Spells;
+using DOL.AI.Brain;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS.RealmAbilities
 {
-    public class AtlasOF_BattleYell : TimedRealmAbility, ISpellCastingAbilityHandler
+    public class AtlasOF_BattleYell : TimedRealmAbility
     {
         public AtlasOF_BattleYell(DbAbility dba, int level) : base(dba, level) { }
 
-        // ISpellCastingAbilityHandler
-        public Spell Spell { get { return m_spell; } }
-        public SpellLine SpellLine { get { return m_spellline; } }
-        public Ability Ability { get { return this; } }
-
-        private const int m_range = 0; // pbaoe
-        private const int m_radius = 500; //
-        private const eDamageType m_damageType = eDamageType.Natural;
-
-        private DbSpell m_dbspell;
-        private Spell m_spell = null;
-        private SpellLine m_spellline;
+        private const int m_radius = 500;
         private int m_tauntValue = 0;
 
         public override int MaxLevel { get { return 1; } }
-        public override int CostForUpgrade(int level) { return 14; }
+        public override int CostForUpgrade(int level) { return 10; }
         public override int GetReUseDelay(int level) { return 900; } // 15 mins
-        public override bool CheckRequirement(GamePlayer player) { return AtlasRAHelpers.GetAugConLevel(player) >= 3; }
 
-        private void CreateSpell(GamePlayer caster)
-        {
-            m_dbspell = new DbSpell();
-            m_dbspell.Name = "Battle Yell";
-            m_dbspell.Icon = 4231;
-            m_dbspell.ClientEffect = 7276;
-            m_dbspell.Damage = 0;
-            m_dbspell.DamageType = (int)m_damageType;
-            m_dbspell.Target = eSpellTarget.ENEMY.ToString();
-            m_dbspell.Radius = m_radius;
-            m_dbspell.Type = eSpellType.Taunt.ToString();
-            m_dbspell.Value = m_tauntValue;
-            m_dbspell.Duration = 0;
-            m_dbspell.Pulse = 0;
-            m_dbspell.PulsePower = 0;
-            m_dbspell.Power = 0;
-            m_dbspell.CastTime = 0;
-            m_dbspell.EffectGroup = 0;
-            m_dbspell.RecastDelay = GetReUseDelay(0); // Spell code is responsible for disabling this ability and will use this value.
-            m_dbspell.Range = m_range;
-            m_dbspell.Description = "Taunt all enemies in a " 
-                                               + m_radius + " unit radius.";
-            m_spell = new Spell(m_dbspell, caster.Level);
-            m_spellline = GlobalSpellsLines.RealmSpellsSpellLine;
-        }
 
         public override void Execute(GameLiving living)
         {
@@ -61,11 +26,87 @@ namespace DOL.GS.RealmAbilities
                 return;
 
             m_tauntValue = GetTauntValue();
-            CreateSpell(caster);
-            caster.CastSpell(m_spell, m_spellline, this);
+            
+            // Send initial feedback to the caster
+            caster.Out.SendMessage("You let out a mighty battle yell!", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
 
-            // We do not need to handle disabling the skill here. This ability casts a spell and is linked to that spell.
-            // The spell casting code will disable this ability in SpellHandler's FinishSpellcast().
+            // Send howl animation to all players in visibility distance
+            foreach (GamePlayer player in caster.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                if (!player.IsIgnoring(caster))
+                {
+                    player.Out.SendEmoteAnimation(caster, eEmote.Howl);
+                    // Send Bolstering Roar spell effect (visual/sound)
+                    player.Out.SendSpellEffectAnimation(caster, caster, 14376, 0, false, 1);
+                }
+            }
+
+            // Handle all enemies in radius
+            foreach (GameNPC npc in caster.GetNPCsInRadius((ushort)m_radius))
+            {
+                if (!GameServer.ServerRules.IsAllowedToAttack(caster, npc, true))
+                    continue;
+
+                // Check if pet is affected by Severing the Tether
+                if (EffectListService.GetEffectOnTarget(npc, eEffect.SeveringTheTether) != null)
+                {
+                    caster.Out.SendMessage($"This pet is severed, Battle Yell will not affect it!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    continue;
+                }
+
+                // Instantly kill Theurgist pets
+                if (npc.Brain is TheurgistPetBrain)
+                {
+                    foreach (GamePlayer player in caster.GetPlayersInRadius(4000))
+                    {
+                        player.Out.SendMessage($"{caster.Name}'s battle yell shatters the {npc.Name}!", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+                    }
+                    npc.TakeDamage(null, eDamageType.Natural, npc.Health + 1, 0);
+                    continue;
+                }
+                
+                // Instantly kill FnF shroom pets
+                if (npc.Brain is TurretFNFBrain)
+                {
+                    foreach (GamePlayer player in caster.GetPlayersInRadius(4000))
+                    {
+                        player.Out.SendMessage($"{caster.Name}'s battle yell destroys the {npc.Name}!", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+                    }
+                    npc.TakeDamage(null, eDamageType.Natural, npc.Health + 1, 0);
+                    continue;
+                }
+
+                // Instantly kill Bonedancer sub pets (not the commander)
+                if (npc.Brain is BdPetBrain)
+                {
+                    foreach (GamePlayer player in caster.GetPlayersInRadius(4000))
+                    {
+                        player.Out.SendMessage($"{caster.Name}'s battle yell shatters the {npc.Name}!", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+                    }
+                    npc.Die(null);
+                    continue;
+                }
+
+                // Apply 30-second forced taunt to other player pets (excluding necro pets)
+                if (npc.Brain is ControlledMobBrain petBrain && petBrain is not NecromancerPetBrain)
+                {
+                    // Apply Battle Yell taunt effect for 30 seconds
+                    ECSGameEffectFactory.Create(new(npc, 30000, 1), caster, static (in i, c) => new BattleYellTauntECSEffect(i, c));
+                }
+            
+                // Apply normal taunt to regular enemy NPCs
+                if (npc.Brain is StandardMobBrain mobBrain)
+                {
+                    foreach (GamePlayer player in caster.GetPlayersInRadius(4000))
+                    {
+                        player.Out.SendMessage($"{caster.Name}'s battle yell provokes the {npc.Name}!", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+                    }
+                    mobBrain.AddToAggroList(caster, m_tauntValue);
+                }
+            }
+
+            // Disable the ability for the reuse delay since we're not casting a spell
+            DisableSkill(living);
         }
 
         private int GetTauntValue()
@@ -79,13 +120,5 @@ namespace DOL.GS.RealmAbilities
             }
         }
         
-        public void CastSpellOn(GameLiving target, GamePlayer caster)
-        {
-            if (target.IsAlive && m_spell != null)
-            {
-                ISpellHandler dd = ScriptMgr.CreateSpellHandler(caster, m_spell, m_spellline);
-                dd.StartSpell(target);
-            }
-        }
     }
 }

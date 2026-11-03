@@ -84,14 +84,16 @@ float dtQueryFilter::getCost(const float* pa, const float* pb,
 	return dtVdist(pa, pb) * m_areaCost[curPoly->getArea()];
 }
 #else
-inline bool dtQueryFilter::passFilter(const dtPolyRef /*ref*/,
+// These public methods are also called from DetourInterface.cpp. Keep their
+// definitions out of line so optimized shared-library builds export them.
+bool dtQueryFilter::passFilter(const dtPolyRef /*ref*/,
 									  const dtMeshTile* /*tile*/,
 									  const dtPoly* poly) const
 {
 	return (poly->flags & m_includeFlags) != 0 && (poly->flags & m_excludeFlags) == 0;
 }
 
-inline float dtQueryFilter::getCost(const float* pa, const float* pb,
+float dtQueryFilter::getCost(const float* pa, const float* pb,
 									const dtPolyRef /*prevRef*/, const dtMeshTile* /*prevTile*/, const dtPoly* /*prevPoly*/,
 									const dtPolyRef /*curRef*/, const dtMeshTile* /*curTile*/, const dtPoly* curPoly,
 									const dtPolyRef /*nextRef*/, const dtMeshTile* /*nextTile*/, const dtPoly* /*nextPoly*/) const
@@ -1692,11 +1694,17 @@ dtStatus dtNavMeshQuery::appendVertex(const float* pos, const unsigned char flag
 {
 	if ((*straightPathCount) > 0 && dtVequal(&straightPath[((*straightPathCount)-1)*3], pos))
 	{
-		// The vertices are equal, update flags and poly.
+		// The vertices are equal. Keep all semantic markers that were
+		// discovered for this point. appendPortals() can revisit an
+		// off-mesh endpoint with a plain portal flag; replacing the flag
+		// here loses the ladder marker for intermediate connections.
 		if (straightPathFlags)
-			straightPathFlags[(*straightPathCount)-1] = flags;
+			straightPathFlags[(*straightPathCount)-1] |= flags;
 		if (straightPathRefs)
-			straightPathRefs[(*straightPathCount)-1] = ref;
+		{
+			if (ref)
+				straightPathRefs[(*straightPathCount)-1] = ref;
+		}
 	}
 	else
 	{

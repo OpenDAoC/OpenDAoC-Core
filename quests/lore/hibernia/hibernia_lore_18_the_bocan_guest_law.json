@@ -1,0 +1,104 @@
+{
+  "id": "hibernia_lore_18_the_bocan_guest_law",
+  "name": "The Bocan Guest-Law",
+  "storytext": "Ailidh has seen smoke from Bocan Village rise in three separate colors, each at an hour when no hearth should be lit. The bocan have begun mocking guest-law, imitating welcome while stripping it of obligation. That makes the joke dangerous.",
+  "summary": "Ailidh asks you to test Bocan Village's false welcome and answer it with the older guest-law.",
+  "acceptText": "Ailidh says the bocan are funniest when they are almost right. This time, almost right may be worse than wrong.",
+  "finishText": "Ailidh says false welcome is one of the first masks cruelty learns to wear. The Green Ledger is now warning against invitation without duty.",
+  "minLevel": 16,
+  "maxLevel": 20,
+  "recommendedLevel": 18,
+  "moneyReward": 0,
+  "expReward": 150000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 3,
+  "questDependency": "hibernia_lore_16_the_farm_that_forgot_thanks",
+  "startObject": {
+    "Name": "Ailidh",
+    "RegionID": 241
+  },
+  "metadata": {
+    "chain": "The Green Ledger",
+    "chapterRole": "false welcome",
+    "dbAnchors": "Verified in production MariaDB: Ailidh Realm=3 Region=241; Bocan Village is an exploration area controller Realm=0 Region=241; bocan Realm=0 Region=241 level 15 count 36."
+  },
+  "steps": [
+    {
+      "stepId": "hib-lore-18-ailidh",
+      "order": 1,
+      "type": "receive_item_from_npc",
+      "description": "Receive Ailidh's charm for testing false welcome.",
+      "targetCount": 1,
+      "npcName": "Ailidh",
+      "regionId": 241,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Take this charm to Bocan Village. If they offer welcome, do not answer with anger first. Stand inside the smoke and use the charm. A false host hates being asked what it owes."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-18-village",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Enter Bocan Village and test the shape of its welcome.",
+      "targetCount": 1,
+      "areaName": "Bocan Village",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Bocan Village feels cheerful in the manner of a door opened too quickly. The welcome is there, but its shadow is wrong."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-18-use-charm",
+      "order": 3,
+      "type": "use_item",
+      "description": "Use Ailidh's charm inside Bocan Village and expose the false welcome.",
+      "targetCount": 1,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "regionId": 241,
+      "prerequisite": {
+        "type": "BeInArea",
+        "areaName": "Bocan Village",
+        "failMessage": "You must stand inside Bocan Village to test its welcome."
+      },
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The charm turns heavy. The welcome here is a trick with the obligation cut out of it."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-18-bocan",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Drive off bocan hiding behind false guest-law.",
+      "targetCount": 3,
+      "mobName": "bocan"
+    },
+    {
+      "stepId": "hib-lore-18-return",
+      "order": 5,
+      "type": "talk_to_npc",
+      "description": "Tell Ailidh what the charm revealed.",
+      "targetCount": 1,
+      "npcName": "Ailidh",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then the joke has teeth. Welcome without protection is only bait wearing a wreath. We will not let that become one of Hibernia's remembered customs."
+        }
+      ]
+    }
+  ]
+}

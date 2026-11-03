@@ -1,8 +1,11 @@
 using System.Collections;
 using System.Threading;
+using BlackthornLauncher;
+using Blackthorn.GS.QuestDirector;
 using DOL.Database;
 using DOL.Events;
 using DOL.Language;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
@@ -44,6 +47,13 @@ namespace DOL.GS
         }
 
         public virtual LanguageDataObject.eTranslationIdentifier TranslationIdentifier => LanguageDataObject.eTranslationIdentifier.eObject;
+
+        protected string m_LootTableName = "";
+        public string LootTableName
+        {
+            get { return m_LootTableName; }
+            set { m_LootTableName = (value == null ? "" : value); }
+        }
 
         public override string Name
         {
@@ -102,6 +112,7 @@ namespace DOL.GS
             return list;
         }
 
+        
         public override void LoadFromDatabase(DataObject obj)
         {
             _dbWorldObject = obj as DbWorldObject;
@@ -110,6 +121,7 @@ namespace DOL.GS
             CurrentRegionID = _dbWorldObject.Region;
             TranslationId = _dbWorldObject.TranslationId;
             Name = _dbWorldObject.Name;
+            LootTableName = _dbWorldObject.LootTableName; // [BT]
             ExamineArticle = _dbWorldObject.ExamineArticle;
             Model = _dbWorldObject.Model;
             Emblem = _dbWorldObject.Emblem;
@@ -130,6 +142,7 @@ namespace DOL.GS
             _dbWorldObject.ClassType = GetType().ToString();
             _dbWorldObject.TranslationId = TranslationId;
             _dbWorldObject.Name = Name;
+            _dbWorldObject.LootTableName = LootTableName; // [BT]
             _dbWorldObject.ExamineArticle = ExamineArticle;
             _dbWorldObject.Model = Model;
             _dbWorldObject.Emblem = Emblem;
@@ -148,6 +161,19 @@ namespace DOL.GS
             }
             else
                 GameServer.Database.SaveObject(_dbWorldObject);
+        }
+
+        public override void Delete()
+        {
+            Notify(GameObjectEvent.Delete, this);
+            RemoveFromWorld();
+            ObjectState = eObjectState.Deleted;
+            lock (_respawnTimerLock)
+            {
+                _respawnTimer?.Stop();
+                _respawnTimer = null;
+            }
+            GameEventMgr.RemoveAllHandlersForObject(this);
         }
 
         public override void DeleteFromDatabase()
@@ -195,6 +221,33 @@ namespace DOL.GS
         {
             AddToWorld();
             return 0;
+        }
+
+        public override bool Interact(GamePlayer player)
+        {
+            // Call base interaction first
+            if (!base.Interact(player))
+                return false;
+
+            // Trigger generic interaction action for BTPlayer instances
+            if (player is BTPlayer btPlayer)
+            {
+                btPlayer.OnDoAction(EPlayerAction.InteractWithObject, new DOL.Events.InteractEventArgs(player));
+            }
+
+            bool handledByQuest = QuestDirectorNpcBehaviorService.HandleInteract(player, this);
+
+            if (!handledByQuest && player is BTPlayer p && (this.Name.ToLower() == "forge" || this.Name.ToLower() == "lathe" || this.Name.ToLower() == "loom" || this.Name.ToLower() == "alchemy table"))
+            {
+                object extraData = null;
+                p.WebSocket.OpenWindow("Craft", extraData);
+            }
+            return true;
+        }
+
+        public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
+        {
+            return base.ReceiveItem(source, item);
         }
     }
 }

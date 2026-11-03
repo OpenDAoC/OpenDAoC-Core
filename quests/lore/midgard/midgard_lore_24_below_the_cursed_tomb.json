@@ -1,0 +1,112 @@
+{
+  "id": "midgard_lore_24_below_the_cursed_tomb",
+  "name": "Below the Cursed Tomb",
+  "storytext": "Gudmund's hall-truth points toward the Cursed Tomb, where the dead preserved the watch-oath in anger as much as duty. Gothi of Hel says the tomb must be approached as witness, not conqueror. The draugr may reveal what Midgard was warned against if their accusation is survived.",
+  "summary": "Gothi of Hel sends you into the Cursed Tomb to learn the dead half of the watch-oath.",
+  "acceptText": "Gothi of Hel says the dead are not quiet because they are weak. They are quiet because silence is often the last courtesy left to them. If they speak now, Midgard must listen closely.",
+  "finishText": "Gothi of Hel says the draugr remembered the heart of the oath: the dead warned the roads against hunger wearing the mask of law.",
+  "minLevel": 22,
+  "maxLevel": 27,
+  "recommendedLevel": 24,
+  "moneyReward": 0,
+  "expReward": 6800000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_22_the_fortress_that_misnamed_the_dead",
+  "startNpcNames": [
+    "Gothi of Hel"
+  ],
+  "metadata": {
+    "chain": "The Ashen Watch-Oath",
+    "chapterRole": "Dead witness",
+    "overarchingStory": "Long ago, Midgard's roads were guarded by an oath between the living and the remembered dead. The living kept names warm by speech and feast-right; the dead warned the roads when oathbreakers, wolf-law, or Drakulv hunger pressed too close. That pact has frayed, and each chapter follows a verified Midgard place where the old warning has started speaking again.",
+    "dbAnchors": "Verified in local MariaDB blackthorn: Gothi of Hel Realm=2 Region=101; Cursed Tomb Entrance area controller Realm=0 Region=240; Cursed Tomb zone Region=128 InGame=1; draugr warrior and dishonored hagbui Realm=0 Region=128."
+  },
+  "steps": [
+    {
+      "stepId": "mid-lore-24-hel",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Gothi of Hel how to approach the Cursed Tomb.",
+      "targetCount": 1,
+      "npcName": "Gothi of Hel",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Do not enter as a cleaner of graves, and do not enter as some bright fool eager to prove the dead are only another thing to defeat. Enter as kin who has arrived late and knows it. The tomb will not forgive you for politeness, but it may answer courage that does not strut. If the draugr raise weapons, survive them. If they raise memory, bear it. Both may be the same trial once you are below the stone."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-24-entrance",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Reach the Cursed Tomb Entrance.",
+      "targetCount": 1,
+      "areaName": "Cursed Tomb Entrance",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At the tomb mouth, the hall's remembered names feel small, but they do not vanish."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-24-zone",
+      "order": 3,
+      "type": "travel_to_zone",
+      "description": "Enter the Cursed Tomb.",
+      "targetCount": 1,
+      "zoneName": "Cursed Tomb",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The tomb air presses close around the oath, as if every stone is waiting for the living to remember its debt."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-24-draugr",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat draugr warriors guarding the oath's dead witness.",
+      "targetCount": 5,
+      "mobName": "draugr warrior"
+    },
+    {
+      "stepId": "mid-lore-24-hagbui",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat dishonored hagbui who refuse to let warning return to duty.",
+      "targetCount": 3,
+      "mobName": "dishonored hagbui",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The dead answer in a shard of meaning: the oath was raised against hunger that called itself rightful."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-24-return",
+      "order": 6,
+      "type": "talk_to_npc",
+      "description": "Return to Gothi of Hel with the dead witness.",
+      "targetCount": 1,
+      "npcName": "Gothi of Hel",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Hunger with a law-mask. That is a wolf's argument and a tyrant's, and it is older than either word deserves to be. The dead did not guard the roads because travel is pleasant. They guarded them because something learned to call every closed door an insult and every defended hearth a theft. If such words have reached the tomb again, look next where caves teach hunger to speak like ownership and old debts are gnawed into claims."
+        }
+      ]
+    }
+  ]
+}

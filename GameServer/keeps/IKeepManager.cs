@@ -38,11 +38,16 @@ namespace DOL.GS.Keeps
 		AbstractGameKeep GetBGPK(GamePlayer player);
 		ICollection<AbstractGameKeep> GetFrontierKeeps();
 		ICollection<AbstractGameKeep> GetKeepsOfRegion(ushort region);
+
+		// [BT]
+		AbstractGameKeep ThidrankiCK { get; }
+		ICollection<AbstractGameKeep> GetPortalKeepsOfRegion(ushort region);
+
 		AbstractGameKeep GetClosestKeepToSpot(ushort regionid, int x, int y, int z, int radius);
 		int GetTowerCountByRealm(eRealm realm);
 		Dictionary<eRealm, int> GetTowerCountAllRealm();
 		Dictionary<eRealm, int> GetTowerCountFromZones(List<int> zones);
-		int GetKeepCountByRealm(eRealm realm);
+		int GetKeepCountByRealm(eRealm realm, bool debug = false);
 		ICollection<AbstractGameKeep> GetAllKeeps();
 		bool IsEnemy(AbstractGameKeep keep, GamePlayer target, bool checkGroup);
 		bool IsEnemy(AbstractGameKeep keep, GamePlayer target);
@@ -57,6 +62,7 @@ namespace DOL.GS.Keeps
 		void UpdateBaseLevels();
 		DbBattleground GetBattleground(ushort region);
 		void ExitBattleground(GamePlayer player);
-		AbstractGameKeep GetKeepByShortName(string keepname);
+        List<DbBattleground> Battlegrounds { get; }
+        AbstractGameKeep GetKeepByShortName(string keepname);
 	}
 }

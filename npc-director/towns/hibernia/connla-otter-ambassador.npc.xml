@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="draft"
+     id="connla-otter-ambassador"
+     version="1"
+     name="Sorcha Sleekstone"
+     model="963"
+     level="20"
+     size="50"
+     realm="3"
+     speed="180"
+     guild="Otter Ambassador"
+     thinkInterval="500">
+    <!-- Production-grounded hibernia town spawn; fixed and fully script-owned. -->
+    <spawn regionId="241"
+           x="295946"
+           y="641999"
+           z="4848"
+           heading="4062" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <state>
+        <string name="routine"
+                initial="idle" />
+    </state>
+    <on-interact>
+        <conditions>
+            <state-is name="routine"
+                      value="idle" />
+        </conditions>
+        <actions>
+            <say-to-player target="event-player">Whisper [treaty]. The otters insist on unlimited river access and six shiny buttons.</say-to-player>
+        </actions>
+    </on-interact>
+    <on-whisper phrase="treaty">
+        <conditions>
+            <event-player-within radius="500" />
+            <state-is name="routine"
+                      value="idle" />
+        </conditions>
+        <actions>
+            <set-state name="routine"
+                       value="waiting" />
+            <start-timer id="punchline"
+                         duration="3s" />
+            <emote name="Bow" />
+        </actions>
+    </on-whisper>
+    <cue id="finish-treaty">
+        <conditions>
+            <state-is name="routine"
+                      value="waiting" />
+            <timer-elapsed id="punchline" />
+        </conditions>
+        <actions>
+            <say>Treaty signed. We compromised at four buttons and a very reflective spoon.</say>
+            <set-state name="routine"
+                       value="idle" />
+        </actions>
+    </cue>
+</npc>

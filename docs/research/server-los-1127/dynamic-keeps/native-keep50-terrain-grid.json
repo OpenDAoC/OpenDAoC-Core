@@ -1,0 +1,26 @@
+[
+  {
+    "gridX": 2551,
+    "gridY": 1349,
+    "tilePointer": "0x38cce2e0",
+    "height": 4696
+  },
+  {
+    "gridX": 2552,
+    "gridY": 1349,
+    "tilePointer": "0x38cce2e0",
+    "height": 4696
+  },
+  {
+    "gridX": 2551,
+    "gridY": 1350,
+    "tilePointer": "0x38cce2e0",
+    "height": 4696
+  },
+  {
+    "gridX": 2552,
+    "gridY": 1350,
+    "tilePointer": "0x38cce2e0",
+    "height": 4696
+  }
+]

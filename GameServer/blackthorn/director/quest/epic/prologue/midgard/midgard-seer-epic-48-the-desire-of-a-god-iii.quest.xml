@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="midgard-seer-epic-48-the-desire-of-a-god-iii"
+       version="7"
+       name="Epic - The Desire of a God III"
+       startNpcId="04023759-fe1c-4662-9366-c515c8520467"
+       minLevel="48"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-seer-epic-50-the-desire-of-a-god-iv">
+    <summary>Follow Loki's flames through Lyngheid, Storslange, and Ulfketill.</summary>
+    <story>Loki's servants carry enchanted flames that reveal the road to his chosen mortal agent.</story>
+    <notes>Sources: Allakhazam and supplied shaman log, stages 16-24. Production verifies Lyngheid, Storslange, and Ulfketill.</notes>
+    <offer-npcs>
+        <npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="26, 28" />
+        <quest-completed questId="midgard-seer-epic-45-the-desire-of-a-god-ii" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="seer48flame1" count="1" />
+        <remove-item itemId="seer48flame2" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="00-inaksha">
+            <title>Inaksha's Warning</title>
+            <description>The recovered flames have exposed another turn in Loki's design. Speak with Inaksha before you travel to Fort Atla and question Lyngheid.</description>
+            <goal>Speak with Inaksha in Haggerfel.</goal>
+            <npc-behaviors>
+                <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The flames show that Loki is pressing his will through more than one servant. Now his demand reaches Fort Atla, where Lyngheid may know why he seeks to cause trouble. Go to her and learn what she carries before the next flame is lost.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
+            </objectives>
+        </step>
+        <step id="01-lyngheid">
+            <title>Loki's Demand</title>
+            <description>Speak with Lyngheid at Fort Atla. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Tell Lyngheid Loki seeks to cause trouble in Fort Atla.</goal>
+            <npc-behaviors>
+                <npc npcId="5842e750-c2c8-4474-a126-8e658b4b27e4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Loki's demand has reached Fort Atla, and I fear the trouble he seeks to cause. Ask me about [Loki seeks to cause trouble], and I will tell you what he wanted from me.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Loki seeks to cause trouble">
+                        <actions>
+                            <say-to-player target="event-player">I will tell you what Loki demanded of me, and I will point you toward Storslange, who carries the next dancing flame.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="5842e750-c2c8-4474-a126-8e658b4b27e4"
+                             phrase="Loki seeks to cause trouble" />
+            </objectives>
+        </step>
+        <step id="02-storslange">
+            <title>Storslange by Night</title>
+            <description>At night, find Storslange in the water near Skona's sidhe draoi. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Storslange near Skona's sidhe draoi at night.</goal>
+            <objectives>
+                <kill mobId="d9843e85-568b-4828-bb36-6622d7b369ec" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="seer48flame1" />
+            </on-complete>
+        </step>
+        <step id="03-use">
+            <title>The First Vision</title>
+            <description>Use Storslange's dancing flame. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Use Storslange's dancing flame.</goal>
+            <objectives>
+                <use-item itemId="seer48flame1" />
+            </objectives>
+        </step>
+        <step id="04-ulfketill">
+            <title>Ulfketill's Host</title>
+            <description>Stop Ulfketill and his forces near the jotuns in Vanern Swamp. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Ulfketill in Vanern Swamp.</goal>
+            <objectives>
+                <kill mobId="100005231" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="seer48flame2" />
+            </on-complete>
+        </step>
+        <step id="05-use">
+            <title>Loken Revealed</title>
+            <description>Use Ulfketill's dancing flame. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Use Ulfketill's dancing flame.</goal>
+            <objectives>
+                <use-item itemId="seer48flame2" />
+            </objectives>
+        </step>
+        <step id="06-inaksha">
+            <title>The Two Flames</title>
+            <description>Return both dancing flames to Inaksha. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the flames to Inaksha in Vale of Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
+                    <on-receive-item itemId="seer48flame1">
+                        <actions>
+                            <say-to-player target="event-player">Storslange's dancing flame has returned to me, and its vision confirms that Loki's servants are opening a path toward a chosen mortal agent. Bring me the second flame as well so I can read the whole pattern.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="seer48flame2">
+                        <actions>
+                            <say-to-player target="event-player">Ulfketill's dancing flame completes the pattern. I can now see the road leading to Loken, the mortal agent Loki has chosen. Carry this knowledge forward and prepare for the final confrontation.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467"
+                              itemId="seer48flame1" />
+                <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467"
+                              itemId="seer48flame2" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="seer48flame1" />
+                <remove-item itemId="seer48flame2" />
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="900000000"
+             money="900000"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

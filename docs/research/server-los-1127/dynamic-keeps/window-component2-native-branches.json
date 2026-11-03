@@ -1,0 +1,385 @@
+[
+  {
+    "address": "0x3fbe3028",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee"
+    ],
+    "collisionObject": "0x3d48c5f0",
+    "mode": 1
+  },
+  {
+    "address": "0x3fbe3114",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "!collidee_undamaged"
+    ],
+    "collisionObject": "0x3d48c63c",
+    "mode": 1
+  },
+  {
+    "address": "0x3fbe3200",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "!collidee_undamaged",
+      "collidee03"
+    ],
+    "collisionObject": "0x3d48c688",
+    "mode": 1
+  },
+  {
+    "address": "0x3d47ed20",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "!collidee_undamaged",
+      "collidee03",
+      "Editable Mesh"
+    ],
+    "collisionObject": "0x3d48c6d4",
+    "mode": 1
+  },
+  {
+    "address": "0x3fbe32ec",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "!collidee_undamaged",
+      "collidee01"
+    ],
+    "collisionObject": "0x3d48c720",
+    "mode": 1
+  },
+  {
+    "address": "0x3d47ee04",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "!collidee_undamaged",
+      "collidee01",
+      "Editable Mesh"
+    ],
+    "collisionObject": "0x3d48c76c",
+    "mode": 1
+  },
+  {
+    "address": "0x3fbe33d8",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "nopick"
+    ],
+    "collisionObject": "0x3d48c7b8",
+    "mode": 1
+  },
+  {
+    "address": "0x3fbe34c4",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "nopick",
+      "nopick03"
+    ],
+    "collisionObject": "0x3d48c804",
+    "mode": 1
+  },
+  {
+    "address": "0x3d47eee8",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "nopick",
+      "nopick03",
+      "Editable Mesh"
+    ],
+    "collisionObject": "0x3d48c850",
+    "mode": 1
+  },
+  {
+    "address": "0x3fbe35b0",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "nopick",
+      "nopick07"
+    ],
+    "collisionObject": "0x3d48c89c",
+    "mode": 1
+  },
+  {
+    "address": "0x3d47efcc",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "nopick",
+      "nopick07",
+      "Editable Mesh"
+    ],
+    "collisionObject": "0x3d48c8e8",
+    "mode": 1
+  },
+  {
+    "address": "0x3fbe369c",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "nopick",
+      "nopick06"
+    ],
+    "collisionObject": "0x3d48c934",
+    "mode": 1
+  },
+  {
+    "address": "0x3d47f0b0",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "nopick",
+      "nopick06",
+      "Editable Mesh"
+    ],
+    "collisionObject": "0x3d48c980",
+    "mode": 1
+  },
+  {
+    "address": "0x3fbe3788",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "nopick",
+      "nopick05"
+    ],
+    "collisionObject": "0x3d48c9cc",
+    "mode": 1
+  },
+  {
+    "address": "0x3d47f194",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "nopick",
+      "nopick05",
+      "Editable Mesh"
+    ],
+    "collisionObject": "0x3d48ca18",
+    "mode": 1
+  },
+  {
+    "address": "0x3fbe3874",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "nopick",
+      "nopick04"
+    ],
+    "collisionObject": "0x3d48ca64",
+    "mode": 1
+  },
+  {
+    "address": "0x3d47f278",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "nopick",
+      "nopick04",
+      "Editable Mesh"
+    ],
+    "collisionObject": "0x3d48cab0",
+    "mode": 1
+  },
+  {
+    "address": "0x3fbe3960",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "!collidee_damaged"
+    ],
+    "collisionObject": "0x3d48cafc",
+    "mode": 4
+  },
+  {
+    "address": "0x3fbe3a4c",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "!collidee_damaged",
+      "collidee11"
+    ],
+    "collisionObject": "0x3d48cb48",
+    "mode": 1
+  },
+  {
+    "address": "0x3d47f35c",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "!collidee_damaged",
+      "collidee11",
+      "Editable Mesh"
+    ],
+    "collisionObject": "0x3d48cb94",
+    "mode": 1
+  },
+  {
+    "address": "0x3fbe3b38",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "!collidee_static"
+    ],
+    "collisionObject": "0x3d48cbe0",
+    "mode": 1
+  },
+  {
+    "address": "0x3fbe3c24",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "!collidee_static",
+      "collidee09"
+    ],
+    "collisionObject": "0x3d48cc2c",
+    "mode": 1
+  },
+  {
+    "address": "0x3d47f440",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "!collidee_static",
+      "collidee09",
+      "Editable Mesh"
+    ],
+    "collisionObject": "0x3d48cc78",
+    "mode": 1
+  },
+  {
+    "address": "0x3fbe3d10",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "!collidee_static",
+      "collidee08"
+    ],
+    "collisionObject": "0x3d48ccc4",
+    "mode": 1
+  },
+  {
+    "address": "0x3d47f524",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "!collidee_static",
+      "collidee08",
+      "Editable Mesh"
+    ],
+    "collisionObject": "0x3d48cd10",
+    "mode": 1
+  },
+  {
+    "address": "0x3fbe3dfc",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "!collidee_static",
+      "collidee07"
+    ],
+    "collisionObject": "0x3d48cd5c",
+    "mode": 1
+  },
+  {
+    "address": "0x3d47f608",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "!collidee_static",
+      "collidee07",
+      "Editable Mesh"
+    ],
+    "collisionObject": "0x3d48cda8",
+    "mode": 1
+  },
+  {
+    "address": "0x3fbe3ee8",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "!collidee_static",
+      "collidee10"
+    ],
+    "collisionObject": "0x3d48cdf4",
+    "mode": 1
+  },
+  {
+    "address": "0x3d47f6ec",
+    "path": [
+      "Castle 1 Piece 2 Template 2",
+      "frontiers/nifs/3-15degree-left.nif",
+      "collisionswitch30102",
+      "collidee",
+      "!collidee_static",
+      "collidee10",
+      "Editable Mesh"
+    ],
+    "collisionObject": "0x3d48ce40",
+    "mode": 1
+  }
+]

@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-shadows-epic-20-path-of-the-renegade"
+       version="9"
+       name="Epic - Path of the Renegade"
+       startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+       minLevel="20"
+       maxLevel="50"
+       repeatLimit="1"
+       category="Epic"
+       nextQuestId="albion-shadows-epic-25-regal-nobility-i">
+    <summary>Expose Sir Dillus's treason by recovering a guard's diary and translating Arawnite orders for Captain Rhodri.</summary>
+    <story>Captain Rhodri has enough testimony to suspect Sir Dillus, but suspicion cannot move Camelot against an Albion officer. You must take evidence from the renegade guard in Llyn Barfog, intercept the Arawnite Messenger who carries orders through Black Mtns. North, return those orders to Rhodri, and then carry them to Omis at Swanton Keep when Rhodri admits he cannot read them. If Omis can decipher the message and add his notes, Rhodri will have proof that the isolation of Barfog was bought rather than accidental.</story>
+    <notes>Archive source: Allakhazam quest 284, Path of the Renegade. The archive identifies Captain Rhodri as the shared start NPC, Albion as the realm, Mercenary, Cabalist, Infiltrator, Reaver, Necromancer, and Heretic as the eligible classes, level 20 through 50, and Rebellion Accepted as the preceding chapter. Live MariaDB verification: Captain Rhodri is level 50, realm Albion, region 239, Snowdonia zone, Snowdonia Fortress area; Omis is level 8, realm Albion, region 239, Black Mtns. North zone, Swanton Keep area; the live renegade guard is level 20, realm None, region 239, Llyn Barfog; seven level-19 realm-none Arawnite Messenger rows are present in region 239, Black Mtns. North. The archive lists Cloak of Heresy for Heretic, but the live database has no matching itemtemplate by ID or name, so no unverified substitute is granted. The five other archive rewards use the exact verified live templates dbe_97437, dbe_820909, dbe_604497, dbe_40474, and dbe_910456. The archive confirms experience and coin rewards but does not state an exact coin amount; the existing level-20 server reward policy uses 6000 copper, while the captured quest award verifies 3557893 experience. Realm points and bounty points are not awarded.</notes>
+    
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="13, 9, 11, 12, 19, 33" />
+        <quest-completed questId="albion-shadows-epic-15-rebellion-accepted" />
+    </eligibility>
+    <on-accept>
+        <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">We cannot actively move on the Renegades without a reason, and suspicion alone will not persuade Camelot to challenge an officer who still claims to serve Albion. We have decided to send you to their tower under the Cover of Darkness. There you will subdue one of the Renegade guards and learn all you can about the orders that keep Llyn Barfog isolated. Do not spend much time in the Vicinity or allow their patrols to gather around you. The moment you gain evidence, return to Snowdonia Fortress and place it in Captain Rhodri's hands; the next step of this investigation will depend upon what survives your journey home.</say>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="albion_shadows_epic_20_guards_diary"
+                     count="1" />
+        <remove-item itemId="albion_shadows_epic_20_arawnite_orders"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="defeat-renegade-guard">
+            <title>Evidence in Barfog</title>
+            <description>Rhodri needs proof of Sir Dillus's betrayal. A renegade guard in Llyn Barfog may carry the first evidence.</description>
+            <goal>Defeat a Renegade Guard in Llyn Barfog.</goal>
+            <objectives>
+                <kill mobId="renegade guard"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_shadows_epic_20_guards_diary"
+                           count="1" />
+                <message>You recover a Guard's Diary from the defeated renegade guard.</message>
+            </on-complete>
+        </step>
+        <step id="return-guard-diary">
+            <title>The Guard's Diary</title>
+            <description>The diary may show why the renegades keep Llyn Barfog closed to Albion's aid. Return it to Captain Rhodri in Snowdonia Fortress.</description>
+            <goal>Give the Guard's Diary to Captain Rhodri in Snowdonia Fortress.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Rhodri receives the diary with the care of a man handling the first solid proof in a case that has rested too long on frightened voices. Its contents describe more than neglect: an Arawnite Messenger is expected to bring orders through Black Mtns. North, and the renegades are waiting for that message. You have already shown that you can reach their guarded country. Now move before the courier disappears, defeat the messenger, and return with the orders before they can be delivered to Sir Dillus.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                              itemId="albion_shadows_epic_20_guards_diary" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_shadows_epic_20_guards_diary"
+                             count="1" />
+                <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">The diary gives us the urgency we lacked. It names an Arawnite Messenger who carries fresh orders through Black Mtns. North, where the mountain road opens toward Llyn Barfog. If that courier reaches the renegades, the evidence you recovered may be hidden or destroyed before Camelot can act. Find the messenger among the Arawnite couriers, defeat him, and take the orders he carries. Bring them straight back to me; do not let the trail end with the diary.</say>
+            </on-complete>
+        </step>
+        <step id="defeat-arawnite-messenger">
+            <title>The Arawnite Courier</title>
+            <description>The diary names an Arawnite Messenger carrying fresh orders through Black Mtns. North. Intercept him before the message reaches the renegades.</description>
+            <goal>Defeat an Arawnite Messenger in Black Mtns. North.</goal>
+            <objectives>
+                <kill mobId="arawnite messenger"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_shadows_epic_20_arawnite_orders"
+                           count="1" />
+                <message>You recover the Arawnite Orders from the defeated messenger.</message>
+            </on-complete>
+        </step>
+        <step id="return-orders-to-rhodri">
+            <title>Orders No One Can Read</title>
+            <description>Return the Arawnite Orders taken from the messenger to Captain Rhodri at Snowdonia Fortress.</description>
+            <goal>Give the Arawnite Orders to Captain Rhodri in Snowdonia Fortress.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Rhodri accepts the Arawnite Orders, but the relief in his face fades as he studies the unfamiliar script. The courier carried exactly the evidence the diary promised, yet the words remain closed to every officer he can trust at Snowdonia Fortress. Rhodri can judge that the message is important without pretending to understand whether it contains payment, threats, or instructions for Sir Dillus's renegades. He tells you to take the orders to Omis, a vendor at Swanton Keep just south of Snowdonia, because Omis may be able to decipher the letter and write notes for the Captain.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                              itemId="albion_shadows_epic_20_arawnite_orders" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_shadows_epic_20_arawnite_orders"
+                             count="1" />
+                <give-item itemId="albion_shadows_epic_20_arawnite_orders"
+                           count="1" />
+                <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">I cannot read the Arawnite language, and I will not turn a guess into evidence before Sir Bors or the Court of Camelot. Keep the orders with you while you travel to Omis at Swanton Keep, the keep just south of Snowdonia. He is a vendor, but his knowledge of foreign letters may allow him to read what our officers cannot. Ask him to decipher the message and put his notes on the paper for me. Then bring these same orders back here, because the original words and Omis's explanation must remain together when I present the proof of treason.</say>
+            </on-complete>
+        </step>
+        <step id="give-orders-to-omis">
+            <title>Omis Deciphers the Orders</title>
+            <description>Captain Rhodri cannot read the Arawnite Orders. Take them to Omis, a vendor in Swanton Keep just south of Snowdonia, so he can decipher the letter and add notes for the Captain.</description>
+            <goal>Give the Arawnite Orders to Omis in Swanton Keep.</goal>
+            <npc-behaviors>
+                <npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Omis turns the Arawnite Orders over in his hands and listens while you explain that Captain Rhodri needs their meaning, not merely their delivery. The courier was moving toward the renegade country, and the diary already proves that the message belongs to a larger design. Omis agrees to decipher the writing and set his explanation alongside the original orders so Rhodri can judge the evidence for himself. Wait for his reading, then carry the same orders back to Rhodri without losing the chain of proof.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="5eddf464-2886-4084-8607-5a7c5aaff750"
+                              itemId="albion_shadows_epic_20_arawnite_orders" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_shadows_epic_20_arawnite_orders"
+                             count="1" />
+                <give-item itemId="albion_shadows_epic_20_arawnite_orders"
+                           count="1" />
+                <say npcId="5eddf464-2886-4084-8607-5a7c5aaff750">I have read the letter and written my notes upon the same paper so Captain Rhodri can weigh the original orders against their meaning without losing either part of the evidence. The Arawnites are not merely passing through Barfog: the message describes payments made so Sir Dillus's renegades will keep outsiders from reaching the valley. Carry these annotated orders back to Rhodri at Snowdonia Fortress. He must see the words and my explanation together before he can bring the charge of treason to Sir Bors and the Court of Camelot.</say>
+            </on-complete>
+        </step>
+        <step id="return-translated-orders">
+            <title>Proof of Treason</title>
+            <description>Omis has deciphered the orders. Return them to Captain Rhodri so Camelot can act against Sir Dillus.</description>
+            <goal>Return the translated Arawnite Orders to Captain Rhodri in Snowdonia Fortress.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The translated orders give Rhodri what testimony could not: a direct account of the bargain that left Llyn Barfog cut off from help. The diary showed the renegades were waiting for Arawnite direction; Omis has now shown that the direction was purchased. By carrying the orders back through every hand that could verify them, you have kept the evidence intact and made it possible for Sir Bors to act without condemning loyal soldiers on a rumour. Rhodri will take the proof to Camelot and remember who brought it home.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                              itemId="albion_shadows_epic_20_arawnite_orders" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_shadows_epic_20_arawnite_orders"
+                             count="1" />
+                <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">This is the proof we needed. The diary established that the renegades were waiting for an Arawnite message, and Omis's deciphering establishes that Sir Dillus accepted payment to keep Albion's help away from Llyn Barfog. I will place the orders before Sir Bors and see that Camelot answers the betrayal. You have carried the evidence through danger without allowing it to vanish into rumour. Continue your training, and when you reach level 25, return here so we can finish the matter with the renegades.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="3557893"
+             money="6000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="dbe_97437"
+              count="1"
+              choice="true"
+              class="13" />
+        <item itemId="dbe_820909"
+              count="1"
+              choice="true"
+              class="11" />
+        <item itemId="dbe_604497"
+              count="1"
+              choice="true"
+              class="9" />
+        <item itemId="dbe_40474"
+              count="1"
+              choice="true"
+              class="12" />
+        <item itemId="dbe_910456"
+              count="1"
+              choice="true"
+              class="19" />
+    </rewards>
+</quest>

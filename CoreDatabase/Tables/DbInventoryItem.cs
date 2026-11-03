@@ -1,13 +1,15 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
+using System.Threading;
 using DOL.Database.Attributes;
 
 namespace DOL.Database
 {
 	/// <summary>
-	/// The InventoryItem table holds all values from the
-	/// ItemTemplate table and also some more values that
-	/// are necessary to store the inventory position
+	/// The DbInventoryItem table holds all values from the
+	/// DbItemTemplate table and also some more values that
+	/// are neccessary to store the inventory position
 	/// </summary>
 	[DataTable(TableName = "Inventory")]
 	public class DbInventoryItem : DataObject
@@ -36,7 +38,7 @@ namespace DOL.Database
 			set{Dirty = true;m_ownerLot = value;}
 		}
 		
-		protected string m_itemplate_id;		// id for ItemTemplate
+		protected string m_itemplate_id;		// id for DbItemTemplate
 		[DataElement(AllowDbNull = true, Index = true)]
 		public string ITemplate_Id
 		{
@@ -65,6 +67,20 @@ namespace DOL.Database
 			set { Dirty = true; m_isROG = value; }
 		}
 		
+		protected bool m_isLocked;			// player locked the item against salvage/sell/drop/destroy/trade/consignment/house vault
+		[DataElement(AllowDbNull = false)]
+		public virtual bool IsLocked {
+			get { return m_isLocked; }
+			set { Dirty = true; m_isLocked = value; }
+		}
+
+		protected bool m_isQuestItem;			// server-protected quest progression item; unlike IsLocked this cannot be disabled by the player
+		[DataElement(AllowDbNull = false)]
+		public virtual bool IsQuestItem {
+			get { return m_isQuestItem; }
+			set { Dirty = true; m_isQuestItem = value; }
+		}
+
 		protected string m_creator;			// crafter or mob dropping it, but also quest, etc...
 		[DataElement(AllowDbNull = true)]
 		public virtual string Creator
@@ -105,7 +121,7 @@ namespace DOL.Database
 			set{Dirty = true;m_experience = value;}
 		}
 		
-		// Itemtemplate fields
+		// DbItemTemplate fields
 		// apparence fields
 		protected int m_color;
 		[DataElement(AllowDbNull = false)]
@@ -128,6 +144,14 @@ namespace DOL.Database
 		{
 			get { return m_salvageextension; }
 			set { Dirty = true; m_salvageextension = value; }
+		}
+
+		protected byte m_salvagewornpercent;
+		[DataElement(AllowDbNull = false)]
+		public virtual byte SalvageWornPercent
+		{
+			get { return m_salvagewornpercent; }
+			set { Dirty = true; m_salvagewornpercent = value; }
 		}
 		
 		protected byte m_extension;
@@ -190,8 +214,26 @@ namespace DOL.Database
 			get { return m_charges1; }
 			set { Dirty = true;m_charges1 = value; }
 		}
-		
-		private DateTime m_lastUsedDateTime;	// last used DT
+
+        private int m_listedRealm;
+        /// <summary>Realm of a launcher market listing that has no housing lot.</summary>
+        [DataElement(AllowDbNull = false)]
+        public int ListedRealm
+        {
+            get => m_listedRealm;
+            set { Dirty = true; m_listedRealm = value; }
+        }
+
+        protected long m_ListedTime;
+        [DataElement(AllowDbNull = false)]
+        public virtual long ListedTime
+        {
+            get { return m_ListedTime; }
+            set { Dirty = true; m_ListedTime = value; }
+        }
+
+
+        private DateTime m_lastUsedDateTime;	// last used DT
 		public virtual int CanUseAgainIn
 		{
 			get
@@ -273,12 +315,17 @@ namespace DOL.Database
 				m_item = value;
 			}
 		}
-		#endregion
-		
-		/// <summary>
-		/// Without parameter, the inventoryitem 'll never be saved
-		/// </summary>
-		public DbInventoryItem()
+        #endregion
+
+
+
+        [Relation(LocalField = "Inventory_ID", RemoteField = "ItemData_ID", AutoLoad = true, AutoDelete = true)]
+        public DbItemData ItemData;
+
+        /// <summary>
+        /// Without parameter, the DbInventoryItem 'll never be saved
+        /// </summary>
+        public DbInventoryItem()
 		{
 			AllowAdd = false;
 			m_ownerID = null;
@@ -293,20 +340,20 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// Creates a new Inventoryitem based on the given ItemTemplate
-		/// ItemTemplate table will never be affected
-		/// An Inventoryitem created on the basis of a new ItemTemplate()
+		/// Creates a new DbInventoryItem based on the given DbItemTemplate
+		/// DbItemTemplate table will never be affected
+		/// An DbInventoryItem created on the basis of a new DbItemTemplate()
 		/// or from an Artifact will never be saved too.
 		/// </summary>
 		/// <param name="itemTemplate"></param>
-		protected DbInventoryItem(DbItemTemplate template) : base()
+		public DbInventoryItem(DbItemTemplate template) : base()
 		{
 			m_itemplate_id = template.Id_nb;
 			InitializeFromTemplate(template);
 		}
 		
 		/// <summary>
-		/// Creates a new Inventoryitem based on the given ItemUnique
+		/// Creates a new DbInventoryItem based on the given ItemUnique
 		/// ItemUnique will always be created in the ItemUnique table
 		/// </summary>
 		/// <param name="itemTemplate"></param>
@@ -321,20 +368,21 @@ namespace DOL.Database
 			m_item = template;
 			m_color = template.Color;
 			m_emblem = template.Emblem;
-			m_count = template.PackSize;
+			m_count = template.PackSize < 1 ? 1 : template.PackSize;
 			m_extension = template.Extension;
 			m_salvageextension = template.SalvageExtension;
+			m_salvagewornpercent = 0;
 			m_condition = template.MaxCondition;
 			m_durability = template.MaxDurability;
 			m_charges = template.Charges > 0 ? template.Charges : template.MaxCharges;
 			m_charges1 = template.Charges1 > 0 ? template.Charges1 : template.MaxCharges1;
 			m_poisonCharges = template.PoisonCharges;
 			m_poisonMaxCharges = template.PoisonMaxCharges;
-			m_poisonSpellID = template.PoisonSpellID;
+			m_poisonSpellID = template.PoisonSpellID; 
 		}
 
 		/// <summary>
-		/// Creates a new Inventoryitem based on the given InventoryItem
+		/// Creates a new DbInventoryItem based on the given DbInventoryItem
 		/// </summary>
 		/// <param name="inventoryItem"></param>
 		protected DbInventoryItem(DbInventoryItem dbInventoryItem)
@@ -346,10 +394,13 @@ namespace DOL.Database
 			m_color = dbInventoryItem.Color;
 			m_extension = dbInventoryItem.Extension;
 			m_salvageextension = dbInventoryItem.SalvageExtension;
+			m_salvagewornpercent = dbInventoryItem.SalvageWornPercent;
 			m_slot_pos = dbInventoryItem.SlotPosition;
 			m_count = dbInventoryItem.Count;
 			m_creator = dbInventoryItem.Creator;
 			m_iscrafted = dbInventoryItem.IsCrafted;
+			m_isLocked = dbInventoryItem.IsLocked;
+			m_isQuestItem = dbInventoryItem.IsQuestItem;
 			m_sellPrice = dbInventoryItem.SellPrice;
 			m_condition = dbInventoryItem.Condition;
 			m_durability = dbInventoryItem.Durability;
@@ -362,9 +413,77 @@ namespace DOL.Database
 			m_poisonSpellID = dbInventoryItem.PoisonSpellID;
 			m_experience = dbInventoryItem.Experience;
 			m_ownerLot = dbInventoryItem.OwnerLot;
+			m_listedRealm = dbInventoryItem.ListedRealm;
+			m_ListedTime = dbInventoryItem.ListedTime; // [BT] Stuff
+			ItemData = dbInventoryItem.ItemData;
 		}
 
-		public virtual void SetCooldown()
+        public int GetBonusAmount(int bonusID)
+        {
+            switch ((int)bonusID)
+            {
+                case 0:
+                    return Bonus1;
+                case 1:
+                    return Bonus2;
+                case 2:
+                    return Bonus3;
+                case 3:
+                    return Bonus4;
+                case 4:
+                    return Bonus5;
+                case 5:
+                    return Bonus6;
+                case 6:
+                    return Bonus7;
+                case 7:
+                    return Bonus8;
+                case 8:
+                    return Bonus9;
+                case 9:
+                    return Bonus10;
+            }
+
+            return 0;
+        }
+
+        public int GetBonusType2(int bonusID)
+        {
+            switch ((int)bonusID)
+            {
+                case 0:
+                    return Bonus1Type;
+                case 1:
+                    return Bonus2Type;
+                case 2:
+                    return Bonus3Type;
+                case 3:
+                    return Bonus4Type;
+                case 4:
+                    return Bonus5Type;
+                case 5:
+                    return Bonus6Type;
+                case 6:
+                    return Bonus7Type;
+                case 7:
+                    return Bonus8Type;
+                case 8:
+                    return Bonus9Type;
+                case 9:
+                    return Bonus10Type;
+                case 10:
+                    return SpellID;
+                case 11:
+                    return SpellID1;
+                case 12:
+                    return ProcSpellID;
+                case 13:
+                    return ProcSpellID1;
+            }
+
+            return 0;
+        }
+        public virtual void SetCooldown()
 		{
 			CanUseAgainIn = m_cooldown;
 		}
@@ -400,8 +519,8 @@ namespace DOL.Database
 			set => base.Dirty = value;
 		}
 		
-		#region ItemTemplate wrapper fields
-		// ItemTemplate wrapper, should be removed
+		#region DbItemTemplate wrapper fields
+		// DbItemTemplate wrapper, should be removed
 		// The proper use in the code must be (inventory).Template.Property, instead of (inventory).Property
 		public virtual int Level
 		{
@@ -429,7 +548,13 @@ namespace DOL.Database
 				if (Object_Type is 43 or 44 or 46) // Halved weight for arrows, bolts, and poisons.
 					return Template.Weight * m_count / 2;
 
-				return Template.Weight * m_count;
+				int totalWeight = Template.Weight * m_count;
+
+				if (PackageID == "CRAFTING_MATERIAL")
+				{
+					totalWeight = totalWeight / 10;
+				}
+				return totalWeight;
 			}
 			set { Template.Weight = value; }
 		}
@@ -592,15 +717,30 @@ namespace DOL.Database
 			set { Template.Price = value; }
 		}
 
-		public virtual int ExtraBonus
+		//[BT]
+        public virtual double Utility
+        {
+            get { return Template.Utility; }
+            set { Template.Utility = value; }
+        }
+
+        public virtual int ExtraBonus
 		{
 			get { return Template.ExtraBonus; }
 			set { Template.ExtraBonus = value; }
 		}
 		public virtual int Bonus
-		{
-			get { return Template.Bonus; }
-			set { Template.Bonus = value; }
+        {
+			get
+			{
+				if (Object_Type >= 2 && Object_Type <= 48)
+				{
+					return (int)Math.Round((35.0 / 50.0) * (Level / 5.0)) * 5;
+				}
+				return Template.Bonus;
+			
+			}
+            set { Template.Bonus = value; }
 		}
 		public virtual int Bonus1
 		{
@@ -746,15 +886,36 @@ namespace DOL.Database
 		{
 			get { return Template.SalvageYieldID; }
 			set { Template.SalvageYieldID = value; }
-		}
+        }
+        public virtual bool DropsInGame
+        {
+            get { return Template.DropsInGame; }
+            set { Template.DropsInGame = value; }
+        }
 
+		public bool CanBeRefundedForPoints
+		{
+			get
+			{
+				return Level >= 45 && !DropsInGame && Item_Type >= 10 && Item_Type <= 37 && !IsCrafted && char.IsUpper(Name.ToCharArray()[0]) && string.IsNullOrEmpty(UTemplate_Id);
+			}
+		}
+ 
+        // Wrapped methods/accessors from DbItemTemplate
+        public virtual byte DurabilityPercent
+		{
+			get
+			{
+				return (byte)((Template.MaxDurability > 0) ?Durability * 100 / Template.MaxDurability : 0);
+			}
+		}
 
         #endregion
 
 		// We're rounding up so that an item with >0 left still shows as 1%, and to ensure 100% doesn't drop to 99% faster than intended.
 		// Prefer using this method over calculating it yourself. This way the displayed value will match game behavior.
-		public virtual byte DurabilityPercent => (byte) (Template.MaxDurability <= 0 ? 0 : Math.Clamp(Math.Ceiling((double) Durability / Template.MaxDurability * 100), 0, 100));
-		public virtual byte ConditionPercent => (byte) (Template.MaxCondition <= 0 ? 0 : Math.Clamp(Math.Ceiling((double) Condition / Template.MaxCondition * 100), 0, 100));
+		//public virtual byte DurabilityPercent => (byte) (Template.MaxDurability <= 0 ? 0 : Math.Clamp(Math.Ceiling((double) Durability / Template.MaxDurability * 100), 0, 100));
+		public virtual byte ConditionPercent => (byte) (Template.MaxCondition <= 0 ? 0 : Math.Clamp(Math.Round((double) Condition / Template.MaxCondition * 100, MidpointRounding.AwayFromZero), 0, 100));
 
 		// Wrapped methods/accessors from ItemTemplate
 
@@ -784,5 +945,70 @@ namespace DOL.Database
 
 			return str;
 		}
+
+		List<ItemBreadcrumb> m_Breadcrumbs = new List<ItemBreadcrumb>();
+		private Lock breadcrumbsLock = new Lock();
+		public List<ItemBreadcrumb> GetBreadcrumbs()
+		{
+			lock (breadcrumbsLock)
+			{
+				return m_Breadcrumbs;
+			}
+		}
+		/// <summary>Whether a breadcrumb with this message exists, checked under the lock so a breadcrumb added meanwhile can't break the read.</summary>
+		public bool HasBreadcrumb(string message)
+		{
+			lock (breadcrumbsLock)
+			{
+				foreach (ItemBreadcrumb breadcrumb in m_Breadcrumbs)
+				{
+					if (string.Equals(breadcrumb?.message, message, StringComparison.OrdinalIgnoreCase))
+						return true;
+				}
+			}
+
+			return false;
+		}
+		public void CopyBreadcrumbsFrom(List<ItemBreadcrumb> breadcrumbs)
+		{
+			m_Breadcrumbs = breadcrumbs;
+		}
+		public string GetBreadcrumbsString()
+		{
+			lock (breadcrumbsLock)
+			{
+				string str = "";
+				foreach (var breadcrumb in m_Breadcrumbs)
+				{
+					str += $"{breadcrumb.date.ToString()}={breadcrumb.message};";
+				}
+				return str;
+			}
+		}
+		public void AddBreadcrumb(string message)
+		{
+			lock (breadcrumbsLock)
+			{
+				m_Breadcrumbs.Add(new ItemBreadcrumb()
+				{
+					message = message,
+					date = DateTime.UtcNow
+				});
+			}
+		}
+	}
+	public class ItemBreadcrumb
+	{
+		public DateTime date
+		{
+			get;
+			set;
+		}
+		public string message
+		{
+			get;
+			set;
+		}
 	}
 }
+

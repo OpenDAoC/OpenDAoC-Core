@@ -1,6 +1,9 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Text;
+using DOL.Database;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Commands
 {
@@ -8,22 +11,16 @@ namespace DOL.GS.Commands
 		"&who",
 		ePrivLevel.Player,
 		"Shows who is online",
-		//help:
-		//"/who  Can be modified with [playername], [class], [#] level, [location], [##] [##] level range",
-		"/WHO ALL - lists all players online",
-		//"/WHO NF lists all players online in New Frontiers",
-		// "/WHO CSR lists all Customer Service Representatives currently online",
-		// "/WHO DEV lists all Development Team Members currently online",
-		// "/WHO QTA lists all Quest Team Assistants currently online",
-		"/WHO <name> lists - players with names that start with <name>",
-		"/WHO <guild name> - lists players with names that start with <guild name>",
-		"/WHO <class> - lists players with of class <class>",
-		"/WHO <location> - lists players in the <location> area",
-		"/WHO <level> - lists players of level <level>",
-		"/WHO <level> <level> - lists players in level range",
-		"/WHO BG - lists all players leading a public BattleGroup",
-		"/WHO nogroup - lists all ungrouped players",
-		"/WHO hc - lists all Hardcore players"
+		"/who all - list online players",
+		"/who <name> - list players with names starting with <name>",
+		"/who <guild name> - list players in guilds starting with <guild name>",
+		"/who <class name> - list players of class <class>",
+		"/who <zone name> - list players in zones starting with <zone name>",
+		"/who <level> - list players of level <level>",
+		"/who <level> <level> - list players in given level range",
+		"/who bg - list players leading a public battlegroup",
+		"/who nogroup - list ungrouped players",
+		"/who hc - list hardcore players"
 	)]
 	public class WhoCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
@@ -31,9 +28,10 @@ namespace DOL.GS.Commands
 
 		public const int MAX_LIST_SIZE = 49;
 		public const string MESSAGE_LIST_TRUNCATED = "(Too many matches ({0}).  List truncated.)";
+		private const int MAX_RESULT_SIZE = 20;
+		private const string MESSAGE_RESULT_TRUNCATED = "Too many results.";
 		private const string MESSAGE_NO_MATCHES = "No Matches.";
-		private const string MESSAGE_NO_ARGS = "Type /WHO HELP for variations on the WHO command.";
-		private const string MESSAGE_PLAYERS_ONLINE = "{0} player{1} currently online.";
+		protected virtual bool AutobotsOnly => false;
 
 		public void OnCommand(GameClient client, string[] args)
 		{
@@ -47,7 +45,14 @@ namespace DOL.GS.Commands
 
 			foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayers())
 			{
-				if (otherPlayer.Client.Account.PrivLevel > (uint) ePrivLevel.Player && otherPlayer.IsAnonymous == false)
+				if (AutobotsOnly
+					? otherPlayer is not DOL.GS.Bots.BotPlayer { IsAutonomous: true }
+					: otherPlayer is FakePlayer)
+					continue;
+
+				bool hidden = otherPlayer.IsAnonymousTo(client.Player);
+
+				if (otherPlayer.Client.Account.PrivLevel > (uint) ePrivLevel.Player && !hidden)
 				{
 					clientsList.Add(otherPlayer.Client);
 					continue;
@@ -55,7 +60,7 @@ namespace DOL.GS.Commands
 
 				if (otherPlayer.Client != client
 					&& client.Account.PrivLevel == (uint) ePrivLevel.Player
-					&& (otherPlayer.IsAnonymous || !GameServer.ServerRules.IsSameRealm(otherPlayer, client.Player, true)))
+					&& (hidden || !GameServer.ServerRules.IsSameRealm(otherPlayer, client.Player, true)))
 				{
 					continue;
 				}
@@ -66,11 +71,8 @@ namespace DOL.GS.Commands
 			// no params
 			if (args.Length == 1)
 			{
-				int playing = clientsList.Count;
-
-				// including anon?
-				DisplayMessage(client, string.Format(MESSAGE_PLAYERS_ONLINE, playing, playing > 1 ? "s" : ""));
-				DisplayMessage(client, MESSAGE_NO_ARGS);
+				string commandName = AutobotsOnly ? "WHOBOT" : "WHO";
+				DisplayMessage(client, $"Type /{commandName} HELP for variations on the {commandName} command.");
 				return;
 			}
 			
@@ -140,7 +142,7 @@ namespace DOL.GS.Commands
 				case "frontiers":
 				{
 					filters = new ArrayList();
-					filters.Add(new OldFrontiersFilter());
+					filters.Add(new OldFrontiersFilter(client));
 					break;
 				}
 				case "adv": // Filter for '/advisor' system
@@ -152,20 +154,22 @@ namespace DOL.GS.Commands
 				default:
 				{
 					filters = new ArrayList();
-					AddFilters(filters, args, 1);
+					AddFilters(filters, args, 1, client);
 					break;
 				}
 			}
 
 			int resultCount = 0;
+			HashSet<string> activeLfgCharacterIds = BuildActiveLfgCharacterIds();
 			foreach (GameClient clients in clientsList)
 			{
-				if (ApplyFilter(filters, clients.Player))
+				if (clients.Player != null
+					&& ApplyFilter(filters, clients.Player))
 				{
 					resultCount++;
-					if (resultMessages.Count < MAX_LIST_SIZE && resultCount >= listStart)
+					if (resultMessages.Count < MAX_RESULT_SIZE && resultCount >= listStart)
 					{
-						resultMessages.Add(resultCount + ") " + FormatLine(clients.Player, client.Account.PrivLevel, client));
+						resultMessages.Add(resultCount + ") " + FormatLine(clients.Player, client.Account.PrivLevel, client, activeLfgCharacterIds));
 					}
 				}
 			}
@@ -179,17 +183,33 @@ namespace DOL.GS.Commands
 			{
 				DisplayMessage(client, MESSAGE_NO_MATCHES);
 			}
-			else if (resultCount > MAX_LIST_SIZE)
+			else if (resultCount > MAX_RESULT_SIZE)
 			{
-				DisplayMessage(client, string.Format(MESSAGE_LIST_TRUNCATED, resultCount));
+				DisplayMessage(client, MESSAGE_RESULT_TRUNCATED);
 			}
 
 			filters = null;
 		}
 
 
+		private static readonly string[] StandingRankNumerals = { string.Empty, "I", "II", "III", "IV", "V", "VI", "VII", "VIII" };
+
+		private static void AppendStandingRank(StringBuilder result, GamePlayer player)
+		{
+			if (!RealmStandingService.IsEnabled || player is not BTPlayer { RealmStanding: RealmStandingState standing })
+				return;
+
+			int rank = standing.GetRank((int)player.Realm);
+			if (rank <= 0 || rank >= StandingRankNumerals.Length)
+				return;
+
+			result.Append(" (");
+			result.Append(StandingRankNumerals[rank]);
+			result.Append(')');
+		}
+
 		// make /who line using GamePlayer
-		private string FormatLine(GamePlayer player, uint PrivLevel, GameClient source)
+		private string FormatLine(GamePlayer player, uint PrivLevel, GameClient source, HashSet<string> activeLfgCharacterIds)
 		{
 
 			// /setwho class | trade
@@ -214,46 +234,47 @@ namespace DOL.GS.Commands
 				result.Append(">");
 			}
 
-			result.Append(" the Level ");
-			result.Append(player.Level);
-			if (player.ClassNameFlag)
+			bool targetIsStaff = player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM;
+			if (!targetIsStaff)
 			{
-				result.Append(" ");
-				result.Append(player.CharacterClass.Name);
-			}
-			else if (player.CharacterClass != null)
-			{
-				result.Append(" ");
-				AbstractCraftingSkill skill = CraftingMgr.getSkillbyEnum(player.CraftingPrimarySkill);
-				result.Append(player.CraftTitle.GetValue(source.Player, player));
-			}
-			else
-			{
-				if (log.IsErrorEnabled)
-					log.Error("no character class spec in who commandhandler for player " + player.Name);
+				result.Append(" the Level ");
+				result.Append(player.Level);
+				if (player.ClassNameFlag)
+				{
+					result.Append(" ");
+					result.Append(player.CharacterClass.Name);
+				}
+				else if (player.CharacterClass != null)
+				{
+					result.Append(" ");
+					AbstractCraftingSkill skill = CraftingMgr.getSkillbyEnum(player.CraftingPrimarySkill);
+					result.Append(player.CraftTitle.GetValue(source.Player, player));
+				}
+				else
+				{
+					if (log.IsErrorEnabled)
+						log.Error("no character class spec in who commandhandler for player " + player.Name);
+				}
+
+				AppendStandingRank(result: result, player: player);
 			}
 
-			if (player.CurrentZone != null && GameServer.Instance.Configuration.ServerType != EGameServerType.GST_PvP)
+			bool hideZone = source.Account.PrivLevel == (uint)ePrivLevel.Player && player.HidesLocationFrom(source.Player);
+			// Read once; the target can zone or log out while the list is being built.
+			Zone playerZone = player.CurrentZone;
+
+			if (!targetIsStaff && !hideZone && playerZone != null && GameServer.Instance.Configuration.ServerType != EGameServerType.GST_PvP)
 			{
 				// If '/who' source is a Player and target is plvl 3, do not return zone description (only return for Admins if Admin is source)
 				if (source.Account.PrivLevel == (uint)ePrivLevel.Player && player.Client.Account.PrivLevel == (uint)ePrivLevel.Player || source.Account.PrivLevel == (uint)ePrivLevel.Admin)
 				{
 					result.Append(" in ");
-					// Counter-espionage behavior: Change zone description to "Frontiers" if source is a Player and target(s) located in OF (RVR-enabled zone in classic Alb/Hib/Mid region)
-					if (source.Account.PrivLevel == (uint)ePrivLevel.Player && player.CurrentZone.IsRvR && player.CurrentRegion.ID is 1 or 100 or 200)
-					{
-						result.Append("the Frontiers");
-					}
-					// If target player(s) are not in RvR-enabled zones in classic region, return zone name/description
-					else
-					{
-						result.Append(player.CurrentZone.Description);	
-					}
+					result.Append(playerZone.Description);
 				}
 			}
 			else
 			{
-				if (log.IsErrorEnabled && player.Client.Account.PrivLevel != (uint)ePrivLevel.Admin)
+				if (!targetIsStaff && !hideZone && log.IsErrorEnabled && player.Client.Account.PrivLevel != (uint)ePrivLevel.Admin)
 					log.Error("no currentzone in who commandhandler for player " + player.Name);
 			}
 			ChatGroup mychatgroup = player.TempProperties.GetProperty<ChatGroup>(ChatGroup.CHATGROUP_PROPERTY);
@@ -270,6 +291,11 @@ namespace DOL.GS.Commands
 			{
 				result.Append(" <ANON>");
 			}
+			if (player is DOL.GS.Bots.BotPlayer { IsAutonomous: true })
+			{
+				result.Append(" - played ");
+				result.Append(GamePlayer.FormatPlayedTime(player.PlayedTime));
+			}
 			if (player.TempProperties.GetProperty<string>(GamePlayer.AFK_MESSAGE) != null)
 			{
 				result.Append(" <AFK>");
@@ -281,6 +307,10 @@ namespace DOL.GS.Commands
 			if (player.HCFlag)
 			{
 				result.Append(" <HC>");
+			}
+			if (!string.IsNullOrEmpty(player.InternalID) && activeLfgCharacterIds?.Contains(player.InternalID) == true)
+			{
+				result.Append(" <LFG>");
 			}
 			if(player.Client.Account.PrivLevel == (uint)ePrivLevel.GM)
 			{
@@ -298,12 +328,17 @@ namespace DOL.GS.Commands
 			return result.ToString();
 		}
 
-		private void AddFilters(ArrayList filters, string[] args, int skip)
+		private static HashSet<string> BuildActiveLfgCharacterIds()
+		{
+			return LiveGroupFinderService.Instance.GetActiveFlaggedCharacterIds();
+		}
+
+		private void AddFilters(ArrayList filters, string[] args, int skip, GameClient source)
 		{
 			for (int i = skip; i < args.Length; i++)
 			{
 				if (GameServer.Instance.Configuration.ServerType == EGameServerType.GST_PvP)
-					filters.Add(new StringFilter(args[i]));
+					filters.Add(new StringFilter(args[i], source));
 				else
 				{
 					try
@@ -330,7 +365,7 @@ namespace DOL.GS.Commands
 					}
 					catch
 					{
-						filters.Add(new StringFilter(args[i]));
+						filters.Add(new StringFilter(args[i], source));
 					}
 				}
 			}
@@ -340,8 +375,16 @@ namespace DOL.GS.Commands
 		private bool ApplyFilter(ArrayList filters, GamePlayer player)
 		{
 			if (filters == null)
-				return true;
-			foreach (IWhoFilter filter in filters)
+            {
+				//[BT]
+                // Apply realm timer filter to all general /who queries (no specific filter)
+                if (Properties.REALM_SWITCHING_ENABLED && player.CurrentZone?.IsRvR == true && !RealmSwitchingTimer.CanAccessRvR(player))
+                {
+                    return false; // Exclude players with active timers in RvR zones
+                }
+                return true;
+            }
+            foreach (IWhoFilter filter in filters)
 			{
 				if (!filter.ApplyFilter(player))
 					return false;
@@ -354,24 +397,45 @@ namespace DOL.GS.Commands
 
 		private class StringFilter : IWhoFilter
 		{
-			private string m_filterString;
+			private readonly string m_filterString;
+			private readonly GameClient m_source;
 
-			public StringFilter(string str)
+			public StringFilter(string str, GameClient source)
 			{
 				m_filterString = str.ToLower().Trim();
+				m_source = source;
 			}
 
 			public bool ApplyFilter(GamePlayer player)
 			{
-				if (player.Name.ToLower().StartsWith(m_filterString))
+				//[BT]
+				// Apply realm timer filter for string-based searches
+				if (Properties.REALM_SWITCHING_ENABLED && player.CurrentZone?.IsRvR == true && !RealmSwitchingTimer.CanAccessRvR(player))
+				{
+					return false; // Exclude players with active timers in RvR zones
+				}
+				if (player.Name.ToLower().Contains(m_filterString))
 					return true;
-				if (player.GuildName.ToLower().StartsWith(m_filterString))
+				if (player.GuildName.ToLower().Contains(m_filterString))
 					return true;
 				if (GameServer.Instance.Configuration.ServerType == EGameServerType.GST_PvP)
 					return false;
-				if (player.CharacterClass.Name.ToLower().StartsWith(m_filterString))
+				if (player.CharacterClass.Name.ToLower().Contains(m_filterString))
 					return true;
-				if (player.CurrentZone != null && player.CurrentZone.Description.ToLower().Contains(m_filterString) && !player.CurrentZone.IsOF)
+				if (!player.ClassNameFlag && player.CharacterClass != null)
+				{
+					string craftTitle = player.CraftTitle.GetValue(player, player);
+					if (!string.IsNullOrEmpty(craftTitle) && craftTitle.ToLower().Contains(m_filterString))
+						return true;
+				}
+				// Matching on zone name would hand back the location the line formatter withholds.
+				bool zoneHidden = m_source != null
+					&& m_source.Account.PrivLevel == (uint) ePrivLevel.Player
+					&& player.HidesLocationFrom(m_source.Player);
+
+				Zone zone = player.CurrentZone;
+
+				if (zone != null && !zoneHidden && zone.Description.IndexOf(m_filterString, StringComparison.OrdinalIgnoreCase) >= 0)
 					return true;
 				return false;
 			}
@@ -390,7 +454,13 @@ namespace DOL.GS.Commands
 
 			public bool ApplyFilter(GamePlayer player)
 			{
-				if (player.Level >= m_minLevel && player.Level <= m_maxLevel)
+                //[bt]
+                // Apply realm timer filter for level-based searches
+                if (Properties.REALM_SWITCHING_ENABLED && player.CurrentZone?.IsRvR == true && !RealmSwitchingTimer.CanAccessRvR(player))
+                {
+                    return false; // Exclude players with active timers in RvR zones
+                }
+                if (player.Level >= m_minLevel && player.Level <= m_maxLevel)
 					return true;
 				return false;
 			}
@@ -407,7 +477,14 @@ namespace DOL.GS.Commands
 
 			public bool ApplyFilter(GamePlayer player)
 			{
-				return player.Level == m_level;
+                //[bt]
+                // Apply realm timer filter for specific level searches
+                if (Properties.REALM_SWITCHING_ENABLED && player.CurrentZone?.IsRvR == true && !RealmSwitchingTimer.CanAccessRvR(player))
+                {
+                    return false; // Exclude players with active timers in RvR zones
+                }
+
+                return player.Level == m_level;
 			}
 		}
 
@@ -459,13 +536,37 @@ namespace DOL.GS.Commands
 
 		private class OldFrontiersFilter : IWhoFilter
 		{
+			private readonly GameClient m_source;
+
+			public OldFrontiersFilter(GameClient source)
+			{
+				m_source = source;
+			}
+
 			public bool ApplyFilter(GamePlayer player)
 			{
-				if (player.Client.Account.PrivLevel == (uint)ePrivLevel.Admin && player.CurrentZone.IsRvR)
+				Zone zone = player.CurrentZone;
+
+				if (zone == null)
 					return false;
-				if (player.Client.Account.PrivLevel < (uint)ePrivLevel.Admin && player.CurrentZone.IsRvR && player.CurrentRegion.ID is 1 or 100 or 200)
-					return true;
-				return false;
+
+				// Listing someone here reveals they are in the frontiers, which is the
+				// location a hidden player is withholding.
+				if (m_source != null && m_source.Account.PrivLevel == (uint)ePrivLevel.Player && player.HidesLocationFrom(m_source.Player))
+					return false;
+
+				if (player.Client.Account.PrivLevel == (uint)ePrivLevel.Admin && zone.IsRvR)
+					return false;
+				if (player.Client.Account.PrivLevel < (uint)ePrivLevel.Admin && zone.IsRvR && player.CurrentRegion.ID is 1 or 100 or 200)
+                {
+                    // Only show players in RvR who can actually access RvR (no active realm timer)
+                    if (Properties.REALM_SWITCHING_ENABLED && !RealmSwitchingTimer.CanAccessRvR(player))
+                    {
+                        return false; // Exclude players with active timers
+                    }
+                    return true;
+                }
+                return false;
 			}
 		}
 
@@ -501,7 +602,13 @@ namespace DOL.GS.Commands
 				{
 					return true;
 				}
-				return false;
+				//[BT]
+                // Apply realm timer filter for solo player searches
+                if (Properties.REALM_SWITCHING_ENABLED && player.CurrentZone?.IsRvR == true && !RealmSwitchingTimer.CanAccessRvR(player))
+                {
+                    return false; // Exclude players with active timers in RvR zones
+                }
+                return false;
 			}
 		}
 

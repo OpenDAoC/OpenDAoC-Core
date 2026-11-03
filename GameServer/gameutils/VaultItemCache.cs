@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Threading;
 using DOL.Database;
+using DOL.GS.API;
 using DOL.GS.PacketHandler;
 using DOL.Logging;
 
@@ -13,6 +14,7 @@ namespace DOL.GS
         private const int EXPIRES_AFTER = 30000;
 
         private readonly Dictionary<string, GamePlayer> _observers = new();
+        private readonly Dictionary<string, GamePlayer> _webObservers = new(); // BT UI viewers, notified via SignalR.
         private readonly VaultItemCacheManager.VaultItemCacheKey _key;
         private readonly Lock _lock = new();
         private Dictionary<int, DbInventoryItem> _items; // Key = client slots.
@@ -36,6 +38,22 @@ namespace DOL.GS
             lock (_lock)
             {
                 _observers.Remove(player.Name);
+            }
+        }
+
+        public void AddWebObserver(GamePlayer player)
+        {
+            lock (_lock)
+            {
+                _webObservers.TryAdd(player.Name, player);
+            }
+        }
+
+        public void RemoveWebObserver(GamePlayer player)
+        {
+            lock (_lock)
+            {
+                _webObservers.Remove(player.Name);
             }
         }
 
@@ -148,7 +166,10 @@ namespace DOL.GS
                         var updatedItems = GameInventoryObjectExtensions.MoveItemInternal(vault, player, fromSlot, toSlot, count);
 
                         if (updatedItems.Count > 0)
+                        {
                             GameInventoryObjectExtensions.NotifyObservers(player, _observers, updatedItems);
+                            NotifyWebObservers(vault, updatedItems);
+                        }
 
                         return true;
                     }
@@ -321,6 +342,27 @@ namespace DOL.GS
             return newCache?.GetItem(vault, slot);
         }
 
+        // Adds an already-persisted item into a warm cache without triggering a DB reload.
+        // If the cache is cold or disposed this is a no-op: the item is in DB and will be
+        // loaded correctly on the next ValidateCacheInternal call.
+        // Falls back to invalidation if the target client slot is already occupied (race).
+        public void TryInjectItem(DbInventoryItem item)
+        {
+            lock (_lock)
+            {
+                if (_isDisposed || _items == null)
+                    return;
+
+                int clientSlot = item.SlotPosition - _key.FirstDbSlot + (int)eInventorySlot.HousingInventory_First;
+
+                if (!GameInventoryObjectExtensions.IsHousingInventorySlot((eInventorySlot)clientSlot) ||
+                    !_items.TryAdd(clientSlot, item))
+                {
+                    _items = null; // safe fallback; next access reloads from DB
+                }
+            }
+        }
+
         public void ForceValidateCache()
         {
             // Simply force disposal and removal.
@@ -335,13 +377,10 @@ namespace DOL.GS
                     return 0;
 
                 // Clean up observers that didn't remove themselves (quit without changing target).
-                foreach (var pair in _observers)
-                {
-                    if (pair.Value.ObjectState is not GameObject.eObjectState.Active)
-                        _observers.Remove(pair.Key);
-                }
+                PruneInactiveObservers(_observers);
+                PruneInactiveObservers(_webObservers);
 
-                if (_observers.Count > 0)
+                if (_observers.Count > 0 || _webObservers.Count > 0)
                     return EXPIRES_AFTER;
 
                 _items = null;
@@ -350,6 +389,60 @@ namespace DOL.GS
             }
 
             return 0;
+        }
+
+        // Removes observers whose player is no longer active, without mutating the dictionary mid-enumeration.
+        private static void PruneInactiveObservers(Dictionary<string, GamePlayer> observers)
+        {
+            List<string> toRemove = null;
+
+            foreach (var pair in observers)
+            {
+                if (pair.Value.ObjectState is not GameObject.eObjectState.Active)
+                    (toRemove ??= new List<string>()).Add(pair.Key);
+            }
+
+            if (toRemove == null)
+                return;
+
+            foreach (string key in toRemove)
+                observers.Remove(key);
+        }
+
+        // Pushes a BT UI partial update to every web viewer of this (house) vault whenever an item moves.
+        private void NotifyWebObservers(GameVault vault, IDictionary<int, DbInventoryItem> updatedItems)
+        {
+            // Only real house vaults push BT UI updates. AccountVault derives from GameHouseVault but is
+            // never web-observed, so this guard is defensive.
+            if (vault is not GameHouseVault houseVault || vault is AccountVault)
+                return;
+
+            List<GamePlayer> observers;
+
+            lock (_lock)
+            {
+                if (_webObservers.Count == 0)
+                    return;
+
+                observers = new List<GamePlayer>(_webObservers.Values);
+            }
+
+            List<int> changedDbSlots = new(updatedItems.Count);
+
+            foreach (int clientSlot in updatedItems.Keys)
+            {
+                if (GameInventoryObjectExtensions.IsHousingInventorySlot((eInventorySlot) clientSlot))
+                    changedDbSlots.Add(clientSlot - (int) vault.FirstClientSlot + vault.FirstDbSlot);
+            }
+
+            if (changedDbSlots.Count == 0)
+                return;
+
+            foreach (GamePlayer observer in observers)
+            {
+                if (observer is BTPlayer btp)
+                    btp.WebSocket.SendHouseVaultUpdate(houseVault, changedDbSlots);
+            }
         }
 
         private eInventorySlot GetFirstEmptyClientSlot(GameVault vault)
@@ -414,7 +507,7 @@ namespace DOL.GS
 
             _items = new();
 
-            foreach (DbInventoryItem item in vault.GetDbItems())
+            foreach (DbInventoryItem item in vault.GetDbItems(null))
             {
                 int slotPosition = GetClientSlotPosition(vault, item.SlotPosition);
 

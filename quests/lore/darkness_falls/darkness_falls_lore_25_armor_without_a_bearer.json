@@ -1,0 +1,156 @@
+{
+  "id": "darkness_falls_lore_25_armor_without_a_bearer",
+  "name": "Armor Without a Bearer",
+  "storytext": "The kneeling name-fragment points toward armor, because a trained name is most useful when it can be made to stand in a useful shape. Plated fiends and the first soultorn show how Darkness Falls hollows duty, fits it into wargear, and sells the living a flattering version of the same emptiness.",
+  "summary": "Carry the kneeling-name lesson into the armor chambers, recover a hollow duty-plate, and learn how seals become wargear.",
+  "acceptText": "The seal merchant says the name-fragment is trying to become armor. That sounds impossible until you have watched duty walk after choice has been scraped out of it.",
+  "finishText": "The seal merchant says the hollow plate proves that the court does not only count names. It gives those counts a shape soldiers want to wear.",
+  "minLevel": 23,
+  "maxLevel": 27,
+  "recommendedLevel": 25,
+  "moneyReward": 0,
+  "expReward": 12000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 0,
+  "questDependency": "darkness_falls_lore_20_names_taught_to_kneel",
+  "startObject": {
+    "AssignableClassType": "DOL.GS.GameItemCurrencyMerchant"
+  },
+  "metadata": {
+    "chain": "The Seal Beneath All Banners",
+    "chapterRole": "Duty priced as armor",
+    "overarchingStory": "Darkness Falls appears to reward frontier victory with access to seal merchants, but the dungeon is older and crueler than trade. EmeraldSeal, SapphireSeal, and DiamondSeal work as item currency for wargear, yet the chain reveals the darker meaning beneath that economy: the demonic court turns names, oaths, and losses into countable seals. Each chapter leaves behind a mark, phrase, shard, or writ that forces the next chapter open, until the player can answer the court's doctrine instead of merely killing its servants.",
+    "dbAnchors": "Verified in production MariaDB: EmeraldSeal, SapphireSeal, and DiamondSeal itemtemplates exist; Region 249 seal merchants use DOL.GS.GameEmeraldSealsMerchant, DOL.GS.GameSapphireSealsMerchant, and DOL.GS.GameDiamondSealsMerchant; plated fiend Realm=0 Region=249 level 25-30 count 162; soultorn albion protector Realm=0 Region=249 level 25-28 count 15; soultorn hibernian wayfayer Realm=0 Region=249 level 25-28 count 20; soultorn norse vakten Realm=0 Region=249 level 25-26 count 15."
+  },
+  "steps": [
+    {
+      "stepId": "df-lore-25-seal merchant",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask a Darkness Falls seal merchant why the plated fiends gather near the first soultorn.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The fiends are a lesson in shape without soul: armor, claw, habit, no inward answer. That matters because seals buy equipment, and equipment is never innocent down here. The soultorn near them are worse because they still remember fragments of duty. Albion protection, Hibernian passage, Norse watchfulness. The dungeon is learning how to make all three kneel the same way."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-25-name-the-shape",
+      "type": "dialog_choice_to_npc",
+      "description": "Ask the merchant to name what the seals buy besides equipment.",
+      "targetCount": 1,
+      "phrase": "a shape without choice",
+      "prompt": "The kneeling fragment wants a shell. That is what frightens me. Armor should shelter choice, not replace it. If you understand the danger, answer with [a shape without choice].",
+      "response": "Yes. Now go find the shape. Strike the plated fiends first; they are the simple version. Then face the soultorn, who are what happens when duty remembers just enough to suffer.",
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The merchant turns the previous quest into a field test: find the shape obedience wants to wear."
+        }
+      ],
+      "order": 2
+    },
+    {
+      "stepId": "df-lore-25-fiends",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat plated fiends that move like hollowed armor.",
+      "targetCount": 4,
+      "mobName": "plated fiend",
+      "regionId": 249
+    },
+    {
+      "stepId": "df-lore-25-duty-plate",
+      "type": "recover_item_from_enemy",
+      "description": "Recover a hollow duty-plate from a plated fiend.",
+      "targetCount": 1,
+      "mobName": "plated fiend",
+      "regionId": 249,
+      "itemId": "DF_Hollow_Duty_Plate",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The plate is not broken. That is the worst part. It is perfectly ready to be worn by anything the dungeon can make obedient enough."
+        }
+      ],
+      "order": 4
+    },
+    {
+      "stepId": "df-lore-25-albion",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat soultorn Albion protectors whose sheltering oath has been hollowed.",
+      "targetCount": 2,
+      "mobName": "soultorn albion protector",
+      "regionId": 249
+    },
+    {
+      "stepId": "df-lore-25-hibernia",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat soultorn Hibernian wayfayers whose road-memory has been bent.",
+      "targetCount": 2,
+      "mobName": "soultorn hibernian wayfayer",
+      "regionId": 249
+    },
+    {
+      "stepId": "df-lore-25-midgard",
+      "order": 7,
+      "type": "kill_enemies",
+      "description": "Defeat soultorn Norse vakten whose watch has been stripped of choice.",
+      "targetCount": 2,
+      "mobName": "soultorn norse vakten",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Three duties crack in different accents, but the same warning remains: a duty without choice is only armor walking after its bearer is gone."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-25-return",
+      "order": 8,
+      "type": "give_item_to_npc",
+      "description": "Give the hollow duty-plate to a Darkness Falls seal merchant.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "A clean fit, an empty inside. This is why seals buy wargear so easily: the dungeon has been teaching grief to wear useful shapes. The lesser court will try to make that process look lawful."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The hollow plate carries the chain into the lesser court, where counting becomes judgment."
+        }
+      ],
+      "itemId": "DF_Hollow_Duty_Plate"
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "DF_Hollow_Duty_Plate",
+      "Name": "Hollow Duty Plate",
+      "Level": 25,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 488,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    }
+  ]
+}

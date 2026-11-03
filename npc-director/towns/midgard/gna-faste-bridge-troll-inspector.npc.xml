@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="draft"
+     id="gna-faste-bridge-troll-inspector"
+     version="1"
+     name="Toki Underbridge"
+     model="155"
+     level="20"
+     realm="2"
+     guild="Bridge Troll Inspector"
+     thinkInterval="500">
+    <spawn regionId="240"
+           x="787865"
+           y="904821"
+           z="4744"
+           heading="2048" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">I inspect bridges for trolls. Whisper [clearance] to hear today's finding.</say-to-player>
+        </actions>
+    </on-interact>
+    <on-whisper phrase="clearance">
+        <conditions>
+            <event-player-within radius="500" />
+        </conditions>
+        <actions>
+            <emote name="Salute" />
+            <say-to-player target="event-player">Bridge clear. Inspector suspiciously troll-shaped, but paperwork impeccable.</say-to-player>
+        </actions>
+    </on-whisper>
+</npc>

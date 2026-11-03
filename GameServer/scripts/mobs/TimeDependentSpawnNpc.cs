@@ -9,7 +9,7 @@ namespace DOL.GS
 
         public TimeDependentSpawnNpc(TimeDependentSpawnBrain brain) : base(brain) { }
 
-        protected override int RespawnTimerCallback(ECSGameTimer respawnTimer)
+        public override int RespawnTimerCallback(ECSGameTimer respawnTimer)
         {
             // Ideally this should be done in AddToWorld, but WorldMgr isn't initialized when NPCs are created during server start up.
             CheckVisibility();

@@ -36,7 +36,7 @@ namespace DOL.GS.PacketHandler
 				else
 				{
 					ReadOnlySpan<char> nameSpan = $"{quest.Name} (Level {quest.Level})";
-					ReadOnlySpan<char> descSpan = $"[Step #{quest.Step}]: {quest.Description}";
+					ReadOnlySpan<char> descSpan = $"[Step #{quest.Step}]: {quest.QuestLogDescription}";
 
 					if (nameSpan.Length > byte.MaxValue)
 						nameSpan = nameSpan[..byte.MaxValue];

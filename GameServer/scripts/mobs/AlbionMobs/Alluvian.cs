@@ -14,7 +14,7 @@ namespace DOL.GS
 		/// </summary>
 		public AlluvianGlobule SpawnGlobule()
 		{
-			AlluvianGlobule globulespawn = new AlluvianGlobule();
+			var globulespawn = new AlluvianGlobule();
 			globulespawn.Model = 928;
 			globulespawn.Size = 40;
 			globulespawn.Level = (byte)Util.Random(3, 4);

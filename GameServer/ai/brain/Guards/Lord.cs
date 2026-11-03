@@ -31,6 +31,23 @@ namespace DOL.AI.Brain
 			}
 			base.Think();
 		}
+
+		protected override GameLiving CalculateNextAttackTarget()
+		{
+			if (Body == null || Body.TetherRange <= 0)
+				return base.CalculateNextAttackTarget();
+
+			GameLiving target;
+			while ((target = base.CalculateNextAttackTarget()) != null)
+			{
+				if (target.CurrentRegionID == Body.CurrentRegionID && target.IsWithinRadius(Body.SpawnPoint, Body.TetherRange))
+					return target;
+
+				RemoveFromAggroList(target);
+			}
+
+			return null;
+		}
 		
 		private long m_nextCallForHelpTime = 0; // Used to limit how often keep lords call for help
 		/// <summary>

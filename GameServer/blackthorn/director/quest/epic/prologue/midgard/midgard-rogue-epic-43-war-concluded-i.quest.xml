@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="midgard-rogue-epic-43-war-concluded-i"
+       version="2"
+       name="Epic - War Concluded I"
+       startNpcId="epic-midgard-masrim"
+       minLevel="43"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-rogue-epic-45-war-concluded-ii">
+    <summary>Carry Masrim's materials to the Hibernian informer Fionnuala in Yggdra Forest.</summary>
+    <story>Study of Eibhilin's talisman and book proves that Hibernia is plotting against Midgard.</story>
+    <notes>Allakhazam's index places this continuation in the level-43 row but labels the linked stage level 45; the archived quest page states minimum level 45. This runtime chapter follows that documented minimum. The supplied screenshot independently verifies Masrim's opening dialogue and start location.</notes>
+    <offer-npcs>
+        <npc npcId="epic-midgard-masrim" />
+    </offer-npcs>
+    
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="25, 23" />
+        <quest-completed questId="midgard-rogue-epic-40-the-war-continues" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="rog43materials"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="00-masrim">
+            <title>Masrim's Evidence</title>
+            <description>Speak with Masrim in Fort Atla and hear why the materials must reach Fionnuala before the Hibernian plot can be understood.</description>
+            <goal>Speak with Masrim in Fort Atla.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-masrim">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I have spent too long listening to the dead for answers, but the talisman and book you recovered have finally brought the hidden enemy into sharper focus. Hibernia is not merely reacting to Midgard's war; someone is shaping events from behind the movements of the undead. I have prepared materials that must reach Fionnuala, the informer moving through Yggdra Forest. She knows how to read the enemy's pattern from within Hibernia's own shadow. Carry these materials to her, guard them from every hand that would silence the truth, and return only when the next name in this conspiracy has been placed before us.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-midgard-masrim" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="rog43materials"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="01-fionnuala">
+            <title>The Hibernian Informer</title>
+            <description>Fionnuala phases in and out of sight in Yggdra Forest near Arvakr Faste.</description>
+            <goal>Give Masrim's materials to Fionnuala in Yggdra Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-fionnuala">
+                    <on-receive-item itemId="rog43materials">
+                        <actions>
+                            <say-to-player target="event-player">You have brought Masrim's materials, and I can feel the danger surrounding them even before I understand every part of what they contain. Her suspicions are correct: the Hibernian plot is not a loose collection of raids or border skirmishes, but a design being carried forward by people who know how to hide their purpose. I will use what you have delivered to identify the next keeper of this conspiracy. The name I seek is Ajniollia, and if she still carries the knowledge passed through this chain, you must find her before she can disappear or warn those who stand behind her.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="epic-midgard-fionnuala"
+                              itemId="rog43materials"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="rog43materials"
+                             count="1" />
+            </on-complete>
+        </step>
+    </steps>
+                                                                <rewards experience="600000000" money="20000" realmPoints="0" bountyPoints="0">
+                                    <item itemId="dbe_483945" count="1" class="23" />
+                                    <item itemId="dbe_321030" count="1" class="25" />
+                                </rewards>
+</quest>

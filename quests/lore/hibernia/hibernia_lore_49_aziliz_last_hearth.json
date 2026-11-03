@@ -1,0 +1,113 @@
+{
+  "id": "hibernia_lore_49_aziliz_last_hearth",
+  "name": "Aziliz's Last Hearth",
+  "storytext": "Before the deepest courts and halls, Aziliz asks you to return to the smallest kind of sacred place: a hut. Aziliz's Hut has begun holding warmth after the fire dies, and she says that warmth may be the Green Ledger's final mercy before the old bargain descends into law, war, and judgment.",
+  "summary": "Aziliz asks you to visit her hut, test its after-warmth, and name the hearth-law that keeps courtesy human.",
+  "acceptText": "Aziliz says every grand vow eventually comes home or becomes vanity.",
+  "finishText": "Aziliz says the hearth-law is the ledger's gentlest and hardest lesson: no court, cave, mine, or throne matters if the fire at home teaches cruelty.",
+  "minLevel": 47,
+  "maxLevel": 50,
+  "recommendedLevel": 49,
+  "moneyReward": 0,
+  "expReward": 430000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 3,
+  "questDependency": "hibernia_lore_47_glimmer_princes_empty_court",
+  "startObject": {
+    "Name": "Aziliz",
+    "RegionID": 241
+  },
+  "metadata": {
+    "chain": "The Green Ledger",
+    "chapterRole": "hearth-law capstone",
+    "dbAnchors": "Verified in production MariaDB: Aziliz Realm=3 Region=241; Aziliz's Hut is an exploration area controller Realm=0 Region=241; Black_Onyx_Focus_Charm itemtemplate exists in production."
+  },
+  "steps": [
+    {
+      "stepId": "hib-lore-49-aziliz",
+      "order": 1,
+      "type": "receive_item_from_npc",
+      "description": "Receive Aziliz's hearth charm.",
+      "targetCount": 1,
+      "npcName": "Aziliz",
+      "regionId": 241,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Before you chase another grand ruin, go to my hut. Use this by the hearth after the fire has done its honest work. If warmth remains, ask what it is keeping."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-49-hut",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Visit Aziliz's Hut and feel the warmth that remains after fire.",
+      "targetCount": 1,
+      "areaName": "Aziliz's Hut",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The hut is warmer than it should be. Not hot, not magical in any showy way: simply unwilling to let welcome vanish the moment flame is gone."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-49-use",
+      "order": 3,
+      "type": "use_item",
+      "description": "Use Aziliz's charm at her hut's hearth.",
+      "targetCount": 1,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "regionId": 241,
+      "prerequisite": {
+        "type": "BeInArea",
+        "areaName": "Aziliz's Hut",
+        "failMessage": "You must stand at Aziliz's Hut before the hearth charm can answer."
+      },
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The charm does not flare. It settles. The hearth-law is quieter than court-law because it expects to be lived, not proclaimed."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-49-whisper",
+      "order": 4,
+      "type": "whisper_to_npc",
+      "description": "Return to Aziliz and speak the hearth-law.",
+      "targetCount": 1,
+      "npcName": "Aziliz",
+      "regionId": 241,
+      "phrase": "welcome must outlast the fire",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Yes. Welcome must outlast the fire. Remember that when courts and dungeons try to sound more important than a hut. They are not."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-49-return-charm",
+      "order": 5,
+      "type": "give_item_to_npc",
+      "description": "Return Aziliz's hearth charm.",
+      "targetCount": 1,
+      "npcName": "Aziliz",
+      "regionId": 241,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The Green Ledger began as a murmur and ends, for now, as warmth. That is a good sign. Hard lessons that cannot return to kindness are only another form of command."
+        }
+      ]
+    }
+  ]
+}

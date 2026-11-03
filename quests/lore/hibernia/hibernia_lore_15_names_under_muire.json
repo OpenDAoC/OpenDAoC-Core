@@ -1,0 +1,153 @@
+{
+    "id":  "hibernia_lore_15_names_under_muire",
+    "name":  "Names Under Muire",
+    "category":  "lore",
+    "realm":  3,
+    "questDependency":  "hibernia_lore_10_lellys_broken_courtesy",
+    "storytext":  "Jahan\u0027s fear about Muire is a grave one, and in Hibernia the word grave should be taken literally. A place of burial can endure anger, neglect, and even the occasional trespass more easily than it can endure bad naming. The dead are kept in peace by memory that is complete enough to honor them and restrained enough not to drag them back. If the fraying geas has reached Muire\u0027s house, then the dead below may not be raging at all. They may simply be answering courtesy that has been broken into dangerous pieces.",
+    "summary":  "Go to Muire Tomb, hear Aideen\u0027s warning at the entrance, swear to keep the dead properly named, and bring back proof from within the tomb.",
+    "acceptText":  "Go to Muire Tomb and find Aideen near its mouth. Hear what she has seen there first. If she judges you steady enough for the work below, descend, find proof that the dead are being drawn into the same broken bargain, and place that proof in her keeping.",
+    "finishText":  "Aideen studies the stone you recovered as though it were a wound. She says the breach has passed from invitation to naming exactly as Jahan feared. The next place to test is not another grave, but a high place where breath, wind, and oath once met more cleanly. Mount Collory must be warned.",
+    "minLevel":  15,
+    "maxLevel":  19,
+    "recommendedLevel":  15,
+    "moneyReward":  0,
+    "expReward":  65000,
+    "repeatable":  false,
+    "startObject":  {
+                        "Name":  "Jahan",
+                        "RegionID":  241
+                    },
+    "metadata":  {
+                     "chapterRole":  "the dead are misnamed",
+                     "overarchingStory":  "An old geas that once kept courtesy between Hibernia, its sacred places, and the hidden courts is fraying. Stone, water, tomb, hill, and mine are beginning to remember only half the bargain, and the realm must learn the full song again before the veil turns hostile.",
+                     "chain":  "The Courtesy Beneath the Veil",
+                     "dbAnchors":  "Verified in production MariaDB: Jahan and Aideen Realm=3 Region=241; Muire Tomb zone Region=221 InGame=1; zonepoint 44 links Hibernia Region=241 to Muire Tomb Region=221; muire champion Realm=0 Region=221 level 19-21 count 38."
+                 },
+    "steps":  [
+                  {
+                      "stepId":  "hib-lore-15-jahan",
+                      "order":  1,
+                      "type":  "talk_to_npc",
+                      "description":  "Hear Jahan explain why Muire\u0027s house is the next place that must be tested.",
+                      "targetCount":  1,
+                      "npcName":  "Jahan",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "A broken courtesy in a circle is one thing. A broken courtesy among the dead is another. The dead are kept by names spoken correctly and sparingly. If invitation is being remembered without the old restraint, Muire\u0027s people may be answering what should have been left unanswered. Find Aideen at the tomb mouth. She has the steadier judgment for burial matters."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Jahan narrows the story\u0027s danger. The broken geas is no longer only waking spirits. It may be calling the dead by names that are incomplete and therefore cruel."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-15-entrance",
+                      "order":  2,
+                      "type":  "travel_to_area",
+                      "description":  "Reach the Muire Tomb Entrance and see how the place answers the air above it.",
+                      "targetCount":  1,
+                      "areaName":  "Muire Tomb Entrance",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The tomb mouth feels courteous in the oldest and saddest way, as though it still knows how to receive the living but no longer trusts them to speak properly once they enter."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-15-aideen",
+                      "order":  3,
+                      "type":  "talk_to_npc",
+                      "description":  "Hear Aideen\u0027s warning about what is being remembered below.",
+                      "targetCount":  1,
+                      "npcName":  "Aideen",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "The dead below are not furious. That would almost be easier. They are attentive. Something has reminded them that names still reach them, but has forgotten the mercy that once told those names when not to answer. If you go in, go as one who means to keep the dead properly named. If that is truly your intent, answer me with [I will keep the dead properly named]."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Aideen reframes the tomb as a matter of duty, not bravado. The dead are answering because the old restraint around their names is failing."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-15-whisper",
+                      "order":  4,
+                      "type":  "whisper_to_npc",
+                      "description":  "Give Aideen the answer she requires before you descend.",
+                      "targetCount":  1,
+                      "npcName":  "Aideen",
+                      "regionId":  241,
+                      "phrase":  "I will keep the dead properly named.",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "Then go below and bring me back proof of what kind of memory has taken hold there. Not bones. Not trophies. Proof."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-15-dungeon",
+                      "order":  5,
+                      "type":  "travel_to_zone",
+                      "description":  "Descend into Muire Tomb and seek the source of the bad naming.",
+                      "targetCount":  1,
+                      "zoneName":  "Muire Tomb",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Inside the tomb, the air feels full of courtesy gone brittle. Every chamber seems ready to answer, but none seem certain anymore who ought to be answered and who ought to be refused."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-15-recover-stone",
+                      "order":  6,
+                      "type":  "recover_item_from_enemy",
+                      "description":  "Recover a crushed focus stone from a Muire champion answering the broken geas.",
+                      "targetCount":  1,
+                      "mobName":  "muire champion",
+                      "itemId":  "ancient_crushed_focus_stone",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The stone feels less like loot than like evidence. Whatever called to these dead did not do so with full rite or full malice, but with enough shape to make refusal difficult."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-15-give-stone",
+                      "order":  7,
+                      "type":  "give_item_to_npc",
+                      "description":  "Place the crushed focus stone in Aideen\u0027s keeping.",
+                      "targetCount":  1,
+                      "npcName":  "Aideen",
+                      "regionId":  241,
+                      "itemId":  "ancient_crushed_focus_stone",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "Yes. This is exactly what I feared: not a clean summoning, not a proper rite, but a half-worked focus carrying just enough shape to trouble the dead. If the geas is failing this way below ground, then the high places must be warned before wind and oath begin forgetting their missing half as well."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Aideen confirms the next chapter. The broken memory has touched the dead, and Mount Collory must now be tested before the failure reaches Hibernia\u0027s higher breath and oath-bound places."
+                                             }
+                                         ]
+                  }
+              ]
+}

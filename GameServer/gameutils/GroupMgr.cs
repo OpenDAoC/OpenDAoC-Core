@@ -91,5 +91,10 @@ namespace DOL.GS
 		{
 			return m_lfgPlayers.Keys.Where(p => p.Group == null).ToArray();
 		}
-	}
+        
+        public static ICollection<Group> GetGroups()
+        {
+            return m_groups.Keys;
+        }
+    }
 }

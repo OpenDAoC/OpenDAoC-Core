@@ -3,10 +3,58 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using DOL.Database;
+using DOL.Events;
+using DOL.GS.API;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
+    public sealed class PatternVisualOverride
+    {
+        public int ModelId { get; set; }
+        public int EffectId { get; set; }
+
+        /// <summary>
+        /// Armor renders as a model plus an extension. A catalog skin has no extension of its
+        /// own and leaves the item's alone; an extracted skin carries the one it was cut with, and
+        /// a preview without it shows the wrong variant of the right model.
+        /// </summary>
+        public byte? Extension { get; set; }
+    }
+
+    internal sealed class PatternVisualInventoryItem : DbInventoryItem
+    {
+        private readonly int _model;
+        private readonly int _effect;
+        private readonly byte _extension;
+
+        public PatternVisualInventoryItem(DbInventoryItem sourceItem, PatternVisualOverride visualOverride)
+            : base(sourceItem)
+        {
+            _model = visualOverride.ModelId > 0 ? visualOverride.ModelId : sourceItem.Model;
+            _effect = visualOverride.EffectId > 0 ? visualOverride.EffectId : sourceItem.Effect;
+            _extension = visualOverride.Extension ?? sourceItem.Extension;
+        }
+
+        public override int Model
+        {
+            get => _model;
+            set { }
+        }
+
+        public override int Effect
+        {
+            get => _effect;
+            set { }
+        }
+
+        public override byte Extension
+        {
+            get => _extension;
+            set { }
+        }
+    }
+
     /// <summary>
     /// This class represents a full player inventory
     /// and contains functions that can be used to
@@ -62,6 +110,8 @@ namespace DOL.GS
                     {
                         try
                         {
+                            // Protect rows created before the server-side quest-item marker existed.
+                            QuestItemProtection.Mark(item);
                             eInventorySlot itemSlot = (eInventorySlot) item.SlotPosition;
 
                             if (item.CanUseEvery > 0)
@@ -77,8 +127,9 @@ namespace DOL.GS
 
                             if (m_items.ContainsKey(itemSlot))
                             {
+                                DbInventoryItem currentItem = m_items[itemSlot];
                                 if (Log.IsErrorEnabled)
-                                    Log.Error($"Error loading {m_player.Name}'s ({inventoryId}) inventory!\nDuplicate item {item.Name} found in slot {itemSlot}; Skipping!");
+                                    Log.Error($"Error loading {m_player.Name}'s ({inventoryId}) inventory!\nDuplicate item {currentItem.Name} found in slot {itemSlot} when trying to add {item.Name}; Skipping!");
 
                                 continue;
                             }
@@ -258,6 +309,9 @@ namespace DOL.GS
 
         private bool AddItem(eInventorySlot slot, DbInventoryItem item, bool markForAddition)
         {
+            if (WouldExceedFrontierResourceCarryCap(item, Math.Max(1, item?.Count ?? 0), slot))
+                return false;
+
             if (!base.AddItem(slot, item))
                 return false;
 
@@ -286,10 +340,33 @@ namespace DOL.GS
             }
 
             if (IsEquippedSlot((eInventorySlot) item.SlotPosition))
+            {
                 m_player.OnItemEquipped(item, eInventorySlot.Invalid);
+
+                if (IsWeaponSlot((eInventorySlot) item.SlotPosition))
+                    m_player.RefreshActiveWeapons();
+            }
+
+            m_player.Notify(PlayerInventoryEvent.ItemAdded, this, new ItemAddedArgs(item));
+            if (m_player is BTPlayer btp)
+            {
+                 btp.OnDoAction(EPlayerAction.ItemAdded, new ItemAddedArgs(item));
+            }
 
             (item as IGameInventoryItem)?.OnReceive(m_player);
             return true;
+        }
+
+        public override bool AddTemplate(DbInventoryItem sourceItem, int count, eInventorySlot minSlot, eInventorySlot maxSlot)
+        {
+            if (WouldExceedFrontierResourceCarryCap(sourceItem, count, minSlot))
+                return false;
+
+            bool added = base.AddTemplate(sourceItem, count, minSlot, maxSlot);
+            if (added)
+            {
+            }
+            return added;
         }
 
         public override bool RemoveItem(DbInventoryItem item)
@@ -338,7 +415,12 @@ namespace DOL.GS
             if (oldSlot is >= eInventorySlot.FirstQuiver and <= eInventorySlot.FourthQuiver)
                 m_player.SwitchQuiver(eActiveQuiverSlot.None, true);
             else if (IsEquippedSlot(oldSlot))
+            {
                 m_player.OnItemUnequipped(item, oldSlot);
+
+                if (IsWeaponSlot(oldSlot))
+                    m_player.RefreshActiveWeapons();
+            }
 
             (item as IGameInventoryItem)?.OnLose(m_player);
             return true;
@@ -354,7 +436,39 @@ namespace DOL.GS
                 return false;
             }
 
+            if (item != null && WouldExceedFrontierResourceCarryCap(item, count, (eInventorySlot)item.SlotPosition))
+                return false;
+
             return base.AddCountToStack(item, count);
+        }
+
+        /// <summary>
+        /// The frontier resource cap limits what a player can carry, and is counted over the
+        /// backpack alone. Enforcing it on a destination outside the backpack — a vault slot, say —
+        /// would block storage the rule was never meant to restrict.
+        /// </summary>
+        private static bool IsCarriedSlot(eInventorySlot slot)
+        {
+            return slot >= eInventorySlot.FirstBackpack && slot <= eInventorySlot.LastBackpack;
+        }
+
+        private bool WouldExceedFrontierResourceCarryCap(DbInventoryItem item, int count, eInventorySlot destination)
+        {
+            return IsCarriedSlot(destination) && WouldExceedFrontierResourceCarryCap(item, count);
+        }
+
+        private bool WouldExceedFrontierResourceCarryCap(DbInventoryItem item, int count)
+        {
+            if (item == null || count <= 0 || !KeepReforgeService.IsFrontierResource(item))
+                return false;
+
+            DbInventoryItem incoming = new()
+            {
+                Id_nb = item.Id_nb,
+                Count = count,
+            };
+
+            return !KeepReforgeService.CanCarryFrontierResource(m_player, incoming, count);
         }
 
         public override bool RemoveCountFromStack(DbInventoryItem item, int count)
@@ -483,6 +597,19 @@ namespace DOL.GS
                     return false;
 
                 if (!CheckItemsRestrictions(fromItem, toItem, fromSlot, toSlot))
+                    return false;
+
+                bool resourceStacking = toItem != null && toItem.IsStackable && toItem.Name.Equals(fromItem.Name);
+                if (!IsCarriedSlot(fromSlot) && IsCarriedSlot(toSlot))
+                {
+                    int incomingCount = resourceStacking ? Math.Min(fromItem.Count, toItem.MaxCount - toItem.Count)
+                        : toItem != null || itemCount == 0 ? fromItem.Count : Math.Min(itemCount, fromItem.Count);
+                    if (!KeepReforgeService.CanReceiveFrontierResourcesFromVault(m_player, fromItem, incomingCount,
+                        resourceStacking ? null : toItem))
+                        return false;
+                }
+                else if (IsCarriedSlot(fromSlot) && !IsCarriedSlot(toSlot) && toItem != null && !resourceStacking
+                    && !KeepReforgeService.CanReceiveFrontierResourcesFromVault(m_player, toItem, toItem.Count, fromItem))
                     return false;
 
                 moved = base.MoveItem(fromSlot, toSlot, itemCount);
@@ -736,6 +863,12 @@ namespace DOL.GS
         {
             if (item == null)
                 return true;
+            
+            if (item is BlackthornPattern && !(slot >= eInventorySlot.FirstVault && slot <= eInventorySlot.AccountVault_Last) && !(slot >= eInventorySlot.FirstBackpack && slot <= eInventorySlot.LastBackpack))
+            {
+                m_player.Out.SendMessage($"You cannot equip a pattern!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
 
             switch (slot)
             {
@@ -821,6 +954,11 @@ namespace DOL.GS
                 {
                     if ((eInventorySlot) item.Item_Type != slot ||
                         ((eObjectType) item.Object_Type is not eObjectType.Shield && !m_player.attackComponent.CanUseLefthandedWeapon))
+                    {
+                        m_player.Out.SendMessage($"{item.GetName(0, true)} can't go there!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return false;
+                    }
+                    else if ((eObjectType)item.Object_Type is eObjectType.LeftAxe && m_player.CharacterClass.ID == (int)eCharacterClass.Savage)
                     {
                         m_player.Out.SendMessage($"{item.GetName(0, true)} can't go there!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return false;
@@ -938,6 +1076,13 @@ namespace DOL.GS
                 fromItem.SlotPosition > (int) eInventorySlot.LastBackpack)
                 return false;
 
+            // If user dragged a non-pattern item onto a pattern, swap them
+            // so the pattern's Combine() method is called correctly
+            if (fromItem is not BlackthornPattern && toItem is BlackthornPattern)
+            {
+                (fromItem, toItem) = (toItem, fromItem);
+            }
+
             if (fromItem is IGameInventoryItem gameInventoryItem && gameInventoryItem.Combine(m_player, toItem))
                 return true;
 
@@ -974,11 +1119,20 @@ namespace DOL.GS
                 return false;
             }
 
+            // A negative count would split off a negative stack and add to the source.
+            if (itemCount < 0)
+                return false;
+
             if (itemCount == 0)
                 itemCount = fromItem.Count > 0 ? fromItem.Count : 1;
 
             if (toItem != null && toItem.IsStackable && toItem.Name.Equals(fromItem.Name))
             {
+                if (!IsCarriedSlot(fromSlot) && IsCarriedSlot(toSlot)
+                    && !KeepReforgeService.CanReceiveFrontierResourcesFromVault(m_player, fromItem,
+                        Math.Min(fromItem.Count, toItem.MaxCount - toItem.Count)))
+                    return false;
+
                 if (fromItem.Count + toItem.Count > fromItem.MaxCount)
                 {
                     fromItem.Count -= toItem.MaxCount - toItem.Count;
@@ -1068,6 +1222,11 @@ namespace DOL.GS
             }
 
             return false;
+        }
+
+        private static bool IsWeaponSlot(eInventorySlot slot)
+        {
+            return slot is >= eInventorySlot.RightHandWeapon and <= eInventorySlot.DistanceWeapon;
         }
 
         #endregion Combine/Exchange/Stack Items
@@ -1197,5 +1356,39 @@ namespace DOL.GS
         }
 
         #endregion
+
+
+        //[BT] FOR PATTERNS VISUALIZATION
+        public override List<DbInventoryItem> VisibleItems
+        {
+            get
+            {
+                var items = new List<DbInventoryItem>(VisibleSlots.Count);
+
+                lock (Lock)
+                {
+                    foreach (eInventorySlot slot in VisibleSlots)
+                    {
+                        DbInventoryItem item = GetVisualItem(slot);
+                        if (item != null)
+                        {
+                            items.Add(item);
+                        }
+                    }
+                }
+
+                return items;
+            }
+        }
+
+        public override DbInventoryItem GetVisualItem(eInventorySlot updatedSlot)
+        {
+            if (m_player.TempProperties.GetProperty<PatternVisualOverride>($"visual_item_{(int)updatedSlot}") is PatternVisualOverride visualOverride
+                && GetItem(updatedSlot) is DbInventoryItem item)
+            {
+                return new PatternVisualInventoryItem(item, visualOverride);
+            }
+            return GetItem(updatedSlot);
+        }
     }
 }

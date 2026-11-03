@@ -18,12 +18,19 @@ namespace DOL.GS
         private Thread _busyWaitThresholdThread;
         private int _estimatedSleepOvershootMs;
         private long _estimatedSleepOvershootTicks;
+        private bool _logWaitTiming; // [BT]
 
         private double _gameLoopTimeMs;
         private long _nextTickDeadlineTicks;
         private Stopwatch _stopwatch;
 
         public GameLoopTickPacerStats Stats { get; private set; }
+        public int BusyWaitThreshold => Volatile.Read(ref _estimatedSleepOvershootMs);
+        public bool LogWaitTiming
+        {
+            get => Volatile.Read(ref _logWaitTiming);
+            set => Volatile.Write(ref _logWaitTiming, value);
+        }
 
         public GameLoopTickPacer(double tickDurationMs)
         {
@@ -84,8 +91,14 @@ namespace DOL.GS
                     Thread.Sleep(sleepDurationMs);
             }
 
+            // [BT]
+            LogWaitTimingSnapshot("after sleep", _estimatedSleepOvershootMs);
+
             while (_stopwatch.ElapsedTicks < _nextTickDeadlineTicks)
                 Thread.SpinWait(10);
+
+            // [BT]
+            LogWaitTimingSnapshot("after spinwait", _estimatedSleepOvershootMs);
 
             currentTicks = _stopwatch.ElapsedTicks;
 
@@ -103,6 +116,15 @@ namespace DOL.GS
             Stats.RecordTick(_realElapsedTimeMs);
 
             return (long) _gameLoopTimeMs;
+        }
+
+        private void LogWaitTimingSnapshot(string stage, int busyWaitThreshold)
+        {
+            if (!LogWaitTiming || !log.IsInfoEnabled)
+                return;
+
+            double remaining = _tickDurationMs - _stopwatch.Elapsed.TotalMilliseconds;
+            log.Info($"{nameof(GameLoopTickPacer)} {stage}: remaining={remaining:0.###}ms, busyWaitThreshold={busyWaitThreshold}ms");
         }
 
         private void UpdateBusyWaitThreshold()

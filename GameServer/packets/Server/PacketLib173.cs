@@ -104,7 +104,7 @@ namespace DOL.GS.PacketHandler
 
 		public override void SendUpdateIcons(IList changedEffects, ref int lastUpdateEffectsCount)
 		{
-			if (m_gameClient.Player == null)
+			if (m_gameClient.Player == null || AreEffectIconsSuppressed)
 				return;
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.UpdateIcons)))
 			{
@@ -250,6 +250,7 @@ namespace DOL.GS.PacketHandler
 				case eRealm.Hibernia: firstAccountSlot = 300; break;
 				default: throw new Exception("CharacterOverview requested for unknown realm " + realm);
 			}
+			firstAccountSlot += m_gameClient.CharacterPage == 2 ? 10 : 0;
 
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.CharacterOverview)))
 			{
@@ -305,7 +306,10 @@ namespace DOL.GS.PacketHandler
 
 
 								Region reg = WorldMgr.GetRegion((ushort)characters[j].Region);
-								if (reg != null)
+								string permanentDeathLocation = characters[j].GetPermanentDeathLockLocation();
+								if (!string.IsNullOrEmpty(permanentDeathLocation))
+									pak.FillString(permanentDeathLocation, 24);
+								else if (reg != null)
 								{
 									var description = m_gameClient.GetTranslatedSpotDescription(reg, characters[j].Xpos, characters[j].Ypos, characters[j].Zpos);
 									pak.FillString(description, 24);
@@ -525,8 +529,9 @@ namespace DOL.GS.PacketHandler
 				else
 					str = string.Empty;
 
-				pak.WriteString(str + msg);
+				pak.WriteString(str + DOL.GS.API.Realtime.LauncherChatBridge.StripLauncherOnlyMarkup(msg));
 				SendTCP(pak);
+				DOL.GS.API.Realtime.LauncherChatBridge.NotifyDelivered(m_gameClient, msg, type, loc);
 			}
 		}
 
@@ -577,7 +582,7 @@ namespace DOL.GS.PacketHandler
 				else
 				{
 					ReadOnlySpan<char> nameSpan = quest.Name;
-					ReadOnlySpan<char> descSpan = quest.Description;
+					ReadOnlySpan<char> descSpan = quest.QuestLogDescription;
 
 					if (nameSpan.Length > byte.MaxValue)
 						nameSpan = nameSpan[..byte.MaxValue];

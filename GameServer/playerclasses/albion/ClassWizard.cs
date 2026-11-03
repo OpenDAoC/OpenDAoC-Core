@@ -27,11 +27,12 @@ namespace DOL.GS.PlayerClass
 		public ClassWizard()
 			: base()
 		{
+			// [BT] Wizard: Tertiary Stat attribute changed from Quickness to Constitution.
 			m_profession = "PlayerClass.Profession.Academy";
 			m_specializationMultiplier = 10;
 			m_primaryStat = eStat.INT;
 			m_secondaryStat = eStat.DEX;
-			m_tertiaryStat = eStat.QUI;
+			m_tertiaryStat = eStat.CON;
 			m_manaStat = eStat.INT;
 			m_wsbase = 240; // yes, lower that for other casters for some reason
 		}

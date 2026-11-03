@@ -4,6 +4,7 @@ using DOL.Database;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
 using DOL.Language;
+using Google.Protobuf.WellKnownTypes;
 
 namespace DOL.GS.RealmAbilities
 {
@@ -14,7 +15,7 @@ namespace DOL.GS.RealmAbilities
         public const string Dashing = "Dashing";
 
         //private RegionTimer m_expireTimer;
-        int m_duration = 1;
+        int m_duration = 30000;
         int m_range = 1000;
         //private GamePlayer m_player;
 
@@ -22,84 +23,34 @@ namespace DOL.GS.RealmAbilities
         {
             GamePlayer player = living as GamePlayer;
             if (CheckPreconditions(living, DEAD | SITTING | MEZZED | STUNNED)) return;
-            if (player.TempProperties.GetProperty<bool>(Dashing))
+            
+            if (player == null || player.Group == null)
             {
-				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "DashingDefenseAbility.Execute.AlreadyEffect"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-				return;
+                player?.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "DashingDefenseAbility.Execute.MustInGroup"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                return;
             }
-			
-            if(ServerProperties.Properties.USE_NEW_ACTIVES_RAS_SCALING)
+            
+            foreach (GamePlayer target in player.Group.GetPlayersInTheGroup())
             {
- 	            switch (Level)
-	            {
-	                case 1: m_duration = 10; break;
-	                case 2: m_duration = 20; break;
-	                case 3: m_duration = 30; break;
-	                case 4: m_duration = 45; break;
-	                case 5: m_duration = 60; break;
-	                default: return;
-	            }            	           	
+                if (!target.IsAlive || !target.IsWithinRadius(player, WorldMgr.VISIBILITY_DISTANCE)) continue;
+                foreach (GamePlayer visPlayer in target.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                    visPlayer.Out.SendSpellEffectAnimation(player, target, 3601, 0, false, 1);
+                ECSGameEffectFactory.Create(new(target, m_duration, 1), player, static (in i, source) => new DashingDefenseECSEffect(i, source));
             }
-            else
-            {
-	            switch (Level)
-	            {
-	                case 1: m_duration = 10; break;
-	                case 2: m_duration = 30; break;
-	                case 3: m_duration = 60; break;
-	                default: return;
-	            }            	
-            }
-
+            player.Out.SendMessage($"You dash to the defense of your group members!", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
             DisableSkill(living);
-
-            ArrayList targets = new ArrayList();
-            if (player.Group == null)
-                {
-					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "DashingDefenseAbility.Execute.MustInGroup"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-					return;
-                }
-            else foreach (GamePlayer grpMate in player.Group.GetPlayersInTheGroup())
-                    if (player.IsWithinRadius(grpMate, m_range) && grpMate.IsAlive)
-                        targets.Add(grpMate);
-
-            bool success;
-            foreach (GamePlayer target in targets)
-            {
-                //send spelleffect
-                if (!target.IsAlive) continue;
-                success = !target.TempProperties.GetProperty<bool>(Dashing);
-                if (success)
-                    if (target != null && target != player)
-                    {
-                        new DashingDefenseEffect().Start(player, target, m_duration);
-                    }
-            }
-
         }
 
         public override int GetReUseDelay(int level)
         {
-            return 420;
+            return 1800; //30 mins
         }
 
-		public override void AddEffectsInfo(IList<string> list)
-		{
-			//TODO Translate
-			if(ServerProperties.Properties.USE_NEW_ACTIVES_RAS_SCALING)
-			{
-				list.Add(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "DashingDefenseAbility.AddEffectsInfo.Info1"));
-				list.Add("");
-				list.Add(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "DashingDefenseAbility.AddEffectsInfo.Info2"));
-				list.Add(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "DashingDefenseAbility.AddEffectsInfo.Info3"));
-			}
-			else
-			{
-				list.Add(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "DashingDefenseAbility.AddEffectsInfo.Info1"));
-				list.Add("");
-				list.Add(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "DashingDefenseAbility.AddEffectsInfo.Info2"));
-				list.Add(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "DashingDefenseAbility.AddEffectsInfo.Info3"));
-			}
-		}
+        public override int CostForUpgrade(int level)
+        {
+            return 14;
+        }
+
+        public override int MaxLevel => 1;
     }
 }

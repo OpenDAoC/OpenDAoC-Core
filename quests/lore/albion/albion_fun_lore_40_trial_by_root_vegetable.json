@@ -1,0 +1,119 @@
+{
+  "id": "albion_fun_lore_40_trial_by_root_vegetable",
+  "name": "Trial by Root Vegetable",
+  "storytext": "Sir Barcroft has learned that the turnip conspiracy intends to stage a final mock judgment near Cornish Giant Hill, where size, noise, and terrible confidence may make absurdity look like authority. Albion must answer without becoming as ridiculous as the thing it refuses.",
+  "summary": "Sir Barcroft sends you to Cornish Giant Hill to end the Most Noble Order of the Suspicious Turnip before it declares judgment on Albion.",
+  "acceptText": "Sir Barcroft says the realm's answer must be firm, lawful, and only slightly embarrassed.",
+  "finishText": "Lord Oachley hears the final account and declares the lesson preserved: ceremony must serve truth, not protect nonsense from laughter.",
+  "minLevel": 38,
+  "maxLevel": 42,
+  "recommendedLevel": 40,
+  "moneyReward": 0,
+  "expReward": 950000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "questDependency": "albion_fun_lore_27_the_tomb_raiders_table_manners",
+  "startNpcNames": [
+    "Sir Barcroft"
+  ],
+  "metadata": {
+    "chain": "The Most Noble Order of the Suspicious Turnip",
+    "chapterRole": "Culminating public refusal",
+    "overarchingStory": "Albion's law of oath, witness, and courtesy has been pranked by something small, muddy, and alarmingly good at exploiting ceremony. Each chapter proves that the king's peace needs humility as much as grandeur, because a realm that cannot laugh at its own procedures may eventually be ruled by a root vegetable."
+  },
+  "steps": [
+    {
+      "stepId": "alb-fun-40-barcroft",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Sir Barcroft where the final turnip judgment will be staged.",
+      "targetCount": 1,
+      "npcName": "Sir Barcroft",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The final insult gathers near Cornish Giant Hill. I am told the conspirators chose it because anything shouted beside a giant seems ancient, weighty, and difficult to contradict without sounding small. They intend a mock judgment in which the turnip, now styled a wronged noble of the soil, condemns Albion for insufficient reverence. We will answer with reverence for the right things: law, witness, courage, mercy, and the blessed freedom to say that a turnip is merely a turnip. If you accept this last absurd charge, answer with [The root shall not judge the crown]."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-fun-40-oath",
+      "order": 2,
+      "type": "whisper_to_npc",
+      "description": "Give Sir Barcroft Albion's answer to the turnip judgment.",
+      "targetCount": 1,
+      "npcName": "Sir Barcroft",
+      "regionId": 239,
+      "phrase": "The root shall not judge the crown",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then go with a straight face if you can manage one, and with a steady hand if you cannot. Do not rage at the foolishness; that grants it weight. Do not ignore it; that grants it room. Stand before the hill, break the bullying strength behind the ceremony, and return to Lord Oachley in Camelot. He will know how to preserve the lesson without founding a ministry of vegetable affairs, which is more than I can promise from half the men currently writing memoranda."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-fun-40-cornish-hill",
+      "order": 3,
+      "type": "travel_to_area",
+      "description": "Reach Cornish Giant Hill and face the final mock judgment.",
+      "targetCount": 1,
+      "areaName": "Cornish Giant Hill",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Cornish Giant Hill makes even nonsense feel large, which appears to have been the entire plan."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-fun-40-cornish-giants",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat cornish giants lending size and noise to the turnip judgment.",
+      "targetCount": 5,
+      "mobName": "cornish giant",
+      "regionId": 239
+    },
+    {
+      "stepId": "alb-fun-40-danaoin",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat danaoin fishermen who have been chanting procedural insults from the sidelines.",
+      "targetCount": 5,
+      "mobName": "danaoin fisherman",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The mock judgment collapses. No crown is condemned, no turnip is elevated, and Albion remains legally edible."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-fun-40-oachley",
+      "order": 6,
+      "type": "talk_to_npc",
+      "description": "Return to Lord Oachley in Camelot with the final account.",
+      "targetCount": 1,
+      "npcName": "Lord Oachley",
+      "regionId": 10,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "So ends the Most Noble Order of the Suspicious Turnip, may its minutes be composted with discretion. You have done more than stop a foolish prank. You have reminded Albion that dignity is strongest when it can laugh without cruelty and refuse without panic. Oaths, witnesses, courts, tables, keeps, and crowns all matter because they serve truth and protect people. When they are used to shelter nonsense, a loyal subject must be brave enough to bow to what is worthy and chuckle at what is not. That is a lesson fit for Camelot, even if its teacher was disgracefully nutritious."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Albion keeps the useful lesson: ceremony serves truth, and no vegetable may hide from honest laughter behind the king's peace."
+        }
+      ]
+    }
+  ]
+}

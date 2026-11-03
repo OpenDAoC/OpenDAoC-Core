@@ -912,20 +912,38 @@ namespace DOL.GS
 		/// </summary>
 		protected static readonly Dictionary<string, eProperty> m_specToFocus = new();
 
+		public static IReadOnlyDictionary<string, eProperty> SpecToSkillTable => m_specToSkill;
+
+		public static IReadOnlyDictionary<string, eProperty> SpecToFocusTable => m_specToFocus;
+
 		/// <summary>
 		/// Holds all property types
 		/// </summary>
 		private static readonly ePropertyType[] m_propertyTypes = new ePropertyType[(int) eProperty.MaxProperty + 1];
 
-		/// <summary>
-		/// table for property names
-		/// </summary>
-		protected static readonly Dictionary<eProperty, string> m_propertyNames = new();
+        /// <summary>
+        /// table for property names
+        /// </summary>
+        private static readonly Dictionary<eProperty, string> m_propertyNames = new();
+
+        public static Dictionary<eProperty, string> PropertyNames
+        {
+            get
+            {
+                return m_propertyNames;
+            }
+        }
+
+
+        /// <summary>
+        /// Table to hold the race resists
+        /// </summary>
+        protected static readonly Dictionary<int, int[]> m_raceResists = new();
 
 		/// <summary>
-		/// Table to hold the race resists
+		/// Table to hold race names for display.
 		/// </summary>
-		protected static readonly Dictionary<int, int[]> m_raceResists = new();
+		protected static readonly Dictionary<int, string> m_raceNames = new();
 
 		/// <summary>
 		/// Initialize the object type hashtable
@@ -993,12 +1011,12 @@ namespace DOL.GS
 			// RDSandersJR: Check to see if we are using old archery if so, use RangedDamage
 			if (ServerProperties.Properties.ALLOW_OLD_ARCHERY == true)
 			{
-				m_objectTypeToSpec.Add(eObjectType.RecurvedBow, Specs.RecurveBow);
+				m_objectTypeToSpec.Add(eObjectType.RecurveBow, Specs.RecurveBow);
 			}
 			// RDSandersJR: If we are NOT using old archery it should be SpellDamage
 			else if (ServerProperties.Properties.ALLOW_OLD_ARCHERY == false)
 			{
-				m_objectTypeToSpec.Add(eObjectType.RecurvedBow, Specs.Archery);
+				m_objectTypeToSpec.Add(eObjectType.RecurveBow, Specs.Archery);
 			}
 		}
 
@@ -1376,6 +1394,7 @@ namespace DOL.GS
 				catch
 				{
 					m_raceResists.Clear();
+					m_raceNames.Clear();
 					return;
 				}
 
@@ -1383,10 +1402,12 @@ namespace DOL.GS
 				{
 
 					m_raceResists.Clear();
+					m_raceNames.Clear();
 
 					foreach (DbRace race in races)
 					{
 						m_raceResists.Add(race.ID, new int[10]);
+						m_raceNames.Add(race.ID, race.Name);
 						m_raceResists[race.ID][0] = race.ResistBody;
 						m_raceResists[race.ID][1] = race.ResistCold;
 						m_raceResists[race.ID][2] = race.ResistCrush;
@@ -1601,7 +1622,7 @@ namespace DOL.GS
 			m_propertyNames.Add(eProperty.Skill_Celtic_Spear, LanguageMgr.GetTranslation(ServerProperties.Properties.DB_LANGUAGE,
 																						 "SkillBase.RegisterPropertyNames.CelticSpear"));
 			m_propertyNames.Add(eProperty.Skill_RecurveBow, LanguageMgr.GetTranslation(ServerProperties.Properties.DB_LANGUAGE,
-																						"SkillBase.RegisterPropertyNames.RecurvedBow"));
+																						"SkillBase.RegisterPropertyNames.RecurveBow"));
 			m_propertyNames.Add(eProperty.Skill_Valor, LanguageMgr.GetTranslation(ServerProperties.Properties.DB_LANGUAGE,
 																				  "SkillBase.RegisterPropertyNames.Valor"));
 			m_propertyNames.Add(eProperty.Skill_Subterranean, LanguageMgr.GetTranslation(ServerProperties.Properties.DB_LANGUAGE,
@@ -2317,6 +2338,85 @@ namespace DOL.GS
 			return spellList;
 		}
 
+		public static List<Spell> GetAllSpells()
+		{
+			m_syncLockUpdates.EnterReadLock();
+			try
+			{
+				return m_spellIndex.Values.Select(spell => (Spell)spell.Clone()).ToList();
+			}
+			finally
+			{
+				m_syncLockUpdates.ExitReadLock();
+			}
+		}
+
+		private static readonly HashSet<int> m_directorSpellIds = new();
+
+		/// <summary>Validates a prospective complete set of XML Spell Director spells without changing the active set.</summary>
+		public static void ValidateDirectorSpells(IReadOnlyList<Spell> spells)
+		{
+			if (spells == null) throw new ArgumentNullException(nameof(spells));
+			m_syncLockUpdates.EnterReadLock();
+			try { ValidateDirectorSpellsLocked(spells); }
+			finally { m_syncLockUpdates.ExitReadLock(); }
+		}
+
+		/// <summary>Atomically replaces the complete set of XML Spell Director spells.</summary>
+		public static void ReplaceDirectorSpells(IReadOnlyList<Spell> spells)
+		{
+			if (spells == null) throw new ArgumentNullException(nameof(spells));
+			m_syncLockUpdates.EnterWriteLock();
+			try
+			{
+				ValidateDirectorSpellsLocked(spells);
+
+				foreach (int oldId in m_directorSpellIds)
+				{
+					if (m_spellIndex.TryGetValue(oldId, out Spell oldSpell) && oldSpell.InternalID != 0 &&
+						m_spellToolTipIndex.TryGetValue((ushort)oldSpell.InternalID, out int mappedId) && mappedId == oldId)
+						m_spellToolTipIndex.Remove((ushort)oldSpell.InternalID);
+					m_spellIndex.Remove(oldId);
+				}
+				m_directorSpellIds.Clear();
+
+				for (int i = 0; i < spells.Count; i++)
+				{
+					Spell copy = (Spell)spells[i].Clone();
+					copy.Level = 1;
+					m_spellIndex[copy.ID] = copy;
+					m_directorSpellIds.Add(copy.ID);
+					if (copy.InternalID != 0) m_spellToolTipIndex[(ushort)copy.InternalID] = copy.ID;
+				}
+			}
+			finally { m_syncLockUpdates.ExitWriteLock(); }
+		}
+
+		private static void ValidateDirectorSpellsLocked(IReadOnlyList<Spell> spells)
+		{
+			HashSet<int> nextIds = new();
+			for (int i = 0; i < spells.Count; i++)
+			{
+				Spell spell = spells[i] ?? throw new InvalidOperationException("A Spell Director definition produced a null spell.");
+				if (spell.ID <= 0 || !nextIds.Add(spell.ID)) throw new InvalidOperationException($"Duplicate or invalid Spell Director spell id '{spell.ID}'.");
+				if (m_spellIndex.ContainsKey(spell.ID) && !m_directorSpellIds.Contains(spell.ID))
+					throw new InvalidOperationException($"Spell Director spell id '{spell.ID}' collides with an existing database or scripted spell.");
+			}
+		}
+
+		public static List<SpellLine> GetAllSpellLines()
+		{
+			m_syncLockUpdates.EnterReadLock();
+			try
+			{
+				return m_spellLineIndex.Values.Select(line => (SpellLine)line.Clone()).ToList();
+			}
+			finally
+			{
+				m_syncLockUpdates.ExitReadLock();
+			}
+		}
+
 		/// <summary>
 		/// Update or add a spell to the global spell list. Useful for adding procs and charges to items without restarting server.
 		/// This will not update a spell in a spell line.
@@ -2594,7 +2694,7 @@ namespace DOL.GS
 				m_syncLockUpdates.ExitReadLock();
 			}
 
-			if (spec.KeyName == keyname)
+			if (spec != null && spec.KeyName == keyname)
 				return spec;
 
 			if (create)
@@ -2716,6 +2816,19 @@ namespace DOL.GS
 				styleRes.Add((Style)constraint.Item1.Clone());
 
 			return styleRes;
+		}
+
+		public static List<Style> GetAllStyles()
+		{
+			m_syncLockUpdates.EnterReadLock();
+			try
+			{
+				return m_styleIndex.Values.Select(style => (Style)style.Clone()).ToList();
+			}
+			finally
+			{
+				m_syncLockUpdates.ExitReadLock();
+			}
 		}
 
 		/// <summary>
@@ -2859,6 +2972,71 @@ namespace DOL.GS
 			return null;
 		}
 
+        public static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType)
+        {
+            return GetSpellByAttributes(spellType, damage, value, damageType, null, null, null);
+        }
+
+        public static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType, int duration)
+        {
+            return GetSpellByAttributes(spellType, damage, value, damageType, duration, null, null);
+        }
+
+        public static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType, eSpellTarget target)
+        {
+            return GetSpellByAttributes(spellType, damage, value, damageType, null, target, null);
+        }
+
+        public static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType, int duration, eSpellTarget target)
+        {
+            return GetSpellByAttributes(spellType, damage, value, damageType, (int?)duration, (eSpellTarget?)target, null);
+        }
+
+        public static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType, int duration, eSpellTarget target, int radius)
+        {
+            return GetSpellByAttributes(spellType, damage, value, damageType, (int?)duration, (eSpellTarget?)target, radius);
+        }
+
+        public static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType, eSpellTarget target, int radius)
+        {
+            return GetSpellByAttributes(spellType, damage, value, damageType, null, target, radius);
+        }
+
+        private static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType, int? duration, eSpellTarget? target, int? radius)
+        {
+            Spell spell;
+            m_syncLockUpdates.EnterReadLock();
+            try
+            {
+                spell = null;
+                foreach (Spell candidate in m_spellIndex.Values)
+                {
+                    if (candidate.SpellType != spellType ||
+                        Math.Abs(candidate.Damage - damage) >= .01 ||
+                        Math.Abs(candidate.Value - value) >= .01 ||
+                        candidate.DamageType != damageType ||
+                        duration.HasValue && candidate.Duration != duration.Value ||
+                        target.HasValue && candidate.Target != target.Value ||
+                        radius.HasValue && candidate.Radius != radius.Value)
+                    {
+                        continue;
+                    }
+
+                    spell = candidate;
+                    break;
+                }
+            }
+            finally
+            {
+                m_syncLockUpdates.ExitReadLock();
+            }
+
+            if (spell != null)
+                return (Spell)spell.Clone();
+
+            return null;
+        }
+
 		/// <summary>
 		/// Will attempt to find either in the spell line given or in the list of all spells
 		/// </summary>
@@ -2874,14 +3052,27 @@ namespace DOL.GS
 
 			if (line != null)
 			{
-				List<Spell> spells = GetSpellList(line.KeyName);
-				foreach (Spell lineSpell in spells)
+				m_syncLockUpdates.EnterReadLock();
+				try
 				{
-					if (lineSpell.ID == spellID)
+					if (m_lineSpells.TryGetValue(line.KeyName, out List<Spell> spells))
 					{
-						spell = lineSpell;
-						break;
+						// Preserve the first line occurrence and its required level, but
+						// clone only the result instead of every spell in the line.
+						for (int i = 0; i < spells.Count; i++)
+						{
+							Spell lineSpell = spells[i];
+							if (lineSpell.ID == spellID)
+							{
+								spell = (Spell)lineSpell.Clone();
+								break;
+							}
+						}
 					}
+				}
+				finally
+				{
+					m_syncLockUpdates.ExitReadLock();
 				}
 			}
 
@@ -2903,14 +3094,18 @@ namespace DOL.GS
 
 			return name;
 		}
+        public static eProperty GetPropertyFromName(string name)
+        {
+			return m_propertyNames.FirstOrDefault(x => x.Value == "").Key;
+        }
 
-		/// <summary>
-		/// determine race-dependent base resist
-		/// </summary>
-		/// <param name="race">Value must be greater than 0</param>
-		/// <param name="type"></param>
-		/// <returns></returns>
-		public static int GetRaceResist(int race, eResist type)
+        /// <summary>
+        /// determine race-dependent base resist
+        /// </summary>
+        /// <param name="race">Value must be greater than 0</param>
+        /// <param name="type"></param>
+        /// <returns></returns>
+        public static int GetRaceResist(int race, eResist type)
 		{
 			if (race == 0 )
 				return 0;
@@ -2930,6 +3125,14 @@ namespace DOL.GS
 				log.Warn($"No resists defined for race: {race}");
 
 			return resistValue;
+		}
+
+		public static string GetRaceName(int race)
+		{
+			if (race == 0)
+				return "None";
+
+			return m_raceNames.TryGetValue(race, out string name) ? name : $"Unknown ({race})";
 		}
 
 		/// <summary>
@@ -3001,7 +3204,7 @@ namespace DOL.GS
 			return null;
 		}
 
-		private static Ability GetNewAbilityInstance(string keyname, int level)
+		public static Ability GetNewAbilityInstance(string keyname, int level)
 		{
 			Ability ab = null;
 			DbAbility dba = null;

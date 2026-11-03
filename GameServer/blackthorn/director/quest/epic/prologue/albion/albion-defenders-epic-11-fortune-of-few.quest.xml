@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-defenders-epic-11-fortune-of-few"
+       version="9"
+       name="Epic - Fortune of Few"
+       startNpcId="72e7471e-7230-4822-a39d-b03310062461"
+       minLevel="11"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-defenders-epic-15-legend-of-the-lake-i">
+    <summary>Begin with your class trainer, supply Master Graent with five bronze war mattocks, deliver food to Sergeant Grum, and report back to Graent.</summary>
+    <story>The Defenders of Albion are preparing new soldiers while two essential shipments fail to arrive. Your own trainer sends you to Master Graent in Prydwen Keep, where a little coin will buy five bronze war mattocks for the recruits. Once the weapons reach Graent, he entrusts you with food for Sergeant Grum's patrol in Camelot Hills. Carry both responsibilities through, then return to Graent and claim the reward earned by dependable hands.</story>
+    <notes>
+        Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=72 and linked reward pages citem=617, citem=975, citem=1113, citem=1626, and citem=4224. The archive identifies an Albion Regular quest beginning with a Trainer, for Armsman, Scout, Friar, and Theurgist characters, at levels 11 through 16, in Camelot, with Salisbury Plains as its related zone. Its walkthrough sends the player's own trainer to Master Graent for five bronze war mattocks, then sends the food shipment to Sergeant Grum near a bridge southeast of Prydwen before the player reports back. The archive lists legacy class links 7/9/11/14; the live server maps those paths to class IDs 2 Armsman, 3 Scout, 10 Friar, and 5 Theurgist. Patch notes on the archived page say crafted mattocks are accepted and that an Armsman's historical Embossed Crossbow can be exchanged with Master Graent for the Belt of Battle; the canonical server reward here is therefore Belt of Battle, not the unusable crossbow.
+
+        Live MariaDB verification on 2026-09-29 through /home/codex/BT-Live.cnf: Captain Alphin is Mob_ID 72e7471e-7230-4822-a39d-b03310062461, level 50, realm 1, region 10, zone 26 City of Camelot, x 31231 y 31725 z 8016, NPCTemplateID 60158898, DOL.GS.Trainer.ArmsmanTrainer. Brother Ethelbald is Mob_ID 1b1b6822-448f-4ee2-ba48-af83b46ba5fd, level 50, realm 1, region 10, zone 26 City of Camelot, x 30480 y 29921 z 8032, NPCTemplateID 60158755, DOL.GS.Trainer.FriarTrainer. Lieutenant Kaherdin is Mob_ID accb6cb9-44a2-480d-a01a-fdcbda3a2706, level 50, realm 1, region 10, zone 26 City of Camelot, x 32095 y 30451 z 8000, NPCTemplateID 60163285, DOL.GS.Trainer.ScoutTrainer. Mistress Welss is Mob_ID f0c93477-a419-43da-8df3-ff391db29f72, level 53, realm 1, region 10, zone 26 City of Camelot, x 31379 y 30072 z 8008, NPCTemplateID 60164125, DOL.GS.Trainer.TheurgistTrainer. All eligible class-trainer rows were queried; these four are the established Camelot trainer pairings used by the adjacent Defenders chain.
+
+        Master Graent is Mob_ID deecddf1-2306-4194-a3e8-bab803d450fa, level 25, realm 1, region 239 Albion, zone 0 Camelot Hills, x 574197 y 530518 z 2933, NPCTemplateID 60163780, DOL.GS.Trainer.FighterTrainer, inside the verified Prydwen Keep area 6cdcd5b4-6944-4572-b4bf-7b9753998252 centered at x 574139 y 530505 z 3317 with radius 2000. Sergeant Grum is Mob_ID ccc5bd7f-b596-4a15-92b3-c7b5f720911a, level 17, realm 1, region 239 Albion, zone 0 Camelot Hills, x 585256 y 536089 z 2072, NPCTemplateID 60165837, DOL.GS.GameNPC; no named Area row covers Grum, so player text uses the verified Camelot Hills zone and the NPC name without inventing the archive's bridge as an objective landmark. Bedamor Routh is Mob_ID c8eaa73f-d74f-4e26-b8f1-a9f281ff1da6, level 16, realm 1, region 239 Albion, zone 0 Camelot Hills, x 561631 y 510463 z 2400, DOL.GS.GameMerchant, Weapon Merchant, inside Cotswold Village area 48f137d8-771f-4c98-a3bd-a85505530b35 centered at x 560368 y 511740 z 2280 with radius 2500. Rayn Olwyc is Mob_ID 30333178-8c01-4434-b3b0-b1d54c269375, level 26, realm 1, region 239 Albion, zone 0 Camelot Hills, x 561703 y 510229 z 2400, DOL.GS.GameMerchant, Weapon Merchant, in the same area. The archive-related Dougal Heathis is also live as Mob_ID 7f804c5d-294a-404d-8209-ffb7b1e19300, level 1, realm 1, region 10, zone 26 City of Camelot, a Weapon Merchant; the route uses the verified Cotswold merchants because that is the nearby purchase path supported by the walkthrough and live placement.
+
+        Reward bases verified in ItemTemplate: BT_Grimshadow_Band25 Duskwraith Loop, level 12, model 103, Object_Type 41, Item_Type 35; BT_Corrupted_Vow176 Belt of Corrupted Vows, level 12, model 597, Object_Type 41, Item_Type 32; BT_Spectral_Bracer709 Dented Spectral Bracer, level 12, model 598, Object_Type 41, Item_Type 33; and BT_Divine_Eulogy799 Divine Eulogy, level 12, model 118, Object_Type 41, Item_Type 24. The quest-local definitions override unrelated live loot bonuses with the archive values: Ring of Clarity utility 17.00, quality 100, weight 0.10, default bonus 5, Enhancement 1, Dexterity 6, Quickness 6, Piety 6, class 10; Belt of Battle utility 17.70, quality 100, weight 0.40, default bonus 5, Shield 1, Strength 7, Slash Resist 2, Hits 16, class 2; Bracer of Deftness utility 17.00, quality 100, weight 1.00, default bonus 5, Stealth 1, Dexterity 6, Quickness 6, Hits 16, bonus level 7, class 3; Minor Elemental Insight utility 4.00, quality 100, weight 0.10, Intelligence 3, Power Pool 1, class 5. The archive pages do not publish numeric models, so the verified live base models are retained; the server's item level 12 is retained while the archive's magic-level/use-level distinction is represented by the explicit level requirement 11 and Bracer bonus level 7.
+
+        The archive confirms XP but does not publish a numeric amount, and explicitly says the quest grants no coin. This definition therefore grants no unsupported completion XP or completion coin; the 1100-copper advance is the existing server adaptation of the archive's slightly-more-than-eleven-silver mattock allowance and is granted by the selected class-trainer branch. Realm points and bounty points remain zero. The archive's post-1.79 character restriction is historical and is not representable by the current Quest Director eligibility contract. No mob objective is authored because the source route contains no required kill; no bridge or other unverified physical landmark is exposed to players. The normal live bronze_war_mattock template is intentionally not redeclared under quest items: the collect and delivery objectives resolve that verified DB item, preserve both store-bought and crafted mattocks, and let delivery consume the five items through the Quest Director receive-item path. Food Shipment is quest-owned and cleaned up on abandonment. The next quest albion-defenders-epic-15-legend-of-the-lake-i is level 15 and is live with Captain Alphin 72e7471e-7230-4822-a39d-b03310062461, Brother Ethelbald 1b1b6822-448f-4ee2-ba48-af83b46ba5fd, Lieutenant Kaherdin accb6cb9-44a2-480d-a01a-fdcbda3a2706, and Master Cear 8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f as its class-offer NPCs; each was verified in region 10 Region010, zone 26 City of Camelot.
+    </notes>
+    <offer-npcs>
+        <npc npcId="72e7471e-7230-4822-a39d-b03310062461"
+             class="2" />
+        <npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd"
+             class="10" />
+        <npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706"
+             class="3" />
+        <npc npcId="f0c93477-a419-43da-8df3-ff391db29f72"
+             class="5" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="2, 10, 3, 5" />
+        <quest-completed questId="albion-defenders-epic-07-dwarf-raid" />
+    </eligibility>
+    
+    <on-abandon>
+        <remove-item itemId="albion_defenders_epic_11_food_shipment"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="speak-with-captain-alphin"
+              title="Captain Alphin's Commission"
+              optional="true">
+            <description>Begin with Captain Alphin, your Armsman trainer in the City of Camelot. He will explain why Master Graent needs help and place the first responsibility in your hands.</description>
+            <goal>Speak with Captain Alphin about the Defenders in Camelot.</goal>
+            <conditions>
+                <class value="2" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="72e7471e-7230-4822-a39d-b03310062461">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Captain Alphin studies you with the practical patience of a soldier who has watched too many plans fail for want of one small certainty. The Defenders are preparing new hands for Albion's service, but Master Graent's practice weapons have not reached Prydwen Keep. A training class cannot wait forever, and a recruit who has never held a weapon cannot be trusted with a battle line. Go to Master Graent, listen to the account he gives you, and use the little money he provides to secure five bronze war mattocks from the weapon merchants in Cotswold Village. Store-bought mattocks are acceptable, and a craftsperson's work is acceptable as well; what matters is that five sound tools reach Graent. When the weapons are delivered he will entrust you with a second shipment for Sergeant Grum's patrol in Camelot Hills. This is a modest beginning, but reliable hands become the strength on which a realm survives.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="72e7471e-7230-4822-a39d-b03310062461" />
+            </objectives>
+            <on-complete>
+                <grant-money amount="1100" />
+                <message>Captain Alphin gives you a little more than eleven silver for Master Graent's five mattocks. Travel to Prydwen Keep and speak with Graent.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-brother-ethelbald"
+              title="Brother Ethelbald's Commission"
+              optional="true">
+            <description>Begin with Brother Ethelbald, your Friar trainer in the City of Camelot. He will explain why Master Graent needs help and place the first responsibility in your hands.</description>
+            <goal>Speak with Brother Ethelbald about the Defenders in Camelot.</goal>
+            <conditions>
+                <class value="10" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Brother Ethelbald folds his hands over the staff at his side and speaks of duty as something measured by what arrives when it is needed, not by the grandeur of the promise that came before it. Master Graent is preparing new soldiers at Prydwen Keep, yet the practice weapons meant for them have failed to arrive. The Defenders need five bronze war mattocks before a day's training is lost, and Graent will provide the small purse required to obtain them. Find the weapon merchants in Cotswold Village, or ask a skilled craftsperson to make the mattocks yourself, then carry all five to Graent in Camelot Hills. Once he receives them, he will give you food for Sergeant Grum's patrol. The errand begins with tools, but it tests the same patience and compassion that a Friar must bring to every person placed in his care.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd" />
+            </objectives>
+            <on-complete>
+                <grant-money amount="1100" />
+                <message>Brother Ethelbald gives you a little more than eleven silver for Master Graent's five mattocks. Travel to Prydwen Keep and speak with Graent.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-lieutenant-kaherdin"
+              title="Lieutenant Kaherdin's Commission"
+              optional="true">
+            <description>Begin with Lieutenant Kaherdin, your Scout trainer in the City of Camelot. He will explain why Master Graent needs help and place the first responsibility in your hands.</description>
+            <goal>Speak with Lieutenant Kaherdin about the Defenders in Camelot.</goal>
+            <conditions>
+                <class value="3" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lieutenant Kaherdin gives you the quiet look of a Scout deciding whether a road has been watched and whether the person walking it can be trusted. Master Graent's training class at Prydwen Keep is ready to begin, but its bronze war mattocks are missing, and the recruits will have no proper practice until five are brought in. Graent will supply the coin, a little more than eleven silver, and you must turn it into five sound mattocks. Bedamor Routh and Rayn Olwyc keep weapons in Cotswold Village, though a crafter's mattocks are just as useful; the Defenders care about the tools, not the hands that made them. Deliver all five to Graent in Camelot Hills. Afterward he will ask you to carry food to Sergeant Grum, whose patrol depends on supplies arriving before hunger turns discipline into danger. Watch the road, remember the names, and return when the work is done.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706" />
+            </objectives>
+            <on-complete>
+                <grant-money amount="1100" />
+                <message>Lieutenant Kaherdin gives you a little more than eleven silver for Master Graent's five mattocks. Travel to Prydwen Keep and speak with Graent.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-mistress-welss"
+              title="Mistress Welss's Commission"
+              optional="true">
+            <description>Begin with Mistress Welss, your Theurgist trainer in the City of Camelot. She will explain why Master Graent needs help and place the first responsibility in your hands.</description>
+            <goal>Speak with Mistress Welss about the Defenders in Camelot.</goal>
+            <conditions>
+                <class value="5" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="f0c93477-a419-43da-8df3-ff391db29f72">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Mistress Welss speaks of the missing shipment as though the absence itself were a crack in the order that holds a kingdom together. Master Graent has recruits waiting at Prydwen Keep, but without five bronze war mattocks their first lessons cannot begin, and a delayed lesson can become a lost life when battle finally arrives. He will give you a little more than eleven silver for the purchase. Bedamor Routh or Rayn Olwyc can provide the weapons in Cotswold Village, while a capable crafter may make mattocks that serve the same purpose. Take five to Graent in Camelot Hills, then accept the food shipment he will place in your care for Sergeant Grum's patrol. A Theurgist understands that unseen forces are made visible through what they sustain; carry this small duty faithfully, because every soldier fed and every recruit trained is another soul kept from needless ruin.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="f0c93477-a419-43da-8df3-ff391db29f72" />
+            </objectives>
+            <on-complete>
+                <grant-money amount="1100" />
+                <message>Mistress Welss gives you a little more than eleven silver for Master Graent's five mattocks. Travel to Prydwen Keep and speak with Graent.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-master-graent"
+              title="Master Graent's Training Class">
+            <description>Your trainer has sent you to Master Graent in Prydwen Keep, where the missing weapon shipment has stopped the Defenders' training.</description>
+            <goal>Speak with Master Graent in Prydwen Keep.</goal>
+            <npc-behaviors>
+                <npc npcId="deecddf1-2306-4194-a3e8-bab803d450fa">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Graent welcomes you beneath the stone of Prydwen Keep, but his relief is shadowed by the ledger he keeps folded in one hand. The names of new soldiers are written there, along with the first lessons they were meant to receive, and beside those lessons is an empty line where five bronze war mattocks should have been recorded. Without tools the recruits can only wait, and waiting teaches fear more quickly than it teaches discipline. Your trainer has sent you because this is not a task for a distant commander; it is a test of whether a promise survives the inconvenience of a missing cart. Use the money placed in your care to obtain five mattocks from Cotswold Village, or bring five made by a crafter who knows the work. Bring all five back to me, and the Defenders can begin their training before the lost shipment becomes a lost opportunity.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="deecddf1-2306-4194-a3e8-bab803d450fa" />
+            </objectives>
+            <on-complete>
+                <message>Master Graent is waiting for five bronze war mattocks. Collect them in Cotswold Village or have them crafted, then return to Prydwen Keep.</message>
+            </on-complete>
+        </step>
+        <step id="collect-five-war-mattocks">
+            <title>Weapons for the Recruits</title>
+            <description>Obtain five bronze war mattocks for Master Graent. Bedamor Routh and Rayn Olwyc are verified weapon merchants in Cotswold Village, and crafted bronze war mattocks are accepted as well.</description>
+            <goal>Collect 5 bronze war mattocks in Cotswold Village.</goal>
+            <objectives>
+                <collect-item itemId="bronze_war_mattock"
+                              count="5" />
+            </objectives>
+            <on-complete>
+                <message>You have five bronze war mattocks. Carry them to Master Graent in Prydwen Keep.</message>
+            </on-complete>
+        </step>
+        <step id="deliver-five-war-mattocks">
+            <title>Master Graent's Missing Shipment</title>
+            <description>Master Graent needs all five bronze war mattocks at Prydwen Keep before the recruits can begin their lessons.</description>
+            <goal>Give 5 bronze war mattocks to Master Graent in Prydwen Keep.</goal>
+            <objectives>
+                <deliver-item npcId="deecddf1-2306-4194-a3e8-bab803d450fa"
+                              itemId="bronze_war_mattock"
+                              count="5" />
+            </objectives>
+            <on-complete>
+                <say npcId="deecddf1-2306-4194-a3e8-bab803d450fa">Master Graent receives the mattocks one by one, testing each haft and edge with the care of someone who knows that a recruit's first confidence may depend upon a tool that does not fail. The training class can begin now, but the work has revealed another absence. Sergeant Grum's patrol in Camelot Hills is waiting for a food shipment that never reached them, and hungry soldiers cannot keep watch with the patience their post demands. Graent places the provisions in your care because you have carried one promise safely already. Take the Food Shipment to Sergeant Grum, give it directly to him, and then return here. The patrol needs food, the recruits need weapons, and Albion needs people who understand that the two duties are part of the same defense.</say>
+                <give-item itemId="albion_defenders_epic_11_food_shipment"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="deliver-food-shipment">
+            <title>The Missing Food Shipment</title>
+            <description>Carry the Food Shipment from Prydwen Keep to Sergeant Grum in Camelot Hills. The patrol's strength depends upon its supplies arriving safely.</description>
+            <goal>Give Food Shipment to Sergeant Grum in Camelot Hills.</goal>
+            <objectives>
+                <deliver-item npcId="ccc5bd7f-b596-4a15-92b3-c7b5f720911a"
+                              itemId="albion_defenders_epic_11_food_shipment"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <say npcId="ccc5bd7f-b596-4a15-92b3-c7b5f720911a">Sergeant Grum accepts the Food Shipment with a breath that sounds almost like laughter, though the weariness in his face keeps it from becoming one. The patrol has been stretching every ration and pretending that discipline could make an empty pack feel full. Your arrival changes that. The soldiers can eat, keep their watch, and meet the next road with steadier minds because you carried Graent's trust beyond the walls of Prydwen. Grum asks you to return to Master Graent and tell him that the provisions reached Camelot Hills safely. Do not mistake this report for a formality: Graent sent weapons to one group and food to another, and both deliveries now bind separate duties into one defense of Albion.</say>
+            </on-complete>
+        </step>
+        <step id="return-to-master-graent">
+            <title>The Fortune of the Few</title>
+            <description>Sergeant Grum has received the Food Shipment. Return to Master Graent in Prydwen Keep and report that the patrol is supplied.</description>
+            <goal>Speak with Master Graent in Prydwen Keep.</goal>
+            <npc-behaviors>
+                <npc npcId="deecddf1-2306-4194-a3e8-bab803d450fa">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Graent listens to your report without interrupting, and when you finish he closes the ledger whose empty lines began this errand. Five mattocks now stand ready for the recruits, Sergeant Grum's patrol has food in its keeping, and two failures of supply have been answered by one person's willingness to carry responsibility farther than the first instruction required. That is the fortune of the few: not that a small number are spared hardship, but that a small number choose to meet it before it reaches everyone else. Your trainer sent you to a missing shipment, yet you have returned with proof that the Defenders can still rely on their own. Accept the reward as a sign of that trust, and remember that the next chapter will ask the same question in a larger voice: when Albion's need is placed in your hands, will you carry it until the last person depending upon it is safe?</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="deecddf1-2306-4194-a3e8-bab803d450fa" />
+            </objectives>
+        </step>
+    </steps>
+        <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_defenders_epic_11_ring_of_clarity" count="1" class="10" />
+        <item itemId="albion_defenders_epic_11_belt_of_battle" count="1" class="2" />
+        <item itemId="albion_defenders_epic_11_bracer_of_deftness" count="1" class="3" />
+        <item itemId="albion_defenders_epic_11_minor_elemental_insight" count="1" class="5" />
+        <item itemId="dbe_405753" count="1" class="2" />
+    </rewards>
+</quest>

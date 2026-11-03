@@ -167,7 +167,9 @@ namespace DOL.GS.Commands
 				{
 					ReloadMobs(client.Player, region, args[2], arg);
 				}
-			}
+				LootGeneratorTemplateSets.ReloadLootTemplates();
+                LootGeneratorTemplate.ReloadLootTemplates();
+            }
 
 			if (args[1] == "object" || args[1] == "Object")
 			{
@@ -268,6 +270,8 @@ namespace DOL.GS.Commands
 
 			foreach (GameNPC mob in WorldMgr.GetNPCsFromRegion(region))
 			{
+				if (mob.CurrentZone.ID != player.CurrentZone.ID) continue;
+
 				if (!mob.LoadedFromScript)
 				{
 					if (arg1 == "all")

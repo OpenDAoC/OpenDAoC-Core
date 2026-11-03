@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="midgard-seer-epic-40-mimirs-protection"
+       version="13"
+       name="Epic - Mimir's Protection"
+       startNpcId="04023759-fe1c-4662-9366-c515c8520467"
+       minLevel="40"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-seer-epic-43-the-desire-of-a-god-i">
+    <summary>Gather Odin's Eye and the three words of Mimir's spell to protect the Rod.</summary>
+    <story>Inaksha's vision shows invaders taking the Rod of Mimir. Miri knows the protection spell, but its words live inside three ancient creature lines.</story>
+    <notes>Sources: Allakhazam quest 700 and supplied shaman-40-50quest.log. The captured path uses an alpine cockatrice, Snofrid, arachite tunnelhost, sidhe gaoite, and small black orm. Logged level-50 turn-ins award 120,449,755 XP each and the completed spell 240,899,510 XP.</notes>
+    <offer-npcs>
+        <npc npcId="f4543822-f778-45a6-ba26-fdf8384730cd"
+             class="26" />
+        <npc npcId="62406fb9-64ba-4d8e-9958-5bdb6a65602c"
+             class="28" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="26, 28" />
+        <quest-completed questId="midgard-seer-epic-30-gashir" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="seer40cockeye" count="1" />
+        <remove-item itemId="seer40odineye" count="1" />
+        <remove-item itemId="seer40word1" count="1" />
+        <remove-item itemId="seer40word2" count="1" />
+        <remove-item itemId="seer40word3" count="1" />
+        <remove-item itemId="seer40spell" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="00-inaksha">
+            <title>Inaksha's Warning</title>
+            <description>Inaksha has seen invaders reaching for the Rod of Mimir. Speak with her in Haggerfel before seeking the protection Miri knows.</description>
+            <goal>Speak with Inaksha in Haggerfel.</goal>
+            <npc-behaviors>
+                <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Rod of Mimir must be protected before we can pursue its return. Speak with Miri in Jordheim; she knows the ancient protection spell and will tell you what must be done.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
+            </objectives>
+        </step>
+        <step id="01-miri">
+            <title>Mimir's Well</title>
+            <description>After Inaksha's instruction, travel to Miri in Jordheim. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Miri in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Rod of Mimir cannot be protected by strength alone. Seek an alpine cockatrice in Uppland or Jamtland and bring me its eye; its hidden wisdom will reveal the first step of the spell.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506" />
+            </objectives>
+        </step>
+        <step id="02-cockatrice">
+            <title>The Price of Wisdom</title>
+            <description>Bring Miri the eye of an alpine cockatrice from Uppland or Jamtland. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat an alpine cockatrice in three ancient creature lines.</goal>
+            <objectives>
+                <kill mobId="alpine cockatrice"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="seer40cockeye"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="03-eye">
+            <title>A Creature's Eye</title>
+            <description>Return the cockatrice eye to Miri. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Return to Miri in Jordheim and give here the eye.</goal>
+            <npc-behaviors>
+                <npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506">
+                    <on-receive-item itemId="seer40cockeye">
+                        <actions>
+                            <say-to-player target="event-player">The eye is genuine and carries the first trace of Mimir's protection. Now seek Snofrid beside the waters of Yggdra Forest and bring me the eye he guards.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="cedddfc4-d21f-4c1e-b2f2-275652741506"
+                              itemId="seer40cockeye" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="seer40cockeye" />
+            </on-complete>
+        </step>
+        <step id="04-snofrid">
+            <title>Odin's Eye</title>
+            <description>Snofrid wanders beside Yggdra Forest's water. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Snofrid in Yggdra Forest.</goal>
+            <objectives>
+                <kill mobId="1565a6f3-b6d8-492c-9122-2b65f3fbead7" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="seer40odineye" />
+            </on-complete>
+        </step>
+        <step id="05-miri">
+            <title>The True Gem</title>
+            <description>Let Miri verify Odin's Eye. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Return the Odin's Eye to Miri in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506">
+                    <on-receive-item itemId="seer40odineye">
+                        <actions>
+                            <say-to-player target="event-player">Odin's Eye has returned to Mimir's protection. Keep it close as you seek an arachite tunnelhost in Spindelhalla; its hidden word is the first of three that we must recover.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="cedddfc4-d21f-4c1e-b2f2-275652741506"
+                              itemId="seer40odineye" />
+            </objectives>
+        </step>
+        <step id="06-tunnelhost">
+            <title>The First Word</title>
+            <description>Seek an arachite tunnelhost in Spindelhalla. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat an arachite tunnelhost in Spindelhalla.</goal>
+            <objectives>
+                <kill mobId="arachite tunnelhost"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="seer40word1" />
+            </on-complete>
+        </step>
+        <step id="07-gaoite">
+            <title>The Second Word</title>
+            <description>Seek a sidhe gaoite near Skona Ravine's water. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat a sidhe gaoite in Skona Ravine.</goal>
+            <objectives>
+                <kill mobId="sidhe gaoite"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="seer40word2" />
+            </on-complete>
+        </step>
+        <step id="08-orm">
+            <title>The Third Word</title>
+            <description>Seek a small black orm in northwestern Vanern Swamp. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat a small black orm in Vanern Swamp.</goal>
+            <objectives>
+                <kill mobId="small black orm"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="seer40word3" />
+            </on-complete>
+        </step>
+        <step id="09-words">
+            <title>Mimir's Three Words</title>
+            <description>Return Odin's Eye and all three words to Miri. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the three words to Miri in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506">
+                    <on-receive-item itemId="seer40word1">
+                        <actions>
+                            <say-to-player target="event-player">The first word has been recovered. Bring me the second word, and the hidden protection will begin to take shape.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="seer40word2">
+                        <actions>
+                            <say-to-player target="event-player">The second word joins the first. Bring me the third word, and the spell will be ready to bind.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="cedddfc4-d21f-4c1e-b2f2-275652741506"
+                              itemId="seer40word1" />
+                <deliver-item npcId="cedddfc4-d21f-4c1e-b2f2-275652741506"
+                              itemId="seer40word2" />
+                <deliver-item npcId="cedddfc4-d21f-4c1e-b2f2-275652741506"
+                              itemId="seer40word3" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="seer40odineye" />
+                <remove-item itemId="seer40word1" />
+                <remove-item itemId="seer40word2" />
+                <remove-item itemId="seer40word3" />
+                <give-item itemId="seer40spell" />
+                <message>Miri binds the three recovered words with Odin's Eye into Mimir's protection. Take the finished spell to Inaksha in Haggerfel.</message>
+            </on-complete>
+        </step>
+        <step id="10-inaksha">
+            <title>The Rod Protected</title>
+            <description>Carry Mimir's spell to Inaksha in Haggerfel. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the spell to Inaksha in Haggerfel.</goal>
+            <npc-behaviors>
+                <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
+                    <on-receive-item itemId="seer40spell">
+                        <actions>
+                            <say-to-player target="event-player">Mimir's protection is complete. With the spell restored, the Rod can be guarded against those who would use its wisdom for their own ends. You have carried its words safely, and Inaksha will remember your service.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467"
+                              itemId="seer40spell" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="seer40spell" />
+            </on-complete>
+        </step>
+    </steps>
+        <rewards experience="788945892" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="seer40large" count="1" class="26" choice="true" />
+        <item itemId="seer40staff" count="1" class="26" choice="true" />
+        <item itemId="seer40guard" count="1" class="26" choice="true" />
+        <item itemId="seer40hammer" count="1" class="26" choice="true" />
+        <item itemId="seer40large" count="1" class="28" choice="true" />
+        <item itemId="seer40staff" count="1" class="28" choice="true" />
+        <item itemId="seer40guard" count="1" class="28" choice="true" />
+        <item itemId="seer40hammer" count="1" class="28" choice="true" />
+    </rewards>
+</quest>

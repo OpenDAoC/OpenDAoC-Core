@@ -12,7 +12,7 @@
 			base.AddToWorld();
 			return true;
 		}
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			switch (Util.Random(1, 4))
 			{
@@ -41,7 +41,7 @@
 					Heading = 3711;
 					break;
 			}
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
 		}
 	}
 }

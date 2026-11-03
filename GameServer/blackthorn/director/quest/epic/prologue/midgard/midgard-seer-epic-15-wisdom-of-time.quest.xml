@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="midgard-seer-epic-15-wisdom-of-time"
+       version="10"
+       name="Epic - Wisdom of Time"
+       startNpcId="947e56ad-4e01-46ad-b074-776e93b71b7a"
+       minLevel="15"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-seer-epic-20-visions-of-darkness">
+    <summary>Receive your trainer's commission, hear Inaksha's vision of the Rod of Mimir, and accept the class-specific investigation that follows.</summary>
+    <story>After Darksong's dirge, your trainer sends you to Inaksha in Haggerfel. Her vision reaches back to the age of the Aesir and Jotun, when the Thul guarded the wisdom of the Rod of Mimir. She cannot unravel the vision alone, so she sends you toward the living scholars who can restore its history.</story>
+    <notes>Shared Seer lead-in for the healer and shaman class branches. Class routing assigns class 26 (Healer) to midgard-seer-epic-15-the-rod-and-the-scholars-healer and class 28 (Shaman) to midgard-seer-epic-15-the-rod-and-the-scholars-shaman. The parent keeps the common trainer and Inaksha lead-in, then starts the appropriate class child after the final vision phrase. The archive sources are Allakhazam cquest=108, The Rod and the Scholars (Healer), and cquest=143, The Rod and the Scholars (Shaman). Live MariaDB verification on 2026-10-13 through /home/codex/BT-Live.cnf confirms Rana (Mob_ID 947e56ad-4e01-46ad-b074-776e93b71b7a) and Grimma (Mob_ID 3f3fa60a-4522-47e6-810a-495ab86f25c3) in Jordheim, Dane (Mob_ID 62406fb9-64ba-4d8e-9958-5bdb6a65602c) in Jordheim, Inaksha (Mob_ID 04023759-fe1c-4662-9366-c515c8520467) in Haggerfel, Gorne (Mob_ID 83b383c2-eb61-4a6e-a1ac-303631cee39e) in Audliten, Kjell (Mob_ID c585ed88-58bd-4a8e-bd55-da866ba05609) in Vasudheim, and Prugor (Mob_ID d943a9cb-a74f-4370-847d-3424b0e81589) in the verified Prugor's Domain area in the Vale of Mularn. These anchors are Midgard realm 2, with Jordheim in region 101 and the Classic route in region 240; no unsupported landmark or inspectable world prop is required. The healer child retains its previously authored reward handling, while the shaman child has no quest-local item declaration and references the verified DB item Runed_Hollow_Bone_Bracer directly because the live ItemTemplate table has no exact Blessed Bone Bracer row.</notes>
+    <offer-npcs>
+        <npc npcId="947e56ad-4e01-46ad-b074-776e93b71b7a"
+             class="26" />
+        <npc npcId="3f3fa60a-4522-47e6-810a-495ab86f25c3"
+             class="28" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="26, 28" />
+        <quest-completed questId="midgard-seer-epic-11-darksong-s-dirge" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="s45book"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="speak-with-rana"
+              optional="true">
+            <title>Rana's Commission</title>
+            <description>Rana has heard that Inaksha is troubled by a vision reaching back to Midgard's oldest mysteries. Speak with Inaksha in Haggerfel and learn what the seer has seen before the vision opens a new path for your calling.</description>
+            <goal>Speak with Rana, your Healer trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="26" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="947e56ad-4e01-46ad-b074-776e93b71b7a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have only just returned from the sorrow of Darksong's dirge, yet the path before you is already opening onto an older mystery. Inaksha in Haggerfel has been troubled by a vision that reaches beyond the lessons of any living trainer, and I believe her sight has found the first thread of your next trial. Go to her and ask what she has seen. Listen before you act, because the meaning of an ancient vision can be lost when a seer is hurried, and the truth she reveals may ask you to carry responsibility far beyond the roads of Jordheim.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="947e56ad-4e01-46ad-b074-776e93b71b7a" />
+            </objectives>
+        </step>
+        <step id="speak-with-grimma"
+              optional="true">
+            <title>Grimma's Commission</title>
+            <description>Grimma has heard that Inaksha's latest vision reaches into Midgard's oldest memories. Speak with Inaksha in Haggerfel and hear the seer's account before you accept the path that waits beyond Jordheim.</description>
+            <goal>Speak with Grimma, your Shaman trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="28" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="3f3fa60a-4522-47e6-810a-495ab86f25c3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The dead have scarcely fallen silent around you, and now an older mystery is waiting beyond the roads of Jordheim. Inaksha in Haggerfel has seen something that does not belong to ordinary memory, and her vision may be the first sign that an old power is stirring beneath the stories Midgard tells about itself. Go to her and ask about the vision before you choose your next step. Let the seer finish her account, because a shaman who mistakes a warning for a command can lead an entire journey into darkness before understanding what the gods and giants left behind.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="3f3fa60a-4522-47e6-810a-495ab86f25c3" />
+            </objectives>
+        </step>
+        <step id="report-to-inaksha"
+              requiredObjectives="4">
+            <title>Inaksha's Amazing Story</title>
+            <description>Inaksha's vision reaches beyond ordinary history. Listen to her four-part account of the Rod of Mimir, then accept the path she opens toward Gorne and the scholars who can explain what the vision means.</description>
+            <goal>Speak with Inaksha in Haggerfel.</goal>
+            <npc-behaviors>
+                <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I am so glad you have come to me, because the vision that has followed me through Haggerfel is too old and too heavy to remain inside one seer's mind. You see, I have an [amazing story] for you, but it is not a tale meant to entertain a traveler before the road continues. It reaches toward the Rod of Mimir, toward the Thul who sought wisdom through it, and toward a choice that may decide whether ancient knowledge returns as guidance or as another wound in Midgard's memory. Speak the phrase when you are ready to hear the first age hidden inside my sight.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="amazing story">
+                        <actions>
+                            <say-to-player target="event-player">There was once a time, long ago when this world was ruled by the hands of the gods. Oh yes, the Aesir and Jotun were very prevalent in this day and age. It was a time of myth and legend, young one, when the names of powers were carried by living voices rather than buried in forgotten books. I can see it in my visions, and those visions extend long into the past, during [ancient] times, while they also reach into a murky future. Our past and our future make us who we are, and the Rod of Mimir stands at the place where memory, wisdom, and danger meet.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="ancient">
+                        <actions>
+                            <say-to-player target="event-player">I see a man, wearing priestly garb, he is holding a great staff and waving it. For which direction the staff points is uncertain. If waved at the field, that field grow. If waved at an opposition there is ending. However the direction the staff points now is uncertain. It is lost to me, even though there may be great suffering or great joy this staff must be found. I do not know what it mean, [my visions] of this time are so fuzzy.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="my visions">
+                        <actions>
+                            <say-to-player target="event-player">Perhaps the scholar Gorne can make sense of these visions, because my sight shows the Rod but cannot tell me how its history survived the centuries between the Thul and us. Please, [find him], and ask him to judge what I have seen against the knowledge still living in Audliten. He may be the only person who can unravel this mystery for me, yet even Gorne will need a scholar who can open the account hidden from ordinary hands. Carry my words carefully, because the truth will depend on what you hear next and on whether you return with history instead of another rumor.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="find him">
+                        <actions>
+                            <say-to-player target="event-player">The vision has carried you to the threshold where memory becomes responsibility. Gorne in Audliten is the living witness who can lead you toward Kjell in Vasudheim, and Kjell is the scholar whose hands can open the Book of Lore taken by Prugor. Go to Gorne and tell him that Inaksha's vision has sent you; do not treat the Rod of Mimir as a story to collect and abandon, because the history hidden in that book may explain why the old staff has returned to the dreams of Midgard's seers. The next truth will have to be earned through the people who still remember how to read it.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="04023759-fe1c-4662-9366-c515c8520467"
+                             phrase="amazing story"
+                             prompt="Inaksha has welcomed you with an amazing story, but her words are only the threshold of a vision tied to the Rod of Mimir. Speak [amazing story] to show that you are ready to hear why the Aesir, the Jotun, the Thul, and the ancient staff still haunt her sight. She will reveal the age behind the vision and lead you toward the next memory, so listen to every change in her account before you decide what the staff's return means for Midgard and for the seers who have begun to dream of it again." />
+                <whisper-npc npcId="04023759-fe1c-4662-9366-c515c8520467"
+                             phrase="ancient"
+                             prompt="Inaksha's amazing story reaches beyond ordinary history, into the time when gods and giants shaped the world and the Rod of Mimir belonged to a living age of myth. Say [ancient] when you are ready to hear what her vision places beyond the reach of common memory. Her next revelation will describe the priest who carried the great staff, the uncertain direction of its power, and the danger of judging the Rod as either blessing or weapon without first understanding the age that gave it meaning." />
+                <whisper-npc npcId="04023759-fe1c-4662-9366-c515c8520467"
+                             phrase="my visions"
+                             prompt="The image of the priest and the great staff refuses to settle into a single meaning. Inaksha can see the field flourish and an opposition fall, yet the Rod's direction remains hidden behind the same mist that has troubled her seer-sight. Tell her about [my visions] so she can explain why the past and the future are tangled together and why the Rod's history requires a scholar's judgment. Her answer will identify the one person she believes can turn the vision into a path." />
+                <whisper-npc npcId="04023759-fe1c-4662-9366-c515c8520467"
+                             phrase="find him"
+                             prompt="Inaksha believes the scholar Gorne may be the only person able to unravel the mystery of the priest, the great staff, and the uncertain power shown in her vision. Say [find him] and accept the charge she places before you. Her plea is not a request to chase another rumor: she needs Gorne to test the vision against the history of Midgard, determine what the Rod's direction foretells, and explain whether its return promises healing, ruin, or a choice no seer can yet see clearly." />
+            </objectives>
+        </step>
+        <step id="complete-rod-and-scholars">
+            <title>The Rod and the Scholars</title>
+            <description>The healer and shaman branch has been placed in your hands. Complete The Rod and the Scholars, recover the Book of Lore from Prugor, and return the truth of the Rod of Mimir through Kjell and Inaksha.</description>
+            <goal>Complete The Rod and the Scholars quest.</goal>
+            <conditions>
+                <class-any value="26, 28" />
+            </conditions>
+            <on-start>
+                <start-quest questId="midgard-seer-epic-15-the-rod-and-the-scholars" />
+            </on-start>
+            <objectives>
+                <quest-completed questId="midgard-seer-epic-15-the-rod-and-the-scholars" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="459600"
+             money="3000"
+             realmPoints="0"
+             bountyPoints="0">
+    </rewards>
+</quest>

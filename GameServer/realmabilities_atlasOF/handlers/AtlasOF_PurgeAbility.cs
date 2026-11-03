@@ -24,18 +24,28 @@ namespace DOL.GS.RealmAbilities
         }
 
         public override int MaxLevel { get { return 1; } }
-        public override int GetReUseDelay(int level) { return 1800; } // 30 min
-        public override int CostForUpgrade(int level) { return 10; }
+        public override int GetReUseDelay(int level) { return 1200; } // 20 min
+        public override int CostForUpgrade(int level) { return 5; }
+        public override bool CheckRequirement(GamePlayer player)
+        {
+            return player.Level > 0;
+        }
     }
 
     /// <summary>
     /// This class exists because there is no way to get a player context when CostForUpgrade is called
     /// so we cannot dynamically change the cost based on class type (pure tank vs hybrid vs casters).
     /// </summary>
-    public class AtlasOF_PurgeAbilityReduced : AtlasOF_PurgeAbility
+    public class AtlasOF_PurgeHybrid : AtlasOF_PurgeAbility
     {
-        public AtlasOF_PurgeAbilityReduced(DbAbility dba, int level) : base(dba, level) { }
+        public AtlasOF_PurgeHybrid(DbAbility dba, int level) : base(dba, level) { }
         public override int CostForUpgrade(int level) { return 4; }
+    }
+    
+    public class AtlasOF_PurgeMainTank : AtlasOF_PurgeAbility
+    {
+        public AtlasOF_PurgeMainTank(DbAbility dba, int level) : base(dba, level) { }
+        public override int CostForUpgrade(int level) { return 3; }
     }
 
     /// <summary>
@@ -48,6 +58,7 @@ namespace DOL.GS.RealmAbilities
         public override int MaxLevel { get { return 1; } }
         public override int GetReUseDelay(int level) { return 1800; } // 30 min
         public override int CostForUpgrade(int level) { return 14; }
+        public override bool CheckRequirement(GamePlayer player) { return player.Level >= 40; }
 
         int m_range = 1500;
 
@@ -75,11 +86,19 @@ namespace DOL.GS.RealmAbilities
             SendCastMessage(player);
 
             bool AtLeastOneEffectRemoved = false;
+
+            // Purge negative effects from all group members
             foreach (GamePlayer target in targets)
-            {                   
+            {
                 if (target != null)
                 {
                     AtLeastOneEffectRemoved |= RemoveNegativeEffects(target, this, /* isFromGroupPurge = */ true);
+
+                    // Also purge negative effects from the player's pet
+                    if (target.ControlledBrain?.Body is GameNPC pet)
+                    {
+                        AtLeastOneEffectRemoved |= RemoveNegativeEffectsFromPet(pet, target);
+                    }
                 }
             }
 

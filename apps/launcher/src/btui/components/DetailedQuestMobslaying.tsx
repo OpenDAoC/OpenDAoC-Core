@@ -1,0 +1,434 @@
+import { InventoryItem } from "../auctionhouse";
+import DAoCGold from "./DAoCGold";
+import QuestExperienceReward from "./QuestExperienceReward";
+import { getItemImageUrl2, groupByKey } from "../../util";
+import DAoCButton from "./DAoCButton";
+import { completeQuest, PlayerInfo } from "../api/player";
+import { abandonQuestAndSync } from "../abandonedQuests";
+import ConfirmDialog from "./ConfirmDialog";
+import { useState, useEffect, useMemo } from "react";
+import { MapMarker, Quest, QuestStep } from "../../models/Quest";
+import { MapZone } from "../../models/MapZone";
+import { useIconVersion } from "../hooks/useIconVersion";
+import { useTooltipCompareItems } from "../hooks/useTooltipCompareItems";
+import QuestRewardTooltip from "./QuestRewardTooltip";
+import { isBTUIRuntime } from "../../http/http";
+
+interface Props {
+  quest?: Quest;
+  inventoryItems: InventoryItem[];
+  allQuests: Quest[];
+  allZones: MapZone[];
+  refetchQuests: () => void;
+  onClickBack: () => void;
+  onSelectQuest: (quest: Quest) => void;
+  playerInfo?: PlayerInfo;
+  questMapMarkers: MapMarker[];
+  setOverrideMapZone: (zone: MapZone) => void;
+}
+export default function DetailedQuestMobslaying({
+  quest,
+  allZones,
+  refetchQuests,
+  onClickBack,
+  setOverrideMapZone,
+  questMapMarkers,
+}: Props) {
+  const { iconVersion } = useIconVersion();
+  const getCompareItems = useTooltipCompareItems(isBTUIRuntime);
+  const mapMarkersByZone = useMemo(() => {
+    const groups = groupByKey(questMapMarkers, "zoneId");
+    const keys = Object.keys(groups);
+    const items: { zone: MapZone; markers: MapMarker[] }[] = [];
+    for (let key of keys) {
+      const markers = groups[key];
+      const zone = allZones.find((zone) => zone.ZoneID === parseInt(key));
+      if (zone) {
+        items.push({ zone, markers });
+      }
+    }
+
+    return items;
+  }, [questMapMarkers, quest]);
+
+  const tryAbandonQuest = () => {
+    setShowAbandonDialog(true);
+  };
+  const onAbandonQuest = async () => {
+    setShowAbandonDialog(false);
+    try {
+      await abandonQuestAndSync(quest!.id, refetchQuests);
+    } catch (error) {
+      console.error("[Quest] Failed to abandon quest", error);
+    }
+  };
+  const [showAbandonDialog, setShowAbandonDialog] = useState<boolean>(false);
+  const [selectedOptionalRewards, setSelectedOptionalRewards] = useState<
+    string[]
+  >([]);
+  const allStepsComplete = quest?.steps?.every(
+    (step: QuestStep) => step.isComplete,
+  );
+
+  // Reset selected rewards when quest changes
+  useEffect(() => {
+    setSelectedOptionalRewards([]);
+  }, [quest?.id]);
+
+  const handleOptionalRewardSelection = (rewardId: string) => {
+    if (selectedOptionalRewards.includes(rewardId)) {
+      setSelectedOptionalRewards((prev) =>
+        prev.filter((id) => id !== rewardId),
+      );
+    } else {
+      const maxSelections = quest?.numOptionalRewardsChoice || 0;
+      if (selectedOptionalRewards.length < maxSelections) {
+        setSelectedOptionalRewards((prev) => [...prev, rewardId]);
+      }
+    }
+  };
+
+  const canCompleteQuest =
+    allStepsComplete &&
+    (quest?.optionalRewards?.length === 0 ||
+      selectedOptionalRewards.length ===
+        (quest?.numOptionalRewardsChoice || 0));
+
+  const handleCompleteQuest = async () => {
+    if (quest) {
+      await completeQuest(quest.id, selectedOptionalRewards);
+      console.log(
+        "completeQuest called with rewards:",
+        selectedOptionalRewards,
+      );
+      await refetchQuests();
+      onClickBack();
+    }
+  };
+
+  if (!quest) {
+    return (
+      <div>
+        <button onClick={onClickBack}>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth={1.5}
+            stroke="currentColor"
+            className="size-6"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M15.75 19.5 8.25 12l7.5-7.5"
+            />
+          </svg>
+        </button>
+
+        <div>Quest not found</div>
+      </div>
+    );
+  }
+
+  const getQuestCurrent = (quest: Quest) => {
+    return quest.steps[0].current;
+  };
+  const getQuestMax = (quest: Quest) => {
+    return quest.steps[0].max;
+  };
+  //const currentStep = quest?.steps?.find(step => step.id === quest?.currentStepId);
+
+  let mobType = quest.name.replace("Slay ", "");
+
+  return (
+    <div className="flex h-[627px] max-h-full min-h-0 w-full flex-col border border-[#5c3a18]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+      {showAbandonDialog && (
+        <ConfirmDialog
+          title="Abandon Quest"
+          text="Are you sure you want to abandon this quest?"
+          onCancel={() => setShowAbandonDialog(false)}
+          onConfirm={onAbandonQuest}
+        />
+      )}
+      <div className="flex h-[34px] shrink-0 items-center gap-2 border-b border-neutral-800 bg-black px-2">
+        <button
+          onClick={onClickBack}
+          className="flex h-[24px] w-[24px] shrink-0 items-center justify-center border border-neutral-700 bg-neutral-950 text-neutral-200 hover:border-neutral-500 hover:bg-neutral-900"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth={1.5}
+            stroke="currentColor"
+            className="size-4"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M15.75 19.5 8.25 12l7.5-7.5"
+            />
+          </svg>
+        </button>
+        <div className="min-w-0 flex-1 leading-none">
+          <div className="truncate ysabeauBold text-sm leading-none text-btgold">
+            {quest?.name}
+          </div>
+        </div>
+
+        {quest.finishType === 1 && !allStepsComplete && !quest.isFinished && (
+          <div
+            className="ml-auto mr-[10px] shrink-0 cursor-pointer text-[12px] text-red-400 hover:text-red-300"
+            onClick={tryAbandonQuest}
+          >
+            Abandon
+          </div>
+        )}
+        {/*{quest.finishType === 1 && allStepsComplete && !quest.isFinished ? (
+          <DAoCButton
+            className="ml-auto shrink-0"
+            onClick={handleCompleteQuest}
+            disabled={!canCompleteQuest}
+          >
+            Finish Quest
+          </DAoCButton>
+        ) : null}*/}
+        {quest.isFinished ? (
+          <div className="ml-auto shrink-0 text-[11px] text-btgold">
+            Completed
+          </div>
+        ) : null}
+      </div>
+      <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto bg-neutral-950/90 px-2 py-2">
+        {!quest?.isLocked && (
+          <div
+            className={`mt-2 h-[50px] overflow-y-auto`}
+            style={{ textOverflow: "ellipsis" }}
+          >
+            Find and slay {mobType} in Old Frontiers!
+          </div>
+        )}
+        {getQuestMax(quest) >= 1 && (
+          <div className="flex justify-start items-center my-4">
+            <div className="w-[200px] bg-black border border-neutral-700 h-[15px] relative">
+              <div
+                className="redbar h-[15px] absolute top-0 left-0"
+                style={{
+                  transition: "1s all",
+                  width: 200 * (getQuestCurrent(quest) / getQuestMax(quest)),
+                }}
+              ></div>
+            </div>
+            <div className="ml-1 text-sm leading-none relative">
+              <div className="absolute left-0 top-0 alignMiddle">
+                {getQuestCurrent(quest)}/{getQuestMax(quest)}
+              </div>
+            </div>
+          </div>
+        )}
+        {quest?.isLocked && (
+          <div className="text-red-500">{quest.playerRequirementText}</div>
+        )}
+        {!quest?.isLocked && (
+          <div className="mt-4 border border-neutral-800 bg-black px-2 py-1 pb-2">
+            <div className=" mb-1 font-bold ysabeauBold">
+              {mobType} locations
+            </div>
+
+            {mapMarkersByZone.length === 0 && (
+              <div>There are no {mobType} monsters in your level range</div>
+            )}
+
+            {mapMarkersByZone.map((item) => (
+              <button
+                className="w-full text-left text-sm"
+                key={item.zone.ZoneID}
+                onClick={() => setOverrideMapZone(item.zone)}
+              >
+                <div>{item.zone.ZoneName}</div>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {!quest.isFinished && (
+          <div className="mt-2 px-2 py-1 leading-none">
+            <div className="text-purple-200 mb-1 leading-none ysabeauBold">
+              REWARDS:
+            </div>
+            <div className="text-sm leading-none">You will receive:</div>
+
+            <div className="flex flex-col gap-2 mt-2">
+              <div className="flex justify-start gap-4">
+                {quest.expReward && quest.expReward > 0 ? (
+                  <QuestExperienceReward
+                    expPercentage={quest.expReward}
+                    hideLowExperienceWarning={quest.category === "Introduction"}
+                  />
+                ) : null}
+                <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
+                  <DAoCGold
+                    price={quest.moneyReward || 0}
+                    includeText={false}
+                  />
+                </div>
+              </div>
+
+              {/* Final Rewards */}
+              {quest.finalRewards && quest.finalRewards.length > 0 && (
+                <div className="border border-neutral-800 bg-black px-2 py-2">
+                  <div className="ysabeauBold text-purple-200 text-xs mb-2">
+                    Final Rewards:
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {quest.finalRewards.map((reward, index) => (
+                      <QuestRewardTooltip
+                        key={index}
+                        item={reward}
+                        compareItems={getCompareItems(reward)}
+                      >
+                        <div className="flex flex-col items-center">
+                          <div
+                            style={{
+                              background: getItemImageUrl2(
+                                reward.model,
+                                1.5,
+                                iconVersion,
+                              ),
+                            }}
+                            className="relative mr-px rounded-lg cursor-pointer border border-neutral-600 w-[48px] h-[48px]"
+                          />
+                          <div className="text-xs text-center mt-1 max-w-[48px] truncate">
+                            {reward.name}
+                          </div>
+                        </div>
+                      </QuestRewardTooltip>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Optional Rewards */}
+              {quest.optionalRewards && quest.optionalRewards.length > 0 && (
+                <div className="border border-neutral-800 bg-black px-2 py-2">
+                  <div className="ysabeauBold text-purple-200 text-xs mb-2">
+                    Optional Rewards (Choose{" "}
+                    {quest.numOptionalRewardsChoice || 0} of{" "}
+                    {quest.optionalRewards.length}):
+                  </div>
+                  <div className="custom-scrollbar grid max-h-[152px] grid-cols-4 gap-2 overflow-y-auto pb-1">
+                    {quest.optionalRewards.map((reward, index) => {
+                      const isSelected = selectedOptionalRewards.includes(
+                        reward.id_nb,
+                      );
+                      const canSelect =
+                        selectedOptionalRewards.length <
+                        (quest.numOptionalRewardsChoice || 0);
+                      return (
+                        <QuestRewardTooltip
+                          key={index}
+                          item={reward}
+                          compareItems={getCompareItems(reward)}
+                        >
+                          <div
+                            className={`flex w-full min-w-0 flex-col items-center cursor-pointer ${
+                              isSelected
+                                ? "opacity-100"
+                                : canSelect
+                                  ? "opacity-70 hover:opacity-100"
+                                  : "opacity-40"
+                            }`}
+                            onClick={() =>
+                              handleOptionalRewardSelection(reward.id_nb)
+                            }
+                          >
+                            <div
+                              style={{
+                                background: getItemImageUrl2(
+                                  reward.model,
+                                  1.5,
+                                  iconVersion,
+                                ),
+                              }}
+                              className={`relative rounded-lg w-[48px] h-[48px] border-2 ${
+                                isSelected
+                                  ? "border-purple-500"
+                                  : "border-neutral-600"
+                              }`}
+                            />
+                            <div className="text-xs text-center mt-1 w-full truncate">
+                              {reward.name}
+                            </div>
+                          </div>
+                        </QuestRewardTooltip>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {(() => {
+                // Calculate total town influence rewards across all steps
+                const townInfluenceTotals: Record<string, number> = {};
+                quest.steps.forEach((step) => {
+                  if (
+                    step.townInfluenceRewards &&
+                    step.townInfluenceRewards.length > 0
+                  ) {
+                    step.townInfluenceRewards.forEach((reward) => {
+                      if (townInfluenceTotals[reward.name]) {
+                        townInfluenceTotals[reward.name] += reward.value;
+                      } else {
+                        townInfluenceTotals[reward.name] = reward.value;
+                      }
+                    });
+                  }
+                });
+
+                // Return town influence rewards summary if any exist
+                const townNames = Object.keys(townInfluenceTotals);
+                return townNames.length > 0 ? (
+                  <div className="border border-neutral-800 bg-black px-2 py-1 flex items-center gap-2">
+                    <div className="ysabeauBold text-purple-200 text-xs">
+                      Town Influence:
+                    </div>
+                    <div className="flex gap-2 items-center text-sm">
+                      {townNames.map((name, index) => (
+                        <span key={index}>
+                          {name}:{" "}
+                          <span className="text-purple-100">
+                            +{townInfluenceTotals[name]}
+                          </span>
+                          {index < townNames.length - 1 ? ", " : ""}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ) : null;
+              })()}
+            </div>
+          </div>
+        )}
+        {quest.isFinished && (
+          <div className="m-auto text-center text-yellow-500 text-2xl">
+            Quest Completed
+          </div>
+        )}
+      </div>
+      {!quest.isLocked &&
+        quest.finishType === 1 &&
+        allStepsComplete &&
+        !quest.isFinished && (
+          <div className="flex shrink-0 justify-end border-t border-neutral-800 bg-black px-2 py-2">
+            <DAoCButton
+              onClick={handleCompleteQuest}
+              disabled={!canCompleteQuest}
+            >
+              Finish Quest
+            </DAoCButton>
+          </div>
+        )}
+    </div>
+  );
+}

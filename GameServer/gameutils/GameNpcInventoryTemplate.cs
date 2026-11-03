@@ -179,6 +179,7 @@ namespace DOL.GS
 						item.Extension = (byte)extension;
 						item.Emblem = emblem;
 						item.SlotPosition = (int)slot;
+						ApplyTemplateTypeData(item, slot, model);
 					}
 					else
 						return false;
@@ -280,6 +281,8 @@ namespace DOL.GS
 					item.Extension = oldItem.Extension;
 					item.Emblem = oldItem.Emblem;
 					item.SlotPosition = oldItem.SlotPosition;
+					item.Item_Type = oldItem.Item_Type;
+					item.Object_Type = oldItem.Object_Type;
 					clone.m_items.Add(de.Key, item);
 				}
 
@@ -290,6 +293,16 @@ namespace DOL.GS
 		}
 
 		#endregion
+
+		protected static void ApplyTemplateTypeData(DbInventoryItem item, eInventorySlot slot, int model)
+		{
+			if (item == null)
+				return;
+
+			DbItemTemplate template = DOL.GS.Scripts.StartDbCache.GetItemTemplateByModelAndItemType(model, (int)slot);
+			item.Item_Type = template?.Item_Type > 0 ? template.Item_Type : (int)slot;
+			item.Object_Type = template?.Object_Type ?? 0;
+		}
 
 		#region LoadFromDatabase/SaveIntoDatabase
 
@@ -304,7 +317,16 @@ namespace DOL.GS
 				return false;
 
 			if (!m_npcEquipmentCache.TryGetValue(templateId, out List<DbNpcEquipment> items))
+			{
+				// Cache miss - query database and cache the result to prevent future queries
 				items = DOLDB<DbNpcEquipment>.SelectObjects(DB.Column("templateID").IsEqualTo(templateId)).ToList();
+
+				// Cache the result (even if empty) to prevent repeated queries for non-existent templates
+				if (items == null)
+					items = new List<DbNpcEquipment>();
+
+				m_npcEquipmentCache[templateId] = items;
+			}
 
 			if (items == null || items.Count == 0)
 			{
@@ -313,7 +335,23 @@ namespace DOL.GS
 
 				return false;
 			}
-
+			/*
+			if (npcEquip == null || npcEquip.Count == 0)
+				{
+					//if (log.IsWarnEnabled)
+					//	log.Warn(string.Format("Failed loading NPC inventory template: {0}", templateID));
+					return false;
+				}
+				
+				foreach (DbNpcEquipment npcItem in npcEquip)
+				{
+					if (!AddNPCEquipment((eInventorySlot)npcItem.Slot, npcItem.Model, npcItem.Color, npcItem.Effect, npcItem.Extension, npcItem.Emblem))
+					{
+						//if (log.IsWarnEnabled)
+						//	log.Warn("Error adding NPC equipment for templateID " + templateID + ", ModelID=" + npcItem.Model + ", slot=" + npcItem.Slot);
+					}
+				}
+				*/
 			LoadInventory(templateId, items);
 			return true;
 		}
@@ -504,7 +542,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Overridden. Inventory template cannot be modified.
 		/// </summary>
-		/// <param name="template">The ItemTemplate</param>
+		/// <param name="template">The DbItemTemplate</param>
 		/// <param name="count">The count of items to add</param>
 		/// <param name="minSlot">The first slot</param>
 		/// <param name="maxSlot">The last slot</param>
@@ -517,7 +555,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Overridden. Inventory template cannot be modified.
 		/// </summary>
-		/// <param name="templateID">The ItemTemplate ID</param>
+		/// <param name="templateID">The DbItemTemplate ID</param>
 		/// <param name="count">The count of items to add</param>
 		/// <param name="minSlot">The first slot</param>
 		/// <param name="maxSlot">The last slot</param>

@@ -92,11 +92,20 @@ namespace DOL.GS.Behaviour.Actions
                 {
                     playerInventory.RemoveItem(de.Key);
                     InventoryLogging.LogInventoryAction(player, NPC, eInventoryActionType.Quest, de.Key.Template, de.Key.Count);
+                    
+                    // Mark item as deleted in database
+                    QualityAssessmentService.MarkItemAsDeleted(de.Key);
                 }
                 else
                 {
                     playerInventory.RemoveCountFromStack(de.Key, de.Value.Value);
                     InventoryLogging.LogInventoryAction(player, NPC, eInventoryActionType.Quest, de.Key.Template, de.Value.Value);
+                    
+                    // Mark item as deleted in database if entire stack was removed
+                    if (de.Key.Count == 0)
+                    {
+                        QualityAssessmentService.MarkItemAsDeleted(de.Key);
+                    }
                 }
             }
             playerInventory.CommitChanges();

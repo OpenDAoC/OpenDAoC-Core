@@ -1,10 +1,13 @@
-using System;
-using System.Collections.Generic;
-using System.Reflection;
+using Discord;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.SalvageCalc;
 using DOL.GS.Spells;
 using DOL.Language;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Reflection;
 
 namespace DOL.GS
 {
@@ -13,6 +16,8 @@ namespace DOL.GS
     /// </summary>
     public class GameInventoryItem : DbInventoryItem, IGameInventoryItem, ITranslatableObject {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+        public const int SalvageWearPercentPerMobKill = 2;
+        public const int SalvageWearCapPercent = 100;
 
         public GameInventoryItem()
             : base()
@@ -36,6 +41,19 @@ namespace DOL.GS
             ObjectId = item.ObjectId;
         }
 
+        //blackthorn, force everything to realm 0
+        public override int Realm { get
+            {
+                /*
+                if (OwnerID != null && OwnerID.Contains("forsale"))
+                {
+                    //return (int)eRealm.None;
+                    return base.Realm;
+                }
+                return (int)eRealm.None;*/
+                return base.Realm;
+            }
+            set => base.Realm = value; }
         public virtual LanguageDataObject.eTranslationIdentifier TranslationIdentifier
         {
             get { return LanguageDataObject.eTranslationIdentifier.eItem; }
@@ -161,7 +179,6 @@ namespace DOL.GS
             if (!string.IsNullOrEmpty(classType))
             {
                 GameInventoryItem gameItem = ScriptMgr.CreateObjectFromClassType<GameInventoryItem, DbInventoryItem>(classType, item);
-
                 if (gameItem != null)
                     return gameItem;
 
@@ -169,7 +186,9 @@ namespace DOL.GS
                     log.WarnFormat("Failed to construct game inventory item of ClassType {0}!", classType);
             }
 
-            return new GameInventoryItem(item);
+            var newItem = new GameInventoryItem(item);
+            //newItem.ItemData = ItemDataCache.GetItemData(newItem.Id_nb);
+            return newItem;
         }
 
         #endregion
@@ -180,11 +199,68 @@ namespace DOL.GS
         /// <param name="player"></param>
         public virtual void OnReceive(GamePlayer player) { }
 
+
         /// <summary>
         /// Player loses this item (removed from inventory)
         /// </summary>
         /// <param name="player"></param>
         public virtual void OnLose(GamePlayer player) { }
+
+        public static int GetSalvageWornPercent(DbInventoryItem item)
+        {
+            if (item == null)
+                return 0;
+
+            return Math.Clamp((int)item.SalvageWornPercent, 0, SalvageWearCapPercent);
+        }
+
+        public static int GetSalvageUseBonusPercent(DbInventoryItem item)
+        {
+            return GetSalvageWornPercent(item);
+        }
+
+        public static void WriteSalvageYieldInfo(ICollection<string> delve, DbInventoryItem item)
+        {
+            if (delve == null || item == null)
+                return;
+
+            int bonusPercent = GetSalvageUseBonusPercent(item);
+            if (bonusPercent <= 0)
+                return;
+
+            delve.Add($"- Salvage Use Bonus: +{bonusPercent}%");
+        }
+
+        public static bool ApplyMobKillSalvageWear(DbInventoryItem item, int wearPercent = SalvageWearPercentPerMobKill)
+        {
+            if (item == null || item.Count > 1 || !IsSalvageWearEligible(item.Object_Type))
+                return false;
+
+            int clampedWearPercent = Math.Clamp(wearPercent, 0, SalvageWearCapPercent);
+            if (clampedWearPercent <= 0 || item.SalvageWornPercent >= SalvageWearCapPercent)
+                return false;
+
+            int oldWornPercent = item.SalvageWornPercent;
+            item.SalvageWornPercent = (byte)Math.Min(SalvageWearCapPercent, oldWornPercent + clampedWearPercent);
+
+            return item.SalvageWornPercent != oldWornPercent;
+        }
+
+        public static int ApplyMobKillSalvageWear(GamePlayer player)
+        {
+            if (player?.Inventory == null)
+                return 0;
+
+            int changedCount = 0;
+
+            foreach (DbInventoryItem item in player.Inventory.EquippedItems)
+            {
+                if (ApplyMobKillSalvageWear(item))
+                    changedCount++;
+            }
+
+            return changedCount;
+        }
 
         /// <summary>
         /// Drop this item on the ground
@@ -215,8 +291,7 @@ namespace DOL.GS
         /// </summary>
         public virtual void OnRemoveFromWorld()
         {
-        }
-
+        } 
         /// <summary>
         /// Player equips this item
         /// </summary>
@@ -224,6 +299,8 @@ namespace DOL.GS
         public virtual void OnEquipped(GamePlayer player)
         {
             CheckValid(player);
+
+            SpellCrafting.ApplySpellcraftEnhancementBuffs(this, player);
         }
 
         /// <summary>
@@ -233,6 +310,8 @@ namespace DOL.GS
         public virtual void OnUnEquipped(GamePlayer player)
         {
             CheckValid(player);
+
+            SpellCrafting.RemoveSpellcraftEnhancementBuffs(this, player);
         }
 
         /// <summary>
@@ -248,18 +327,17 @@ namespace DOL.GS
         /// <summary>
         /// This inventory strikes an enemy
         /// </summary>
-        /// <param name="player"></param>
+        /// <param name="owner"></param>
         /// <param name="target"></param>
         public virtual void OnStrikeTarget(GameLiving owner, GameObject target)
         {
-            if (owner is GamePlayer)
+            if (ConditionPercent > 70 && Util.Chance(ServerProperties.Properties.ITEM_CONDITION_LOSS_CHANCE) && Level >= 2 && owner is GamePlayer player)
             {
-                GamePlayer player = owner as GamePlayer;
-
-                if (ConditionPercent > 70 && Util.Chance(ServerProperties.Properties.ITEM_CONDITION_LOSS_CHANCE))
+                int oldPercent = ConditionPercent;
+                ConColor itemColor = ItemConLevelGrid.GetConColor(ItemConLevelGrid.GetConLevel(player.Level, Level));
+                if (itemColor != ConColor.Unknown)
                 {
-                    int oldPercent = ConditionPercent;
-                    int con = GameObject.GetConLevel(player.Level, Level);
+                    int con = (int)itemColor;
                     int sub = con + 4;
 
                     if (oldPercent < 91)
@@ -280,8 +358,12 @@ namespace DOL.GS
                             player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.Attack.NeedRepairDire", Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
                         player.Out.SendUpdateWeaponAndArmorStats();
-                        player.Out.SendInventorySlotsUpdate([(eInventorySlot) SlotPosition]);
+                        player.Out.SendInventorySlotsUpdate([(eInventorySlot)SlotPosition]);
                     }
+                }
+                else
+                {
+                    log.Error($"itemColor is unknown during conditionCheck for {player.Level} v {Level}");
                 }
             }
         }
@@ -297,7 +379,7 @@ namespace DOL.GS
             {
                 GamePlayer player = owner as GamePlayer;
 
-                if (ConditionPercent > 70 && Util.Chance(ServerProperties.Properties.ITEM_CONDITION_LOSS_CHANCE))
+                if (ConditionPercent > 70 && Util.Chance(ServerProperties.Properties.ITEM_CONDITION_LOSS_CHANCE) && Level >= 2)
                 {
                     int oldPercent = ConditionPercent;
                     int con = GameObject.GetConLevel(player.Level, Level);
@@ -349,6 +431,40 @@ namespace DOL.GS
             return false;
         }
 
+        public static bool CanPlayerUseMagicalProperties(GamePlayer player, DbInventoryItem item)
+        {
+            if (player == null || item == null)
+                return false;
+
+            if (IsPotion(item))
+                return item.LevelRequirement <= 0 || player.LevelToUse >= item.LevelRequirement;
+
+            ConColor itemConLevel = ItemConLevelGrid.GetConColor(ItemConLevelGrid.GetConLevel(player.Level, item.Level));
+            return itemConLevel < ConColor.Purple || player.LevelToUse >= 36;
+        }
+
+        public static bool ExceedsBolsteredItemLevel(GamePlayer player, DbInventoryItem item)
+        {
+            return player != null && item != null && !IsPotion(item) && player.Bolstered && item.Level >= player.LevelToUse + 10;
+        }
+
+        public static string GetMagicalPropertiesRequirementMessage(GamePlayer player, DbInventoryItem item)
+        {
+            if (player == null || item == null || CanPlayerUseMagicalProperties(player, item))
+                return null;
+
+            if (IsPotion(item) && item.LevelRequirement > 0)
+                return $"Magical effects require you to be level {item.LevelRequirement} to use this potion.";
+
+            return "Magical effects require this item to be lower than purple con to you.";
+        }
+
+        private static bool IsPotion(DbInventoryItem item)
+        {
+            return item.Object_Type == (int)eObjectType.Magical &&
+                   (item.Item_Type == (int)eInventorySlot.FirstBackpack || item.Item_Type == 41);
+        }
+         
         /// <summary>
         /// Delve this item
         /// </summary>
@@ -359,18 +475,87 @@ namespace DOL.GS
             if (player == null)
                 return;
 
+            //Show Item Realm Information
+            /*
+            if (Realm != 0)
+            {
+                switch (Realm)
+                {
+                   case 1:
+                       delve.Add("Realm: Albion");
+                       break;
+                   case 2:
+                       delve.Add("Realm: Midgard");
+                       break;
+                   case 3:
+                       delve.Add("Realm: Hibernia");
+                       break;
+                   default:
+                       break;
+                }
+                
+                delve.Add(" ");
+            }*/
             //**********************************
             //show crafter name
             //**********************************
-            if (IsCrafted)
-            {
-                delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.HandlePacket.CrafterName", Creator));
-                delve.Add(" ");
-            }
-            else if (Description != null && Description != string.Empty)
+
+
+            if (Description != null && Description != string.Empty)
             {
                 delve.Add(Description);
                 delve.Add(" ");
+            }
+            DarknessFallsMerchantDropService.AppendRecoveredDelveInfo(delve, this);
+            if (ItemData != null)
+            {
+                string enhancerDisplay = QualityAssessmentService.GetEnhancerDisplayText(ItemData);
+                if (IsCrafted && !string.IsNullOrEmpty(ItemData.CraftedInTown) && !string.IsNullOrEmpty(ItemData.CraftedBy))
+                {
+                    string msg = $"Crafted by {ItemData.CraftedBy ?? ""} in {ItemData.CraftedInTown}";
+                    if (!string.IsNullOrEmpty(enhancerDisplay))
+                    {
+                        msg += $", Enhanced by {enhancerDisplay}";
+                    }
+                    delve.Add(msg);
+                }
+                else if (!string.IsNullOrEmpty(enhancerDisplay))
+                {
+                    // Dropped items have no crafter line to carry it, so say who enhanced them on its own.
+                    delve.Add($"Enhanced by {enhancerDisplay}");
+                }
+
+                // Enhance delve top:
+                if (!string.IsNullOrEmpty(ItemData.EnhancedBy)
+                    || !string.IsNullOrEmpty(ItemData.AlchemyEnhancedBy)
+                    || !string.IsNullOrEmpty(ItemData.SpellcraftEnhancedBy))
+                {
+                    double percent = ((double)QualityAssessmentService.GetSharedQualityAssessmentXP(ItemData) / 100) / QualityAssessmentService.GetPointsNeededForCompletion(ItemData.ItemLevelPreEnhancement);
+                    int stage = QualityAssessmentService.GetAwakeningStep(ItemData);
+                    delve.Add(stage >= QualityAssessmentService.AwakeningSteps
+                        ? "Enhancement stages: all complete"
+                        : $"Enhancement stage {stage}/{QualityAssessmentService.AwakeningSteps} ({Math.Min(100, Math.Floor(percent * 100))}%)");
+                }
+
+                // Priming runs on its own track from the enhancement above, so an item under both
+                // shows both lines.
+                if (ItemExtractionService.IsPrimed(this))
+                {
+                    int primingPointsNeeded = ItemExtractionService.GetPrimingPointsNeeded(this);
+                    double primingPercent = primingPointsNeeded > 0
+                        ? ItemExtractionService.GetPrimingProgress(this) / primingPointsNeeded
+                        : 0;
+                    delve.Add($"Extraction Priming: {Math.Floor(primingPercent * 100)}%");
+                }
+            }
+            if ((ItemData == null || !QualityAssessmentService.HasAnyEnhancement(ItemData))
+                && (GlobalConstants.IsArmor(Object_Type) || GlobalConstants.IsWeapon(Object_Type) || GlobalConstants.IsInstrument(Object_Type))
+                && Level > 0
+                && Level < ServerProperties.Properties.ENHANCE_ITEM_LEVEL_MAX
+                && (Description == null || !Description.Contains("Cannot Be Upgraded")))
+            {
+                string baseCraft = CraftingMgr.GetSkillFriendlyName(CraftingMgr.GetCraftingSkill(this));
+                delve.Add($"Can be enhanced: {baseCraft}, Spellcrafting and Alchemy, one of each, by crafters who specialize in them.");
             }
 
             if ((Object_Type >= (int)eObjectType.GenericWeapon) && (Object_Type <= (int)eObjectType._LastWeapon) ||
@@ -395,6 +580,90 @@ namespace DOL.GS
                 DelveShieldStats(delve, player);
             }
 
+            if (!UsesClassicEquipmentDelveStats())
+            {
+                WriteSalvageYieldInfo(delve, this);
+            }
+
+            // Display applied patterns
+            WriteAppliedPatterns(delve, player.Client);
+
+            // Enhance delve bottom
+            if (ItemData != null && 
+                ((!string.IsNullOrEmpty(ItemData.EnhancedBy)
+                    || !string.IsNullOrEmpty(ItemData.AlchemyEnhancedBy)
+                    || !string.IsNullOrEmpty(ItemData.SpellcraftEnhancedBy)) && ItemData.QualityAssessmentCompleted == false))
+            {
+                delve.Add(" ");
+                var thresholds = QualityAssessmentService.GetItemThresholds(ItemData.ItemLevelPreEnhancement);
+                delve.Add("Wear this item and defeat green or harder foes, or players, to complete its stages!");
+                delve.Add($"Each of its {thresholds.totalTicks} stages unlocks a share of every enhancement bonus.");
+
+                // Build list of unique players who will receive rewards
+                var rewardPlayers = new List<string>();
+                var experiencePlayers = new List<string>();
+
+                // Check if current player is involved
+                bool isPlayerCrafter = !string.IsNullOrEmpty(ItemData.CraftedBy) && ItemData.CraftedBy == player.Name;
+                bool isPlayerEnhancer = QualityAssessmentService.GetEnhancerNames(ItemData).Contains(player.Name);
+
+                if (isPlayerCrafter || isPlayerEnhancer)
+                {
+                    rewardPlayers.Add("You");
+                }
+                experiencePlayers.Add("you");
+
+                foreach (string enhancerName in QualityAssessmentService.GetEnhancerNames(ItemData))
+                {
+                    if (enhancerName == player.Name)
+                        continue;
+
+                    rewardPlayers.Add(enhancerName);
+                    experiencePlayers.Add(enhancerName);
+                }
+
+                // Add CraftedBy if different from player and different from EnhancedBy
+                if (!string.IsNullOrEmpty(ItemData.CraftedBy) &&
+                    ItemData.CraftedBy != player.Name &&
+                    !QualityAssessmentService.GetEnhancerNames(ItemData).Contains(ItemData.CraftedBy))
+                {
+                    rewardPlayers.Add(ItemData.CraftedBy);
+                    experiencePlayers.Add(ItemData.CraftedBy);
+                }
+
+                // Show skill point rewards
+                if (rewardPlayers.Count > 0)
+                {
+                    string playersText = string.Join(", ", rewardPlayers);
+                    if (rewardPlayers.Count > 1)
+                    {
+                        int lastComma = playersText.LastIndexOf(", ");
+                        playersText = playersText.Substring(0, lastComma) + " and " + playersText.Substring(lastComma + 2);
+                    }
+                    delve.Add($"{playersText} will also earn skill points in the enhancing crafts at each stage.");
+                }
+
+                // Show experience rewards
+                if (experiencePlayers.Count > 0)
+                {
+                    string expPlayersText = string.Join(", ", experiencePlayers);
+                    if (experiencePlayers.Count > 1)
+                    {
+                        int lastComma = expPlayersText.LastIndexOf(", ");
+                        expPlayersText = expPlayersText.Substring(0, lastComma) + " and " + expPlayersText.Substring(lastComma + 2);
+                    }
+                    delve.Add($"When all stages are complete, {expPlayersText} will gain experience.");
+                }
+            }
+
+            if (ItemExtractionService.IsPrimed(this))
+            {
+                delve.Add(" ");
+                delve.Add(ItemExtractionService.IsPrimingComplete(this)
+                    ? "This item is fully primed. Extract its appearance or its glow at a keep."
+                    : "Kill monsters or players to prime this item for extraction!");
+            }
+
             if (Object_Type == (int)eObjectType.Magical || Object_Type == (int)eObjectType.AlchemyTincture || Object_Type == (int)eObjectType.SpellcraftGem)
             {
                 WriteUsableClasses(delve, player.Client);
@@ -417,9 +686,29 @@ namespace DOL.GS
                         // buff barrel
                         WritePotionInfo(delve, AllStatsBarrel.BuffList, player.Client);
                         break;
+                    case 310510:
+                        //weak buff barrel
+                        WritePotionInfo(delve, AllStatsBarrelWeak.BuffList, player.Client);
+                        break;
                     case 31052:
                         // regen barrel
                         WritePotionInfo(delve, AllRegenBuff.RegenList, player.Client);
+                        break;
+                    case 31053:
+                        // summon merchant
+                        delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WritePotionInfo.ChargedMagic"));
+                        delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WritePotionInfo.Charges", Charges));
+                        delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WritePotionInfo.MaxCharges", MaxCharges));
+                        break;
+                    case 31054:
+                        // bead regen gem
+                        WritePotionInfo(delve, BeadRegen.BeadRegenList, player.Client);
+                        break;
+                    case 34000:
+                        // summon vaultkeeper
+                        delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WritePotionInfo.ChargedMagic"));
+                        delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WritePotionInfo.Charges", Charges));
+                        delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WritePotionInfo.MaxCharges", MaxCharges));
                         break;
                     default:
                         WritePotionInfo(delve, player.Client);
@@ -475,10 +764,11 @@ namespace DOL.GS
             if (IsIndestructible)
                 delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.HandlePacket.CannotDestroyed"));
 
-            if (BonusLevel > 0)
+            string magicalRequirementMessage = GetMagicalPropertiesRequirementMessage(player, this);
+            if (!string.IsNullOrEmpty(magicalRequirementMessage))
             {
                 delve.Add(" ");
-                delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.HandlePacket.BonusLevel", BonusLevel));
+                delve.Add(magicalRequirementMessage);
             }
 
             //Add admin info
@@ -510,6 +800,41 @@ namespace DOL.GS
         }
 
 
+        /// <summary>Native hover stats use the same property, focus and enhancement semantics
+        /// as delve, without executing the full delve/proc/charged-spell paths.</summary>
+        internal void WriteNativeTooltipStats(List<string> output, GameClient client)
+        {
+            Add(Bonus1Type, Bonus1);
+            Add(Bonus2Type, Bonus2);
+            Add(Bonus3Type, Bonus3);
+            Add(Bonus4Type, Bonus4);
+            Add(Bonus5Type, Bonus5);
+            Add(Bonus6Type, Bonus6);
+            Add(Bonus7Type, Bonus7);
+            Add(Bonus8Type, Bonus8);
+            Add(Bonus9Type, Bonus9);
+            Add(Bonus10Type, Bonus10);
+            Add(ExtraBonusType, ExtraBonus);
+            SpellCrafting.AppendSpellcraftEnhancementDelveInfo(output, client.Player, this);
+
+            void Add(int type, int value)
+            {
+                if (type == 0 || value == 0)
+                    return;
+                int start = output.Count;
+                WriteBonusLine(output, client, type, value);
+                WriteFocusLine(output, type, value);
+                // The delve writer prefixes ordinary stats with their utility contribution.
+                // Keep its authoritative name/value/unit while omitting that extra column.
+                for (int i = start; i < output.Count; i++)
+                {
+                    int separator = output[i].IndexOf(" | ", StringComparison.Ordinal);
+                    if (separator >= 0)
+                        output[i] = output[i].Substring(separator + 3);
+                }
+            }
+        }
+
         protected virtual void WriteMagicalBonuses(List<string> output, GameClient client, bool shortInfo)
         {
             int oldCount = output.Count;
@@ -530,6 +855,8 @@ namespace DOL.GS
             {
                 output.Add(" ");
                 output.Insert(oldCount, LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.MagicBonus"));
+                output.Insert(oldCount, " ");
+                output.Insert(oldCount, "Total utility: " + String.Format("{0:0.00}", GetTotalUtility()));
                 output.Insert(oldCount, " ");
             }
 
@@ -556,21 +883,13 @@ namespace DOL.GS
 
             if (!shortInfo)
             {
-                if (ProcSpellID != 0 || ProcSpellID1 != 0 || SpellID != 0 || SpellID1 != 0)
-                {
-                    int requiredLevel = LevelRequirement > 0 ? LevelRequirement : Math.Min(50, Level);
-                    if (requiredLevel > 1)
-                    {
-                        output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.LevelRequired2", requiredLevel));
-                        output.Add(" ");
-                    }
-                }
-
                 if (Object_Type == (int)eObjectType.Magical && Item_Type == (int)eInventorySlot.FirstBackpack) // potion
                 {
                     // let WritePotion handle the rest of the display
                     return;
                 }
+
+                SpellCrafting.AppendSpellcraftEnhancementDelveInfo(output, client.Player, this);
 
 
                 #region Proc1
@@ -616,7 +935,8 @@ namespace DOL.GS
                     {
                         output.Add("- Item_Effects Spell Line Missing");
                     }
-
+                    
+                    output = WriteProcChances(output, client);
                     output.Add(" ");
                 }
                 #endregion
@@ -663,7 +983,8 @@ namespace DOL.GS
                     {
                         output.Add("- Item_Effects Spell Line Missing");
                     }
-
+                    
+                    output = WriteProcChances(output, client);
                     output.Add(" ");
                 }
                 #endregion
@@ -719,7 +1040,7 @@ namespace DOL.GS
 
                             if (spellHandler != null)
                             {
-                                if (MaxCharges > 0)
+                                if (MaxCharges1 > 0)
                                 {
                                     output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.ChargedMagic"));
                                     output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.Charges", Charges1));
@@ -835,11 +1156,18 @@ namespace DOL.GS
                     }
                 }
                 #endregion
-                
-                output.Add("Total utility: " + String.Format("{0:0.00}", GetTotalUtility()));
-                output.Add(" ");
-                
             }
+        }
+        
+        private List<string> WriteProcChances(List<string> output, GameClient client)
+        {
+            output.Add(" ");
+            double baseProcChance = client.Player.GetBaseProcChancePercent(this);
+            output.Add("Base Proc Chance: " + baseProcChance.ToString("0.##") + "%");
+            if(Object_Type <= (int)eObjectType._LastWeapon)
+                output.Add("Actual Proc Chance: " + (client.Player.CalculateRealProcChanceForWeapon(this) * 100).ToString("0.00") + "% (calculated from weapon speed)");
+
+            return output;
         }
 
         public double GetTotalUtility()
@@ -900,6 +1228,35 @@ namespace DOL.GS
             {
                 //- Body Magic: 4 lvls
                 list.Add(string.Format("- {0}: {1} lvls", SkillBase.GetPropertyName((eProperty)focusCat), focusLevel));
+            }
+        }
+
+        /// <summary>
+        /// Writes information about applied speed patterns to the delve
+        /// </summary>
+        protected virtual void WriteAppliedPatterns(List<string> output, GameClient client)
+        {
+            // Check for speed patterns
+            bool hasMinusTwoSpeed = (Flags & (int)eItemFlags.MinusTwoSpeedApplication) == (int)eItemFlags.MinusTwoSpeedApplication;
+            bool hasMinusOneSpeed = (Flags & (int)eItemFlags.MinusOneSpeedApplication) == (int)eItemFlags.MinusOneSpeedApplication;
+            bool hasPlusOneSpeed = (Flags & (int)eItemFlags.PlusOneSpeedApplication) == (int)eItemFlags.PlusOneSpeedApplication;
+            bool hasPlusTwoSpeed = (Flags & (int)eItemFlags.PlusTwoSpeedApplication) == (int)eItemFlags.PlusTwoSpeedApplication;
+
+            if (hasMinusTwoSpeed || hasMinusOneSpeed || hasPlusOneSpeed || hasPlusTwoSpeed)
+            {
+                output.Add(" ");
+                output.Add("Applied Patterns:");
+
+                if (hasMinusTwoSpeed)
+                    output.Add("- Acceleration Pattern: -0.2 seconds");
+                else if (hasMinusOneSpeed)
+                    output.Add("- Acceleration Pattern: -0.1 seconds");
+                else if (hasPlusOneSpeed)
+                    output.Add("- Deceleration Pattern: +0.1 seconds");
+                else if (hasPlusTwoSpeed)
+                    output.Add("- Deceleration Pattern: +0.2 seconds");
+
+                output.Add(" ");
             }
         }
 
@@ -1140,6 +1497,8 @@ namespace DOL.GS
                 output.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteClassicShieldInfos.SPD", itemSPD.ToString("0.0")));
             }
 
+            WriteSalvageYieldInfo(output, this);
+
             output.Add(" ");
 
             switch (Type_Damage)
@@ -1183,6 +1542,8 @@ namespace DOL.GS
             {
                 delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteClassicWeaponInfos.Condition", ConditionPercent));
             }
+
+            WriteSalvageYieldInfo(delve, this);
 
             delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language,
                                                  "DetailDisplayHandler.WriteClassicWeaponInfos.DamageType",
@@ -1234,6 +1595,8 @@ namespace DOL.GS
             {
                 delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteClassicArmorInfos.Condition", ConditionPercent));
             }
+
+            WriteSalvageYieldInfo(delve, this);
 
             delve.Add(" ");
             delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteClassicArmorInfos.EffArmor"));
@@ -1371,6 +1734,19 @@ namespace DOL.GS
             delve.Add("     SalvageYieldID: " + SalvageYieldID);
             delve.Add("          PackageID: " + PackageID);
             delve.Add("Requested ClassType: " + ClassType);
+        }
+
+        private bool UsesClassicEquipmentDelveStats()
+        {
+            return IsSalvageWearEligible(Object_Type);
+        }
+
+        private static bool IsSalvageWearEligible(int objectType)
+        {
+            return (objectType >= (int)eObjectType.GenericWeapon && objectType <= (int)eObjectType._LastWeapon) ||
+                   objectType == (int)eObjectType.Instrument ||
+                   (objectType >= (int)eObjectType.Cloth && objectType <= (int)eObjectType.Scale) ||
+                   objectType == (int)eObjectType.Shield;
         }
     }
 }

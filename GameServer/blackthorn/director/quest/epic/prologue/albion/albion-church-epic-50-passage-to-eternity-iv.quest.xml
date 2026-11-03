@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-church-epic-50-passage-to-eternity-iv"
+       version="5"
+       name="Epic - Passage to Eternity IV"
+       startNpcId="f7732987-a055-4f00-a88e-7996baaba927"
+       minLevel="49"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Lead a company into Lyonesse, defeat Sister Blythe among Arawn's priests, and claim the Church's full epic armor.</summary>
+    <story>The restored Glyph revealed the power behind the corrupted Templars. Sister Blythe has gathered a rival congregation among Lyonesse's priests of Arawn.</story>
+    <notes>Archive source: Allakhazam quest 428 and linked reward pages citem=3427, 3565-3570, and 4637-4642. The canonical route is the class trainer in Camelot, Roben Fraomar in Cornwall Station, the scripted Sister Blythe encounter among the Arawn priests in Lyonesse, then the player's class trainer in Camelot for all six armor pieces. Archive identity is Albion, regular, Paladin and Cleric, level 50 only, one-time, with experience and coin reported but no numeric coin amount, and no next quest. Live MariaDB verification on 2026-09-29 confirms the Camelot class-trainer pair used by the surrounding Church chapters: Lady Triss (Mob_ID d72edf22-b0b0-4026-858e-2a9aef82b4d5, level 50, realm 1, region 10 Region010, zone 26 City of Camelot, x 39283 y 27648 z 8318, NPCTemplateID 60163069, DOL.GS.Trainer.PaladinTrainer) and Lady Winchell (Mob_ID f7732987-a055-4f00-a88e-7996baaba927, level 50, realm 1, region 10 Region010, zone 26 City of Camelot, x 39318 y 27094 z 8318, NPCTemplateID 60163070, DOL.GS.Trainer.ClericTrainer). The other live Camelot candidates are Lord Prydwen (Paladin, Mob_ID 1385aa43-ec85-49ae-a7a5-4c2952351fb5, x 39560 y 27109 z 8382) and Lady Fridwulf (Cleric, Mob_ID 86c57b85-350d-4f98-b42b-7a7ee5c5347a, x 39519 y 27641 z 8382); Triss and Winchell remain the established Church handoff. MariaDB has no persistent Mob rows named Roben Fraomar or Sister Blythe. Roben remains a Director actor, while Sister Blythe is instantiated by the C# encounter script from live NPC template 12982 (level 69, named Sister Blythe), so this quest matches her runtime name rather than a Director ID. The live Cornwall Station Area row is Area_ID 1d62c524-aa07-4275-a38f-c0910e1c4481 at x 408357 y 652122 z 4944 with radius 1500 in region 239, and Roben's Director spawn is inside that verified area at x 408557 y 651675 z 5200. The scripted Sister Blythe encounter is in region 239 zone 10 Lyonesse around x 322192-322231 y 671493-671546 z 2762-2764; MariaDB verifies the surrounding neutral priest of arawn population at levels 50-54, including rows near 321724/671511/2715 and 322563/671770/2772, plus the nearby level 44-50 pikeman population. No named Area row exists for the archive's temple wording, so player text uses the verified Lyonesse and Arawn priest location only. The twelve live reward templates all exist with the verified production models: ClericEpicVest 713, ClericEpicBoots 717, ClericEpicHelm 1290, ClericEpicGloves 716, ClericEpicLegs 714, ClericEpicArms 715, PaladinEpicHelm 1290, PaladinEpicGloves 696, PaladinEpicLegs 694, PaladinEpicArms 695, PaladinEpicBoots 697, and PaladinEpicVest 693. Their live rows are level 50, quality 100, chain object type 35 or plate object type 36, and class-restricted to 6 or 1; the explicit stats below preserve the linked archive's documented armor, bonuses, weights, utilities, bonus levels, Albion realm, and level-50 requirements where the current rows differ. The Habergeon and Curiass pages also show a 75-value three-charge shield ability, but the live templates have no SpellID and the exact historical spell cannot be proven, so no unsupported spell is authored. The archive's approximately 1.7 billion XP is represented as 1700000000; the archive confirms coin but supplies no amount and no capture with a numeric amount is available, so money remains 0 rather than being invented. The chapter is final and intentionally has no nextQuestId.</notes>
+    <offer-npcs>
+        <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5"
+             class="1" />
+        <npc npcId="f7732987-a055-4f00-a88e-7996baaba927"
+             class="6" />
+    </offer-npcs>
+    
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="6, 1" />
+        <quest-completed questId="albion-church-epic-48-passage-to-eternity-iii" />
+    </eligibility>
+    <steps>
+        <step id="00-paladin-trainer"
+              title="The Paladin's Final Charge"
+              optional="true">
+            <conditions>
+                <class value="1" />
+            </conditions>
+            <description>Lady Triss, your Paladin trainer in Camelot, has received the Church's final report. Speak with her before you travel to Cornwall Station, where Roben Fraomar can open the Glyph's last vision.</description>
+            <goal>Speak with Lady Triss, your Paladin trainer, in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lady Triss receives you as a Paladin who has carried the Church's warning through every earlier trial. The Glyph of the Beholder is whole, its vision has pointed beyond the old Templar danger, and Roben Fraomar at Cornwall Station now holds the last account that can turn that vision into action. Go to Roben and hear why Sister Blythe has gathered Arawn's priests in Lyonesse. When the final enemy falls, return to Lady Triss in Camelot with six inventory spaces open; the Church will place every piece of the Iron Will armor in your hands at once, and this last chapter will close the road you began when the Path of Purity first returned.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" />
+            </objectives>
+        </step>
+        <step id="00-cleric-trainer"
+              title="The Cleric's Final Charge"
+              optional="true">
+            <conditions>
+                <class value="6" />
+            </conditions>
+            <description>Lady Winchell, your Cleric trainer in Camelot, has received the Church's final report. Speak with her before you travel to Cornwall Station, where Roben Fraomar can open the Glyph's last vision.</description>
+            <goal>Speak with Lady Winchell, your Cleric trainer, in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="f7732987-a055-4f00-a88e-7996baaba927">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lady Winchell greets you as a Cleric who has kept faith through the Church's longest and darkest investigation. The Glyph of the Beholder is whole, its vision has pointed beyond the old Templar danger, and Roben Fraomar at Cornwall Station now holds the last account that can turn that vision into action. Go to Roben and hear why Sister Blythe has gathered Arawn's priests in Lyonesse. When the final enemy falls, return to Lady Winchell in Camelot with six inventory spaces open; the Church will place every piece of the Defiant Soul armor in your hands at once, and this last chapter will close the road you began when the Path of Purity first returned.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+            </objectives>
+        </step>
+        <step id="01-roben">
+            <title>The Final Vision</title>
+            <description>Roben Fraomar has opened the Glyph's final vision at Cornwall Station. He will name the threat waiting among the Arawn priests in Lyonesse and tell you what must be done before the Church can claim its final victory.</description>
+            <goal>Speak with Roben Fraomar at Cornwall Station about Sister Blythe.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-albion-roben-fraomar">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The time has come to act upon the Glyph's final vision. Sister Blythe has made her stand among the priests of Arawn in Lyonesse, and the reports describe a congregation strong enough to punish anyone who mistakes this for a solitary errand. Gather a full company before you travel, approach the priest population together, and defeat the servants who guard Blythe before the leader herself joins the fight. Her guard is stronger than the surrounding priests, and the battle may draw further help once it begins. When Sister Blythe is dead, return to Lady Triss if you serve as a Paladin or Lady Winchell if you serve as a Cleric; your own trainer will receive the victory and place six pieces of your final armor in your hands.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-albion-roben-fraomar" />
+            </objectives>
+        </step>
+        <step id="02-blythe">
+            <title>Sister Blythe</title>
+            <description>Sister Blythe waits among the verified priests of Arawn in Lyonesse. Gather your company, defeat the surrounding threat, and then bring Blythe down before her congregation can strengthen its hold.</description>
+            <goal>Defeat Sister Blythe among the priests of Arawn in Lyonesse.</goal>
+            <npc-behaviors>
+                <npc npcId="Sister Blythe"
+                     match="name">
+                    <on-death>
+                        <actions>
+                            <broadcast radius="1400">Sister Blythe's corrupted form collapses and the presence behind the priests of Arawn withdraws.</broadcast>
+                        </actions>
+                    </on-death>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <kill mobId="Sister Blythe"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <message>The leader of Arawn's congregation is dead. Return to your class trainer in Camelot.</message>
+            </on-complete>
+        </step>
+        <step id="03-paladin-trainer"
+              title="The Iron Will Earned"
+              optional="true">
+            <conditions>
+                <class value="1" />
+            </conditions>
+            <description>Lady Triss waits in Camelot to receive the report of Sister Blythe's defeat. Her handoff completes the Church's final chapter and grants the six Iron Will armor pieces prepared for a Paladin.</description>
+            <goal>Report Sister Blythe's defeat to Lady Triss in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lady Triss accepts your report and lets the silence after Sister Blythe's defeat carry the weight of the whole journey. You defended Uther's tomb from the reborn Templars, broke the cyhraeth's influence, turned the death of the Sockburn Worm against the forces pressing on Albion, restored the Glyph of the Beholder, and followed its vision into Lyonesse before Arawn's congregation could replace Camelot's faith with worship founded upon death. The Church names you a champion of the Paladin's path and entrusts you with the complete Iron Will armor: Hounskull, Gauntlets, Greaves, Spaulders, Sabaton, and Curiass. Wear the six pieces as the visible record of every oath and battle that brought this darkness to its end.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" />
+            </objectives>
+        </step>
+        <step id="03-cleric-trainer"
+              title="The Defiant Soul Earned"
+              optional="true">
+            <conditions>
+                <class value="6" />
+            </conditions>
+            <description>Lady Winchell waits in Camelot to receive the report of Sister Blythe's defeat. Her handoff completes the Church's final chapter and grants the six Defiant Soul armor pieces prepared for a Cleric.</description>
+            <goal>Report Sister Blythe's defeat to Lady Winchell in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="f7732987-a055-4f00-a88e-7996baaba927">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lady Winchell accepts your report and lets the silence after Sister Blythe's defeat carry the weight of the whole journey. You defended Uther's tomb from the reborn Templars, broke the cyhraeth's influence, turned the death of the Sockburn Worm against the forces pressing on Albion, restored the Glyph of the Beholder, and followed its vision into Lyonesse before Arawn's congregation could replace Camelot's faith with worship founded upon death. The Church names you a champion of the Cleric's path and entrusts you with the complete Defiant Soul armor: Habergeon, Boots, Coif, Gauntlets, Chausses, and Sleeves. Wear the six pieces as the visible record of every prayer and battle that brought this darkness to its end.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+            </objectives>
+        </step>
+    </steps>
+                <rewards experience="1700000000" money="0" realmPoints="0" bountyPoints="0">
+            <item itemId="ClericEpicBoots" count="1" class="6" />
+            <item itemId="ClericEpicLegs" count="1" class="6" />
+            <item itemId="ClericEpicHelm" count="1" class="6" />
+            <item itemId="ClericEpicGloves" count="1" class="6" />
+            <item itemId="ClericEpicVest" count="1" class="6" />
+            <item itemId="ClericEpicArms" count="1" class="6" />
+            <item itemId="PaladinEpicVest" count="1" class="1" />
+            <item itemId="PaladinEpicGloves" count="1" class="1" />
+            <item itemId="PaladinEpicLegs" count="1" class="1" />
+            <item itemId="PaladinEpicHelm" count="1" class="1" />
+            <item itemId="PaladinEpicBoots" count="1" class="1" />
+            <item itemId="PaladinEpicArms" count="1" class="1" />
+        </rewards>
+</quest>

@@ -1,0 +1,133 @@
+{
+  "id": "midgard_fun_lore_22_the_guest_right_of_konung_botolf",
+  "name": "The Guest-Right of Konung Botolf",
+  "storytext": "Gudmund says one of Midgard's oldest hall-customs has been growing crooked. Hosts have begun treating Midwinter hospitality like a performance of wealth instead of a proof of nerve and generosity. By older law, even a fool who arrives cold, damp, and inconvenient is entitled to one good welcome before anyone starts judging their ancestry. Konung Botolf's Hall is one of the places where that custom was first kept clearly.",
+  "summary": "Gudmund sends you to Konung Botolf's Hall to restore the old guest-right that made Midgard generous before it made Midgard impressive.",
+  "acceptText": "Gudmund says a frightened host boasts about abundance. A strong host opens the door, shares warmth, and makes the guest feel slightly ashamed of arriving miserable. The difference matters more than people admit.",
+  "finishText": "Tordis says the hall remembered the old rule at once. Feed first, weigh later. She says Midgard is improving already, though the next missing custom will be harder, because it concerns prize-boasting and men who refuse to lose elegantly.",
+  "minLevel": 20,
+  "maxLevel": 24,
+  "recommendedLevel": 22,
+  "moneyReward": 0,
+  "expReward": 3600000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_fun_lore_14_a_joke_for_grandfather_draugr",
+  "startNpcNames": [
+    "Gudmund"
+  ],
+  "metadata": {
+    "chain": "The Five Useful Embarrassments",
+    "chapterRole": "Living hall-law",
+    "overarchingStory": "Midgard's old Midwinter customs were never meant to be solemn perfection. They were meant to keep people brave, generous, and pleasantly impossible to intimidate. But several parts of the old seasonal etiquette have been lost, improved, miscopied, or stolen, and the realm has grown oddly stiff in all the wrong places. Each chapter restores one useful embarrassment until Midgard remembers how to face winter with dignity, appetite, and a sense of humor."
+  },
+  "steps": [
+    {
+      "stepId": "mid-fun-22-gudmund",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Gudmund what has gone wrong with Midgard's guest-right.",
+      "targetCount": 1,
+      "npcName": "Gudmund",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Too many hosts have begun welcoming like jarls in stories: all display, no nerve. The old custom was simpler and better. Put food in a hand before you put questions in a face. Take this pie to Konung Botolf's Hall, set it forth, and answer me with [A guest is fed before he is judged]."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-22-whisper",
+      "order": 2,
+      "type": "whisper_to_npc",
+      "description": "Give Gudmund the old house-rule aloud.",
+      "targetCount": 1,
+      "npcName": "Gudmund",
+      "regionId": 101,
+      "phrase": "A guest is fed before he is judged",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "You sound teachable. That alone is festive."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-22-pie",
+      "order": 3,
+      "type": "receive_item_from_npc",
+      "description": "Receive Gudmund's apple-fly pie for the restored guest-right.",
+      "targetCount": 1,
+      "npcName": "Gudmund",
+      "regionId": 101,
+      "itemId": "apple_fly_pie"
+    },
+    {
+      "stepId": "mid-fun-22-hall",
+      "order": 4,
+      "type": "travel_to_area",
+      "description": "Reach Konung Botolf's Hall and stand where the old welcome was once judged.",
+      "targetCount": 1,
+      "areaName": "Konung Botolf's Hall",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The hall still feels broad-shouldered enough to feed a fool and mock him fondly afterward, which is a very Midgard sort of mercy."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-22-offer-pie",
+      "order": 5,
+      "type": "use_item",
+      "description": "Set out the apple-fly pie and restore the old guest-right in Botolf's name.",
+      "targetCount": 1,
+      "itemId": "apple_fly_pie",
+      "regionId": 240,
+      "prerequisite": {
+        "type": "BeInArea",
+        "areaName": "Konung Botolf's Hall",
+        "failMessage": "You must stand within Konung Botolf's Hall to restore the old guest-right properly."
+      },
+      "triggerResults": [
+        {
+          "type": "DestroyItem",
+          "data": "apple_fly_pie"
+        },
+        {
+          "type": "PlayerEmote",
+          "data": "Bow"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The offering settles into the hall's old courtesy at once. The place feels less impressed with itself and more willing to receive people."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-22-tordis",
+      "order": 6,
+      "type": "talk_to_npc",
+      "description": "Tell Tordis what the hall remembered.",
+      "targetCount": 1,
+      "npcName": "Tordis",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Excellent. Midgard grows ugly very quickly when it starts admiring its own silver more than its own courage. Botolf's hall knew better. The next part of the rite is noisier: prize-boasting, wagers, and the proper humiliation of anyone who cannot lose without inventing philosophy."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Tordis says Midgard's hospitality is back in order, and the next missing embarrassment belongs to competitive fools."
+        }
+      ]
+    }
+  ]
+}

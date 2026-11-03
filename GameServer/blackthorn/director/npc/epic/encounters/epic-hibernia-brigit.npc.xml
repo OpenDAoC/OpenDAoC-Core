@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="epic-hibernia-brigit"
+     version="1"
+     name="Brigit"
+     model="385"
+     level="50"
+     size="50"
+     realm="3"
+     speed="0"
+     respawnInterval="5m"
+     thinkInterval="1000">
+    <spawn regionId="201"
+           x="32933"
+           y="32854"
+           z="8000"
+           heading="3076" />
+    <equiptemplate id="4d0ceec2-6812-4d38-8b83-e56a7ee89821" />
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

@@ -49,6 +49,7 @@ namespace DOL.GS.Spells
 				{
 					m_resTimersByLiving.Add(target, resurrectExpiredTimer);
 				}
+				GameEventMgr.AddHandler(targetPlayer, GamePlayerEvent.Released, new DOLEventHandler(PlayerReleased));
 
 				//send resurrect dialog
 				targetPlayer.Out.SendCustomDialog("Do you allow " + m_caster.GetName(0, true) + " to resurrected you\n with " + m_spell.ResurrectHealth + " percent hits/power?", new CustomDialogResponse(ResurrectResponceHandler));
@@ -65,7 +66,7 @@ namespace DOL.GS.Spells
 			if (IsPerfectRecovery())
 				return 0;
 
-			float factor = Math.Max (0.1f, 0.5f + (target.Level - m_caster.Level) / (float)m_caster.Level);
+			float factor = Math.Max (0.1f, 0.5f + (target.LevelToUse - m_caster.LevelToUse) / (float)m_caster.LevelToUse);
 			return (int) (m_caster.MaxMana * factor);
 		}
 
@@ -86,6 +87,7 @@ namespace DOL.GS.Spells
 			{
 				resurrectExpiredTimer.Stop();
 			}
+			GameEventMgr.RemoveHandler(player, GamePlayerEvent.Released, new DOLEventHandler(PlayerReleased));
 
 			GameLiving rezzer = player.TempProperties.GetProperty<GameLiving>(RESURRECT_CASTER_PROPERTY);
 			if (!player.IsAlive)
@@ -96,7 +98,24 @@ namespace DOL.GS.Spells
 				}
 				else
 				{
-					if (response == 1)
+					// Permanent-death modes cannot be resurrected under any circumstance
+					if (player.HasPermanentDeathMode)
+					{
+						player.Out.SendMessage("Characters in a permanent-death mode cannot be resurrected.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+						if (m_caster is GamePlayer casterPlayer)
+							casterPlayer.Out.SendMessage("You cannot resurrect a character in a permanent-death mode.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+						// Refund mana
+						m_caster.Mana += PowerCost(player);
+
+						// Reset PR cooldown if it wasn't accepted
+						if (IsPerfectRecovery() && Ability != null)
+						{
+							AtlasOF_PerfectRecovery PRAbility = Ability as AtlasOF_PerfectRecovery;
+							PRAbility.OnRezDeclined(Caster as GamePlayer);
+						}
+					}
+					else if (response == 1)
 					{
 						ResurrectLiving(player); //accepted
 					}
@@ -148,6 +167,8 @@ namespace DOL.GS.Spells
                 player.TempProperties.SetProperty(GamePlayer.RESURRECT_REZ_SICK_EFFECTIVENESS, rezSickEffectiveness);
 
                 player.Notify(GamePlayerEvent.Revive, player, new RevivedEventArgs(Caster, Spell));
+
+                Services.PvPFightTrackingService.OnGroupPlayerRez(player);
             }
 
 			living.Health = living.MaxHealth * m_spell.ResurrectHealth / 100;
@@ -204,7 +225,16 @@ namespace DOL.GS.Spells
 
 					playerCaster.Statistics.AddToResurrectionsPerformed();
 				}
-			}
+				if (player.Bolstered)
+				{
+					IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
+					if (handler != null)
+					{
+						handler.Execute(null, player);
+					}
+
+				}
+            }
 		}
 
 		/// <summary>
@@ -216,9 +246,30 @@ namespace DOL.GS.Spells
 		{
 			GamePlayer player = callingTimer.Properties.GetProperty<GamePlayer>("targetPlayer");
 			if (player == null) return 0;
-			player.TempProperties.RemoveProperty(RESURRECT_CASTER_PROPERTY);
-			player.Out.SendMessage("Your resurrection spell has expired.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+			GameEventMgr.RemoveHandler(player, GamePlayerEvent.Released, new DOLEventHandler(PlayerReleased));
+			if (player.TempProperties.GetProperty<GameLiving>(RESURRECT_CASTER_PROPERTY) != null)
+			{
+				m_caster.Mana += PowerCost(player);
+				player.TempProperties.RemoveProperty(RESURRECT_CASTER_PROPERTY);
+				player.Out.SendMessage("Your resurrection spell has expired.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
 			return 0;
+		}
+
+		private void PlayerReleased(DOLEvent e, object sender, EventArgs arguments)
+		{
+			if (sender is not GamePlayer player)
+				return;
+
+			GameLiving rezzer = player.TempProperties.GetProperty<GameLiving>(RESURRECT_CASTER_PROPERTY);
+			if (rezzer == m_caster)
+			{
+				m_caster.Mana += PowerCost(player);
+				player.TempProperties.RemoveProperty(RESURRECT_CASTER_PROPERTY);
+			}
+
+			GameEventMgr.RemoveHandler(player, GamePlayerEvent.Released, new DOLEventHandler(PlayerReleased));
 		}
 
 		/// <summary>
@@ -227,8 +278,12 @@ namespace DOL.GS.Spells
 		/// <param name="target"></param>
 		/// <returns></returns>
 		public override bool CheckBeginCast(GameLiving target)
-		{
-			if (!base.CheckBeginCast(target))
+        {
+			if (target == null && Caster.TargetObject != null && Caster.TargetObject is GameLiving)
+			{
+				target = Caster.TargetObject as GameLiving;
+			}
+            if (!base.CheckBeginCast(target))
 				return false;
 
             //Lifeflight, the base call to Checkbegincast uses its own power check, which is bad for rez spells

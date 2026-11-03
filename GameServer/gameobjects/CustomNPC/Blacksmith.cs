@@ -101,8 +101,14 @@ public class Blacksmith : GameNPC
         if (player == null || item == null)
             return false;
 
-        if (DataQuestList.Count > 0)
-            foreach (var quest in DataQuestList)
+        // Blacksmiths own repair turn-ins, but they are also valid Epic Quest
+        // Director delivery targets. Handle the quest bridge before repair
+        // validation so authored quest items are not rejected as equipment.
+        if (TryHandleDirectorReceiveItem(player, item))
+            return true;
+
+        if (RewardQuestTemplates.Count > 0)
+            foreach (var quest in RewardQuestTemplates)
                 quest.Notify(GameObjectEvent.ReceiveItem, this, new ReceiveItemEventArgs(source, this, item));
 
         if (item.Count != 1)

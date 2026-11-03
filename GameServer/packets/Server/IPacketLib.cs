@@ -347,7 +347,7 @@ namespace DOL.GS.PacketHandler
         Ponder = 0x17,
         Military = 0x18,
         Present = 0x19,
-        /*Taunt = 0x1a,*/
+        Taunt2 = 0x1a,
         Rude = 0x1b,
         Taunt = 0x1c,
         Hug = 0x1d,
@@ -656,7 +656,8 @@ namespace DOL.GS.PacketHandler
         void SendUpdatePoints();
         void SendUpdateMoney();
         void SendUpdateMaxSpeed();
-        void SendDelveInfo(string info);
+        void SendDelveInfo(string info, string from = "");
+
 
         void SendCombatAnimation(GameObject attacker, GameObject defender, ushort weaponID, ushort shieldID, int style,
                                  byte stance, byte result, byte targetHealthPercent);
@@ -679,10 +680,8 @@ namespace DOL.GS.PacketHandler
         bool SendLosCheckRequest(GameObject source, GameObject target, ILosCheckListener listener);
         void SendGuildLeaveCommand(GamePlayer invitingPlayer, string inviteMessage);
         void SendGuildInviteCommand(GamePlayer invitingPlayer, string inviteMessage);
-        void SendQuestOfferWindow(GameNPC questNPC, GamePlayer player, RewardQuest quest);
-        void SendQuestRewardWindow(GameNPC questNPC, GamePlayer player, RewardQuest quest);
-        void SendQuestOfferWindow(GameNPC questNPC, GamePlayer player, DataQuest quest);
-        void SendQuestRewardWindow(GameNPC questNPC, GamePlayer player, DataQuest quest);
+        void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, RewardQuestTemplate quest); // added as patch 0026
+        void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, PlayerRewardQuestProgress quest); // added as patch 0026
         void SendQuestSubscribeCommand(GameNPC invitingNPC, ushort questid, string inviteMessage);
         void SendQuestAbortCommand(GameNPC abortingNPC, ushort questid, string abortMessage);
         void SendGroupWindowUpdate();
@@ -718,6 +717,7 @@ namespace DOL.GS.PacketHandler
         void SendDisableSkill(List<(Skill, int)> skills);
         [Obsolete("changedEffects is unused in v1.110+. Previous versions don't handle ECSGameEffect.")] void SendUpdateIcons(IList changedEffects, ref int lastUpdateEffectsCount);
         void SendUpdateIcons(ref int lastUpdateEffectsCount, bool forced = false);
+        void SendClearAllIcons(ref int lastUpdateEffectsCount);
         void SendLevelUpSound();
         void SendRegionEnterSound(byte soundId);
         void SendDebugMessage(string format, params object[] parameters);

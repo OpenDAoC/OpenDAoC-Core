@@ -1,3 +1,4 @@
+using System;
 using DOL.AI.Brain;
 using DOL.Language;
 using Newtonsoft.Json.Linq;
@@ -272,7 +273,10 @@ namespace DOL.GS.Keeps
             }
             else
             {
-                guard.Realm = guard.CurrentZone.Realm;
+                if (guard.CurrentZone != null)
+                {
+                    guard.Realm = guard.CurrentZone.Realm;
+                }
                 guard.ModelRealm = guard.Realm;
             }
         }
@@ -297,7 +301,7 @@ namespace DOL.GS.Keeps
         {
             if (guard is GuardFighterRK)
             {
-                guard.RespawnInterval = Util.Random(30, 35) * 60 * 1000; // 60-100 minutes spawn
+                guard.RespawnInterval = Util.Random(30, 35) * 60 * 1000; // 30-35 minutes for RK guards
             }
             else if (guard is FrontierHastener)
             {
@@ -324,15 +328,18 @@ namespace DOL.GS.Keeps
             }
             else
             {
-                if (guard.Component != null && guard.Component.Keep != null)
+                // Use server properties for regular guards
+                int baseRespawnMs = ServerProperties.Properties.GUARD_RESPAWN * 60 * 1000;
+                int varianceMs = ServerProperties.Properties.GUARD_RESPAWN_VARIANCE * 60 * 1000;
+                int calculatedRespawnMs = baseRespawnMs + Util.Random(-varianceMs, varianceMs);
+
+                // Relic keeps get longer respawn times (1.5x multiplier)
+                if (guard.Component != null && guard.Component.Keep != null && guard.Component.Keep.IsRelic)
                 {
-                    if (!guard.Component.Keep.IsRelic)
-                        guard.RespawnInterval = Util.Random(13, 17) * 60 * 1000; // 8 to 10 mn
-                    else
-                        guard.RespawnInterval = Util.Random(21, 25) * 60 * 1000; // 21 to 25 mn
+                    calculatedRespawnMs = (int)(calculatedRespawnMs * 1.5);
                 }
-                else
-                    guard.RespawnInterval = Util.Random(13, 17) * 60 * 1000;
+
+                guard.RespawnInterval = Math.Max(calculatedRespawnMs, 1000);
             }
         }
 
@@ -340,7 +347,7 @@ namespace DOL.GS.Keeps
         {
             if (guard is GuardFighterRK)
             {
-                (guard.Brain as KeepGuardBrain).SetAggression(99, 1800);
+                (guard.Brain as KeepGuardBrain).SetAggression(99, 2000);
             }
             else if (guard is GuardStaticCaster)
             {
@@ -354,16 +361,18 @@ namespace DOL.GS.Keeps
 
         public static void SetGuardLevel(GameKeepGuard guard)
         {
-            if (guard is GuardFighterRK)
+            if (guard.Component != null && guard.Component.Keep != null)
             {
-                guard.Level = 66;
+                guard.Component.Keep.SetGuardLevel(guard);
             }
             else
             {
-                if (guard.Component != null && guard.Component.Keep != null)
-                {
-                    guard.Component.Keep.SetGuardLevel(guard);
-                }
+                if (guard is GuardLord)
+                    guard.Level = 75;
+                else if (guard is GuardFighterRK)
+                    guard.Level = 70;
+                else
+                    guard.Level = 65;
             }
         }
 
@@ -475,7 +484,6 @@ namespace DOL.GS.Keeps
                         {
                             guard.Model = MidgardHastener;
                             guard.Size = 50;
-                            guard.Flags ^= GameNPC.eFlags.GHOST;
                             break;
                         }
                     case eRealm.Hibernia:
@@ -1346,10 +1354,9 @@ namespace DOL.GS.Keeps
         {
             if (guard.Brain is KeepGuardBrain == false)
             {
-                KeepGuardBrain brain = new KeepGuardBrain();
-                if (guard is GuardFighterRK)
-                    brain = new KeepGuardBrain();
-                else if (guard is GuardCaster)
+                KeepGuardBrain brain;
+
+                if (guard is GuardCaster)
                     brain = new CasterBrain();
                 else if (guard is GuardHealer)
                     brain = new HealerBrain();
@@ -1358,7 +1365,8 @@ namespace DOL.GS.Keeps
                 else if (guard is GuardCorpseSummoner)
                     brain = new CorpseSummonerBrain();
                 else
-                    brain = null;
+                    brain = new KeepGuardBrain(); // Default brain for GuardFighter, GuardArcher, GuardFighterRK, etc.
+
                 guard.AddBrain(brain);
                 brain.Body = guard;
             }

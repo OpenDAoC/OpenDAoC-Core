@@ -33,6 +33,11 @@ namespace DOL.GS.Keeps
 		}
 
 		/// <summary>
+		/// The client structure and navigation appearance follow the live keep level.
+		/// </summary>
+		public override int Height => DefaultKeepManager.Instance.GetHeightFromLevel(Level);
+
+		/// <summary>
 		/// time to upgrade from one level to another
 		/// </summary>
 		public static int[] UpgradeTime =
@@ -86,6 +91,15 @@ namespace DOL.GS.Keeps
 		}
 
 		/// <summary>
+		/// The time to downgrade a keep is one fourth of the time that was needed to upgrade
+		/// into its current level.
+		/// </summary>
+		public override int CalculateTimeToDowngrade()
+		{
+			return UpgradeTime[this.Level] / KEEP_DOWNGRADE_SPEED_MULTIPLIER;
+		}
+
+		/// <summary>
 		/// The checks we need to run before allowing claim
 		/// </summary>
 		/// <param name="player"></param>
@@ -96,12 +110,12 @@ namespace DOL.GS.Keeps
 			if (player.Client.Account.PrivLevel > 1)
 				return true;
 
-			if (player.Group == null)
+			if (ServerProperties.Properties.CLAIM_NUM > 1 && player.Group == null)
 			{
 				player.Out.SendMessage("You must be in a group to claim.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
 			}
-			if (player.Group.MemberCount < ServerProperties.Properties.CLAIM_NUM)
+			if (player.Group != null && player.Group.MemberCount < ServerProperties.Properties.CLAIM_NUM)
 			{
 				player.Out.SendMessage("You need " + ServerProperties.Properties.CLAIM_NUM + " players to claim.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;

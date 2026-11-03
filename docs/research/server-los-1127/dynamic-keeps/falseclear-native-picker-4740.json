@@ -1,0 +1,235 @@
+{
+  "picker": "0x28cbc7f0",
+  "count": 4,
+  "used": 4,
+  "records": [
+    {
+      "record": "0x43264ed8",
+      "distance": 96.98865509033203,
+      "raw": "ec8402410000000048e95347bc2b62475546a4c531fac142010002000300000000000000000000000000000000000000000000000000803f0000803f0000803f",
+      "path": [
+        {
+          "node": "0x2998369c",
+          "name": "nopick04"
+        },
+        {
+          "node": "0x29983200",
+          "name": "nopick"
+        },
+        {
+          "node": "0x29982604",
+          "name": "collidee"
+        },
+        {
+          "node": "0x29982518",
+          "name": "collisionswitch30103"
+        },
+        {
+          "node": "0x2998242c",
+          "name": "frontiers/nifs/3smoothconvex.nif"
+        },
+        {
+          "node": "0x29982340",
+          "name": "Castle 1 Piece 3 Template 9"
+        },
+        {
+          "node": "0x407c57cc",
+          "name": "Castle0001"
+        },
+        {
+          "node": "0x3af7b7ac",
+          "name": ""
+        },
+        {
+          "node": "0x3af7b3fc",
+          "name": ""
+        },
+        {
+          "node": "0x3af7b138",
+          "name": ""
+        },
+        {
+          "node": "0x3af7b04c",
+          "name": ""
+        },
+        {
+          "node": "0x3af70e0c",
+          "name": "gspTerrain"
+        },
+        {
+          "node": "0x3af70d20",
+          "name": "gspWorld"
+        },
+        {
+          "node": "0x21dedba0",
+          "name": "gspScene"
+        }
+      ]
+    },
+    {
+      "record": "0x43264a10",
+      "distance": 127.94805908203125,
+      "raw": "947f02410000000018e853477b206247ce5fa3c568e5ff422b0024002700030000000000000000000000000000000000000000000000803f0000803f0000803f",
+      "path": [
+        {
+          "node": "0x29982f3c",
+          "name": "stone04"
+        },
+        {
+          "node": "0x29982d64",
+          "name": "!collidee_undamaged"
+        },
+        {
+          "node": "0x29982604",
+          "name": "collidee"
+        },
+        {
+          "node": "0x29982518",
+          "name": "collisionswitch30103"
+        },
+        {
+          "node": "0x2998242c",
+          "name": "frontiers/nifs/3smoothconvex.nif"
+        },
+        {
+          "node": "0x29982340",
+          "name": "Castle 1 Piece 3 Template 9"
+        },
+        {
+          "node": "0x407c57cc",
+          "name": "Castle0001"
+        },
+        {
+          "node": "0x3af7b7ac",
+          "name": ""
+        },
+        {
+          "node": "0x3af7b3fc",
+          "name": ""
+        },
+        {
+          "node": "0x3af7b138",
+          "name": ""
+        },
+        {
+          "node": "0x3af7b04c",
+          "name": ""
+        },
+        {
+          "node": "0x3af70e0c",
+          "name": "gspTerrain"
+        },
+        {
+          "node": "0x3af70d20",
+          "name": "gspWorld"
+        },
+        {
+          "node": "0x21dedba0",
+          "name": "gspScene"
+        }
+      ]
+    },
+    {
+      "record": "0x432650f8",
+      "distance": 179.96914672851562,
+      "raw": "947f02410000000019e65347910d624772dca1c51af83343640033002400310000000000000000000000000000000000000000000000803f0000803f0000803f",
+      "path": [
+        {
+          "node": "0x29982f3c",
+          "name": "stone04"
+        },
+        {
+          "node": "0x29982d64",
+          "name": "!collidee_undamaged"
+        },
+        {
+          "node": "0x29982604",
+          "name": "collidee"
+        },
+        {
+          "node": "0x29982518",
+          "name": "collisionswitch30103"
+        },
+        {
+          "node": "0x2998242c",
+          "name": "frontiers/nifs/3smoothconvex.nif"
+        },
+        {
+          "node": "0x29982340",
+          "name": "Castle 1 Piece 3 Template 9"
+        },
+        {
+          "node": "0x407c57cc",
+          "name": "Castle0001"
+        },
+        {
+          "node": "0x3af7b7ac",
+          "name": ""
+        },
+        {
+          "node": "0x3af7b3fc",
+          "name": ""
+        },
+        {
+          "node": "0x3af7b138",
+          "name": ""
+        },
+        {
+          "node": "0x3af7b04c",
+          "name": ""
+        },
+        {
+          "node": "0x3af70e0c",
+          "name": "gspTerrain"
+        },
+        {
+          "node": "0x3af70d20",
+          "name": "gspWorld"
+        },
+        {
+          "node": "0x21dedba0",
+          "name": "gspScene"
+        }
+      ]
+    },
+    {
+      "record": "0x4326227c",
+      "distance": 699.4923095703125,
+      "raw": "34a32f40000000002bd25347ac50614700c092c582df2e4417000d001500160000000000000000000000000000000000000000000000803f0000803f0000803f",
+      "path": [
+        {
+          "node": "0x40300798",
+          "name": ""
+        },
+        {
+          "node": "0x3f0494a4",
+          "name": ""
+        },
+        {
+          "node": "0x3f048c58",
+          "name": ""
+        },
+        {
+          "node": "0x3af7be20",
+          "name": ""
+        },
+        {
+          "node": "0x3af7b04c",
+          "name": ""
+        },
+        {
+          "node": "0x3af70e0c",
+          "name": "gspTerrain"
+        },
+        {
+          "node": "0x3af70d20",
+          "name": "gspWorld"
+        },
+        {
+          "node": "0x21dedba0",
+          "name": "gspScene"
+        }
+      ]
+    }
+  ]
+}

@@ -144,6 +144,11 @@ namespace DOL.GS
 
         void BeginChanges();
         void CommitChanges();
+
+        // For edits made directly to an item's fields, which the add/remove/move API never sees.
+        void MarkSlotChanged(eInventorySlot slot);
+        void MarkSlotChanged(DbInventoryItem item);
+
         void ClearInventory();
 
         int CountSlots(bool countUsed, eInventorySlot minSlot, eInventorySlot maxSlot);
@@ -160,6 +165,7 @@ namespace DOL.GS
         DbInventoryItem GetFirstItemByID(string uniqueID, eInventorySlot minSlot, eInventorySlot maxSlot);
         DbInventoryItem GetFirstItemByObjectType(int objectType, eInventorySlot minSlot, eInventorySlot maxSlot);
         DbInventoryItem GetFirstItemByName(string name ,eInventorySlot minSlot, eInventorySlot maxSlot);
+        DbInventoryItem GetVisualItem(eInventorySlot updatedSlot);
 
         List<DbInventoryItem> VisibleItems { get; }
         List<DbInventoryItem> EquippedItems { get; }

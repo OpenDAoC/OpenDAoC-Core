@@ -1,3 +1,5 @@
+using System.Linq;
+
 namespace DOL.GS.Spells
 {
 	[SpellHandler(eSpellType.DirectDamage)]
@@ -84,7 +86,19 @@ namespace DOL.GS.Spells
 			AttackData ad = CalculateDamageToTarget(target);
 			SendDamageMessages(ad);
 			DamageTarget(ad, true);
-			target.StartInterruptTimer(target.SpellInterruptDuration, ad.AttackType, Caster);
+
+			// [BT] Don't always interrupt + GTAoE immunity.
+			if (Spell.Target.ToString().ToLower() == "area" && target.effectListComponent.GetEffects().FirstOrDefault(effect => effect is GTAoEInterruptImmunityECSEffect) != null)
+			{
+				//do not interrupt
+			}
+			else
+			{
+				target.StartInterruptTimer(target.SpellInterruptDuration, ad.AttackType, GetSpellAttackSource(ad.Target));
+				if (Spell.Target.ToString().ToLower() == "area")
+					ECSGameEffectFactory.Create(new(target, 20000, 1, this), 0, static (in i, pulseFreq) => new GTAoEInterruptImmunityECSEffect(i, pulseFreq));
+			}
+			
 		}
 	}
 }

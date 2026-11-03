@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Commands
 {
@@ -123,6 +124,7 @@ namespace DOL.GS.Commands
             // Number of Alb, Mid and Hib tanks:
             foreach (GameClient c in clients)
             {
+                if (c is FakeClient) continue;
                 #region count GMs, and different client states
                 if (c.ClientState == GameClient.eClientState.Connecting)
                     ++connecting;
@@ -153,7 +155,22 @@ namespace DOL.GS.Commands
                 }
                 
                 if (c.Player.CurrentZone.IsOF && c.Account.PrivLevel == (uint)ePrivLevel.Player)
-                    frontiers++;
+                {
+                    // Check if realm switching is enabled and if player can access RvR
+                    if (Properties.REALM_SWITCHING_ENABLED)
+                    {
+                        if (RealmSwitchingTimer.CanAccessRvR(c.Player))
+                        {
+                            frontiers++;
+                        }
+                        // Players with active timers are not counted in frontiers at all
+                    }
+                    else
+                    {
+                        // If realm switching is disabled, count normally
+                        frontiers++;
+                    }
+                }
 
                 #endregion
 
@@ -326,6 +343,8 @@ namespace DOL.GS.Commands
             int hibTotal = hibTanks + hibCasters + hibSupport + hibStealthers;
             int total = entering + playing + leaving;
             
+            if (bGM)
+            {
             output.Add(string.Format("Currently online:  {0} \n\n Playing:  {1} | Frontiers:  {2} | Entering:  {3} | Leaving:  {4} | GMs:  {5}",
                 total, playing, frontiers, entering, leaving, gms));
             
@@ -334,15 +353,16 @@ namespace DOL.GS.Commands
                 output.Add(string.Format("\n (Connecting:  {0} | CharScreen:  {1} | EnterWorld:  {2} | Playing:  {3} | GMs:  {4})",
                     connecting, enterworld, charscreen, playing, gms));
             }
-            
+
+            var onlineTotal = total - leaving - entering;
             if (showRealms == true)
             {
                 output.Add(string.Format("\nAlbion:  {4} ({5}%)\n  Melee:  {0} | Caster:  {1} \n  Support:  {2} | Stealther:  {3}",
-                    albTanks, albCasters, albSupport, albStealthers, albTotal, (int)(albTotal * 100 / total)));
+                    albTanks, albCasters, albSupport, albStealthers, albTotal, (int)(albTotal * 100 / onlineTotal)));
                 output.Add(string.Format("\nMidgard:  {4} ({5}%)\n  Melee:  {0} | Caster:  {1} \n  Support:  {2} | Stealther:  {3}",
-                    midTanks, midCasters, midSupport, midStealthers, midTotal, (int)(midTotal * 100 / total)));
+                    midTanks, midCasters, midSupport, midStealthers, midTotal, (int)(midTotal * 100 / onlineTotal)));
                 output.Add(string.Format("\nHibernia:  {4} ({5}%)\n  Melee:  {0} | Caster:  {1} \n  Support:  {2} | Stealther:  {3}",
-                    hibTanks, hibCasters, hibSupport, hibStealthers, hibTotal, (int)(hibTotal * 100 / total)));
+                    hibTanks, hibCasters, hibSupport, hibStealthers, hibTotal, (int)(hibTotal * 100 / onlineTotal)));
             }
             
             Zone zone = null;
@@ -421,6 +441,44 @@ namespace DOL.GS.Commands
                         if (classcount[c].count > 0)
                             output.Add(string.Format("{0}: {1} ({2}%)", classcount[c].name, classcount[c].count.ToString(), (int)(classcount[c].count * 100 / total)));
                     }
+                }
+            }
+            }
+            else
+            {
+                if (showRealms)
+                {
+                    int realmTotal = albTotal + midTotal + hibTotal;
+                    int albPct = realmTotal > 0 ? albTotal * 100 / realmTotal : 0;
+                    int midPct = realmTotal > 0 ? midTotal * 100 / realmTotal : 0;
+                    int hibPct = realmTotal > 0 ? hibTotal * 100 / realmTotal : 0;
+                    output.Add(string.Format("Realm Distribution:\n Albion: {0}% | Midgard: {1}% | Hibernia: {2}%", albPct, midPct, hibPct));
+                }
+
+                if (showDetailedClass)
+                {
+                    void AddBreakdown(string realmName, List<ClassToCount> list, int realmTotal)
+                    {
+                        string breakdown = "\n" + realmName + ":";
+                        foreach (ClassToCount ctc in list)
+                        {
+                            if (ctc.count > 0)
+                                breakdown += string.Format("\n {0}: {1}%", ctc.name, realmTotal > 0 ? ctc.count * 100 / realmTotal : 0);
+                        }
+                        output.Add(breakdown);
+                    }
+
+                    List<ClassToCount> albClasses = classcount.GetRange(0, 16);
+                    List<ClassToCount> midClasses = classcount.GetRange(16, 15);
+                    List<ClassToCount> hibClasses = classcount.GetRange(31, 16);
+
+                    albClasses.Sort((ctc1, ctc2) => ctc2.count.CompareTo(ctc1.count));
+                    midClasses.Sort((ctc1, ctc2) => ctc2.count.CompareTo(ctc1.count));
+                    hibClasses.Sort((ctc1, ctc2) => ctc2.count.CompareTo(ctc1.count));
+
+                    AddBreakdown("Albion", albClasses, albTotal);
+                    AddBreakdown("Midgard", midClasses, midTotal);
+                    AddBreakdown("Hibernia", hibClasses, hibTotal);
                 }
             }
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Threading;
 using DOL.Database;
 using DOL.GS.Housing;
@@ -14,6 +15,20 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         public const long COST_RE_EMBLEM = 2000000; // 200 gold.
+        public const int GUILD_FORM_COST_GOLD = 10;
+        public static readonly long GuildFormCost = Money.GetMoney(0, 0, GUILD_FORM_COST_GOLD, 0, 0);
+        public const int GUILD_NAME_MAX_LENGTH = 30;
+
+        private static readonly Regex GuildNameRegex = new(@"^[a-zA-Z àâäèéêëîïôœùûüÿçÀÂÄÈÉÊËÎÏÔŒÙÛÜŸÇ]+$");
+
+        public static bool IsValidGuildName(string name)
+        {
+            return !string.IsNullOrWhiteSpace(name)
+                && name.Length <= GUILD_NAME_MAX_LENGTH
+                && GuildNameRegex.IsMatch(name)
+                && !name.Equals("None", StringComparison.OrdinalIgnoreCase)
+                && !(GameServer.Instance?.PlayerManager?.InvalidNames[name] ?? false);
+        }
 
         private static readonly Lock _lock = new();
         private static readonly Dictionary<string, Guild> _nameToGuilds = new();
@@ -41,10 +56,39 @@ namespace DOL.GS
                     player.CharacterClass.ID.ToString(),
                     player.GuildRank.RankLevel.ToString(),
                     player.Group != null ? player.Group.MemberCount.ToString() : "1",
-                    player.CurrentZone.Description,
+                    GuildMemberView.GetSharedZoneLabel(player),
                     player.GuildNote,
-                    player.GuildName);
+                    player.GuildName,
+                    player.RealmLevel.ToString());
                 value[player.InternalID] = member;
+            }
+        }
+
+        public static void AddCharacterToGuildMemberViews(Guild guild, DbCoreCharacter character)
+        {
+            if (guild == null || character == null)
+                return;
+
+            lock (_lock)
+            {
+                if (!_guildMemberViews.TryGetValue(guild, out Dictionary<string, GuildMemberView> value))
+                    return;
+
+                GuildMemberView member = new(
+                    character.ObjectId,
+                    character.Name,
+                    character.Level.ToString(),
+                    character.Class.ToString(),
+                    character.GuildRank.ToString(),
+                    "0",
+                    character.LastPlayed.ToShortDateString(),
+                    character.GuildNote,
+                    null,
+                    character.RealmLevel.ToString())
+                {
+                    LastPlayed = character.LastPlayed
+                };
+                value[character.ObjectId] = member;
             }
         }
 
@@ -62,6 +106,18 @@ namespace DOL.GS
             }
         }
 
+        public static void RemoveCharacterFromGuildMemberViews(Guild guild, string characterId)
+        {
+            if (guild == null || string.IsNullOrEmpty(characterId))
+                return;
+
+            lock (_lock)
+            {
+                if (_guildMemberViews.TryGetValue(guild, out Dictionary<string, GuildMemberView> value))
+                    value.Remove(characterId);
+            }
+        }
+
         public static Dictionary<string, GuildMemberView> GetGuildMemberViews(Guild guild)
         {
             if (guild == null)
@@ -75,7 +131,7 @@ namespace DOL.GS
 
         public static Guild CreateGuild(eRealm realm, string guildName, GamePlayer creator = null)
         {
-            if (string.IsNullOrEmpty(guildName))
+            if (!IsValidGuildName(guildName))
                 return null;
 
             lock (_lock)
@@ -136,12 +192,39 @@ namespace DOL.GS
                     return false;
 
                 IList<DbGuild> dbGuilds = DOLDB<DbGuild>.SelectObjects(DB.Column("GuildID").IsEqualTo(guild.GuildID));
+                List<DbCoreCharacter> members = new();
 
                 foreach (DbGuild dbGuild in dbGuilds)
                 {
                     foreach (DbCoreCharacter character in DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("GuildID").IsEqualTo(dbGuild.GuildID)))
+                    {
+                        members.Add(character);
                         character.GuildID = string.Empty;
+                        GameServer.Database.SaveObject(character);
+                    }
                 }
+
+                House guildHouse = guild.GuildHouseNumber > 0 ? HouseMgr.GetHouse(guild.GuildHouseNumber) : null;
+
+                if (guildHouse == null)
+                {
+                    foreach (House house in HouseMgr.GetHouses())
+                    {
+                        if (house.DatabaseItem.OwnerID == guild.GuildID)
+                        {
+                            guildHouse = house;
+                            break;
+                        }
+                    }
+                }
+
+                if (guildHouse != null)
+                    HouseMgr.RemoveHouse(guildHouse, null, "guild_disbanded");
+
+                DbCoreCharacter successor = members.OrderBy(x => x.GuildRank).ThenByDescending(x => x.LastPlayed).FirstOrDefault();
+
+                if (successor != null)
+                    HouseMgr.ReKeyHouseStorage(guild.GuildID, successor.ObjectId, true);
 
                 GameServer.Database.DeleteObject(dbGuilds);
                 IList<DbGuildRank> ranks = DOLDB<DbGuildRank>.SelectObjects(DB.Column("GuildID").IsEqualTo(guild.GuildID));
@@ -163,7 +246,7 @@ namespace DOL.GS
 
         public static bool RenameGuild(string oldName, string newName)
         {
-            if (string.IsNullOrEmpty(oldName) || string.IsNullOrEmpty(newName))
+            if (string.IsNullOrEmpty(oldName) || !IsValidGuildName(newName))
                 return false;
 
             lock (_lock)
@@ -252,6 +335,12 @@ namespace DOL.GS
         public static void RefreshPersonalHouseEmblem(GamePlayer player, int newEmblem)
         {
             House house = HouseMgr.GetHouseByPlayer(player);
+
+            // Personal house emblems belong to the character that owns the house.
+            // Another character on the same account may have a different guild.
+            if (house != null && house.OwnerID != player.ObjectId)
+                return;
+
             RefreshPersonalHouseEmblem(house, newEmblem);
         }
 
@@ -461,7 +550,11 @@ namespace DOL.GS
                     "0",
                     character.LastPlayed.ToShortDateString(),
                     character.GuildNote,
-                    null);
+                    null,
+                    character.RealmLevel.ToString())
+                {
+                    LastPlayed = character.LastPlayed
+                };
 
                 guildMemberViews.Add(character.ObjectId, member);
             }
@@ -538,6 +631,7 @@ namespace DOL.GS
             rank.Alli = true;
             rank.Dues = true;
             rank.Withdraw = true;
+            rank.SelfInvite = true;
             rank.Title = "Guildmaster";
             rank.Buff = true;
             return rank;
@@ -554,6 +648,9 @@ namespace DOL.GS
             public string ZoneOrOnline { get; set; }
             public string Note { get; set; }
             public string Guild { get; }
+            public string RealmLevel { get; set; }
+            /// <summary>Server-local time the character was last saved; default when unknown.</summary>
+            public DateTime LastPlayed { get; set; }
 
             public string this[eSocialWindowSortColumn i] => i switch
             {
@@ -577,7 +674,8 @@ namespace DOL.GS
                 string group,
                 string zoneOrOnline,
                 string note,
-                string guild)
+                string guild,
+                string realmLevel = "0")
             {
                 InternalID = internalID;
                 Name = name;
@@ -588,6 +686,7 @@ namespace DOL.GS
                 ZoneOrOnline = zoneOrOnline;
                 Note = note;
                 Guild = string.IsNullOrEmpty(guild) ? "(Unknown)" : guild;
+                RealmLevel = realmLevel;
             }
 
             public string ToString(int position, int guildPop, eSocialWindowTab tab)
@@ -598,14 +697,29 @@ namespace DOL.GS
                 return $"E,{position},{guildPop},{Name},{Level},{ClassID},{Rank},{GroupSize},\"{ZoneOrOnline}\",\"{Note}\"";
             }
 
+            /// <summary>
+            /// Zone label for the guild roster. This view is cached once and shown to every
+            /// guild member, so it uses the observer-independent anonymity rule and withholds
+            /// the zone from the whole guild rather than picking a viewer.
+            /// </summary>
+            public static string GetSharedZoneLabel(GamePlayer player)
+            {
+                /*
+                if (player.HidesLocationFromOthers)
+                    return "Unknown";
+                */
+                return player.CurrentZone?.Description ?? "Unknown";
+            }
+
             public void UpdateMember(GamePlayer player)
             {
                 Level = player.Level.ToString();
                 ClassID = player.CharacterClass.ID.ToString();
                 Rank = player.GuildRank.RankLevel.ToString();
                 GroupSize = player.Group == null ? "1" : "2";
-                ZoneOrOnline = player.CurrentZone.Description;
+                ZoneOrOnline = GetSharedZoneLabel(player);
                 Note = player.GuildNote;
+                RealmLevel = player.RealmLevel.ToString();
             }
 
             public enum eSocialWindowSort : int

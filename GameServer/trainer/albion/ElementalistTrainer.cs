@@ -27,8 +27,8 @@ namespace DOL.GS.Trainer
 	/// Elementalist Trainer
 	/// </summary>
 	[NPCGuildScript("Elementalist Trainer", eRealm.Albion)]		// this attribute instructs DOL to use this script for all "Elementalist Trainer" NPC's in Albion (multiple guilds are possible for one script)
-	public class ElementalistTrainer : GameTrainer
-	{
+	public class ElementalistTrainer : BaseTrainer
+    {
 		public override eCharacterClass TrainedClass
 		{
 			get { return eCharacterClass.Elementalist; }
@@ -90,7 +90,7 @@ namespace DOL.GS.Trainer
 			switch (text) {
 				case "Theurgist":
 					if(player.Race == (int) eRace.Briton || player.Race == (int) eRace.Avalonian || player.Race == (int) eRace.HalfOgre){
-						player.Out.SendMessage(this.Name + " says, \"You wish to study the art of magical enchantments do you? The Defenders of Albion rely immensely on this ability and their art of building and animating creatures that can fight and protect the army while in battle.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"You wish to study the art of magical enchantments do you? The Defenders of Albion rely immensely on this ability and their art of building and animating creatures that can fight and protect the army while in battle.\n\nThe elements answer only to the worthy. Within the halls of the Defenders of Albion in southeast Camelot, the Theurgist is taught to channel ice, stone, and air into sentient force. Your conjured allies will surround and disrupt, holding the line where others falter. You do not cast spells. You unleash the very will of nature to serve the realm.\"", eChatType.CT_Say,eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Theurgist is not available to your race. Please choose another.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
@@ -98,7 +98,7 @@ namespace DOL.GS.Trainer
 					return true;
 				case "Wizard":
 					if(player.Race == (int) eRace.Briton || player.Race == (int) eRace.Avalonian || player.Race == (int) eRace.HalfOgre){
-						player.Out.SendMessage(this.Name + " says, \"I see you wish to specialize in molding the four elements of fire, ice, earth, and air to create magical spells of immense power. Even now many of The Academy well-trained Wizards rain destruction upon our enemies.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"I see you wish to specialize in molding the four elements of fire, ice, earth, and air to create magical spells of immense power. Even now many of The Academy well-trained Wizards rain destruction upon our enemies.\n\nThe Academy teaches the Wizard to wield raw elemental power with precision and wrath. In the eastern halls of Camelot’s scholarly heart, you will master fire, ice, and earth. There is no subtlety here. Only destruction refined into art. Let your enemies feel the fury of Albion made flame.\"", eChatType.CT_Say,eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Wizard is not available to your race. Please choose another.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);

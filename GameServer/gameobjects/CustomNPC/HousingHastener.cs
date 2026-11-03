@@ -48,6 +48,13 @@ namespace DOL.GS
 
         public const int SPEEDOFTHEREALMID = 2430;
 
+		public override bool AddToWorld()
+		{
+			HastenerEquipment.ApplyDefaultModel(this);
+			HastenerEquipment.ApplyDefault(this);
+			return base.AddToWorld();
+		}
+
 		#region Examine/Interact Message
 
 		/// <summary>

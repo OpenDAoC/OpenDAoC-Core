@@ -1,4 +1,4 @@
-﻿/*//===============================================
+﻿//===============================================
 // '/ngg' command fixed to work with latest revision - Trick
 // added custom save command - Unty
 // Color chart http://herald.uthgard.net/daoc/list.php?view=item%20colors
@@ -45,7 +45,7 @@ namespace DOL.GS.Commands
        )]
     public class NGGCommandHandler : AbstractCommandHandler, ICommandHandler
     {
-        *//*
+        /*
            armor[0][][] = cloth;
            armor[1][][] = leather;
            armor[2][][] = studded;
@@ -75,7 +75,7 @@ namespace DOL.GS.Commands
            armor[][][x] = Model IDs;
            equip[][x] = Model IDs;
            cloak[x] = Model IDs;
-        *//*
+        */
         private static ushort[][][] armor = new ushort[6][][];
         private static ushort[][] equip = new ushort[11][];
         private static ushort[] cloak;
@@ -86,44 +86,98 @@ namespace DOL.GS.Commands
         [ScriptLoadedEvent]
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
         {
-            IList<DbItemTemplate> temp; 
-            int[] ot = { 32, 33, 34, 35, 38, 36 };
-            int x;
+            int[] ot = { (int)eObjectType.Cloth, (int)eObjectType.Leather, (int)eObjectType.Studded, (int)eObjectType.Chain, (int)eObjectType.Scale, (int)eObjectType.Plate };
+
+            // ItemTemplate is pre-cached, so bucket it in one in-memory pass instead of
+            // running 48 unindexed queries against the whole table.
+            var armorModels = new List<ushort>[6, 6];
+            var equipModels = new List<ushort>[11];
+            for (int a = 0; a < 6; a++)
+                for (int b = 0; b < 6; b++)
+                    armorModels[a, b] = new List<ushort>();
+            for (int a = 0; a < 11; a++)
+                equipModels[a] = new List<ushort>();
+
+            foreach (DbItemTemplate item in GameServer.Database.SelectAllObjects<DbItemTemplate>())
+            {
+                int slot = Array.IndexOf(slots, (byte)item.Item_Type);
+                if (slot < 0 || item.Item_Type != slots[slot])
+                    continue;
+
+                ushort model = (ushort)item.Model;
+                equipModels[slot].Add(model);
+
+                int armorType = Array.IndexOf(ot, item.Object_Type);
+                if (armorType >= 0 && slot < 6)
+                    armorModels[armorType, slot].Add(model);
+            }
 
             for (int a = 0; a < 6; a++)
             {
                 armor[a] = new ushort[6][];
                 for (int b = 0; b < 6; b++)
-                {
-                    x = 0;
-                   // temp = GameServer.Database.SelectObjects<ItemTemplate>("Object_Type = " + ot[a] + " AND Item_Type = " + slots[b]);
-                   temp = GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Object_Type").IsEqualTo(ot[a]).And(DB.Column("Item_Type").IsEqualTo(slots[b])));
-                  	armor[a][b] = new ushort[temp.Count];
-                    foreach (DataObject item in temp)
-                    {
-                        armor[a][b][x++] = (ushort)(item as DbItemTemplate).Model;
-                    }
-                }
-            }
-
-            x = 0;
-            temp = GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Item_Type").IsEqualTo(slots[6]));
-            cloak = new ushort[temp.Count];
-            foreach (DataObject item in temp)
-            {
-                cloak[x++] = (ushort)(item as DbItemTemplate).Model;
+                    armor[a][b] = armorModels[a, b].ToArray();
             }
 
             for (int a = 0; a < 11; a++)
+                equip[a] = equipModels[a].ToArray();
+
+            cloak = equipModels[6].ToArray();
+        } 
+        public static GameNpcInventoryTemplate GetRandomGameNpcInventoryTemplate()
+        {
+            GameNpcInventoryTemplate template = new GameNpcInventoryTemplate();
+            for (int i = 0; i < 6; i++)
             {
-                x = 0;
-                temp = GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Item_Type").IsEqualTo(slots[a]));
-                equip[a] = new ushort[temp.Count];
-                foreach (DataObject item in temp)
+                switch (Util.Random(5))
                 {
-                    equip[a][x++] = (ushort)(item as DbItemTemplate).Model;
+                    case 0:
+                        template.AddNPCEquipment((eInventorySlot)slots[i], armor[0][i][Util.Random(armor[0][i].Length - 1)], Util.Random(86), 0);
+                        break;
+                    case 1:
+                        template.AddNPCEquipment((eInventorySlot)slots[i], armor[1][i][Util.Random(armor[1][i].Length - 1)], Util.Random(86), 0);
+                        break;
+                    case 2:
+                        template.AddNPCEquipment((eInventorySlot)slots[i], armor[2][i][Util.Random(armor[2][i].Length - 1)], Util.Random(86), 0);
+                        break;
+                    case 3:
+                        template.AddNPCEquipment((eInventorySlot)slots[i], armor[3][i][Util.Random(armor[3][i].Length - 1)], Util.Random(86), 0);
+                        break;
+                    case 4:
+                        template.AddNPCEquipment((eInventorySlot)slots[i], armor[4][i][Util.Random(armor[4][i].Length - 1)], Util.Random(86), 0);
+                        break;
+                    case 5:
+                        template.AddNPCEquipment((eInventorySlot)slots[i], armor[5][i][Util.Random(armor[5][i].Length - 1)], Util.Random(86), 0);
+                        break;
                 }
             }
+            return template;
+        }
+
+        public static GameNpcInventoryTemplate GetRandomGameNpcInventoryTemplate(int armorType)
+        {
+            GameNpcInventoryTemplate template = new GameNpcInventoryTemplate();
+            for (int i = 0; i < 6; i++)
+            {
+                template.AddNPCEquipment((eInventorySlot)slots[i], armor[armorType][i][Util.Random(armor[armorType][i].Length - 1)], Util.Random(86), 0); 
+            }
+            return template;
+        }
+        public static GameNpcInventoryTemplate GetRandomGameNpcInventoryTemplate(int armorType, int color)
+        {
+            GameNpcInventoryTemplate template = new GameNpcInventoryTemplate();
+            for (int i = 0; i < 6; i++)
+            {
+                template.AddNPCEquipment((eInventorySlot)slots[i], armor[armorType][i][Util.Random(armor[armorType][i].Length - 1)], color, 0);
+            }
+            return template;
+        }
+        public static GameNpcInventoryTemplate GiveCloak()
+        {
+
+            GameNpcInventoryTemplate template = new GameNpcInventoryTemplate();
+            template.AddNPCEquipment((eInventorySlot)slots[6], cloak[Util.Random(cloak.Length - 1)], 1, 0);
+            return template;
         }
 
         public void OnCommand(GameClient client, string[] args)
@@ -707,4 +761,3 @@ namespace DOL.GS.Commands
         }
     }
 }
-*/

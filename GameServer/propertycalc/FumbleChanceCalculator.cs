@@ -34,9 +34,16 @@ namespace DOL.GS.PropertyCalc
 	{
 		public override int CalcValue(GameLiving living, eProperty property)
 		{
+			/* [BT] - removing natural fumble. 
 			// 5% level 1, 0.1% level 50
-			return Math.Max(51 - living.Level, (10 * living.DebuffCategory[property]) + (10 * living.AbilityBonus[property]));
-		}
+			return Math.Max(51 - living.LevelToUse, (10 * living.DebuffCategory[property]) + (10 * living.AbilityBonus[property]));
+			*/
+
+			// [BT] - this'll mean a 0% fumble chance unless someone has used dirty tricks etc
+			return (10 * living.DebuffCategory[property]) + (10 * living.AbilityBonus[property]);
+
+
+        }
 	}
 	[PropertyCalculator(eProperty.SpellFumbleChance)]
 	public class SpellFumbleChanceCalculator : PropertyCalculator

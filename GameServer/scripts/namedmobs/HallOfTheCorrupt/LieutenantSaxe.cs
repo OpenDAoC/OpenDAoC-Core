@@ -12,6 +12,7 @@ namespace DOL.GS
     {
         public LieutenantSaxe() : base()
         {
+            IsNamed = true;
         }
         public static int TauntID = 240;
         public static int TauntClassID = 10;
@@ -171,6 +172,7 @@ namespace DOL.GS
                 HOC.Level = 50;
                 HOC.Size = 50;
                 HOC.CurrentRegionID = 277; //hall of the corrupt
+                HOC.RespawnInterval = ServerProperties.Properties.SET_SI_EPIC_ENCOUNTER_RESPAWNINTERVAL * 60000; //1min is 60000 miliseconds
                 HOC.Faction = FactionMgr.GetFactionByID(187);
 
                 HOC.Strength = 70;

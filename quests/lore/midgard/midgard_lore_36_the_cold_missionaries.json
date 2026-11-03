@@ -1,0 +1,113 @@
+{
+  "id": "midgard_lore_36_the_cold_missionaries",
+  "name": "The Cold Missionaries",
+  "storytext": "Miri says the Vendo cave-law carried a colder accent than the caves themselves. Drakulv missionaries near their outpost have begun testing the same lie in the open, preaching that old warnings are invitations to surrender rather than duties freely kept.",
+  "summary": "Miri sends you to Drakulv Outpost to silence the cold missionaries spreading the false law above ground.",
+  "acceptText": "Miri says a cave lie has become an open-road sermon. If Drakulv missionaries are carrying it, the chain is no longer about mischief or caves alone.",
+  "finishText": "Gythja of Loki says the missionaries were courting wolf-law. The next answer must be taken from Varulvhamn, where hunger has learned to speak backward.",
+  "minLevel": 34,
+  "maxLevel": 38,
+  "recommendedLevel": 36,
+  "moneyReward": 0,
+  "expReward": 260000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_32_cave_law_at_vendo",
+  "startNpcNames": [
+    "Miri"
+  ],
+  "metadata": {
+    "chain": "The Ashen Watch-Oath",
+    "chapterRole": "Drakulv preacher reveal",
+    "overarchingStory": "Long ago, Midgard's roads were guarded by an oath between the living and the remembered dead. The living kept names warm by speech and feast-right; the dead warned the roads when oathbreakers, wolf-law, or Drakulv hunger pressed too close. That pact has frayed, and each chapter follows a verified Midgard place where the old warning has started speaking again.",
+    "dbAnchors": "Verified in local MariaDB blackthorn: Miri and Gythja of Loki Realm=2 Region=101; Drakulv Outpost and Drakulv Stone area controllers Realm=0 Region=240; drakulv missionary Realm=0 Region=240 level 36-38."
+  },
+  "steps": [
+    {
+      "stepId": "mid-lore-36-miri",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Miri where the cave-law's colder accent leads.",
+      "targetCount": 1,
+      "npcName": "Miri",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The Vendo did not invent what you heard below. Their cave-law had an accent too cold for stone and too patient for hunger that only wants its next meal. Drakulv missionaries near their outpost have begun speaking the same shape of lie in the open, telling the careless that old warning means old consent. That is how a chain around Midgard's dead would be forged: first by borrowing names, then by teaching predators to call those names permission."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-36-outpost",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Reach Drakulv Outpost and confront the open-road sermon.",
+      "targetCount": 1,
+      "areaName": "Drakulv Outpost",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At Drakulv Outpost, the false law no longer hides in cave echo. It speaks as if it expects the road to kneel."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-36-missionaries",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat Drakulv missionaries carrying the false law into the open.",
+      "targetCount": 8,
+      "mobName": "drakulv missionary"
+    },
+    {
+      "stepId": "mid-lore-36-stone",
+      "order": 4,
+      "type": "travel_to_area",
+      "description": "Move to Drakulv Stone and test whether the sermon gathers there.",
+      "targetCount": 1,
+      "areaName": "Drakulv Stone",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Near Drakulv Stone, the missionaries' broken sermon points toward wolves rather than caves."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-36-more-missionaries",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat the remaining Drakulv missionaries tied to the wolfward sermon.",
+      "targetCount": 5,
+      "mobName": "drakulv missionary",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The missionaries fall, but their last lesson points toward Varulvhamn, where hunger can wear a louder skin."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-36-loki",
+      "order": 6,
+      "type": "talk_to_npc",
+      "description": "Bring the missionaries' broken sermon to Gythja of Loki.",
+      "targetCount": 1,
+      "npcName": "Gythja of Loki",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Of course the Drakulv found missionaries. A lie that wants to rule must eventually comb its hair and pretend to be instruction. You did well to break the sermon before it found too many listeners, but the missionaries were only pointing the way. Wolf-law is the next joke, and a cruel one: speak the dead names backward, call warning welcome, then blame the victim for opening the door. Varulvhamn will give us the shape of that trick in full."
+        }
+      ]
+    }
+  ]
+}

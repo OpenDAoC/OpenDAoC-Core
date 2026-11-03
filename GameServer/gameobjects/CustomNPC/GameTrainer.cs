@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.Trainer;
 using DOL.Language;
 
 namespace DOL.GS
@@ -148,9 +149,13 @@ namespace DOL.GS
 			if (CanTrainChampionLevels(player))
 			{
 				player.Out.SendChampionTrainerWindow((int)m_championTrainerType);
-			}
+            }
+            if (player.Level < 10 && player.CharacterClass.HasAdvancedFromBaseClass() && BlackthornUtils.IsTest)
+            {
+                player.Out.SendMessage("For this beta period we are also offering players the ability to instantly level to Level 10, do you wish to [proceed]?", eChatType.CT_Say, eChatLoc.CL_PopupWindow);
+            }
 
-			return true;
+            return true;
 		}
 
 		/// <summary>
@@ -175,6 +180,120 @@ namespace DOL.GS
 			GamePlayer player = source as GamePlayer;
 			if (player == null) return false;
 			
+			if (CanTrain(player))
+			{
+                if (text == "proceed" && this is BaseTrainer == false && BlackthornUtils.IsTest)
+                {
+                    if (player.Level >= 10)
+                    {
+                        player.Out.SendMessage("You are already Level 10!", eChatType.CT_Say, eChatLoc.CL_PopupWindow);
+                        return true;
+                    }
+
+                    byte newLevel = 10;
+                    int curLevel = player.Level;
+
+                    if (newLevel > curLevel)
+                    {
+                        bool curSecondStage = player.IsLevelSecondStage;
+                        if (newLevel > curLevel && curSecondStage)
+                        {
+                            player.GainExperience(eXPSource.Other, player.GetExperienceValueForLevel(++curLevel));
+                        }
+                        if (newLevel != curLevel || !curSecondStage)
+                            player.Level = newLevel;
+
+                        // If new level is more than 40, then we have
+                        // to add the skill points from half-levels
+                        if (newLevel > 40)
+                        {
+                            if (curLevel < 40)
+                                curLevel = 40;
+                            for (int i = curLevel; i < newLevel; i++)
+                            {
+                                // we skip the first add if was in level 2nd stage
+                                if (curSecondStage)
+                                    curSecondStage = false;
+                            }
+                        }
+
+
+                        List<eInventorySlot> bodySlots = new List<eInventorySlot>();
+                        bodySlots.Add(eInventorySlot.ArmsArmor);
+                        bodySlots.Add(eInventorySlot.FeetArmor);
+                        bodySlots.Add(eInventorySlot.HandsArmor);
+                        bodySlots.Add(eInventorySlot.HeadArmor);
+                        bodySlots.Add(eInventorySlot.LegsArmor);
+                        bodySlots.Add(eInventorySlot.TorsoArmor);
+
+                        eRealm realm = player.Realm;
+                        eCharacterClass charclass = (eCharacterClass)player.CharacterClass.ID;
+                        eObjectType armorType = LootGeneratorUniqueItem.GetArmorType(realm, charclass, (byte)(player.Level));
+                        List<DbInventoryItem> newItems = new List<DbInventoryItem>();
+                        foreach (eInventorySlot islot in bodySlots)
+                        {
+                            GeneratedUniqueItem item = null;
+                            item = new GeneratedUniqueItem(realm, charclass, player.Level, armorType, islot);
+                            item.AllowAdd = true;
+                            item.IsTradable = false;
+                            item.Price = 1;
+                            //item.CapUtility(81);
+                            GameServer.Database.AddObject(item);
+                            DbInventoryItem invitem = GameInventoryItem.Create<DbItemUnique>(item);
+                            newItems.Add(invitem);
+                            if (player.Inventory.GetItem(islot) == null)
+                            {
+                                player.Inventory.AddItem(islot, invitem);
+                            }
+                            else
+                            {
+                                player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem);
+                            }
+                            //player.Out.SendMessage("Generated: " + item.Name, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
+
+                        List<eInventorySlot> jewelSlots = new List<eInventorySlot>();
+                        jewelSlots.Add(eInventorySlot.Neck);
+                        jewelSlots.Add(eInventorySlot.Cloak);
+
+                        foreach (eInventorySlot islot in jewelSlots)
+                        {
+                            GeneratedUniqueItem item = null;
+                            item = new GeneratedUniqueItem(realm, charclass, player.Level, eObjectType.Magical, islot);
+                            item.AllowAdd = true;
+                            item.IsTradable = false;
+                            item.Price = 1;
+                            //item.CapUtility(81);
+                            GameServer.Database.AddObject(item);
+                            DbInventoryItem invitem = GameInventoryItem.Create<DbItemUnique>(item);
+                            newItems.Add(invitem);
+                            if (player.Inventory.GetItem(islot) == null)
+                            {
+                                player.Inventory.AddItem(islot, invitem);
+                            }
+                            else
+                            {
+                                player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem);
+                            }
+                            //player.Out.SendMessage("Generated: " + item.Name, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
+
+                        List<eObjectType> weapons = LootGeneratorUniqueItem.GenerateWeaponsForClass(charclass, player);
+
+
+                        player.Out.SendUpdatePlayer();
+                        player.Out.SendUpdatePoints();
+                        player.Out.SendCharStatsUpdate();
+                        player.Out.SendInventoryItemsUpdate(newItems);
+                        player.BroadcastLivingEquipmentUpdate();
+                        player.UpdatePlayerStatus();
+                        player.SaveIntoDatabase();
+
+                        player.Out.SendMessage($"You have been equipped with a starter suit of armor and given weapons!", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                    }
+                    return true;
+                }
+            }
 			//level respec for players
 			if (CanTrain(player) && text == LanguageMgr.GetTranslation(player.Client.Account.Language, "GameTrainer.Interact.CaseRespecialize"))
 			{
@@ -193,9 +312,14 @@ namespace DOL.GS
 					player.RefreshSpecDependantSkills(false);
 					// Notify Player of points
 					player.Out.SendUpdatePlayerSkills(true);
+
+					if (player is BTPlayer btPlayer)
+						btPlayer.castingComponent.UpdateSequences();
+
 					player.Out.SendUpdatePoints();
 					player.Out.SendUpdatePlayer();
 					player.Out.SendTrainerWindow();
+					player.BroadcastLivingEquipmentUpdate();
 					player.SaveIntoDatabase();
 				}
 
@@ -257,6 +381,9 @@ namespace DOL.GS
 			GamePlayer player = source as GamePlayer;
 			if (player != null)
 			{
+				if (RespecStoneService.TryHandleTrainerStone(this, player, item))
+					return true;
+
 				switch (item.Id_nb)
 				{
 					case "respec_single":
@@ -346,6 +473,10 @@ namespace DOL.GS
 				player.RefreshSpecDependantSkills(true);
 				player.StartPowerRegeneration();
 				player.Out.SendUpdatePlayerSkills(true);
+
+				if (player is BTPlayer promotedPlayer)
+					promotedPlayer.castingComponent.UpdateSequences();
+
 				player.Out.SendUpdatePlayer();
 				// drop any non usable item
 				CheckAbilityToUseItem(player);

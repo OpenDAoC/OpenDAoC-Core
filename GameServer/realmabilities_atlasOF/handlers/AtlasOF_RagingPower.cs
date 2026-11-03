@@ -5,25 +5,20 @@ using DOL.GS.PacketHandler;
 
 namespace DOL.GS.RealmAbilities
 {
-	public class AtlasOF_RagingPower : RagingPowerAbility
-	{
-		public AtlasOF_RagingPower(DbAbility dba, int level) : base(dba, level) { }
+    public class AtlasOF_RagingPower : RagingPowerAbility
+    {
+        public AtlasOF_RagingPower(DbAbility dba, int level) : base(dba, level) { }
 
         public override int MaxLevel { get { return 1; } }
         public override int CostForUpgrade(int level) { return 10; }
-        public override int GetReUseDelay(int level) { return 1800; } // 30 mins
+        public override int GetReUseDelay(int level) { return 900; } // 15 mins
         protected override int GetPowerHealAmount() { return 100; }
 
         // MCL 2 pre-req.
         public override bool CheckRequirement(GamePlayer player)
         {
-            AtlasOF_MysticCrystalLoreAbility MCL = player.GetAbility<AtlasOF_MysticCrystalLoreAbility>();
-            if (MCL == null)
-                return false;
-
-            return player.CalculateSkillLevel(MCL) > 1;
+            return player.Level >= 40 && player.GetAbility<AtlasOF_MysticCrystalLoreAbility>()?.Level >= 1;
         }
-
         public override void AddEffectsInfo(IList<string> list)
         {
             list.Add("Value: 100%");

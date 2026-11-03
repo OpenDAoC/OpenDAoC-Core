@@ -1,0 +1,44 @@
+{
+  "id": "bt_intro_04_rested_experience",
+  "questId": 889103,
+  "name": "Blackthorn Introduction V: Rested Readiness",
+  "storytext": "A healer explains one of Blackthorn's steady progression systems: rested bonus is shared across several forms of growth, rewarding players who return with purpose instead of grinding without pause.",
+  "summary": "Learn how rested bonus works in Blackthorn, then confirm that you understand the lesson.",
+  "acceptText": "Seek a healer and hear how rested bonus is earned and spent here.",
+  "finishText": "You now understand how rested progression supports experience, realm points, bounty points, and crafting growth in Blackthorn.",
+  "minLevel": 1,
+  "maxLevel": 50,
+  "recommendedLevel": 10,
+  "moneyReward": 1000,
+  "expReward": 1000,
+  "repeatable": false,
+  "category": "Introduction",
+  "realm": 0,
+  "startObject": {
+    "AssignableClassType": "DOL.GS.GameHealer"
+  },
+  "finishType": 1,
+  "metadata": {
+    "chain": "Blackthorn Introduction",
+    "chapterRole": "Rested Progression",
+    "dbGrounding": "Production DB validates DOL.GS.GameHealer NPCs in the realm capitals and Thidranki, so this system lesson remains class-based and realm-neutral."
+  },
+  "steps": [
+    {
+      "stepId": "intro-04-healer",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask a healer how rested bonus works in Blackthorn.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameHealer",
+      "phrase": "I understand",
+      "prompt": "Rested bonus now grows while you are offline and can build for up to seven days. While it lasts, it improves experience, realm points, bounty points, and crafting progression alike. Those gains all draw from the same reserve, so rested is best spent with intention. If you understand, answer me with [I understand].",
+      "response": "Then you have learned an important habit of this realm: Blackthorn rewards players who return ready to use their time well.",
+      "triggerResults": [
+        {
+          "type": "FinishQuestAtNPC"
+        }
+      ]
+    }
+  ]
+}

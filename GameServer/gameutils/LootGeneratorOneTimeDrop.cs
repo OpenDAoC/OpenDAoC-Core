@@ -68,7 +68,7 @@ namespace DOL.GS
 
 						if (item == null)
 						{
-							log.ErrorFormat("Can't find ItemTemplate {0} for OTD MobName {1}", l.ItemTemplateID, l.MobName);
+							log.ErrorFormat("Can't find DbItemTemplate {0} for OTD MobName {1}", l.ItemTemplateID, l.MobName);
 							continue;
 						}
 
@@ -83,7 +83,7 @@ namespace DOL.GS
 							}
 							else
 							{
-								log.ErrorFormat("Same OTD ItemTemplate {0} specified multiple times for MobName {1}", l.ItemTemplateID, l.MobName);
+								log.ErrorFormat("Same OTD DbItemTemplate {0} specified multiple times for MobName {1}", l.ItemTemplateID, l.MobName);
 							}
 						}
 						else
@@ -197,7 +197,7 @@ namespace DOL.GS
 											}
 											else
 											{
-												log.ErrorFormat("Error trying to drop ItemTemplate {0} from {1}.  Item not found.", drop.ItemTemplateID, drop.MobName);
+												log.ErrorFormat("Error trying to drop DbItemTemplate {0} from {1}.  Item not found.", drop.ItemTemplateID, drop.MobName);
 											}
 										}
 									}

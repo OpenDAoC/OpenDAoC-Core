@@ -1,0 +1,127 @@
+{
+    "id":  "hibernia_lore_35_silver_beneath_the_geas",
+    "name":  "Silver Beneath the Geas",
+    "category":  "lore",
+    "realm":  3,
+    "questDependency":  "hibernia_lore_30_circle_of_unanswered_song",
+    "storytext":  "Scryer Muwn is the right voice for Coruscating Mine because silver, like song, is a thing that carries and reflects. If the fraying geas has reached the mine, it will not do so merely by stirring monsters below. It will shape the echo of tool, tunnel, and seam until the underground begins repeating the same incomplete terms you heard in Sheeroe. That matters because what repeats long enough in darkness often starts sounding natural. This chapter is about proving that the mine is not merely dangerous. It is beginning to remember wrongly in the very places where Hibernia once cut deep into the earth.",
+    "summary":  "Take Scryer Muwn\u0027s vial into Coruscating Mine, test the silver echoes below, recover proof from a geas-bound hewer, and return that proof to Muwn.",
+    "acceptText":  "Go below into Coruscating Mine. Open the vial where the silver-song is strongest, then bring me back proof from one of the hewers already answering the wrong geas. If the mine has begun echoing the same half-rite as Sheeroe, we must know before the deeper seams carry it farther.",
+    "finishText":  "Scryer Muwn says the stone you recovered proves the mine has become an echo-chamber for the same failure. That leaves only one true last chapter: the high ruined courts of Sheeroe, where the hidden side has already begun answering in its own name.",
+    "minLevel":  35,
+    "maxLevel":  39,
+    "recommendedLevel":  35,
+    "moneyReward":  0,
+    "expReward":  45000000,
+    "repeatable":  false,
+    "startObject":  {
+                        "Name":  "Scryer Muwn",
+                        "RegionID":  241
+                    },
+    "metadata":  {
+                     "chapterRole":  "the earth echoes the failure",
+                     "overarchingStory":  "An old geas that once kept courtesy between Hibernia, its sacred places, and the hidden courts is fraying. Stone, water, tomb, hill, and mine are beginning to remember only half the bargain, and the realm must learn the full song again before the veil turns hostile.",
+                     "chain":  "The Courtesy Beneath the Veil",
+                     "dbAnchors":  "Verified in production MariaDB: Scryer Muwn Realm=3 Region=241; Coruscating Mine zone Region=220 InGame=1; zonepoint 49 links Hibernia Region=241 to Coruscating Mine Region=220; geas-bound hewer Realm=0 Region=220 level 39 count 26."
+                 },
+    "steps":  [
+                  {
+                      "stepId":  "hib-lore-35-muwn",
+                      "order":  1,
+                      "type":  "talk_to_npc",
+                      "description":  "Hear Scryer Muwn explain why the mine below must now be tested.",
+                      "targetCount":  1,
+                      "npcName":  "Scryer Muwn",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "Sheeroe gave the trouble voice. The mine may give it echo. That is almost as dangerous. A repeated half-truth heard often enough below ground can begin to feel like the natural speech of stone. Take this vial with you and open it when the silver-song presses closest. Then bring me proof from one of the hewers already bent to the wrong geas."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Scryer Muwn turns the chain toward the earth itself. Coruscating Mine matters because echoes can make a broken bargain seem inevitable if left unchallenged."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-35-vial",
+                      "order":  2,
+                      "type":  "receive_item_from_npc",
+                      "description":  "Take Scryer Muwn\u0027s listening vial.",
+                      "targetCount":  1,
+                      "npcName":  "Scryer Muwn",
+                      "regionId":  241,
+                      "itemId":  "crystal_vial"
+                  },
+                  {
+                      "stepId":  "hib-lore-35-dungeon",
+                      "order":  3,
+                      "type":  "travel_to_zone",
+                      "description":  "Descend into Coruscating Mine and seek the silver-song below.",
+                      "targetCount":  1,
+                      "zoneName":  "Coruscating Mine",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The mine does not feel merely haunted. It feels resonant. Every seam and chamber seems ready to hand a broken phrase onward to the next."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-35-use-vial",
+                      "order":  4,
+                      "type":  "use_item",
+                      "description":  "Open Muwn\u0027s vial and hear how the silver below is echoing the broken geas.",
+                      "targetCount":  1,
+                      "itemId":  "crystal_vial",
+                      "regionId":  220,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The vial catches no liquid, only recurrence. The same half-courtesy you heard in circle and hill now comes back from the stone itself, stripped of mercy and made rhythmic by echo."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-35-hewer",
+                      "order":  5,
+                      "type":  "recover_item_from_enemy",
+                      "description":  "Recover an inscribed shard from a geas-bound hewer below the silver seams.",
+                      "targetCount":  1,
+                      "mobName":  "geas-bound hewer",
+                      "itemId":  "Carved_Tablet,_1_of_3",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The shard feels worked by repetition and pressure. Whatever bound the hewer did not invent a new law; it scraped at an old one until only the harshest lines remained."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-35-give-shard",
+                      "order":  6,
+                      "type":  "give_item_to_npc",
+                      "description":  "Place the inscribed shard in Scryer Muwn\u0027s hands for judgment.",
+                      "targetCount":  1,
+                      "npcName":  "Scryer Muwn",
+                      "regionId":  241,
+                      "itemId":  "Carved_Tablet,_1_of_3",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "Yes. The mine is repeating the failure exactly as I feared, sanding it down until only demand remains and exchange disappears. Then there is no more use pretending the last chapter can be delayed. Sheeroe\u0027s ruined courts must be answered where the hidden side has already begun naming itself too boldly."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Scryer Muwn sets the final chapter. The broken geas has reached stone, and the answer must now be carried back to Sheeroe\u0027s louder and more dangerous courts."
+                                             }
+                                         ]
+                  }
+              ]
+}

@@ -82,7 +82,7 @@ namespace DOL.GS
             }
             base.OnAttackEnemy(ad);
         }
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			foreach (GameNPC npc in WorldMgr.GetNPCsFromRegion(this.CurrentRegionID))
 			{
@@ -92,7 +92,7 @@ namespace DOL.GS
 						npc.RemoveFromWorld();
 				}
 			}
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
         }
         public override bool AddToWorld()
 		{
@@ -666,6 +666,7 @@ namespace DOL.AI.Brain
 		public bool CanPort = false;
 		public void PickRandomTarget()
 		{
+			PruneInactivePlayers(Enemys_To_Port);
 			foreach (GamePlayer player in Body.GetPlayersInRadius(2000))
 			{
 				if (player != null)

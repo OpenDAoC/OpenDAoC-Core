@@ -1,0 +1,99 @@
+{
+    "id":  "hibernia_lore_05_first_murmur",
+    "name":  "The First Murmur",
+    "category":  "lore",
+    "realm":  3,
+    "storytext":  "Hibernia seldom shouts when something is wrong. The first warning is usually softer than that: a grove going still, a spring answering too slowly, or old stones beginning to feel as though they are listening for a name no one living should be speaking. In Lough Derg, the standing stones south of Mag Mell have lately gone from peaceful to attentive. That is the kind of change a druid notices before anyone else does. If a murmur is moving through the land, it is best caught while it is still only a murmur.",
+    "summary":  "Take a druid\u0027s first warning to the standing stones, drive off the spirits troubling them, and bring Jahan the first proof that the land has begun listening.",
+    "acceptText":  "Go to the standing stones south of Lough Derg and see what has changed there. If anything stirs against their old peace, scatter it and carry what you learned to Jahan. He has the ear for small changes that grow into older troubles.",
+    "finishText":  "Jahan listens longer than your report strictly requires. When you finish, he says the troubling part is not that spirits gathered, but that the stones seemed ready for them. Old places do not go listening without a reason. He asks you to help him test the next place where courtesy between the living and the hidden folk seems to be failing.",
+    "minLevel":  5,
+    "maxLevel":  9,
+    "recommendedLevel":  5,
+    "moneyReward":  0,
+    "expReward":  125,
+    "repeatable":  false,
+    "startObject":  {
+                        "AssignableClassType":  "DOL.GS.Trainer.GameTrainer",
+                        "RegionID":  241
+                    },
+    "metadata":  {
+                     "chapterRole":  "first omen",
+                     "overarchingStory":  "An old geas that once kept courtesy between Hibernia, its sacred places, and the hidden courts is fraying. Stone, water, tomb, hill, and mine are beginning to remember only half the bargain, and the realm must learn the full song again before the veil turns hostile.",
+                     "chain":  "The Courtesy Beneath the Veil",
+                     "dbAnchors":  "Verified in production MariaDB: Jahan Realm=3 Region=241; South Lough Derg Standing Stones is an exploration area controller Realm=0 Region=241; grass spirit Realm=0 Region=241 level 1-2 count 11; Lough Derg zone Region=241 InGame=1."
+                 },
+    "steps":  [
+                  {
+                      "stepId":  "hib-lore-05-trainer",
+                      "order":  1,
+                      "type":  "talk_to_npc",
+                      "description":  "Hear your trainer\u0027s concern about the standing stones south of Mag Mell.",
+                      "targetCount":  1,
+                      "npcAssignableClassType":  "DOL.GS.Trainer.GameTrainer",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "Some places in Hibernia are quiet because they are empty. Some are quiet because they are listening. The standing stones south of Lough Derg have slipped from the first kind into the second. Go there, put your own senses on the matter, and do not dismiss a small wrong merely because it arrives softly."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Your trainer treats the stones as a warning worth catching early. In Hibernia, old trouble often enters by way of silence before it takes any harsher shape."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-05-stones",
+                      "order":  2,
+                      "type":  "travel_to_area",
+                      "description":  "Reach the South Lough Derg Standing Stones and feel how the place has changed.",
+                      "targetCount":  1,
+                      "areaName":  "South Lough Derg Standing Stones",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The stones do not feel desecrated. They feel expectant, as if a rite once completed here has been left unfinished for too long and the land has begun waiting for the missing words."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-05-spirits",
+                      "order":  3,
+                      "type":  "kill_enemies",
+                      "description":  "Disperse the grass spirits troubling the standing stones.",
+                      "targetCount":  4,
+                      "mobName":  "grass spirit",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The spirits did not gather here by simple mischief. They pressed close to the stones as if answering a summons too weak to be clear, but too old to ignore."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-05-jahan",
+                      "order":  4,
+                      "type":  "talk_to_npc",
+                      "description":  "Tell Jahan what the standing stones seemed to be waiting for.",
+                      "targetCount":  1,
+                      "npcName":  "Jahan",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "That is not the sound of a place being invaded. It is the sound of a place remembering poorly. There is a difference, and in Hibernia the difference matters. If the stones have begun listening without hearing the full courtesy owed to them, then the circles by Lelly\u0027s old place may be suffering the same half-memory."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Jahan gives the first shape to the chain\u0027s larger mystery. The land is not merely under attack. It may be recalling only one side of an older bargain."
+                                             }
+                                         ]
+                  }
+              ]
+}

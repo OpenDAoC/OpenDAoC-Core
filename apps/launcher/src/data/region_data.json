@@ -1,0 +1,287 @@
+{
+  "0": {
+    "RegionID": 238,
+    "RegionName": "Frontiers",
+    "Zones": [
+      {
+        "ZoneID": 299,
+        "IsFrontiers": true,
+        "ZoneName": "Thidranki",
+        "OffsetX": 72,
+        "OffsetY": 70
+      }
+    ]
+  },
+  "1": {
+    "RegionID": 239,
+    "RegionName": "Albion",
+    "Zones": [
+      {
+        "ZoneID": 0,
+        "ZoneName": "Camelot Hills",
+        "OffsetX": 67,
+        "OffsetY": 59
+      },
+      {
+        "ZoneID": 1,
+        "ZoneName": "Salisbury Plains",
+        "OffsetX": 67,
+        "OffsetY": 67
+      },
+      {
+        "ZoneID": 2,
+        "ZoneName": "Black Mtns. South",
+        "OffsetX": 59,
+        "OffsetY": 53
+      },
+      {
+        "ZoneID": 3,
+        "ZoneName": "Black Mtns. North",
+        "OffsetX": 59,
+        "OffsetY": 45
+      },
+      { "ZoneID": 4, "ZoneName": "Dartmoor", "OffsetX": 43, "OffsetY": 85 },
+      { "ZoneID": 6, "ZoneName": "Cornwall", "OffsetX": 43, "OffsetY": 77 },
+      { "ZoneID": 7, "ZoneName": "Llyn Barfog", "OffsetX": 51, "OffsetY": 45 },
+      {
+        "ZoneID": 8,
+        "ZoneName": "Campacorentin Forest",
+        "OffsetX": 59,
+        "OffsetY": 71
+      },
+      { "ZoneID": 9, "ZoneName": "Avalon Marsh", "OffsetX": 51, "OffsetY": 75 },
+      { "ZoneID": 10, "ZoneName": "Lyonesse", "OffsetX": 35, "OffsetY": 77 },
+      {
+        "ZoneID": 11,
+        "IsFrontiers": true,
+        "ZoneName": "Forest Sauvage",
+        "OffsetX": 69,
+        "OffsetY": 51
+      },
+      {
+        "ZoneID": 12,
+        "IsFrontiers": true,
+        "ZoneName": "Snowdonia",
+        "OffsetX": 61,
+        "OffsetY": 37
+      },
+      {
+        "ZoneID": 14,
+        "IsFrontiers": true,
+        "ZoneName": "Pennine Mountains",
+        "OffsetX": 69,
+        "OffsetY": 43
+      },
+      {
+        "ZoneID": 15,
+        "IsFrontiers": true,
+        "ZoneName": "Hadrian's Wall",
+        "OffsetX": 73,
+        "OffsetY": 35
+      }
+    ]
+  },
+  "2": {
+    "RegionID": 240,
+    "RegionName": "Midgard",
+    "Zones": [
+      {
+        "ZoneID": 100,
+        "ZoneName": "Vale of Mularn",
+        "OffsetX": 92,
+        "OffsetY": 82
+      },
+      {
+        "ZoneID": 101,
+        "ZoneName": "East Svealand",
+        "OffsetX": 88,
+        "OffsetY": 90
+      },
+      {
+        "ZoneID": 102,
+        "ZoneName": "West Svealand",
+        "OffsetX": 80,
+        "OffsetY": 90
+      },
+      { "ZoneID": 103, "ZoneName": "Gotar", "OffsetX": 88, "OffsetY": 98 },
+      {
+        "ZoneID": 104,
+        "ZoneName": "Muspelheim",
+        "OffsetX": 100,
+        "OffsetY": 78
+      },
+      {
+        "ZoneID": 105,
+        "ZoneName": "Myrkwood Forest",
+        "OffsetX": 92,
+        "OffsetY": 106
+      },
+      {
+        "ZoneID": 106,
+        "ZoneName": "Skona Ravine",
+        "OffsetX": 84,
+        "OffsetY": 110
+      },
+      {
+        "ZoneID": 107,
+        "ZoneName": "Vanern Swamp",
+        "OffsetX": 76,
+        "OffsetY": 106
+      },
+      { "ZoneID": 108, "ZoneName": "Raumarik", "OffsetX": 72, "OffsetY": 90 },
+      {
+        "ZoneID": 111,
+        "IsFrontiers": true,
+        "ZoneName": "Uppland",
+        "OffsetX": 88,
+        "OffsetY": 74
+      },
+      {
+        "ZoneID": 112,
+        "IsFrontiers": true,
+        "ZoneName": "Yggdra Forest",
+        "OffsetX": 80,
+        "OffsetY": 82
+      },
+      {
+        "ZoneID": 113,
+        "IsFrontiers": true,
+        "ZoneName": "Jamtland Mountains",
+        "OffsetX": 80,
+        "OffsetY": 74
+      },
+      {
+        "ZoneID": 115,
+        "IsFrontiers": true,
+        "ZoneName": "Odin's Gate",
+        "OffsetX": 72,
+        "OffsetY": 70
+      },
+      { "ZoneID": 116, "ZoneName": "Malmohus", "OffsetX": 84, "OffsetY": 118 }
+    ]
+  },
+  "3": {
+    "RegionID": 241,
+    "RegionName": "Hibernia",
+    "Zones": [
+      { "ZoneID": 200, "ZoneName": "Lough Derg", "OffsetX": 39, "OffsetY": 59 },
+      {
+        "ZoneID": 201,
+        "ZoneName": "Silvermine Mts.",
+        "OffsetX": 39,
+        "OffsetY": 67
+      },
+      {
+        "ZoneID": 202,
+        "ZoneName": "Shannon Estuary",
+        "OffsetX": 35,
+        "OffsetY": 75
+      },
+      {
+        "ZoneID": 203,
+        "ZoneName": "Cliffs of Moher",
+        "OffsetX": 27,
+        "OffsetY": 51
+      },
+      { "ZoneID": 204, "ZoneName": "Lough Gur", "OffsetX": 35, "OffsetY": 83 },
+      {
+        "ZoneID": 205,
+        "ZoneName": "Bog of Cullen",
+        "OffsetX": 43,
+        "OffsetY": 87
+      },
+      {
+        "ZoneID": 206,
+        "ZoneName": "Valley of Bri Leith",
+        "OffsetX": 47,
+        "OffsetY": 59
+      },
+      { "ZoneID": 207, "ZoneName": "Connacht", "OffsetX": 35, "OffsetY": 51 },
+      {
+        "ZoneID": 208,
+        "ZoneName": "Cursed Forest",
+        "OffsetX": 55,
+        "OffsetY": 59
+      },
+      {
+        "ZoneID": 210,
+        "IsFrontiers": true,
+        "ZoneName": "Mount Collory",
+        "OffsetX": 47,
+        "OffsetY": 51
+      },
+      {
+        "ZoneID": 211,
+        "IsFrontiers": true,
+        "ZoneName": "Cruachan Gorge",
+        "OffsetX": 39,
+        "OffsetY": 43
+      },
+      {
+        "ZoneID": 212,
+        "IsFrontiers": true,
+        "ZoneName": "Breifine",
+        "OffsetX": 47,
+        "OffsetY": 43
+      },
+      {
+        "ZoneID": 214,
+        "IsFrontiers": true,
+        "ZoneName": "Emain Macha",
+        "OffsetX": 51,
+        "OffsetY": 35
+      },
+      {
+        "ZoneID": 216,
+        "ZoneName": "Sheeroe Hills",
+        "OffsetX": 43,
+        "OffsetY": 79
+      }
+    ]
+  },
+  "11": {
+    "RegionID": 2,
+    "RegionName": "Albion Housing",
+    "Zones": [
+      { "ZoneID": 262, "ZoneName": "Stoneleigh", "OffsetX": 0, "OffsetY": 0 },
+      { "ZoneID": 20, "ZoneName": "Brisworthy", "OffsetX": 8, "OffsetY": 0 },
+      { "ZoneID": 17, "ZoneName": "Rilan", "OffsetX": 16, "OffsetY": 0 },
+      { "ZoneID": 260, "ZoneName": "Chiltern", "OffsetX": 0, "OffsetY": 8 },
+      { "ZoneID": 18, "ZoneName": "Dalton", "OffsetX": 8, "OffsetY": 8 },
+      { "ZoneID": 13, "ZoneName": "Caerwent", "OffsetX": 16, "OffsetY": 8 },
+      { "ZoneID": 261, "ZoneName": "Sherborne", "OffsetX": 0, "OffsetY": 16 },
+      { "ZoneID": 64, "ZoneName": "Aylesbury", "OffsetX": 8, "OffsetY": 16 },
+      { "ZoneID": 16, "ZoneName": "Old Sarum", "OffsetX": 16, "OffsetY": 16 }
+    ]
+  },
+  "12": {
+    "RegionID": 102,
+    "RegionName": "Midgard Housing",
+    "Zones": [
+      { "ZoneID": 117, "ZoneName": "Arothi", "OffsetX": 0, "OffsetY": 0 },
+      { "ZoneID": 122, "ZoneName": "Kaupang", "OffsetX": 8, "OffsetY": 0 },
+      { "ZoneID": 268, "ZoneName": "Stavgaard", "OffsetX": 16, "OffsetY": 0 },
+      { "ZoneID": 114, "ZoneName": "Erikstaad", "OffsetX": 0, "OffsetY": 8 },
+      { "ZoneID": 118, "ZoneName": "Carlingford", "OffsetX": 8, "OffsetY": 8 },
+      { "ZoneID": 266, "ZoneName": "Holmestrand", "OffsetX": 16, "OffsetY": 8 },
+      { "ZoneID": 119, "ZoneName": "Wyndham", "OffsetX": 0, "OffsetY": 16 },
+      { "ZoneID": 121, "ZoneName": "Frisia", "OffsetX": 8, "OffsetY": 16 },
+      { "ZoneID": 267, "ZoneName": "Nittedal", "OffsetX": 16, "OffsetY": 16 }
+    ]
+  },
+  "13": {
+    "RegionID": 202,
+    "RegionName": "Hibernia Housing",
+    "Zones": [
+      { "ZoneID": 215, "ZoneName": "Dunshire", "OffsetX": 0, "OffsetY": 0 },
+      { "ZoneID": 213, "ZoneName": "Meath", "OffsetX": 8, "OffsetY": 0 },
+      { "ZoneID": 218, "ZoneName": "Kilcullen", "OffsetX": 16, "OffsetY": 0 },
+      { "ZoneID": 219, "ZoneName": "Saeranthal", "OffsetX": 0, "OffsetY": 8 },
+      { "ZoneID": 217, "ZoneName": "Torrylin", "OffsetX": 8, "OffsetY": 8 },
+      { "ZoneID": 225, "ZoneName": "Aberillan", "OffsetX": 16, "OffsetY": 8 },
+      { "ZoneID": 273, "ZoneName": "Moycullen", "OffsetX": 0, "OffsetY": 16 },
+      { "ZoneID": 272, "ZoneName": "Tullamore", "OffsetX": 8, "OffsetY": 16 },
+      { "ZoneID": 274, "ZoneName": "Broughshane", "OffsetX": 16, "OffsetY": 16 }
+    ]
+  }
+}

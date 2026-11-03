@@ -21,10 +21,15 @@ using DOL.Language;
 using DOL.GS.PacketHandler;
 using System;
 using System.Collections.Generic;
+using DOL.GS.SalvageCalc;
+using System.Linq;
+using System.Collections;
+using DOL.Events;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
-	public class ArmorCrafting : AbstractProfession
+	public class ArmorCrafting : AdvancedCraftingSkill
 	{
 		public ArmorCrafting()
 		{
@@ -79,9 +84,67 @@ namespace DOL.GS
 			if (Util.Chance( CalculateChanceToGainPoint(player, recipe.Level)))
 			{
 				player.GainCraftingSkill(eCraftingSkill.ArmorCrafting, 1);
+				 
+                CheckForExtraCraftPointsSpell(player, eCraftingSkill.ArmorCrafting);
+				
                 base.GainCraftingSkillPoints(player, recipe);
 				player.Out.SendUpdateCraftingSkills();
 			}
 		}
-	}
+
+		public override bool CombineItems(GamePlayer player)
+        {
+			return false;
+			/*
+            if (player.TradeWindow.PartnerTradeItems == null || player.TradeWindow.PartnerItemsCount != 1)
+            {
+                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AdvancedCraftingSkill.CombineItems.OnlyCombine"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            DbInventoryItem weapon = (DbInventoryItem)player.TradeWindow.PartnerTradeItems[0];
+            List<eCraftingSkill> secondary = new List<eCraftingSkill>();
+            secondary.Add(eCraftingSkill.MetalWorking);
+            secondary.Add(eCraftingSkill.WoodWorking);
+            secondary.Add(eCraftingSkill.ClothWorking);
+
+            return EnhancementManager.HandleGenericEnhancement(player, weapon, eSkill, secondary);*/
+        }
+
+		protected override void ApplyMagicalEffect(GamePlayer player, DbInventoryItem item)
+		{
+		}
+
+		public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false, BTPlayer targetPlayer = null, bool allowDarknessFallsSeals = true)
+		{
+			EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars, silent, targetPlayer, allowDarknessFallsSeals);
+            if (!string.IsNullOrEmpty(response.Error)) return response;
+            if (response.Preview != null)
+            {
+                int qualLevelBuff = QualityAssessmentService.GetItemThresholds(weapon.Level).levelAndQuality;
+
+                response.Preview.QualityIncrease = Math.Clamp(99 - weapon.Quality, 0, qualLevelBuff);
+                response.Preview.LevelIncrease = Math.Clamp(Properties.ENHANCE_ITEM_LEVEL_MAX - weapon.Level, 0, qualLevelBuff);
+            }
+			return response;
+		}
+        public override EnhancementResult EnhanceItem(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, EnhancementPreview preview, DbItemUnique unique, GameInventoryItem originalItem)
+        { 
+			return new EnhancementResult();
+        }
+
+        public override List<string> EnhancementCompletionMessages(GamePlayer player, EnhancementPreview preview, DbItemUnique unique)
+        {
+			List<string> msgs = new List<string>();
+            if (preview.QualityIncrease > 0)
+            {
+				msgs.Add($"You have successfully improved the quality of the {unique.Name} by {preview.QualityIncrease}%.");
+            }
+            if (preview.LevelIncrease > 0)
+            {
+                msgs.Add($"You have successfully improved the power of the {unique.Name} by {preview.LevelIncrease} levels."); 
+            }
+			return msgs;
+        }
+    }
 }

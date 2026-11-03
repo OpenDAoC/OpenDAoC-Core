@@ -1,4 +1,5 @@
 ﻿using System;
+using System.IO;
 using System.Threading;
 using System.Xml;
 
@@ -123,6 +124,10 @@ namespace DOL.Logging
         {
             public NLogLoggerFactory(string configurationFilePath)
             {
+                Environment.SetEnvironmentVariable(
+                        "GOOGLE_APPLICATION_CREDENTIALS",
+                        "blackthorn-466915-0f3f6168ebd8.json" // <-- change this to your path
+                    );
                 NLog.Config.XmlLoggingConfiguration config = new(configurationFilePath);
                 NLog.LogManager.Configuration = config;
             }

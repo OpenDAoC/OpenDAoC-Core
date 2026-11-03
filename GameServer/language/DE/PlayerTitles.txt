@@ -1,6 +1,11 @@
 ﻿#All
 PlayerClass.GetTitle.none:		Keiner
 
+# Against the Odds
+Titles.AgainstOdds.Unfazed:		    Unfazed
+Titles.AgainstOdds.Unyielding:		Unyielding
+Titles.AgainstOdds.Unconquered:		Unconquered
+
 PlayerClass.Mauler.GetTitle.50:		Meistermalmer
 PlayerClass.Mauler.GetTitle.45:		Fetzer
 PlayerClass.Mauler.GetTitle.40:		Eisenfaust

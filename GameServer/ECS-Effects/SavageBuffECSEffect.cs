@@ -4,6 +4,11 @@ namespace DOL.GS
 {
     public class SavageBuffECSGameEffect : StatBuffECSEffect
     {
+        /// <summary>
+        /// If true, this buff will not cost HP when it expires (e.g., from Blissful Ignorance)
+        /// </summary>
+        public bool IsFree { get; set; }
+
         public SavageBuffECSGameEffect(in ECSGameEffectInitParams initParams) : base(initParams) { }
 
         public override void OnStopEffect()
@@ -14,6 +19,10 @@ namespace DOL.GS
 
         private void OnHealthCost()
         {
+            // Free buffs from Blissful Ignorance don't cost HP on expiration
+            if (IsFree)
+                return;
+
             if (SpellHandler.Spell.Power == 0)
                 return;
 

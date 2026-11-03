@@ -17,14 +17,19 @@
  *
  */
 using DOL.Database;
-using DOL.Language;
+using DOL.Events;
 using DOL.GS.PacketHandler;
+using DOL.GS.SalvageCalc;
+using DOL.GS.ServerProperties;
+using DOL.Language;
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace DOL.GS
 {
-    public class Tailoring : AbstractProfession
+    public class Tailoring : AdvancedCraftingSkill
     {
         public Tailoring()
         {
@@ -41,8 +46,11 @@ namespace DOL.GS
                 return "CraftersProfession.Tailor";
             }
         }
-
-		protected override bool CheckForTools(GamePlayer player, Recipe recipe)
+        public override EnhancementResult EnhanceItem(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, EnhancementPreview preview, DbItemUnique unique, GameInventoryItem originalItem)
+        { 
+            return new EnhancementResult();
+        }
+        protected override bool CheckForTools(GamePlayer player, Recipe recipe)
 		{
             bool needForge = false;
 
@@ -88,14 +96,54 @@ namespace DOL.GS
             return base.GetSecondaryCraftingSkillMinimumLevel(recipe);
         }
 
-		public override void GainCraftingSkillPoints(GamePlayer player, Recipe recipe)
+				public override void GainCraftingSkillPoints(GamePlayer player, Recipe recipe)
+		{
+			if (Util.Chance(CalculateChanceToGainPoint(player, recipe.Level)))
+			{
+				player.GainCraftingSkill(eCraftingSkill.Tailoring, 1);
+				
+				// Check for extra craft points spell and grant bonus
+				CheckForExtraCraftPointsSpell(player, eCraftingSkill.Tailoring);
+				
+				base.GainCraftingSkillPoints(player, recipe);
+				player.Out.SendUpdateCraftingSkills();
+			}
+		}
+
+        public override bool CombineItems(GamePlayer player)
         {
-            if (Util.Chance(CalculateChanceToGainPoint(player, recipe.Level)))
+            return false;
+            /*
+            if (player.TradeWindow.PartnerTradeItems == null || player.TradeWindow.PartnerItemsCount != 1)
             {
-                player.GainCraftingSkill(eCraftingSkill.Tailoring, 1);
-                base.GainCraftingSkillPoints(player, recipe);
-                player.Out.SendUpdateCraftingSkills();
+                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AdvancedCraftingSkill.CombineItems.OnlyCombine"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
             }
+
+            DbInventoryItem weapon = (DbInventoryItem)player.TradeWindow.PartnerTradeItems[0];
+
+            List<eCraftingSkill> secondary = new List<eCraftingSkill>();
+            secondary.Add(eCraftingSkill.LeatherCrafting);
+            secondary.Add(eCraftingSkill.ClothWorking);
+            return EnhancementManager.HandleGenericEnhancement(player, weapon, eSkill, secondary);*/
+
+        }
+
+        protected override void ApplyMagicalEffect(GamePlayer player, DbInventoryItem item)
+        {
+        }
+        public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false, BTPlayer targetPlayer = null, bool allowDarknessFallsSeals = true)
+        {
+            EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars, silent, targetPlayer, allowDarknessFallsSeals);
+            if (!string.IsNullOrEmpty(response.Error)) return response;
+            if (response.Preview != null)
+            {
+                int qualLevelBuff = QualityAssessmentService.GetItemThresholds(weapon.Level).levelAndQuality;
+
+                response.Preview.QualityIncrease = Math.Clamp(99 - weapon.Quality, 0, qualLevelBuff);
+                response.Preview.LevelIncrease = Math.Clamp(Properties.ENHANCE_ITEM_LEVEL_MAX - weapon.Level, 0, qualLevelBuff);
+            }
+            return response;
         }
     }
 }

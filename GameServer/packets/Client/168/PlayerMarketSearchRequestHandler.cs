@@ -150,6 +150,9 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 			// -------------------------------------------------------------------
 			// search result output
+			if (!DOL.GS.CharacterModeRules.CanUseSharedEconomy(client.Player))
+				return;
+
 			(client.Player.TargetObject as IGameInventoryObject).SearchInventory(client.Player, search);
 		}
 

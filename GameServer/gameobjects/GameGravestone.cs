@@ -1,4 +1,5 @@
 using System;
+using Blackthorn.GS;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.Language;
@@ -15,12 +16,19 @@ namespace DOL.GS
 
         public DateTime CreationTime { get; private set; }
 
+        public long XPValue => _xpValue;
+
         public static void Create(GamePlayer player, long xpValue)
         {
             GameGravestone gravestone = GravestoneService.PruneExcessGravestonesAndGetReusable(player);
 
             if (gravestone != null)
+            {
+                if (player is BTPlayer btPlayer)
+                    PvEPlayerCorpse.SpawnCorpse(gravestone, btPlayer);
+
                 gravestone.Delete();
+            }
             else
                 gravestone = new();
 
@@ -37,9 +45,16 @@ namespace DOL.GS
         public long Consume()
         {
             long xpValue = _xpValue;
+            string ownerId = OwnerID; // Capture before Delete() clears the object state.
             _xpValue = 0;
             Delete();
             DeleteFromDatabase();
+
+            // Notify the owning player's launcher immediately so the grave marker
+            // disappears from btmap without waiting for a manual refresh.
+            if (ClientService.Instance.GetPlayerByDBID(ownerId) is BTPlayer btPlayer)
+                btPlayer.WebSocket?.SendAllMapObjects();
+
             return xpValue;
         }
 

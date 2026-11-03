@@ -10,7 +10,7 @@ namespace DOL.GS.RealmAbilities
 {
     public class AtlasOF_Volley : TimedRealmAbility
     {
-        public const int DISABLE_DURATION = 15000;
+        public const int DISABLE_DURATION = 15000; // 15 seconds
 
         private GamePlayer _player;
 
@@ -53,10 +53,7 @@ namespace DOL.GS.RealmAbilities
             return 15;
         }
 
-        public override bool CheckRequirement(GamePlayer player)
-        {
-            return AtlasRAHelpers.GetLongshotLevel(player) >= 1;
-        }
+        public override bool CheckRequirement(GamePlayer player) { return player.Level >= 40 && player.GetAbility<AtlasOF_Longshot>()?.Level >= 1; }
 
         public override void Execute(GameLiving living)
         {
@@ -67,6 +64,12 @@ namespace DOL.GS.RealmAbilities
 
             if (CheckPreconditions(_player, DEAD | SITTING | MEZZED | STUNNED))
                 return;
+
+            if (living.Level < 40)
+            {
+                _player.Out.SendMessage("You are too low level to use this ability!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
 
             if (_player.CurrentRegion.IsDungeon)
             {
@@ -187,6 +190,19 @@ namespace DOL.GS.RealmAbilities
             list.Add("Once you are ready to fire, you can fire up to 5 arrows by hitting your bow button in succession.");
             list.Add("\nTarget: Ground");
             list.Add("Range: Minimum 66% of player range.");
+        }
+
+        public override IList<string> DelveInfo {   get
+            {
+                var delveInfoList = new List<string>();
+                delveInfoList.Add("Ground-targetted archery attack that fires successive arrows at a random target in a given area. To use this ability, choose a ground target. This target must be at least 66% of your bow's normal max range away from you.");
+                delveInfoList.Add("Once you are ready to fire, you can fire up to 5 arrows by hitting your bow button in succession.");
+                delveInfoList.Add("\nTarget: Ground");
+                delveInfoList.Add("Range: Minimum 66% of player range.");
+                delveInfoList.Add("Pre-Requisite: Longshot lvl 1");
+
+                return delveInfoList;
+            }
         }
     }
 }

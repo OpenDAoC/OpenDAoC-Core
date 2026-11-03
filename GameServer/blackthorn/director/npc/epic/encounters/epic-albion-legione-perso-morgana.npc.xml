@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="epic-albion-legione-perso-morgana"
+     version="6"
+     name="Morgana"
+     model="65"
+     level="90"
+     size="50"
+     realm="0"
+     speed="240"
+     factionId="64"
+     guild="">
+    <behaviors>
+        <aggressive aggroLevel="0" aggroRange="0" />
+    </behaviors>
+    <equipment>
+        <item slot="TorsoArmor"
+              model="58"
+              color="43" />
+    </equipment>
+    <spells>
+        <spell key="legione-perso-morgana-fireball"
+               name="Morgana's Fireball"
+               type="DirectDamage"
+               target="Enemy"
+               level="90"
+               range="1500"
+               damage="500"
+               damageType="10"
+               castTime="2"
+               clientEffect="320"
+               icon="3475"
+               power="0"
+               costPower="false"
+               uninterruptible="true"
+               isDynamic="true" />
+    </spells>
+    <on-spawn>
+        <actions>
+            <play-effect effectId="208"
+                         target="self"
+                         radius="1800" />
+            <start-timer id="fire-over-the-monastery-delay"
+                         duration="8s" />
+            <cast spell="legione-perso-morgana-fireball"
+                  target="director:epic-albion-lunaris-primus-pilus" />
+            <start-attack target="director:epic-albion-lunaris-primus-pilus"
+                          delay="3s" />
+        </actions>
+    </on-spawn>
+    <cue id="fire-over-the-monastery">
+        <conditions>
+            <in-combat />
+            <has-target />
+            <timer-elapsed id="fire-over-the-monastery-delay" />
+        </conditions>
+        <repeat every="8s">
+            <cast spell="legione-perso-morgana-fireball"
+                  target="current-target" />
+        </repeat>
+    </cue>
+</npc>

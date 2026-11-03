@@ -36,7 +36,7 @@ namespace DOL.GS.PlayerClass
 			m_tertiaryStat = eStat.STR;
 			m_manaStat = eStat.CHR;
 			m_wsbase = 360;
-			m_baseHP = 720;
+			m_baseHP = 770;
 		}
 
 		public override eClassType ClassType
@@ -56,7 +56,7 @@ namespace DOL.GS.PlayerClass
 
 		public override ushort MaxPulsingSpells
 		{
-			get { return 2; }
+			get { return 1; }
 		}
 
 		public override List<PlayerRace> EligibleRaces => new List<PlayerRace>()

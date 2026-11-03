@@ -36,8 +36,10 @@ namespace DOL.GS.Scripts
         public static void ScriptUnloaded(DOLEvent e, object sender, EventArgs args)
         {
             //legionArea.UnRegisterPlayerEnter(new DOLEventHandler(PlayerEnterLegionArea));
-            WorldMgr.GetRegion(249).RemoveArea(legionArea);
-
+            if (legionArea != null)
+            {
+                WorldMgr.GetRegion(249).RemoveArea(legionArea);
+            }
             //GameEventMgr.RemoveHandler(GameLivingEvent.Dying, new DOLEventHandler(PlayerKilledByLegion));
         }
 
@@ -67,7 +69,7 @@ namespace DOL.GS.Scripts
         public override int MaxHealth
         {
             get { return 300000; }
-        }
+        } 
 
         public override bool AddToWorld()
         {
@@ -104,7 +106,7 @@ namespace DOL.GS.Scripts
 
             return base.HasAbility(keyName);
         }
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
             foreach (GameNPC npc in GetNPCsInRadius(5000))
             {
@@ -145,7 +147,7 @@ namespace DOL.GS.Scripts
                 ReportNews(killer);
             }
 
-            base.ProcessDeath(killer);
+            base.ProcessDeath(killer, measure);
         }
         public void BroadcastMessage(String message)
         {
@@ -154,7 +156,7 @@ namespace DOL.GS.Scripts
                 player.Out.SendMessage(message, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
             }
         }
-        public override void EnemyKilled(GameLiving enemy)
+        public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)
         {
             if (enemy != null && enemy is GamePlayer)
             {
@@ -277,6 +279,7 @@ namespace DOL.GS.Scripts
             foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
                 player.KillsLegion++;
+                player.Achieve(AchievementUtils.AchievementNames.Legion_Kills);
                 count++;
             }
             return count;
@@ -366,7 +369,7 @@ namespace DOL.AI.Brain
                     }
                 }
                 #endregion
-                if (!CanThrow)
+                if (!CanThrow && Body.HealthPercent > 10)
                 {
                     ECSGameTimer throwPlayer = new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(ThrowPlayer), Util.Random(40000, 65000));//throw players
                     Body.TempProperties.SetProperty("legion_throw", throwPlayer);

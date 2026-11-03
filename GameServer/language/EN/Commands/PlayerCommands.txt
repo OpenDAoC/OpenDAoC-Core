@@ -41,14 +41,14 @@ PLCommands.AFK.Msg.Off:				Your AFK flag is now off.
 PLCommands.AFK.Msg.On:					Your AFK flag is now on.
 
 ## /anonymous
-PLCommands.Anonymous.Syntax.Anon:                   '/anonymous' or '/anon' - Enables/disables anonymous mode, which hides you from player searches (e.g., '/who').
+PLCommands.Anonymous.Syntax.Anon:                   '/anonymous' or '/anon' - Enables/disables anonymous mode, which hides you from player searches (e.g., '/who'). Add loc to stay listed but hide your location, or friends to stay visible only to your friends list.
 PLCommands.Anonymous.Err.Disabled:			Anonymous mode is currently disabled.
 PLCommands.Anonymous.Msg.Off:				You are no longer anonymous.
 PLCommands.Anonymous.Msg.On:				You are now anonymous.
 
 ## /appeal
 Scripts.Players.Appeal.NeedMoreDetail:			Your appeal has NOT been submitted. Please reenter your appeal with additional details.
-Scripts.Players.Appeal.AlreadyActiveAppeal:		You already have an active appeal. Please wait for the server staff to address your current appeal before submitting another.
+Scripts.Players.Appeal.AlreadyActiveAppeal:		You already have an active appeal. Please wait for the Blackthorn server team to address your current appeal before submitting another.
 Scripts.Players.Appeal.DoNotHaveAppeal:			You do not have an appeal to cancel, or it has already been closed for you.
 Scripts.Players.Appeal.StaffClosedYourAppeal:	{0} [TEAM] has closed your appeal.
 Scripts.Players.Appeal.PleaseBePatient:			Please be patient while we work to address your concern as quickly as possible.
@@ -149,6 +149,7 @@ Scripts.Players.Battlegroup.Private:			The battlegroup is now private.
 Scripts.Players.Battlegroup.Public:			The battlegroup is now public.
 Scripts.Players.Battlegroup.BattlegroupCount:		There are currently {0} members in your battlegroup.
 Scripts.Players.Battlegroup.BattleGroupLootNormal:	The battlegroup loot type is set to normal.
+Scripts.Players.Battlegroup.BattleGroupLootAutoSplit: The battlegroup loot type is set to autosplit.
 Scripts.Players.Battlegroup.BattlegroupLootThresholdOff:The battlegroup lootlevel is currently off.
 Scripts.Players.Battlegroup.BattlegroupLootThresholdOn:	The battlegroup lootlevel is currently {0}.
 Scripts.Players.Battlegroup.BattleGroupLootTreasurer:	The battlegroup loot type is set to go to the treasurer.
@@ -157,6 +158,19 @@ Scripts.Players.Battlegroup.BattlegroupTreasurerIs:	The treasurer of the battleg
 Scripts.Players.Battlegroup.BattlegroupTreasurerIsYou:	You have been made treasurer of the battlegroup.
 Scripts.Players.Battlegroup.BattlegroupTreasurerOff:	The battlegroup does not currently  have a treasurer.
 Scripts.Players.Battlegroup.BattlegroupTreasurerOn:	You have changed the treasurer of the Battlegroup to: {0}.
+
+## /buff
+PLCommands.Buff.Err.NotAllowed:						This command can only be used in your homeland, border/portal keeps or dungeon entrances.
+PLCommands.Buff.Err.NotInGroup:						You must be in a group to target by class.
+PLCommands.Buff.Err.ClassNotFound:					Your target is not in group.
+PLCommands.Buff.Err.TooFarAway:						{0} is too far away!
+PLCommands.Buff.Err.NoTarget:						You need a target!
+PLCommands.Buff.Err.CantSeeTarget:					Your target is not in view!
+PLCommands.Buff.Err.InvalidShortcut:				"{0}" is not a valid shortcut.
+PLCommands.Buff.Err.NoBuffAvailable:				"{0}" doesn't match any buff you can cast.
+PLCommands.Buff.Err.NoPet:							You don't have a pet.
+PLCommands.Buff.Warn.SomeOutOfRange:				Could not reach (too far away): {0}
+PLCommands.Buff.Err.NotEnoughPower:					You don't have enough power to cast that!
 
 ## /bind
 GamePlayer.Bind.Bound:						        You are now bound to this location.
@@ -338,28 +352,31 @@ Scripts.Player.Guild.Help.GuildBuff:			'/gc buff <crafting, rps, xp>' sets the g
 Scripts.Player.Guild.Help.GuildBuyBanner:		'/gc buybanner' - Spend points to buy a guild banner.	
 Scripts.Player.Guild.Help.GuildCancel:			'/gc cancel <option> [value]' to cancel all command done before	
 Scripts.Player.Guild.Help.GuildClaim:			'/gc claim' to claim a keep	
+Scripts.Player.Guild.Help.GuildRelease:		'/gc release' to release the guild's claim on a keep	
+Scripts.Player.Guild.Help.GuildUpgrade:		'/gc upgrade <level>' sets the maximum level of a keep claimed by the guild; use the current level to cancel a pending change	
 Scripts.Player.Guild.Help.GuildDecline:			'/gc decline' to decline the enter in guild	
 Scripts.Player.Guild.Help.GuildDemote:			'/gc demote [name] <rank#>' to set the rank from 0 to 10 of the player to an inferior rank	
-Scripts.Player.Guild.Help.GuildDeposit:			'/gc deposit <amount>' puts money into the guild bank account.
+Scripts.Player.Guild.Help.GuildDeposit:			'/gc deposit <copp|silv|gold|plat> <amount>' puts money into the guild bank account.
 Scripts.Player.Guild.Help.GuildDues:			'/gc dues <amount>' to set your guild dues %. {0}-{1}% <0 is off>
 Scripts.Player.Guild.Help.GuildEdit:			'/gc edit' to show list of all option in guild edit	
 Scripts.Player.Guild.Help.GuildEditACHear:		'/gc edit <ranknum> achear <y/n>' edits this rank to be able to hear Alliance chat	
 Scripts.Player.Guild.Help.GuildEditACSpeak:		'/gc edit <ranknum> acspeak <y/n>' edits this rank to be able to speak in Alliance chat	
 Scripts.Player.Guild.Help.GuildEditAlli:		'/gc edit <ranknum> alli <y/n>'  to allow a rank to enter/leave alliances (create a diplomatic officer)	
-Scripts.Player.Guild.Help.GuildEditClaim:		'/gc edit <ranknum> claim <y/n>'  to allow a rank to enter/leave alliances (create a diplomatic officer)	
+Scripts.Player.Guild.Help.GuildEditClaim:		'/gc edit <ranknum> claim <y/n>' allows rank <ranknum> to claim a keep	
 Scripts.Player.Guild.Help.GuildEditDues:		'/gc edit <ranknum> dues <y/n>'  to be able to change guild dues	
 Scripts.Player.Guild.Help.GuildEditEmblem:		'/gc edit <ranknum> emblem <y/n>' used the edit the rank of members who are allowed to wear the guild emblem on their cloak or shield.	
 Scripts.Player.Guild.Help.GuildEditGCHear:		'/gc edit <ranknum> gchear <y/n>' edits this rank to be able to hear guild chat	
 Scripts.Player.Guild.Help.GuildEditGCSpeak:		'/gc edit <ranknum> gcspeak <y/n>' edits this rank to be able to speak in guild chat	
-Scripts.Player.Guild.Help.GuildEditInvite:		'/gc edit <ranknum> invite <y/n>' edits this rank with the ability to invite members into the guild	
+Scripts.Player.Guild.Help.GuildEditInvite:		'/gc edit <ranknum> invite <y/n>' edits this rank with the ability to invite members into the guild
+Scripts.Player.Guild.Help.GuildEditSelfInvite:		'/gc edit <ranknum> selfinvite <y/n>' edits this rank with the ability to bring their own alts into the guild via /gc selfinvite
 Scripts.Player.Guild.Help.GuildEditOCHear:		'/gc edit <ranknum> ochear <y/n>' edits this rank to be able to hear Officer chat	
 Scripts.Player.Guild.Help.GuildEditOCSpeak:		'/gc edit <ranknum> ocspeak <y/n>' edits this rank to be able to speak in Officer chat	
 Scripts.Player.Guild.Help.GuildEditPromote:		'/gc edit <ranknum> promote <y/n>' edits this rank with the ability to promote/demote lower in rank	
 Scripts.Player.Guild.Help.GuildEditRankLevel:		'/gc edit <ranknum> ranklevel <level>'  used to set the rank hierarchy	
-Scripts.Player.Guild.Help.GuildEditRelease:		'/gc edit <ranknum> release <y/n>'  to set release the keep you have claim before	
+Scripts.Player.Guild.Help.GuildEditRelease:		'/gc edit <ranknum> release <y/n>' allows rank <ranknum> to release the guild's claim on a keep	
 Scripts.Player.Guild.Help.GuildEditRemove:		'/gc edit <ranknum> remove <y/n>' edits this rank with the ability to remove those below him in rank	
 Scripts.Player.Guild.Help.GuildEditTitle:		'/gc edit <ranknum> title <text>' sets the title for a specific rank <#> for this guild	
-Scripts.Player.Guild.Help.GuildEditUpgrade:		'/gc edit <ranknum> upgrade <y/n>'  to allow a rank to enter/leave alliances (create a diplomatic officer)	
+Scripts.Player.Guild.Help.GuildEditUpgrade:		'/gc edit <ranknum> upgrade <y/n>' allows rank <ranknum> to upgrade a keep claimed by the guild	
 Scripts.Player.Guild.Help.GuildEditView:		'/gc edit <ranknum> view <y/n>'  edits this rank with the ability to display the /gc info screen	
 Scripts.Player.Guild.Help.GuildEditWithdraw:		'/gc edit <ranknum> withdraw <y/n>'  to be able to withdraw from guild bank	
 Scripts.Player.Guild.Help.GuildEmail:			'/gc email <contact@guildpage.com>' is an additional line set by the leader that can be displayed in a /gc info command, as well as on the Herald.	
@@ -373,6 +390,7 @@ Scripts.Player.Guild.Help.GuildGMRemovePlayer:		'/gc removeplayer <player> from 
 Scripts.Player.Guild.Help.GuildGMRename:		'/gc rename <OldName> to <NewName' Rename guild from OldName to NewName	
 Scripts.Player.Guild.Help.GuildInfo:			'/gc info' to show information on the guild	
 Scripts.Player.Guild.Help.GuildInvite:			'/gc invite [name]' to invite targeted player to join the guild	
+Scripts.Player.Guild.Help.GuildSelfInvite:      '/gc selfinvite [guildedcharacter]' run this on the character you want to bring INTO a guild, naming one of your own characters that is already in that guild.
 Scripts.Player.Guild.Help.GuildLeader:			'/gc leader [name]' to set leader successor	
 Scripts.Player.Guild.Help.GuildList:			'/gc list' to show all guild in your realm	
 Scripts.Player.Guild.Help.GuildMotd:			'/gc motd <text>' to set the message of the day of the guild	
@@ -381,7 +399,8 @@ Scripts.Player.Guild.Help.GuildOMotd:			'/gc omotd <text>' to set the message of
 Scripts.Player.Guild.Help.GuildPromote:			'/gc promote [name] <rank#>' to promote player to a superior rank	
 Scripts.Player.Guild.Help.GuildQuit:			'/gc quit' to leave the guild	
 Scripts.Player.Guild.Help.GuildRanks:			'/gc ranks' to show rank information for the guild	
-Scripts.Player.Guild.Help.GuildRemAccount:		'/gc removeaccount <accountname>' to remove every character of the account from the guild	
+Scripts.Player.Guild.Help.GuildRemAccount:		'/gc removeaccount <accountname>' to remove every character of the account from the guild
+Scripts.Player.Guild.Help.GuildKickAccount:		'/gc kickaccount <playername>' to remove every character on that player's account from the guild
 Scripts.Player.Guild.Help.GuildRemove:			'/gc remove <playername>' to remove the player from the guild	
 Scripts.Player.Guild.Help.GuildUsage:			Usage:	
 Scripts.Player.Guild.Help.GuildWebpage:			'/gc webpage <the.guildpage.com>' is an additional line set by the leader that can be display in a /gc info command, as well as on the Herald.	
@@ -474,8 +493,14 @@ Scripts.Player.Guild.InviteNoSelected:			You must select a player.
 Scripts.Player.Guild.InviteNoSelf:			You can't invite your self.	
 Scripts.Player.Guild.InviteNotThis:			You cannot invite this member.	
 Scripts.Player.Guild.InviteRecieved:			{0} has invited you to join their guild.	
-Scripts.Player.Guild.InviteSent:			You have invited {0} to join your guild.	
-Scripts.Player.Guild.Keep:				Your Guild has currently Claimed {0}.	
+Scripts.Player.Guild.InviteSent:			You have invited {0} to join your guild.
+Scripts.Player.Guild.SelfInviteNotYourAccount:		That character does not belong to your account.
+Scripts.Player.Guild.SelfInviteNotInGuild:		{0} is not in a guild.
+Scripts.Player.Guild.SelfInviteGuildNotFound:		Could not find the guild for that character.
+Scripts.Player.Guild.SelfInviteNoPermission:		{0} does not have permission to bring alts into the guild.
+Scripts.Player.Guild.SelfInviteConfirm:			Do you want to join the guild '{0}' using your character {1}?
+Scripts.Player.Guild.SelfInviteNote:			Alt of {0}
+Scripts.Player.Guild.Keep:				Your Guild has currently Claimed {0}. Current level: {1}; maximum level: {2}.	
 Scripts.Player.Guild.LevelUp:				[Guild] Your guild has advanced to level {0}!	
 Scripts.Player.Guild.LoginsOff:				You will no longer be notified of guild members logging in, type /gc logins to start receiving notifications.	
 Scripts.Player.Guild.LoginsOn:				You will once again be notified of guild members logging in, type /gc logins to stop receiving notifications.	
@@ -510,7 +535,9 @@ Scripts.Player.Guild.RankEmblemSet:			You have {0} the emblem of the rank {1}.
 Scripts.Player.Guild.RankGCHearSet:			You have {0} the GCHear of the rank {1}.	
 Scripts.Player.Guild.RankGCSpeakSet:			You have {0} the GCSpeak of the rank {1}.	
 Scripts.Player.Guild.RankInviteSet:			You have {0} the Invite of the rank {1}.	
-Scripts.Player.Guild.RankLevelSet:			You have set the level of the rank to {0}.	
+Scripts.Player.Guild.RankLevelSet:			You have set the level of the rank to {0}.
+Scripts.Player.Guild.RankSelfInviteSet:			You have {0} the SelfInvite of the rank {1}.
+Scripts.Player.Guild.RankNumberInvalid:			The rank number must be between 0 and 9.
 Scripts.Player.Guild.RankOCHearSet:			You have {0} the OCHear of the rank {1}.	
 Scripts.Player.Guild.RankOCSpeakSet:			You have {0} the OCSpeak of the rank {1}.	
 Scripts.Player.Guild.RankPromoteSet:			You have {0} the Promote of the rank {1}.	

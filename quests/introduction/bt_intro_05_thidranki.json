@@ -1,0 +1,126 @@
+{
+  "id": "bt_intro_05_thidranki",
+  "questId": 889104,
+  "name": "Blackthorn Introduction VI: The Border Lesson",
+  "storytext": "A healer offers to guide you through your first trip to Thidranki. Blackthorn wants its newer fighters to understand organized battleground RvR before the frontiers swallow them whole.",
+  "summary": "Learn what Thidranki is, travel to a border keep, buy a Battlegrounds Necklace from a live Medallion Merchant, enter Thidranki, and hear how bolster works there.",
+  "acceptText": "When you are ready, speak with a healer about Thidranki and the first lessons of organized RvR.",
+  "finishText": "You have completed your first lesson in Thidranki. You now understand how Blackthorn introduces battleground RvR and bolster.",
+  "minLevel": 10,
+  "maxLevel": 35,
+  "recommendedLevel": 15,
+  "moneyReward": 10000,
+  "expReward": 1500,
+  "repeatable": false,
+  "category": "Introduction",
+  "realm": 0,
+  "startObject": {
+    "AssignableClassType": "DOL.GS.GameHealer"
+  },
+  "finishType": 1,
+  "metadata": {
+    "chain": "Blackthorn Introduction",
+    "chapterRole": "Battleground Threshold",
+    "dbGrounding": "Production DB validates live Medallion Merchant NPCs with class DOL.GS.Scripts.OFMerchant in each realm border region, merchant lists OFMerchant_Alb/OFMerchant_Mid/OFMerchant_Hib selling battlegrounds_necklace, and Thidranki as in-game zoneId 238. ZoneId 299 is Old Thidranki and is not in game."
+  },
+  "steps": [
+    {
+      "stepId": "intro-05-healer-briefing",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Speak with a healer about Thidranki.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameHealer",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Thidranki is a battleground meant to introduce you to organized RvR, scouting, and keep fighting without throwing you immediately into the largest wars. Travel to a border keep, speak with the Medallion Merchant there, and buy a Battlegrounds Necklace."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Thidranki is the training ground between ordinary leveling and the full frontiers."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-05-border-merchant",
+      "order": 2,
+      "type": "talk_to_npc",
+      "description": "Visit a border keep and speak with the Medallion Merchant.",
+      "targetCount": 1,
+      "npcClassType": "DOL.GS.Scripts.OFMerchant",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Buy a Battlegrounds Necklace, place it in your Mythical slot, then wait on the portal pad. When your realm controls the route, it will carry you into Thidranki."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-05-buy-necklace",
+      "order": 3,
+      "type": "buy_item_from_merchant",
+      "description": "Buy a Battlegrounds Necklace.",
+      "targetCount": 1,
+      "itemId": "battlegrounds_necklace"
+    },
+    {
+      "stepId": "intro-05-travel-thid",
+      "order": 4,
+      "type": "travel_to_zone",
+      "description": "Wear the necklace, wait on the pad, and travel to Thidranki.",
+      "targetCount": 1,
+      "zoneId": 238,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "You arrive in Thidranki, where Blackthorn expects newer realm fighters to learn movement, keeps, and bracketed RvR pressure."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-05-healer-bolster",
+      "order": 5,
+      "type": "talk_to_npc",
+      "description": "Speak with a healer in Thidranki about bolster.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameHealer",
+      "zoneId": 238,
+      "prerequisite": {
+        "type": "BeInZone",
+        "failMessage": "You must be inside Thidranki to take this lesson."
+      },
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Inside Thidranki, bolster helps lower-level fighters compete by scaling them toward the battleground's intended power. It is support, not perfection. Your real level, gear, training, and decisions still matter. If you understand, answer with [I understand]."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-05-confirm",
+      "order": 6,
+      "type": "whisper_to_npc",
+      "description": "Whisper \"I understand\" to a healer in Thidranki.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameHealer",
+      "phrase": "I understand",
+      "zoneId": 238,
+      "prerequisite": {
+        "type": "BeInZone",
+        "failMessage": "You must be inside Thidranki to finish this lesson."
+      },
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Good. Then you have seen the threshold between ordinary field work and realm war."
+        },
+        {
+          "type": "FinishQuestAtNPC"
+        }
+      ]
+    }
+  ]
+}

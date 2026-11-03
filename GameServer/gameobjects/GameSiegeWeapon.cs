@@ -178,7 +178,12 @@ namespace DOL.GS
 		{
 			get { return m_itemId; }
 			set { m_itemId = value; }
-		} 
+		}
+
+		// --- Boiling-oil vulnerability ---
+		private long m_oilVulnerableUntil;
+		public bool IsOilVulnerable => GameLoop.GameLoopTime < m_oilVulnerableUntil;
+		public void ApplyOilVulnerability(long durationMs) => m_oilVulnerableUntil = GameLoop.GameLoopTime + durationMs; 
 
 		/// <summary>
 		/// Base damage for this siege, used to calculate damage against specific targets
@@ -269,7 +274,7 @@ namespace DOL.GS
 				return;
 			} 
 
-			if (!Owner.TargetInView)
+			if (ServerLineOfSight.IsAuthoritative(this, Owner.TargetObject) ? !ServerLineOfSight.HasLineOfSight(this, Owner.TargetObject) : !Owner.TargetInView)
 			{
 				Owner.Out.SendMessage("Target is not in view!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
 				return;
@@ -291,8 +296,19 @@ namespace DOL.GS
 			SetGroundTarget(Owner.TargetObject.X, Owner.TargetObject.Y, Owner.TargetObject.Z);
 			TargetObject = Owner.TargetObject;
 			SiegeWeaponTimer.CurrentAction = SiegeTimer.eAction.Aiming;
-            Heading = GetHeading( GroundTarget );
-			PreAction();
+
+			bool isFixedSiege = HookPoint != null || !EnableToMove;
+
+			if (isFixedSiege)
+			{
+				TurnTo(Owner.TargetObject);
+				PreAction(false);
+			}
+			else
+			{
+				TurnTo(Owner.TargetObject);
+				PreAction(true);
+			}
 			if (Owner != null)
 			{
 				Owner.Out.SendMessage(GetName(0, true) + " is turning to your target. (" + (GetActionDelay(SiegeTimer.eAction.Aiming) / 1000).ToString("N") + "s)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -317,11 +333,21 @@ namespace DOL.GS
 			return delay;
 		}
 
-		public void Move()
+		public virtual void Move()
 		{
 			if (!CanUse()) return;
-			if (!EnableToMove) return;
-			if (Owner == null || !Owner.GroundTarget.IsValid) return;
+			if (!EnableToMove)
+			{
+				if (Owner != null)
+					Owner.Out.SendMessage("This siege weapon cannot be moved!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+			if (Owner == null) return;
+			if (!Owner.GroundTarget.IsValid)
+			{
+				Owner.Out.SendMessage("You must set a ground target first!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
             if ( !this.IsWithinRadius( Owner.GroundTarget, 1000 ) )
 			{
 				Owner.Out.SendMessage("Ground target is too far away to move to!", eChatType.CT_System,
@@ -375,7 +401,7 @@ namespace DOL.GS
 			CurrentState |= eState.Aimed;
 			if (Owner != null)
 			{
-				Owner.Out.SendMessage("Your " + Name + " is now aimed!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				Owner.Out.SendMessage("Your " + Name + " is now aimed! (CurrentState=" + CurrentState + ")", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
 		}
 		public void Armed()
@@ -384,7 +410,7 @@ namespace DOL.GS
 			CurrentState |= eState.Armed;
 			if (Owner != null)
 			{
-				Owner.Out.SendMessage("Your " + Name + " is now armed!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				Owner.Out.SendMessage("Your " + Name + " is now armed! (CurrentState=" + CurrentState + ")", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
 		}
 		public virtual void Fire()
@@ -394,13 +420,13 @@ namespace DOL.GS
 			{
 				if (Owner != null)
 				{
-					Owner.Out.SendMessage("The " + Name + " is not ready to fire yet!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					Owner.Out.SendMessage("The " + Name + " is not ready to fire yet! (CurrentState=" + CurrentState + ", Armed=" + ((CurrentState & eState.Armed) == eState.Armed) + ", Aimed=" + ((CurrentState & eState.Aimed) == eState.Aimed) + ")", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				}
 				return;
 			}
 			if (TargetObject != null)
 				SetGroundTarget(TargetObject.X, TargetObject.Y, TargetObject.Z);
-			if (!GroundTarget.IsValid)
+			if (GroundTarget == null)
 				return;
 
 			//Range Checks
@@ -434,6 +460,28 @@ namespace DOL.GS
 		public virtual int CalcDamageToTarget(GameLiving target)
 		{
 			return BaseDamage;
+		}
+
+		public virtual int GetDamageVariance(GameLiving target) => 50;
+
+		public int GetDamageToTarget(GameLiving target)
+		{
+			int damage = (int) (CalcDamageToTarget(target) * RelicMgr.GetSiegeDamageMultiplier(siegeRealm: Owner?.Realm ?? Realm, target: target));
+
+			if (Owner == null)
+				return damage;
+
+			AbstractGameKeep keep = target switch
+			{
+				GameKeepDoor door => door.Component?.Keep,
+				GameKeepComponent component => component.Keep,
+				_ => null
+			};
+
+			if (keep == null)
+				return damage;
+
+			return (int)(damage * SupplyCampService.Instance.GetSiegeDamageMultiplier(keep, Owner.Realm));
 		}
 
 		public virtual void DoDamage()
@@ -516,7 +564,7 @@ namespace DOL.GS
         /// </summary>
         /// <param name="action"></param>
         /// <returns></returns>
-        public int GetActionDelay(SiegeTimer.eAction action)
+        public virtual int GetActionDelay(SiegeTimer.eAction action)
 		{
 			if (action == SiegeTimer.eAction.Fire && GroundTarget.IsValid)
                 return (int)( ActionDelay[(int)action] + this.GetDistanceTo( GroundTarget ) );
@@ -564,7 +612,7 @@ namespace DOL.GS
 			return true;
 		}
 
-		public void PreAction()
+		public void PreAction(bool broadcastAnimation = true)
 		{
 			if (SiegeWeaponTimer.IsAlive)
 			{
@@ -719,6 +767,16 @@ namespace DOL.GS
 				m_decayTimer.Stop();
 				m_decayTimer = null;
 			}
+		}
+
+		public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
+		{
+			if (IsOilVulnerable)
+			{
+				damageAmount *= 2;
+				criticalAmount *= 2;
+			}
+			base.TakeDamage(source, damageType, damageAmount, criticalAmount);
 		}
 
 		private int DecayTimerCallback(ECSGameTimer callingTimer)

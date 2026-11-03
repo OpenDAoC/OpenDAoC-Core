@@ -27,7 +27,7 @@ namespace DOL.GS.Trainer
 	/// Fighter Trainer
 	/// </summary>
 	[NPCGuildScript("Fighter Trainer", eRealm.Albion)]		// this attribute instructs DOL to use this script for all "Fighter Trainer" NPC's in Albion (multiple guilds are possible for one script)
-	public class FighterTrainer : GameTrainer
+	public class FighterTrainer : BaseTrainer
 	{
 		public override eCharacterClass TrainedClass
 		{
@@ -62,7 +62,7 @@ namespace DOL.GS.Trainer
 				// player can be promoted
 				if (player.Level>=5)
 				{
-					player.Out.SendMessage(this.Name + " says, \"You must now seek your training elsewhere. Which path would you like to follow? [Armsman], [Paladin], or [Mercenary]?\"", eChatType.CT_Say, eChatLoc.CL_PopupWindow);
+					player.Out.SendMessage(this.Name + " says, \"You must now seek your training elsewhere. Which path would you like to follow? [Armsman], [Paladin], [Reaver] or [Mercenary]?\"", eChatType.CT_Say, eChatLoc.CL_PopupWindow);
 				}
 				else
 				{
@@ -101,7 +101,7 @@ namespace DOL.GS.Trainer
 				case "Armsman":
 					if(player.Race == (int)eRace.Avalonian || player.Race == (int)eRace.Briton || player.Race == (int)eRace.HalfOgre || player.Race == (int)eRace.Highlander || player.Race == (int)eRace.Inconnu || player.Race == (int)eRace.Saracen || player.Race == (int)eRace.AlbionMinotaur)
 					{
-						player.Out.SendMessage(this.Name + " says, \"Ah! An Armsmen is it? Good solid fighters they are! Their fighting prowess is a great asset to Albion. To become an armsman you must enlist with the Defenders of Albion.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Ah! An Armsmen is it? Good solid fighters they are! Their fighting prowess is a great asset to Albion. To become an armsman you must enlist with the Defenders of Albion.\n\nIn the heart of war stands the Armsman. Towering shield, relentless steel, and unyielding resolve define you. Trained in the southeastern garrisons of Camelot, under the Defenders of Albion, you become the wall that breaks every charge. While others dance or dodge, you endure. When Albion calls, you answer with armor and oath.\"", eChatType.CT_Say,eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of an Armsman is not available to your race. Please choose another.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
@@ -110,7 +110,7 @@ namespace DOL.GS.Trainer
 				case "Mercenary":
 					if(player.Race == (int)eRace.Avalonian || player.Race == (int)eRace.Briton || player.Race == (int)eRace.HalfOgre || player.Race == (int)eRace.Highlander || player.Race == (int)eRace.Inconnu || player.Race == (int)eRace.Saracen || player.Race == (int)eRace.AlbionMinotaur)
 					{
-						player.Out.SendMessage(this.Name + " says, \"You wish to become a Mercenary do you? Roguish fighters in nature, solid warriors in battle, their ability to quickly evade enemy attacks has made them a valuable asset to the Guild of Shadows.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"You wish to become a Mercenary do you? Roguish fighters in nature, solid warriors in battle, their ability to quickly evade enemy attacks has made them a valuable asset to the Guild of Shadows.\n\nSpeed, instinct, and precision define the Mercenary. In the shaded corners of southern Camelot, the Guild of Shadows forges warriors who strike fast and end fights even faster. Dual weapons become extensions of your will. You thrive in chaos and turn every opening into a fatal mistake. Where others wait, you act.\"", eChatType.CT_Say,eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Mercenary is not available to your race. Please choose another.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
@@ -118,13 +118,23 @@ namespace DOL.GS.Trainer
 					return true;
 				case "Paladin":
 					if(player.Race == (int) eRace.Avalonian || player.Race == (int) eRace.Briton || player.Race == (int) eRace.Highlander || player.Race == (int) eRace.Saracen){
-						player.Out.SendMessage(this.Name + " says, \"You wish to be a defender of the faith I take it? Many a Paladin has led our fighters into battle with victory not far behind. Their never-ending sacrifice proves that the Church of Albion will remain for many centuries!\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"You wish to be a defender of the faith I take it? Many a Paladin has led our fighters into battle with victory not far behind. Their never-ending sacrifice proves that the Church of Albion will remain for many centuries!\n\nHonor is your armor. Oath is your sword. Trained in the Church of Albion at the city's northern crest, the Paladin embodies divine justice. With chants on your lips and steel in your hands, you lead by example and endure beyond pain. You are the flame that holds the darkness back.\"", eChatType.CT_Say,eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Paladin is not available to your race. Please choose another.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
 					}
 					return true;
-				case "practice weapon":
+                case "Reaver":
+                    if (player.Race == (int)eRace.Briton || player.Race == (int)eRace.Saracen)
+                    {
+                        player.Out.SendMessage(this.Name + " says, \"In silence and shadow, the Reaver finds strength. Hidden below the Church of Albion in the catacombs of the north, you are shaped by pain and trained in forbidden rites. Chains, curses, and lifedraining power fuel your advance. You are not a defender of the realm. You are its reckoning.\"", eChatType.CT_Say, eChatLoc.CL_PopupWindow);
+                    }
+                    else
+                    {
+                        player.Out.SendMessage(this.Name + " says, \"The path of a Reaver is not available to your race. Please choose another.\"", eChatType.CT_Say, eChatLoc.CL_PopupWindow);
+                    }
+                    return true;
+                case "practice weapon":
 					if (player.Inventory.GetFirstItemByID(PRACTICE_WEAPON_ID, eInventorySlot.Min_Inv, eInventorySlot.Max_Inv) == null)
 					{
 						player.ReceiveItem(this,PRACTICE_WEAPON_ID);

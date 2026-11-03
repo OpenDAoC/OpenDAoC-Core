@@ -1,0 +1,91 @@
+{
+  "id": "hibernia_lore_44_the_wayguard_wrong_road",
+  "name": "The Wayguard Wrong-Road",
+  "storytext": "Druid Tobryn says siabra wayguards have begun protecting paths that lead nowhere useful. A guard who preserves the wrong road is more dangerous than a raider, because travelers may thank him for the misdirection.",
+  "summary": "Druid Tobryn asks you to test the siabra wayguards and recover the idea of rightful passage.",
+  "acceptText": "Druid Tobryn says a road can be betrayed by being guarded incorrectly.",
+  "finishText": "Druid Tobryn says the wrong-road has been named. The next task is to face the courtly ruin that profits from such misdirection.",
+  "minLevel": 42,
+  "maxLevel": 46,
+  "recommendedLevel": 44,
+  "moneyReward": 0,
+  "expReward": 220000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 3,
+  "questDependency": "hibernia_lore_42_marfachean_breath",
+  "startObject": {
+    "Name": "Druid Tobryn",
+    "RegionID": 241
+  },
+  "metadata": {
+    "chain": "The Green Ledger",
+    "chapterRole": "misdirected passage",
+    "dbAnchors": "Verified in production MariaDB: Druid Tobryn Realm=3 Region=241; siabra wayguard Realm=0 Region=241 level 45 count 118; Black_Onyx_Focus_Charm itemtemplate exists in production."
+  },
+  "steps": [
+    {
+      "stepId": "hib-lore-44-tobryn",
+      "order": 1,
+      "type": "receive_item_from_npc",
+      "description": "Receive Druid Tobryn's charm for testing the wrong-road.",
+      "targetCount": 1,
+      "npcName": "Druid Tobryn",
+      "regionId": 241,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The siabra wayguards are guarding paths that teach obedience without arrival. Carry this charm and break their confidence. A road is not righteous merely because someone watches it."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-44-use",
+      "order": 2,
+      "type": "use_item",
+      "description": "Use Tobryn's charm where the siabra wayguards patrol.",
+      "targetCount": 1,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The charm pulls gently toward several directions at once, then refuses them all. These paths are defended, but not truthful."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-44-wayguards",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat siabra wayguards enforcing the wrong-road.",
+      "targetCount": 5,
+      "mobName": "siabra wayguard",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "As the wayguards fall back, the false pull fades. A road can lie when guarded by half-memory."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-44-return",
+      "order": 4,
+      "type": "give_item_to_npc",
+      "description": "Return Tobryn's charm and report the wrong-road.",
+      "targetCount": 1,
+      "npcName": "Druid Tobryn",
+      "regionId": 241,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then the wayguards were not lost. They were loyal to a road that no longer deserves loyalty. That is how courts rot without noticing."
+        }
+      ]
+    }
+  ]
+}

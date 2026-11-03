@@ -228,6 +228,7 @@ namespace DOL.AI.Brain
 		List<GamePlayer> Enemys_To_DD = new List<GamePlayer>();
 		public void PickRandomTarget()
 		{
+			PruneInactivePlayers(Enemys_To_DD);
 			foreach (GamePlayer player in Body.GetPlayersInRadius(2500))
 			{
 				if (player != null)
@@ -288,6 +289,8 @@ namespace DOL.GS
 {
 	public class BalorEye : GameNPC
 	{
+		public BalorEye() : base() { IsNamed = true; }
+
 		public override int MaxHealth
 		{
 			get { return 5000; }

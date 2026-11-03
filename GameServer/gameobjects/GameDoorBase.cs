@@ -17,7 +17,12 @@ namespace DOL.GS
         // Used when `DbDoor` is null, for temporary objects.
         private int _doorId;
         private eDoorState _state = eDoorState.Closed;
+        private long _collisionStateChangedAt = long.MinValue / 2;
         protected readonly Lock _stateLock = new();
+
+        // Monotonic time, independent of the game clock. Keep collision uses
+        // this to conservatively cover the client's two-second door animation.
+        internal long CollisionStateChangedAt => Volatile.Read(ref _collisionStateChangedAt);
 
         public DbDoor DbDoor { get; set; }
         public virtual bool CanBeOpenedViaInteraction => false;
@@ -60,6 +65,7 @@ namespace DOL.GS
                         if ((eDoorState) DbDoor.State == value)
                             return;
 
+                        Volatile.Write(ref _collisionStateChangedAt, Environment.TickCount64);
                         DbDoor.State = (int) value;
                     }
                     else
@@ -67,6 +73,7 @@ namespace DOL.GS
                         if (_state == value)
                             return;
 
+                        Volatile.Write(ref _collisionStateChangedAt, Environment.TickCount64);
                         _state = value;
                     }
 

@@ -872,7 +872,7 @@ namespace DOL.GS.Quests.Hibernia
 			}
 		}
 		
-		public override bool CheckQuestQualification(GamePlayer player)
+		public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
 		{
 			// if the player is already doing the quest his level is no longer of relevance
 			if (player.IsDoingQuest(typeof (AncestralSecrets)) != null)
@@ -948,8 +948,8 @@ namespace DOL.GS.Quests.Hibernia
 		}
 
 		// Define Steps
-		public override string Description
-		{
+		public override string QuestLogDescription
+        {
 			get
 			{
 				switch (Step)
@@ -968,7 +968,7 @@ namespace DOL.GS.Quests.Hibernia
 					case 6:
 						return "Return to Ota Yrling in Aegirhamn.";
 				}
-				return base.Description;
+				return base.QuestLogDescription;
 			}
 		}
 		public override void AbortQuest()
@@ -990,7 +990,7 @@ namespace DOL.GS.Quests.Hibernia
 						(m_questPlayer.ExperienceForNextLevel - m_questPlayer.ExperienceForCurrentLevel) / 2, false);
 				RemoveItem(m_questPlayer, stone_pendant);
 				GiveItem(m_questPlayer, beaded_resisting_stone);
-				m_questPlayer.AddMoney(Money.GetMoney(0, 0, 121, 41, Util.Random(50)), "You receive {0} as a reward.");
+				m_questPlayer.AddMoney(EMoneySource.QuestReward, Money.GetMoney(0, 0, 121, 41, Util.Random(50)), "You receive {0} as a reward.");
 
 
 				base.FinishQuest(); //Defined in Quest, changes the state, stores in DB etc ...

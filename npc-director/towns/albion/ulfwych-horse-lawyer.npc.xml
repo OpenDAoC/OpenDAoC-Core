@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="draft"
+     id="ulfwych-horse-lawyer"
+     version="1"
+     name="Bramblebrief"
+     model="8"
+     level="20"
+     size="50"
+     realm="1"
+     speed="180"
+     guild="Counsel for Horses"
+     thinkInterval="500">
+    <!-- Production-grounded albion town spawn; fixed and fully script-owned. -->
+    <spawn regionId="239"
+           x="521295"
+           y="617155"
+           z="1793"
+           heading="455" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">My client maintains the hay was freely given. Whisper [neigh] if you have testimony.</say-to-player>
+        </actions>
+    </on-interact>
+    <on-whisper phrase="neigh">
+        <conditions>
+            <event-player-within radius="500" />
+        </conditions>
+        <actions>
+            <emote name="Talk" />
+            <say-to-player target="event-player">The court accepts your statement. My client also requests an apple.</say-to-player>
+        </actions>
+    </on-whisper>
+</npc>

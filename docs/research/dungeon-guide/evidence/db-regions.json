@@ -1,0 +1,22 @@
+[
+  {
+    "RegionID": 125,
+    "Name": "Region125",
+    "Description": "Spindelhalla",
+    "Expansion": 0,
+    "ClassType": "",
+    "DivingEnabled": 0,
+    "WaterLevel": 0,
+    "IsFrontier": 0
+  },
+  {
+    "RegionID": 230,
+    "Name": "Region230",
+    "Description": "",
+    "Expansion": 3,
+    "ClassType": "",
+    "DivingEnabled": 0,
+    "WaterLevel": 0,
+    "IsFrontier": 0
+  }
+]

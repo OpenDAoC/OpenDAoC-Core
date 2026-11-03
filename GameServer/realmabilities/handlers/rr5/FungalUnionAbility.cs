@@ -25,40 +25,51 @@ using DOL.GS.Effects;
 namespace DOL.GS.RealmAbilities
 {
 
-    public class FungalUnionAbility : RR5RealmAbility
-    {
-        public FungalUnionAbility(DbAbility dba, int level) : base(dba, level) { }
+	public class FungalUnionAbility : TimedRealmAbility
+	{
+		private const int DURATION = 90000;
+
+		public FungalUnionAbility(DbAbility dba, int level) : base(dba, level) { }
 
 
-        public override void Execute(GameLiving living)
-        {
-            if (CheckPreconditions(living, DEAD | SITTING | MEZZED | STUNNED)) return;
+		public override void Execute(GameLiving living)
+		{
+			if (CheckPreconditions(living, DEAD | SITTING | MEZZED | STUNNED)) return;
 
+			GamePlayer player = living as GamePlayer;
+			if (player != null)
+			{
+				SendCasterSpellEffectAndCastMessage(player, 7062, true);
+				ECSGameEffectFactory.Create(new(player, DURATION, 1), static (in ECSGameEffectInitParams i) => new FungalUnionEffect(i));
+			}
+			DisableSkill(living);
+		}
 
+		public override int GetReUseDelay(int level)
+		{
+			return 600;
+		}
+		public override int MaxLevel
+		{
+			get
+			{
+				return 1;
+			}
+		}
 
-            GamePlayer player = living as GamePlayer;
-            if (player != null)
-            {
-                SendCasterSpellEffectAndCastMessage(player, 7062, true);
-                FungalUnionEffect effect = new FungalUnionEffect();
-                effect.Start(player);
-            }
-            DisableSkill(living);
-        }
+		public override int CostForUpgrade(int level)
+		{
+			return 5;
+		}
+		public override void AddEffectsInfo(IList<string> list)
+		{
+			list.Add("Fungal Union.");
+			list.Add("");
+			list.Add("Target: Self");
+			list.Add($"Duration: {DURATION/1000} seconds");
+			list.Add("Casting time: instant");
+			list.Add($"Turns the animist into a mushroom for {DURATION / 1000} seconds. Does not break on attack.");
+		}
 
-        public override int GetReUseDelay(int level)
-        {
-            return 420;
-        }
-
-        public override void AddEffectsInfo(IList<string> list)
-        {
-            list.Add("Fungal Union.");
-            list.Add("");
-            list.Add("Target: Self");
-            list.Add("Duration: 60 seconds");
-            list.Add("Casting time: instant");
-        }
-
-    }
+	}
 }

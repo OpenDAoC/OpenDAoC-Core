@@ -42,13 +42,8 @@ namespace DOL.GS.Spells
 
         protected override int CalculateEffectDuration(GameLiving target)
         {
-            double modifier = 1.0;
-            VeilRecoveryAbility veilRecovery = target.GetAbility<VeilRecoveryAbility>();
-
-            if (veilRecovery != null)
-                modifier -= veilRecovery.Amount * 0.01;
-
-            return (int) (Spell.Duration * modifier);
+            // [BT] Fixed duration, no modifier from Veil Recovery.
+            return Spell.Duration;
         }
     }
 }

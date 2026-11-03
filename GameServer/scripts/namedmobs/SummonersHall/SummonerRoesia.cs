@@ -232,6 +232,7 @@ namespace DOL.AI.Brain
 		List<GamePlayer> Enemys_To_DD = new List<GamePlayer>();
 		public void PickRandomTarget()
         {
+			PruneInactivePlayers(Enemys_To_DD);
 			foreach(GamePlayer player in Body.GetPlayersInRadius(2000))
             {
 				if(player != null)
@@ -271,13 +272,13 @@ namespace DOL.AI.Brain
 					DbSpell spell = new DbSpell();
 					spell.AllowAdd = false;
 					spell.CastTime = 3;
-					spell.RecastDelay = 20;
+					spell.RecastDelay = 45;
 					spell.ClientEffect = 585;
 					spell.Icon = 585;
 					spell.TooltipId = 585;
 					spell.Damage = 150;
 					spell.Frequency = 30;
-					spell.Duration = 36;
+					spell.Duration = 24;
 					spell.DamageType = (int)eDamageType.Spirit;
 					spell.Name = "Summoner Pain";
 					spell.Description = "Inflicts 150 damage to the target every 3 sec for 36 seconds.";

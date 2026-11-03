@@ -36,7 +36,7 @@ namespace DOL.GS
 		protected readonly int m_frequency = 0;
 		protected readonly int m_pulse = 0;
 		protected readonly int m_pulse_power = 0;
-		protected readonly int m_power = 0;
+		protected int m_power = 0;
 		protected int m_casttime = 0;
 		protected readonly int m_recastdelay = 0;
 		protected readonly int m_reshealth = 0;
@@ -145,6 +145,10 @@ namespace DOL.GS
 					return 0;
 				else
 					return m_power;
+			}
+			set
+			{
+				m_power = value;
 			}
 		}
 
@@ -328,6 +332,7 @@ namespace DOL.GS
 			eSpellType.CureMezz or
 			eSpellType.CureNearsight or
 			eSpellType.CureNearsightCustom or
+			eSpellType.CureNearsightFixed or
 			eSpellType.CurePoison or
 			eSpellType.CombatHeal or
 			eSpellType.Heal or
@@ -359,6 +364,12 @@ namespace DOL.GS
         public Spell(DbSpell dbspell, int requiredLevel)
             : this(dbspell, requiredLevel, false)
         {
+        }
+
+        public Spell(string name, int spellId, ushort icon, int level, int tooltipId, eSpellType type)
+            : base(name, spellId, icon, level, tooltipId)
+        {
+			m_spelltype = type;
         }
 
         public Spell(DbSpell dbspell, int requiredLevel, bool minotaur)

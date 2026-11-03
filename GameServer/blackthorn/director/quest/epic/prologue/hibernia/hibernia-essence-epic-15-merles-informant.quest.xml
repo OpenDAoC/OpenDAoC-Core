@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="hibernia-essence-epic-15-merles-informant"
+       version="5"
+       name="Epic - Merle's Informant"
+       startNpcId="a8b69f55-7d6d-410f-8b2a-dc1ce2687f17"
+       minLevel="15"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Follow Merle's informant trail from the Tracker to the Creeper in Lough Derg and recover its silver crown.</summary>
+    <story>Fagan's signet has drawn the attention of watchers who move through Hibernia's frontier. Merle the Old knows a Tracker who has seen the spy's shape, but the trail leads through a dangerous exchange and a Creeper carrying the silver proof that Maeve will recognize.</story>
+    
+    <eligibility>
+        <realm value="Hibernia" />
+        <class-any value="48, 45, 41, 49" />
+        <quest-step questId="hibernia-essence-epic-20-seek-the-moonstone-ii"
+                    stepId="return-to-maeve" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="hibernia_essence_epic_20_silver_crown"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="ask-merle-about-the-creeper">
+            <title>Merle's Informant</title>
+            <description>Fagan's signet opens doors but also marks its bearer for his enemies. A Tracker near Mag Mell claims a rogue Creeper carries a secret through Lough Derg.</description>
+            <goal>Speak with Merle the Old in Silvermine Mts. about the creeper.</goal>
+            <npc-behaviors>
+                <npc npcId="a8b69f55-7d6d-410f-8b2a-dc1ce2687f17">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Fagan's signet opens doors, but it also tells our enemies whom to watch. A Tracker near Mag Mell claims a rogue [creeper] carries a secret through Lough Derg. Learn what the Tracker knows, then return to me. I will not dress this danger in a convenient legend: someone is testing the paths between Hibernia's settlements, and the answer may be carried by a creature that serves the watchers rather than the people. The wider story begins with your choice to follow the informant's trail, and the immediate task is to question the Tracker before fear or rumor changes the account.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="creeper">
+                        <actions>
+                            <say-to-player target="event-player">First speak with the Tracker near Mag Mell and ask him about Moonstone. If his account leads back to this road, return to me and I will explain how to recognize the enemy's next move. Do not mistake a whispered name for a complete answer. Fagan's signet has drawn the attention of watchers who move through Hibernia's frontier, and the Tracker may know which allegiance the Creeper serves. Hear the account in full, remember what is freely offered, and bring that knowledge back so the next step rests on testimony rather than guesswork.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="a8b69f55-7d6d-410f-8b2a-dc1ce2687f17"
+                             phrase="creeper"
+                             prompt="Merle believes a [creeper] has watched the Path across Lough Derg." />
+            </objectives>
+        </step>
+        <step id="question-the-tracker">
+            <title>The Tracker's Account</title>
+            <description>The Tracker distrusts anyone wearing Fagan's sign and must be persuaded to reveal what the Creeper carries through Lough Derg.</description>
+            <goal>Speak with Tracker in Lough Derg about Moonstone.</goal>
+            <npc-behaviors>
+                <npc npcId="c25fa9bd-f4e3-4036-863e-1d5ccf357d56">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I have naught much to say to one wearing Fagan's sign. What is it you require? [Moonstone]?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Moonstone">
+                        <actions>
+                            <say-to-player target="event-player">A foolish search. I have heard enough to say that a Creeper in Lough Derg is carrying the watcher's secret, but I will not turn a rumor into a map or pretend that a stranger's account is complete. Poor Merle knows more than I do about the sign's history. Go back to the Old and tell him that the trail is real, the danger is moving, and the next answer must be won through the Creeper itself. If you want the truth, carry the account carefully and let Merle decide what Maeve must hear.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="c25fa9bd-f4e3-4036-863e-1d5ccf357d56"
+                             phrase="Moonstone"
+                             prompt="The Tracker will say what he knows if you ask about the [Moonstone]." />
+            </objectives>
+        </step>
+        <step id="learn-merles-plan">
+            <title>The Creeper in Lough Derg</title>
+            <description>The Tracker sent you back, then. Speak the creature's name plainly: Creeper. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Merle the Old in Silvermine Mts. about Creeper.</goal>
+            <npc-behaviors>
+                <npc npcId="a8b69f55-7d6d-410f-8b2a-dc1ce2687f17">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The tracker sent you back, then. Speak the creature's name plainly: [Creeper].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Creeper">
+                        <actions>
+                            <say-to-player target="event-player">So the spy has taken a Creeper's living form. Go to the Creeper in Lough Derg and defeat it; do not let rumor draw you away from the living danger. When the danger is overcome, take the silver crown as proof that the creature carried the watcher's secret. Bring that proof to Maeve the Crone, whose memory reaches farther back than Merle's. The wider story turns on what you recover and what you refuse to invent, so keep the crown safe and carry the account forward with care.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="a8b69f55-7d6d-410f-8b2a-dc1ce2687f17"
+                             phrase="Creeper"
+                             prompt="Merle needs to hear that the watcher is a [Creeper]." />
+            </objectives>
+        </step>
+        <step id="take-the-silver-crown">
+            <title>The Watcher Unmasked</title>
+            <description>The Creeper carries a secret tied to the Old, the Crone, and the watchers. Defeat it in Lough Derg and bring its silver crown to Maeve, who can recognize the old work in its metal.</description>
+            <goal>Defeat Creeper in Lough Derg.</goal>
+            <objectives>
+                <kill mobId="d83c847f-69e0-4e2d-a414-0570a3e49f96" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="hibernia_essence_epic_20_silver_crown"
+                           count="1" />
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="0"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

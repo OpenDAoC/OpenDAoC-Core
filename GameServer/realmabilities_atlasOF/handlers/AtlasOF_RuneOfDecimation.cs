@@ -15,6 +15,7 @@ namespace DOL.GS.RealmAbilities
         public override int MaxLevel => 1;
         public override int GetReUseDelay(int level) { return 900; } // 15 minutes.
         public override int CostForUpgrade(int level) { return 14; }
+        public override bool CheckRequirement(GamePlayer player) { return player.Level >= 40; }
 
         public AtlasOF_RuneOfDecimation(DbAbility dba, int level) : base(dba, level) { }
 

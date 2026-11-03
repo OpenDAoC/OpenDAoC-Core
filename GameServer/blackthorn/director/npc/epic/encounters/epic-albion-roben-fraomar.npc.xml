@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc respawnInterval="5m" visibility="live" id="epic-albion-roben-fraomar" version="1" name="Roben Fraomar" model="36" level="50" size="52" realm="1" speed="0" guild="" thinkInterval="1000">
+  <spawn regionId="239" x="408557" y="651675" z="5200" heading="3049" />
+  <behaviors><passive /></behaviors>
+</npc>

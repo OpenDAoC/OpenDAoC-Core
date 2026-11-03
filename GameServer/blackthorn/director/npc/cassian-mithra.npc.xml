@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="draft"
+     id="cassian-mithra"
+     version="1"
+     name="Brother Cassian"
+     model="40"
+     level="10"
+     size="50"
+     realm="1"
+     speed="180"
+     guild="Keeper of Unfinished Oaths">
+    <spawn regionId="21"
+           x="33150"
+           y="32732"
+           z="16480"
+           heading="2048" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Mithra's dead remember clauses Albion forgot. Ask what oath is troubling them, and mind anything that calls itself a promise.</say-to-player>
+        </actions>
+    </on-interact>
+    <cue id="oath-bark">
+        <repeat minimum="4m"
+                maximum="7m">
+            <broadcast radius="700">Cassian counts names carved where no grave should be.</broadcast>
+        </repeat>
+    </cue>
+</npc>

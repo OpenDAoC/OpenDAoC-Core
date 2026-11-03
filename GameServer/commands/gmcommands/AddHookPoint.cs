@@ -50,12 +50,14 @@ namespace DOL.GS.Commands
 				}
 				skin = Convert.ToInt32(args[1]);
 				id = Convert.ToInt32(args[2]);
+				PositionMgr.SaveXY(comp, client.Player.X, client.Player.Y, out int offsetX, out int offsetY);
 				DbKeepHookPoint dbkeephp = new DbKeepHookPoint();
 				dbkeephp.HookPointID = id;
 				dbkeephp.KeepComponentSkinID = skin;
-				dbkeephp.X = client.Player.X - comp.X;
-				dbkeephp.Y = client.Player.Y - comp.Y;
-				dbkeephp.Z = client.Player.Z - comp.Z;
+				dbkeephp.X = offsetX;
+				dbkeephp.Y = offsetY;
+				dbkeephp.Z = client.Player.Z - comp.Keep.Z;
+				dbkeephp.Height = comp.Height;
 				dbkeephp.Heading = client.Player.Heading - comp.Heading;
 				GameServer.Database.AddObject(dbkeephp);
 			}

@@ -18,6 +18,7 @@
  */
 using System;
 using System.Collections;
+using System.Linq;
 using DOL.Database;
 
 namespace DOL.GS
@@ -39,11 +40,24 @@ namespace DOL.GS
 			LootList loot = base.GenerateLoot(mob, killer);
 
 			int lvl = mob.Level + 1;
+
+			if (killer is BTPlayer player && player.Bolstered)
+			{
+				lvl = Math.Min(35, player.Level + 5); //Gold income is now based on player level + 5 in thidranki
+				if (player.Group != null)
+				{
+					int highestPlayerLevel = player.Group.GetPlayersInTheGroup().Max(a => a.Level);
+                    lvl = Math.Min(35, highestPlayerLevel + 5); //Gold income is now based on player level + 5 in thidranki
+                }
+
+			}
 			if (lvl < 1) lvl = 1;
 			int minLoot = 2 + ((lvl * lvl * lvl) >> 3);
 
 			long moneyCount = minLoot + Util.Random(minLoot >> 1);
 			moneyCount = (long)((double)moneyCount * ServerProperties.Properties.MONEY_DROP);
+			if (mob.IsNamed)
+				moneyCount = (long)(moneyCount * ServerProperties.Properties.NAMED_MOB_MONEY_DROP_MULTIPLIER);
 
 			DbItemTemplate money = new DbItemTemplate();
 			money.Model = 488;

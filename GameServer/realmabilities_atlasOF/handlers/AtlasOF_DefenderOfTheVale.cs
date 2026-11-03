@@ -8,11 +8,11 @@ namespace DOL.GS.RealmAbilities
     {
         public AtlasOF_DefenderOfTheVale(DbAbility dba, int level) : base(dba, level) { }
 
-        public const int duration = 60000; // 60 seconds
+        public const int duration = 900000; // 900 seconds
         public override int MaxLevel { get { return 1; } }
         public override int GetReUseDelay(int level) { return 900; } // 15 mins
         
-        public override bool CheckRequirement(GamePlayer player) { return true; }
+        public override bool CheckRequirement(GamePlayer player) { return player.Level >= 40; }
         
         public override int CostForUpgrade(int level) { return 10; }
         
@@ -20,7 +20,7 @@ namespace DOL.GS.RealmAbilities
         public override void AddEffectsInfo(IList<string> list)
         {
             list.Add("Target: Self");
-            list.Add("Duration: 60 sec");
+            list.Add("Duration: 15 min");
             list.Add("Casting time: instant");
         }
         
@@ -39,10 +39,10 @@ namespace DOL.GS.RealmAbilities
             m_dbspell.Damage = 50;
             m_dbspell.DamageType = 11;
             m_dbspell.Target = eSpellTarget.GROUP.ToString();
-            m_dbspell.Radius = 1500;
+            m_dbspell.Radius = 2000;
             m_dbspell.Type = eSpellType.AblativeArmor.ToString();
-            m_dbspell.Value = 500;
-            m_dbspell.Duration = 60;
+            m_dbspell.Value = 1000;
+            m_dbspell.Duration = 900; // 900 seconds - 15min
             m_dbspell.Pulse = 0;
             m_dbspell.PulsePower = 0;
             m_dbspell.Power = 0;
@@ -97,10 +97,10 @@ namespace DOL.GS.RealmAbilities
                 IList<string> list = base.DelveInfo;
                 list.Add("Defender of the Vale (Valewalker)");
                 list.Add("Target: Group");
-                list.Add("Applies hit point buffer that absorbs 50% damage for up to 500 hit points to group members in a 1500 radius.");
+                list.Add("Applies hit point buffer that absorbs 50% damage for up to 1000 hit points to group members in a 1500 radius.");
                 
                 list.Add("");
-                list.Add("Buffer Value: 500");
+                list.Add("Buffer Value: 1000");
                 list.Add("Absorption Amount: 50%");
 
                 return list;

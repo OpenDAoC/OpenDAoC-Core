@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="midgard-viking-epic-48-an-end-to-the-daggers-iii"
+       version="8"
+       name="Epic - An End to the Daggers III"
+       startNpcId="30fae500-efe6-4c7e-9c8d-610fd43114c3"
+       minLevel="48"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-viking-epic-50-an-end-to-the-daggers-iv">
+    <summary>Hear Lynnleigh's warning, destroy Hagall, stop the Albion buyers, and expose Ydenia.</summary>
+    <story>Hagall means to sell Elizabeth's Tome through a seithkona intermediary to Albion. Lynnleigh sends you to break the scheme before the Tome leaves Midgard.</story>
+    <notes>Sources: supplied log steps 19-27. Production verifies Hagall, Albion Leader, Audun, and Lynnleigh. Logged awards are 1,979,292,057 at each Audun scroll turn-in and 1,598,658,969 at Lynnleigh.</notes>
+    <offer-npcs>
+        <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="22, 31, 24, 21, 32" />
+        <quest-completed questId="midgard-viking-epic-45-an-end-to-the-daggers-ii" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="vik48sealed" count="1" />
+        <remove-item itemId="vik48seith" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-lynnleigh">
+            <title>Lynnleigh's Warning</title>
+            <description>Speak with Lynnleigh near Vasudheim after nightfall. She knows which Red Dagger is moving against Elizabeth's Tome and where the danger will surface next.</description>
+            <goal>Speak with Lynnleigh in East Svealand near Vasudheim after nightfall.</goal>
+            <npc-behaviors>
+                <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Audun has sent you back to me because the Red Daggers have set their eyes on Elizabeth's Tome. Hagall is carrying out their work from a camp in Raumarik. Find him, end his part in this scheme, and return to Audun with whatever proof you recover.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3" />
+            </objectives>
+        </step>
+        <step id="02-hagall">
+            <title>The Red Dagger Camp</title>
+            <description>Find Hagall's camp beyond the long mountains in Raumarik. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Hagall the Red Dagger in Raumarik.</goal>
+            <objectives>
+                <kill mobId="312eb67e-7f07-406f-9f81-eb2e9a83ce5d" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="vik48sealed" />
+            </on-complete>
+        </step>
+        <step id="03-audun">
+            <title>The Sale to Albion</title>
+            <description>Give Hagall's sealed scroll to Audun. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the scroll to Audun in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c">
+                    <on-receive-item itemId="vik48sealed">
+                        <actions>
+                            <say-to-player target="event-player">Hagall's scroll confirms that Elizabeth's Tome is being offered to Albion. Their leader waits with the buyers in Uppland. Find him, break the exchange, and bring me the Seithkona scroll he carries.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c"
+                              itemId="vik48sealed" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="vik48sealed" />
+            </on-complete>
+        </step>
+        <step id="04-albions">
+            <title>The Waiting Buyers</title>
+            <description>Follow Uppland's river into Jamtland and strike the Albion camp to the east. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat the Albion Leader in Uppland.</goal>
+            <objectives>
+                <kill mobId="40914835-31fe-461f-a069-1e330a4c6419" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="vik48seith" />
+            </on-complete>
+        </step>
+        <step id="05-audun">
+            <title>Ydenia Named</title>
+            <description>Take the Seithkona Scroll to Audun. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the scroll to Audun in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c">
+                    <on-receive-item itemId="vik48seith">
+                        <actions>
+                            <say-to-player target="event-player">This scroll names Ydenia, the Seithkona who stands between the Red Daggers and Elizabeth's Tome. Take it to Lynnleigh near Vasudheim after nightfall. She knows the old ways of Vanern and may tell you what Ydenia intends.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c"
+                              itemId="vik48seith" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="vik48seith" />
+                <give-item itemId="vik48seith" />
+            </on-complete>
+        </step>
+        <step id="06-lynnleigh">
+            <title>The Seithkona of Vanern</title>
+            <description>Carry the Seithkona Scroll to Lynnleigh after nightfall. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the scroll to Lynnleigh in East Svealand at night.</goal>
+            <npc-behaviors>
+                <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
+                    <on-receive-item itemId="vik48seith">
+                        <actions>
+                            <say-to-player target="event-player">The scroll confirms that Ydenia has placed herself between the Red Daggers and Elizabeth's Tome. She hides with her Seithkona in a raised island deep in Vanern Swamp. Find Ydenia and end her part in this betrayal; then the Tome may yet be reclaimed for Midgard.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3"
+                              itemId="vik48seith" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="vik48seith" />
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="5557243083"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

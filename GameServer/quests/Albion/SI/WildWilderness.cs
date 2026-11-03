@@ -24,7 +24,7 @@ namespace DOL.GS.Quests.Hibernia
             get { return QUEST_TITLE; }
         }
 
-        public override string Description
+        public override string QuestLogDescription
         {
             get
             {
@@ -37,7 +37,7 @@ namespace DOL.GS.Quests.Hibernia
                     case 3:
                         return "Bring the tail to Resalg in Grove of Domnann and talk about the [formula].";
                 }
-                return base.Description;
+                return base.QuestLogDescription;
             }
         }
         public WildWilderness() : base() { }
@@ -385,7 +385,7 @@ namespace DOL.GS.Quests.Hibernia
             }
         }
 
-        public override bool CheckQuestQualification(GamePlayer player)
+        public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
         {
             if (player.IsDoingQuest(typeof(WildWilderness)) != null)
             {
@@ -405,7 +405,7 @@ namespace DOL.GS.Quests.Hibernia
         public override void FinishQuest()
         {
             m_questPlayer.ForceGainExperience( 20);
-            m_questPlayer.AddMoney(Money.GetMoney(0, 0, 0, 6, 0), "You receive {0} as a reward.");
+            m_questPlayer.AddMoney(EMoneySource.QuestReward, Money.GetMoney(0, 0, 0, 6, 0), "You receive {0} as a reward.");
 
             base.FinishQuest();
         }

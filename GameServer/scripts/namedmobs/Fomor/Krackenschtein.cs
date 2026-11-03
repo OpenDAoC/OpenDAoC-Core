@@ -116,6 +116,7 @@ namespace DOL.AI.Brain
 		List<GamePlayer> Enemys_To_DD = new List<GamePlayer>();
 		public void PickRandomTarget()
 		{
+			PruneInactivePlayers(Enemys_To_DD);
 			foreach (GamePlayer player in Body.GetPlayersInRadius(2000))
 			{
 				if (player != null)
@@ -166,6 +167,7 @@ namespace DOL.AI.Brain
 		List<GamePlayer> Enemys_To_Port = new List<GamePlayer>();
 		public void TeleportRandomTarget()
 		{
+			PruneInactivePlayers(Enemys_To_Port);
 			foreach (GamePlayer player in Body.GetPlayersInRadius(2000))
 			{
 				if (player != null)
@@ -179,6 +181,9 @@ namespace DOL.AI.Brain
 			}
 			if (CanPort == false)
 			{
+				if (Enemys_To_Port.Count == 0)
+					return;
+
 				GamePlayer Target = (GamePlayer)Enemys_To_Port[Util.Random(0, Enemys_To_Port.Count - 1)];//pick random target from list
 				TeleportTarget = Target;
 				switch(Util.Random(1,4))

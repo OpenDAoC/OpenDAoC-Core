@@ -3,6 +3,7 @@ using System.Collections;
 using System.Reflection;
 using System.Text;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 using DOL.Language;
 
 namespace DOL.GS.Commands
@@ -11,7 +12,7 @@ namespace DOL.GS.Commands
         "&battlechat",
         new string[] { "&bc", "&bchat" },
         ePrivLevel.Player,
-        "Battle group command",
+        "Sends a message to the battlegroup chat",
         "/bc <text>")]
     public class BattleGroupCommandHandler : AbstractCommandHandler, ICommandHandler
     {
@@ -101,18 +102,64 @@ namespace DOL.GS.Commands
                         PrintHelp(client);
                     }
                     break;
+                case "discord":
+                    {
+                        if (client.Player == null)
+                            return;
+
+                        BattleGroup mybattlegroup = client.Player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+                        if (mybattlegroup == null)
+                        {
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.InBattleGroup"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        if (!mybattlegroup.IsBGLeader(client.Player) && !mybattlegroup.IsBGModerator(client.Player))
+                        {
+                            client.Out.SendMessage("Only the battle group leader or a moderator can set its Discord invite.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        if (args.Length < 3 || !DiscordInviteService.TryBuildInviteUrl(args[2], out _))
+                        {
+                            client.Out.SendMessage("Usage: /bg discord <Discord invite ID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        mybattlegroup.DiscordID = args[2].Trim();
+                        client.Out.SendMessage($"Battle group Discord invite ID set to {mybattlegroup.DiscordID}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
+                    break;
+                case "joindisc":
+                    {
+                        if (client.Player == null)
+                            return;
+
+                        BattleGroup mybattlegroup = client.Player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+                        if (mybattlegroup == null)
+                        {
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.InBattleGroup"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        if (!DiscordInviteService.TryOpenInvite(client.Player, mybattlegroup.DiscordID, out string error))
+                        {
+                            client.Out.SendMessage(error, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        client.Out.SendMessage("Opening the battle group Discord invite in your browser.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
+                    break;
                 case "invite":
                     {
                         if (client.Player == null)
                             return;
 
-                        if (args.Length < 3)
+                        if (args.Length < 3 && client.Player.TargetObject is not GamePlayer)
                         {
                             client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.UsageInvite"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             return;
                         }
 
-                        GamePlayer inviteePlayer = ClientService.Instance.GetPlayerByPartialName(args[2], out _);
+                        GamePlayer inviteePlayer = ResolveSubjectPlayer(client, args);
 
                         if (inviteePlayer == null || !GameServer.ServerRules.IsSameRealm(inviteePlayer, client.Player, true)) // allow priv level>1 to invite anyone
                         {
@@ -141,6 +188,11 @@ namespace DOL.GS.Commands
                         if (mybattlegroup != null && mybattlegroup.IsBGLeader(client.Player) == false)
                         {
                             client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.LeaderInvite"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        if (mybattlegroup != null && mybattlegroup.IsBanned(inviteePlayer, out string bannedOnName))
+                        {
+                            client.Out.SendMessage($"{inviteePlayer.Name}'s account is banned from your battle group. Use /bg unban {bannedOnName ?? inviteePlayer.Name} first.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             return;
                         }
 
@@ -397,17 +449,18 @@ namespace DOL.GS.Commands
                             client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.InBattleGroup"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             return;
                         }
-                        if (args.Length < 3)
-                        {
-                            PrintHelp(client);
-                        }
                         if (mybattlegroup.IsBGLeader(client.Player) == false)
                         {
                             client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.LeaderCommand"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             return;
                         }
+                        if (args.Length < 3 && client.Player.TargetObject is not GamePlayer)
+                        {
+                            PrintHelp(client);
+                            return;
+                        }
 
-                        GamePlayer inviteePlayer = ClientService.Instance.GetPlayerByPartialName(args[2], out _);
+                        GamePlayer inviteePlayer = ResolveSubjectPlayer(client, args);
 
                         if (inviteePlayer == null)
                         {
@@ -415,6 +468,84 @@ namespace DOL.GS.Commands
                             return;
                         }
                         mybattlegroup.RemoveBattlePlayer(inviteePlayer);
+                    }
+                    break;
+                case "ban":
+                    {
+                        if (client.Player == null)
+                            return;
+
+                        BattleGroup mybattlegroup = client.Player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+                        if (mybattlegroup == null)
+                        {
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.InBattleGroup"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        if (mybattlegroup.IsBGLeader(client.Player) == false)
+                        {
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.LeaderCommand"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        if (args.Length < 3)
+                        {
+                            PrintHelp(client);
+                            return;
+                        }
+
+                        GamePlayer bannedPlayer = ClientService.Instance.GetPlayerByPartialName(args[2], out _);
+
+                        if (bannedPlayer == null)
+                        {
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.NoPlayer"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        if (bannedPlayer == client.Player)
+                        {
+                            client.Out.SendMessage("You cannot ban yourself from your own battle group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        if (!mybattlegroup.BanPlayer(bannedPlayer))
+                        {
+                            client.Out.SendMessage($"{bannedPlayer.Name}'s account is already banned from your battle group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        bannedPlayer.Out.SendMessage("You have been banned from the battle group. None of your characters can rejoin it.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        mybattlegroup.SendMessageToBattleGroupMembers($"{bannedPlayer.Name} has been banned from the battle group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
+                    break;
+                case "unban":
+                    {
+                        if (client.Player == null)
+                            return;
+
+                        BattleGroup mybattlegroup = client.Player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+                        if (mybattlegroup == null)
+                        {
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.InBattleGroup"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        if (mybattlegroup.IsBGLeader(client.Player) == false)
+                        {
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.LeaderCommand"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        if (args.Length < 3)
+                        {
+                            PrintHelp(client);
+                            return;
+                        }
+
+                        // Banned players may be offline, so match against the recorded names rather than resolving a client.
+                        string unbanName = String.Join(" ", args, 2, args.Length - 2);
+
+                        if (!mybattlegroup.UnbanPlayer(playerName: unbanName, bannedName: out string bannedName))
+                        {
+                            client.Out.SendMessage($"No single banned player matching '{unbanName}' was found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        client.Out.SendMessage($"{bannedName}'s account is no longer banned from your battle group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     }
                     break;
                 case "leave":
@@ -472,13 +603,13 @@ namespace DOL.GS.Commands
                             client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.LeaderCommand"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             return;
                         }
-                        if (args.Length < 3)
+                        if (args.Length < 3 && client.Player.TargetObject is not GamePlayer)
                         {
                             PrintHelp(client);
+                            return;
                         }
 
-                        string invitename = String.Join(" ", args, 2, args.Length - 2);
-                        GamePlayer inviteePlayer = ClientService.Instance.GetPlayerByPartialName(invitename, out _);
+                        GamePlayer inviteePlayer = ResolveSubjectPlayer(client, args);
 
                         if (inviteePlayer == null)
                         {
@@ -699,6 +830,35 @@ namespace DOL.GS.Commands
                         client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.BattlegroupCount", curbattlegroup.Members.Count), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     }
                     break;
+                case "info":
+                    {
+                        if (client.Player == null)
+                            return;
+
+                        BattleGroup mybattlegroup = client.Player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+                        if (mybattlegroup == null)
+                        {
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.InBattleGroup"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        GameLiving bgLeader = mybattlegroup.Leader;
+                        client.Out.SendMessage($"BG Leader: {(bgLeader != null ? bgLeader.Name : "None")}", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
+                        client.Out.SendMessage(GroupLootRollService.FormatLootModeLine(mybattlegroup), eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
+
+                        if (mybattlegroup.Moderators == null || mybattlegroup.Moderators.Count == 0)
+                        {
+                            client.Out.SendMessage("BG Moderator: None", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
+                        }
+                        else
+                        {
+                            foreach (GamePlayer moderator in mybattlegroup.Moderators)
+                                client.Out.SendMessage($"BG Moderator: {moderator.Name}", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
+                        }
+
+                        client.Out.SendMessage($"BG Count: {mybattlegroup.PlayerCount} Players", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
+                    }
+                    break;
                 case "loot":
                     {
                         if (client.Player == null)
@@ -717,18 +877,26 @@ namespace DOL.GS.Commands
                         }
                         if (args.Length < 3)
                         {
-                            client.Out.SendMessage("You should use /bg loot normal or /bg loot treasurer.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            client.Out.SendMessage("You should use /bg loot normal, /bg loot treasurer or /bg loot split.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             return;
                         }
                         if (args[2] == "normal" || args[2] == "norm" || args[2] == "n" || args[2] == "N" || args[2] == "Norm" || args[2] == "Normal")
                         {
-                            mybattlegroup.SetBGLootType(false);
+                            mybattlegroup.SetBGLootType(eBGLootType.Normal);
                             client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.BattleGroupLootNormal"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            mybattlegroup.SendMessageToBattleGroupMembers(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Autosplit.Off"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         }
                         else if (args[2] == "treasurer" || args[2] == "treasure" || args[2] == "t" || args[2] == "T" || args[2] == "Treasurer" || args[2] == "Treasure")
                         {
-                            mybattlegroup.SetBGLootType(true);
+                            mybattlegroup.SetBGLootType(eBGLootType.Treasurer);
                             client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.BattleGroupLootTreasurer"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            mybattlegroup.SendMessageToBattleGroupMembers(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Autosplit.Off"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
+                        else if (args[2] == "split" || args[2] == "auto" || args[2] == "autosplit" || args[2] == "s" || args[2] == "S" || args[2] == "Split" || args[2] == "Auto" || args[2] == "Autosplit")
+                        {
+                            mybattlegroup.SetBGLootType(eBGLootType.Split);
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.BattleGroupLootAutoSplit"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            mybattlegroup.SendMessageToBattleGroupMembers(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Autosplit.On"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         }
                     }
                     break;
@@ -748,20 +916,22 @@ namespace DOL.GS.Commands
                             client.Player.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.LeaderCommand"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             return;
                         }
-                        if (args.Length == 2)
-                        {
-                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.BattlegroupLootThresholdOn", mybattlegroup.GetBGLootTypeThreshold()), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                            return;
-                        }
-                        else if (args.Length == 3)
+                        if (args.Length == 3)
                         {
                             int id_level;
-                            if (Int32.TryParse((args[2]), out id_level))
-                            {
-                                mybattlegroup.SetBGLootTypeThreshold(id_level);
-                                client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.BattlegroupLootThresholdOff"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                            }
+                            if (!Int32.TryParse((args[2]), out id_level))
+                                return;
+
+                            mybattlegroup.SetBGLootLevelThreshold(id_level);
                         }
+                        else if (args.Length != 2)
+                            return;
+
+                        int threshold = mybattlegroup.GetBGLootLevelThreshold();
+                        string thresholdMessage = threshold > 0
+                            ? LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.BattlegroupLootThresholdOn", threshold)
+                            : LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.BattlegroupLootThresholdOff");
+                        client.Out.SendMessage(thresholdMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     }
                     break;
                 case "treasurer":
@@ -780,28 +950,35 @@ namespace DOL.GS.Commands
                             client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.LeaderCommand"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             return;
                         }
-                        if (args.Length < 3)
-                        {
-                            PrintHelp(client);
-                        }
-
                         string treasname = String.Join(" ", args, 2, args.Length - 2);
-                        if (treasname == null || treasname == string.Empty)
+                        GamePlayer treasurer;
+
+                        if (string.IsNullOrEmpty(treasname))
                         {
-                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.NoPlayer", treasname), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                            return;
+                            // No name given: act on the current target, or clear the treasurer when nothing is targeted.
+                            treasurer = client.Player.TargetObject as GamePlayer;
+
+                            if (treasurer == null)
+                            {
+                                mybattlegroup.SetBGTreasurer(null);
+                                client.Out.SendMessage("There is now no treasurer.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                return;
+                            }
+                        }
+                        else
+                        {
+                            treasurer = ClientService.Instance.GetPlayerByExactName(treasname);
+
+                            if (treasurer == null)
+                            {
+                                client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.NoPlayer", treasname), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                return;
+                            }
                         }
 
-                        GamePlayer treasurer = ClientService.Instance.GetPlayerByExactName(treasname);
-
-                        if (treasurer == null)
-                        {
-                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.NoPlayer", treasname), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                            return;
-                        }
                         if (treasurer.Realm != client.Player.Realm)
                         {
-                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.NoPlayer", treasname), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.NoPlayer", treasurer.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             return;
                         }
                         if (!mybattlegroup.IsInTheBattleGroup(treasurer))
@@ -897,10 +1074,115 @@ namespace DOL.GS.Commands
                         client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.InBattleGroup"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return;
                     }
-                    
+
                     mybattlegroup.ShowRollsWindow(client.Player);
-                        
-                } 
+
+                }
+                    break;
+                case "broadcast":
+                case "bc":
+                    {
+                        if (client.Player == null)
+                            return;
+
+                        BattleGroup mybattlegroup = client.Player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+                        if (mybattlegroup == null)
+                        {
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.InBattleGroup"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        if (!mybattlegroup.IsBGLeader(client.Player))
+                        {
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.LeaderCommand"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        if (args.Length < 3)
+                        {
+                            client.Out.SendMessage("Usage: /bg broadcast <message>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        StringBuilder text = new StringBuilder();
+                        text.Append(args[2]);
+                        for (int i = 3; i < args.Length; i++)
+                        {
+                            text.Append(" ");
+                            text.Append(args[i]);
+                        }
+
+                        string broadcastMessage = $"[{client.Player.Name}]: {text.ToString()}";
+
+                        foreach (GamePlayer ply in mybattlegroup.Members.Keys)
+                        {
+                            if (ply.IgnoreList.Contains(client.Player)) continue;
+                            ply.Out.SendMessage(broadcastMessage, eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
+                        }
+                    }
+                    break;
+
+                case "beam":
+                    {
+                        if (!ServerProperties.Properties.BATTLEGROUP_BEAM_ENABLED)
+                        {
+                            client.Out.SendMessage("The beam command is currently disabled.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        BattleGroup mybattlegroup = client.Player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+                        if (mybattlegroup == null)
+                        {
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.InBattleGroup"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        if (!mybattlegroup.IsBGLeader(client.Player) && !mybattlegroup.IsBGModerator(client.Player))
+                        {
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.LeaderCommand"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        if (args.Length < 4)
+                        {
+                            client.Out.SendMessage("Usage: /bg beam <red|yellow|white|remove> <player>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        string colorArg = args[2].ToLower();
+                        int effectID = colorArg switch
+                        {
+                            "red"            => 159,
+                            "white"          => 160,
+                            "yellow" or "gold" => 161,
+                            "remove"         => 0,
+                            _ => -1
+                        };
+                        if (effectID == -1)
+                        {
+                            client.Out.SendMessage("Valid colors: red, yellow, white, remove.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        string targetName = string.Join(" ", args, 3, args.Length - 3);
+                        GamePlayer target = ClientService.Instance.GetPlayerByPartialName(targetName, out _);
+                        if (target == null)
+                        {
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.NoPlayer"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        if (!mybattlegroup.IsInTheBattleGroup(target))
+                        {
+                            client.Out.SendMessage("That player is not in your battle group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        if (effectID == 0)
+                        {
+                            mybattlegroup.RemoveBeam(target);
+                        }
+                        else
+                        {
+                            mybattlegroup.ApplyBeam(target, effectID);
+                        }
+                    }
                     break;
 
                 default:
@@ -909,6 +1191,18 @@ namespace DOL.GS.Commands
                     }
                     break;
             }
+        }
+
+        /// <summary>
+        /// Resolves the player a subcommand acts on: the name arguments when given, otherwise the
+        /// command user's current target. Returns null if neither yields a player.
+        /// </summary>
+        private static GamePlayer ResolveSubjectPlayer(GameClient client, string[] args)
+        {
+            if (args.Length < 3)
+                return client.Player.TargetObject as GamePlayer;
+
+            return ClientService.Instance.GetPlayerByPartialName(String.Join(" ", args, 2, args.Length - 2), out _);
         }
 
         public void PrintHelp(GameClient client)
@@ -939,6 +1233,17 @@ namespace DOL.GS.Commands
             client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.Help.RecordStart"), eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.Help.RecordStop"), eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.Help.ShowRolls"), eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
+            client.Out.SendMessage("/bg ban <player> - (Leader) Removes a player and blocks their whole account from rejoining", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
+            client.Out.SendMessage("/bg unban <player> - (Leader) Lifts a ban, using the character name it was issued on", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
+            client.Out.SendMessage("/bg info - Displays the battlegroup leader, loot mode, moderators and player count", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
+            client.Out.SendMessage("/bg broadcast <message> - (Leader) Broadcasts a message to all BG members using center screen notification", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
+            client.Out.SendMessage("/bg discord <Discord invite ID> - (Leader/Moderator) Sets the battle group Discord invite", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
+            client.Out.SendMessage("/bg joindisc - Opens the battle group Discord invite in your browser", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
+            if (ServerProperties.Properties.BATTLEGROUP_BEAM_ENABLED)
+            {
+                client.Out.SendMessage("/bg beam <red|yellow|white|remove> <player> - (Leader/Moderator) Applies or removes a beam effect on a BG member", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
+                return;
+            }
         }
 
         protected const string JOIN_BATTLEGROUP_PROPERTY = "JOIN_BATTLEGROUP_PROPERTY";
@@ -990,8 +1295,8 @@ namespace DOL.GS.Commands
                         lock (battlegroup.Lock)
                         {
                             battlegroup.SetBGLeader(leader);
-                            battlegroup.AddBattlePlayer(leader, true);
-                            battlegroup.AddBattlePlayer(player, false);
+                            if (battlegroup.AddBattlePlayer(leader, true))
+                                battlegroup.AddBattlePlayer(player, false);
                         }
                     }
                     else

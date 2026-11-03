@@ -179,6 +179,25 @@ namespace DOL.GS
 			//Calculate the value of items
 			long totalValue = number * template.Price;
 
+			CompletePurchase(player: player, template: template, amountToBuy: amountToBuy, totalValue: totalValue);
+		}
+
+		/// <summary>
+		/// Buys an exact number of items rather than whole packs, charging the per-item price.
+		/// </summary>
+		public virtual void OnPlayerBuyUnits(GamePlayer player, int item_slot, int pagenumber, int count)
+		{
+			if (count <= 0) return;
+
+			int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
+			DbItemTemplate template = this.TradeItems.GetItem(pagenumber, (eMerchantWindowSlot) slotnumber);
+			if (template == null) return;
+
+			CompletePurchase(player: player, template: template, amountToBuy: count, totalValue: count * template.UnitPrice);
+		}
+
+		private void CompletePurchase(GamePlayer player, DbItemTemplate template, int amountToBuy, long totalValue)
+		{
 			lock (player.Inventory.Lock)
 			{
 
@@ -306,11 +325,13 @@ namespace DOL.GS
 		/// Called when a player sells something
 		/// </summary>
 		/// <param name="player">Player making the sale</param>
-		/// <param name="item">The InventoryItem to be sold</param>
+		/// <param name="item">The DbInventoryItem to be sold</param>
 		/// <returns>true if selling is allowed, false if it should be prevented</returns>
 		public virtual void OnPlayerSell(GamePlayer player, DbInventoryItem item)
 		{
 			if (item == null || player == null) return;
+			if (ItemLock.IsBlocked(player, item, "sold"))
+				return;
 			if (!item.IsDropable)
 			{
 				player.Out.SendMessage(
@@ -343,7 +364,12 @@ namespace DOL.GS
 				string message = LanguageMgr.GetTranslation(player.Client.Account.Language,
 					"GameMerchant.OnPlayerSell.GivesYou", GetName(0, true), Money.GetString(itemValue),
 					item.GetName(0, false));
-				player.AddMoney(itemValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+				player.AddMoney(EMoneySource.SellItem, new DOL.GS.Services.EconomyRewardSource(item.Id_nb, item.Name),
+                    itemValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+				
+				// Mark item as deleted in database
+				QualityAssessmentService.MarkItemAsDeleted(item);
+
 				InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, item.Template,
 					item.Count);
 				InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, itemValue);
@@ -405,8 +431,8 @@ namespace DOL.GS
 
 		#region NPCTemplate
 
-		public override void LoadTemplate(INpcTemplate template)
-		{
+		public override void LoadTemplate(INpcTemplate template, bool forceRefresh = false)
+        {
 			base.LoadTemplate(template);
 
 			if (template != null && string.IsNullOrEmpty(template.ItemsListTemplateID) == false)
@@ -676,16 +702,16 @@ namespace DOL.GS
 		/// <param name="source"></param>
 		/// <param name="item"></param>
 		/// <returns></returns>
-		public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
+		protected override bool ReceiveGuardItem(GameLiving source, DbInventoryItem item)
 		{
-			
+
 			GamePlayer t = source as GamePlayer;
 			if (t == null || item == null)
 				return false;
 			
-			if (DataQuestList.Count > 0)
+			if (RewardQuestTemplates.Count > 0)
 			{
-				foreach (DataQuest quest in DataQuestList)
+				foreach (var quest in RewardQuestTemplates)
 				{
 					quest.Notify(GameLivingEvent.ReceiveItem, this, new ReceiveItemEventArgs(t, this, item));
 					return true;
@@ -693,6 +719,95 @@ namespace DOL.GS
 			}
 
 			return false;
+		}
+	}
+	public class GameAtlasGuardMerchant : GameItemCurrencyGuardMerchant
+	{
+		//Atlas Orbs itemTemplate = token_many
+		public override string MoneyKey { get; } = ServerProperties.Properties.ALT_CURRENCY_ID; // remember to set this in server properties
+
+		public override void OnPlayerBuy(GamePlayer player, int item_slot, int number)
+		{
+			if (m_moneyItem == null || m_moneyItem.Item == null)
+				return;
+			//Get the template
+			int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
+			int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
+
+			DbItemTemplate template = this.TradeItems.GetItem(pagenumber, (eMerchantWindowSlot)slotnumber);
+			if (template == null) return;
+
+			//Calculate the amout of items
+			int amountToBuy = number;
+			if (template.PackSize > 0)
+				amountToBuy *= template.PackSize;
+
+			if (amountToBuy <= 0) return;
+
+			//Calculate the value of items
+			long totalValue;
+
+			if (ServerProperties.Properties.ORBS_FIRE_SALE)
+			{
+				totalValue = 0;
+			}
+			else
+			{
+				totalValue = number * template.Price;
+			}
+
+			var mobRequirement = KillCreditUtils.GetRequiredKillMob(template.Id_nb);
+
+			if (mobRequirement != null && player.Client.Account.PrivLevel == 1)
+			{
+				var hasCredit = AchievementUtils.CheckPlayerCredit(mobRequirement, player, (int) player.Realm);
+
+				if (!hasCredit)
+				{
+					player.Out.SendMessage($"You need to defeat {mobRequirement} at least once to purchase {template.Name}", eChatType.CT_Merchant,eChatLoc.CL_SystemWindow);
+					return;
+				}
+			}
+			
+			lock (player.Inventory.Lock)
+			{
+				if (player.Inventory.CountItemTemplate(m_moneyItem.Item.Id_nb, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) < totalValue)
+				{
+					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.YouNeed2", totalValue, MoneyItemName), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					return;
+				}
+				if (!player.Inventory.AddTemplate(GameInventoryItem.Create(template), amountToBuy, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+				{
+					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.NotInventorySpace"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+					return;
+				}
+				InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, template, amountToBuy);
+				//Generate the buy message
+				string message;
+				if (amountToBuy > 1)
+					message = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.BoughtPieces2", amountToBuy, template.GetName(1, false), totalValue, MoneyItemName);
+				else
+					message = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.Bought2", template.GetName(1, false), totalValue, MoneyItemName);
+
+				var items = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+				int removed = 0;
+
+				foreach (DbInventoryItem item in items)
+				{
+					if (item.Id_nb != m_moneyItem.Item.Id_nb)
+						continue;
+					int remFromStack = Math.Min(item.Count, (int)(totalValue - removed));
+					player.Inventory.RemoveCountFromStack(item, remFromStack);
+					InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, item.Template, remFromStack);
+					removed += remFromStack;
+					if (removed == totalValue)
+						break;
+				}
+
+				player.Out.SendInventoryItemsUpdate(items);
+				player.Out.SendMessage(message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+			}
 		}
 	}
 }

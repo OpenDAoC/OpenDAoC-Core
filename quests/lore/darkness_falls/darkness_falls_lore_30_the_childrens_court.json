@@ -1,0 +1,170 @@
+{
+  "id": "darkness_falls_lore_30_the_childrens_court",
+  "name": "The Children's Court",
+  "storytext": "The hollow duty-plate proves the dungeon can give obedience a marketable shape. The young necyomancers and lilispawn now reveal the courtroom that blesses the trick. Their games are not random cruelty. They are mock trials where names become tallies, tallies become seal value, and laughter trains the court not to hear grief.",
+  "summary": "Interrupt the lesser court, recover its tally, and expose how its games turn grief into seal value.",
+  "acceptText": "The seal merchant says the lesser court will pretend this is all play. Do not believe it. A verdict rehearsed often enough becomes procedure.",
+  "finishText": "The seal merchant says the tally points to real clerks now: the quasits and deamhanesses who prepare sapphire records for the black ledger.",
+  "minLevel": 28,
+  "maxLevel": 32,
+  "recommendedLevel": 30,
+  "moneyReward": 0,
+  "expReward": 62000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 0,
+  "questDependency": "darkness_falls_lore_25_armor_without_a_bearer",
+  "startObject": {
+    "AssignableClassType": "DOL.GS.GameItemCurrencyMerchant"
+  },
+  "metadata": {
+    "chain": "The Seal Beneath All Banners",
+    "chapterRole": "Mock trial of seal value",
+    "overarchingStory": "Darkness Falls appears to reward frontier victory with access to seal merchants, but the dungeon is older and crueler than trade. EmeraldSeal, SapphireSeal, and DiamondSeal work as item currency for wargear, yet the chain reveals the darker meaning beneath that economy: the demonic court turns names, oaths, and losses into countable seals. Each chapter leaves behind a mark, phrase, shard, or writ that forces the next chapter open, until the player can answer the court's doctrine instead of merely killing its servants.",
+    "dbAnchors": "Verified in production MariaDB: EmeraldSeal, SapphireSeal, and DiamondSeal itemtemplates exist; Region 249 seal merchants use DOL.GS.GameEmeraldSealsMerchant, DOL.GS.GameSapphireSealsMerchant, and DOL.GS.GameDiamondSealsMerchant; young necyomancer Realm=0 Region=249 level 24-30 count 76; lilispawn Realm=0 Region=249 level 29-34 count 84; necyomancer Realm=0 Region=249 level 30-35 count 65."
+  },
+  "steps": [
+    {
+      "stepId": "df-lore-30-seal merchant",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask a Darkness Falls seal merchant what the lesser court is rehearsing.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Young necyomancers do not yet understand the court they imitate. Lilispawn understand even less, which makes them honest in the worst way. They mock judgment before they know mercy, count names before they understand grief, and laugh because the deeper dark rewards rehearsal. Stop the lesson while the seal is still only a lesson, not yet a verdict."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-30-enter-testimony",
+      "type": "whisper_to_npc",
+      "description": "Enter the hollow duty-plate as testimony against the lesser court.",
+      "targetCount": 1,
+      "phrase": "counting is not judgment",
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Good. Carry that sentence like testimony. Counting is not judgment, and laughter is not law. Make the lesser court drop one of its tallies."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The hollow plate from the previous chapter becomes testimony in the lesser court."
+        }
+      ],
+      "order": 2
+    },
+    {
+      "stepId": "df-lore-30-young",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat young necyomancers rehearsing judgment over stolen names.",
+      "targetCount": 4,
+      "mobName": "young necyomancer",
+      "regionId": 249
+    },
+    {
+      "stepId": "df-lore-30-tally",
+      "type": "recover_item_from_enemy",
+      "description": "Recover a lesser court tally from a young necyomancer.",
+      "targetCount": 1,
+      "mobName": "young necyomancer",
+      "regionId": 249,
+      "itemId": "DF_Lesser_Court_Tally",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The tally is scratched with jokes that stop being jokes when read as prices."
+        }
+      ],
+      "order": 4
+    },
+    {
+      "stepId": "df-lore-30-lilispawn",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat lilispawn turning the rehearsal into cruelty.",
+      "targetCount": 4,
+      "mobName": "lilispawn",
+      "regionId": 249
+    },
+    {
+      "stepId": "df-lore-30-necyomancers",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat necyomancers preserving the lesser court's verdicts.",
+      "targetCount": 2,
+      "mobName": "necyomancer",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The lesser court's verdict collapses into numbers, then seals, then silence. This is how the dungeon teaches grief to become currency."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-30-read-tally",
+      "type": "use_item",
+      "description": "Read the lesser court tally inside Darkness Falls.",
+      "targetCount": 1,
+      "itemId": "DF_Lesser_Court_Tally",
+      "zoneId": 249,
+      "zoneName": "Darkness Falls",
+      "prerequisite": {
+        "type": "BeInZone",
+        "failMessage": "The lesser court tally only makes sense inside Darkness Falls."
+      },
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The tally resolves into a rule: grief counted once is evidence, counted twice is record, counted often enough is currency."
+        }
+      ],
+      "order": 7
+    },
+    {
+      "stepId": "df-lore-30-return",
+      "order": 8,
+      "type": "give_item_to_npc",
+      "description": "Give the lesser court tally to a Darkness Falls seal merchant.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Evidence, record, currency. There is the path. Now we follow it to the clerks who make the record clean enough for sapphire."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The tally becomes the handoff into the black ledger chapter."
+        }
+      ],
+      "itemId": "DF_Lesser_Court_Tally"
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "DF_Lesser_Court_Tally",
+      "Name": "Lesser Court Tally",
+      "Level": 30,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 488,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    }
+  ]
+}

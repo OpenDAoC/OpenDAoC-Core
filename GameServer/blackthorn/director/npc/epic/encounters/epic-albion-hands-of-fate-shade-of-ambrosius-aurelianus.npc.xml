@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="8ae4dc04-ddf9-454c-acfe-7c4b363f1094"
+     version="1"
+     name="Shade of Ambrosius Aurelianus"
+     model="14"
+     level="54"
+     size="50"
+     realm="0"
+     factionId="63"
+     speed="200"
+     respawnInterval="3m"
+     flags="1">
+    <spawn regionId="20"
+           x="31787"
+           y="32737"
+           z="16256"
+           heading="3433" />
+    <equipment>
+        <item slot="TorsoArmor"
+              model="46"
+              color="0" />
+        <item slot="Cloak"
+              model="40"
+              color="43" />
+        <item slot="TwoHandWeapon"
+              model="6"
+              color="0" />
+        <item slot="ArmsArmor"
+              model="48"
+              color="0" />
+        <item slot="HandsArmor"
+              model="49"
+              color="0" />
+        <item slot="LegsArmor"
+              model="47"
+              color="0" />
+        <item slot="FeetArmor"
+              model="50"
+              color="0" />
+    </equipment>
+     <behaviors>
+        <aggressive aggroLevel="0"
+                    aggroRange="0" />
+    </behaviors>
+</npc>

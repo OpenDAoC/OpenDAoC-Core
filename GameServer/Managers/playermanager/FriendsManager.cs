@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
@@ -29,6 +29,8 @@ namespace DOL.GS.Friends
 		/// Players Indexed Friends Offline Status Cache.
 		/// </summary>
 		private ConcurrentDictionary<GamePlayer, FriendStatus[]> PlayersFriendsStatusCache { get; set; } = new();
+		private readonly object _cacheLock = new();
+		private readonly Dictionary<GamePlayer, object> _cacheLoads = new();
 
 		/// <summary>
 		/// Server Database Reference.
@@ -57,7 +59,6 @@ namespace DOL.GS.Friends
 		{
 			Database = database;
 			GameEventMgr.AddHandler(GameClientEvent.StateChanged, OnClientStateChanged);
-			GameEventMgr.AddHandler(GamePlayerEvent.GameEntered, OnPlayerGameEntered);
 			GameEventMgr.AddHandler(GamePlayerEvent.Quit, OnPlayerQuit);
 			GameEventMgr.AddHandler(GamePlayerEvent.ChangeAnonymous, OnPlayerChangeAnonymous);
 		}
@@ -69,16 +70,38 @@ namespace DOL.GS.Friends
 		public async Task AddPlayerFriendsListToCache(GamePlayer player)
 		{
 			ArgumentNullException.ThrowIfNull(player);
+			if (!IsPlaying(player))
+				return;
 
 			string[] friends = player.SerializedFriendsList;
-			PlayersFriendsListsCache.TryAdd(player, friends);
+			object loadToken = new();
+			lock (_cacheLock)
+			{
+				if (!IsPlaying(player))
+					return;
+
+				_cacheLoads[player] = loadToken;
+				PlayersFriendsListsCache.TryAdd(player, friends);
+			}
 
 			if (friends.Length == 0)
 				return;
 
+
 			IList<DbCoreCharacter> offlineFriends = await DOLDB<DbCoreCharacter>.SelectObjectsAsync(DB.Column("Name").IsIn(friends));
 			FriendStatus[] offlineFriendStatus = offlineFriends.Select(chr => new FriendStatus(chr.Name, chr.Level, chr.Class, chr.LastPlayed)).ToArray();
-			PlayersFriendsStatusCache.TryAdd(player, offlineFriendStatus);
+
+			lock (_cacheLock)
+			{
+				// Quit can happen while the database request is awaiting. Do not reinsert
+				// the disconnected player, or a full GamePlayer graph stays rooted here.
+				if (!_cacheLoads.TryGetValue(player, out object currentToken) ||
+				    !ReferenceEquals(currentToken, loadToken) ||
+				    !IsPlaying(player))
+					return;
+
+				PlayersFriendsStatusCache.TryAdd(player, offlineFriendStatus);
+			}
 		}
 
 		/// <summary>
@@ -90,9 +113,17 @@ namespace DOL.GS.Friends
 			if (player == null)
 				throw new ArgumentNullException(nameof(player));
 
-			PlayersFriendsListsCache.TryRemove(player, out _);
-			PlayersFriendsStatusCache.TryRemove(player, out _);
+			lock (_cacheLock)
+			{
+				_cacheLoads.Remove(player);
+				PlayersFriendsListsCache.TryRemove(player, out _);
+				PlayersFriendsStatusCache.TryRemove(player, out _);
+			}
 		}
+
+		private static bool IsPlaying(GamePlayer player) =>
+			player.ObjectState == GameObject.eObjectState.Active &&
+			player.Client?.ClientState == GameClient.eClientState.Playing;
 
 		/// <summary>
 		/// Add a Friend Entry to GamePlayer Friends List.
@@ -130,6 +161,7 @@ namespace DOL.GS.Friends
 
 			player.Out.SendAddFriends(new[] { friend });
 			player.SerializedFriendsList = this[player];
+
 			DbCoreCharacter offlineFriend = Database.SelectObjects<DbCoreCharacter>(DB.Column("Name").IsEqualTo(friend)).FirstOrDefault();
 			FriendStatus[] currentFriendsStatus;
 
@@ -215,7 +247,19 @@ namespace DOL.GS.Friends
 			if (player == null)
 				throw new ArgumentNullException(nameof(player));
 
-			player.Out.SendCustomTextWindow("Friends (snapshot)", this[player]);
+			// Filter out online friends from other realms
+		var onlinePlayersOtherRealm = new HashSet<string>(
+			PlayersFriendsListsCache.Keys
+				.Where(p => p != null && p.Realm != player.Realm)
+				.Select(p => p.Name),
+			StringComparer.OrdinalIgnoreCase
+		);
+
+		var filteredFriends = this[player]
+			.Where(friendName => !onlinePlayersOtherRealm.Contains(friendName))
+			.ToArray();
+
+		player.Out.SendCustomTextWindow("Friends (snapshot)", filteredFriends);
 		}
 
 		/// <summary>
@@ -233,15 +277,21 @@ namespace DOL.GS.Friends
 			var offlineFriends = this[player].ToList();
 			var index = 0;
 			foreach (var friend in this[player].Select(name => PlayersFriendsListsCache.FirstOrDefault(kv => kv.Key.Name == name))
-					 .Where(kv => kv.Key != null && !kv.Key.IsAnonymous && kv.Key.Realm == player.Realm).Select(kv => kv.Key))
+					 .Where(kv => kv.Key != null && !kv.Key.IsAnonymousTo(player) && kv.Key.Realm == player.Realm).Select(kv => kv.Key))
 			{
 				offlineFriends.Remove(friend.Name);
+				var zoneLabel = friend.CurrentZone == null
+					? string.Empty
+					: friend.CurrentZone.IsRvR
+						? "Frontiers"
+						: friend.CurrentZone.Description;
+
 				player.Out.SendMessage(string.Format("F,{0},{1},{2},{3},\"{4}\"",
 					index++,
 					friend.Name,
 					friend.Level,
 					friend.CharacterClass.ID,
-					friend.CurrentZone == null ? string.Empty : friend.CurrentZone.Description),
+					zoneLabel),
 					eChatType.CT_SocialInterface, eChatLoc.CL_SystemWindow);
 			}
 
@@ -269,26 +319,60 @@ namespace DOL.GS.Friends
 		/// <param name="player">GamePlayer to send the list to.</param>
 		private bool SendPlayerFriendsList(GamePlayer player)
 		{
-			player.Out.SendAddFriends(this[player].Where(name =>
+			// Get online friends - check if the friend name matches OR if any character on their account is friended
+			var onlineFriends = new List<string>();
+
+			foreach (var onlinePlayer in PlayersFriendsListsCache.Keys.Where(p => p != null && !p.IsAnonymousTo(player) && p.Realm == player.Realm))
 			{
-				var pair = PlayersFriendsListsCache.FirstOrDefault(kv => kv.Key != null && kv.Key.Name == name);
-				return pair.Key != null && !pair.Key.IsAnonymous;
-			}).ToArray());
+				// Get all character names on this online player's account
+				var accountCharacterNames = new HashSet<string>();
+				if (onlinePlayer.Client?.Account?.Characters != null)
+				{
+					foreach (var character in onlinePlayer.Client.Account.Characters)
+					{
+						accountCharacterNames.Add(character.Name);
+					}
+				}
+
+				// Check if any of those characters are in the player's friends list
+				if (this[player].Any(friendName => accountCharacterNames.Contains(friendName)))
+				{
+					onlineFriends.Add(onlinePlayer.Name);
+				}
+			}
+
+			player.Out.SendAddFriends(onlineFriends.ToArray());
 			return true;
 		}
 
 		/// <summary>
-		/// Notify Friends of this Player that he entered Game
+		/// Push this Player's current visibility to each of their Friends.
+		/// Anonymity is decided per observer, so a friend who is exempt from the
+		/// player's anonymous mode still sees them as online.
 		/// </summary>
 		/// <param name="player">GamePlayer to notify to friends</param>
-		private void NotifyPlayerFriendsEnteringGame(GamePlayer player)
+		private void NotifyPlayerFriendsVisibility(GamePlayer player)
 		{
 			var playerName = player.Name;
 			var playerUpdate = new[] { playerName };
 
-			foreach (GamePlayer friend in PlayersFriendsListsCache.Where(kv => kv.Value.Contains(playerName)).Select(kv => kv.Key))
+			// Get all character names on this player's account
+			var accountCharacterNames = new HashSet<string>();
+			if (player.Client?.Account?.Characters != null)
 			{
-				friend.Out.SendAddFriends(playerUpdate);
+				foreach (var character in player.Client.Account.Characters)
+				{
+					accountCharacterNames.Add(character.Name);
+				}
+			}
+
+			// Notify friends who have ANY character from this account on their friends list
+			foreach (GamePlayer friend in PlayersFriendsListsCache.Where(kv => kv.Key.Realm == player.Realm && kv.Value.Any(friendName => accountCharacterNames.Contains(friendName))).Select(kv => kv.Key))
+			{
+				if (player.IsAnonymousTo(friend))
+					friend.Out.SendRemoveFriends(playerUpdate);
+				else
+					friend.Out.SendAddFriends(playerUpdate);
 			}
 		}
 
@@ -301,7 +385,18 @@ namespace DOL.GS.Friends
 			var playerName = player.Name;
 			var playerUpdate = new[] { playerName };
 
-			foreach (GamePlayer friend in PlayersFriendsListsCache.Where(kv => kv.Value.Contains(playerName)).Select(kv => kv.Key))
+			// Get all character names on this player's account
+			var accountCharacterNames = new HashSet<string>();
+			if (player.Client?.Account?.Characters != null)
+			{
+				foreach (var character in player.Client.Account.Characters)
+				{
+					accountCharacterNames.Add(character.Name);
+				}
+			}
+
+			// Notify friends who have ANY character from this account on their friends list
+			foreach (GamePlayer friend in PlayersFriendsListsCache.Where(kv => kv.Key.Realm == player.Realm && kv.Value.Any(friendName => accountCharacterNames.Contains(friendName))).Select(kv => kv.Key))
 			{
 				friend.Out.SendRemoveFriends(playerUpdate);
 			}
@@ -313,7 +408,7 @@ namespace DOL.GS.Friends
 		}
 
 		/// <summary>
-		/// Trigger Player Friend List Update on World Enter
+		/// Trigger Player Friend List Update once the client is playing
 		/// </summary>
 		private async void OnClientStateChanged(DOLEvent e, object sender, EventArgs arguments)
 		{
@@ -321,20 +416,14 @@ namespace DOL.GS.Friends
 				return;
 
 			await AddPlayerFriendsListToCache(client.Player);
-			SendPlayerFriendsList(client.Player);
-		}
-
-		/// <summary>
-		/// Trigger Player's Friends Notice on Game Enter
-		/// </summary>
-		private void OnPlayerGameEntered(DOLEvent e, object sender, EventArgs arguments)
-		{
-			var player = sender as GamePlayer;
-			if (player == null)
+			if (client.ClientState is not GameClient.eClientState.Playing || client.Player == null)
 				return;
 
-			if (!player.IsAnonymous)
-				NotifyPlayerFriendsEnteringGame(player);
+			SendPlayerFriendsList(client.Player);
+			// GamePlayerEvent.GameEntered fires during world initialization, before the
+			// client reaches Playing. Notify existing friends once the login is fully
+			// established so the client processes the add as an online transition.
+			NotifyPlayerFriendsVisibility(client.Player);
 		}
 
 		/// <summary>
@@ -347,8 +436,10 @@ namespace DOL.GS.Friends
 				return;
 
 			RemovePlayerFriendsListFromCache(player);
-			if (!player.IsAnonymous)
-				NotifyPlayerFriendsExitingGame(player);
+
+			// Always sent: friends anonymity leaves the player listed for some friends,
+			// so those clients still need the removal.
+			NotifyPlayerFriendsExitingGame(player);
 		}
 
 		/// <summary>
@@ -360,10 +451,7 @@ namespace DOL.GS.Friends
 			if (player == null)
 				return;
 
-			if (player.IsAnonymous)
-				NotifyPlayerFriendsExitingGame(player);
-			else
-				NotifyPlayerFriendsEnteringGame(player);
+			NotifyPlayerFriendsVisibility(player);
 		}
 	}
 }

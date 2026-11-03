@@ -1,32 +1,72 @@
-using System;
+using System.Collections.Generic;
 using DOL.Database;
-using DOL.GS.PropertyCalc;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS.RealmAbilities
 {
-	public class AtlasOF_VeilRecovery : RAPropertyEnhancer
+	public class AtlasOF_VeilRecovery : TimedRealmAbility
 	{
-		public AtlasOF_VeilRecovery(DbAbility dba, int level)
-			: base(dba, level, eProperty.ResIllnessReduction)
+		public AtlasOF_VeilRecovery(DbAbility dba, int level) : base(dba, level)
 		{
 		}
 
-		protected override string ValueUnit { get { return "%"; } }
+		public override int MaxLevel => 1;
 
-		public override int GetAmountForLevel(int level)
+		public override void Execute(GameLiving living)
 		{
-			if (level < 1) return 0;
-			switch (level)
-            {
-                case 1: return 10;
-                case 2: return 20;
-                case 3: return 30;
-                case 4: return 40;
-                case 5: return 50;
-                default: return 0;
-            }
+			if (CheckPreconditions(living, DEAD | SITTING | MEZZED | STUNNED)) 
+				return;
+
+			GamePlayer player = living as GamePlayer;
+			if (player == null) 
+				return;
+
+			bool removedEffect = false;
+
+			// Remove PvE resurrection sickness
+			ECSGameEffect pveEffect = EffectListService.GetEffectOnTarget(player, eEffect.ResurrectionIllness);
+			if (pveEffect != null)
+			{
+				pveEffect.End();
+				removedEffect = true;
+			}
+
+			// Remove RvR resurrection sickness
+			ECSGameEffect rvrEffect = EffectListService.GetEffectOnTarget(player, eEffect.RvrResurrectionIllness);
+			if (rvrEffect != null)
+			{
+				rvrEffect.End();
+				removedEffect = true;
+			}
+
+			if (removedEffect)
+			{
+				// Send visual effect
+				SendCasterSpellEffectAndCastMessage(player, 7011, true);
+				player.Out.SendMessage("You feel the effects of resurrection sickness fade away!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				DisableSkill(living);
+			}
+			else
+			{
+				player.Out.SendMessage("You are not suffering from resurrection sickness.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
 		}
-		
-		public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetCommonUpgradeCostFor5LevelsRA(level); }
+
+		public override int GetReUseDelay(int level)
+		{
+			return 600; // 10 minutes
+		}
+
+		public override int CostForUpgrade(int level)
+		{
+			return 5; // 5 points cost
+		}
+
+		public override void AddEffectsInfo(IList<string> list)
+		{
+			list.Add("Target: Self");
+			list.Add("Removes all resurrection sickness effects");
+			list.Add("Casting time: instant");
+		}
 	}
 }

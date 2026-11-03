@@ -53,6 +53,7 @@ namespace DOL.GS
 		protected List<Ability> m_abilities;
 		protected byte m_aggroLevel;
 		protected int m_aggroRange;
+		protected eBAF m_baf;
 		protected ushort m_race;
 		protected ushort m_bodyType;
 		protected int m_maxdistance;
@@ -60,6 +61,8 @@ namespace DOL.GS
 		protected bool m_replaceMobValues;
 		protected byte m_visibleActiveWeaponSlot;
 		protected int m_factionid;
+
+		private DbNpcTemplate m_dbNpcTemplate;
 
 		/// <summary>
 		/// Constructs a new NpcTemplate
@@ -70,7 +73,9 @@ namespace DOL.GS
 			if (data == null)
 				throw new ArgumentNullException("data");
 
-			m_templateId = data.TemplateId;
+            m_dbNpcTemplate = data;
+
+            m_templateId = data.TemplateId;
             m_translationId = data.TranslationId;
 			m_name = data.Name;
             m_suffix = data.Suffix;
@@ -167,6 +172,7 @@ namespace DOL.GS
 			m_inventory = data.EquipmentTemplateID;
 			m_aggroLevel = data.AggroLevel;
 			m_aggroRange = data.AggroRange;
+			m_baf = (eBAF)data.BAF;
 			m_race = (ushort)data.Race;
 			m_bodyType = (ushort)data.BodyType;
 			m_maxdistance = data.MaxDistance;
@@ -339,7 +345,15 @@ namespace DOL.GS
 		public string Name
 		{
 			get { return m_name; }
-			set { m_name = value; }
+			set
+			{
+				m_name = value;
+				if (m_dbNpcTemplate != null)
+				{
+					m_dbNpcTemplate.Name = value;
+
+				}
+			}
 		}
 
         /// <summary>
@@ -423,7 +437,16 @@ namespace DOL.GS
 		public string Level
 		{
 			get { return m_level; }
-			set { m_level = value; }
+			set
+			{
+				m_level = value;
+
+                if (m_dbNpcTemplate != null)
+                {
+                    m_dbNpcTemplate.Level = value;
+
+                }
+            }
 		}
 
 		public string EquipmentTemplateID
@@ -595,6 +618,12 @@ namespace DOL.GS
 			set { m_aggroRange = value; }
 		}
 
+		public eBAF BAF
+		{
+			get { return m_baf; }
+			set { m_baf = value; }
+		}
+
 		public ushort Race
 		{
 			get { return m_race; }
@@ -638,16 +667,24 @@ namespace DOL.GS
 
 		public virtual void SaveIntoDatabase()
 		{
+			if (m_dbNpcTemplate != null)
+			{
+				bool saved = GameServer.Database.SaveObject(m_dbNpcTemplate);
+				return;
+			}
+
+
 			DbNpcTemplate tmp = GameServer.Database.FindObjectByKey<DbNpcTemplate>(TemplateId);
-			bool add = false;
+            bool add = false;
 
 			if (tmp == null)
 			{
 				tmp = new DbNpcTemplate();
 				add = true;
 			}
+            m_dbNpcTemplate = tmp;
 
-			if (TemplateId == 0)
+            if (TemplateId == 0)
 				tmp.TemplateId = GetNextFreeTemplateId();
 			else
 				tmp.TemplateId = TemplateId;
@@ -655,6 +692,7 @@ namespace DOL.GS
             tmp.TranslationId = TranslationId;
 			tmp.AggroLevel = AggroLevel;
 			tmp.AggroRange = AggroRange;
+			tmp.BAF = (short)BAF;
 			tmp.BlockChance = BlockChance;
 			tmp.BodyType = BodyType;
 			tmp.Charisma = Charisma;
@@ -733,9 +771,13 @@ namespace DOL.GS
 			}
 
 			if (add)
-				GameServer.Database.AddObject(tmp);
+			{
+				bool added = GameServer.Database.AddObject(tmp);
+            }
 			else
-				GameServer.Database.SaveObject(tmp);
+			{
+				bool saved = GameServer.Database.SaveObject(tmp);
+			}
 		}
 	}
 }

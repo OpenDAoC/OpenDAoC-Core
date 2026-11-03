@@ -74,15 +74,18 @@ namespace DOL.GS.PropertyCalc
 
                 if (player.IsStealthed && player.Client.Account.PrivLevel == 1)
                 {
-                    AtlasOF_MasteryOfStealth mos = player.GetAbility<AtlasOF_MasteryOfStealth>();
+                    // GetAbility matches on the exact runtime type, and both 'Mastery of Stealth' and
+                    // 'AtlasOF_MasteryOfStealth' are backed by MasteryOfStealthAbility. Asking for a derived
+                    // type here returns null and silently drops the bonus.
+                    MasteryOfStealthAbility mos = player.GetAbility<MasteryOfStealthAbility>();
                     //GameSpellEffect bloodrage = SpellHandler.FindEffectOnTarget(player, "BloodRage");
                     //VanishEffect vanish = player.EffectList.GetOfType<VanishEffect>();
                     double stealthSpec = player.GetModifiedSpecLevel(Specs.Stealth);
 
-                    if (stealthSpec > player.Level)
-                        stealthSpec = player.Level;
+                    if (stealthSpec > player.LevelToUse)
+                        stealthSpec = player.LevelToUse;
 
-                    speedIncrease *= 0.3 + (stealthSpec + 10) * 0.3 / (player.Level + 10);
+                    speedIncrease *= 0.3 + (stealthSpec + 10) * 0.3 / (player.LevelToUse + 10);
 
                     //if (vanish != null)
                     //    speed *= vanish.SpeedBonus;
@@ -92,9 +95,6 @@ namespace DOL.GS.PropertyCalc
 
                     //if (bloodrage != null)
                     //    speed *= 1 + (bloodrage.Spell.Value * 0.01); // 25 * 0.01 = 0.25 (a.k 25%) value should be 25.5
-
-                    if (player.effectListComponent.ContainsEffectForEffectType(eEffect.ShadowRun))
-                        speedIncrease *= 2;
                 }
 
                 if (GameRelic.IsPlayerCarryingRelic(player))

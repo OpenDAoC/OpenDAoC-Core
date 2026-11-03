@@ -1,4 +1,5 @@
 using DOL.AI;
+using DOL.AI.Brain;
 using DOL.Database;
 
 namespace DOL.GS
@@ -7,7 +8,8 @@ namespace DOL.GS
     {
         private GamePlayer m_displayedPlayer;
 
-        public DisplayModel(GamePlayer player, DbInventoryItem item)
+        public DisplayModel(GamePlayer player, DbInventoryItem item, GameNPC skeleton = null)
+            : base(CreateBrain(skeleton))
         {
             m_displayedPlayer = player;
             //player model contains 5 bits of extra data that causes issues if used
@@ -41,24 +43,25 @@ namespace DOL.GS
             this.Inventory = template.CloseTemplate();
         }
 
-        public override ABrain SetOwnBrain(ABrain brain)
-        {
-            // Every created NPC receives a default brain trough this method.
-            return null;
-        }
-
         public override bool Interact(GamePlayer player)
         {
             player.Out.SendLivingEquipmentUpdate(this);
             return true;
         }
 
-        public override bool AddToWorld()
+        public override bool IsVisibleTo(GameObject checkObject)
         {
-            ObjectState = eObjectState.Active;
-            m_spawnTick = GameLoop.GameLoopTime + 120*1000;
-            ClientService.CreateObjectForPlayer(m_displayedPlayer, this);
-            return true;
+            // Only visible to the player this reflection was created for
+            if (checkObject is GamePlayer player)
+            {
+                return player == m_displayedPlayer && base.IsVisibleTo(checkObject);
+            }
+            return false;
+        }
+
+        private static ABrain CreateBrain(GameNPC skeleton)
+        {
+            return skeleton != null ? new DisplayModelBrain(skeleton) : new DespawnerBrain();
         }
     }
 }

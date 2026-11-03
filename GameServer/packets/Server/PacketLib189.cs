@@ -25,6 +25,8 @@ namespace DOL.GS.PacketHandler
 
 		}
 
+		protected virtual byte InventoryWeaponSlots => m_gameClient.Player.VisibleActiveWeaponSlots;
+
 		public override void SendLivingEquipmentUpdate(GameLiving living)
 		{
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.EquipmentUpdate)))
@@ -140,7 +142,7 @@ namespace DOL.GS.PacketHandler
 				else
 					pak.WriteByte((byte)((m_gameClient.Player.IsCloakHoodUp ? 0x01 : 0x00) | (int)m_gameClient.Player.rangeAttackComponent.ActiveQuiverSlot)); //bit0 is hood up bit4 to 7 is active quiver
 																																	  // ^ in 1.89b+, 0 bit - showing hooded cloack, if not hooded not show cloack at all ?
-				pak.WriteByte(m_gameClient.Player.VisibleActiveWeaponSlots);
+				pak.WriteByte(InventoryWeaponSlots);
 				pak.WriteByte((byte)windowType);
 
 				foreach (var entry in items)
@@ -159,6 +161,13 @@ namespace DOL.GS.PacketHandler
 		/// </summary>
 		protected override void SendInventorySlotsUpdateRange(List<eInventorySlot> slots, eInventoryWindowType windowType)
 		{
+
+			//Send BTUI inventory update (only for inventory, nothing else)
+			if (m_gameClient.Player is BTPlayer btp && windowType == eInventoryWindowType.Update)
+			{
+				btp.WebSocket.SendUpdateInventorySlots(slots);
+			}
+
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.InventoryUpdate)))
 			{
 				GameVault houseVault = m_gameClient.Player.ActiveInventoryObject as GameVault;
@@ -176,7 +185,7 @@ namespace DOL.GS.PacketHandler
 					pak.WriteByte((byte)((m_gameClient.Player.IsCloakHoodUp ? 0x01 : 0x00) | (int)m_gameClient.Player.rangeAttackComponent.ActiveQuiverSlot)); //bit0 is hood up bit4 to 7 is active quiver
 				}
 
-				pak.WriteByte((byte)m_gameClient.Player.VisibleActiveWeaponSlots);
+				pak.WriteByte(InventoryWeaponSlots);
 				pak.WriteByte((byte)windowType);
 
 				if (slots != null)
@@ -185,7 +194,7 @@ namespace DOL.GS.PacketHandler
 					{
 						if (updatedSlot >= (int)eInventorySlot.Consignment_First && updatedSlot <= (int)eInventorySlot.Consignment_Last)
 						{
-							log.Error("PacketLib198:SendInventorySlotsUpdateBase - GameConsignmentMerchant inventory is no longer cached with player.  Use a Dictionary<int, InventoryItem> instead.");
+							log.Error("PacketLib198:SendInventorySlotsUpdateBase - GameConsignmentMerchant inventory is no longer cached with player.  Use a Dictionary<int, DbInventoryItem> instead.");
 							pak.WriteByte((byte)(updatedSlot - (int)eInventorySlot.Consignment_First + (int)eInventorySlot.HousingInventory_First));
 						}
 						else
@@ -193,16 +202,19 @@ namespace DOL.GS.PacketHandler
 							pak.WriteByte((byte)(updatedSlot));
 						}
 
-						WriteItemData(pak, m_gameClient.Player.Inventory.GetItem((eInventorySlot)(updatedSlot)));
+                        //WriteItemData(pak, m_gameClient.Player.Inventory.GetItem((eInventorySlot)(updatedSlot)));
 
-					}
+						//[BT]
+                        WriteItemData(pak, m_gameClient.Player.Inventory.GetVisualItem((eInventorySlot)(updatedSlot)));
+
+                    }
 				}
 
 				SendTCP(pak);
 			}
 		}
 
-		protected static int MAX_NAME_LENGTH = 55;
+        protected static int MAX_NAME_LENGTH = 55;
 
 		protected virtual void WriteItemData(GSTCPPacketOut pak, DbInventoryItem item)
 		{
@@ -386,6 +398,9 @@ namespace DOL.GS.PacketHandler
                 else
                     name += "[" + Money.GetShortString(item.SellPrice) + "]";
             }
+
+			if (item.Object_Type == (int)eObjectType.Instrument && item.Quality > 0)
+				name += $" ({item.Quality}%)";
 
 			ReadOnlySpan<char> nameSpan = name == null ? [] : name;
 

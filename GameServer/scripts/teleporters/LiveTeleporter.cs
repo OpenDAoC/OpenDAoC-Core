@@ -70,8 +70,8 @@ namespace DOL.GS.Scripts
                     Model = 342;
 
                     GameNpcInventoryTemplate templateHib = new GameNpcInventoryTemplate();
-                    templateHib.AddNPCEquipment(eInventorySlot.TorsoArmor, 1008);
-                    templateHib.AddNPCEquipment(eInventorySlot.HandsArmor, 396);
+                    templateHib.AddNPCEquipment(eInventorySlot.TorsoArmor, 66, 7);
+                    templateHib.AddNPCEquipment(eInventorySlot.HandsArmor, 381);
                     templateHib.AddNPCEquipment(eInventorySlot.FeetArmor, 402);
                     templateHib.AddNPCEquipment(eInventorySlot.TwoHandWeapon, 468);
                     Inventory = templateHib.CloseTemplate();
@@ -112,10 +112,10 @@ namespace DOL.GS.Scripts
                               " I am able to channel energy to transport you to distant lands. I can send you to the following locations:\n\n" +
                               "[Castle Sauvage] in Camelot Hills or \n[Snowdonia Fortress] in Black Mtns. North,\n" +
                               "[Avalon Marsh] wharf,\n" +
-                              "[Gothwaite Harbor] in the [Shrouded Isles],\n" +
                               "[Camelot] our glorious capital,\n" +
-                              "[Entrance] to the areas of [Housing]\n\n" +
-                              "or one of the many [towns] throughout Albion.";
+                              "[Entrance] to the areas of [Housing]\n" +
+                              "Or perhaps you would like to fight for your realm in the [battlegrounds]\n" +
+                              "\nor one of the many [towns] throughout Albion.";
                               //"For this event duration, I can send you to [Darkness Falls]";
                     break;
 
@@ -123,12 +123,12 @@ namespace DOL.GS.Scripts
                     
                     message = "Greetings, " + player.Name +
                               " I am able to channel energy to transport you to distant lands. I can send you to the following locations:\n\n" +
-                              "[Svasud Faste] in Mularn or \n[Vindsaul Faste] in West Svealand,\n" +
+                              "[Svasud Faste] in Vale of Mularn or \n[Vindsaul Faste] in West Svealand,\n" +
                               "Beaches of [Gotar] near Nailiten,\n" +
-                              "[Aegirhamn] in the [Shrouded Isles],\n" +
                               "Our glorious city of [Jordheim],\n" +
-                              "[Entrance] to the areas of [Housing]\n\n" +
-                              "or one of the many [towns] throughout Midgard.";
+                              "[Entrance] to the areas of [Housing]\n" +
+                              "Or perhaps you would like to fight for your realm in the [battlegrounds]\n" +
+                              "\nor one of the many [towns] throughout Midgard.";
                     break;
 
                 case eRealm.Hibernia:
@@ -137,10 +137,10 @@ namespace DOL.GS.Scripts
                               " I am able to channel energy to transport you to distant lands. I can send you to the following locations:\n\n" +
                               "[Druim Ligen] in Connacht or \n[Druim Cain] in Bri Leith,\n" +
                               "[Shannon Estuary] watchtower,\n" +
-                              "[Domnann] Grove in the [Shrouded Isles],\n" +
                               "[Tir na Nog] our glorious capital,\n" +
-                              "[Entrance] to the areas of [Housing]\n\n" +
-                              "or one of the many [towns] throughout Hibernia.";
+                              "[Entrance] to the areas of [Housing]\n" +
+                              "Or perhaps you would like to fight for your realm in the [battlegrounds]\n" +
+                              "\nor one of the many [towns] throughout Hibernia.";
                     break;
 
                 default:
@@ -148,8 +148,6 @@ namespace DOL.GS.Scripts
                     break;
             }
             
-            message += "\n\n" +
-                       "Perhaps you would like the challenge of the [Epic Dungeon]?";
 
             SayTo(player, message);
 
@@ -173,10 +171,96 @@ namespace DOL.GS.Scripts
 
         protected virtual bool GetTeleportLocation(GamePlayer player, string text)
         {
+            if (text == "battlegrounds") {
+                switch (player.Realm) {
+                    case eRealm.Albion:
+                        {
+                            if (player.Level is >= 10 and <= 35 || player.Client.Account.PrivLevel > 1)
+                            {
+                                DbTeleport teleport = new DbTeleport();
+                                teleport.TeleportID = "Thidranki";
+                                teleport.Realm = (int)eRealm.Albion;
+                                teleport.RegionID = 238;
+                                teleport.X = 554222;
+                                teleport.Y = 635086;
+                                teleport.Z = 5466;
+                                teleport.Heading = 2069;
+                                OnDestinationPicked(player, teleport);
+                            }
+                            else if (player.Level < 10)
+                            {
+                                SayTo(player, "Greetings, " + player.Name + ", please come back when you are strong enough to help your realm in the battlegrounds.");
+                                return true;
+                            }
+                            else if (player.Level > 35)
+                            {
+                                SayTo(player, "Greetings, " + player.Name + ", there are other missions for experienced knights in Old Frontiers, we need everyone to fight for glory.");
+                                return true;
+                            }
+                            
+
+                            return true;
+                        }
+                    case eRealm.Midgard:
+                        {
+                            if (player.Level is >= 10 and <= 35 || player.Client.Account.PrivLevel > 1)
+                            {
+                                DbTeleport teleport = new DbTeleport();
+                                teleport.TeleportID = "Thidranki";
+                                teleport.Realm = (int)eRealm.Midgard;
+                                teleport.RegionID = 238;
+                                teleport.X = 570761;
+                                teleport.Y = 605899;
+                                teleport.Z = 5760;
+                                teleport.Heading = 649;
+                                OnDestinationPicked(player, teleport);
+                            }
+                            else if (player.Level < 10)
+                            {
+                                SayTo(player, "Greetings, " + player.Name + ", please come back when you are strong enough to help your realm in the battlegrounds.");
+                                return true;
+                            }
+                            else if (player.Level > 35)
+                            {
+                                SayTo(player, "Greetings, " + player.Name + ", there are other missions for experienced warriors in Old Frontiers, we need everyone to fight for glory.");
+                                return true;
+                            }
+
+                            return true;
+                        }
+                    case eRealm.Hibernia:
+                        {
+                            if (player.Level is >= 10 and <= 35 || player.Client.Account.PrivLevel > 1)
+                            {
+                                DbTeleport teleport = new DbTeleport();
+                                teleport.TeleportID = "Thidranki";
+                                teleport.Realm = (int)eRealm.Hibernia;
+                                teleport.RegionID = 238;
+                                teleport.X = 533604;
+                                teleport.Y = 599349;
+                                teleport.Z = 5808;
+                                teleport.Heading = 3530;
+                                OnDestinationPicked(player, teleport);
+                            }
+                            else if (player.Level < 10)
+                            {
+                                SayTo(player, "Greetings, " + player.Name + ", please come back when you are strong enough to help your realm in the battlegrounds.");
+                                return true;
+                            }
+                            else if (player.Level > 35)
+                            {
+                                SayTo(player, "Greetings, " + player.Name + ", there are other missions for experienced guardians in Old Frontiers, we need everyone to fight for glory.");
+                                return true;
+                            }
+
+                            return true;
+                        }
+                }
+            }
             switch (Realm) // Only offer locations based on what realm i am set at.
             {
                 case eRealm.Albion:
-                    
+                    /*
                     if (text.ToLower() == "shrouded isles")
                     {
                         String reply = String.Format("The isles of Avalon are an excellent choice. {0} {1}",
@@ -185,7 +269,7 @@ namespace DOL.GS.Scripts
                         SayTo(player, reply);
                         return false;
                     }
-                    
+                    */
                     if (text.ToLower() == "housing")
                     {
                         SayTo(player,
@@ -225,7 +309,7 @@ namespace DOL.GS.Scripts
                     break;
                 
                 case eRealm.Midgard:
-                    
+                    /*
                     if (text.ToLower() == "shrouded isles")
                     {
                         String reply = String.Format("The isles of Aegir are an excellent choice. {0} {1}",
@@ -234,7 +318,7 @@ namespace DOL.GS.Scripts
                         SayTo(player, reply);
                         
                         return false;
-                    }
+                    }*/
 
                     if (text.ToLower() == "housing")
                     {
@@ -250,7 +334,7 @@ namespace DOL.GS.Scripts
                             "[Mularn]\n" +
                             "[Fort Veldon]\n" +
                             "[Audliten]\n" +
-                            "[Huginfell]\n" +
+                            "[Huginfel]\n" +
                             "[Fort Atla]\n" +
                             "[West Skona]");
                         return false;
@@ -259,13 +343,13 @@ namespace DOL.GS.Scripts
                     break;
                 
                 case eRealm.Hibernia:
-                    
+                    /*
                     if (text.ToLower() == "shrouded isles")
                     {
                         SayTo(player,
                             "The isles of Hy Brasil are an excellent choice. Would you prefer the grove of [Domnann] or perhaps one of the outlying towns like [Droighaid], [Aalid Feie], or [Necht]?");
                         return false;
-                    }
+                    }*/
 
                     if (text.ToLower() == "housing")
                     {
@@ -407,21 +491,6 @@ namespace DOL.GS.Scripts
                 }
             }
 
-            if (text.ToLower() == "epic dungeon")
-            {
-                switch (player.Realm)
-                {
-                    case eRealm.Albion:
-                        GetTeleportLocation(player, "Caer Sidi");
-                        return true;
-                    case eRealm.Midgard:
-                        GetTeleportLocation(player, "Tuscaran Glacier");
-                        return true;
-                    case eRealm.Hibernia:
-                        GetTeleportLocation(player, "Galladoria");
-                        return false;
-                }
-            }
 
             // Find the teleport location in the database.
             DbTeleport port = WorldMgr.GetTeleportLocation(DestinationRealm, String.Format("{0}:{1}", Type, text));

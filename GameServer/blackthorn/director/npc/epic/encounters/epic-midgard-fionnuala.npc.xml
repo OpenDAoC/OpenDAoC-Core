@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc respawnInterval="5m"
+     visibility="live"
+     id="epic-midgard-fionnuala"
+     version="1"
+     name="Fionnuala"
+     model="189"
+     level="45"
+     size="50"
+     realm="0"
+     speed="0">
+    <spawn regionId="240"
+           x="697682"
+           y="688278"
+           z="5867"
+           heading="2937" />
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

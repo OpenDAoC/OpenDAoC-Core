@@ -1,0 +1,178 @@
+{
+  "id": "darkness_falls_lore_50_the_court_beneath_the_seal",
+  "name": "The Court Beneath the Seal",
+  "storytext": "Caisha's writ has forced the court to speak plainly. Director Kobil will defend the doctrine that makes seals useful to demons: access becomes claim, claim becomes ownership, ownership becomes the right to spend the lost. This final chapter is a trial by refusal. Carry the phrase, break the enforcers, recover Kobil's doctrine, and make the merchant read it aloud as a defeated argument.",
+  "summary": "Answer Kobil's court, recover the broken doctrine, and end the seal chain by denying ownership of the lost.",
+  "acceptText": "The seal merchant says the court is done whispering through clerks. It will now send muscle, shredders, and a director with a doctrine.",
+  "finishText": "The seal merchant says the court has lost its cleanest argument. Seals may buy gear, but they are not proof that the lost are ownerless.",
+  "minLevel": 49,
+  "maxLevel": 50,
+  "recommendedLevel": 50,
+  "moneyReward": 0,
+  "expReward": 8800000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 0,
+  "questDependency": "darkness_falls_lore_48_the_seal_that_refuses_masters",
+  "startObject": {
+    "AssignableClassType": "DOL.GS.GameItemCurrencyMerchant"
+  },
+  "metadata": {
+    "chain": "The Seal Beneath All Banners",
+    "chapterRole": "Doctrine answered in court",
+    "overarchingStory": "Darkness Falls appears to reward frontier victory with access to seal merchants, but the dungeon is older and crueler than trade. EmeraldSeal, SapphireSeal, and DiamondSeal work as item currency for wargear, yet the chain reveals the darker meaning beneath that economy: the demonic court turns names, oaths, and losses into countable seals. Each chapter leaves behind a mark, phrase, shard, or writ that forces the next chapter open, until the player can answer the court's doctrine instead of merely killing its servants.",
+    "dbAnchors": "Verified in production MariaDB: EmeraldSeal, SapphireSeal, and DiamondSeal itemtemplates exist; Region 249 seal merchants use DOL.GS.GameEmeraldSealsMerchant, DOL.GS.GameSapphireSealsMerchant, and DOL.GS.GameDiamondSealsMerchant; umbrood warrior Realm=0 Region=249 level 53-59 count 28; essence shredder Realm=0 Region=249 level 58 count 214; Director Kobil Realm=0 Region=249 level 53 count 1."
+  },
+  "steps": [
+    {
+      "stepId": "df-lore-50-seal merchant",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask a Darkness Falls seal merchant how to answer the court beneath the seal.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "phrase": "the lost are not ownerless",
+      "prompt": "The court will speak like law now. It will say the frontier granted access, access granted claim, claim granted ownership, and ownership granted the right to spend what was lost here as seals. Answer that lie before you descend. Answer with [the lost are not ownerless].",
+      "response": "Hold that sentence close. The umbrood will try to make it heavy, the shredders will try to make it meaningless, and Kobil will try to make it sound naive. Let them. A true sentence does not need to impress a corrupt court."
+    },
+    {
+      "stepId": "df-lore-50-enter-refusal",
+      "type": "whisper_to_npc",
+      "description": "Enter Caisha's writ as evidence against the court.",
+      "targetCount": 1,
+      "phrase": "value is not ownership",
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Exactly. Value is not ownership. A seal can buy gear because mortals made a bargain with danger. It cannot buy the dead. Take that sentence into the court."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The diamond writ becomes evidence, and the final chapter becomes an argument rather than a hunt."
+        }
+      ],
+      "order": 2
+    },
+    {
+      "stepId": "df-lore-50-umbrood",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat umbrood warriors enforcing the court's claim.",
+      "targetCount": 4,
+      "mobName": "umbrood warrior",
+      "regionId": 249
+    },
+    {
+      "stepId": "df-lore-50-shredders",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat essence shredders trying to unmake the remaining witness.",
+      "targetCount": 5,
+      "mobName": "essence shredder",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The shredders scatter into a shriek of denied verdicts. The lost still have shape enough to accuse the court."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-50-kobil",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat Director Kobil, keeper of the court's practical doctrine.",
+      "targetCount": 1,
+      "mobName": "Director Kobil",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Kobil's doctrine fails in one clean fracture: a realm may fail its dead, but failure is not consent for the dark to own them."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-50-doctrine",
+      "type": "recover_item_from_enemy",
+      "description": "Recover Kobil's broken doctrine from the court director.",
+      "targetCount": 1,
+      "mobName": "Director Kobil",
+      "regionId": 249,
+      "itemId": "DF_Kobil_Broken_Doctrine",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Kobil's doctrine breaks into three dead claims: access, claim, ownership. None survive being read beside the names they tried to spend."
+        }
+      ],
+      "order": 6
+    },
+    {
+      "stepId": "df-lore-50-read-doctrine",
+      "type": "use_item",
+      "description": "Read Kobil's broken doctrine before returning it.",
+      "targetCount": 1,
+      "itemId": "DF_Kobil_Broken_Doctrine",
+      "zoneId": 249,
+      "zoneName": "Darkness Falls",
+      "prerequisite": {
+        "type": "BeInZone",
+        "failMessage": "Kobil's doctrine can only be read inside Darkness Falls."
+      },
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The doctrine is not powerful because it is true. It is powerful because every realm is tempted to behave as if it were convenient."
+        }
+      ],
+      "order": 7
+    },
+    {
+      "stepId": "df-lore-50-return",
+      "order": 8,
+      "type": "give_item_to_npc",
+      "description": "Give Kobil's broken doctrine to a Darkness Falls seal merchant.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCWalkToPlayer",
+          "data": "160"
+        },
+        {
+          "type": "NPCSay",
+          "data": "Then the court has lost the argument it wanted most. Do not mistake this for cleansing. Darkness Falls remains what it is: a wound below the war, a portal opened by victory, a hunger that understands banners too well. But now you know the truer law. Access is not ownership. Value is not ownership. Seals are not mere prizes. Enemy dead are not acceptable losses. No banner owns the lost, and neither does the dark beneath all banners."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The Seal Beneath All Banners is answered: seals may buy gear, but they do not prove ownership of the lost."
+        }
+      ],
+      "itemId": "DF_Kobil_Broken_Doctrine"
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "DF_Kobil_Broken_Doctrine",
+      "Name": "Kobil's Broken Doctrine",
+      "Level": 50,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 488,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    }
+  ]
+}

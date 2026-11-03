@@ -27,8 +27,8 @@ namespace DOL.GS.Trainer
 	/// Naturalist Trainer
 	/// </summary>
 	[NPCGuildScript("Naturalist Trainer", eRealm.Hibernia)]		// this attribute instructs DOL to use this script for all "Naturalist Trainer" NPC's in Albion (multiple guilds are possible for one script)
-	public class NaturalistTrainer : GameTrainer
-	{
+	public class NaturalistTrainer : BaseTrainer
+    {
 		public override eCharacterClass TrainedClass
 		{
 			get { return eCharacterClass.Naturalist; }
@@ -94,7 +94,7 @@ namespace DOL.GS.Trainer
 			switch (text) {
 				case "Bard":
 					if(player.Race == (int) eRace.Celt || player.Race == (int) eRace.Firbolg){
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Bards are far more than musicians. With enchanted melodies, they bolster allies, confound enemies, and breathe life into fading hope. Masters of movement and morale, they are the pulse of any Hibernian warband. Swift, clever, and indispensable.\n\nNot all songs are gentle. Some shake the skies. At the Chambers of Nature, where wind and word hold sway in northwest Tir na Nog, the Bard’s melody is born. You will sing not for praise but for purpose. Bolster allies. Break spirits. Carry Hibernia’s voice into battle.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Bard is not available to your race. Please choose another.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
@@ -103,7 +103,7 @@ namespace DOL.GS.Trainer
 				case "Druid":
 					if(player.Race == (int)eRace.Celt || player.Race == (int)eRace.Firbolg || player.Race == (int)eRace.Sylvan || player.Race == (int)eRace.HiberniaMinotaur)
 					{
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Druids are guardians of life and nature, healers and defenders rooted in ancient traditions. With spells of restoration and beast-commanding power, they protect their allies and punish those who defile the balance of the natural world.\n\nHealer, guardian, seer. The Druid is Hibernia’s living bond to the earth. At the Chambers of Nature, beneath moss and stone in the northwest reaches of Tir na Nog, the cycle of life begins anew. To protect is to fight. To restore is to resist. Let the land speak through you.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Druid is not available to your race. Please choose another.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
@@ -112,7 +112,7 @@ namespace DOL.GS.Trainer
 				case "Warden":
 					if(player.Race == (int) eRace.Celt || player.Race == (int) eRace.Firbolg || player.Race == (int) eRace.Sylvan)
 					{
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Wardens combine martial discipline with the healing arts, wielding shields, defensive magic, and protective auras. While not the strongest in any one field, their versatility and resilience make them the unshakable heart of any Hibernian force.\n\nWith shield in hand and nature’s power at your back, the Warden is an unyielding bulwark. In the Chambers of Nature, nestled deep in the northwest of Tir na Nog, harmony and defense are one. You are the silent wall against the storm, the steady root beneath the chaos.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 					}
 					else
 					{

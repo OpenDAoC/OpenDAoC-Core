@@ -16,6 +16,7 @@ namespace DOL.Database.Attributes
 			Index = false;
 			IndexColumns = string.Empty;
 			Varchar = 0;
+			Json = false;
 		}
 
 		/// <summary>
@@ -54,5 +55,10 @@ namespace DOL.Database.Attributes
 		/// Varchar = 0 will force creation of TEXT datatype
 		/// </summary>
 		public byte Varchar { get; set; }
+
+		/// <summary>
+		/// Indicates that the value should be serialized to JSON for storage and deserialized on load.
+		/// </summary>
+		public bool Json { get; set; }
 	}
 }

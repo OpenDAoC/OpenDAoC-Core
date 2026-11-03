@@ -1,0 +1,167 @@
+{
+  "id": "midgard_fun_lore_13_toms_sequence_from_eden",
+  "name": "Tom's Sequence from Eden",
+  "storytext": "Barkeep Banak has received a crate from Germany marked with neat runes, battlefield diagrams, and one worrying note: 'Do not let the skalds improvise the Sequences system.' The work belongs to Tom, a far-traveled developer who loves RvR so much that even his quiet instructions keep trying to form a warband. Banak says the diagrams mention a distant server called Eden, which sounds either holy or dangerously well-organized.",
+  "summary": "Barkeep Banak asks you to test Tom's Sequences system before Jordheim's warriors turn a clever RvR tool into another shouted drinking argument.",
+  "acceptText": "Banak says German precision, frontier courage, and tavern confidence should never be mixed without a witness. He asks you to carry Tom's sequence ledger into the field and prove the pattern can survive real Midgard enthusiasm.",
+  "finishText": "Banak studies the corrected ledger and admits Tom may have built something useful after all: a sequence sturdy enough for RvR, clear enough for warriors, and only mildly haunted by the distant order of Eden.",
+  "minLevel": 11,
+  "maxLevel": 16,
+  "recommendedLevel": 13,
+  "moneyReward": 0,
+  "expReward": 5200,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "startNpcNames": [
+    "Barkeep Banak"
+  ],
+  "metadata": {
+    "chain": "The Five Useful Embarrassments",
+    "chapterRole": "Developer tribute and field test",
+    "overarchingStory": "Midgard's old customs work best when courage, clarity, and public embarrassment all pull in the same direction. Tom's Sequences system becomes a new kind of saga tool: not magic, not prophecy, just disciplined order strong enough to survive RvR and tavern interpretation."
+  },
+  "steps": [
+    {
+      "stepId": "mid-fun-13-banak",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Barkeep Banak why a German developer's ledger has caused concern in Jordheim.",
+      "targetCount": 1,
+      "npcName": "Barkeep Banak",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Tom sent this from Germany with tidy marks, clean steps, and the confidence of a man who has watched too many RvR groups turn a simple plan into six proud deaths. He calls it the Sequences system. I call it a rare chance for warriors to do things in the correct order. The ledger also mentions Eden, a distant server spoken of like a feast hall across the sea. If you will test the pattern before the loud ones improve it, answer with [order wins fights]."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Banak wants Tom's Sequences system tested in the field before Jordheim's warbands replace precision with volume."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-13-whisper",
+      "order": 2,
+      "type": "whisper_to_npc",
+      "description": "Promise Banak that you understand the first law of Sequences.",
+      "targetCount": 1,
+      "npcName": "Barkeep Banak",
+      "regionId": 101,
+      "phrase": "order wins fights",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Good. Already you sound less like a berserker discovering buttons. Take Tom's ledger to Pook Rock. Read the first sequence aloud, do exactly what it says, and do not add a flourish unless the ledger asks for one. Especially do not add three flourishes and call it German."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-13-ledger",
+      "order": 3,
+      "type": "receive_item_from_npc",
+      "description": "Receive Tom's sequence ledger from Barkeep Banak.",
+      "targetCount": 1,
+      "npcName": "Barkeep Banak",
+      "regionId": 101,
+      "itemId": "BT_Toms_Sequence_Ledger"
+    },
+    {
+      "stepId": "mid-fun-13-pook-rock",
+      "order": 4,
+      "type": "travel_to_area",
+      "description": "Travel to Pook Rock and prepare to test Tom's Sequences system away from tavern advice.",
+      "targetCount": 1,
+      "areaName": "Pook Rock",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Pook Rock offers exactly enough silence to follow instructions, which means something nearby will probably object."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-13-read-ledger",
+      "order": 5,
+      "type": "use_item",
+      "description": "Read Tom's sequence ledger at Pook Rock and begin the field test.",
+      "targetCount": 1,
+      "itemId": "BT_Toms_Sequence_Ledger",
+      "regionId": 240,
+      "prerequisite": {
+        "type": "BeInArea",
+        "areaName": "Pook Rock",
+        "failMessage": "You must stand at Pook Rock to test Tom's sequence ledger."
+      },
+      "triggerResults": [
+        {
+          "type": "PlayerEmote",
+          "data": "Read"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The ledger's first sequence is crisp: choose the target, commit together, recover cleanly, then brag only after everyone is standing."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-13-pranksters",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat hobgoblin pranksters attempting to rearrange Tom's careful RvR sequence.",
+      "targetCount": 4,
+      "mobName": "hobgoblin prankster",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The pranksters fall in exactly the order Tom's notes predicted, which is satisfying in a way no tavern argument has ever been."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-13-return",
+      "order": 7,
+      "type": "give_item_to_npc",
+      "description": "Return Tom's corrected sequence ledger to Barkeep Banak in Jordheim.",
+      "targetCount": 1,
+      "npcName": "Barkeep Banak",
+      "regionId": 101,
+      "itemId": "BT_Toms_Sequence_Ledger",
+      "triggerResults": [
+        {
+          "type": "NPCEmote",
+          "data": "Nod"
+        },
+        {
+          "type": "NPCSay",
+          "data": "There it is. Tom from Germany has built a system that survives pooks, pranksters, and Midgard warriors reading only every third line. That is engineering. Eden may be distant, but if its people understand order like this, I will stop calling it suspicious until at least tomorrow."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Tom's Sequences system has passed its first field test, and Banak is ready to trust it near an RvR warband."
+        }
+      ]
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "BT_Toms_Sequence_Ledger",
+      "Name": "Tom's Sequence Ledger",
+      "Level": 13,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 498,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    }
+  ]
+}

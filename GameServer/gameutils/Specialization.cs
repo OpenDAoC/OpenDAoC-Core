@@ -250,11 +250,29 @@ namespace DOL.GS
 			
 			foreach (SpellLine sl in GetSpellLinesForLiving(living, level))
 			{
+
 				dict.Add(sl, SkillBase.GetSpellList(sl.KeyName)
-				         .Where(item => item.Level <= sl.Level)
-				         .OrderBy(item => item.Level)
-				         .ThenBy(item => item.ID).Cast<Skill>().ToList());
-			}
+						 .Where(item => { 
+							 if (living is GamePlayer player && player.Bolstered && Blackthorn_BGBolsterECSEffect.IsSpeccedSpellFreeForBolster(item))
+                             {
+                                 int maxLvl = player.BolsterLevel;
+                                 if (sl.IsBaseLine)
+								 {
+									 return item.Level <= maxLvl;
+								 } else
+								 {
+									 //We need to calculate it as a % of what they have specced. So if I'm Level 20, with 10 in Suppression, I'm 50% in Suppression, Therefor I need to get spells that are (35 * 0.5) in Supressioon
+									 double max = (double)sl.Level / living.Level;
+									 max = player.BolsterLevel * max;
+                                     return item.Level <= (int)max;
+									 
+								 }
+							 }
+							 return item.Level <= sl.Level;
+						  })
+						 .OrderBy(item => item.Level)
+						 .ThenBy(item => item.ID).Cast<Skill>().ToList()); ;
+            }
 			
 			return dict;
 		}

@@ -63,16 +63,16 @@ namespace DOL.GS
 			base.AddToWorld();
 			return true;
 		}
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			foreach (GameNPC npc in GetNPCsInRadius(5000))
 			{
 				if (npc != null && npc.IsAlive && npc.Brain is VortanosAddBrain)
 					npc.RemoveFromWorld();
 			}
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
         }
-		public override void EnemyKilled(GameLiving enemy)
+		public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)
         {
 			
             base.EnemyKilled(enemy);

@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="midgard-viking-epic-43-an-end-to-the-daggers-i"
+       version="8"
+       name="Epic - An End to the Daggers I"
+       startNpcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1"
+       minLevel="43"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-viking-epic-45-an-end-to-the-daggers-ii">
+    <summary>Use Lynnleigh's spirit rite to find Red Hagen and recover the Red Daggers' coded map.</summary>
+    <story>False Thanes struck Elizabeth and stole the Tome. A red dagger points back to the conspiracy Midgard once thought broken.</story>
+    <notes>Sources: Allakhazam quest 531 and supplied EpicThaneAnEndToTheDaggers.log, steps 1-11. Production verifies Lynnleigh and Geyra; Red Hagen is restored at the documented Raumarik entrance among verified savage wyverns. The published classic rewards are authored for Warrior, Berserker, Skald, Thane, and Savage; the Valkyrie reward is excluded from the current classic roster. Logged XP is 1,807,420,081 and 1,927,914,753, with three gold plus silver.</notes>
+    <offer-npcs>
+        <npc npcId="096204f0-1191-4141-a3e1-ca0c47118197"
+             class="21" />
+        <npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1"
+             class="22" />
+        <npc npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d"
+             class="24" />
+        <npc npcId="67e62fc5-4203-409d-8583-b2b7cf96b3d3"
+             class="31" />
+        <npc npcId="b95c81f6-6068-4ab8-96ae-f280d3784a26"
+             class="32" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="22, 31, 24, 21, 32" />
+        <quest-completed questId="midgard-viking-epic-40-blessed-enchantments" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="vik43dagger"
+                     count="1" />
+        <remove-item itemId="vik43amulet"
+                     count="1" />
+        <remove-item itemId="vik43map"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="00-frode"
+              optional="true">
+            <title>Frode's Instruction</title>
+            <description>Speak with Frode, your Thane trainer, in Jordheim before attending to Elizabeth in Mularn.</description>
+            <goal>Speak with Frode, your Thane trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="21" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="096204f0-1191-4141-a3e1-ca0c47118197">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Your trainer sends you to talk to Elizabeth in Mularn. She will give you a Dagger that you need to give to Lynnleigh in Vasudheim after nightfall.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="096204f0-1191-4141-a3e1-ca0c47118197" />
+            </objectives>
+        </step>
+        <step id="00-thordia"
+              optional="true">
+            <title>Thordia's Instruction</title>
+            <description>Speak with Thordia, your Warrior trainer, in Jordheim before attending to Elizabeth in Mularn.</description>
+            <goal>Speak with Thordia, your Warrior trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="22" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Your trainer sends you to talk to Elizabeth in Mularn. She will give you a Dagger that you need to give to Lynnleigh in Vasudheim after nightfall.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1" />
+            </objectives>
+        </step>
+        <step id="00-leif"
+              optional="true">
+            <title>Leif's Instruction</title>
+            <description>Speak with Leif, your Skald trainer, in Jordheim before attending to Elizabeth in Mularn.</description>
+            <goal>Speak with Leif, your Skald trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="24" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Your trainer sends you to talk to Elizabeth in Mularn. She will give you a Dagger that you need to give to Lynnleigh in Vasudheim after nightfall.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d" />
+            </objectives>
+        </step>
+        <step id="00-hodr"
+              optional="true">
+            <title>Hodr's Instruction</title>
+            <description>Speak with Hodr, your Berserker trainer, in Jordheim before attending to Elizabeth in Mularn.</description>
+            <goal>Speak with Hodr, your Berserker trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="31" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="67e62fc5-4203-409d-8583-b2b7cf96b3d3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Your trainer sends you to talk to Elizabeth in Mularn. She will give you a Dagger that you need to give to Lynnleigh in Vasudheim after nightfall.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="67e62fc5-4203-409d-8583-b2b7cf96b3d3" />
+            </objectives>
+        </step>
+        <step id="00-jaakko"
+              optional="true">
+            <title>Jaakko's Instruction</title>
+            <description>Speak with Jaakko, your Savage trainer, in Jordheim before attending to Elizabeth in Mularn.</description>
+            <goal>Speak with Jaakko, your Savage trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="32" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="b95c81f6-6068-4ab8-96ae-f280d3784a26">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Your trainer sends you to talk to Elizabeth in Mularn. She will give you a Dagger that you need to give to Lynnleigh in Vasudheim after nightfall.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="b95c81f6-6068-4ab8-96ae-f280d3784a26" />
+            </objectives>
+        </step>
+        <step id="01-elizabeth">
+            <title>Elizabeth's Dagger</title>
+            <description>Speak with Elizabeth in Mularn. She has a dagger that must be delivered to Lynnleigh in Vasudheim after nightfall.</description>
+            <goal>Speak with Elizabeth in Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-elizabeth">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Your trainer sent you to me? I have a red dagger for you. Take it to Lynnleigh in Vasudheim after nightfall; she needs it for the next part of this struggle.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-midgard-elizabeth" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="vik43dagger" />
+            </on-complete>
+        </step>
+        <step id="01-lynnleigh">
+            <title>The Red Dagger</title>
+            <description>Lynnleigh appears at night on the island near Vasudheim. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Lynnleigh the red dagger in Vasudheim after nightfall.</goal>
+            <npc-behaviors>
+                <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
+                    <on-receive-item itemId="vik43dagger">
+                        <actions>
+                            <say-to-player target="event-player">This red dagger confirms that the Red Daggers' trail reaches farther than we feared. Geyra waits in Yggdra Forest near 5,000, 56,000; in the New Frontiers lands, seek him at 47,287, 6,664. Two red guardians protect him. Kill Geyra and return to me with proof.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3"
+                              itemId="vik43dagger" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="vik43dagger" />
+            </on-complete>
+        </step>
+        <step id="02-geyra">
+            <title>The Runed Amulet</title>
+            <description>Geyra wanders behind Fenrir Fort in Yggdra Forest. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Geyra in Yggdra Forest.</goal>
+            <objectives>
+                <kill mobId="8e7f9bb6-7127-431e-9648-df523ca6243e" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="vik43amulet" />
+            </on-complete>
+        </step>
+        <step id="03-lynnleigh">
+            <title>Joseph's Spirit</title>
+            <description>Return Geyra's amulet to Lynnleigh at night. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the amulet to Lynnleigh in Midgard after nightfall.</goal>
+            <npc-behaviors>
+                <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
+                    <on-receive-item itemId="vik43amulet">
+                        <actions>
+                            <say-to-player target="event-player">This amulet confirms that Joseph's spirit still reaches through the Red Daggers' work. Red Hagen keeps watch near the wyverns at the entrance to Raumarik. Kill him and bring me the map he carries.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3"
+                              itemId="vik43amulet" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="vik43amulet" />
+            </on-complete>
+        </step>
+        <step id="04-hagen">
+            <title>The Raumarik Lookout</title>
+            <description>Red Hagen keeps watch near the wyverns at Raumarik's entrance. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Red Hagen in Raumarik.</goal>
+            <objectives>
+                <kill mobId="epic-midgard-red-hagen" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="vik43map" />
+            </on-complete>
+        </step>
+        <step id="05-map">
+            <title>The Coded Map</title>
+            <description>Bring Red Hagen's map to Lynnleigh after nightfall. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Lynnleigh the map in Midgard after nightfall.</goal>
+            <npc-behaviors>
+                <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
+                    <on-receive-item itemId="vik43map">
+                        <actions>
+                            <say-to-player target="event-player">This map confirms that the Red Daggers are moving according to a plan, but its markings are beyond my skill to decipher. Take it to Audun in Jordheim; he may be able to reveal where the daggers will strike next.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3"
+                              itemId="vik43map" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="vik43map" />
+                <give-item itemId="vik43map"
+                           count="1" />
+            </on-complete>
+        </step>
+    </steps>
+        <rewards experience="3735334834" money="30000" realmPoints="0" bountyPoints="0">
+        <item itemId="vik43warriorbelt" count="1" class="22" />
+        <item itemId="vik43berserkerbelt" count="1" class="31" />
+        <item itemId="vik43skaldbelt" count="1" class="24" />
+        <item itemId="vik43thanebelt" count="1" class="21" />
+        <item itemId="vik43savagebelt" count="1" class="32" />
+    </rewards>
+</quest>

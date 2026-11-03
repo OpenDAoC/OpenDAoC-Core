@@ -57,7 +57,7 @@ public class LostStoneofArawn : BaseQuest
     public override string Name => questTitle;
 
     // Define Steps
-    public override string Description
+    public override string QuestLogDescription
     {
         get
         {
@@ -78,7 +78,7 @@ public class LostStoneofArawn : BaseQuest
                     return "Read the speech to see who it is addressed to, and return it for your reward.";
             }
 
-            return base.Description;
+            return base.QuestLogDescription;
         }
     }
 
@@ -698,7 +698,7 @@ public class LostStoneofArawn : BaseQuest
         return 0;
     }
 
-    public override bool CheckQuestQualification(GamePlayer player)
+    public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
     {
         // if the player is already doing the quest his level is no longer of relevance
         if (player.IsDoingQuest(typeof(LostStoneofArawn)) != null)
@@ -787,7 +787,7 @@ public class LostStoneofArawn : BaseQuest
                     (m_questPlayer.ExperienceForNextLevel - m_questPlayer.ExperienceForCurrentLevel) / 2, false);
             RemoveItem(m_questPlayer, scroll_wearyall_loststone);
             GiveItem(m_questPlayer, ancient_copper_necklace);
-            m_questPlayer.AddMoney(Money.GetMoney(0, 0, 121, 41, Util.Random(50)), "You receive {0} as a reward.");
+            m_questPlayer.AddMoney(EMoneySource.QuestReward, Money.GetMoney(0, 0, 121, 41, Util.Random(50)), "You receive {0} as a reward.");
 
             base.FinishQuest(); //Defined in Quest, changes the state, stores in DB etc ...
         }

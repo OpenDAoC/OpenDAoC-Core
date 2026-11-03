@@ -1,4 +1,6 @@
 using System;
+using DOL.GS.Keeps;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS.PropertyCalc
 {
@@ -20,6 +22,19 @@ namespace DOL.GS.PropertyCalc
 
         private int CalcValueInternal(GameLiving living, eProperty property, bool forCrowdControlDuration)
         {
+            
+            if (living is GameKeepDoor door)
+            {
+                // Thidranki uses its own resist setting
+                return door.CurrentZone is { ID: 299 } ? Properties.THIDRANKI_DOOR_RESIST : Properties.KEEP_DOOR_RESIST;
+            }
+            else if (living is GameKeepComponent component)
+            {
+                // Thidranki uses its own resist setting
+                return component.CurrentZone is { ID: 299 } ? Properties.THIDRANKI_WALL_RESIST : Properties.KEEP_WALL_RESIST;
+            }
+            
+
             // Necromancer pets receive resistances from Avoidance of Magic and other active RAs.
             GameLiving livingToCheck;
 
@@ -71,7 +86,7 @@ namespace DOL.GS.PropertyCalc
         public override int CalcValueFromBuffs(GameLiving living, eProperty property)
         {
             int buff = living.BaseBuffBonusCategory[property] + living.SpecBuffBonusCategory[property];
-            buff = living is GameNPC ? buff : Math.Min(buff, living.Level / 2 + 1);
+            buff = living is GameNPC ? buff : Math.Min(buff, living.LevelToUse / 2 + 1);
             int debuff = Math.Abs(living.DebuffCategory[property]) + Math.Abs(living.SpecDebuffCategory[property]);
             buff -= debuff;
 
@@ -100,7 +115,7 @@ namespace DOL.GS.PropertyCalc
             int itemBonus = livingToCheck.ItemBonus[property];
 
             // Item bonus cap and cap increase from Mythirians.
-            int itemBonusCap = livingToCheck.Level / 2 + 1;
+            int itemBonusCap = livingToCheck.LevelToUse / 2 + 1;
             int itemBonusCapIncrease = GetItemBonusCapIncrease(livingToCheck, property);
 
             return Math.Min(itemBonus, itemBonusCap + itemBonusCapIncrease);

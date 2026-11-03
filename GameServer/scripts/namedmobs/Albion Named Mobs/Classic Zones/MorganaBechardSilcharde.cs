@@ -87,8 +87,8 @@ namespace DOL.AI.Brain
 				{
 					if (player != null && player.IsAlive && player.Client.Account.PrivLevel == 1)
 					{
-						GS.Quests.Albion.Academy_50 quest = player.IsDoingQuest(typeof(GS.Quests.Albion.Academy_50)) as GS.Quests.Albion.Academy_50;
-						if (quest != null && quest.Step == 1)
+						if (Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.TryGetRuntime(player, "albion-academy-epic-50-symbol-of-the-broken-iv", out Blackthorn.GS.QuestDirector.QuestDirectorRuntimeState quest)
+							&& quest.CurrentStepId == "02-twins")
 						{
 							SpawnDemons = true;
 							player.Out.SendMessage("Ha, is this all the forces of Albion have to offer? I expected a whole army leaded by my brother Arthur, but what do they send a little group of adventurers lead by a poor " + player.CharacterClass.Name + "?",eChatType.CT_Say,eChatLoc.CL_ChatWindow);
@@ -216,7 +216,7 @@ namespace DOL.GS
 {
 	public class Bechard : GameEpicNPC
 	{
-		public Bechard() : base() { }
+		public Bechard() : base() { IsNamed = true; }
 		public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
 		{
 			if (source is GamePlayer || source is GameSummonedPet)
@@ -313,7 +313,7 @@ namespace DOL.GS
 			}
 			return OwnerBrain;
 		}
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			MorganaBrain owner = ResolveOwnerBrain();
 
@@ -321,7 +321,7 @@ namespace DOL.GS
 				owner.BechardKilled = true;
 
 			SpawnDemonic(owner);
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
 		}
 		private void SpawnDemonic(MorganaBrain owner)
 		{
@@ -401,7 +401,7 @@ namespace DOL.GS
 {
 	public class Silcharde : GameEpicNPC
 	{
-		public Silcharde() : base() { }
+		public Silcharde() : base() { IsNamed = true; }
 		public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
 		{
 			if (source is GamePlayer || source is GameSummonedPet)
@@ -499,7 +499,7 @@ namespace DOL.GS
 			}
 			return OwnerBrain;
 		}
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			MorganaBrain owner = ResolveOwnerBrain();
 
@@ -507,7 +507,7 @@ namespace DOL.GS
 				owner.SilchardeKilled = true;
 
 			SpawnDemonic(owner);
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
 		}
 		private void SpawnDemonic(MorganaBrain owner)
 		{
@@ -598,7 +598,7 @@ namespace DOL.GS
 			return true;
 		}
 		public MorganaBrain OwnerBrain;
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			if (OwnerBrain == null || OwnerBrain.Body == null || OwnerBrain.Body.Brain != OwnerBrain || OwnerBrain.Body.ObjectState is not eObjectState.Active)
 			{
@@ -619,7 +619,7 @@ namespace DOL.GS
 				if (PackageID == "SilchardeMinion")
 					++OwnerBrain.SilchardeDemonicMinionsKilled;
 			}
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
 		}
 	}
 }

@@ -35,7 +35,7 @@ namespace DOL.GS.Quests
         /// <summary>
         /// Chance of npc having task for player
         /// </summary>
-        protected const int CHANCE = 50;
+        protected const int CHANCE = 100;
 
         protected const int MAX_LEVEL = 20;
 
@@ -139,8 +139,8 @@ namespace DOL.GS.Quests
         {
             get
             {
-                long XPNeeded = m_taskPlayer.GetExperienceNeededForLevel((byte) (m_taskPlayer.Level));
-                return (long) (XPNeeded * 0.50 / (m_taskPlayer.Level - 1)); // 50% of total xp for level
+                long xpForLevel = m_taskPlayer.ExperienceForNextLevel - m_taskPlayer.ExperienceForCurrentLevel;
+                return (long) (xpForLevel * 0.50 / MaxTasksDone(m_taskPlayer.Level));
             }
         }
 
@@ -357,7 +357,7 @@ namespace DOL.GS.Quests
 
             if (RewardMoney > 0)
             {
-                m_taskPlayer.AddMoney(RewardMoney, "You receive {0} for completing your task.");
+                m_taskPlayer.AddMoney(EMoneySource.TaskReward, RewardMoney, "You receive {0} for completing your task.");
                 InventoryLogging.LogInventoryAction("(TASK;" + m_dbTask.TaskType + ")", m_taskPlayer,
                     eInventoryActionType.Quest, RewardMoney);
             }

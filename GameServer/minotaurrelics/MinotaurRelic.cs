@@ -492,6 +492,39 @@ namespace DOL.GS
 		}
 
 		/// <summary>
+		/// Permanently removes the relic and releases the carrier/event/timer references first.
+		/// Administrative removal and server reloads can otherwise leave a carried relic rooted by
+		/// its XP timer and the carrier's event handlers.
+		/// </summary>
+		public override void Delete()
+		{
+			Timer relicTimer = Interlocked.Exchange(ref timer, null);
+			relicTimer?.Dispose();
+
+			respawntimer?.Stop();
+			respawntimer = null;
+
+			GamePlayer owner = m_owner;
+			if (owner != null)
+			{
+				StopRelicEffect();
+				SetHandlers(owner, false);
+				if (ReferenceEquals(owner.MinotaurRelic, this))
+					owner.MinotaurRelic = null;
+			}
+			else
+				StopRelicEffect();
+
+			lock (Playerlist)
+				Playerlist.Clear();
+
+			m_owner = null;
+			m_spellHandler = null;
+			m_gameSpellEffect = null;
+			base.Delete();
+		}
+
+		/// <summary>
 		/// Called when the Respawntimer is reached
 		/// </summary>
 		/// <param name="respawnTimer"></param>

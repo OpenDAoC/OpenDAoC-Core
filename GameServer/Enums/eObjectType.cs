@@ -51,7 +51,7 @@ namespace DOL.GS
 		HandToHand = 25,
 
 		//Hibernia weapons
-		RecurvedBow = 18,
+		RecurveBow = 18,
 		Blades = 19,
 		Blunt = 20,
 		Piercing = 21,
@@ -118,5 +118,8 @@ namespace DOL.GS
 		SiegeCauldron = 82, // need log
 		SiegeRam = 83, // need log
 		SiegeTrebuchet = 84, // need log
+
+		BrokenItemLowTier = 85,
+		BrokenItemHighTier = 86
 	}
 }

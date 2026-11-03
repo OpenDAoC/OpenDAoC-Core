@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Threading;
 using DOL.GS.Housing;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using DOL.Logging;
 using static DOL.GS.RolloverSchedulerService;
 
@@ -35,7 +36,7 @@ namespace DOL.GS
             GameLoop.ExecuteForEach(houses, houses.Count, ProcessHouseRent);
 
             while (_removalQueue.TryDequeue(out House house))
-                HouseMgr.RemoveHouse(house);
+                HouseMgr.RemoveHouse(house, null, "rent_repossession");
         }
 
         private static void ProcessHouseRent(House house)
@@ -64,6 +65,13 @@ namespace DOL.GS
                     house.KeptMoney -= rent;
                     house.LastPaid = now;
                     house.SaveIntoDatabase();
+
+                    AuditLogService.Record(house.OwnerID, house.Name, AuditLogService.HouseRentPaid, new
+                    {
+                        house = AuditLogService.SnapshotHouse(house),
+                        amount = rent,
+                        source = "lockbox"
+                    });
                     return;
                 }
 
@@ -83,6 +91,15 @@ namespace DOL.GS
                         consignmentMerchant.TotalMoney -= remainingDifference;
                         house.LastPaid = now;
                         house.SaveIntoDatabase();
+
+                        AuditLogService.Record(house.OwnerID, house.Name, AuditLogService.HouseRentPaid, new
+                        {
+                            house = AuditLogService.SnapshotHouse(house),
+                            amount = rent,
+                            lockboxAmount,
+                            consignmentAmount,
+                            source = "lockbox_and_consignment"
+                        });
                         return;
                     }
                 }

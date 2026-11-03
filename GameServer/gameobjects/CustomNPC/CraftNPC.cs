@@ -16,15 +16,22 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *
  */
+using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Reflection;
+using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.Language;
 
 namespace DOL.GS
 {
-	public abstract class CraftNPC : GameNPC
+	public abstract class CraftNPC : GameMerchant
 	{
+		private const string PrimaryCraftingRespecWarning = "Choosing a primary crafting skill specializes your crafting progress. Changing it later costs ";
+		private const string JoinPromptPrefix = "If this is the path you want, say ";
+		private const string JoinPromptSuffix = " and I can help you join the order.";
+
 		public abstract string GUILD_ORDER { get; }
 
 		public abstract string ACCEPTED_BY_ORDER_NAME { get; }
@@ -35,6 +42,59 @@ namespace DOL.GS
 
 		public abstract string InitialEntersentence { get; }
 
+		public static string GetCraftSummary(eCraftingSkill skill)
+		{
+			return skill switch
+			{
+				eCraftingSkill.WeaponCrafting => "Weaponsmiths forge swords, axes, hammers, spears, and other melee weapons.",
+				eCraftingSkill.ArmorCrafting => "Armorsmiths build the heavier armor pieces that front-line fighters rely on.",
+				eCraftingSkill.Tailoring => "Tailors make cloth and leather armor, along with other sewn gear.",
+				eCraftingSkill.Fletching => "Fletchers create bows, arrows, staves, and other wood-based weapons.",
+				eCraftingSkill.SpellCrafting => "Spellcrafters make gems that add magical bonuses to crafted equipment.",
+				eCraftingSkill.Alchemy => "Alchemists brew potions, poisons, dyes, tinctures, and other consumables.",
+				eCraftingSkill.SiegeCrafting => "Siegecrafters build and support the weapons used in keep and relic warfare.",
+				eCraftingSkill.BasicCrafting => "Basic crafting teaches the fundamentals before you commit to a specialty.",
+				_ => "This craft teaches a specialized trade skill."
+			};
+		}
+
+		public static string GetCraftDetails(eCraftingSkill skill)
+		{
+			return skill switch
+			{
+				eCraftingSkill.WeaponCrafting => "Weaponsmiths focus on melee weapons such as swords, axes, hammers, and spears. It is the best path if you want to make the tools fighters swing every day.",
+				eCraftingSkill.ArmorCrafting => "Armorsmiths make the heavier armor lines. Choose it if you want to outfit tanks and melee fighters with sturdy protection.",
+				eCraftingSkill.Tailoring => "Tailors work with cloth and leather. It is the right path if you want to make caster robes, leather sets, and other stitched gear.",
+				eCraftingSkill.Fletching => "Fletchers build bows, arrows, and staves. It suits players who want to support archers, hunters, and other ranged weapon users.",
+				eCraftingSkill.SpellCrafting => "Spellcrafters create gems that add magical bonuses to crafted equipment. Choose it if you want to improve gear with custom stat packages.",
+				eCraftingSkill.Alchemy => "Alchemists brew potions, poisons, dyes, and tinctures. It is the path for players who want consumables and magical item effects.",
+				eCraftingSkill.SiegeCrafting => "Siegecrafters build the engines and ammunition used in keep warfare. Choose it if you want to support realm battles and defenses.",
+				eCraftingSkill.BasicCrafting => "Basic crafting covers the fundamentals and opens the way into the specialized crafting orders.",
+				_ => "This craft teaches a specialized trade skill."
+			};
+		}
+
+		public static string GetAllCraftsOverview()
+		{
+			return "Crafting paths:\n" +
+				"[Order of Weaponcrafters] forge melee weapons.\n" +
+				"[Order of Armorcrafters] build heavy armor.\n" +
+				"[Order of Tailors] make cloth and leather gear.\n" +
+				"[Order of Fletchers] create bows, arrows, and staves.\n" +
+				"[Order of Spellcrafters] make magical bonus gems.\n" +
+				"[Order of Alchemists] brew potions, poisons, dyes, and tinctures.\n" +
+				"[Order of Siegecrafters] build weapons for keep warfare.\n\n" +
+				"Say one of the orders above if you want the full explanation.";
+		}
+
+		public static string GetCurrentPrimaryCraftMessage(GamePlayer player)
+		{
+			if (player == null || player.CraftingPrimarySkill == eCraftingSkill.NoCrafting)
+				return string.Empty;
+
+			return "Your current primary craft is " + CraftingMgr.GetSkillFriendlyName(player.CraftingPrimarySkill) + ".";
+		}
+
 		public override bool Interact(GamePlayer player)
 		{
 			if (!base.Interact(player))
@@ -44,21 +104,32 @@ namespace DOL.GS
 
 			TurnTo(player, 5000);
 
-			var playerSkills = player.GetCraftingSkillValue(TheCraftingSkill);
-			if (playerSkills >= 1)
+			long respecCost = GetPrimaryCraftingRespecCost(player, TheCraftingSkill);
+			string joinPrompt = TheCraftingSkill == eCraftingSkill.BasicCrafting
+				? string.Empty
+				: JoinPromptPrefix + "[" + GUILD_ORDER + "]" + JoinPromptSuffix;
+			string respecText = respecCost > 0
+				? PrimaryCraftingRespecWarning + Money.GetString(respecCost) + "."
+				: PrimaryCraftingRespecWarning + "nothing for your current setup.";
+
+			string popupText = GetCraftDetails(TheCraftingSkill);
+			string currentPrimaryCraftMessage = GetCurrentPrimaryCraftMessage(player);
+			if (!string.IsNullOrEmpty(currentPrimaryCraftMessage))
 			{
-				player.ChangeCraftingPrimarySkill(TheCraftingSkill);
-				SayTo(player, eChatLoc.CL_PopupWindow, "Hello, " + player.CraftTitle.GetDescription(player) + "! Because you are already a member of our order, you do not need to join. I have changed your primary crafting skill to " + player.CraftingPrimarySkill + ". Please speak to myself or another craft master if you wish to change your primary crafting skill again.");
-				player.Out.SendUpdatePlayer();
-				player.Out.SendUpdateCraftingSkills();
-				return true;
+				popupText = currentPrimaryCraftMessage + "\n\n" + popupText;
 			}
-			
-			// Dunnerholl : Basic Crafting Master does not give the option to rejoin this craft
-			if (InitialEntersentence != null)
+
+			if (!string.IsNullOrEmpty(joinPrompt))
 			{
-				SayTo(player, eChatLoc.CL_PopupWindow, InitialEntersentence);
+				popupText += "\n\n" + joinPrompt;
 			}
+
+			if (InitialEntersentence != null || respecCost > 0)
+			{
+				popupText += "\n\n" + respecText;
+			}
+
+			SayTo(player, eChatLoc.CL_PopupWindow, popupText);
             
             		
 			return true;
@@ -72,33 +143,73 @@ namespace DOL.GS
 				return true;
 
 			GamePlayer player = (GamePlayer) source;
-			var playerSkills = player.GetCraftingSkillValue(TheCraftingSkill);
-			
-			if (playerSkills >= 1 && text == GUILD_ORDER)
-				return false;
             if(text == GUILD_ORDER)
 			{
-				player.Out.SendCustomDialog(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", ACCEPTED_BY_ORDER_NAME), new CustomDialogResponse(CraftNpcDialogResponse));
+				if (player.GetCraftingSkillValue(TheCraftingSkill) < 1)
+					return false;
+
+				long respecCost = GetPrimaryCraftingRespecCost(player, TheCraftingSkill);
+				string confirmationText = LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", ACCEPTED_BY_ORDER_NAME);
+
+				if (respecCost > 0)
+				{
+					confirmationText += " Changing your primary crafting skill now will cost " + Money.GetString(respecCost) + ".";
+				}
+
+				player.Out.SendCustomDialog(confirmationText, new CustomDialogResponse(CraftNpcDialogResponse));
 			}
 			return true;
 		}
 
-		protected virtual void CraftNpcDialogResponse(GamePlayer player, byte response)
+		public static long GetPrimaryCraftingRespecCost(GamePlayer player, eCraftingSkill requestedSkill)
+		{
+			if (player == null)
+				return 0;
+
+			return player.GetPrimaryCraftingRespecCost(requestedSkill);
+		}
+
+		public static bool TryChangePrimaryCraftingSkill(GamePlayer player, eCraftingSkill requestedSkill, string acceptedOrderName, IEnumerable<eCraftingSkill> trainedSkills = null)
+		{
+			if (player == null)
+				return false;
+
+			if (!player.TryChangePrimaryCraftingSkill(requestedSkill, out string failureMessage, out _))
+			{
+				player.Out.SendMessage(failureMessage, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+				return false;
+			}
+
+			if (!string.IsNullOrEmpty(acceptedOrderName))
+			{
+				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", acceptedOrderName), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+			}
+
+			if (trainedSkills != null)
+			{
+				foreach (eCraftingSkill skill in trainedSkills)
+				{
+					player.AddCraftingSkill(skill, 1);
+				}
+			}
+
+			player.Out.SendUpdatePlayer();
+			player.Out.SendUpdateCraftingSkills();
+			if (player is BTPlayer btPlayer)
+				btPlayer.OnDoAction(EPlayerAction.CraftItem, new ChooseCraftingSkillEventArgs(player.CraftingPrimarySkill));
+			return true;
+		}
+
+		protected virtual void CraftNpcDialogResponse(GamePlayer p, byte response)
 		{
 			if (response != 0x01)
 				return; //declined
 
-			player.ChangeCraftingPrimarySkill(TheCraftingSkill);
+			BTPlayer player = p as BTPlayer;
+			if (player == null)
+				return;
 
-			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				
-			foreach (eCraftingSkill skill in TrainedSkills)
-			{
-				player.AddCraftingSkill(skill, 1);
-			}
-			player.Out.SendUpdatePlayer();
-			player.Out.SendUpdateCraftingSkills();
-			
-		}
+			TryChangePrimaryCraftingSkill(player, TheCraftingSkill, ACCEPTED_BY_ORDER_NAME, TrainedSkills);
+        }
 	}
 }

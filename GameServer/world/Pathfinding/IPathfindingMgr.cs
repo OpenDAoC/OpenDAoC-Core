@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using OpenDAoC.Pathing;
+using DOL.GS.Keeps;
 
 namespace DOL.GS
 {
@@ -10,6 +11,11 @@ namespace DOL.GS
         void Stop();
         bool RegisterDoor(GameDoorBase door);
         bool UpdateDoorFlags(GameDoorBase door);
+        bool RegisterKeepWall(GameKeepComponent component);
+        bool UpdateKeepWallFlags(GameKeepComponent component);
+        bool UpdateKeepAppearance(AbstractGameKeep keep);
+        long GetNavigationRevision(Zone zone);
+        bool TryGetConnectivityComponent(Zone zone, Vector3 position, out ulong component, out bool complete) { component = 0; complete = false; return false; }
         PathfindingResult GetPathStraight(Zone zone, Vector3 start, Vector3 end, EDtPolyFlags[] filters, Span<WrappedPathfindingNode> nodes);
         Vector3? GetMoveAlongSurface(Zone zone, Vector3 start, Vector3 end, EDtPolyFlags[] filters);
         Vector3? GetRandomPoint(Zone zone, Vector3 position, float radius, EDtPolyFlags[] filters);
@@ -18,6 +24,7 @@ namespace DOL.GS
         Vector3? GetClosestPointInBounds(Zone zone, Vector3 origin, Vector3 minOffset, Vector3 maxOffset, EDtPolyFlags[] filters);
         Vector3? GetRoofAbove(Zone zone, Vector3 position, float maxHeight, EDtPolyFlags[] filters);
         Vector3? GetFloorBeneath(Zone zone, Vector3 position, float maxDepth, EDtPolyFlags[] filters);
+        bool TryGetSurfaceFlags(Zone zone, Vector3 position, out EDtPolyFlags flags);
         bool TrySnapToMesh(Zone zone, ref Vector3 position, float range);
         bool HasLineOfSight(Zone zone, Vector3 position, Vector3 target, EDtPolyFlags[] filters);
         bool HasNavmesh(Zone zone);

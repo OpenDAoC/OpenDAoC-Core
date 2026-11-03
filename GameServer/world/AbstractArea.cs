@@ -12,6 +12,8 @@ namespace DOL.GS
 	public abstract class AbstractArea : IArea, ITranslatableObject
 	{
 		protected DbArea m_dbArea = null;
+		/// <summary>Stable Area table ObjectId used by typed quest/runtime references.</summary>
+		public string DatabaseObjectId => m_dbArea?.ObjectId;
 		protected bool m_canBroadcast = false;
 		/// <summary>
 		/// Variable holding whether or not players can broadcast in this area
@@ -46,7 +48,7 @@ namespace DOL.GS
 		/// Constant holding max number of areas per zone, increase if more ares are needed,
 		/// this will slightly increase memory usage on server
 		/// </summary>
-		public const ushort MAX_AREAS_PER_ZONE = 50;
+		public const ushort MAX_AREAS_PER_ZONE = 100;
 
 		/// <summary>
 		/// The ID of the Area eg. 15 ( == index in Region.m_areas array)

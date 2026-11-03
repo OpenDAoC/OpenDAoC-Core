@@ -1,5 +1,6 @@
 using DOL.Database;
 using DOL.GS.Housing;
+using DOL.GS.Services;
 
 namespace DOL.GS.PacketHandler.Client.v168
 {
@@ -44,13 +45,27 @@ namespace DOL.GS.PacketHandler.Client.v168
 							continue;
 
 						int i = entry.Key;
-						GameServer.Database.DeleteObject(oitem.DatabaseItem); //delete the database instance
 
 						// return indoor item into inventory item, add to player inventory
 						var invitem = GameInventoryItem.Create((house.OutdoorItems[i]).BaseItem);
-						if (client.Player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem))
-							InventoryLogging.LogInventoryAction("(HOUSE;" + house.HouseNumber + ")", client.Player, eInventoryActionType.Other, invitem.Template, invitem.Count);
+						if (!client.Player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem))
+						{
+							ChatUtil.SendSystemMessage(client, string.Format("Your backpack is full. You must make room before you can pick up the {0}.", invitem.Name));
+							return;
+						}
+
+						InventoryLogging.LogInventoryAction("(HOUSE;" + house.HouseNumber + ")", client.Player, eInventoryActionType.Other, invitem.Template, invitem.Count);
+
+						GameServer.Database.DeleteObject(oitem.DatabaseItem); //delete the database instance
 						house.RemoveOutdoorItem(i);
+						AuditLogService.Record(client.Player, AuditLogService.HouseDecorationRemoved, new
+						{
+							player = AuditLogService.SnapshotPlayer(client.Player),
+							house = AuditLogService.SnapshotHouse(house),
+							item = AuditLogService.SnapshotItem(invitem),
+							placement = "garden",
+							position
+						});
 
 						// update garden
 						client.Out.SendGarden(house);
@@ -95,7 +110,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 							}
 							else
 							{
-								ChatUtil.SendSystemMessage(client, "You need place in your inventory !");
+								ChatUtil.SendSystemMessage(client, string.Format("Your backpack is full. You must make room before you can pick up the {0}.", item.Name));
 								return;
 							}
 						}
@@ -139,7 +154,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 						}
 						else
 						{
-							ChatUtil.SendSystemMessage(client, "You need place in your inventory !");
+							ChatUtil.SendSystemMessage(client, string.Format("Your backpack is full. You must make room before you can pick up the {0}.", inv.Name));
 							return;
 						}
 					}
@@ -153,6 +168,14 @@ namespace DOL.GS.PacketHandler.Client.v168
 					}
 
 					GameServer.Database.DeleteObject((house.IndoorItems[(position)]).DatabaseItem);
+					AuditLogService.Record(client.Player, AuditLogService.HouseDecorationRemoved, new
+					{
+						player = AuditLogService.SnapshotPlayer(client.Player),
+						house = AuditLogService.SnapshotHouse(house),
+						placement = method == 2 ? "wall" : "floor",
+						position,
+						templateId = iitem.DatabaseItem.BaseItemID
+					});
 					house.RemoveIndoorItem(position);
 
 					using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(AbstractPacketLib.GetPacketCode(eServerPackets.HousingItem)))
@@ -203,7 +226,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 				case (int) eObjectType.MaulerStaff:
 				case (int) eObjectType.Piercing:
 				case (int) eObjectType.PolearmWeapon:
-				case (int) eObjectType.RecurvedBow:
+				case (int) eObjectType.RecurveBow:
 				case (int) eObjectType.Scythe:
 				case (int) eObjectType.Shield:
 				case (int) eObjectType.SlashingWeapon:

@@ -1,0 +1,413 @@
+;------------------------------------------------------------------------------
+; HIBERNIA
+;------------------------------------------------------------------------------
+[main]
+data_path           =zones/sky
+;debug_storm_percent = 1.0
+
+;------------------------------------------------------------------------------
+; heavenly body (no, not that kind) settings
+;------------------------------------------------------------------------------
+; sun
+sun_distance  =1000.0
+
+sun_texture   =sundisk.bmp 
+sun_scale     =15.0
+sundisk_color     =255,44,0,111
+sundisk_color_storm =255,0,0,8
+sundisk_color_noon =0,0,0,0
+sundisk_color_noon_storm =255,64,0,0
+
+sunflare_texture  =sunflare.bmp 
+sunflare_scale    =175.0
+sunflare_color    =255,55,0,45
+sunflare_color_storm =0,0,0,0
+sunflare_color_noon =255,125,30,255
+sunflare_color_noon_storm  =0,0,0,0
+
+sunglow_texture   =sunglow.bmp 
+sunglow_scale  =175.0
+sunglow_color  =255,65,37,255
+sunglow_color_storm =255,255,255,64
+sunglow_color_noon =255,214,139,255
+sunglow_color_noon_storm =255,255,255,64
+
+ecliptic_angle =15
+
+;------------------------------------------------------------------------------
+; moon
+moon_distance =1000.0
+moon_texture  =moon.tga
+moon_scale    =15.0
+moon_color    =255,247,191,255
+
+; note: moonback uses moon scale
+moonback_texture  =moonback.tga
+moonback_color    =16,51,89,255
+
+;------------------------------------------------------------------------------
+; stars
+star_distance =1000.0
+star_texture  =whitestar32.tga
+max_stars     =700
+star_scale    =2.5
+
+;------------------------------------------------------------------------------
+; cloud settings
+; Note: cloud UV scroll speeds are multiplied by 0.001 in the code
+; these settings should change from dome settings to weather condition settings
+; we can vary the top/bottom and overcast textures and their scroll speeds to 
+; match specific weather conditions
+; conditions:
+; clear
+; partly cloudy
+; cloudy
+; overcast
+; thunderclouds
+;------------------------------------------------------------------------------
+cloud_top_texture  =cloudsB.dds
+cloud_top_tile     =4.0
+cloud_top_speed    =4.0
+
+cloud_bot_texture  =cloudsC.dds
+cloud_bot_tile     =5.0
+cloud_bot_speed    =6.0
+
+cloud_top_texture2  =cloudsF.dds
+cloud_top_tile2     =4.0
+cloud_top_speed2    =5.0
+
+cloud_bot_texture2  =cloudsG.dds
+cloud_bot_tile2     =3.0
+cloud_bot_speed2    =9.0
+debug_storm_percent=1.0
+
+;------------------------------------------------------------------------------
+; lights and fog
+;------------------------------------------------------------------------------
+[lights_and_fog_clear]
+dawn_ambient_light =128,161,255 
+day_ambient_light =160,207,255
+dusk_ambient_light =166,166,255 
+night_ambient_light =158,158,255
+
+dawn_ambient_light_amount =0.45
+day_ambient_light_amount =0.6
+dusk_ambient_light_amount =0.45
+night_ambient_light_amount =0.35
+
+dawn_dynamic_light =255,102,0
+day_dynamic_light =255,248,211
+dusk_dynamic_light =229,81,35
+night_dynamic_light =255,255,255
+
+dawn_dynamic_light_amount =0.6
+day_dynamic_light_amount =0.7
+dusk_dynamic_light_amount =0.6
+night_dynamic_light_amount =0.1
+
+dawn_distance_fog  =137,93,64 
+day_distance_fog   =102,153,199
+dusk_distance_fog  =92,83,100
+night_distance_fog =6,20,38
+
+[lights_and_fog_stormy]
+dawn_ambient_light =255,255,255
+day_ambient_light =255,255,255
+dusk_ambient_light =255,255,255
+night_ambient_light =255,255,255
+
+dawn_ambient_light_amount =0.70
+day_ambient_light_amount =1.2
+dusk_ambient_light_amount =0.7
+night_ambient_light_amount =0.5
+
+dawn_dynamic_light =255,255,255
+day_dynamic_light =255,255,255
+dusk_dynamic_light =255,255,255
+
+night_dynamic_light =255,255,255
+
+dawn_dynamic_light_amount =0.0
+day_dynamic_light_amount =0.0
+dusk_dynamic_light_amount =0.0
+night_dynamic_light_amount =0.0
+
+dawn_distance_fog  =96,96,96
+day_distance_fog   =128,128,128
+dusk_distance_fog  =96,96,96
+night_distance_fog =32,32,32
+
+;------------------------------------------------------------------------------
+; CANOPY COLOR SETS (values are RGBA 0 -> 255)
+;------------------------------------------------------------------------------
+[canopy_color_clear]
+
+; dawn - clear
+dawn_zenith=28,55,99,255
+dawn_nadir=0,0,0,255
+
+dawn_east1=34,62,105,255
+dawn_east2=218,138,60,255
+dawn_east3=154,65,53,255
+dawn_east4=126,26,12,255
+
+dawn_west1=34,62,105,255
+dawn_west2=114,132,152,255
+dawn_west3=140,147,155,255
+dawn_west4=245,174,105,255
+
+; day - clear
+day_zenith=23,80,170,255 
+day_nadir=0,0,0,0
+day_east1=23,80,170,255 
+day_east2=75,128,193,255
+day_east3=101,152,204,255
+day_east4=127,176,216,255
+
+day_west1=23,80,170,255 
+day_west2=75,128,193,255
+day_west3=101,152,204,255
+day_west4=127,176,216,255
+
+; dusk - clear
+dusk_zenith=52,96,166,255
+dusk_nadir=0,0,0,255
+
+dusk_east1=52,96,166,255 
+dusk_east2=81,113,162,255
+dusk_east3=110,130,158,255
+dusk_east4=140,147,155,255
+
+dusk_west1=52,96,166,255 
+dusk_west2=120,85,99,255
+dusk_west3=118,85,82,255
+dusk_west4=118,78,74,255
+
+; night - clear
+night_zenith=5,18,33,255
+night_nadir=0,0,0,0
+
+night_east1=5,18,33,255
+night_east2=5,18,33,255
+night_east3=6,20,38,255
+night_east4=8,25,48,255
+
+night_west1=5,18,33,255
+night_west2=5,18,33,255
+night_west3=5,18,33,255
+night_west4=8,25,48,255
+
+;------------------------------------------------------------------------------
+[canopy_color_stormy]
+; dawn - stormy
+dawn_zenith=105,105,105,255
+dawn_nadir=0,0,0,0
+
+dawn_east1=105,105,105,255
+dawn_east2=152,152,152,255
+dawn_east3=174,174,174,255
+dawn_east4=168,168,168,255
+
+dawn_west1=105,105,105,255
+dawn_west2=105,105,105,255
+dawn_west3=105,105,105,255
+dawn_west4=105,105,105,255
+
+
+; day - stormy
+day_zenith=160,160,160,255 
+day_nadir=255,255,255,255
+
+day_east1=160,160,160,255 
+day_east2=168,168,168,255
+day_east3=176,176,176,255
+day_east4=184,184,184,255
+
+day_west1=160,160,160,255 
+day_west2=168,168,168,255
+day_west3=176,176,176,255
+day_west4=184,184,184,255
+
+; dusk - stormy
+dusk_zenith=105,105,105,255
+dusk_nadir=0,0,0,0
+
+dusk_east1=105,105,105,255
+dusk_east2=105,105,105,255
+dusk_east3=105,105,105,255
+dusk_east4=105,105,105,255
+
+dusk_west1=105,105,105,255
+dusk_west2=152,152,152,255
+dusk_west3=174,174,174,255
+dusk_west4=174,174,174,255
+
+; night - stormy
+night_zenith=32,32,32,128 
+night_nadir=0,0,0,0
+
+night_east1=32,32,32,255 
+night_east2=40,40,40,255 
+night_east3=48,48,48,255 
+night_east4=48,48,48,255
+
+night_west1=32,32,32,255 
+night_west2=40,40,40,255 
+night_west3=48,48,48,255 
+night_west4=48,48,48,255
+
+;------------------------------------------------------------------------------
+; CLOUD COLOR SETS (values are RGBA 0 -> 255)
+;------------------------------------------------------------------------------
+; Note: no nadir and last ring will almost always need to be alphaed out
+;------------------------------------------------------------------------------
+[cloud_color_clear]
+; dawn - clear
+dawn_zenith=128,128,128,255
+
+dawn_east1=241,167,95,255
+dawn_east2=185,95,7,255  
+dawn_east3=157,78,0,128
+dawn_east4=155,40,0,0
+
+dawn_west1=128,128,128,255
+dawn_west2=128,128,128,255
+dawn_west3=140,147,155,128
+dawn_west4=148,122,157,0
+
+; day - clear
+day_zenith=255,255,255,128
+
+day_east1=255,255,255,128
+day_east2=255,255,255,128
+day_east3=255,230,217,64
+day_east4=255,255,255,0
+
+day_west1=255,255,255,128
+day_west2=255,255,255,128
+day_west3=255,230,217,64
+day_west4=255,255,255,0
+
+; dusk - clear
+dusk_zenith=128,128,128,255
+
+dusk_east1=192,192,192,255 
+dusk_east2=192,192,192,255 
+dusk_east3=192,192,192,64
+dusk_east4=245,174,105,0
+
+dusk_west1=208,97,146,255
+dusk_west2=196,118,111,255 
+dusk_west3=112,66,56,64
+dusk_west4=112,56,56,0
+
+; night - clear
+night_zenith=16,51,89,255 
+
+night_east1=16,51,89,255 
+night_east2=16,51,89,255 
+night_east3=16,51,89,128 
+night_east4=16,51,89,0 
+
+night_west1=16,51,89,255 
+night_west2=16,51,89,255 
+night_west3=16,51,89,128 
+night_west4=16,51,89,0
+
+;------------------------------------------------------------------------------
+[cloud_color_stormy]
+; dawn - stormy
+dawn_zenith=88,88,88,255
+
+dawn_east1=166,166,166,255
+dawn_east2=166,166,166,255
+dawn_east3=166,166,166,128
+dawn_east4=128,128,128,0
+
+dawn_west1=128,128,128,255
+dawn_west2=128,128,128,255
+dawn_west3=128,128,128,128
+dawn_west4=105,105,105,0
+
+; day - stormy
+day_zenith=215,215,215,255
+
+day_east1=166,166,166,255
+day_east2=166,166,166,255
+day_east3=166,166,166,128
+day_east4=166,166,166,0
+
+day_west1=166,166,166,255
+day_west2=166,166,166,255
+day_west3=166,166,166,128
+day_west4=166,166,166,0
+
+; dusk - stormy
+dusk_zenith=88,88,88,255
+
+dusk_east1=128,128,128,255
+dusk_east2=128,128,128,255
+dusk_east3=128,128,128,128
+dusk_east4=105,105,105,0
+
+dusk_west1=166,166,166,255
+dusk_west2=166,166,166,255
+dusk_west3=166,166,166,128
+dusk_west4=128,128,128,0
+
+; night - stormy
+night_zenith=48,48,48,255 
+
+night_east1=48,48,48,255 
+night_east2=48,48,48,255 
+night_east3=48,48,48,128 
+night_east4=48,48,48,0
+
+night_west1=48,48,48,255 
+night_west2=48,48,48,255 
+night_west3=48,48,48,128 
+night_west4=48,48,48,0
+
+;------------------------------------------------------------------------------
+; PRECIPITATION
+;------------------------------------------------------------------------------
+[storm_system]
+period=5
+percent_chance=25
+min_speed=100
+max_speed=100
+min_width=3000
+max_width=3000
+min_intensity=0
+max_intensity=100
+min_world_x=-1024
+max_world_x=1024
+min_front_width=1000
+max_front_width=1000
+
+[rain]
+max_drops=1000
+drop_length=20
+velocity=500
+ceiling=400
+floor=-200
+inner_radius=40
+outer_radius=800
+top_color=160,160,160,0
+bot_color=160,160,160,64
+
+[snow]
+max_flakes=1000
+flake_length=0
+flake_radius  = 0.5
+velocity=25
+ceiling=400
+floor=-200
+inner_radius=40
+outer_radius=300
+flake_color   =255,255,255,255
+flake_texture = snowflake.tga
+drift_chance  = 50 ; 0-100
+drift_amount  = 0.5 ; game units
+drift_period  = 5   ; seconds

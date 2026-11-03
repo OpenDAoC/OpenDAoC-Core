@@ -32,14 +32,14 @@ namespace DOL.Events
 	class QuestRewardChosenEventArgs : EventArgs
 	{
 		private int m_questGiverID;
-		private int m_questID;
+		private ushort m_questID;
 		private int m_countChosen;
 		private int[] m_itemsChosen;
 
 		/// <summary>
 		/// Constructs arguments for a QuestRewardChosen event.
 		/// </summary>
-		public QuestRewardChosenEventArgs(int questGiverID, int questID, int countChosen, int[] itemsChosen)
+		public QuestRewardChosenEventArgs(int questGiverID, ushort questID, int countChosen, int[] itemsChosen)
 		{
 			m_questGiverID = questGiverID;
 			m_questID = questID;
@@ -58,7 +58,7 @@ namespace DOL.Events
 		/// <summary>
 		/// ID of the quest.
 		/// </summary>
-		public int QuestID
+		public ushort QuestID
 		{
 			get { return m_questID; }
 		}

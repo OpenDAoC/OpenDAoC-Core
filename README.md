@@ -21,7 +21,9 @@ For detailed instructions and additional setup options, see the full documentati
 
 ## Releases & Images
 
-Prebuilt releases are on the [Releases page](https://github.com/OpenDAoC/OpenDAoC-Core/releases).
+Blackthorn-specific development notes are available in [`GameServer/blackthorn/readme.txt`](GameServer/blackthorn/readme.txt).
+
+## Releases
 
 Docker images are also available:
 

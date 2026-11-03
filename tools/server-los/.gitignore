@@ -1,0 +1,7 @@
+bin/
+obj/
+__pycache__/
+artifacts/
+build.log
+*.log
+manual-status.json

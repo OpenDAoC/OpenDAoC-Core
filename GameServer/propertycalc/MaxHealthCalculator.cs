@@ -21,7 +21,7 @@ namespace DOL.GS.PropertyCalc
         {
             if (living is GamePlayer player)
             {
-                int hpBase = player.CalculateMaxHealth(player.Level, player.GetModified(eProperty.Constitution));
+                int hpBase = player.CalculateMaxHealth(player.LevelToUse, player.GetModified(eProperty.Constitution));
                 int buffBonus = player.BaseBuffBonusCategory[property];
 
                 if (buffBonus < 0)
@@ -30,15 +30,19 @@ namespace DOL.GS.PropertyCalc
                 int itemBonus = player.ItemBonus[property];
                 int cap = GetItemBonusCap(player) + GetItemBonusCapIncrease(player);
                 itemBonus = Math.Min(itemBonus, cap);
-
-                if (player.HasAbility(Abilities.ScarsOfBattle) && player.Level >= 40)
+                if (player.Bolstered)
                 {
-                    int levelBonus = Math.Min(player.Level - 40, 10);
+                    itemBonus = cap; //give bolstered players the max HP from stats
+                }
+
+                if (player.HasAbility(Abilities.ScarsOfBattle) && player.LevelToUse >= 40)
+                {
+                    int levelBonus = Math.Min(player.LevelToUse - 40, 10);
                     hpBase = (int) (hpBase * (100 + levelBonus) * 0.01);
                 }
 
-                int flatAbilityBonus = living.AbilityBonus[property]; // New Toughness.
-                int multiplicativeAbilityBonus = living.AbilityBonus[eProperty.Of_Toughness]; // Old Toughness.
+                int flatAbilityBonus = living.AbilityBonus[property]; // NF Toughness.
+                int multiplicativeAbilityBonus = living.AbilityBonus[eProperty.Of_Toughness]; // OF Toughness.
 
                 double result = hpBase;
                 result *= 1 + multiplicativeAbilityBonus * 0.01;
@@ -58,16 +62,18 @@ namespace DOL.GS.PropertyCalc
 
                 return 0;
             }
-            else if (living is GameKeepDoor)
+            else if (living is GameKeepDoor keepDoor)
             {
-                AbstractGameKeep gameKeep = (living as GameKeepDoor)?.Component?.Keep;
+                AbstractGameKeep gameKeep = keepDoor.Component?.Keep;
 
                 if (gameKeep != null)
                 {
                     if (gameKeep.IsRelic)
                         return Properties.RELIC_DOORS_HEALTH;
 
-                    int baseHealth = gameKeep.BaseLevel * Properties.KEEP_DOORS_BASE_HEALTH;
+                    // Thidranki uses its own door health setting
+                    int doorBaseHealth = keepDoor.CurrentZone is { ID: 299 } ? Properties.THIDRANKI_DOORS_BASE_HEALTH : Properties.KEEP_DOORS_BASE_HEALTH;
+                    int baseHealth = gameKeep.BaseLevel * doorBaseHealth;
                     baseHealth += (int) (baseHealth * (gameKeep.Level - 1) * Properties.KEEP_DOORS_HEALTH_UPGRADE_MODIFIER);
                     return baseHealth;
                 }
@@ -101,17 +107,25 @@ namespace DOL.GS.PropertyCalc
             else if (living is GameSummonedPet pet)
                 return CalculateNpcMaxHealth(pet, 17, 0.535, pet.GetBaseStat(eStat.CON), 25, 3, pet.BaseBuffBonusCategory[property]);
             else if (living is GameNPC npc)
-                return CalculateNpcMaxHealth(npc, 11, 0.6, npc.GetBaseStat(eStat.CON), 25, 1.8, npc.BaseBuffBonusCategory[property]);
+            {
+                int maxHealth = CalculateNpcMaxHealth(npc, 11, 0.6, npc.GetBaseStat(eStat.CON), 25, 1.8, npc.BaseBuffBonusCategory[property]);
+
+                // [BT]
+                if (GuardSupplyService.IsEnabled && npc is GameKeepGuard guard)
+                     maxHealth += GuardSupplyService.GetHealthBonus(guard);
+
+                return maxHealth;
+            }
 
             // Old formula. No idea if it's being used by anything. Leaving it here in case some people want to experiment with it.
-            if (living.Level < 10)
-                return living.Level * 20 + 20 + living.GetBaseStat(eStat.CON);
+            if (living.LevelToUse < 10)
+                return living.LevelToUse * 20 + 20 + living.GetBaseStat(eStat.CON);
             else
             {
                 // approx to original formula, thx to mathematica :)
-                int hp = (int) (50 + 11 * living.Level + 0.548331 * living.Level * living.Level) + living.GetBaseStat(eStat.CON);
+                int hp = (int) (50 + 11 * living.LevelToUse + 0.548331 * living.LevelToUse * living.LevelToUse) + living.GetBaseStat(eStat.CON);
 
-                if (living.Level < 25)
+                if (living.LevelToUse < 25)
                     hp += 20;
 
                 return hp;
@@ -120,14 +134,14 @@ namespace DOL.GS.PropertyCalc
             static int CalculateNpcMaxHealth(GameNPC npc, int hpPerLevelPlusOne, double hpPerSquaredLevel, int constitution, int constitutionOffset, double hpPerConstitution,int hpBonus)
             {
                 double hpFromConstitution = (constitution - constitutionOffset) * hpPerConstitution;
-                double hpFromLevel = hpPerLevelPlusOne * (npc.Level + 1) + hpPerSquaredLevel * npc.Level * npc.Level;
+                double hpFromLevel = hpPerLevelPlusOne * (npc.LevelToUse + 1) + hpPerSquaredLevel * npc.LevelToUse * npc.LevelToUse;
                 return (int) ((hpFromConstitution + hpFromLevel + hpBonus) * npc.MaxHealthScalingFactor);
             }
         }
 
         public static int GetItemBonusCap(GameLiving living)
         {
-            return living == null ? 0 : living.Level * 4;
+            return living == null ? 0 : living.LevelToUse * 4;
         }
 
         public static int GetItemBonusCapIncrease(GameLiving living)
@@ -142,7 +156,7 @@ namespace DOL.GS.PropertyCalc
 
         public static int GetItemBonusCapIncreaseCap(GameLiving living)
         {
-            return living == null ? 0 : living.Level * 4;
+            return living == null ? 0 : living.LevelToUse * 4;
         }
     }
 }

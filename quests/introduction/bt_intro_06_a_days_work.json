@@ -1,0 +1,167 @@
+{
+  "id": "bt_intro_06_a_days_work",
+  "questId": 889105,
+  "name": "Blackthorn Introduction VII: The Watch Ledger",
+  "storytext": "A town guard catches you before you drift past the gate and presses you into a small piece of civic work: learn the Watch Ledger, prove it records real field duty, and carry your first completed writ back with your boots still dirty.",
+  "summary": "A town guard issues a watch writ, has you open /bttask, complete a short training contract against eligible creatures, inspect the resulting tier, and learn how the next mark gets harder.",
+  "acceptText": "A town guard has marked you for a brief watch writ. Open the ledger, do the work, and come back with proof that the town can count on you.",
+  "finishText": "You have completed your first watch writ and learned how Blackthorn Tasks turn real field work into harder personal tiers.",
+  "minLevel": 5,
+  "maxLevel": 50,
+  "recommendedLevel": 10,
+  "moneyReward": 1500,
+  "expReward": 2500,
+  "repeatable": false,
+  "category": "Introduction",
+  "realm": 0,
+  "startObject": {
+    "AssignableClassType": "DOL.GS.GameGuard",
+    "MaxPerTown": true
+  },
+  "finishType": 1,
+  "metadata": {
+    "chain": "Blackthorn Introduction",
+    "chapterRole": "Bttask Onboarding",
+    "starterPolicy": "Only the first matching GameGuard in each zone/town may offer this quest through StartObject MaxPerTown.",
+    "system": "Uses a tutorial-only bttask contract so the player completes the real task loop instead of only reading command help."
+  },
+  "steps": [
+    {
+      "stepId": "intro-06-guard-briefing",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask the guard why you have been stopped at the watch post.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameGuard",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Hold there. You have the look of someone about to find trouble without leaving a receipt. The watch prefers receipts. Blackthorn keeps a ledger for useful work: worthy hunting, dungeon sweeps, named threats, guard fighting, group duty, and enemy kills. Open it with /bttask, and I will stamp a small writ in your name."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The guard taps the haft of a spear against a battered duty ledger. Use /bttask to open yours."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-06-open-ledger",
+      "order": 2,
+      "type": "use_command",
+      "description": "Use /bttask to open the Watch Ledger.",
+      "targetCount": 1,
+      "command": "bttask",
+      "triggerResults": [
+        {
+          "type": "CustomClass",
+          "data": "DOL.GS.TriggerResultHandler_GrantBtTaskTutorialContract"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "A fresh watch writ appears in your ledger: slay 3 eligible creatures. The watch does not stamp grey prey, distant kills, or borrowed glory."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-06-complete-training-task",
+      "order": 3,
+      "type": "bt_task_completed",
+      "description": "Complete the watch writ by slaying 3 eligible creatures.",
+      "targetCount": 1,
+      "taskType": "training creatures",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The writ is stamped complete, and the ledger raised the next tier."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-06-review-ledger",
+      "order": 4,
+      "type": "use_command",
+      "description": "Use /bttask again to inspect the fresh stamp, point total, tier, and reset time.",
+      "targetCount": 1,
+      "command": "bttask",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The completed writ now shows as progress in the ledger: points, tiers, reset time, and exchange locations all live there."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-06-credit-rules",
+      "order": 5,
+      "type": "talk_to_npc",
+      "description": "Report back to the guard with the completed writ.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameGuard",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "There. Ink, sweat, and no argument from the ledger. Remember what it just taught you: the watch pays for real participation. Alone, bring back blue-or-better work. With a small group, fight yellow-or-better threats. With a larger crew, pick stronger trouble. Stand too far away, or let someone else swing for you, and the ledger keeps its mouth shut."
+        },
+        {
+          "type": "NPCSay",
+          "data": "It is not only field vermin either. Dungeon creatures, named monsters, enemy guards, group kills, and enemy players can all leave marks in the book. Finish a tier, then take the next harder mark. Simple enough to trust, strict enough to matter."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-06-review-task",
+      "order": 6,
+      "type": "use_command",
+      "description": "Use /bttask to review your personal task progress.",
+      "targetCount": 1,
+      "command": "bttask",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Your personal task progress is displayed."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-06-reward-lesson",
+      "order": 7,
+      "type": "talk_to_npc",
+      "description": "Ask the guard what the task ledger expects next.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameGuard",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Do not polish that point like a parade coin. Spend it. Task points are exchanged at Thidranki Faste, Caer Benowyc, Bledmeer Faste, or Dun Crauchon. The farther you walk toward the realm war, the more useful a stamped ledger becomes."
+        },
+        {
+          "type": "NPCSay",
+          "data": "So say it back, plain enough for the watch book: [work gets stamped]."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-06-final-confirmation",
+      "order": 8,
+      "type": "whisper_to_npc",
+      "description": "Whisper \"work gets stamped\" to the guard.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameGuard",
+      "phrase": "work gets stamped",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Good. That is the watch of it. Check /bttask when the road goes vague, complete tiers when your purse needs purpose, and spend your points before they become another heroic thing you forgot at the bottom of a pack."
+        },
+        {
+          "type": "FinishQuestAtNPC"
+        }
+      ]
+    }
+  ]
+}

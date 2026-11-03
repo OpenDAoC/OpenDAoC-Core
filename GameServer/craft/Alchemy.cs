@@ -1,6 +1,9 @@
-using System;
 using DOL.Database;
+using DOL.GS.PacketHandler;
 using DOL.Language;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace DOL.GS
 {
@@ -28,6 +31,9 @@ namespace DOL.GS
 			if (Util.Chance( CalculateChanceToGainPoint(player, recipe.Level)))
 			{
 				player.GainCraftingSkill(eCraftingSkill.Alchemy, 1);
+				
+				// Check for extra craft points spell and grant bonus
+				CheckForExtraCraftPointsSpell(player, eCraftingSkill.Alchemy);
 
 				if (player.GetCraftingSkillValue(eCraftingSkill.HerbalCrafting) < subSkillCap)
 					player.GainCraftingSkill(eCraftingSkill.HerbalCrafting, 1);
@@ -36,22 +42,37 @@ namespace DOL.GS
 			}
 		}
 
-		#endregion
-		
-		#region Requirement check
+        #endregion
 
-		/// <summary>
-		/// This function is called when player accept the combine
-		/// </summary>
-		/// <param name="player"></param>
-		/// <param name="item"></param>
-		public override bool IsAllowedToCombine(GamePlayer player, DbInventoryItem item)
-		{
-			if (!base.IsAllowedToCombine(player, item)) 
+        public override bool IsEnhancement(GamePlayer player, DbInventoryItem item)
+        {
+            for (int i = 0; i < player.TradeWindow.ItemsCount; i++)
+            {
+                DbInventoryItem currentItem = (DbInventoryItem)player.TradeWindow.TradeItems[i];
+
+                if (currentItem.Object_Type == (int)eObjectType.AlchemyTincture)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        #region Requirement check
+
+        /// <summary>
+        /// This function is called when player accept the combine
+        /// </summary>
+        /// <param name="player"></param>
+        /// <param name="item"></param>
+        public override bool IsAllowedToCombine(GamePlayer player, DbInventoryItem item)
+        {
+            if (!base.IsAllowedToCombine(player, item))
                 return false;
-			
-			if (((DbInventoryItem)player.TradeWindow.TradeItems[0]).Object_Type != 
-                (int)eObjectType.AlchemyTincture)
+
+            DbInventoryItem itemToCombine = player.TradeWindow.TradeItems[0];
+
+            if (itemToCombine.Object_Type != (int)eObjectType.AlchemyTincture)
 			{
 				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, 
                     "Alchemy.IsAllowedToCombine.AlchemyTinctures"), PacketHandler.eChatType.CT_System, 
@@ -69,43 +90,166 @@ namespace DOL.GS
 				return false;
 			}
 
-			if (item.ProcSpellID != 0 || item.SpellID != 0)
-			{
-				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, 
-                    "Alchemy.IsAllowedToCombine.AlreadyImbued", item.Name), 
-                    PacketHandler.eChatType.CT_System, PacketHandler.eChatLoc.CL_SystemWindow);
+            if (IsItemFullOnProcs(player, item, itemToCombine))
+                return false;
 
-				return false;
-			}
-
-			return true;
+            return true;
 		}
 
-		#endregion
+        /* BT rules:
+         * A dropped armor can have 1 charge and 1 proc total. Applying to an existing one will override the previous.
+         * A dropped weapon cannot have anything added to it.
+         * A crafted item can only have 1 total.
+         * For starters, let's make it so that you cannot override the existing proc/charge, so it lines up with how DAOC has worked and how alch tincs have worked.
+         */
+        private bool IsItemFullOnProcs(GamePlayer player, DbInventoryItem item, DbInventoryItem alchTinc)
+        {
+            // Crafted items can only have one proc/charge
+            if (item.IsCrafted && (item.ProcSpellID != 0 || item.SpellID != 0))
+            {
+                player.Out.SendMessage("This item cannot have any more charges or procs added to it.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return true;
+            }
 
-		#region Apply magical effect
+            // No adding procs/charges to dropped weapons or instruments
+            if (!item.IsCrafted && (GlobalConstants.IsWeapon(item.Object_Type) || GlobalConstants.IsInstrument(item.Object_Type)))
+            {
+                player.Out.SendMessage("You cannot apply alchemy tinctures to dropped weapons, only crafted ones.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return true;
+            }
 
-		/// <summary>
-		/// Apply all needed magical bonus to the item
-		/// </summary>
-		/// <param name="player"></param>
-		/// <param name="item"></param>
-		/// <returns></returns>
+            // Dropped armor can have both a proc and a charge, so if either is empty, we're not full
+            if (!item.IsCrafted && GlobalConstants.IsArmor(item.Object_Type))
+            {
+                if (item.ProcSpellID == 0 || item.SpellID == 0)
+                {
+                    // At this point we've already checked that we're not trying to add the wrong type of thing to armor
+                    if (item.ProcSpellID != 0 && alchTinc.ProcSpellID != 0)
+                    {
+                        player.Out.SendMessage("This armor already has a reactive proc on it, you cannot add another.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return true;
+                    }
+
+                    if (item.SpellID != 0 && alchTinc.SpellID != 0)
+                    {
+                        player.Out.SendMessage("This armor already has a charge on it, you cannot add another.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return true;
+                    }
+
+                    return false;
+                }
+                else
+                {
+                    player.Out.SendMessage("This item cannot have any more charges or procs added to it.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return true;
+                }
+            }
+
+            // If this is a crafted item that doesn't already have a proc/charge, then it's not full
+            if (item.IsCrafted && (GlobalConstants.IsArmor(item.Object_Type) || GlobalConstants.IsWeapon(item.Object_Type) || GlobalConstants.IsInstrument(item.Object_Type))
+                               && item.ProcSpellID == 0 && item.SpellID == 0)
+            {
+                return false;
+            }
+
+            // Should never get to this point, all situations should be covered above
+            player.Out.SendMessage("This type of combination is not expected and will not be allowed. Please report this.", eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+            return true;
+        }
+
+        #endregion
+
+        public static List<DbSpell> EnhancementSpells = new List<DbSpell>();
+        public override bool HasItemCraftSkillCheck
+        {
+            get
+            {
+                return false;
+            }
+        }
+        #region Apply magical effect
+
+        /// <summary>
+        /// Apply all needed magical bonus to the item
+        /// </summary>
+        /// <param name="player"></param>
+        /// <param name="item"></param>
+        /// <returns></returns>
 		protected override void ApplyMagicalEffect(GamePlayer player, DbInventoryItem item)
 		{
 			DbInventoryItem tincture = player.TradeWindow.TradeItems[0] as DbInventoryItem;
 
 			// One item each side of the trade window.
 			if (item == null || tincture == null)
-				return ;
+				return;
 
-			if (tincture.ProcSpellID != 0)
+            if (tincture.Object_Type != (int)eObjectType.AlchemyTincture)
+            {
+                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language,
+                    "Alchemy.IsAllowedToCombine.AlchemyTinctures"), eChatType.CT_System,
+                    eChatLoc.CL_SystemWindow);
+
+                return;
+            }
+
+            if (tincture.LevelRequirement > item.Level)
+            {
+                player.Out.SendMessage("This tincture is too powerful for that item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            bool appliesProc = tincture.ProcSpellID != 0 && item.ProcSpellID == 0;
+            bool appliesCharge = !appliesProc && tincture.SpellID != 0 && item.SpellID == 0;
+
+            if (!appliesProc && !appliesCharge)
+            {
+                player.Out.SendMessage("ApplyMagicalEffect: This type of combination is not expected and will not be allowed. Please report this.", eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            // If the item isn't unique already, it needs to be to have procs/charges applied to it.
+            if (item.Template is not DbItemUnique)
+            {
+                var itemOwner = player.TradeWindow.Partner ?? player;
+                eInventorySlot originalSlot = (eInventorySlot)item.SlotPosition;
+
+                DbItemUnique unique = new DbItemUnique(item.Template);
+                BlackthornPatternItemCopyHelper.CopyItemProperties(item, unique);
+
+                if (!itemOwner.Inventory.RemoveItem(item))
+                    return;
+
+                GameInventoryItem newItem = GameInventoryItem.Create(unique);
+                newItem.IsCrafted = item.IsCrafted;
+                newItem.Creator = item.Creator;
+                newItem.Color = item.Color;
+                newItem.Emblem = item.Emblem;
+                newItem.Condition = item.Condition;
+                newItem.Durability = item.Durability;
+                newItem.SalvageWornPercent = item.SalvageWornPercent;
+                newItem.Count = 1;
+                newItem.CopyBreadcrumbsFrom(item.GetBreadcrumbs());
+                BlackthornPatternItemCopyHelper.CopyProgressionData(item, newItem);
+
+                if (!itemOwner.Inventory.AddItem(originalSlot, newItem)
+                    && !itemOwner.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newItem))
+                {
+                    itemOwner.CreateItemOnTheGround(newItem);
+                    itemOwner.Out.SendMessage("Your inventory is full, the enhanced item has been placed on the ground!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+
+                item = newItem;
+            }
+
+            // only apply a proc if it doesn't have one already
+            if (appliesProc)
 			{
 				item.ProcSpellID = tincture.ProcSpellID;
 
 				if (tincture.ProcChance != 0)
 					item.ProcChance = tincture.ProcChance;
 			}
+            // only apply a charge if it doesn't have one already
 			else
 			{
 				item.MaxCharges = GetItemMaxCharges(item);
@@ -117,7 +261,11 @@ namespace DOL.GS
 				playerToSendUpdate.Out.SendInventoryItemsUpdate([item]);
 			}
 
-			item.LevelRequirement = tincture.LevelRequirement;
+            item.LevelRequirement = tincture.LevelRequirement;
+
+			// The proc/charge/level edits above are written straight onto the item, so the slot has to be
+			// flagged by hand for its owner to get a slot update for it.
+			MarkCombinedItemChanged(player, item);
 
 			player.Inventory.RemoveCountFromStack(tincture, 1);
 			InventoryLogging.LogInventoryAction(player, "(craft)", eInventoryActionType.Craft, tincture.Template);
@@ -138,6 +286,7 @@ namespace DOL.GS
 
 		#endregion
 
+
 		/// <summary>
 		/// Get the maximum charge the item will have
 		/// </summary>
@@ -155,5 +304,238 @@ namespace DOL.GS
 			}
 			return item.Quality - 92;
 		}
-	}
+
+        public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false, BTPlayer targetPlayer = null, bool allowDarknessFallsSeals = true)
+        {
+            EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars, silent, targetPlayer, allowDarknessFallsSeals);
+            if (!string.IsNullOrEmpty(response.Error) && response.Preview == null) return response;
+            if (response.Preview != null)
+            {
+                // The proc is picked from the item itself, so the preview always names the proc the item will get.
+                string procType = ChooseEnhancementProcType(weapon.Object_Type, SpellCrafting.GetSpellcraftEnhancementSourceKey(weapon));
+                // Sized from the item's level before any enhancement, so the offer does not grow as a Forge awakens.
+                int itemLevel = weapon.ItemData?.ItemLevelPreEnhancement > 0 ? weapon.ItemData.ItemLevelPreEnhancement : weapon.Level;
+                int procValue = GetEnhancementProcValue(weapon.Object_Type, itemLevel, procType, response.Preview.EffectiveTierDifference);
+
+                response.Preview.procType = procType;
+                response.Preview.procName = GetEnhancementProcName(procType);
+                response.Preview.procValue = procValue;
+                response.Preview.procValues = new Dictionary<string, int>();
+                if (procValue > 0)
+                    response.Preview.procValues.Add(procType, procValue);
+            }
+            return response;
+        }
+
+        /// <summary>
+        /// Checks the previewed proc can be granted. The proc itself is recorded on the item by
+        /// RecordInfusion and only reaches the item as it awakens.
+        /// </summary>
+        public override EnhancementResult EnhanceItem(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, EnhancementPreview preview, DbItemUnique weapon, GameInventoryItem originalItem)
+        {
+            string procType = preview?.procType;
+            int procValue = preview?.procValue ?? 0;
+            if (string.IsNullOrEmpty(procType) || procValue <= 0 || FindEnhancementProcSpell(procType, procValue) == null)
+            {
+                string msg = $"No valid alchemy proc was available for {weapon.Name} ({procType} {procValue})";
+                log.Error($"EnhancementManager - Alchemy - {msg}");
+                playerWithItemBeingEnhanced.Debug(msg);
+                return new EnhancementResult
+                {
+                    Error = "No valid alchemy proc was available for this enhancement"
+                };
+            }
+
+            return new AlchemyEnhancementResult()
+            {
+                procType = procType
+            };
+        }
+
+        protected override void RecordInfusion(ItemMetadataAdditionalData additionalData, EnhancementPreview preview)
+        {
+            additionalData.AlchemyProcType = preview?.procType ?? string.Empty;
+            additionalData.AlchemyProcValue = preview?.procValue ?? 0;
+        }
+
+        public const int MaxEnhancementProcValue = 124;
+
+        public static string ChooseEnhancementProcType(int objectType, string sourceKey)
+        {
+            int roll = StableRoll($"{sourceKey}:alchemy");
+            if (objectType >= (int)eObjectType._FirstArmor && objectType <= (int)eObjectType._LastArmor)
+            {
+                if (roll < 45)
+                    return "Melee Health Buffer";
+                if (roll < 70)
+                    return "Heal";
+                if (roll < 90)
+                    return "DoT";
+                return "Lifedrain";
+            }
+
+            if ((objectType >= (int)eObjectType._FirstWeapon && objectType <= (int)eObjectType._LastWeapon) || objectType == (int)eObjectType.Shield)
+            {
+                if (roll <= 15)
+                    return "Cold DD";
+                if (roll <= 30)
+                    return "Heat DD";
+                if (roll <= 45)
+                    return "Spirit DD";
+                if (roll <= 60)
+                    return "Energy DD";
+                if (roll <= 80)
+                    return "DoT";
+                return "Lifedrain";
+            }
+
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// Full-strength proc value. Enhancers below the item's tier lose 15% per tier; enhancers at or
+        /// above it get the item's full value.
+        /// </summary>
+        public static int GetEnhancementProcValue(int objectType, int itemLevel, string procType, int effectiveTierDifference)
+        {
+            if (string.IsNullOrEmpty(procType))
+                return 0;
+
+            Dictionary<string, int> procValues = BuildEnhancementProcValues(objectType, itemLevel);
+            if (!procValues.TryGetValue(procType, out int baseValue))
+                return 0;
+
+            double value = baseValue * Math.Pow(0.85d, Math.Max(0, effectiveTierDifference));
+            return Math.Clamp((int)value, 1, MaxEnhancementProcValue);
+        }
+
+        public static string GetEnhancementProcName(string procType)
+        {
+            return procType switch
+            {
+                "Melee Health Buffer" => "Ablative",
+                "DoT" => "Damage over Time",
+                "Cold DD" => "Cold Blast",
+                "Heat DD" => "Heat Blast",
+                "Spirit DD" => "Spirit Blast",
+                "Energy DD" => "Energy Blast",
+                _ => procType ?? string.Empty
+            };
+        }
+
+        public static DbSpell FindEnhancementProcSpell(string procType, int procValue)
+        {
+            if (EnhancementSpells.Count == 0)
+            {
+                EnhancementSpells = GameServer.Database.SelectObjects<DbSpell>(DB.Column("PackageID").IsEqualTo("ENHANCEMENT_PROCS")).ToList();
+            }
+
+            return procType switch
+            {
+                "Melee Health Buffer" => EnhancementSpells.FirstOrDefault(A => A.Type == "AblativeArmor" && A.Value == procValue),
+                "Heal" => EnhancementSpells.FirstOrDefault(A => A.Type == "Heal" && A.Value == procValue),
+                "DoT" => EnhancementSpells.FirstOrDefault(A => A.Type == "DamageOverTime" && A.Damage == procValue),
+                "Lifedrain" => EnhancementSpells.FirstOrDefault(A => A.Type == "Lifedrain" && A.Damage == procValue),
+                "Cold DD" => EnhancementSpells.FirstOrDefault(A => A.Type == "DirectDamage" && A.DamageType == (int)eDamageType.Cold && A.Damage == procValue),
+                "Heat DD" => EnhancementSpells.FirstOrDefault(A => A.Type == "DirectDamage" && A.DamageType == (int)eDamageType.Heat && A.Damage == procValue),
+                "Spirit DD" => EnhancementSpells.FirstOrDefault(A => A.Type == "DirectDamage" && A.DamageType == (int)eDamageType.Spirit && A.Damage == procValue),
+                "Energy DD" => EnhancementSpells.FirstOrDefault(A => A.Type == "DirectDamage" && A.DamageType == (int)eDamageType.Energy && A.Damage == procValue),
+                _ => null
+            };
+        }
+
+        /// <summary>
+        /// Sets the item's proc to the strength it has reached after the given number of awakening steps.
+        /// </summary>
+        public static bool ApplyEnhancementProcStep(DbInventoryItem item, string procType, int fullValue, int step, int itemLevel)
+        {
+            if (item == null || string.IsNullOrEmpty(procType))
+                return false;
+
+            int value = QualityAssessmentService.GetAwakenedValue(fullValue, step);
+            if (value <= 0)
+            {
+                item.ProcSpellID = 0;
+                return true;
+            }
+
+            DbSpell procSpell = FindEnhancementProcSpell(procType, value);
+            if (procSpell == null)
+            {
+                log.Error($"EnhancementManager - Alchemy - Can't find proc spell for value {value} procType {procType} EnhancementSpells {EnhancementSpells.Count}");
+                return false;
+            }
+
+            item.ProcSpellID = procSpell.SpellID;
+            item.LevelRequirement = Math.Max(0, itemLevel - 4);
+            return true;
+        }
+
+        private static int StableRoll(string key)
+        {
+            unchecked
+            {
+                uint hash = 2166136261;
+                foreach (char c in key ?? string.Empty)
+                {
+                    hash ^= c;
+                    hash *= 16777619;
+                }
+
+                return (int)(hash % 100) + 1;
+            }
+        }
+
+        private static Dictionary<string, int> BuildEnhancementProcValues(int objectType, int itemLevel)
+        {
+            Dictionary<string, int> procValues = new Dictionary<string, int>();
+            if (objectType >= (int)eObjectType._FirstArmor && objectType <= (int)eObjectType._LastArmor)
+            {
+                procValues.Add("Melee Health Buffer", (int)((double)itemLevel * 1.5));
+                procValues.Add("Heal", (int)((double)itemLevel * 1.25));
+                procValues.Add("DoT", (int)((double)itemLevel * 1.1));
+                procValues.Add("Lifedrain", (int)((double)itemLevel * 1.1));
+            }
+            else if ((objectType >= (int)eObjectType._FirstWeapon && objectType <= (int)eObjectType._LastWeapon) || objectType == (int)eObjectType.Shield)
+            {
+                procValues.Add("Cold DD", (int)((double)itemLevel * 1.5));
+                procValues.Add("Heat DD", (int)((double)itemLevel * 1.5));
+                procValues.Add("Spirit DD", (int)((double)itemLevel * 1.5));
+                procValues.Add("Energy DD", (int)((double)itemLevel * 1.5));
+                procValues.Add("DoT", (int)((double)itemLevel * 1.1));
+                procValues.Add("Lifedrain", (int)((double)itemLevel * 1.1));
+            }
+
+            return procValues;
+        }
+        public override List<string> EnhancementCompletionMessages(GamePlayer player, EnhancementPreview preview, DbItemUnique unique)
+        {
+            List<string> msgs = new List<string>();
+
+            msgs.Add($"You have successfully added a proc to {unique.Name}!");
+            return msgs;
+        }
+    }
+    public class EnhancementResult
+    {
+        public bool Success
+        {
+            get;
+            set;
+        }
+        public string Error
+        {
+            get;
+            set;
+        }
+    }
+
+    public class AlchemyEnhancementResult : EnhancementResult
+    {
+        public string procType
+        {
+            get;
+            set;
+        }
+    }
 }

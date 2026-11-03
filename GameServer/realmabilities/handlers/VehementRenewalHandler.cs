@@ -12,6 +12,8 @@ namespace DOL.GS.RealmAbilities
 	{
 		public VehementRenewalAbility(DbAbility dba, int level) : base(dba, level) { }
 
+		public override int MaxLevel => ServerProperties.Properties.USE_NEW_ACTIVES_RAS_SCALING ? 5 : 1;
+
 		/// <summary>
 		/// Action
 		/// </summary>
@@ -35,12 +37,7 @@ namespace DOL.GS.RealmAbilities
 			}
 			else
 			{
-				switch (Level)
-				{
-					case 1: heal = 375; break;
-					case 2: heal = 750; break;
-					case 3: heal = 1500; break;
-				}
+				heal = 750;
 			}
 
 			bool used = false;
@@ -77,7 +74,7 @@ namespace DOL.GS.RealmAbilities
 
 		public override int GetReUseDelay(int level)
 		{
-			return 600;
+			return 900;
 		}
 
 		public override void AddEffectsInfo(IList<string> list)
@@ -95,9 +92,7 @@ namespace DOL.GS.RealmAbilities
 			}
 			else
 			{
-				list.Add("Level 1: Value: 375");
-				list.Add("Level 2: Value: 750");
-				list.Add("Level 3: Value: 1500");
+				list.Add("Value: 750");
 				list.Add("");
 				list.Add("Target: Group");
 				list.Add("Casting time: instant");

@@ -1,14 +1,19 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using DOL.Database;
+using DOL.GS.RealmAbilities;
 using DOL.GS.Styles;
+using DOL.Logging;
 
 namespace DOL.GS.PacketHandler
 {
 	[PacketLib(1112, GameClient.eClientVersion.Version1112)]
 	public class PacketLib1112 : PacketLib1111
 	{
+		private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+
 		/// <summary>
 		/// Constructs a new PacketLib for Client Version 1.112
 		/// </summary>
@@ -75,9 +80,16 @@ namespace DOL.GS.PacketHandler
 							pak.WriteShort(0);
 							pak.WriteByte((byte)0);
 							pak.WriteShort((ushort)ab.Icon);
-							pak.WritePascalString(ab.Name);
+							if (skill is RealmAbility ra)
+                            {
+								pak.WritePascalString($"{ab.Name} {ab.getRomanLevel()}");
+							}
+							else
+							{
+								pak.WritePascalString(ab.Name);
+							}
 
-						}
+                        }
 						else if (skill is Spell)
 						{
 							Spell spell = (Spell)skill;
@@ -181,6 +193,8 @@ namespace DOL.GS.PacketHandler
 
 			if (ForceTooltipUpdate)
 				SendForceTooltipUpdate(usableSkills.Select(t => t.Item1));
+
+			
 		}
 
 		/// <summary>
@@ -212,15 +226,16 @@ namespace DOL.GS.PacketHandler
 					pak.WritePascalString(spXsl.Item1.Name);
 
 					// Add All Spells...
+					int spellIndex = 0;
 					foreach (Skill sk in spXsl.Item2)
 					{
 						if (sk is Spell)
 						{
 							Spell sp = (Spell)sk;
-							pak.WriteShortLowEndian((byte)sp.Level);
+                            pak.WriteShortLowEndian((byte)sp.Level);
 							pak.WriteShort((ushort)sp.InternalID); //new 1.112
-							pak.WriteShort(sp.Icon);
-							pak.WritePascalString(sp.Name);
+                            pak.WriteShort(sp.Icon);
+                            pak.WritePascalString(sp.Name);
 						}
 						else
 						{
@@ -235,8 +250,9 @@ namespace DOL.GS.PacketHandler
 							pak.WriteShort(sk.Icon);
 							pak.WritePascalString(sk.Name);
 						}
-					}
 
+						spellIndex++;
+					}
 					// Send
 					SendTCP(pak);
 				}
@@ -257,6 +273,7 @@ namespace DOL.GS.PacketHandler
 			if (ForceTooltipUpdate)
 				SendForceTooltipUpdate(spellsXLines.SelectMany(e => e.Item2));
 		}
+
 
 		protected override void WriteTemplateData(GSTCPPacketOut pak, DbItemTemplate template, int count)
 		{

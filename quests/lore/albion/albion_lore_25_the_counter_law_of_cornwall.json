@@ -1,0 +1,110 @@
+{
+  "id": "albion_lore_25_the_counter_law_of_cornwall",
+  "name": "The Counter-Law of Cornwall",
+  "storytext": "Commander Hayward now believes the western trouble is more than unrest. It behaves like a rival law: one that studies roads, households, and boundaries before choosing where Albion may still claim easy right. Cornwall's older chapels and gathering places may show whether this thing is only refusal, or whether it is a full answer to the realm's neglect.",
+  "summary": "Commander Hayward sends you deeper into Cornwall to see whether an older western courtesy is rising against Albion's neglected peace.",
+  "acceptText": "Hayward says a realm can survive wolves, thieves, and weather, but it is in true danger when its own edges begin to answer in a different legal tongue. He wants to know whether Cornwall is merely resisting or actively judging.",
+  "finishText": "Master Gerol says the west has not forgotten Albion. It has remembered too much. The older courtesies of chapel, threshold, and household welcome are not gone; they have simply stopped agreeing that the crown has honored them well enough to command their obedience for free.",
+  "minLevel": 23,
+  "maxLevel": 28,
+  "recommendedLevel": 25,
+  "moneyReward": 0,
+  "expReward": 9000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "questDependency": "albion_lore_20_yarleys_watch",
+  "startNpcNames": [
+    "Commander Hayward"
+  ],
+  "metadata": {
+    "chain": "The Broken King's Peace",
+    "chapterRole": "Wider pattern",
+    "overarchingStory": "Albion's king's peace was once renewed by road, household, and holy witness. Now the land remembers the old words, but no longer yields easy obedience, and each chapter reveals another part of that covenant rising to judge the realm."
+  },
+  "steps": [
+    {
+      "stepId": "albion-lore-25-hayward",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Commander Hayward where Cornwall's judgment is speaking most plainly.",
+      "targetCount": 1,
+      "npcName": "Commander Hayward",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "A farm tells you who is being watched. A chapel ruin tells you who has stopped listening. Go first to Brother Jarrel's old church, then to the elder gathering deeper west. If both places agree, we are dealing with a counter-law, not wandering mischief."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-25-jarrel-church",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Reach Brother Jarrel Ruined Church and see what still gathers there.",
+      "targetCount": 1,
+      "areaName": "Brother Jarrel Ruined Church",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The ruined church does not feel abandoned. It feels bypassed, as though the place still expects courtesy that no one has offered in a long while."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-25-hunters",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat Cornwall hunters using the church-grounds as a watch on passage.",
+      "targetCount": 5,
+      "mobName": "cornwall hunter"
+    },
+    {
+      "stepId": "albion-lore-25-elder-beech",
+      "order": 4,
+      "type": "travel_to_area",
+      "description": "Continue to the Great Elder Beech Gathering and learn what the west is feeding there.",
+      "targetCount": 1,
+      "areaName": "Great Elder Beech Gathering",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The gathering place feels less like a camp and more like a court with no herald, no bench, and no patience left for careless guests."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-25-bucca",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat bucca keeping the false welcome of the elder ground.",
+      "targetCount": 5,
+      "mobName": "bucca"
+    },
+    {
+      "stepId": "albion-lore-25-gerol",
+      "order": 6,
+      "type": "talk_to_npc",
+      "description": "Bring your account to Master Gerol.",
+      "targetCount": 1,
+      "npcName": "Master Gerol",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then Cornwall has indeed produced an answer to us. Not rebellion in the simple sense. Something older and colder: a judgment that says chapel, lane, farm, and welcome were once duties shared by crown and common folk alike, and that Albion has let itself forget the exchange."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Master Gerol names the western pattern at last: an older courtesy is answering Albion's neglected peace with judgment."
+        }
+      ]
+    }
+  ]
+}

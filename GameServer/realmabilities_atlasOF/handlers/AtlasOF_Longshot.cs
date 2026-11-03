@@ -21,6 +21,11 @@ namespace DOL.GS.RealmAbilities
             return 300;
         }
 
+        public override bool CheckRequirement(GamePlayer player)
+        {
+            return player.Level >= 40;
+        }
+
         public override void Execute(GameLiving living)
         {
             if (living is not GamePlayer player)

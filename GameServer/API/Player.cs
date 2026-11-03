@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
@@ -8,6 +8,7 @@ namespace DOL.GS.API;
 
 public class Player
 {
+    private static readonly Logging.Logger log = Logging.LoggerManager.Create(typeof(Player));
     private static IMemoryCache _cache;
 
     public Player()
@@ -52,6 +53,15 @@ public class Player
             KillsMidgardSolo = player.KillsMidgardSolo;
             KillsHiberniaSolo = player.KillsHiberniaSolo;
             pvpDeaths = player.DeathsPvP;
+            lastweekrps = player.LastWeekRps;
+            lastweekdeathspvp = player.LastWeekDeathsPvP;
+            lastmonthrps = player.LastMonthRps;
+            lastmonthdeathspvp = player.LastMonthDeathsPvP;
+            currentweekrps = player.CurrentWeekRps;
+            currentweekdeathspvp = player.CurrentWeekDeathsPvP;
+            currentmonthrps = player.CurrentMonthRps;
+            currentmonthdeathspvp = player.CurrentMonthDeathsPvP;
+
         }
 
         public string Name { get; }
@@ -76,6 +86,14 @@ public class Player
         public int KillsMidgardSolo { get; }
         public int KillsHiberniaSolo { get; }
         public int pvpDeaths { get; }
+        public long lastweekrps { get; }
+        public long currentweekrps { get; }
+        public long lastmonthrps { get; }
+        public long currentmonthrps { get; }
+        public long lastmonthdeathspvp { get; }
+        public long currentmonthdeathspvp { get; }
+        public long lastweekdeathspvp { get; }
+        public long currentweekdeathspvp { get; }
     }
 
     public class PlayerSpec
@@ -142,26 +160,24 @@ public class Player
             if (player == null)
                 return;
             var skills = new Dictionary<string,int>();
-            
-            var tradeskills = DOLDB<DbAccountXCrafting>.SelectObjects(DB.Column("AccountID").IsEqualTo(player.AccountName));
 
-            DbAccountXCrafting realmts = null;
-
-            foreach (var ts in tradeskills)
+            if (!string.IsNullOrEmpty(player.SerializedCraftingSkills))
             {
-                if (ts.Realm != player.Realm)
-                    continue;
-                realmts = ts;
-            }
-
-            realmts?.SerializedCraftingSkills.Split(';').ToList().ForEach(x =>
-            {
-                var spec = x.Split('|');
-                if (spec.Length == 2)
+                player.SerializedCraftingSkills.Split(';').ToList().ForEach(x =>
                 {
-                    skills.Add(CraftingMgr.getSkillbyEnum((eCraftingSkill)int.Parse(spec[0])).Name, int.Parse(spec[1]));
-                }
-            });
+                    var spec = x.Split('|');
+                    if (spec.Length == 2 && int.TryParse(spec[1], out int skillValue))
+                    {
+                        eCraftingSkill skillType;
+                        if (int.TryParse(spec[0], out int skillId))
+                            skillType = (eCraftingSkill)skillId;
+                        else if (!Enum.TryParse(spec[0], out skillType))
+                            return;
+
+                        skills.Add(CraftingMgr.getSkillbyEnum(skillType).Name, skillValue);
+                    }
+                });
+            }
             
             Tradeskills = skills;
         }
@@ -206,6 +222,7 @@ public class Player
         var _playerInfoCacheKey = "api_player_info_" + playerName;
 
         if (_cache.TryGetValue(_playerInfoCacheKey, out PlayerInfo playerInfo)) return playerInfo;
+
         var player = DOLDB<DbCoreCharacter>.SelectObject(DB.Column("Name").IsEqualTo(playerName));
 
         if (player == null)
@@ -223,7 +240,7 @@ public class Player
         var _playerSpecsCacheKey = "api_player_specs_" + playerName;
 
         if (_cache.TryGetValue(_playerSpecsCacheKey, out List<PlayerSpec> specs)) return specs;
-        
+
         var player = DOLDB<DbCoreCharacter>.SelectObject(DB.Column("Name").IsEqualTo(playerName));
 
         if (player == null)
@@ -260,7 +277,7 @@ public class Player
 
         if (_cache.TryGetValue(_allPlayersCacheKey, out List<PlayerInfo> allPlayers)) return allPlayers;
         var dayLimit = DateTime.Now.Subtract(TimeSpan.FromDays(31));
-            
+
         var players = GameServer.Database.SelectObjects<DbCoreCharacter>(DB.Column("LastPlayed").IsGreaterThan(dayLimit));
 
         allPlayers = new List<PlayerInfo>(players.Count);
@@ -288,6 +305,7 @@ public class Player
         var guildId = guild.GuildID;
         
         allPlayers = new List<PlayerInfo>();
+
         var players = DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("GuildID").IsEqualTo(guildId));
 
         foreach (var player in players)

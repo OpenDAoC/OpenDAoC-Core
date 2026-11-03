@@ -8,7 +8,7 @@ namespace DOL.Database
 	public class DbItemTemplate : DataObject
 	{
 		/// <summary>
-		/// Dirty flag is normally not working for itemtemplate
+		/// Dirty flag is normally not working for DbItemTemplate
 		/// but out of the scope of Dawn of Light, we could need to change it
 		/// in example for CreatorSuite
 		/// </summary>
@@ -142,6 +142,9 @@ namespace DOL.Database
 		protected string m_classType;
 
 		protected int m_salvageYieldID;
+		protected bool m_DropsInGame;
+
+        protected double m_utility;
 		#endregion
 
 		#region constructors
@@ -304,6 +307,7 @@ namespace DOL.Database
 			PackageID = template.PackageID;
 			ClassType = template.ClassType;
 			SalvageYieldID = template.SalvageYieldID;
+			CanDropAsLoot = template.CanDropAsLoot;
 		}
 		#endregion
 
@@ -353,14 +357,14 @@ namespace DOL.Database
 		[DataElement(AllowDbNull = false)]
 		public int Durability
 		{
-			get { return m_durability == 0 ? m_maxdurability : m_durability; }
+			get { return MaxDurability; }
 			set { Dirty = true; m_durability = value; }
 		}
 
 		[DataElement(AllowDbNull = false)]
 		public int MaxDurability
 		{
-			get { return m_maxdurability; }
+			get { return 50000; }
 			set { Dirty = true; m_maxdurability = value; }
 		}
 
@@ -377,14 +381,14 @@ namespace DOL.Database
 		[DataElement(AllowDbNull = false)]
 		public int Condition
 		{
-			get { return m_condition == 0 ? m_maxcondition : m_condition; }
+			get { return MaxCondition; }
 			set { Dirty = true; m_condition = value; }
 		}
 
 		[DataElement(AllowDbNull = false)]
 		public int MaxCondition
 		{
-			get { return m_maxcondition; }
+			get { return 50000; }
 			set { Dirty = true; m_maxcondition = value; }
 		}
 		
@@ -398,21 +402,76 @@ namespace DOL.Database
 		[DataElement(AllowDbNull = false)]
 		public int DPS_AF
 		{
-			get { return m_dps_af; }
+			get { 
+				if (Item_Type >= 10 && Item_Type <= 13 && Object_Type != 45) //45 is instruments
+				{
+					int cap = 12 + 3 * Level;
+					return cap;
+				}
+
+				// Cloth AF = Level
+				if (Object_Type == 32) {
+					return Level;
+				}
+				//Other armor types = level * 2
+				if (Object_Type >= 31 && Object_Type <= 38)
+				{
+					return Level * 2;
+				}
+				return m_dps_af;
+			}
 			set { Dirty = true; m_dps_af = value; }
 		}
 
 		[DataElement(AllowDbNull = false)]
 		public int SPD_ABS
 		{
-			get { return m_spd_abs; }
+			get 
+			{
+				//armor
+                if (Object_Type >= 31 && Object_Type <= 38)
+                {
+					switch (Object_Type)
+					{
+						case 32: return 0; //cloth
+						case 33: return 10; //leather
+						case 34: return 19; //stuidded
+						case 37: return 19; //reinforced
+						case 35: return 27; //chain
+						case 38: return 27; //scale
+						case 36: return 34; //plate
+						default: return 0;
+					}
+                }
+
+                return m_spd_abs;
+			}
 			set { Dirty = true; m_spd_abs = value; }
 		}
 
 		[DataElement(AllowDbNull = false)]
 		public int Hand
 		{
-			get { return m_hand; }
+			get 
+			{
+				if (Item_Type == 11)
+				{
+					switch (Object_Type)
+					{
+						case 3: //slash
+						case 2: //crush
+						case 4: //thrust
+						case 21: // piercing
+						case 20: // blunt
+						case 19: //blades
+						case 17: //leftaxe
+						case 42: //shield
+                        case 25: //h2h
+                            return 2;
+					}
+				}
+                return m_hand;
+            }
 			set { Dirty = true; m_hand = value; }
 		}
 
@@ -490,12 +549,22 @@ namespace DOL.Database
 			set { Dirty = true; m_extension = value; }
 		}
 
+		 
 		#region Bonuses
 
 		[DataElement(AllowDbNull = false)]
 		public int Bonus
-		{
-			get { return m_bonus; }
+        {
+			get {
+				//bool isArmor = Object_Type >= 31 && Object_Type <= 38;
+				//bool isWeapon = Object_Type >= 31 && Object_Type <= 38;
+
+                if (Object_Type >= 2 && Object_Type <= 48)
+				{
+					return (int)Math.Round((35.0 / 50.0) * (Level / 5.0)) * 5;
+				}
+				return m_bonus;
+			}
 			set { Dirty = true; m_bonus = value; }
 		}
 
@@ -830,6 +899,15 @@ namespace DOL.Database
 		}
 
 		/// <summary>
+		/// Price of a single item, rounded up so items bought singly never cost less than the pack.
+		/// <see cref="Price"/> is charged per pack of <see cref="PackSize"/>.
+		/// </summary>
+		public long UnitPrice
+		{
+			get { return PackSize > 1 && Price > 0 ? (Price + PackSize - 1) / PackSize : Price; }
+		}
+
+		/// <summary>
 		/// Max amount allowed in one stack
 		/// </summary>
 		[DataElement(AllowDbNull = false)]
@@ -928,12 +1006,18 @@ namespace DOL.Database
 		{
 			get { return m_salvageYieldID; }
 			set { Dirty = true; m_salvageYieldID = value; }
-		}
+        }
+        [DataElement(AllowDbNull = false)]
+        public bool DropsInGame
+        {
+            get { return m_DropsInGame; }
+            set { Dirty = true; m_DropsInGame = value; }
+        }
 
-		#endregion
-				
-		#region various Methods
-		public virtual byte BaseDurabilityPercent
+        #endregion
+
+        #region various Methods
+        public virtual byte BaseDurabilityPercent
 		{
 			get
 			{
@@ -947,6 +1031,13 @@ namespace DOL.Database
 				return (byte)Math.Round((MaxCondition > 0) ? (double)Condition / MaxCondition * 100 : 0);
 			}
 		}
+
+ 		[DataElement(AllowDbNull = false)]
+        public double Utility
+        {
+            get { return m_utility; }
+            set { Dirty = true; m_utility = value; }
+        }
 
 		public virtual bool IsMagical
 		{
@@ -1036,13 +1127,41 @@ namespace DOL.Database
 
 			return 0;
 		}
+        public int GetBonusAmount(int bonusID)
+        {
+            switch ((int)bonusID)
+            {
+                case 0:
+                    return Bonus1;
+                case 1:
+                    return Bonus2;
+                case 2:
+                    return Bonus3;
+                case 3:
+                    return Bonus4;
+                case 4:
+                    return Bonus5;
+                case 5:
+                    return Bonus6;
+                case 6:
+                    return Bonus7;
+                case 7:
+                    return Bonus8;
+                case 8:
+                    return Bonus9;
+                case 9:
+                    return Bonus10;
+            }
 
-		/// <summary>
-		/// Get the bonus type.
-		/// </summary>
-		/// <param name="bonusID"></param>
-		/// <returns></returns>
-		public int GetBonusType(DbArtifactBonus.ID bonusID)
+            return 0;
+        }
+
+        /// <summary>
+        /// Get the bonus type.
+        /// </summary>
+        /// <param name="bonusID"></param>
+        /// <returns></returns>
+        public int GetBonusType(DbArtifactBonus.ID bonusID)
 		{
 			switch ((int)bonusID)
 			{
@@ -1078,13 +1197,49 @@ namespace DOL.Database
 
 			return 0;
 		}
+        public int GetBonusType2(int bonusID)
+        {
+            switch ((int)bonusID)
+            {
+                case 0:
+                    return Bonus1Type;
+                case 1:
+                    return Bonus2Type;
+                case 2:
+                    return Bonus3Type;
+                case 3:
+                    return Bonus4Type;
+                case 4:
+                    return Bonus5Type;
+                case 5:
+                    return Bonus6Type;
+                case 6:
+                    return Bonus7Type;
+                case 7:
+                    return Bonus8Type;
+                case 8:
+                    return Bonus9Type;
+                case 9:
+                    return Bonus10Type;
+                case 10:
+                    return SpellID;
+                case 11:
+                    return SpellID1;
+                case 12:
+                    return ProcSpellID;
+                case 13:
+                    return ProcSpellID1;
+            }
 
-		/// <summary>
-		/// Set the bonus amount.
-		/// </summary>
-		/// <param name="bonusID"></param>
-		/// <returns></returns>
-		public void SetBonusAmount(DbArtifactBonus.ID bonusID, int bonusAmount)
+            return 0;
+        }
+
+        /// <summary>
+        /// Set the bonus amount.
+        /// </summary>
+        /// <param name="bonusID"></param>
+        /// <returns></returns>
+        public void SetBonusAmount(DbArtifactBonus.ID bonusID, int bonusAmount)
 		{
 			switch ((int)bonusID)
 			{
@@ -1121,12 +1276,50 @@ namespace DOL.Database
 			}
 		}
 
-		/// <summary>
-		/// Set the bonus type.
-		/// </summary>
-		/// <param name="bonusID"></param>
-		/// <returns></returns>
-		public void SetBonusType(DbArtifactBonus.ID bonusID, int bonusType)
+        public void SetBonusAmount2(int bonusID, int bonusAmount)
+        {
+            switch ((int)bonusID)
+            {
+                case 0:
+                    Bonus1 = bonusAmount;
+                    break;
+                case 1:
+                    Bonus2 = bonusAmount;
+                    break;
+                case 2:
+                    Bonus3 = bonusAmount;
+                    break;
+                case 3:
+                    Bonus4 = bonusAmount;
+                    break;
+                case 4:
+                    Bonus5 = bonusAmount;
+                    break;
+                case 5:
+                    Bonus6 = bonusAmount;
+                    break;
+                case 6:
+                    Bonus7 = bonusAmount;
+                    break;
+                case 7:
+                    Bonus8 = bonusAmount;
+                    break;
+                case 8:
+                    Bonus9 = bonusAmount;
+                    break;
+                case 9:
+                    Bonus10 = bonusAmount;
+                    break;
+            }
+        }
+
+
+        /// <summary>
+        /// Set the bonus type.
+        /// </summary>
+        /// <param name="bonusID"></param>
+        /// <returns></returns>
+        public void SetBonusType(int bonusID, int bonusType)
 		{
 			switch ((int)bonusID)
 			{

@@ -1,4 +1,4 @@
-using System.Collections;
+using System.Collections.Generic;
 using System.Threading;
 using DOL.Database;
 
@@ -9,8 +9,8 @@ namespace DOL.GS
 	/// </summary>
 	public interface ITradeWindow
 	{
-		ArrayList TradeItems { get; set;}
-		ArrayList PartnerTradeItems { get; }
+		List<DbInventoryItem> TradeItems { get; set;}
+		List<DbInventoryItem> PartnerTradeItems { get; }
 
 		long TradeMoney { get; set; }
 		long PartnerTradeMoney { get; }

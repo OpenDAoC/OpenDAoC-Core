@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-church-epic-30-chains-of-death"
+       version="12"
+       name="Epic - Chains of Death"
+       startNpcId="f7732987-a055-4f00-a88e-7996baaba927"
+       minLevel="30"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-church-epic-40-departed-fellowship">
+    <summary>Learn the purpose of Aricoer's Bone Figurine, consult the Church's Camelot and Avalon Marsh trainers, find Erich among the giant skeletons near Cornwall Station, and turn the Church's blessed gift against her.</summary>
+    <story>The Academy has recovered a small Bone Figurine tied to Aricoer's case. Loremaster Alain can identify its purpose. The Church's trainers then point you toward Erich, a woman among the undead of Cornwall, where a second figurine carrying the Church's holiest prayers will decide whether the chain of sacrifice is broken.</story>
+    <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=149, Chains of Death, last updated 2005-09-20. The archive identifies an Albion regular quest beginning with a Camelot Trainer for Paladins and Clerics at levels 30 through 50, with XP and coin, and related to Cornwall. Its walkthrough describes the Academy and Loremaster Alain, a return to the class trainer for a blessed second figurine, Lord Adribard and Lady Lynn in Adribard's Retreat, the undead woman Erich near the giant skeletons northeast of Cornwall Station, a bone figurine handoff followed by a blessed figurine handoff, 90 silver and 115017637 XP at the climax, and a return to the trainer for the class reward. The archive's legacy class links do not match this server's IDs; live MariaDB verification on 2026-09-28 through /home/codex/BT-Live.cnf confirms class 1 is Paladin and class 6 is Cleric, with Lady Triss and Lady Winchell as the eligible Camelot trainers. Lady Winchell is Mob_ID f7732987-a055-4f00-a88e-7996baaba927, level 50, realm 1, region 10 Region010, zone 26 City of Camelot, x 39318 y 27094 z 8318, NPCTemplateID 60163070, DOL.GS.Trainer.ClericTrainer. Lady Triss is Mob_ID d72edf22-b0b0-4026-858e-2a9aef82b4d5, level 50, realm 1, region 10 Region010, zone 26 City of Camelot, x 39283 y 27648 z 8318, NPCTemplateID 60163069, DOL.GS.Trainer.PaladinTrainer. All production Paladin and Cleric trainers were queried; the Camelot pair is selected because the archive explicitly begins in Camelot. Loremaster Alain is Mob_ID 85b3468b-5b92-4c69-80fa-790bf0ae3d22, level 62, realm 1, region 10 Region010, zone 26 City of Camelot, x 33490 y 30944 z 8194, NPCTemplateID 60163418. Lord Adribard is Mob_ID 3680816c-e53e-42ba-a918-b8f85de98009, level 50, realm 1, region 239 Albion, zone 9 Avalon Marsh, x 473317 y 628228 z 2048, NPCTemplateID 60163389, inside the verified Adibard's Retreat area centered at x 473165 y 628021 z 2048. Lady Lynn is Mob_ID e3e32ca3-d761-4cde-a6bf-f3f50162cb0e, level 38, realm 1, region 239 Albion, zone 9 Avalon Marsh, x 473276 y 628278 z 2048, NPCTemplateID 60163063, in the same verified area. Erich is Mob_ID 35ce1739-2385-4e8a-8643-d81bcd621170, level 30, realm 0, region 239 Albion, zone 6 Cornwall, x 403183 y 685714 z 5429, NPCTemplateID 12843. The live database has 120 normal-name giant skeleton rows in region 239 at levels 27-28, including verified nearby rows around Erich; the archive recommends eliminating them one by one but does not make that preparation a quest requirement, so this quest does not invent a mandatory kill objective or a UUID list. The archive says the remaining skeletons attack after the blessed handoff, represented here by the live event message and effect. The archive's final reward pages are Blessed Vindicators for Paladins and Glowing Symbol of Faith for Clerics. The live item bases are BT_Bloodforged_Gauntlets332 and Decaying_Legions_Shield; explicit archive-stat overrides retain the verified reward names, classes, level-30 use, quality, weight, utility, and listed bonuses. The archive also mentions a Netherworldly Cloak drop from Erich, but the live database has no verified Erich loot association, so no unsupported quest acquisition is authored. The next quest is albion-church-epic-40-departed-fellowship, which starts at level 40 with Lady Winchell as its live offering NPC.</notes>
+    <offer-npcs>
+        <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5"
+             class="1" />
+        <npc npcId="f7732987-a055-4f00-a88e-7996baaba927"
+             class="6" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="6, 1" />
+        <quest-completed questId="albion-church-epic-25-point-of-reason" />
+    </eligibility>
+    
+    <on-abandon>
+        <remove-item itemId="albion_church_epic_30_bone_figurine"
+                     count="1" />
+        <remove-item itemId="quest_blessed_figurine"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="00-paladin-trainer"
+              title="Lady Triss's Commission"
+              optional="true">
+            <conditions>
+                <class value="1" />
+            </conditions>
+            <description>Begin with Lady Triss, your Paladin trainer, in the City of Camelot. She gives you the Bone Figurine and directs the first handoff.</description>
+            <goal>Speak with Lady Triss, your Paladin trainer, in Camelot.</goal>
+            <objectives>
+                <interact-npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" />
+            </objectives>
+            <on-complete>
+                <say npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">Lady Triss watches you with the grave patience of a trainer who knows that a young knight's first victories can still carry the weight of a kingdom. The Church has recovered a small Bone Figurine tied to Aricoer's case, and its message names an honored sacrificial dagger. Take the figurine to Loremaster Alain in the Academy of Camelot. He may know whether this token is a promise of sanctuary, a mark of obedience, or a summons from something that should never have been invited into Albion.</say>
+                <give-item itemId="albion_church_epic_30_bone_figurine"
+                           count="1" />
+                <message>Lady Triss gives you the Bone Figurine for Loremaster Alain.</message>
+            </on-complete>
+        </step>
+        <step id="00-cleric-trainer"
+              title="Lady Winchell's Commission"
+              optional="true">
+            <conditions>
+                <class value="6" />
+            </conditions>
+            <description>Begin with Lady Winchell, your Cleric trainer, in the City of Camelot. She gives you the Bone Figurine and directs the first handoff.</description>
+            <goal>Speak with Lady Winchell, your Cleric trainer, in Camelot.</goal>
+            <objectives>
+                <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+            </objectives>
+            <on-complete>
+                <say npcId="f7732987-a055-4f00-a88e-7996baaba927">Lady Winchell lowers her voice, as though the stone walls of Camelot might remember every careless word. The Academy has recovered a small Bone Figurine tied to Aricoer's case, and its message promises meaning to the one who wears an honored sacrificial dagger. Carry it to Loremaster Alain in the Academy. He may recognize the work of the bone carver and tell us whether the Church is holding a key to rescue, a key to sacrifice, or a warning that arrived too late.</say>
+                <give-item itemId="albion_church_epic_30_bone_figurine"
+                           count="1" />
+                <message>Lady Winchell gives you the Bone Figurine for Loremaster Alain.</message>
+            </on-complete>
+        </step>
+        <step id="consult-loremaster-alain">
+            <title>The Bone Carver's Mark</title>
+            <description>Carry the Bone Figurine to Loremaster Alain on the second floor of the Academy in Camelot. His knowledge will determine what the Church must do next.</description>
+            <goal>Give Bone Figurine to Loremaster Alain in Camelot.</goal>
+            <objectives>
+                <deliver-item npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22"
+                              itemId="albion_church_epic_30_bone_figurine"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <say npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22">You are fortunate to have brought this to me. I have seen this kind of figurine in accounts that most scholars would rather leave unopened. It identifies its bearer as a participant in an unholy sacrifice, sometimes as the promised victim and sometimes as the person granted passage through the rite. The detail is not the work of a careless hand; a skilled bone carver made it for someone who understood exactly what it would mean. The token alone cannot name that person, but the reference to an honored sacrificial dagger points toward a servant who has turned ritual into a way of life. Take this warning back to your Church trainer, and do not mistake a gift for mercy merely because it is offered with a smile.</say>
+                <message>Alain returns the Bone Figurine after identifying its purpose.</message>
+                <remove-item itemId="albion_church_epic_30_bone_figurine"
+                             count="1" />
+                <give-item itemId="albion_church_epic_30_bone_figurine"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="return-to-paladin-trainer"
+              title="The Paladin's Counterfeit Gift"
+              optional="true">
+            <conditions>
+                <class value="1" />
+            </conditions>
+            <description>Return the Bone Figurine to Lady Triss. The Paladin trainer has a second gift, prepared with prayers meant to expose the one who wears the honored sacrificial dagger.</description>
+            <goal>Speak with Lady Triss in Camelot.</goal>
+            <objectives>
+                <interact-npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" />
+            </objectives>
+            <on-complete>
+                <say npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">Alain's warning confirms what the Church feared. We have sent couriers to the trainers who keep watch over our scattered people, and Lord Adribard and Lady Lynn may know of a woman moving among the dead in Cornwall. Keep the first figurine close enough to earn her confidence. When she believes you are bringing the token she expects, offer the second figurine instead. It carries the Church's holiest prayers, and those prayers must speak for you when your own sword and courage can no longer reach the heart of the deception.</say>
+                <give-item itemId="quest_blessed_figurine"
+                           count="1" />
+                <message>Lady Triss gives you the Blessed Figurine and sends you to the trainers at Adibard's Retreat.</message>
+            </on-complete>
+        </step>
+        <step id="return-to-lady-winchell"
+              title="The Cleric's Counterfeit Gift"
+              optional="true">
+            <conditions>
+                <class value="6" />
+            </conditions>
+            <description>Return the Bone Figurine to Lady Winchell. The Cleric trainer has a second gift, prepared with prayers meant to expose the one who wears the honored sacrificial dagger.</description>
+            <goal>Speak with Lady Winchell in Camelot.</goal>
+            <objectives>
+                <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+            </objectives>
+            <on-complete>
+                <say npcId="f7732987-a055-4f00-a88e-7996baaba927">Alain's warning confirms what the Church feared. We have sent couriers to the trainers who keep watch over our scattered people, and Lord Adribard and Lady Lynn may know of a woman moving among the dead in Cornwall. Keep the first figurine close enough to earn her confidence. When she believes you are bringing the token she expects, offer the second figurine instead. It carries the Church's holiest prayers, and those prayers must speak for you when your own faith and courage can no longer reach the heart of the deception.</say>
+                <give-item itemId="quest_blessed_figurine"
+                           count="1" />
+                <message>Lady Winchell gives you the Blessed Figurine and sends you to the trainers at Adibard's Retreat.</message>
+            </on-complete>
+        </step>
+        <step id="question-lord-adribard"
+              optional="true">
+            <title>The Paladin's Report</title>
+            <description>Travel to Adibard's Retreat in Avalon Marsh and speak with Lord Adribard, the Paladin trainer. He has heard of a woman roaming among the undead somewhere in Cornwall, where Aricoer was found at a broken tower.</description>
+            <conditions>
+                <class value="1" />
+            </conditions>
+            <goal>Speak with Lord Adribard in Avalon Marsh.</goal>
+            <npc-behaviors>
+                <npc npcId="3680816c-e53e-42ba-a918-b8f85de98009">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Church's courier said you would come, and I can see from your manner that the message carried more weight than an ordinary request. I have heard of a woman roaming among the undead somewhere in Cornwall, and Lord Adribard and Lady Lynn have compared those reports with the older account of Aricoer, who was found there at a broken tower. This woman may be the one you seek. Take the Bone Figurine through Cornwall toward the ground beyond Cornwall Station, where the giant skeletons gather and Erich is said to walk among them. Let her believe you came as a servant rather than a hunter, give her the ordinary figurine first, and wait for the moment when the Church's Blessed Figurine must answer what your sword cannot.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="3680816c-e53e-42ba-a918-b8f85de98009" />
+            </objectives>
+        </step>
+        <step id="question-lady-lynn"
+              optional="true">
+            <title>The Cleric's Report</title>
+            <description>Speak with Lady Lynn at Adibard's Retreat, the Cleric trainer. She has heard of a woman roaming among the undead somewhere in Cornwall, where Aricoer was found at a broken tower.</description>
+            <conditions>
+                <class value="6" />
+            </conditions>
+            <goal>Speak with Lady Lynn in Avalon Marsh.</goal>
+            <objectives>
+                <interact-npc npcId="e3e32ca3-d761-4cde-a6bf-f3f50162cb0e" />
+            </objectives>
+            <on-complete>
+                <say npcId="e3e32ca3-d761-4cde-a6bf-f3f50162cb0e">The safest road ends at Cornwall Station, but the danger does not end there. Lord Adribard and I have heard of a woman roaming among the undead somewhere in Cornwall, and the older account places Aricoer there at a broken tower. This may be the same trail. Continue toward the ground beyond the station, where giant skeletons gather and a woman named Erich walks among them. Do not approach her as though you were challenging every corpse in Cornwall; let her believe that you have come as a servant carrying the token she expects. Give her the ordinary Bone Figurine first, listen for the moment she asks for a further gift, and only then place the Blessed Figurine in her hands. The prayers within it are meant to end the deception, though the dead around her may answer with violence.</say>
+            </on-complete>
+        </step>
+        <step id="give-erich-the-bone-figurine">
+            <title>Erich's Mistaken Pet</title>
+            <description>Travel through Cornwall toward the Roman Fort and give the Bone Figurine to Erich among the giant skeletons.</description>
+            <goal>Give Bone Figurine to Erich in Cornwall.</goal>
+            <npc-behaviors>
+                <npc npcId="35ce1739-2385-4e8a-8643-d81bcd621170">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">So the Church has finally sent a visitor who knows how to hide in plain sight. Come closer, my pet, and do not make the skeletons curious before I have heard your purpose. You carry the bone figurine I expected, do you not? Hand it over and let me decide whether the one who sent you understands the old bargain. If your story is convincing, perhaps I will tell you what the dagger means and why the dead gather here. If your story is false, the hill has enough silent witnesses to remember your failure long after your voice has stopped.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="35ce1739-2385-4e8a-8643-d81bcd621170"
+                              itemId="albion_church_epic_30_bone_figurine"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_church_epic_30_bone_figurine"
+                             count="1" />
+                <say npcId="35ce1739-2385-4e8a-8643-d81bcd621170">Thank you, my pet. You have crossed a dangerous road to bring me this little work of bone, and that tells me the Church still remembers bargains it pretends to condemn. I can feel the old promise in its shape, but a promise alone is not enough to prove that you belong among those who serve it. You have come a long way, and perhaps you have brought a gift for the one who has been waiting. Show me what else your masters entrusted to you, and I may decide that your disguise deserves to survive another moment.</say>
+            </on-complete>
+        </step>
+        <step id="give-erich-the-blessed-figurine">
+            <title>The Blessed Deception</title>
+            <description>Give Erich the Blessed Figurine. The Church's prayers will expose her, and the giant skeletons around the hill may attack when the deception is broken.</description>
+            <goal>Give Blessed Figurine to Erich in Cornwall.</goal>
+            <objectives>
+                <deliver-item npcId="35ce1739-2385-4e8a-8643-d81bcd621170"
+                              itemId="quest_blessed_figurine"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="quest_blessed_figurine"
+                             count="1" />
+                <say npcId="35ce1739-2385-4e8a-8643-d81bcd621170">What a beautiful gift, you obedient little servant. Wait, no; these prayers are not a blessing for me. They are the Church's answer to the bargain, and they burn through every lie that let me stand among the dead. You were never my pet, and I was never the keeper of a harmless secret. The dagger, the figurine, and the sacrifices all belong to the same chain, but the chain has reached its final link. If the prayers destroy me, the skeletons will know who carried them here. You may have broken the rite, yet you must still survive the anger that follows its ending.</say>
+                <start-attack actorNpcId="1eda5e98-cee1-4576-b791-4b69775683fd"
+                              target="35ce1739-2385-4e8a-8643-d81bcd621170" />
+                <start-attack actorNpcId="a1ebb391-d43f-4b69-8483-4db21d8047d3"
+                              target="35ce1739-2385-4e8a-8643-d81bcd621170" />
+                <start-attack actorNpcId="ed3d1aa7-cca2-4d64-9e2b-37a3e0a113eb"
+                              target="35ce1739-2385-4e8a-8643-d81bcd621170" />
+                <start-attack actorNpcId="ba10e975-9bba-4e76-bb4f-e5a11a7f8909"
+                              target="35ce1739-2385-4e8a-8643-d81bcd621170" />
+                <start-attack actorNpcId="2a1407ea-a844-4de2-94e1-ab51c2445fd5"
+                              target="35ce1739-2385-4e8a-8643-d81bcd621170" />
+                <start-attack actorNpcId="9f2f6b47-9ad6-4c4e-b8d3-acaf7fce9f2a"
+                              target="35ce1739-2385-4e8a-8643-d81bcd621170" />
+                <start-attack actorNpcId="36e792c8-4e7e-4d0c-b114-d3da80f0f387"
+                              target="35ce1739-2385-4e8a-8643-d81bcd621170" />
+                <start-attack actorNpcId="d27a4c84-c361-4485-94e1-412cea4d9299"
+                              target="35ce1739-2385-4e8a-8643-d81bcd621170" />
+                <message>Erich screams in terror as the Church's prayers consume her. The nearby giant skeletons turn upon you!</message>
+                <play-effect target="35ce1739-2385-4e8a-8643-d81bcd621170"
+                             effectId="7011" />
+                <die-npc npcId="35ce1739-2385-4e8a-8643-d81bcd621170" />
+                <start-attack actorNpcId="1eda5e98-cee1-4576-b791-4b69775683fd"
+                              target="event-player"
+                              delay="00:00:01" />
+                <start-attack actorNpcId="a1ebb391-d43f-4b69-8483-4db21d8047d3"
+                              target="event-player"
+                              delay="00:00:01" />
+                <start-attack actorNpcId="ed3d1aa7-cca2-4d64-9e2b-37a3e0a113eb"
+                              target="event-player"
+                              delay="00:00:01" />
+                <start-attack actorNpcId="ba10e975-9bba-4e76-bb4f-e5a11a7f8909"
+                              target="event-player"
+                              delay="00:00:01" />
+                <start-attack actorNpcId="2a1407ea-a844-4de2-94e1-ab51c2445fd5"
+                              target="event-player"
+                              delay="00:00:01" />
+                <start-attack actorNpcId="9f2f6b47-9ad6-4c4e-b8d3-acaf7fce9f2a"
+                              target="event-player"
+                              delay="00:00:01" />
+                <start-attack actorNpcId="36e792c8-4e7e-4d0c-b114-d3da80f0f387"
+                              target="event-player"
+                              delay="00:00:01" />
+                <start-attack actorNpcId="d27a4c84-c361-4485-94e1-412cea4d9299"
+                              target="event-player"
+                              delay="00:00:01" />
+                <grant-money amount="9000" />
+                <grant-experience amount="115017637" />
+            </on-complete>
+        </step>
+        <step id="report-to-paladin-trainer"
+              title="Chains of Death Broken"
+              optional="true">
+            <conditions>
+                <class value="1" />
+            </conditions>
+            <description>Return to Lady Triss in Camelot and report that Erich has been destroyed and the chain of sacrifice has been broken.</description>
+            <goal>Speak with Lady Triss in Camelot.</goal>
+            <objectives>
+                <interact-npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" />
+            </objectives>
+            <on-complete>
+                <say npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">You have returned from Cornwall with more than a report; you have carried the Church's answer into a place where ordinary steel could not reach. Erich's destruction breaks the chain that bound the figurine, the dagger, and the sacrifices together, though the memory of what happened will remain with everyone who stood near that hill. The realm is safer because you accepted a danger that could not be solved by courage alone. Take this reward as a sign that the Church recognizes the service behind the victory, and remember that the next chapter may ask you to defend the living rather than expose the dead.</say>
+            </on-complete>
+        </step>
+        <step id="report-to-lady-winchell"
+              title="Chains of Death Broken"
+              optional="true">
+            <conditions>
+                <class value="6" />
+            </conditions>
+            <description>Return to Lady Winchell in Camelot and report that Erich has been destroyed and the chain of sacrifice has been broken.</description>
+            <goal>Speak with Lady Winchell in Camelot.</goal>
+            <objectives>
+                <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+            </objectives>
+            <on-complete>
+                <say npcId="f7732987-a055-4f00-a88e-7996baaba927">You have returned from Cornwall with more than a report; you have carried the Church's answer into a place where ordinary prayer could not reach without a willing bearer. Erich's destruction breaks the chain that bound the figurine, the dagger, and the sacrifices together, though the memory of what happened will remain with everyone who stood near that hill. The realm is safer because you accepted a danger that could not be solved by faith alone. Take this reward as a sign that the Church recognizes the service behind the victory, and remember that the next chapter may ask you to heal the living rather than expose the dead.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="28754409"
+             money="11000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="albion_church_epic_30_symbol_of_faith"
+              count="1"
+              class="6" />
+        <item itemId="albion_church_epic_30_blessed_vindicators"
+              count="1"
+              class="1" />
+    </rewards>
+</quest>

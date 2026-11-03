@@ -1,0 +1,19 @@
+<spell key="director-bolt" version="1" visibility="draft" name="Director Bolt" level="1"
+       type="DirectDamage" target="ENEMY" icon="0" tooltipId="0" clientEffect="0"
+       range="1500" radius="0" value="0" damage="100" damageType="10"
+       concentration="0" duration="0" frequency="0" pulse="0" pulsePower="0"
+       power="10" castTime="2.5" recastDelay="0" resurrectHealth="1" resurrectMana="0"
+       lifeDrainReturn="0" amnesiaChance="0" instrumentRequirement="0" group="0"
+       effectGroup="0" subSpellId="0" moveCast="false" uninterruptible="false"
+       isFocus="false" sharedTimerGroup="0" isPrimary="false" isSecondary="false"
+       allowBolt="false" packageId="spell-director" inChamber="false" costPower="true"
+       overrideRange="0" isShearable="false" isDynamic="true">
+  <description>An example standalone Spell Director definition. Set visibility to live to register it.</description>
+  <message1 />
+  <message2 />
+  <message3 />
+  <message4 />
+  <params>
+    <param name="AllowCoexisting" value="false" />
+  </params>
+</spell>

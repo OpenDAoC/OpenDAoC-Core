@@ -1,0 +1,314 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-defenders-epic-50-feast-of-the-decadent-iv"
+       version="5"
+       name="Epic - Feast of the Decadent IV"
+       startNpcId="72e7471e-7230-4822-a39d-b03310062461"
+       minLevel="49"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Follow the final warning from Avalon Marsh into Lyonesse, end Cailleach Uragaig's threat, and claim the armor promised to Albion's champion.</summary>
+    <story>Soulfear's dying warning has at last yielded the name of the cailleach sisterhood's leader. Now the Defenders must carry that revelation from Lidmann Halsey to Elvinia Dareal, gather a company worthy of Lyonesse, and break the fate Cailleach Uragaig has embraced before Morgana's design can take root in Albion.</story>
+    <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=504, Feast of the Decadent (level 50), accessed 2026-10-01. The archive identifies Camelot as the start zone, Trainer as the start NPC, Armsman, Scout, Friar, and Theurgist as the eligible classes, Elvinia Dareal, Kalea Tait, and Lidman Halsey as related NPCs, Forest Sauvage and Lyonesse as related zones, and the route through Lidmann Halsey, Elvinia Dareal, Cailleach Uragaig, the class trainer, and Kalea Tait. The archive walkthrough requires Uragaig's guards and priests to be handled by a full group, states that Uragaig cannot be pulled, and sends the player back to the class trainer before the six-piece armor reward. Live MariaDB verification through /home/codex/BT-Live.cnf on 2026-10-01 confirmed every referenced NPC, the unique named Uragaig row, its Cailleach guard and Cailleach priest population in Lyonesse, the Avalon Marsh and Castle Sauvage areas, the Camelot trainer rows, and all 24 live reward templates. Lidmann, Elvinia, and Uragaig are in Avalon Marsh or Lyonesse as verified; the archive's Adibard's Retreat reference is retained only as route context because Lidmann's live position is outside that area's radius. The established live trainer rows are Captain Alphin, Brother Ethelbald, Lieutenant Kaherdin, and Master Cear; alternate same-class Camelot trainers also exist but are not substituted. The live log records 1,937,768,448 experience at the trainer handoff, so this quest grants that amount once in each class trainer branch and leaves final reward experience at zero. Explicit local item stats preserve the archive-linked armor properties, live level, quality, models, armor values, weights, utility, bonus levels, class restrictions, and names. Live templates carried unrelated proc spell IDs 311005 or 311034; those are explicitly cleared because the archive pages do not verify those live proc spells, and no unsupported three-charge torso effect is invented. No physical prop or unverified travel objective is authored.</notes>
+    <offer-npcs>
+        <npc npcId="72e7471e-7230-4822-a39d-b03310062461"
+             class="2" />
+        <npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd"
+             class="10" />
+        <npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706"
+             class="3" />
+        <npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f"
+             class="5" />
+    </offer-npcs>
+    
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="2, 10, 3, 5" />
+        <quest-completed questId="albion-defenders-epic-48-feast-of-the-decadent-iii" />
+    </eligibility>
+    <steps>
+        <step id="00-armsman-trainer"
+              optional="true">
+            <title>Captain Alphin's Last Charge</title>
+            <description>Captain Alphin has received the final warning and waits in Camelot to entrust its burden to an Armsman.</description>
+            <goal>Hear Captain Alphin's final charge in Camelot.</goal>
+            <conditions>
+                <class value="2" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="72e7471e-7230-4822-a39d-b03310062461">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Captain Alphin has received the last word carried out of Avalon Marsh, and its meaning has changed the duty before the Defenders. Cailleach Uragaig leads a sisterhood that calls itself holy while serving the fate Morgana prepared for it. No lone blade can break that fate. Go to Lidmann Halsey and let him give the warning its living name, then seek Elvinia Dareal at Caer Witrin, where the way into Lyonesse will be revealed. Gather a company before you cross the marshes. Uragaig's guards and priests will answer one another in battle, and the final blow must be struck by your own companions if Albion is to claim the victory as its own.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="72e7471e-7230-4822-a39d-b03310062461" />
+            </objectives>
+        </step>
+        <step id="00-friar-trainer"
+              optional="true">
+            <title>Brother Ethelbald's Last Charge</title>
+            <description>Brother Ethelbald has guarded the final warning in his thoughts and waits in Camelot to entrust its burden to a Friar.</description>
+            <goal>Hear Brother Ethelbald's final charge in Camelot.</goal>
+            <conditions>
+                <class value="10" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Brother Ethelbald has carried the final warning in silence because some truths grow more dangerous when they become common speech. A cailleach sisterhood has gathered around Uragaig, praising a destiny that was chosen for them by Morgana. Their holiness is a mask, and beneath it waits a power strong enough to turn the roads of Lyonesse against every traveler who approaches. Begin with Lidmann Halsey in Avalon Marsh, then hear Elvinia Dareal at Caer Witrin before you commit your company. Take a full group with you. The cailleach guards and priests are bound to the leader's defense, and Uragaig will not be torn from that bond by a careless challenge.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd" />
+            </objectives>
+        </step>
+        <step id="00-scout-trainer"
+              optional="true">
+            <title>Lieutenant Kaherdin's Last Charge</title>
+            <description>Lieutenant Kaherdin has followed the final trail to its darkest name and waits in Camelot to entrust it to a Scout.</description>
+            <goal>Hear Lieutenant Kaherdin's final charge in Camelot.</goal>
+            <conditions>
+                <class value="3" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lieutenant Kaherdin has followed the last trail to a name that enemies would rather leave buried. Cailleach Uragaig leads a sisterhood in Lyonesse, and every claim of sanctity around her is another veil thrown over Morgana's design. Use your speed to reach Lidmann Halsey in Avalon Marsh, then carry Elvinia Dareal's counsel from Caer Witrin to the companions who will stand beside you. Do not mistake a Scout's quickness for a license to hunt alone. The cailleach guards and priests must be faced as a company, and Uragaig herself must fall beneath the hands of your own group if the victory is to carry the weight of truth.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706" />
+            </objectives>
+        </step>
+        <step id="00-theurgist-trainer"
+              optional="true">
+            <title>Master Cear's Last Charge</title>
+            <description>Master Cear has traced the final warning to a living name and waits in Camelot to entrust its burden to a Theurgist.</description>
+            <goal>Hear Master Cear's final charge in Camelot.</goal>
+            <conditions>
+                <class value="5" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Cear has traced the final warning to its living name: Cailleach Uragaig, leader of a sisterhood that has surrendered itself to Morgana's design. Spellcraft alone will not save those who enter Lyonesse without understanding the bond around her. Go first to Lidmann Halsey in Avalon Marsh and then to Elvinia Dareal at Caer Witrin, whose counsel will show your company how the sisterhood defends its chosen leader. Bring a full company across the border. The cailleach guards and priests are part of the power you must overcome, and Uragaig cannot be drawn away for a private contest; your own group must carry the final victory back to Camelot.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f" />
+            </objectives>
+        </step>
+        <step id="01-lidmann">
+            <title>The Name Beneath the Warning</title>
+            <description>Lidmann Halsey has learned the name hidden within the final warning in Avalon Marsh. Its meaning points toward Elvinia Dareal at Caer Witrin.</description>
+            <goal>Hear Lidmann Halsey's revelation in Avalon Marsh.</goal>
+            <npc-behaviors>
+                <npc npcId="38f2eb44-bd21-4760-ab03-cfb084423172">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The warning has yielded the name it kept from every hurried question. A cailleach sisterhood has gathered in Lyonesse, calling themselves paladins while serving the fate Morgana prepared for them. Their leader is Cailleach Uragaig, and her name carries the weight of a promise made against Albion. Elvinia Dareal at Caer Witrin knows how the sisterhood protects her and why a lone champion would be swallowed by the attempt. Go to Elvinia before you march south. Gather a disciplined company, meet the guards and priests as one danger, and let only your own companions engage Uragaig when the time comes. The victory must be witnessed by those who carried the burden, or the warning will remain unfinished.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="38f2eb44-bd21-4760-ab03-cfb084423172" />
+            </objectives>
+        </step>
+        <step id="02-elvinia">
+            <title>The Cailleach Sisterhood</title>
+            <description>Elvinia Dareal waits at Caer Witrin, where her vision has revealed the road to Uragaig and the bond that guards the cailleach leader.</description>
+            <goal>Receive Elvinia Dareal's counsel at Caer Witrin.</goal>
+            <npc-behaviors>
+                <npc npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Uragaig's sisterhood holds its ground in Lyonesse behind Cailleach guards and Cailleach priests who have given themselves to her defense. They are not a crowd to be scattered by one reckless charge. Let the wider company break the strength around the leader while your own companions keep faith with the final contest. Uragaig will not be drawn safely away from those who answer her call, and the bond between them is part of the fate you have come to break. When she falls, return to the trainer who sent you. The road will then lead to Kalea Tait at Castle Sauvage, where the armor of your calling waits for the champion who carried this burden home.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0" />
+            </objectives>
+        </step>
+        <step id="03-uragaig">
+            <title>The Cailleach Leader</title>
+            <description>Cailleach Uragaig commands the sisterhood in Lyonesse. Bring a full company, break her chosen fate, and carry the final victory back to Camelot.</description>
+            <goal>Defeat Cailleach Uragaig in Lyonesse.</goal>
+            <objectives>
+                <kill mobId="d932c2c9-c12d-4bfa-a355-e66f06b31ed6" />
+            </objectives>
+            <transitions>
+                <transition to="04a">
+                    <conditions>
+                        <class value="2" />
+                    </conditions>
+                </transition>
+                <transition to="04f">
+                    <conditions>
+                        <class value="10" />
+                    </conditions>
+                </transition>
+                <transition to="04s">
+                    <conditions>
+                        <class value="3" />
+                    </conditions>
+                </transition>
+                <transition to="04t" />
+            </transitions>
+        </step>
+        <step id="04a">
+            <title>Captain Alphin</title>
+            <description>Return to Captain Alphin in Camelot and let the Armsman trainer hear how Uragaig's fate was broken.</description>
+            <goal>Tell Captain Alphin of Uragaig's fall in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="72e7471e-7230-4822-a39d-b03310062461">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Captain Alphin watches the road still clinging to your face and knows that the name Uragaig is no longer merely a shadow in a warning. You carried a company through Avalon Marsh and Lyonesse, stood against the sisterhood's guards and priests, and returned only after your own companions had broken the leader's chosen fate. That is how a prophecy becomes a deed. The Defenders will remember that Albion did not answer Morgana with a solitary boast, but with courage held together by many hands. Go now to Kalea Tait at Castle Sauvage. She bears the armor reserved for this final calling; leave room in your pack, and let the reward of the long road become something you can carry into whatever waits beyond it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="72e7471e-7230-4822-a39d-b03310062461" />
+            </objectives>
+            <on-complete>
+                <grant-experience amount="1937768448" />
+                <message>Captain Alphin names your victory worthy of the Defenders and sends you onward to Kalea Tait, where the armor of your calling awaits.</message>
+            </on-complete>
+            <transitions>
+                <transition to="05-kalea" />
+            </transitions>
+        </step>
+        <step id="04f">
+            <title>Brother Ethelbald</title>
+            <description>Return to Brother Ethelbald in Camelot and let the Friar trainer hear how Uragaig's fate was broken.</description>
+            <goal>Tell Brother Ethelbald of Uragaig's fall in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Brother Ethelbald hears the account of Cailleach Uragaig and understands that the victory was measured in patience as much as strength. The guards and priests were the living resistance of the sisterhood, and your company had to endure their devotion before your own companions could face the leader. You have brought the final warning home as a deed rather than a fear, proving that mercy and resolve can stand together when Morgana's design seeks to divide them. Go to Kalea Tait in Castle Sauvage when you are ready. Six pieces of armor await the Friar who carried the company through danger; leave room in your pack so the closing blessing is not left behind.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd" />
+            </objectives>
+            <on-complete>
+                <grant-experience amount="1937768448" />
+                <message>Brother Ethelbald receives your account with solemn pride and directs you to Kalea Tait for the armor earned by your company.</message>
+            </on-complete>
+            <transitions>
+                <transition to="05-kalea" />
+            </transitions>
+        </step>
+        <step id="04s">
+            <title>Lieutenant Kaherdin</title>
+            <description>Return to Lieutenant Kaherdin in Camelot and let the Scout trainer hear how Uragaig's fate was broken.</description>
+            <goal>Tell Lieutenant Kaherdin of Uragaig's fall in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lieutenant Kaherdin studies the path you took and the discipline that brought you back alive. A Scout may find the sisterhood's reach before any other eyes, but speed alone could not defeat Cailleach Uragaig. The guards and priests had to be answered, the leader could not be torn away from the strength around her, and your own companions had to deliver the witnessed fall. That is the difference between carrying news and ending a threat. Ride now to Kalea Tait in Castle Sauvage. Six pieces of armor await the Scout whose vigilance kept the company alive; leave room in your pack and carry the proof of this journey into the next dawn.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706" />
+            </objectives>
+            <on-complete>
+                <grant-experience amount="1937768448" />
+                <message>Lieutenant Kaherdin accepts your report as the end of a dangerous trail and sends you to Kalea Tait for the armor of your calling.</message>
+            </on-complete>
+            <transitions>
+                <transition to="05-kalea" />
+            </transitions>
+        </step>
+        <step id="04t">
+            <title>Master Cear</title>
+            <description>Return to Master Cear in Camelot and let the Theurgist trainer hear how Uragaig's fate was broken.</description>
+            <goal>Tell Master Cear of Uragaig's fall in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Cear feels the Lyonesse encounter in the silence between your words. The power around Cailleach Uragaig was not defeated by spectacle, but by a company that respected the guards and priests, refused to tear the leader from her chosen strength, and allowed your own companions to carry the final act. The warning has reached its living conclusion, and Morgana's design has met a will it could not bend. Go to Kalea Tait in Castle Sauvage when you are prepared. Six pieces of armor await the Theurgist who carried this burden through the darkness; leave room in your pack and let the protection of the final chapter become part of your future.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f" />
+            </objectives>
+            <on-complete>
+                <grant-experience amount="1937768448" />
+                <message>Master Cear recognizes the prophecy fulfilled by your company and sends you to Kalea Tait for the armor that marks its final chapter.</message>
+            </on-complete>
+            <transitions>
+                <transition to="05-kalea" />
+            </transitions>
+        </step>
+        <step id="05-kalea">
+            <title>The Final Armor</title>
+            <description>Kalea Tait waits in Castle Sauvage with the armor promised to the champion who carries the Defenders' final burden home. Leave room in your pack for the six pieces.</description>
+            <goal>Receive the armor of your calling from Kalea Tait.</goal>
+            <npc-behaviors>
+                <npc npcId="11e67934-933a-41e1-a496-375cdb7c3c54">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Kalea Tait sees the distance in your eyes before she asks for the name of the fallen leader. When you speak of Cailleach Uragaig, she understands that the final warning has become a deed carried home by a company, not a tale claimed by one proud champion. The guards and priests of the sisterhood tested your strength, the leader tested your unity, and the road from Avalon Marsh through Caer Witrin and Lyonesse tested whether you could keep faith with the Defenders when fear promised an easier path. The armor before Kalea was made for the calling you bear. Make room in your pack and accept all six pieces together. Wear them as the memory of a danger ended and as a promise that Albion will meet the next darkness standing.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="11e67934-933a-41e1-a496-375cdb7c3c54" />
+            </objectives>
+        </step>
+    </steps>
+                <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">
+            <item itemId="ArmsmanEpicHelm" count="1" class="2" />
+            <item itemId="ArmsmanEpicVest" count="1" class="2" />
+            <item itemId="ArmsmanEpicGloves" count="1" class="2" />
+            <item itemId="ArmsmanEpicLegs" count="1" class="2" />
+            <item itemId="ArmsmanEpicBoots" count="1" class="2" />
+            <item itemId="ArmsmanEpicArms" count="1" class="2" />
+            <item itemId="FriarEpicBoots" count="1" class="10" />
+            <item itemId="FriarEpicHelm" count="1" class="10" />
+            <item itemId="FriarEpicGloves" count="1" class="10" />
+            <item itemId="FriarEpicVest" count="1" class="10" />
+            <item itemId="FriarEpicLegs" count="1" class="10" />
+            <item itemId="FriarEpicArms" count="1" class="10" />
+            <item itemId="ScoutEpicBoots" count="1" class="3" />
+            <item itemId="ScoutEpicHelm" count="1" class="3" />
+            <item itemId="ScoutEpicGloves" count="1" class="3" />
+            <item itemId="ScoutEpicVest" count="1" class="3" />
+            <item itemId="ScoutEpicLegs" count="1" class="3" />
+            <item itemId="ScoutEpicArms" count="1" class="3" />
+            <item itemId="TheurgistEpicBoots" count="1" class="5" />
+            <item itemId="TheurgistEpicHelm" count="1" class="5" />
+            <item itemId="TheurgistEpicGloves" count="1" class="5" />
+            <item itemId="TheurgistEpicLegs" count="1" class="5" />
+            <item itemId="TheurgistEpicVest" count="1" class="5" />
+            <item itemId="TheurgistEpicArms" count="1" class="5" />
+        </rewards>
+</quest>

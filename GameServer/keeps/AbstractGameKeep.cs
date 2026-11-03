@@ -33,16 +33,23 @@ namespace DOL.GS.Keeps
 		}
 
 		public FrontiersPortalStone TeleportStone;
+		/// <summary>
+		/// The keep's single relic pad.  Keep pads are loaded from KeepPosition rows;
+		/// temple pads are separate world objects and are not stored here.
+		/// </summary>
+		public DOL.GS.GameRelicPad RelicPad;
 		public KeepArea Area;
+		private bool _pendingRelicDoorReset;
 
 		/// <summary>
 		/// The time interval in milliseconds that defines how
 		/// often guild bounty points should be removed
 		/// </summary>
 		protected readonly int CLAIM_CALLBACK_INTERVAL = 60 * 60 * 1000;
+		protected const int KEEP_DOWNGRADE_SPEED_MULTIPLIER = 4;
 
 		/// <summary>
-		/// Timer to remove bounty point and add realm point to guild which own keep
+		/// Timer to remove guild bounty points for claimed keep upkeep
 		/// </summary>
 		protected ECSGameTimer m_claimTimer;
 
@@ -52,14 +59,27 @@ namespace DOL.GS.Keeps
 		protected ECSGameTimer m_changeLevelTimer;
 
 		protected long m_lastAttackedByEnemyTick = 0;
+		private readonly KeepCombatDamageWindow _combatDamageWindow = new();
+		private ECSGameTimer _mapMarkerCombatClearTimer;
+		private int _combatGuardKills = 0;
+
+		private const int SIEGE_GUARD_KILL_THRESHOLD = 5;
+		/// <summary>How healthy a keep's structures must stay for a siege not to count against it.</summary>
+		private const int SIEGE_STRUCTURE_HEALTH_PERCENT = 90;
+		/// <summary>Minimum structure health required before a keep level can change.</summary>
+		private const int LEVEL_CHANGE_STRUCTURE_HEALTH_PERCENT = 75;
+
 		public long LastAttackedByEnemyTick
 		{
 			get { return m_lastAttackedByEnemyTick; }
 			set
 			{
+				bool wasInCombat = InCombat;
+
 				// if we aren't currently in combat then treat this attack as the beginning of combat
-				if (!InCombat)
+				if (!wasInCombat)
 				{
+					_combatGuardKills = 0;
 					bool underAttack = false;
 					foreach (GameKeepDoor door in this.Doors.Values)
 					{
@@ -75,7 +95,96 @@ namespace DOL.GS.Keeps
 				}
 
 				m_lastAttackedByEnemyTick = value;
+				HandleMapMarkerCombatStateChange(wasInCombat);
 			}
+		}
+
+		public bool RecordCombatDamage(GameObject target, int damageAmount, int criticalAmount)
+		{
+			if (target == null)
+				return false;
+
+			int totalDamage = Math.Max(0, damageAmount) + Math.Max(0, criticalAmount);
+			long currentTick = CurrentRegion?.Time ?? target.CurrentRegion?.Time ?? 0;
+			bool thresholdMet = _combatDamageWindow.AddDamage(
+				target,
+				target.MaxHealth,
+				totalDamage,
+				currentTick,
+				ServerProperties.Properties.KEEP_COMBAT_DAMAGE_THRESHOLD_PERCENT,
+				ServerProperties.Properties.KEEP_COMBAT_DAMAGE_WINDOW_MINUTES);
+
+			if (thresholdMet)
+				LastAttackedByEnemyTick = currentTick;
+
+			return thresholdMet;
+		}
+
+		private void HandleMapMarkerCombatStateChange(bool wasInCombat)
+		{
+			bool isInCombat = InCombat;
+			if (isInCombat)
+			{
+				ScheduleMapMarkerCombatClearUpdate();
+			}
+			else
+			{
+				StopMapMarkerCombatClearUpdate();
+			}
+
+			if (wasInCombat != isInCombat)
+			{
+				BTUIMapMarkerService.SendKeepMapMarkerUpdate(this);
+				SendWarmapUpdateToPlayers();
+			}
+		}
+
+		private static void SendWarmapUpdateToPlayers()
+		{
+			foreach (GamePlayer player in ClientService.Instance.GetPlayers())
+				player.Out.SendWarmapUpdate(GameServer.KeepManager.GetKeepsByRealmMap(player.WarMapPage));
+		}
+
+		private void ScheduleMapMarkerCombatClearUpdate()
+		{
+			if (_mapMarkerCombatClearTimer == null)
+			{
+				_mapMarkerCombatClearTimer = new ECSGameTimer(new GameNPC(), MapMarkerCombatClearTimerCallback);
+			}
+
+			_mapMarkerCombatClearTimer.Start(GetMapMarkerCombatClearDelay());
+		}
+
+		private void StopMapMarkerCombatClearUpdate()
+		{
+			if (_mapMarkerCombatClearTimer == null)
+				return;
+
+			_mapMarkerCombatClearTimer.Stop();
+			_mapMarkerCombatClearTimer = null;
+		}
+
+		private int MapMarkerCombatClearTimerCallback(ECSGameTimer timer)
+		{
+			if (InCombat)
+			{
+				return GetMapMarkerCombatClearDelay();
+			}
+
+			BTUIMapMarkerService.SendKeepMapMarkerUpdate(this);
+			SendWarmapUpdateToPlayers();
+			_mapMarkerCombatClearTimer = null;
+
+			// Combat lapsed with the keep still ours. Reset stops this timer before a capture can
+			// reach here, so this is only ever a siege that was turned away.
+			GameEventMgr.Notify(KeepEvent.KeepDefended, new KeepEventArgs(this));
+
+			return 0;
+		}
+
+		private static int GetMapMarkerCombatClearDelay()
+		{
+			return Math.Max(1000, (ServerProperties.Properties.KEEP_COMBAT_TIMEOUT_MINUTES * 60 * 1000) + 1000);
 		}
 
 		protected long m_startCombatTick = 0;
@@ -91,7 +200,44 @@ namespace DOL.GS.Keeps
 			{
 				if (m_lastAttackedByEnemyTick == 0)
 					return false;
-				return CurrentRegion.Time - m_lastAttackedByEnemyTick < (5 * 60 * 1000);
+				return CurrentRegion.Time - m_lastAttackedByEnemyTick < (ServerProperties.Properties.KEEP_COMBAT_TIMEOUT_MINUTES * 60 * 1000);
+			}
+		}
+
+		public void OnGuardKilled()
+		{
+			_combatGuardKills++;
+		}
+
+		public bool IsUnderSiege
+		{
+			get
+			{
+				if (InCombat)
+					return true;
+
+				if (_combatGuardKills >= SIEGE_GUARD_KILL_THRESHOLD)
+					return true;
+
+				foreach (GameKeepComponent component in this.KeepComponents)
+				{
+					if (component.MaxHealth <= 0)
+						continue;
+
+					if (component.Health * 100 < component.MaxHealth * SIEGE_STRUCTURE_HEALTH_PERCENT)
+						return true;
+				}
+
+				foreach (GameKeepDoor door in this.Doors.Values)
+				{
+					if (!door.IsAttackableDoor || door.MaxHealth <= 0)
+						continue;
+
+					if (door.Health * 100 < door.MaxHealth * SIEGE_STRUCTURE_HEALTH_PERCENT)
+						return true;
+				}
+
+				return false;
 			}
 		}
 
@@ -125,8 +271,8 @@ namespace DOL.GS.Keeps
 			Bolg_Hlidskialf_Erasleigh = 3,
 			nGed_Glenlock_Boldiam = 4,
 			DaBehnn_Blendrake_Sursbrooke = 5,
-			Scathaig_Fensalir_Renaris = 6,
-			Ailinne_Arvakr_Hurbury = 7,
+			Ailinne_Fensalir_Renaris = 6,
+			Scathaig_Arvakr_Hurbury = 7,
 		}
 
 		#region Properties
@@ -201,6 +347,15 @@ namespace DOL.GS.Keeps
 			}
 		}
 
+		/// <summary>
+		/// The target level for upgrading or downgrading
+		/// </summary>
+		public byte TargetLevel
+		{
+			get { return DBKeep.TargetLevel; }
+			private set { DBKeep.TargetLevel = value; }
+		}
+
 		public virtual int RealmPointsValue()
 		{
 			return GameServer.ServerRules.GetRealmPointsForKeep(this);
@@ -266,11 +421,17 @@ namespace DOL.GS.Keeps
 
 		/// <summary>
 		/// The Keep Level linked to the DBKeep (0 - 10)
+		/// Relic keeps are always level 10
 		/// </summary>
 		public byte Level
 		{
-			get	{ return DBKeep.Level; }
-			set	{ DBKeep.Level = value; }
+			get	{ return IsRelic ? (byte)8 : DBKeep.Level; }
+			set
+			{
+				// Relic keeps cannot have their level changed - they are always level 8
+				if (!IsRelic)
+					DBKeep.Level = value;
+			}
 		}
 
 		protected byte m_baseLevel = 0;
@@ -281,7 +442,8 @@ namespace DOL.GS.Keeps
 		public byte BaseLevel
 		{
 			get
-			{
+            {
+                if (IsRelic) return 60;
 				if (m_baseLevel == 0)
 					m_baseLevel = DBKeep.BaseLevel;
 				return m_baseLevel;
@@ -421,6 +583,15 @@ namespace DOL.GS.Keeps
 			}
 		}
 
+		/// <summary>
+		/// The time when this keep was last captured
+		/// </summary>
+		public DateTime CapturedTime
+		{
+			get { return DBKeep.CapturedTime; }
+			set { DBKeep.CapturedTime = value; }
+		}
+
 		#endregion
 
 		#endregion
@@ -500,6 +671,12 @@ namespace DOL.GS.Keeps
 				d.AddToWorld();
 			}
 
+			if (RelicPad != null)
+			{
+				RelicPad.Delete();
+				RelicPad = null;
+			}
+
 			UnloadTimers();
 			GameEventMgr.RemoveHandler(CurrentRegion, RegionEvent.PlayerEnter, new DOLEventHandler(SendKeepInit));
 			if (area != null)
@@ -532,10 +709,17 @@ namespace DOL.GS.Keeps
 					StartDeductionTimer();
 				}
 			}
-			if (Level < ServerProperties.Properties.MAX_KEEP_LEVEL && Guild != null)
-				StartChangeLevel((byte)ServerProperties.Properties.MAX_KEEP_LEVEL);
+			if (Guild != null)
+			{
+				byte targetLevel = DBKeep.TargetLevel;
+				if (targetLevel < 1 || targetLevel > ServerProperties.Properties.MAX_KEEP_LEVEL)
+					targetLevel = (byte)ServerProperties.Properties.MAX_KEEP_LEVEL;
+
+				if (Level != targetLevel || DBKeep.TargetLevel != targetLevel)
+					StartChangeLevel(targetLevel);
+			}
 			else if (Level <= ServerProperties.Properties.MAX_KEEP_LEVEL && Level > ServerProperties.Properties.STARTING_KEEP_LEVEL && Guild == null)
-				StartChangeLevel((byte)ServerProperties.Properties.STARTING_KEEP_LEVEL);
+				StartUnclaimedKeepDowngrade();
 		}
 
 		/// <summary>
@@ -575,6 +759,13 @@ namespace DOL.GS.Keeps
 
 		public virtual bool CheckForClaim(GamePlayer player)
 		{
+			// Relic keeps cannot be claimed
+			if (IsRelic)
+			{
+				player.Out.SendMessage("Relic keeps cannot be claimed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return false;
+			}
+
 			if (InCombat)
 			{
 				player.Out.SendMessage(Name + " is under attack and can't be claimed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -668,11 +859,14 @@ namespace DOL.GS.Keeps
 		public virtual void Claim(GamePlayer player)
 		{
 			Guild = player.Guild;
+			// A keep may be in the middle of its unclaimed decay cycle.  Claiming it
+			// must preserve the live level instead of resetting it to the claimed
+			// starting level; the claimed target logic below will continue from here.
+			StopChangeLevelTimer();
+			TargetLevel = 0;
 			
 			if (ServerProperties.Properties.GUILDS_CLAIM_LIMIT > 1)
 				player.Guild.SendMessageToGuildMembers("Your guild has currently claimed " + player.Guild.ClaimedKeeps.Count + " keeps of a maximum of " + ServerProperties.Properties.GUILDS_CLAIM_LIMIT, eChatType.CT_Guild, eChatLoc.CL_ChatWindow);
-
-			ChangeLevel((byte)ServerProperties.Properties.STARTING_KEEP_CLAIM_LEVEL);
 
 			PlayerMgr.BroadcastClaim(this);
 
@@ -699,7 +893,7 @@ namespace DOL.GS.Keeps
 		/// </summary>
 		public void StartDeductionTimer()
 		{
-			//m_claimTimer.Start(1);
+			m_claimTimer.Start(CLAIM_CALLBACK_INTERVAL);
 		}
 
 		/// <summary>
@@ -707,30 +901,31 @@ namespace DOL.GS.Keeps
 		/// </summary>
 		public void StopDeductionTimer()
 		{
-			//m_claimTimer.Stop();
+			m_claimTimer.Stop();
 		}
 
 		protected void InitialiseTimers()
 		{
+			m_claimTimer = new ECSGameTimer(new GameNPC());
+			m_claimTimer.Callback = new ECSGameTimer.ECSTimerCallback(ClaimCallBack);
+			m_claimTimer.Interval = CLAIM_CALLBACK_INTERVAL;
+
 			m_changeLevelTimer = new ECSGameTimer(new GameNPC());
 			m_changeLevelTimer.Callback = new ECSGameTimer.ECSTimerCallback(ChangeLevelTimerCallback);
-
-			//Commenting out claimTimer as we dont give RPs to guilds for holding onto claimed keeps currently.
-			// m_claimTimer = new ECSGameTimer(new GameNPC());
-			// m_claimTimer.Callback = new ECSGameTimer.ECSTimerCallback(ClaimCallBack);
-			// m_claimTimer.Interval = CLAIM_CALLBACK_INTERVAL;
 		}
 
 		protected void UnloadTimers()
 		{
+			m_claimTimer.Stop();
+			m_claimTimer = null;
+
 			m_changeLevelTimer.Stop();
 			m_changeLevelTimer = null;
-			// m_claimTimer.Stop();
-			// m_claimTimer = null;
+			StopMapMarkerCombatClearUpdate();
 		}
 
 		/// <summary>
-		/// Callback method for the claim timer, it deducts bounty points and gains realm points for a guild
+		/// Callback method for the claim timer. It deducts guild bounty points for keep upkeep.
 		/// </summary>
 		/// <param name="timer"></param>
 		/// <returns></returns>
@@ -739,8 +934,12 @@ namespace DOL.GS.Keeps
 			if (Guild == null)
 				return 0;
 
-			var amount = CalculRP();
-			this.Guild.RealmPoints+=amount;
+			long amount = Level * 50L;
+			if (!Guild.RemoveBountyPoints(amount))
+			{
+				Release();
+				return 0;
+			}
 
 			return timer.Interval;
 		}
@@ -774,9 +973,10 @@ namespace DOL.GS.Keeps
 			Guild.ClaimedKeeps.Remove(this);
 			PlayerMgr.BroadcastRelease(this);
 			Guild = null;
+			FrontierResourceStore.SetReforgeAccess(this, ReforgeAccessLevel.Nobody);
 			StopDeductionTimer();
 			StopChangeLevelTimer();
-			ChangeLevel((byte)ServerProperties.Properties.STARTING_KEEP_LEVEL);
+			StartUnclaimedKeepDowngrade();
 
 			foreach (GameKeepGuard guard in Guards.Values)
 			{
@@ -794,13 +994,24 @@ namespace DOL.GS.Keeps
 
 		#region Upgrade
 
+		public static int GetUpgradeSupplyCost(int currentLevel)
+		{
+			return currentLevel * 100;
+		}
+
 		/// <summary>
 		/// upgrade keep to a target level
 		/// </summary>
 		/// <param name="targetLevel">the target level</param>
 		public virtual void ChangeLevel(byte targetLevel)
 		{
+			if (Region == 238 && targetLevel > 5)
+				targetLevel = 5;
+
+			int previousHeight = Height;
 			this.Level = targetLevel;
+			int newHeight = Height;
+			bool appearanceUpdated = PathfindingProvider.Instance.UpdateKeepAppearance(this);
 
 			foreach (GameKeepComponent comp in this.KeepComponents)
 			{
@@ -810,6 +1021,8 @@ namespace DOL.GS.Keeps
 					player.Out.SendKeepComponentDetailUpdate(comp);
 
 				comp.FillPositions();
+				if (appearanceUpdated)
+					comp.ForceNearbyNpcReplots();
 			}
 
 			foreach (GameKeepGuard guard in this.Guards.Values)
@@ -828,7 +1041,8 @@ namespace DOL.GS.Keeps
 			}
 
 			KeepGuildMgr.SendLevelChangeMessage(this);
-			ResetPlayersOfKeep();
+			if (newHeight < previousHeight)
+				ResetPlayersOfKeep();
 
 			this.SaveIntoDatabase();
 		}
@@ -840,6 +1054,8 @@ namespace DOL.GS.Keeps
 			{
 				if (guard is GuardLord)
 					return 75;
+				else if (guard is GuardFighterRK)
+					return 70;
 				else
 					return 65;
 			}
@@ -850,6 +1066,16 @@ namespace DOL.GS.Keeps
 					return (byte)(guard.Component.Keep.BaseLevel + ((guard.Component.Keep.BaseLevel / 10) + 1) * 2);
 				else
 					return (byte)(guard.Component.Keep.BaseLevel + 2); // flat increase for tower captains
+			}
+
+			// Relic Guards (GuardFighterRK) have higher base level than normal guards
+			// This gives them a floor of ~61 at Keep Level 1 and cap of ~75 at Keep Level 10
+			if (guard is GuardFighterRK)
+			{
+				if (guard.Component.Keep is GameKeep)
+					return (byte)(guard.Component.Keep.BaseLevel + 9);
+				else
+					return (byte)(guard.Component.Keep.BaseLevel + 5); // tower relic guards
 			}
 
 			if (guard.Component.Keep is GameKeep)
@@ -893,15 +1119,54 @@ namespace DOL.GS.Keeps
 		/// <param name="targetLevel">The target level</param>
 		public void StartChangeLevel(byte targetLevel)
 		{
-			if (ServerProperties.Properties.ENABLE_KEEP_UPGRADE_TIMER)
+			StartChangeLevel(targetLevel, false);
+		}
+
+		private void StartChangeLevel(byte targetLevel, bool ignoreUpgradeTimerSetting)
+		{
+			if (Region == 238 && targetLevel > 5)
+				targetLevel = 5;
+
+			if (ServerProperties.Properties.ENABLE_KEEP_UPGRADE_TIMER || ignoreUpgradeTimerSetting)
 			{
+				bool targetChanged = TargetLevel != targetLevel;
+				if (targetChanged)
+				{
+					TargetLevel = targetLevel;
+					GameServer.Database.SaveObject(DBKeep);
+				}
 				if (this.Level == targetLevel)
+				{
+					StopChangeLevelTimer();
+					if (this.Guild != null)
+						KeepGuildMgr.SendChangeLevelCancelledMessage(this);
 					return;
-				//this.TargetLevel = targetLevel;
-				StartChangeLevelTimer();
+				}
+				StartChangeLevelTimer(targetChanged);
 				if (this.Guild != null)
 					KeepGuildMgr.SendChangeLevelTimeMessage(this);
 			}
+		}
+
+		/// <summary>
+		/// Returns an unclaimed keep to its configured base level without immediately
+		/// discarding levels earned by its former guild.
+		/// </summary>
+		private void StartUnclaimedKeepDowngrade()
+		{
+			byte startingLevel = (byte)ServerProperties.Properties.STARTING_KEEP_LEVEL;
+			if (Level > startingLevel)
+			{
+				// Unclaimed decay is independent of the guild upgrade timer setting.
+				StartChangeLevel(startingLevel, true);
+				return;
+			}
+
+			TargetLevel = 0;
+			if (Level < startingLevel)
+				ChangeLevel(startingLevel);
+			else
+				GameServer.Database.SaveObject(DBKeep);
 		}
 
 		/// <summary>
@@ -933,11 +1198,11 @@ namespace DOL.GS.Keeps
 		/// <summary>
 		/// Starts the Change Level Timer
 		/// </summary>
-		public void StartChangeLevelTimer()
+		public void StartChangeLevelTimer(bool resetElapsed = false)
 		{
-			var newinterval = CalculateTimeToUpgrade();
+			var newinterval = CalculateTimeToChangeLevel();
 
-			if (m_changeLevelTimer.IsAlive)
+			if (m_changeLevelTimer.IsAlive && !resetElapsed)
 			{
 				var timeelapsed = m_changeLevelTimer.Interval - m_changeLevelTimer.TimeUntilElapsed;
 				//if timer has run for more then we need, run event instantly
@@ -981,39 +1246,45 @@ namespace DOL.GS.Keeps
 		/// <returns></returns>
 		public int ChangeLevelTimerCallback(ECSGameTimer timer)
 		{
-			if (this is GameKeepTower)
+			if (this is GameKeep or GameKeepTower)
 			{
 				foreach (GameKeepComponent component in this.KeepComponents)
 				{
 					/*
-					 *  - A realm can claim a razed tower, and may even set it to raise to level 10,
-					 * but will have to wait until the tower is repaired to 75% before 
-					 * it will begin upgrading normally.
+					 * A realm can claim a damaged keep or razed tower, and may even set it to
+					 * raise or lower its level, but the level timer must wait until every
+					 * structure is repaired to 75% before changing the level.
 					 */
-					if (component.HealthPercent < 75)
+					if (component.HealthPercent < LEVEL_CHANGE_STRUCTURE_HEALTH_PERCENT)
+						return 5 * 60 * 1000;
+				}
+
+				foreach (GameKeepDoor door in this.Doors.Values)
+				{
+					if (door.IsAttackableDoor && door.HealthPercent < LEVEL_CHANGE_STRUCTURE_HEALTH_PERCENT)
 						return 5 * 60 * 1000;
 				}
 			}
-            byte maxlevel = 0;
-            if (Guild != null)
-                maxlevel = (byte)ServerProperties.Properties.MAX_KEEP_LEVEL;
-            else
-                maxlevel = (byte)ServerProperties.Properties.STARTING_KEEP_LEVEL;
-
-
-            if (Level < maxlevel && Guild != null)
-            {
-                ChangeLevel((byte)(this.Level + 1));
-            }
-            else if (Level > maxlevel && Guild == null)
-                ChangeLevel((byte)(this.Level - 1));
-
-			if (this.Level != 10 && this.Level != 1)
+			if (TargetLevel < 1)
 			{
-				return CalculateTimeToUpgrade();
+				TargetLevel = Guild != null
+					? (byte)ServerProperties.Properties.MAX_KEEP_LEVEL
+					: (byte)Math.Max(1, ServerProperties.Properties.STARTING_KEEP_LEVEL);
+				GameServer.Database.SaveObject(DBKeep);
+			}
+			if (TargetLevel > Level)
+				ChangeLevel((byte)(this.Level + 1));
+			else if (TargetLevel < Level)
+				ChangeLevel((byte)(this.Level - 1));
+
+			if (this.Level != TargetLevel)
+			{
+				return CalculateTimeToChangeLevel();
 			}
 			else
 			{
+				if (Guild == null)
+					TargetLevel = 0;
 				this.SaveIntoDatabase();
 				return 0;
 			}
@@ -1036,6 +1307,20 @@ namespace DOL.GS.Keeps
 			*/
 			return 0;
 		}
+
+		/// <summary>
+		/// Calculate the time to lose the current keep level. Downgrading takes one
+		/// fourth of the time of the corresponding upgrade by default.
+		/// </summary>
+		public virtual int CalculateTimeToDowngrade()
+		{
+			return Math.Max(1, CalculateTimeToUpgrade() / KEEP_DOWNGRADE_SPEED_MULTIPLIER);
+		}
+
+		private int CalculateTimeToChangeLevel()
+		{
+			return TargetLevel < Level ? CalculateTimeToDowngrade() : CalculateTimeToUpgrade();
+		}
 		#endregion
 
 		#region Reset
@@ -1046,25 +1331,69 @@ namespace DOL.GS.Keeps
 		/// <param name="realm"></param>
 		public virtual void Reset(eRealm realm)
 		{
-			LastAttackedByEnemyTick = 0;
+			// Relic keeps cannot be captured - they are permanent fortresses
+			if (IsRelic)
+			{
+				log.Info($"Relic keep {Name} cannot be captured - ignoring reset to {realm}");
+				return;
+			}
+
+			bool wasInCombat = InCombat;
+			eRealm previousRealm = Realm;
+
+			m_lastAttackedByEnemyTick = 0;
+			_combatDamageWindow.Clear();
+			_combatGuardKills = 0;
 			StartCombatTick = 0;
+			StopMapMarkerCombatClearUpdate();
+
+			// Set capture time when realm changes
+			if (realm != eRealm.None)
+			{
+				CapturedTime = DateTime.UtcNow;
+			}
 
 			Realm = realm;
 
 			PlayerMgr.BroadcastCapture(this);
+			_pendingRelicDoorReset = HasRelicInsideKeepArea();
 
-            Level = (byte)ServerProperties.Properties.STARTING_KEEP_LEVEL;
-
-			//if a guild holds the keep, we release it
+			// A captured keep starts at the configured claimed-keep level rather than
+			// retaining the previous realm's level or waiting for unclaimed decay.
+			byte capturedKeepLevel = (byte)Math.Max(1, ServerProperties.Properties.STARTING_KEEP_CLAIM_LEVEL);
 			if (Guild != null)
-			{
 				Release();
-			}
-			//we repair all keep components, but not if it is a tower and is raised
+			StopChangeLevelTimer();
+			TargetLevel = 0;
+			ChangeLevel(capturedKeepLevel);
+
+			// A captured keep starts with fully repaired walls and towers.
+			// Clear the raised state first so destroyed tower components return to
+			// their normal structure state before the full-health update is sent.
 			foreach (GameKeepComponent component in this.KeepComponents)
 			{
-				if (!component.IsRaized)
-					component.Repair(component.MaxHealth - component.Health);
+				bool wasDamaged = component.Health < component.MaxHealth;
+				bool wasRaized = component.IsRaized;
+
+				if (wasRaized)
+					component.IsRaized = false;
+
+				if (wasDamaged)
+				{
+					component.Health = component.MaxHealth;
+					component.SaveIntoDatabase();
+				}
+
+				if (wasDamaged || wasRaized)
+				{
+					foreach (GamePlayer player in ClientService.Instance.GetPlayersOfRegion(CurrentRegion))
+						player.Out.SendKeepComponentDetailUpdate(component);
+				}
+			}
+
+			//destroy any siege on hook points
+			foreach (GameKeepComponent component in this.KeepComponents)
+			{
 				foreach (GameKeepHookPoint hp in component.HookPoints.Values)
 				{
 					if (hp.Object != null)
@@ -1076,21 +1405,20 @@ namespace DOL.GS.Keeps
 			foreach (GamePlayer player in ClientService.Instance.GetPlayersOfRegion(CurrentRegion))
 				player.Out.SendKeepComponentUpdate(this, false);
 
-			//we reset all doors
-			foreach(GameKeepDoor door in Doors.Values)
-				door.Reset(realm);
-
-			//we make sure all players are not in the air
-			ResetPlayersOfKeep();
+			// We reset all doors immediately unless a relic is still inside the keep area.
+			if (!_pendingRelicDoorReset)
+				ResetDoors(realm);
 
 			//we reset the guards
 			foreach (GameKeepGuard guard in Guards.Values)
 			{
-				if (guard is GuardLord && guard.IsAlive )
+                guard.StopRespawn();
+                
+				if ((guard is GuardLord || guard is FrontierHastener) && guard.IsAlive)
 				{
 					guard.RefreshTemplate();
 				}
-				else if (guard is GuardLord == false)
+				else if (guard is not GuardLord && guard is not FrontierHastener)
 				{
 					guard.Die(guard);
 				}
@@ -1112,7 +1440,21 @@ namespace DOL.GS.Keeps
 
 			SaveIntoDatabase();
 
-			GameEventMgr.Notify(KeepEvent.KeepTaken, new KeepEventArgs(this));
+			if (wasInCombat || previousRealm != realm)
+			{
+				BTUIMapMarkerService.SendKeepMapMarkerUpdate(this);
+				SendWarmapUpdateToPlayers();
+			}
+
+			RelicGateMgr.CheckKeep(this);
+			ExposedKeepService.Instance.Recompute();
+
+			#region Broken Item Schedule
+			var rewardComponents = GameServer.Instance.KeepActivitiesService.KillJobs(Name);
+			log.Info($"Capturing this keep which had broken item crafts running would have rewarded {rewardComponents} components");
+            #endregion
+
+            GameEventMgr.Notify(KeepEvent.KeepTaken, new KeepEventArgs(this));
 
 		}
 
@@ -1149,7 +1491,8 @@ namespace DOL.GS.Keeps
 			if (component == null)
 				return;
 
-			GameKeepHookPoint hookpoint = component.HookPoints[97] as GameKeepHookPoint;
+			if (!component.HookPoints.TryGetValue(97, out GameKeepHookPoint hookpoint))
+				return;
 
 			if (hookpoint == null)
 				return;
@@ -1169,6 +1512,52 @@ namespace DOL.GS.Keeps
 				if (player.Z > z)
 					player.MoveTo(player.CurrentRegionID, player.X, player.Y, z, player.Heading);
 			}
+		}
+
+		private void ResetDoors(eRealm realm)
+		{
+			foreach (GameKeepDoor door in Doors.Values)
+			{
+				door.Health = door.MaxHealth;
+				door.Reset(realm);
+			}
+		}
+
+		internal void TryCompletePendingRelicDoorReset(GameRelic relic)
+		{
+			if (!_pendingRelicDoorReset || relic == null || Area == null || relic.LastMountedKeepId != KeepID)
+				return;
+
+			if (CurrentRegion != null && relic.CurrentRegionID == CurrentRegion.ID && Area.IsContaining(relic.X, relic.Y, relic.Z))
+				return;
+
+			if (HasRelicInsideKeepArea())
+				return;
+
+			_pendingRelicDoorReset = false;
+			ResetDoors(Realm);
+			relic.ClearPickupKeepRestriction();
+		}
+
+		private bool HasRelicInsideKeepArea()
+		{
+			GameRelic[] relics = RelicMgr.GetRelics();
+
+			for (int i = 0; i < relics.Length; i++)
+			{
+				GameRelic relic = relics[i];
+
+				if (relic == null ||
+				    relic.ObjectState != GameObject.eObjectState.Active ||
+				    CurrentRegion == null ||
+				    relic.CurrentRegionID != CurrentRegion.ID)
+					continue;
+
+				if (Area.IsContaining(relic.X, relic.Y, relic.Z))
+					return true;
+			}
+
+			return false;
 		}
 
 

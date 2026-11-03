@@ -1,0 +1,105 @@
+{
+  "id": "albion_lore_05_roads_before_the_crown",
+  "name": "Roads Before the Crown",
+  "storytext": "Stephon the Crier has begun hearing a new kind of complaint in Camelot. Merchants, drovers, and chapel boys are not merely being robbed on the road. They are being stopped, measured, and turned aside as though someone else has begun claiming judgment over the king's way. Stephon fears the insult is small only in appearance. In Albion, the road is part of the peace, and the peace is part of the crown.",
+  "summary": "Stephon the Crier believes trouble in Camelot Hills is the first sign of a wider insult to Albion's king's peace.",
+  "acceptText": "Stephon fixes you with a tired look and says the realm always notices smoke too late and insult later still. If the road is being tested, he wants someone to see it before the lie grows old enough to sound like custom.",
+  "finishText": "Squire Graid says the bandits were not acting like hungry thieves at all. They were stopping passage as if the road belonged to some older claimant. He warns that if road-trouble starts speaking in the language of right instead of need, Salisbury will hear of it soon enough.",
+  "minLevel": 5,
+  "maxLevel": 9,
+  "recommendedLevel": 5,
+  "moneyReward": 0,
+  "expReward": 125,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "startNpcNames": [
+    "Stephon the Crier"
+  ],
+  "metadata": {
+    "chain": "The Broken King's Peace",
+    "chapterRole": "Opening witness",
+    "overarchingStory": "Albion's king's peace was once renewed by road, household, and holy witness. Now the land remembers the old words, but no longer yields easy obedience, and each chapter reveals another part of that covenant rising to judge the realm."
+  },
+  "steps": [
+    {
+      "stepId": "albion-lore-05-stephon",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Stephon the Crier what has changed on the road out of Camelot.",
+      "targetCount": 1,
+      "npcName": "Stephon the Crier",
+      "regionId": 10,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Once, a bandit robbed you because he was cold, hungry, or foolish. What I am hearing now is uglier. Men are being halted, questioned, and sent back as though the road itself has changed masters. If you mean to see this for what it is, answer me with [I will see the road kept]."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Stephon believes the road out of Camelot is being treated like contested law, not simple prey."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-05-whisper-charge",
+      "order": 2,
+      "type": "whisper_to_npc",
+      "description": "Give Stephon the answer he asks for.",
+      "targetCount": 1,
+      "npcName": "Stephon the Crier",
+      "regionId": 10,
+      "phrase": "I will see the road kept",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Good. Then go while the mark is still fresh."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-05-camelot-hills",
+      "order": 3,
+      "type": "travel_to_zone",
+      "description": "Make your way into Camelot Hills and follow the first road out from the city.",
+      "targetCount": 1,
+      "zoneName": "Camelot Hills",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The first stretch of road out of Camelot feels watched instead of traveled, as though passage itself is being weighed."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-05-bandits",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat bandits troubling the king's road.",
+      "targetCount": 6,
+      "mobName": "bandit"
+    },
+    {
+      "stepId": "albion-lore-05-graid",
+      "order": 5,
+      "type": "talk_to_npc",
+      "description": "Report what you found to Squire Graid in Salisbury Plains.",
+      "targetCount": 1,
+      "npcName": "Squire Graid",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "That is no hungry road-scum's work. If they were only desperate, they would take purses and vanish. What you are describing is a test of passage itself. Salisbury keeps old stones, and old stones hear when the peace is spoken wrongly."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Squire Graid believes the insult on the road is already speaking to older things in Salisbury."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+    "id":  "hibernia_zone_200_lough_derg_13_a",
+    "name":  "Hard Answer",
+    "category":  "bt_lore",
+    "realm":  3,
+    "storytext":  "Red wolfhounds have begun ranging with dergan furies along the settled paths of Lough Derg. Aziliz believes the two threats are reinforcing one another, and asks for a decisive answer before their attacks reach the paths leading back toward Mag Mell.",
+    "summary":  "Red wolfhounds have begun ranging with dergan furies along the settled paths of Lough Derg. Aziliz believes the two threats are reinforcing one another, and asks for a decisive answer before their attacks reach the paths leading back toward Mag Mell.",
+    "acceptText":  "Aziliz asks you to deal with this local threat.",
+    "finishText":  "The danger recedes and the local paths are safe again.",
+    "minLevel":  10,
+    "maxLevel":  18,
+    "recommendedLevel":  13,
+    "moneyReward":  2070,
+    "expReward":  0,
+    "repeatable":  false,
+    "startNpcIds":  [
+                        "bc051b2d-edc1-4e3d-92b7-9f221a7e3501"
+                    ],
+    "startNpcNames":  [
+                          "Aziliz"
+                      ],
+    "metadata":  {
+                     "chain":  "Independent Lough Derg Tales",
+                     "checklistKey":  "hibernia_zone_200_lough_derg_13_a",
+                     "dbAnchors":  "Verified production: ghastly siabra and dergan fury are Realm=0, level 13, populations 35 and 17 inside ZoneID 200."
+                 },
+    "steps":  [
+                  {
+                      "stepId":  "hib-200-13-a-siabras",
+                      "order":  1,
+                      "type":  "kill_enemies",
+                      "description":  "Disperse three red wolfhound carrying the threat.",
+                      "targetCount":  3,
+                      "mobName":  "red wolfhound"
+                  },
+                  {
+                      "stepId":  "hib-200-13-a-furies",
+                      "order":  2,
+                      "type":  "kill_enemies",
+                      "description":  "Drive back three dergan furies enforcing it.",
+                      "targetCount":  3,
+                      "mobName":  "dergan fury",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The fury breaks and Lough Derg grows quiet without becoming afraid. The next answer will test whether that refusal can hold against a more deliberate bargain."
+                                             }
+                                         ]
+                  }
+              ],
+    "rewardForLevelXp":  18,
+    "optionalRewardItemIds":  [
+                                  "BT_Clikkfire_Staff979",
+                                  "BT_Honeyfang_Blade673",
+                                  "BT_Cliks_Shadowblade491",
+                                  "Hunting_Spear",
+                                  "BT_Celestial_Grasp870",
+                                  "BT_Eirebugs_Embrace903"
+                              ]
+}

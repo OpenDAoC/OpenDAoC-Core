@@ -1,0 +1,291 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-academy-epic-43-symbol-of-the-broken-i"
+       version="3"
+       name="Epic - Symbol of the Broken I"
+       startNpcId="4adf6bdb-420f-49d3-b43a-32c7b3ec5fd0"
+       minLevel="43"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-academy-epic-45-symbol-of-the-broken-ii">
+    <summary>Begin with your class trainer, hear Master Ferowl's warning about Morgana's search for an ancient tower, recover the Book of Arawn and Treefall's bark, and report the danger to your trainer in Camelot.</summary>
+    <story>Morgana is searching for an ancient tower built from the Grimwoods. Your class trainer sends you to Master Ferowl in Cotswold Village, whose account leads from Saelonna's Book of Arawn to Treefall and the bark that reveals the tower's purpose.</story>
+    <notes>Sources: Allakhazam quest 361 and its three linked reward records; the supplied Symbol of the Broken level 43 material; and the Academy live log. The archive identifies Albion, Wizard, Sorcerer, and Minstrel, levels 43 through 50, a completed Arc of Ages prerequisite, a class-trainer opening and final report, Master Ferowl's opening and Book of Arawn handoff, the Saelonna, Treefall, dead Grimwood bark, and Caelin Finan route, plus XP and coin rewards. The archive's 2003 comment records 1,970,786,560 XP; it gives no coin amount. Its older comments disagree about Saelonna and Treefall locations and one 2002 comment reports lower ring bonuses, so the linked reward pages are used for the final ring stats. Live MariaDB verification on 2026-09-27 confirms Master Berwick (Minstrel, class 4, Mob_ID 4adf6bdb-420f-49d3-b43a-32c7b3ec5fd0), Magess Cormac (Sorcerer, class 8, Mob_ID e0a4ea3f-d279-47ee-becf-d4e0db87256a), and Master Grundelth (Wizard, class 7, Mob_ID 78ca1b9f-e4af-4ad9-a998-f7bc0983b78b) in City of Camelot, realm 1, region 10. Shaman Saelonna (Mob_ID 2f60bba8-363b-451d-8d64-a9833f87cd3d, level 44, neutral) is the sole exact named target in Snowdonia, region 239; Treefall (Mob_ID 140ac0c7-51d1-45c0-9f47-9644610d5065, level 49, neutral) is the sole exact named target in the Pennine Mountains, region 239; and Caelin Finan (Mob_ID 7cfdce19-7740-45a9-abc8-679fc4b8b273, level 54, Albion) is at Castle Sauvage. Master Ferowl is represented by the existing NPC Director definition epic-albion-master-ferowl, whose verified spawn is in region 239 at the Cotswold Village area; MariaDB confirms the named Cotswold Village area covers that anchor. The archive's final Master Berwick dialogue is represented by the verified class trainers, with class-specific final steps for Berwick, Cormac, and Grundelth. The trainers are in the verified City of Camelot zone and Caelin is in the verified Castle Sauvage area. The live area table has no named area for either field target, so player text uses their verified zones only. The live item template BT_Cubs_Embrace913 exists as a ring-shaped appearance base but has unrelated level 16 stats; all archive-verified reward values are explicit XML overrides. The linked reward pages identify Bernor's Tarnished Ring as Wizard, Ring of Coruscating Harmony as Minstrel, and Ring of Mental Acuity as Sorcerer. No live reward template with those three display names exists. No archive source publishes a numeric coin amount, so money remains zero pending a source capture rather than an invented value.</notes>
+    <offer-npcs>
+        <npc npcId="4adf6bdb-420f-49d3-b43a-32c7b3ec5fd0"
+             class="4" />
+        <npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a"
+             class="8" />
+        <npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b"
+             class="7" />
+    </offer-npcs>
+    
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="4, 8, 7" />
+        <quest-completed questId="albion-academy-epic-40-arc-of-ages" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="albion_academy_epic_43_book_of_arawn"
+                     count="1" />
+        <remove-item itemId="albion_academy_epic_43_dead_grimwood_bark"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="00-class-trainer-minstrel"
+              optional="true">
+            <title>Master Berwick's Charge</title>
+            <description>Begin the Academy's request with Master Berwick, your Minstrel trainer in Camelot. He will direct you to Master Ferowl in Cotswold Village before the search leaves the city.</description>
+            <goal>Speak with Master Berwick, your Minstrel trainer, in Camelot.</goal>
+            <conditions>
+                <class value="4" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="4adf6bdb-420f-49d3-b43a-32c7b3ec5fd0">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Ferowl has asked the Academy to find someone who can stand against Morgana's work while his own strength fails him. An Arawnite shaman named Saelonna may have seen the future and preserved what Morgana seeks in the Book of Arawn. Your ear for hidden meaning and your discipline as a Minstrel make you suited to carry this matter from rumor into proof. Go to Master Ferowl at the Inn in Cotswold Village and hear the charge from the scholar who first recognized the danger. If Saelonna's knowledge survives, you must bring it back before Morgana can reach it and turn prophecy into another weapon.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="4adf6bdb-420f-49d3-b43a-32c7b3ec5fd0" />
+            </objectives>
+        </step>
+        <step id="00-class-trainer-sorcerer"
+              optional="true">
+            <title>Magess Cormac's Charge</title>
+            <description>Begin the Academy's request with Magess Cormac, your Sorcerer trainer in Camelot. She will direct you to Master Ferowl in Cotswold Village before the search leaves the city.</description>
+            <goal>Speak with Magess Cormac, your Sorcerer trainer, in Camelot.</goal>
+            <conditions>
+                <class value="8" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Ferowl has asked the Academy to find someone who can stand against Morgana's work while his own strength fails him. An Arawnite shaman named Saelonna may have seen the future and preserved what Morgana seeks in the Book of Arawn. Your command of magic and your disciplined judgment as a Sorcerer make you suited to separate a true warning from frightened rumor. Go to Master Ferowl at the Inn in Cotswold Village and hear the charge from the scholar who first recognized the danger. If Saelonna's knowledge survives, you must bring it back before Morgana can reach it and turn prophecy into another weapon.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a" />
+            </objectives>
+        </step>
+        <step id="00-class-trainer-wizard"
+              optional="true">
+            <title>Master Grundelth's Charge</title>
+            <description>Begin the Academy's request with Master Grundelth, your Wizard trainer in Camelot. He will direct you to Master Ferowl in Cotswold Village before the search leaves the city.</description>
+            <goal>Speak with Master Grundelth, your Wizard trainer, in Camelot.</goal>
+            <conditions>
+                <class value="7" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Ferowl has asked the Academy to find someone who can stand against Morgana's work while his own strength fails him. An Arawnite shaman named Saelonna may have seen the future and preserved what Morgana seeks in the Book of Arawn. Your command of destructive power and your patience as a Wizard make you suited to confront the danger without mistaking a dangerous vision for a harmless tale. Go to Master Ferowl at the Inn in Cotswold Village and hear the charge from the scholar who first recognized the danger. If Saelonna's knowledge survives, you must bring it back before Morgana can reach it and turn prophecy into another weapon.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b" />
+            </objectives>
+        </step>
+        <step id="01-ferowl"
+              requiredObjectives="2">
+            <title>Master Ferowl's Warning</title>
+            <description>Master Ferowl waits at the Inn in Cotswold Village with the Academy's warning. Speak with him about the cause, then answer both exact phrases he places before you so the old scholar knows you have accepted the danger rather than merely listened to it.</description>
+            <goal>Speak with Master Ferowl in Cotswold Village about the Academy's warning.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-albion-master-ferowl">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I have requested The Academy send someone who would be able to help. I am far to weak to travel and fear my powers would fail in battle. You don't need to assist this old man, but if you will [take up the cause] to defend this realm from Morgana's evil ways then your help would be welcome. The choice is not a ceremonial phrase: it binds your next journey to a frail scholar's last attempt to keep Morgana from turning an old terror into a weapon against Albion. If you accept, speak the words exactly and carry the weight of this cause beyond the village walls.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="take up the cause">
+                        <actions>
+                            <say-to-player target="event-player">Your choice is a wise one! I will not waste anymore time with banter. There is a rumor of an Arawnite shaman by the name of Saelonna who has seen into the future. The rumors say the shaman has been driven insane by her visions. It is my hope that Saelonna has seen Morgana's evil and perhaps inscribed it in her [Book of Arawn]. The phrase you chose has made this a duty rather than a conversation, and the book may be the only surviving account that can distinguish prophecy from the lie Morgana wants Albion to believe.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Book of Arawn">
+                        <actions>
+                            <say-to-player target="event-player">Seek out this Saelonna within the borders of Snowdonia and retrieve this book at whatever the cost. Return to me when you have completed this task. May your travel be swift and uneventful! The road will take you away from the safety of Camelot and into a place where a shaman's broken visions may hold the only account of Morgana's design. Bring the Book of Arawn back to this same inn, because Ferowl must read what Saelonna preserved before the next name in the prophecy becomes another servant of the Grimwoods.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-albion-master-ferowl"
+                             phrase="take up the cause"
+                             prompt="Master Ferowl has placed the Academy's failing strength and Albion's defense before you. If you accept the burden he cannot carry into battle, answer him with the exact words [take up the cause]. Your response will send the investigation toward Saelonna, whose visions may preserve the warning Morgana would rather see destroyed. Speak only when you understand that this is a commitment to recover the Book of Arawn and return with truth rather than rumor." />
+                <whisper-npc npcId="epic-albion-master-ferowl"
+                             phrase="Book of Arawn"
+                             prompt="Ferowl's first answer has named Saelonna and the record she may have preserved. Tell him you understand the object of the journey by whispering the exact phrase [Book of Arawn]. Those words identify the account you must recover in Snowdonia and bring back to this inn. The book is not a decorative name in the journal; it is the evidence that may connect a shaman's visions to Morgana's attempt to uncover an ancient tower and its buried power." />
+            </objectives>
+        </step>
+        <step id="02-saelonna">
+            <title>The Book of Arawn</title>
+            <description>Shaman Saelonna has been seen north west of Caslte Sauvage in Snowdonia. Her visions may contain the only warning of what Morgana seeks, but the shaman has been driven beyond reason and will not surrender the Book of Arawn willingly.</description>
+            <goal>Defeat Shaman Saelonna in Snowdonia and recover her book.</goal>
+            <objectives>
+                <kill mobId="2f60bba8-363b-451d-8d64-a9833f87cd3d" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_academy_epic_43_book_of_arawn"
+                           count="1" />
+                <message>You recover the Book of Arawn from Shaman Saelonna.</message>
+            </on-complete>
+        </step>
+        <step id="03-book"
+              requiredObjectives="2">
+            <title>The Grimwood Slave</title>
+            <description>Return the Book of Arawn to Master Ferowl at the Inn in Cotswold Village. Hear his account of the undead beast in the Pennine Mountains, then answer the name he gives you before setting out after the ancient tower's last witness.</description>
+            <goal>Give the Book to Ferowl and answer about Treefall.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-albion-master-ferowl">
+                    <on-receive-item itemId="albion_academy_epic_43_book_of_arawn">
+                        <actions>
+                            <say-to-player target="event-player">Oh my! The shaman writes of an undead beast that walks within the Pennine Mountains. This undead beast was not the creation of Morgana, but a beast spawned by the Grimwoods. It seems the wood used in the creation of some acient tower was drawn from the Grimwoods themselves. Some of the necromancers, who harvested this wood, fell prey to the Grimwoods' spells and were turned into eternal slaves. Over the years it seems many of these undead slaves were destroyed. Yet, one of the original necromancers still roams through the mountains. It appears that Morgana has used her own powers to reveal all this beast knew, including its name, Treefall. If this [Treefall] has told Morgana the location of this ancient tower, then it is imperative we locate the beast as well.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-whisper phrase="Treefall">
+                        <actions>
+                            <say-to-player target="event-player">There have been sightings of this beast in the southern portions of the Pennine Mountains. You would be wise to start your search there. Should you encounter this Treefall, slay it and return its remains to Caelin Finan of Castle Sauvage. I believe with the right combination of spells he may be able to delve the location of this tower. Now be on your way! Time is short! The fate of the realm now rests upon this search.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="epic-albion-master-ferowl"
+                              itemId="albion_academy_epic_43_book_of_arawn"
+                              count="1" />
+                <whisper-npc npcId="epic-albion-master-ferowl"
+                             phrase="Treefall"
+                             prompt="Master Ferowl has named the undead beast whose memory may lead to Morgana's ancient tower. Confirm that you understand the next danger by whispering [Treefall]. Then travel into the southern Pennine Mountains, defeat the surviving Grimwood slave, and carry its remains to Caelin Finan at Castle Sauvage. The name is the hinge between Saelonna's prophecy and the Academy's next proof, so answer it exactly before you leave the inn." />
+            </objectives>
+        </step>
+        <step id="04-treefall">
+            <title>Treefall</title>
+            <description>Treefall still roams the Pennine Mountains as one of the Grimwoods' enslaved dead. End his long service and recover the dead bark that may retain the memory of the necromantic tower.</description>
+            <goal>Defeat Treefall and recover the dead bark in the southern Pennine Mountains.</goal>
+            <objectives>
+                <kill mobId="140ac0c7-51d1-45c0-9f47-9644610d5065" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_academy_epic_43_dead_grimwood_bark"
+                           count="1" />
+                <message>You recover dead Grimwood bark from Treefall.</message>
+            </on-complete>
+        </step>
+        <step id="05-caelin"
+              requiredObjectives="2">
+            <title>The Necromantic Tower</title>
+            <description>Deliver the dead Grimwood bark to Caelin Finan at Castle Sauvage, then tell him the bark was taken from a beast named Treefall. His examination may reveal what Morgana hopes to raise from the ancient tower.</description>
+            <goal>Give Caelin Finan the Dead Grimwood Bark and tell him it came from Treefall.</goal>
+            <npc-behaviors>
+                <npc npcId="7cfdce19-7740-45a9-abc8-679fc4b8b273">
+                    <on-whisper phrase="Treefall">
+                        <actions>
+                            <say-to-player target="event-player">Interesting, I have never heard of that name. I will attempt to determine what use this wood may have. One moment please! The Academy's records are old, and an unfamiliar name can be the first sign that the Grimwoods have hidden a history from us. Let me examine it carefully before I tell you what I find. If Treefall was one of the ancient servants bound to that wood, then the bark may carry a warning that no ordinary scholar could recover from a written report alone.</say-to-player>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">Quite interesting indeed! This wood has only been used for one purpose, to build a necromantic altar! This is very bad. If this altar exists, it could be used to summon up demons from places best not spoken about. I assume The Academy has sent you on this mission? It may be wise to inform them of this evil wood and the power it commands! If the grain still carries the memory of its making, then Caelin's reading may reveal more than a mere building material; it may tell us where Morgana intends to strike.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="7cfdce19-7740-45a9-abc8-679fc4b8b273"
+                              itemId="albion_academy_epic_43_dead_grimwood_bark"
+                              count="1" />
+                <whisper-npc npcId="7cfdce19-7740-45a9-abc8-679fc4b8b273"
+                             phrase="Treefall"
+                             prompt="Tell Caelin Finan that the dead Grimwood bark was taken from a beast named [Treefall]. He must know the name before he examines the wood, because the beast's identity connects the Pennine Mountains to the ancient tower and to Morgana's search. Speak the phrase exactly, then listen as Caelin studies the bark and explains why the Academy must be warned about the evil power it commands." />
+            </objectives>
+        </step>
+        <step id="06-trainer-minstrel"
+              optional="true"
+              requiredObjectives="2">
+            <title>Report to Master Berwick</title>
+            <description>Return to Master Berwick in Camelot and tell him Caelin Finan's conclusion about Morgana's interest in raising up demons. The Minstrel trainer who began your inquiry now holds the Academy's reward.</description>
+            <goal>Speak with Master Berwick about Morgana's interest in raising up demons.</goal>
+            <conditions>
+                <class value="4" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="4adf6bdb-420f-49d3-b43a-32c7b3ec5fd0">
+                    <on-whisper phrase="raising up demons">
+                        <actions>
+                            <say-to-player target="event-player">Oh my! This is indeed troubling. I will ask Master Ferowl to consult with us immediately. We must determine if this is truly Morgana's goal. If her chosen path is to summon these demons then we must act at once. Locating and destroying this altar before she has a chance to use it is our only hope. Take this ring as a reward for your trouble. Return to me later and I will inform you of our decision.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="4adf6bdb-420f-49d3-b43a-32c7b3ec5fd0" />
+                <whisper-npc npcId="4adf6bdb-420f-49d3-b43a-32c7b3ec5fd0"
+                             phrase="raising up demons"
+                             prompt="Tell Master Berwick that Caelin Finan's examination points to Morgana's interest in [raising up demons]. The Academy cannot act on a vague fear: Berwick must hear the conclusion, understand that the necromantic altar could summon demons, and decide what the trainers will do next. Speak the phrase exactly after greeting him, then receive the ring prepared for a Minstrel and await the Academy's decision." />
+            </objectives>
+        </step>
+        <step id="06-trainer-sorcerer"
+              optional="true"
+              requiredObjectives="2">
+            <title>Report to Magess Cormac</title>
+            <description>Return to Magess Cormac in Camelot and tell her Caelin Finan's conclusion about Morgana's interest in raising up demons. The Sorcerer trainer who began your inquiry now holds the Academy's reward.</description>
+            <goal>Speak with Magess Cormac about Morgana's interest in raising up demons.</goal>
+            <conditions>
+                <class value="8" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a">
+                    <on-whisper phrase="raising up demons">
+                        <actions>
+                            <say-to-player target="event-player">Oh my! This is indeed troubling. I will ask Master Ferowl to consult with us immediately. We must determine if this is truly Morgana's goal. If her chosen path is to summon these demons then we must act at once. Locating and destroying this altar before she has a chance to use it is our only hope. Take this ring as a reward for your trouble. Return to me later and I will inform you of our decision.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a" />
+                <whisper-npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a"
+                             phrase="raising up demons"
+                             prompt="Tell Magess Cormac that Caelin Finan's examination points to Morgana's interest in [raising up demons]. The Academy cannot act on a vague fear: Cormac must hear the conclusion, understand that the necromantic altar could summon demons, and decide what the trainers will do next. Speak the phrase exactly after greeting her, then receive the ring prepared for a Sorcerer and await the Academy's decision." />
+            </objectives>
+        </step>
+        <step id="06-trainer-wizard"
+              optional="true"
+              requiredObjectives="2">
+            <title>Report to Master Grundelth</title>
+            <description>Return to Master Grundelth in Camelot and tell him Caelin Finan's conclusion about Morgana's interest in raising up demons. The Wizard trainer who began your inquiry now holds the Academy's reward.</description>
+            <goal>Speak with Master Grundelth about Morgana's interest in raising up demons.</goal>
+            <conditions>
+                <class value="7" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b">
+                    <on-whisper phrase="raising up demons">
+                        <actions>
+                            <say-to-player target="event-player">Oh my! This is indeed troubling. I will ask Master Ferowl to consult with us immediately. We must determine if this is truly Morgana's goal. If her chosen path is to summon these demons then we must act at once. Locating and destroying this altar before she has a chance to use it is our only hope. Take this ring as a reward for your trouble. Return to me later and I will inform you of our decision.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b" />
+                <whisper-npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b"
+                             phrase="raising up demons"
+                             prompt="Tell Master Grundelth that Caelin Finan's examination points to Morgana's interest in [raising up demons]. The Academy cannot act on a vague fear: Grundelth must hear the conclusion, understand that the necromantic altar could summon demons, and decide what the trainers will do next. Speak the phrase exactly after greeting him, then receive the ring prepared for a Wizard and await the Academy's decision." />
+            </objectives>
+        </step>
+    </steps>
+        <rewards experience="1970786560" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_academy_epic_43_ring_of_coruscating_harmony" count="1" class="4" />
+        <item itemId="albion_academy_epic_43_ring_of_mental_acuity" count="1" class="8" />
+        <item itemId="albion_academy_epic_43_bernors_tarnished_ring" count="1" class="7" />
+    </rewards>
+</quest>

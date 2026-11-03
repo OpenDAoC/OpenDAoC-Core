@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-midgard-raslen" version="1" name="Raslen" model="221" level="20" size="50" realm="0" speed="210" guild="Niswen&apos;s Companion">
+  <on-spawn><actions><start-attack target="event-player" /></actions></on-spawn>
+</npc>

@@ -25,7 +25,7 @@ namespace DOL.GS.Spells
             if (!base.CheckBeginCast(selectedTarget))
                 return false;
 
-            if (Caster.ControlledBrain == null)
+            if (Caster.ControlledBrain == null && Caster is GamePlayer)
             {
                 MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "PetSpellHandler.CheckBeginCast.NoControlledBrainForCast"), eChatType.CT_SpellResisted);
                 return false;

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data;
 
 namespace DOL.Database
 {
@@ -65,6 +66,14 @@ namespace DOL.Database
 		TObject FindObjectByKey<TObject>(object key)
 			where TObject : DataObject;
 		/// <summary>
+		/// Retrieve a DataObject from database based on its primary key value, optionally loading its relations.
+		/// </summary>
+		/// <param name="key">Primary Key Value</param>
+		/// <param name="loadRelations">Whether relations marked for automatic loading should be populated.</param>
+		/// <returns>Object found or null if not found</returns>
+		TObject FindObjectByKey<TObject>(object key, bool loadRelations = true)
+			where TObject : DataObject;
+		/// <summary>
 		/// Retrieve a Collection of DataObjects from database based on their primary key values
 		/// </summary>
 		/// <param name="keys">Collection of Primary Key Values</param>
@@ -90,6 +99,9 @@ namespace DOL.Database
 		/// <returns>Collection of matching DataObjects</returns>
 		List<TObject> SelectObjects<TObject>(WhereClause whereClause)
 			where TObject : DataObject;
+
+        List<TObject> SelectObjectsRaw<TObject>(string rawWhere)
+            where TObject : DataObject;
 
 		/// <summary>
 		/// Retrieve a Two-Dimensional Collection of DataObjects from database based on the WhereClauseBatch with implied parameters
@@ -182,6 +194,16 @@ namespace DOL.Database
 		/// <returns>True if the Command succeeded</returns>
 		[Obsolete("Raw Non-Query are SQL Only and don't use internal Object Database Implementations...")]
 		bool ExecuteNonQuery(string rawQuery);
+
+		/// <summary>
+		/// Executes a parameterized non-query command.
+		/// </summary>
+		bool ExecuteNonQuery(string rawQuery, IEnumerable<QueryParameter> parameters);
+
+		/// <summary>
+		/// Execute a Raw Reader on the Database.
+		/// </summary>
+		void ExecuteReader(string rawQuery, IEnumerable<QueryParameter> parameters, Action<IDataReader> read);
 		#endregion
 	}
 }

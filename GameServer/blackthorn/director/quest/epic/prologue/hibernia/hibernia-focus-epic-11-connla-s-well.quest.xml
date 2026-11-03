@@ -1,0 +1,490 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="hibernia-focus-epic-11-connla-s-well"
+       version="17"
+       name="Epic - Connla's Well"
+       startNpcId="755b787d-73ce-4b38-86de-b2775642247e"
+       minLevel="11"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="hibernia-focus-epic-15-stolen-ore-i">
+    <summary>Begin with your class trainer and follow the path meant for your calling: face Caora at Connla's Well after nightfall, or carry Slevin's powder and the Empyrean Formula to their appointed keepers. Complete the road opened for your class and claim the reward prepared for your discipline.</summary>
+    <story>The story of Connla's Well takes a different shape for each calling. Eldritches and Wardens travel to Edana in Connla, while Rangers learn the eastern approach from Ronan before facing Caora after dark. Heroes are sent on Slevin's quieter errand instead: carry his rare powder to Viola in Caille, receive the Empyrean Formula, and take it to Maeve near Ardee. Whichever road your trainer opens, the lesson remains the same—the Path of Focus asks you to meet danger with judgment, carry responsibility beyond familiar roads, and finish what your calling has begun.</story>
+    <offer-npcs>
+        <npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb"
+             class="40" />
+        <npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648"
+             class="44" />
+        <npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016"
+             class="50" />
+        <npc npcId="755b787d-73ce-4b38-86de-b2775642247e"
+             class="46" />
+    </offer-npcs>
+    
+    <eligibility>
+        <realm value="Hibernia" />
+        <class-any value="40, 44, 50, 46" />
+        <quest-completed questId="hibernia-focus-epic-07-destructive-forces" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="hibernia_focus_epic_11_powder"
+                     count="1" />
+        <remove-item itemId="hibernia_focus_epic_11_empyrean_formula"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="hear-the-tale-of-connlas-well"
+              optional="true"
+              requiredObjectives="1">
+            <title>The Caoranach at the Well</title>
+            <description>A terrible beast is said to have taken Connla's Well in the Shannon Estuary. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Aodh, your Eldritch trainer, about Connla's Well in Shannon Estuary.</goal>
+            <conditions>
+                <class value="40" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A terrible beast is said to have taken [Connla's Well] in the Shannon Estuary, and the people who live near the water have learned to speak of it quietly. Caora is no common animal to be driven away by a brave shout or a single careless blow. She emerges when night settles over the marsh, so your timing matters as much as your courage. If you intend to follow this story, listen closely to the route and the warning behind it. The Path of Focus begins when you understand the danger before you place yourself within its reach.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Connla's Well">
+                        <actions>
+                            <say-to-player target="event-player">Caora is the name of one of the most feared Caoranachs, and your first charge is not a treasure hunt but a test of whether you can meet that fear without surrendering judgment. Travel south to Connla in the Shannon Estuary and seek Edana there. She knows where the beast emerges after dark, which route will bring you safely to the water, and what must be done before you can claim that the Path of Focus has truly begun. Do not arrive expecting to find the creature beneath the daylight; wait for night, then face the danger with a clear mind.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb"
+                             phrase="Connla's Well"
+                             prompt="Aodh says a terrible beast has taken [Connla's Well]." />
+            </objectives>
+        </step>
+        <step id="hear-the-tale-of-connlas-well-hero"
+              optional="true">
+            <title>The Caoranach at the Well</title>
+            <description>A terrible beast is said to have taken Connla's Well in the Shannon Estuary. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Riofach, your Hero trainer, about Connla's Well in Shannon Estuary.</goal>
+            <conditions>
+                <class value="44" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The path opened for a Hero is not always the path taken by another calling. If you have come seeking the next charge of the Path of Focus, ask me about [Connla's Well] and I will send you to a watcher whose doubts conceal a more useful errand. Listen carefully: your task is not to hunt Caora at once, but to carry a fragile secret through Hibernia and return with the formula that can turn it into a charm. A Hero's strength is measured not only by the battles he wins, but by the trust he can carry safely from one hand to another.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Connla's Well">
+                        <actions>
+                            <say-to-player target="event-player">The tale of Connla's Well has drawn too many eager hands, so your first road leads to Slevin at the guard tower north of Connla, on the road toward Innis Carthaig. He has heard every boast about Caora and every promise of treasure, yet he keeps a powder that the Empyreans value more than the legend. Speak with him patiently, accept the burden he offers, and carry it to Viola in Caille before Maeve near Ardee can shape its purpose into a charm.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648"
+                             phrase="Connla's Well"
+                             prompt="Riofach says a terrible beast has taken [Connla's Well]." />
+            </objectives>
+        </step>
+        <step id="hear-the-tale-of-connlas-well-ranger"
+              optional="true">
+            <title>The Caoranach at the Well</title>
+            <description>A terrible beast is said to have taken Connla's Well in the Shannon Estuary. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Mavelle, your Ranger trainer, about Connla's Well in Shannon Estuary.</goal>
+            <conditions>
+                <class value="50" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A Ranger's lesson begins with knowing the ground beneath the story. Ask me about [Connla's Well], and I will tell you which local guide can distinguish the beast's true lair from the routes worn by travelers who came looking for a legend. Your task is not to trust a rumor or chase a name across the marsh; it is to reach Connla ready to follow a verified route, judge the dangers along the water, and face what waits there with the discipline of your calling. The path will reward patience more than haste.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Connla's Well">
+                        <actions>
+                            <say-to-player target="event-player">Travel to Connla in the Shannon Estuary and find Ronan in the large wooden hut. He knows the road beyond the river and will direct you toward Caora's small lake, where the beast appears after nightfall. Do not mistake every marsh creature or distant movement for the quarry, and do not waste the daylight searching for a creature that belongs to the dark. Listen to Ronan's route, approach from the eastern side when night has fallen, and arrive prepared for the Caoranach. A Ranger who learns the land before drawing a weapon is already halfway to surviving it.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016"
+                             phrase="Connla's Well"
+                             prompt="Mavelle says a terrible beast has taken [Connla's Well]." />
+            </objectives>
+        </step>
+        <step id="hear-the-tale-of-connlas-well-warden"
+              optional="true">
+            <title>The Caoranach at the Well</title>
+            <description>A terrible beast is said to have taken Connla's Well in the Shannon Estuary. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Labhras, your Warden trainer, about Connla's Well in Shannon Estuary.</goal>
+            <conditions>
+                <class value="46" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="755b787d-73ce-4b38-86de-b2775642247e">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Warden's path asks you to hear the land before you challenge it. Ask me about [Connla's Well], and I will name the guide in Connla who understands the old waterway and the creature that has made its small lake a place of fear. You will need more than strength there: you will need patience, a clear route, and the resolve to meet a beast whose legend has outlived many of the people who first gave it a name.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Connla's Well">
+                        <actions>
+                            <say-to-player target="event-player">Go south to Connla in the Shannon Estuary and speak with Edana. She will tell you how Caora claims the small lake northeast of town when night comes and how the river branches before the lake comes into view. Follow her directions rather than wandering through the marsh, then return after dark to Connla's Well prepared to confront the Caoranach. A Warden protects life by understanding what threatens it, and by having the patience to face the source of the danger instead of striking blindly at every creature along the road.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="755b787d-73ce-4b38-86de-b2775642247e"
+                             phrase="Connla's Well"
+                             prompt="Labhras says a terrible beast has taken [Connla's Well]." />
+            </objectives>
+        </step>
+        <step id="ask-edana-about-caora-eldritch"
+              optional="true">
+            <title>Edana's Account</title>
+            <description>Edana knows where Caora emerges after dark at the small lake northeast of Connla. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Edana in Connla about Caora at the well.</goal>
+            <conditions>
+                <class value="40" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="d44e0ec5-0615-4dfd-adb1-d9e2b72a7076">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have come from the Eldritch trainer with the old name on your lips, but a name alone does not reveal where a Caoranach waits. Ask me about [Caora at the well], and I will give you the route through the marsh: follow the river, take the correct branch, and continue toward the small lake where mermen gather. Remember that Caora belongs to the night. Do not spend the daylight searching for her or let the darkness make you reckless. Once you understand the road, return after nightfall and carry the Path of Focus into Caora's reach with a clear mind and enough power left to finish the fight.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Caora at the well">
+                        <actions>
+                            <say-to-player target="event-player">Caora emerges at night near the small lake northeast of Connla. Follow the road toward the river and take the right-hand branch when the water divides. Continue toward the lake and keep your attention on the approach, where mermen may make the journey costly before you reach the true danger. They are only the warning. Wait until darkness has settled before you expect Caora to appear, then face the Caoranach with enough strength to survive the fight and any young that may accompany her.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="d44e0ec5-0615-4dfd-adb1-d9e2b72a7076"
+                             phrase="Caora at the well"
+                             prompt="Ask Edana about [Caora at the well]." />
+            </objectives>
+        </step>
+        <step id="ask-edana-about-caora-warden"
+              optional="true">
+            <title>Edana's Account</title>
+            <description>Edana knows where Caora emerges after dark at the small lake northeast of Connla. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Edana in Connla about Caora at the well.</goal>
+            <conditions>
+                <class value="46" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="d44e0ec5-0615-4dfd-adb1-d9e2b72a7076">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Your Warden's training has brought you to the right town, but the lake will not yield its danger to someone who follows a rumor blindly. Ask me about [Caora at the well], and I will explain how the river divides before the hidden water and where the mermen make their noisy guard. Carry that knowledge with care, return when night has fallen, and do not confuse daylight silence with safety. The land is part of the trial, and every careless step can leave you weakened before Caora emerges. Protecting the living water begins with reaching it wisely, not with rushing toward the first threat that moves.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Caora at the well">
+                        <actions>
+                            <say-to-player target="event-player">Go northeast from Connla toward the small lake beyond the river, but remember that Caora emerges only after dark. When the current splits, take the right branch and keep to the route until you reach the water. Mermen nearby are not the creature you seek, though they can make the approach dangerous and drain the strength of an unprepared traveler. Return at night and wait for Caora to appear farther in, guarding the lake she has claimed. Be ready for a hard fight, and remember that a Caoranach may be accompanied by young, turning an already difficult battle into a true test of endurance.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="d44e0ec5-0615-4dfd-adb1-d9e2b72a7076"
+                             phrase="Caora at the well"
+                             prompt="Ask Edana about [Caora at the well]." />
+            </objectives>
+        </step>
+        <step id="ask-ronan-about-caora"
+              optional="true">
+            <title>Ronan's Route</title>
+            <description>Ronan knows the eastern approach to Caora's lake beyond Connla and when she emerges after dark. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Ronan in Connla about Caora east of the river.</goal>
+            <conditions>
+                <class value="50" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="1c1a183e-a263-4864-90d7-f3044104e63f">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A Ranger should not enter the Shannon Estuary by memory alone. Ask me about [Caora east of the river], and I will tell you how the road bends beyond Connla, where the river gives way to the eastern bank, and which dangers belong only to the ordinary life of the marsh. The creature you seek appears only after nightfall, so do not mistake daylight quiet for an empty lair. Take the route seriously, keep your senses open, and let the land guide you toward the place where Caora waits. The better you understand the approach, the less chance the beast has to choose the terms of the fight.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Caora east of the river">
+                        <actions>
+                            <say-to-player target="event-player">Leave Connla by the road and follow the eastern side of the river. At the three-way crossing, take the right-hand route toward the small lake, but make the final approach after nightfall, when Caora can be found there. Mermen move through the water and can make the journey costly, but they are not the quarry. Caora waits beyond the first danger, and the lake is her lair rather than a place to rest. Conserve your strength on the road, prepare for a hard fight, and finish the task your trainer placed in your hands when the night reveals its true danger.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="1c1a183e-a263-4864-90d7-f3044104e63f"
+                             phrase="Caora east of the river"
+                             prompt="Ask Ronan about [Caora east of the river]." />
+            </objectives>
+        </step>
+        <step id="find-caora-at-connlas-well-eldritch"
+              optional="true">
+            <title>The Lake's Boundary</title>
+            <description>After nightfall, reach Connla's Well and face Caora when she emerges to guard the lake. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Defeat Caora at Connla's Well after dark.</goal>
+            <conditions>
+                <class value="40" />
+            </conditions>
+            <objectives>
+                <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
+            </objectives>
+        </step>
+        <step id="find-caora-at-connlas-well-warden"
+              optional="true">
+            <title>The Lake's Boundary</title>
+            <description>After nightfall, reach Connla's Well and face Caora when she emerges to guard the lake. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Defeat Caora at Connla's Well after dark.</goal>
+            <conditions>
+                <class value="46" />
+            </conditions>
+            <objectives>
+                <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
+            </objectives>
+        </step>
+        <step id="find-caora-at-connlas-well-ranger"
+              optional="true">
+            <title>The Lake's Boundary</title>
+            <description>After nightfall, reach Connla's Well and face Caora when she emerges to guard the lake. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Defeat Caora at Connla's Well after dark.</goal>
+            <conditions>
+                <class value="50" />
+            </conditions>
+            <objectives>
+                <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
+            </objectives>
+        </step>
+        <step id="ask-slevin-about-caora"
+              optional="true">
+            <title>Slevin's Doubt</title>
+            <description>Slevin asks whether you have come in pursuit of the famed Caora. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Slevin in Shannon Estuary about the famed Caora.</goal>
+            <conditions>
+                <class value="44" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">What brings you to this lonely watchtower? If you have crossed the road from Connla in search of the [famed Caora], you are not the first hopeful traveler to arrive carrying that story. Many have come expecting a hidden treasure and left with nothing but mud on their boots and a sharper respect for the marsh. Tell me whether you are truly following Caora's legend, or whether you are willing to hear of a more useful task.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="famed Caora">
+                        <actions>
+                            <say-to-player target="event-player">Well, let me tell you about that nonsense. There is no truth in the tale of a treasure hidden inside Connla's Well. After all these years, someone would have killed that foul creature and returned with proof if the story were worth half the breath spent repeating it. The legend has sent too many people into danger for too little reason. I know of something real, however, and it may serve you better than another foolish hunt, if you are [interested in hearing] it.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"
+                             phrase="famed Caora"
+                             prompt="Slevin asks whether you are after the [famed Caora]." />
+            </objectives>
+        </step>
+        <step id="hear-slevins-real-prize"
+              optional="true">
+            <title>The Empyrean Formula</title>
+            <description>Slevin dismisses the well as a treasure-seeker's tale, but claims to know of a prize that is real. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Tell Slevin in Shannon Estuary that you are interested in hearing.</goal>
+            <conditions>
+                <class value="44" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The heart of the well is a treasure-seeker's tale, repeated by people who would rather chase a rumor than earn a useful name. I have watched travelers exhaust themselves over that story while ignoring the work that actually matters in Hibernia. There is a real opportunity here, one that calls for patience, trust, and a willingness to carry another person's burden. If you are [interested in hearing] it, I will explain what the Empyreans value and why I need a capable traveler.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="interested in hearing">
+                        <actions>
+                            <say-to-player target="event-player">The Empyreans possess a formula for shaping a magical charm, but they do not hand it to every wanderer who asks. They guard their knowledge carefully, and their patience is shorter than their memory. I happen to possess a powder they have difficulty finding, a small thing that means more to them than the treasure in Caora's legend means to the people who repeat it. If you are willing to carry the burden, I will give you the [powder to take to Caille]. Trade it to Viola in Caille, in Bri Leith, and she will give you the formula and tell you where it must go next.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"
+                             phrase="interested in hearing"
+                             prompt="Slevin will tell you what is truly worthwhile if you are [interested in hearing] it." />
+            </objectives>
+        </step>
+        <step id="accept-the-powder"
+              optional="true">
+            <title>Powder for Caille</title>
+            <description>Slevin is prepared to surrender the powder needed in Caille once you accept the burden of carrying it.</description>
+            <goal>Speak with Slevin in Shannon Estuary about taking the powder to Caille.</goal>
+            <conditions>
+                <class value="44" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Then understand what you are accepting before you ask. The [powder to take to Caille] is small, but it carries a promise between people who do not easily trust one another. Keep it safe, take it directly to Viola, and do not waste time trying to sell it or use it yourself. She will exchange it for the Empyrean Formula, and that formula must reach Maeve before its purpose can be revealed. If you are ready to carry the responsibility, say the phrase and I will place the powder in your hands.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="powder to take to Caille">
+                        <actions>
+                            <say-to-player target="event-player">When you reach Caille, look for Viola and give her the powder without delay. She will recognize what it is and exchange it for the Empyrean Formula. Listen when she tells you where to take that formula, because the bargain is only the middle of the road and not its conclusion. Keep the item secure, travel onward as she directs, and remember that a secret carried carelessly can be more dangerous than a weapon. Maeve, the Old Crone near Ardee, is the one who can complete the work.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"
+                             phrase="powder to take to Caille"
+                             prompt="Slevin offers you the [powder to take to Caille]." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="hibernia_focus_epic_11_powder"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="offer-viola-the-powder"
+              optional="true">
+            <title>Viola of Caille</title>
+            <description>Carry the Powder Slevin gave you to Viola in Caille. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Viola in Valley of Bri Leith about the powder.</goal>
+            <conditions>
+                <class value="44" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="109f2fb1-67ee-40f9-8f9f-5042be973567">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Welcome to Caille, traveler. The road here is long enough to test whether a message was entrusted to the right hands. Have you brought [the powder] from Slevin? If you have, keep it ready and tell me plainly why you carry it. The Empyreans will not wait forever, and neither will the purpose hidden inside the exchange. Give me what Slevin sent, and I will provide the formula that must continue its journey.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the powder">
+                        <actions>
+                            <say-to-player target="event-player">Give me Slevin's powder, and I will give you the Empyrean Formula in return. This is an exchange of trust rather than a common market bargain, so do not mistake its simplicity for a lack of importance. Once the powder leaves your hands, the next responsibility becomes yours again: protect the formula, follow the instructions that accompany it, and carry it to the person who can read its hidden purpose.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="109f2fb1-67ee-40f9-8f9f-5042be973567"
+                             phrase="the powder"
+                             prompt="Viola asks whether you have [the powder]." />
+            </objectives>
+        </step>
+        <step id="trade-the-powder"
+              optional="true">
+            <title>The Empyrean Trade</title>
+            <description>Give Slevin's Powder to Viola and receive the Empyrean Formula. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Powder to Viola in Valley of Bri Leith.</goal>
+            <conditions>
+                <class value="44" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="109f2fb1-67ee-40f9-8f9f-5042be973567">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Give me Slevin's powder and the formula is yours. I will accept the parcel as proof that you were trusted with this errand, but the exchange does not end your duty. The Empyrean Formula is meant for Maeve, the Old Crone near Ardee, and it must reach her before its magic can be shaped into the charm promised by this journey. Carry it carefully and do not open, lose, or barter it along the road. A promise is only complete when it reaches the person who can fulfill it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="hibernia_focus_epic_11_powder">
+                        <actions>
+                            <say-to-player target="event-player">Good. Now take this formula to Maeve, the Old Crone, near Ardee. She is the one who knows how to turn the Empyrean promise into something you can carry beyond this quest. Do not delay on the road, and do not let anyone persuade you that the formula is merely another piece of parchment or a trinket for trade. Its value lies in what Maeve can do with it, so place it in her hands and let the final part of the work begin.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="109f2fb1-67ee-40f9-8f9f-5042be973567"
+                              itemId="hibernia_focus_epic_11_powder"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="hibernia_focus_epic_11_powder"
+                             count="1" />
+                <give-item itemId="hibernia_focus_epic_11_empyrean_formula"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="speak-with-maeve"
+              optional="true">
+            <title>Maeve, the Crone</title>
+            <description>Carry the Empyrean Formula from Viola to Maeve near Ardee. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Maeve, the Crone near Ardee in Ardee about a long journey.</goal>
+            <conditions>
+                <class value="44" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You look as though you have just returned from [a long journey], and the road has left its mark upon you. Travelers do not come to my door carrying that kind of weariness without a purpose. If Viola sent you onward from Caille, then you are carrying something whose meaning is not obvious to the untrained eye. Speak plainly, set aside the dust of the road, and tell me whether you have brought the Empyrean Formula that Slevin's bargain placed in your care.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="a long journey">
+                        <actions>
+                            <say-to-player target="event-player">From Bri Leith, perhaps? Then I know what has brought you here. Viola would not send the formula onward without reason, and Slevin would not surrender his powder unless he believed the errand might reach my hands. Give me the Empyrean Formula and I will study what it asks of me. The work is delicate, and the result belongs to the path you have walked, so do not expect a common trinket. Hand it over, and I will see what I can fashion for you.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4"
+                             phrase="a long journey"
+                             prompt="Maeve says you look as though you have returned from [a long journey]." />
+            </objectives>
+        </step>
+        <step id="give-maeve-the-formula"
+              optional="true">
+            <title>A Formula Read Once</title>
+            <description>Give the Empyrean Formula to Maeve so she can read its magic. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the Empyrean Formula to Maeve, the Crone near Ardee.</goal>
+            <conditions>
+                <class value="44" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hand over the Empyrean Formula and I will see what I can fashion for you. The powder, the journey to Caille, and the exchange with Viola were all necessary before this moment could arrive. I must read the formula carefully, because its magic is not meant to be repeated once the words have given up their secret. Trust the work to me, keep your expectations measured, and understand that the charm will carry the mark of the path your own calling has opened.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="hibernia_focus_epic_11_empyrean_formula">
+                        <actions>
+                            <say-to-player target="event-player">Here is the charm your road has earned. Do not send everyone you know to my door demanding the same service; the Empyrean Formula is magical, and once it has been read, its secret is gone. What I have made is bound to this single journey and to the calling that brought you here. Keep it safely, and when you reach level 15, return to your Path of Focus trainer in Tir na Nog. Your next charge will be waiting there, along with the consequences of everything you have learned on this road.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="391f642e-4790-47e6-91be-6b7f5a01fda4"
+                              itemId="hibernia_focus_epic_11_empyrean_formula"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="hibernia_focus_epic_11_empyrean_formula"
+                             count="1" />
+            </on-complete>
+        </step>
+    </steps>
+                                <rewards experience="76000" money="1500" realmPoints="0" bountyPoints="0">
+                    <item itemId="hibernia_focus_epic_11_eldritch_charm" count="1" class="40" choice="true" />
+                    <item itemId="hibernia_focus_epic_11_eldritch_staff_of_inner_power" count="1" class="40" choice="true" />
+                    <item itemId="hibernia_focus_epic_11_hero_charm" count="1" class="44" choice="true" />
+                    <item itemId="hibernia_focus_epic_11_ranger_charm" count="1" class="50" choice="true" />
+                    <item itemId="hibernia_focus_epic_11_ranger_jewel_of_speed" count="1" class="50" choice="true" />
+                    <item itemId="hibernia_focus_epic_11_warden_charm" count="1" class="46" choice="true" />
+                    <item itemId="hibernia_focus_epic_11_warden_gloves_of_agility" count="1" class="46" choice="true" />
+                    <item itemId="dbe_361433" count="1" class="44" choice="true" />
+                </rewards>
+</quest>

@@ -76,7 +76,7 @@ namespace DOL.GS
         public override void StartAttack(GameObject target)//Aros is Caster so he will not use melee attacks
         {
         }
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			foreach (GameNPC npc in GetNPCsInRadius(5000))
 			{
@@ -92,7 +92,7 @@ namespace DOL.GS
 				case 1: BroadcastMessage("'You will remember my name! " + Name + "!'"); break;
 				case 2: BroadcastMessage(Name + " trips and falls on the hard stone floor."); break;
 			}
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
         }
         public override void DealDamage(AttackData ad)
         {
@@ -241,6 +241,7 @@ namespace DOL.AI.Brain
 		{
 			if (HasAggro)
 			{
+				PruneInactivePlayers(Enemys_To_Debuff);
 				foreach (GamePlayer player in Body.GetPlayersInRadius(2000))
 				{
 					if (player != null && player.IsAlive && player.Client.Account.PrivLevel == 1 && player.CharacterClass is not ClassDisciple)

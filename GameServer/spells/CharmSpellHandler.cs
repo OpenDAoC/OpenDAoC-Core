@@ -60,6 +60,11 @@ namespace DOL.GS.Spells
             base.FinishSpellCast(target);
         }
 
+        public override int CalculateEnduranceCost()
+        {
+            return 5;
+        }
+
         /// <summary>
         /// Specifies whether the effect is resisted or applied to the target after OnSpellPulse() or FinishSpellCast()
         /// </summary>
@@ -112,7 +117,11 @@ namespace DOL.GS.Spells
                 MessageToCaster(LanguageMgr.GetTranslation(casterPlayer.Client, "GamePlayer.Target.Spell.SelectATarget"), eChatType.CT_SpellResisted);
                 return false;
             }
-
+            if (charmMob.EchoCamp != null)
+            {
+                MessageToCaster("This monster can not currently be charmed", eChatType.CT_SpellResisted);
+                return false;
+            }
             if (!base.CheckEndCast(charmMob))
                 return false;
 
@@ -196,7 +205,7 @@ namespace DOL.GS.Spells
                         isCharmable = false;
                     if (charmMob is Recharger) // Item recharge NPCs
                         isCharmable = false;
-                    if (charmMob is GameEpicBoss or GameEpicNPC) // Any epic mobs or bosses
+                    if (charmMob is GameEpicBoss or GameEpicNPC or FrontierNamedMob) // Any epic mobs or bosses
                         isCharmable = false;
 
                     // If the mob's ClassType matches any of the above, it cannot be charmed
@@ -293,16 +302,14 @@ namespace DOL.GS.Spells
                 if (Spell.Pulse == 1)
                 {
                     // If the target mob's level surpasses Spell.Value
-                    if (charmMob.Level > Spell.Value)
+                    if (charmMob.LevelToUse > Spell.Value)
                     {
                         // Message: {0} is too strong for you to charm!
                         MessageToCaster(LanguageMgr.GetTranslation(casterPlayer.Client, "CharmSpell.EndCast.Fail.TooStrong", charmMob.GetName(0, true)), eChatType.CT_SpellResisted);
                         return false;
                     }
-                    // If the target mob's level surpasses 110% of the Caster's modified skill
-                    if (charmMob.Level > casterPlayer.GetModifiedSpecLevel(m_spellLine.Spec) * 1.1)
+                    if (charmMob.LevelToUse > casterPlayer.GetModifiedSpecLevel(m_spellLine.Spec) * 1.1)
                     {
-                        // Message: {0} is too strong for you to charm!
                         MessageToCaster(LanguageMgr.GetTranslation(casterPlayer.Client, "CharmSpell.EndCast.Fail.TooStrong", charmMob.GetName(0, true)), eChatType.CT_SpellResisted);
                         return false;
                     }
@@ -319,7 +326,7 @@ namespace DOL.GS.Spells
                 {
                     // Check first if the target mob's level surpasses the Caster's level
                     // Mob level cannot exceed the Caster's level
-                    if (charmMob.Level > Caster.Level)
+                    if (charmMob.LevelToUse > Caster.LevelToUse)
                     {
                         // Message: {0} is too strong for you to charm!
                         MessageToCaster(LanguageMgr.GetTranslation(casterPlayer.Client, "CharmSpell.EndCast.Fail.TooStrong", charmMob.GetName(0, true)), eChatType.CT_SpellResisted);
@@ -329,7 +336,7 @@ namespace DOL.GS.Spells
                     // Then check if the target mob's level surpasses Spell.Value
                     // Mob level cannot exceed the Caster's "sweet spot"
                     // The sweet spot formula is ((Caster.Level * 0.66) + (ModifiedSpec * 0.33)
-                    if (charmMob.Level > Spell.Value)
+                    if (charmMob.LevelToUse > Spell.Value)
                     {
                         // Message: {0} is too strong for you to charm!
                         MessageToCaster(LanguageMgr.GetTranslation(casterPlayer.Client, "CharmSpell.EndCast.Fail.TooStrong", charmMob.GetName(0, true)), eChatType.CT_SpellResisted);
@@ -392,19 +399,16 @@ namespace DOL.GS.Spells
                      * The higher your spec level, the greater your chance of controlling.
                      */
 
-                    // double diffLevel = (Caster.Level / 1.5 + Caster.GetModifiedSpecLevel(m_spellLine.Spec) / 3) - target.Level;
-                    double sweetSpot = Caster.Level * 0.66 + Caster.GetModifiedSpecLevel(m_spellLine.Spec) * 0.33 - target.Level;
+                    double levelDiff = Math.Max(0, target.LevelToUse - 50);
+                    double sweetSpot = Caster.LevelToUse * 0.66
+                                     + Caster.GetModifiedSpecLevel(m_spellLine.Spec) * 0.33
+                                     - target.LevelToUse
+                                     - levelDiff * 0.30;
 
                     if (sweetSpot >= 0)
-                    {
-                        resistChance = 10 - sweetSpot * 3;
-                        resistChance = Math.Max(resistChance, 1);
-                    }
+                        resistChance = Math.Max(1, 10 - sweetSpot * 3);
                     else
-                    {
-                        resistChance = (10 + sweetSpot * -1.5) * 3;
-                        resistChance = Math.Min(resistChance, 99);
-                    }
+                        resistChance = Math.Min(99, 10 - sweetSpot * 3 + sweetSpot * (sweetSpot * 0.75));
                 }
                 else
                     resistChance = 100 - CalculateToHitChance(target);
@@ -756,3 +760,5 @@ namespace DOL.GS.Spells
          */
     }
 }
+
+

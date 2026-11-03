@@ -1,0 +1,33 @@
+{
+  "zones": [
+    {
+      "zone": 0,
+      "comparisons": 100,
+      "matches": 98,
+      "mismatches": 2,
+      "file": "parity-zone000-first100-valid.csv"
+    },
+    {
+      "zone": 1,
+      "comparisons": 100,
+      "matches": 98,
+      "mismatches": 2,
+      "file": "parity-zone001-first100-valid.csv"
+    },
+    {
+      "zone": 19,
+      "comparisons": 100,
+      "matches": 98,
+      "mismatches": 2,
+      "file": "parity-zone019-first100-valid.csv"
+    },
+    {
+      "zone": 50,
+      "comparisons": 100,
+      "matches": 99,
+      "mismatches": 1,
+      "file": "parity-zone050-first100-valid.csv"
+    }
+  ],
+  "warning": "Original server runtime eye64; all actual client replies. Placement failures and replay diagnoses retained separately; no corrected-height client results included."
+}

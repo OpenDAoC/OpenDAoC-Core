@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 
 namespace DOL.GS.Housing
 {
@@ -60,7 +61,7 @@ namespace DOL.GS.Housing
 			else
 			{
 				if (HouseMgr.IsOwner(DatabaseItem, player))
-					player.Out.SendMerchantWindow(HouseTemplateMgr.GetLotMarkerItems(this), eMerchantWindowType.Normal);
+					player.Out.SendMerchantWindow(HouseTemplateMgr.GetLotMarkerItems(this), eMerchantWindowType.HousingDeedMenu);
 				else
 					ChatUtil.SendSystemMessage(player, "You do not own this lot!");
 			}
@@ -92,6 +93,14 @@ namespace DOL.GS.Housing
 					DatabaseItem.LastPaid = DateTime.Now;
 					DatabaseItem.OwnerID = player.ObjectId;
 					CreateHouse(player, 0);
+
+					AuditLogService.Record(player, AuditLogService.HouseLotPurchased, new
+					{
+						player = AuditLogService.SnapshotPlayer(player),
+						house = AuditLogService.SnapshotHouse(DatabaseItem),
+						price = totalCost,
+						purchaseType = "lot"
+					});
 				}
 				else
 				{
@@ -153,6 +162,13 @@ namespace DOL.GS.Housing
 					default:
 						return false;
 				}
+
+				AuditLogService.Record(player, AuditLogService.HouseBuilt, new
+				{
+					player = AuditLogService.SnapshotPlayer(player),
+					house = AuditLogService.SnapshotHouse(DatabaseItem),
+					deed = AuditLogService.SnapshotItem(item)
+				});
 
 				player.Inventory.RemoveItem(item);
 

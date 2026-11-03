@@ -13,19 +13,14 @@ namespace DOL.GS.RealmAbilities
 
         public override int GetReUseDelay(int level)
         {
-            return 900;
+            return 600;
         }
 
         public override int CostForUpgrade(int level)
         {
             return 10;
         }
-
-        public override bool CheckRequirement(GamePlayer player)
-        {
-            return AtlasRAHelpers.GetAugAcuityLevel(player) >= 3;
-        }
-
+        
         public override void Execute(GameLiving living)
         {
             if (CheckPreconditions(living, DEAD | SITTING | MEZZED | STUNNED))

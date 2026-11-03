@@ -41,14 +41,17 @@ namespace DOL.GS.Commands
                     };
 
                     foreach (GamePlayer player in ClientService.Instance.GetPlayers())
-                        player.Out.SendCustomTextWindow(LanguageMgr.GetTranslation(player.Client, "GMCommands.Announce.WindowAnnounce", client.Player.Name), messages);
+                    {
+                        // player.Out.SendCustomTextWindow(LanguageMgr.GetTranslation(player.Client, "GMCommands.Announce.WindowAnnounce", client.Player.Name), messages);
+                        player.Out.SendCustomTextWindow("Announcement", messages);
+                    }
 
                     break;
                 }
                 case "send":
                 {
                     foreach (GamePlayer player in ClientService.Instance.GetPlayers())
-                        player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client, "GMCommands.Announce.SendAnnounce", message), eChatType.CT_Send, eChatLoc.CL_ChatWindow);
+                        player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client, "GMCommands.Announce.SendAnnounce", message), eChatType.CT_Important, eChatLoc.CL_ChatWindow);
 
                     break;
                 }
@@ -62,7 +65,10 @@ namespace DOL.GS.Commands
                 case "confirm":
                 {
                     foreach (GamePlayer player in ClientService.Instance.GetPlayers())
-                        player.Out.SendDialogBox(eDialogCode.SimpleWarning, 0, 0, 0, 0, eDialogType.Ok, true, LanguageMgr.GetTranslation(player.Client, "GMCommands.Announce.ConfirmAnnounce", client.Player.Name, message));
+                    {
+                        // player.Out.SendDialogBox(eDialogCode.SimpleWarning, 0, 0, 0, 0, eDialogType.Ok, true, LanguageMgr.GetTranslation(player.Client, "GMCommands.Announce.ConfirmAnnounce", client.Player.Name, message));
+                        player.Out.SendDialogBox(eDialogCode.SimpleWarning, 0, 0, 0, 0, eDialogType.Ok, true, $"Announcement: {message}");
+                    }
 
                     break;
                 }

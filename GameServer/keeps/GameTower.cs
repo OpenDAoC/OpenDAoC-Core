@@ -57,6 +57,11 @@ namespace DOL.GS.Keeps
 			return 12 * 60 * 1000;
 		}
 
+		public override int CalculateTimeToDowngrade()
+		{
+			return (12 * 60 * 1000) / KEEP_DOWNGRADE_SPEED_MULTIPLIER;
+		}
+
 		/// <summary>
 		/// The checks we need to run before we allow a player to claim
 		/// </summary>
@@ -68,13 +73,13 @@ namespace DOL.GS.Keeps
 			if (player.Client.Account.PrivLevel > 1)
 				return true;
 
-			if (player.Group == null)
+			if (ServerProperties.Properties.CLAIM_NUM > 1 && player.Group == null)
 			{
 				player.Out.SendMessage("You must be in a group to claim.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
 			}
 
-			if (player.Group.MemberCount < ServerProperties.Properties.CLAIM_NUM / 2)
+			if (player.Group != null && player.Group.MemberCount < ServerProperties.Properties.CLAIM_NUM / 2)
 			{
 				player.Out.SendMessage("You need " + ServerProperties.Properties.CLAIM_NUM / 2 + " players to claim.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;

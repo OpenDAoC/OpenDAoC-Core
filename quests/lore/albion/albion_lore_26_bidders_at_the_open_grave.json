@@ -1,0 +1,91 @@
+{
+  "id": "albion_lore_26_bidders_at_the_open_grave",
+  "name": "Bidders at the Open Grave",
+  "storytext": "The assembled rubbings reveal more than a counterfeit crown. Tiny lot numbers run along its rim, assigning pieces of the dead king's story to anonymous bidders. The auction is being managed from a tent camp southwest of the stone circle, where mercenaries sell contracts promising ancestry, omens, and convenient witnesses.",
+  "summary": "Carry the assembled pattern southwest to the tomb-raider camp and seize four auction contracts.",
+  "acceptText": "The rubbings point southwest. Whoever buys four matching contracts will possess enough invented history to present a royal claim.",
+  "finishText": "The four contracts name the same auctioneer: Berik Liglim. Each buyer paid for a different virtue of kingship, but every payment leads to Berik's bone seal nearby.",
+  "minLevel": 25,
+  "maxLevel": 31,
+  "recommendedLevel": 26,
+  "moneyReward": 0,
+  "expReward": 10000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "questDependency": "albion_lore_25_the_crown_sold_by_the_inch",
+  "startQuestOnFinishId": "albion_lore_27_beriks_final_lot",
+  "startNpcIds": [
+    "a71c4f09-3711-4e18-be2b-49656a628b82"
+  ],
+  "startNpcNames": [
+    "Laius' Spirit"
+  ],
+  "metadata": {
+    "chain": "The Auction of the Empty Crown",
+    "chapterRole": "The sale of invented ancestry",
+    "overarchingStory": "Mercenary tomb raiders are manufacturing a saleable royal pedigree from Salisbury's graves. Their auction treats memory as merchandise, hires the dead as unwilling witnesses, and promises a crown to whoever can afford enough fragments. The player follows the lots from chalk rubbings to contracts, breaks the auctioneer's seal, and prevents Croaker Jigdorn from raising a purchased king.",
+    "route": "Auto-starts at the southeastern stone-circle raider cluster. Tomb Raider Tentcamp at 593358,604612 is southwest; mercenary tomb raiders carrying contracts cluster roughly 600000,604000, a short walk east of the camp controller. Quest 3 starts where the fourth contract drops.",
+    "dbAnchors": "Verified in production MariaDB: Tomb Raider Tentcamp is an exploration area controller Region=239 at 593358,604612; mercenary tomb raider Realm=0 level 26-28 count=50, including herald Mob_ID=d4bad005-5db3-453c-8003-24230116e450 level=26 at 599696,605155 and a dense cluster around 599600-601600,602800-605200."
+  },
+  "steps": [
+    {
+      "stepId": "alb-empty-crown-26-tentcamp",
+      "order": 1,
+      "type": "travel_to_area",
+      "description": "Follow the lot numbers southwest to the Tomb Raider Tentcamp.",
+      "targetCount": 1,
+      "areaName": "Tomb Raider Tentcamp",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "DestroyItem",
+          "data": "BT_Stolen_Grave_Rubbing",
+          "data2": "3"
+        },
+        {
+          "type": "CustomClass",
+          "data": "TriggerResultHandler_QuestScene",
+          "data2": "[{\"delayMs\":250,\"type\":\"npc_turn_to_player\",\"npcId\":\"d4bad005-5db3-453c-8003-24230116e450\",\"npcName\":\"mercenary tomb raider\",\"radius\":8000},{\"delayMs\":600,\"type\":\"say_to_player\",\"data\":\"Unauthorized bidder! Your deposit will be taken from the body.\",\"npcId\":\"d4bad005-5db3-453c-8003-24230116e450\",\"npcName\":\"mercenary tomb raider\",\"radius\":8000},{\"delayMs\":1200,\"type\":\"npc_attack_player\",\"data\":\"250\",\"npcId\":\"d4bad005-5db3-453c-8003-24230116e450\",\"npcName\":\"mercenary tomb raider\",\"radius\":8000}]"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The three rubbings align with chalk marks on the auction board, then crumble as the damp canvas smears them. An auction herald spots the intrusion and charges from the contract-holders east of camp."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-empty-crown-26-contracts",
+      "order": 2,
+      "type": "recover_item_from_enemy",
+      "description": "Recover four grave-auction contracts from the mercenary tomb raiders east of camp.",
+      "targetCount": 4,
+      "mobName": "mercenary tomb raider",
+      "regionId": 239,
+      "itemId": "BT_Grave_Auction_Contract",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Another contract joins the stack: courage, mercy, victory, or bloodline sold separately, each certified by Berik Liglim."
+        }
+      ]
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "BT_Grave_Auction_Contract",
+      "Name": "Grave-Auction Contract",
+      "Level": 26,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 498,
+      "MaxCount": 5,
+      "PackSize": 1,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    }
+  ]
+}

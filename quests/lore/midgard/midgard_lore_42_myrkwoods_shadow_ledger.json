@@ -1,0 +1,114 @@
+{
+  "id": "midgard_lore_42_myrkwoods_shadow_ledger",
+  "name": "Myrkwood's Shadow Ledger",
+  "storytext": "Asdis says Myrkwood has begun keeping a second ledger in shadow. The svartalf there do not deny Midgard's hearth-laws; they copy them beautifully and leave out the living heart. You must stand at the Myrkwood lookout, enter the svartalf town, and prove that a copied oath without care is only ink on cold bark.",
+  "summary": "Asdis sends you through Myrkwood's lookout and svartalf town to break a counterfeit hearth-ledger.",
+  "acceptText": "Asdis says the most dangerous lie is the one that knows the old words perfectly and means none of them.",
+  "finishText": "Asdis says the shadow ledger is broken. Only fire and swamp remain, and both are old judges of pride.",
+  "minLevel": 40,
+  "maxLevel": 44,
+  "recommendedLevel": 42,
+  "moneyReward": 0,
+  "expReward": 32000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_37_runic_stone_winter_count",
+  "startNpcNames": [
+    "Asdis"
+  ],
+  "metadata": {
+    "chain": "The Hearth-Rune Ledger",
+    "chapterRole": "Counterfeit tradition exposed",
+    "overarchingStory": "The hearth-rune ledger must survive imitation by enemies who preserve old words while emptying them of obligation.",
+    "dbAnchors": "Verified in production: Asdis Realm=2 Region=240; Myrkwood Forest's Lookout Tower and Myrkwood Forest's Svartalf Town area controllers Realm=0 Region=240; svartalf infiltrator, svartalf foister Realm=0 Region=240."
+  },
+  "steps": [
+    {
+      "stepId": "mid-hearth-42-asdis",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Asdis what Myrkwood has copied.",
+      "targetCount": 1,
+      "npcName": "Asdis",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Myrkwood has a neat little copy of our ledger now. Welcome, watch, threshold, return, craft, count. All carved cleanly. All empty. The svartalf understand that a dead custom is easier to weaponize than a living one, because it never interrupts with mercy. When the copy breaks, tell me what it lacked: [care is the living ink]."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-42-lookout",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to Myrkwood Forest's Lookout Tower.",
+      "targetCount": 1,
+      "areaName": "Myrkwood Forest's Lookout Tower",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "From the lookout, Myrkwood seems to watch without breathing."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-42-town",
+      "order": 3,
+      "type": "travel_to_area",
+      "description": "Enter Myrkwood Forest's Svartalf Town.",
+      "targetCount": 1,
+      "areaName": "Myrkwood Forest's Svartalf Town",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The town's carvings echo Midgard's old words with beautiful, bloodless precision."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-42-infiltrators",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat svartalf infiltrators carrying copied oath-marks.",
+      "targetCount": 6,
+      "mobName": "svartalf infiltrator"
+    },
+    {
+      "stepId": "mid-hearth-42-foisters",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat svartalf foisters selling the counterfeit ledger as law.",
+      "targetCount": 4,
+      "mobName": "svartalf foister",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The copied carvings splinter. What remains is not tradition, only technique without duty. Now you know what it lacked: care is the living ink."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-42-return",
+      "order": 6,
+      "type": "whisper_to_npc",
+      "description": "Tell Asdis why the copy failed.",
+      "targetCount": 1,
+      "npcName": "Asdis",
+      "regionId": 240,
+      "phrase": "care is the living ink",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Exactly. Without care, law becomes decoration for cruelty. Muspelheim will try a less subtle argument."
+        }
+      ]
+    }
+  ]
+}

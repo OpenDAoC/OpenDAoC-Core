@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BTUI - Splashscreen</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .splash {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+      }
+      img {
+        width: 420px;
+        max-width: 90%;
+        user-select: none;
+        -webkit-user-drag: none;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="splash">
+      <picture>
+        <source srcset="/blackthorn_banner_final.webp" type="image/webp" />
+        <img src="/blackthorn_banner_final.png" alt="Blackthorn" />
+      </picture>
+    </main>
+  </body>
+</html>

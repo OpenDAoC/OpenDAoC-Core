@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="midgard-seer-epic-11-darksong-s-dirge"
+       version="11"
+       name="Epic - Darksong's Dirge"
+       startNpcId="f4543822-f778-45a6-ba26-fdf8384730cd"
+       minLevel="11"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-seer-epic-15-wisdom-of-time">
+    <summary>Release Darksong's wandering spirit, carry a lock of her hair to Lilib, and report her peace.</summary>
+    <story>Darksong and her husband were killed while traveling. Her ghost now wanders the snowfield near Dvalin, unable to find peace.</story>
+    <notes>Archive: "Your trainer (Per or Dane) tells you that Darksong and her new husband were traveling when they were set upon and killed. Now her ghost roams the land looking for peace and he asks that you kill her to let her rest. Bring proof of the death to Lilib and you may keep her ring."</notes>
+    <offer-npcs>
+        <npc npcId="f4543822-f778-45a6-ba26-fdf8384730cd"
+             class="26" />
+        <npc npcId="62406fb9-64ba-4d8e-9958-5bdb6a65602c"
+             class="28" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="26, 28" />
+        <quest-completed questId="midgard-epic-07-traveler-s-way" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="midgard_seer_epic_11_darksongs_hair"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="hear-darksongs-dirge-per"
+              optional="true">
+            <title>Darksong's Dirge</title>
+            <description>Per tells you of Darksong and her new husband, travelers who were set upon and killed before they could reach safety. Her spirit now wanders East Svealand, carrying the sorrow of that final road into the land of the living. Per asks you to face the ghost and grant her the rest denied to her in life. Bring proof of Darksong's death to Lilib, and the ring she carried may remain with you as a final token of the peace you have given her.</description>
+            <goal>Speak with Per, your Healer trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="26" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="f4543822-f778-45a6-ba26-fdf8384730cd">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Darksong and her new husband were traveling when they were set upon and killed. Now her ghost roams the land looking for peace, and I ask that you kill her to let her rest. Bring proof of the death to Lilib, and you may keep her ring. This is not a hunt for glory or a trial meant to satisfy anger. The dead have a way of carrying unfinished pain into the roads of the living, and Darksong's wandering will continue until someone gives her spirit an ending it can accept. Go to East Svealand, find the ghost, and return to Lilib with proof that the killing has been done. Only then can the ring pass into your keeping without becoming another burden taken from a restless dead.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="f4543822-f778-45a6-ba26-fdf8384730cd" />
+            </objectives>
+        </step>
+        <step id="hear-darksongs-dirge-dane"
+              optional="true">
+            <title>Darksong's Dirge</title>
+            <description>Dane speaks of Darksong and her new husband, whose journey ended in violence when they were set upon and killed. Their deaths left Darksong's spirit wandering East Svealand, unable to loosen its hold on the world or find peace beyond the road. Dane charges you to confront the ghost and end the grief that binds her there. Take proof of the death to Lilib; once Darksong's rest is confirmed, you may keep the ring she left behind.</description>
+            <goal>Speak with Dane, your Shaman trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="28" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="62406fb9-64ba-4d8e-9958-5bdb6a65602c">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Darksong and her new husband were traveling when they were set upon and killed. Now her ghost roams the land looking for peace, and I ask that you kill her to let her rest. Bring proof of the death to Lilib, and you may keep her ring. Treat this as a duty to the living and the dead alike, not as a simple order to destroy a wandering shade. Darksong's grief has outlasted the road where she died, and every day her spirit remains without rest deepens the wound left by that ambush. Travel to East Svealand, face the ghost, and bring Lilib proof that Darksong's death has finally been answered. When the proof is accepted, the ring may remain with you as a reminder of the peace you helped restore.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="62406fb9-64ba-4d8e-9958-5bdb6a65602c" />
+            </objectives>
+        </step>
+        <step id="release-darksong">
+            <title>Darksong's Rest</title>
+            <description>Darksong's ghost wanders the snowfield near Dvalin, trapped by the violent end she and her husband suffered on the road.</description>
+            <goal>Defeat Darksong in East Svealand near Dvalin.</goal>
+            <objectives>
+                <kill mobId="100005481" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="midgard_seer_epic_11_darksongs_hair"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="bring-hair-to-lilib">
+            <title>Proof for Lilib</title>
+            <description>A lock of Darksong's hair remains as proof that her wandering has ended, and Lilib waits nearby to receive it.</description>
+            <goal>Give Lock of Darksong's Hair to Lilib in the tower near Dvalin.</goal>
+            <npc-behaviors>
+                <npc npcId="4d19db9b-5e33-4a0c-989d-0cfc0a295dc9">
+                    <on-receive-item itemId="midgard_seer_epic_11_darksongs_hair">
+                        <actions>
+                            <say-to-player target="event-player">I have received Darksong's hair, and I know the weight of the proof you carried back to me. She and her new husband were traveling when violence took them from the road, and her spirit has wandered ever since, searching for the peace death denied her. I will remember that you faced her sorrow and ended the haunting rather than leaving her grief to spread across East Svealand. Darksong can rest now, and I will keep this proof as the truth of what happened. Take her ring with you; may it remind you that even a troubled spirit can be released when someone is willing to bear the burden of finishing its story.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="4d19db9b-5e33-4a0c-989d-0cfc0a295dc9"
+                              itemId="midgard_seer_epic_11_darksongs_hair" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_seer_epic_11_darksongs_hair"
+                             count="1" />
+            </on-complete>
+        </step>
+        <step id="report-darksongs-rest"
+              optional="true"
+              requiredObjectives="1">
+            <title>The Dirge Ends</title>
+            <description>Lilib has confirmed Darksong's peace; only your trainer in Jordheim remains to hear how the long and sorrowful dirge ended.</description>
+            <goal>Speak with Per, your Healer trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="26" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="f4543822-f778-45a6-ba26-fdf8384730cd">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have returned from Lilib, and I can hear in your report the silence that comes when a spirit finally releases its hold on the living. Darksong and her husband were cut down on the road, and her grief kept her wandering long after the killers and travelers had gone. You faced that sorrow, ended her ghost's unrest, and brought proof to Lilib so the truth would not fade into another roadside tale. I am satisfied that Darksong can rest. Keep her ring as the last thing that crossed from her life into yours, and remember that mercy sometimes asks a healer to end what cannot be cured.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="f4543822-f778-45a6-ba26-fdf8384730cd" />
+            </objectives>
+        </step>
+        <step id="report-darksongs-rest-shaman"
+              optional="true">
+            <title>The Dirge Ends</title>
+            <description>Lilib has confirmed Darksong's peace; only your trainer in Jordheim remains to hear how the long and sorrowful dirge ended.</description>
+            <goal>Speak with Dane, your Shaman trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="28" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="62406fb9-64ba-4d8e-9958-5bdb6a65602c">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have returned from Lilib, and I know from the proof you carried that Darksong's long wandering has ended. She and her husband were set upon while traveling, and the violence of that road bound her spirit to the living world long after her body was gone. You met her ghost, gave her the rest she could not find alone, and carried the truth to Lilib so her death would not be forgotten or twisted into rumor. I accept your report, and I say that Darksong may finally be at peace. Keep her ring, and let it remind you that even the dead can be released when we have the courage to face the grief they leave behind.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="62406fb9-64ba-4d8e-9958-5bdb6a65602c" />
+            </objectives>
+        </step>
+    </steps>
+        <rewards experience="95000" money="1500" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_12798" count="1" />
+    </rewards>
+</quest>

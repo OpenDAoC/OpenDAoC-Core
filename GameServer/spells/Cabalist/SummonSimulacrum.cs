@@ -48,6 +48,22 @@ namespace DOL.GS.Spells
 			}
 			return base.CheckEndCast(selectedTarget);
 		}
-		
+
+		protected override GameSummonedPet GetGamePet(INpcTemplate template)
+		{
+			return new CabalistSimulacrumPet(template);
+		}
+
+	}
+
+	public class CabalistSimulacrumPet : GameSummonedPet
+	{
+		public CabalistSimulacrumPet(INpcTemplate template) : base(template)
+		{
+			// Standard simulacra already have this race in the database. The
+			// Juggernaut template is magical but currently has race 0.
+			if (Race == 0 && BodyType == (ushort)NpcTemplateMgr.eBodyType.Magical)
+				Race = 2006;
+		}
 	}
 }

@@ -21,7 +21,7 @@ using DOL.GS.Realm;
 
 namespace DOL.GS.PlayerClass
 {
-	[CharacterClass((int)eCharacterClass.MidgardRogue, "Rogue", "Rogue")]
+	[CharacterClass((int)eCharacterClass.MidgardRogue, "MidgardRogue", "MidgardRogue")]
 	public class ClassMidgardRogue : CharacterClassBase
 	{
 		public ClassMidgardRogue()
@@ -29,7 +29,7 @@ namespace DOL.GS.PlayerClass
 		{
 			m_specializationMultiplier = 10;
 			m_wsbase = 360; 
-			m_baseHP = 720;
+			m_baseHP = 770;
 		}
 
 		public override string GetTitle(GamePlayer player, int level)

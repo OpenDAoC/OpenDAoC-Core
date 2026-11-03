@@ -1,0 +1,118 @@
+{
+  "id": "midgard_lore_28_dvalins_smith_word",
+  "name": "Dvalin's Smith-Word",
+  "storytext": "Dvaln says the ledger now points toward Dvalin Town and the Dverge Smithy, where work-runes have been hammered into tools that remember only ownership. A true smith-word binds effort to use, not pride to possession. You must visit the town, stand in the smithy, and break the dverge who have taught iron to boast.",
+  "summary": "Dvaln sends you to Dvalin Town and the Dverge Smithy to restore the smith-word to the hearth-rune ledger.",
+  "acceptText": "Dvaln says iron listens better than people, which is why careless words near a forge are dangerous.",
+  "finishText": "Dvaln says the smith-word now rings cleanly: what is made for the hall must answer the hall, not the maker's vanity.",
+  "minLevel": 26,
+  "maxLevel": 30,
+  "recommendedLevel": 28,
+  "moneyReward": 0,
+  "expReward": 155000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_23_the_cursed_tomb_threshold",
+  "startNpcNames": [
+    "Dvaln"
+  ],
+  "metadata": {
+    "chain": "The Hearth-Rune Ledger",
+    "chapterRole": "Craft law restored",
+    "overarchingStory": "The ledger's welcome, watch, threshold, and return laws must now be tested against craft and ownership.",
+    "dbAnchors": "Verified in production: Dvaln Realm=2 Region=240; Dvalin Town and Dverge Smithy area controllers Realm=0 Region=240; dverge igniter, dverge crackler, dverge smith Realm=0 Region=240."
+  },
+  "steps": [
+    {
+      "stepId": "mid-hearth-28-dvaln",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask Dvaln why the smith-word matters.",
+      "targetCount": 1,
+      "npcName": "Dvaln",
+      "regionId": 240,
+      "phrase": "I will hear the iron",
+      "prompt": "A blade can remember the hand that made it, but it must not serve the maker's pride after it is given to the hall. The dverge near Dvalin Town have been teaching iron to boast. If you will hear the iron before it forgets service, answer with [I will hear the iron].",
+      "response": "Then begin at Dvalin Town. The town remembers craft as duty. The smithy nearby remembers craft as hunger. Compare them, then strike where the sound is wrong."
+    },
+    {
+      "stepId": "mid-hearth-28-town",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to Dvalin Town and listen for the old craft-law.",
+      "targetCount": 1,
+      "areaName": "Dvalin Town",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Dvalin Town holds the quiet rhythm of work done for use, not bragging."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-28-smithy",
+      "order": 3,
+      "type": "travel_to_area",
+      "description": "Travel to the Dverge Smithy.",
+      "targetCount": 1,
+      "areaName": "Dverge Smithy",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The smithy rings with iron that wants to own the hand holding it."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-28-igniters",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat dverge igniters feeding boastful sparks into the forge.",
+      "targetCount": 4,
+      "mobName": "dverge igniter"
+    },
+    {
+      "stepId": "mid-hearth-28-cracklers",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat dverge cracklers twisting the smith-word.",
+      "targetCount": 4,
+      "mobName": "dverge crackler"
+    },
+    {
+      "stepId": "mid-hearth-28-smiths",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat dverge smiths who have made craft into possession.",
+      "targetCount": 2,
+      "mobName": "dverge smith",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The forge note clears. The old smith-word rings once: made for the hall, answer the hall."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-28-return",
+      "order": 7,
+      "type": "talk_to_npc",
+      "description": "Return to Dvaln with the restored smith-word.",
+      "targetCount": 1,
+      "npcName": "Dvaln",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Good. A forged thing that remembers service is a tool. One that remembers only pride is a tyrant with an edge. The seithkona will try to braid that lesson backward."
+        }
+      ]
+    }
+  ]
+}

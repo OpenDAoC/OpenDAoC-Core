@@ -1,0 +1,149 @@
+{
+  "id": "albion_lore_40_oath_of_the_north_road",
+  "name": "Oath of the North Road",
+  "storytext": "Brother Alfred's reading leaves Sir Defi with an uneasy conclusion: if the west is not merely accusing Albion but testing whether its old vows still have force, then those vows must be spoken where fear still presses hard against travel. Snowdonia's north road is one such place. Sir Defi intends to set the old answer before living danger and the wrong dead alike, and learn whether it still carries authority when risk is real.",
+  "summary": "Sir Defi charges you to carry a written church answer to Snowdonia and speak Albion's road-oath where the north road is still under trial.",
+  "acceptText": "Sir Defi says some truths are easy in a hall and harder under weather, watchfulness, and hostile ground. If the old peace still means anything, it must survive public fear instead of private memory.",
+  "finishText": "Sir Defi says the oath was not rejected. It was tested. That alone is more hopeful than blind obedience would have been. Albion has not been cast off entirely. It has been warned to deserve what it asks.",
+  "minLevel": 38,
+  "maxLevel": 43,
+  "recommendedLevel": 40,
+  "moneyReward": 0,
+  "expReward": 700000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "questDependency": "albion_lore_35_the_buried_household",
+  "startNpcNames": [
+    "Sir Defi"
+  ],
+  "metadata": {
+    "chain": "The Broken King's Peace",
+    "chapterRole": "Public test",
+    "overarchingStory": "Albion's king's peace was once renewed by road, household, and holy witness. Now the land remembers the old words, but no longer yields easy obedience, and each chapter reveals another part of that covenant rising to judge the realm."
+  },
+  "steps": [
+    {
+      "stepId": "albion-lore-40-defi",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Sir Defi how the old peace must now be tested.",
+      "targetCount": 1,
+      "npcName": "Sir Defi",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCWalkToPlayer",
+          "data": "180"
+        },
+        {
+          "type": "NPCSay",
+          "data": "Memory, water, and burial have all spoken. Good. Now the oath must stand where men are afraid and passage is costly. If you accept that burden, answer me with [By stone, by chapel, by household, the peace is kept]."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-40-defi-whisper",
+      "order": 2,
+      "type": "whisper_to_npc",
+      "description": "Speak the old answer to Sir Defi.",
+      "targetCount": 1,
+      "npcName": "Sir Defi",
+      "regionId": 239,
+      "phrase": "By stone, by chapel, by household, the peace is kept",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then carry this church letter north. Do not wave it like a warrant. Use it as witness."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-40-letter",
+      "order": 3,
+      "type": "receive_item_from_npc",
+      "description": "Receive the church letter from Sir Defi.",
+      "targetCount": 1,
+      "npcName": "Sir Defi",
+      "regionId": 239,
+      "itemId": "quest_church_letter"
+    },
+    {
+      "stepId": "albion-lore-40-snowdonia",
+      "order": 4,
+      "type": "travel_to_zone",
+      "description": "Make your way to Snowdonia and find the north road under pressure.",
+      "targetCount": 1,
+      "zoneName": "Snowdonia",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The north road feels exposed and deliberate, as though every step forward is being asked to justify itself."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-40-shadowhunters",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat shadowhunters harrying those who would hold the road.",
+      "targetCount": 5,
+      "mobName": "shadowhunter"
+    },
+    {
+      "stepId": "albion-lore-40-letter-witness",
+      "order": 6,
+      "type": "use_item",
+      "description": "Use the church letter before a true hollow-man gathering and let the road hear Albion's answer.",
+      "targetCount": 1,
+      "itemId": "quest_church_letter",
+      "zoneName": "Snowdonia",
+      "prerequisite": {
+        "type": "BeNearMonsters",
+        "monster": "hollow man",
+        "minCount": 5,
+        "failMessage": "You must be near a camp of at least 5 hollow men to set the church letter before the north road's true trial."
+      },
+      "triggerResults": [
+        {
+          "type": "DestroyItem",
+          "data": "quest_church_letter"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The letter does not blaze or banish. It simply holds. The old answer has been heard, and the silence around it feels more like judgment than denial."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-40-hollow-men",
+      "order": 7,
+      "type": "kill_enemies",
+      "description": "Defeat hollow men who still refuse the peace after hearing it named.",
+      "targetCount": 4,
+      "mobName": "hollow man"
+    },
+    {
+      "stepId": "albion-lore-40-return-defi",
+      "order": 8,
+      "type": "talk_to_npc",
+      "description": "Return to Sir Defi and tell him how the oath was received.",
+      "targetCount": 1,
+      "npcName": "Sir Defi",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "That is enough for me. Had the oath meant nothing, the north road would have mocked it or ignored it altogether. Instead it tested the words and let them stand. Albion has not been dismissed. We have been put on notice."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Sir Defi believes the north road tested Albion's answer and found it serious, though not yet sufficient."
+        }
+      ]
+    }
+  ]
+}

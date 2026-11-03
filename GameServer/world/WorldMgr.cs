@@ -49,7 +49,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Is the distance at which livings can give a item
 		/// </summary>
-		public const int GIVE_ITEM_DISTANCE = 128;  // tested
+		public const int GIVE_ITEM_DISTANCE = 300;  // tested
 		/// <summary>
 		/// Is the distance at which livings can interact
 		/// </summary>
@@ -361,8 +361,9 @@ namespace DOL.GS
 				zoneData.WaterLevel = dbZone.WaterLevel;
 				zoneData.DivingFlag = dbZone.DivingFlag;
 				zoneData.IsLava = dbZone.IsLava;
+				zoneData.InGame = dbZone.InGame;
 				RegisterZone(zoneData, zoneData.ZoneID, zoneData.RegionID, zoneData.Description,
-							 dbZone.Experience, dbZone.Realmpoints, dbZone.Bountypoints, dbZone.Coin, dbZone.Realm);
+							 dbZone.Experience, dbZone.Realmpoints, dbZone.Bountypoints, dbZone.Coin, dbZone.Realm, zoneData.InGame);
 
 				//Save the zonedata.
 				if (!m_zonesData.ContainsKey(zoneData.RegionID))
@@ -425,6 +426,7 @@ namespace DOL.GS
 			try
 			{
 				LootMgr.Init();
+				GameNPC.InitializeEntityTagCache(GameServer.Database.SelectAllObjects<DbEntityTagMob>());
 
 				_dayNightCycleTimer ??= new(null);
 				_dayNightCycleTimer.Initialize();
@@ -439,6 +441,8 @@ namespace DOL.GS
 					if (m_regions.TryGetValue(data.Id, out Region region))
 						region.LoadFromDatabase(data.Mobs, ref mobs, ref merchants, ref items, ref bindpoints);
 				}
+
+				global::Blackthorn.GS.MobCreatureTypeRuleManager.InitializeCreatureTypeRuleCache(GameServer.Database.SelectAllObjects<DbMobCreatureTypeRule>());
 
 				if (log.IsInfoEnabled)
 				{
@@ -578,7 +582,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Registers a Zone into a Region
 		/// </summary>
-		public static void RegisterZone(ZoneData zoneData, ushort zoneID, ushort regionID, string zoneName, int xpBonus, int rpBonus, int bpBonus, int coinBonus, byte realm)
+		public static void RegisterZone(ZoneData zoneData, ushort zoneID, ushort regionID, string zoneName, int xpBonus, int rpBonus, int bpBonus, int coinBonus, byte realm, bool inGame)
 		{
 			Region region = GetRegion(regionID);
 			if (region == null)
@@ -617,7 +621,8 @@ namespace DOL.GS
 			                     rpBonus,
 			                     bpBonus,
 			                     coinBonus,
-			                     realm);
+			                     realm,
+								 inGame);
 
 			//Dinberg:Instances
 			//ZoneID will always be constant as last parameter, because ZoneSkinID will effectively be a bluff, to remember
@@ -756,12 +761,19 @@ namespace DOL.GS
 			
 			return (GameObject[]) reg.Objects.Where(obj => obj != null && obj.Realm == realm && obj.Name == name).OfTypeAndToArray(objectType);
 		}
+        public static GameObject[] GetObjectsByNameFromRegion(string name, ushort regionID, Type objectType)
+        {
+            Region reg;
+            if (!m_regions.TryGetValue(regionID, out reg))
+                return new GameObject[0];
 
-		/// <summary>
-		/// Returns the npcs in a given region
-		/// </summary>
-		/// <returns></returns>
-		public static GameNPC[] GetNPCsFromRegion(ushort regionID)
+            return (GameObject[])reg.Objects.Where(obj => obj != null && obj.Name == name).OfTypeAndToArray(objectType);
+        }
+        /// <summary>
+        /// Returns the npcs in a given region
+        /// </summary>
+        /// <returns></returns>
+        public static GameNPC[] GetNPCsFromRegion(ushort regionID)
 		{
 			Region reg;
 			if (!m_regions.TryGetValue(regionID, out reg))
@@ -782,15 +794,29 @@ namespace DOL.GS
 			return (GameObject[]) m_regions.Values.Select(reg => GetObjectsByNameFromRegion(name, reg.ID, realm, objectType))
 				.SelectMany(objs => objs).OfTypeAndToArray(objectType);
 		}
+        public static GameObject[] GetObjectsByName(string name, Type objectType)
+        {
+            return (GameObject[])m_regions.Values.Select(reg => GetObjectsByNameFromRegion(name, reg.ID, objectType))
+                .SelectMany(objs => objs).OfTypeAndToArray(objectType);
+        }
 
-		/// <summary>
-		/// Searches for all NPCs with the given name, from a specific region and realm
-		/// </summary>
-		/// <param name="name">The name of the object to search</param>
-		/// <param name="regionID">The region to search</param>
-		/// <param name="realm">The realm of the object we search!</param>
-		/// <returns>All NPCs with the specified parameters</returns>
-		public static GameNPC[] GetNPCsByNameFromRegion(string name, ushort regionID, eRealm realm)
+		public static GameObject GetObjectsByInternalID(string id)
+		{
+			return NpcMgr.GetNPCByInternalID(id);
+        }
+        public static GameNPC GetNPCByInternalID(string id)
+        {
+            return NpcMgr.GetNPCByInternalID(id);
+        }
+
+        /// <summary>
+        /// Searches for all NPCs with the given name, from a specific region and realm
+        /// </summary>
+        /// <param name="name">The name of the object to search</param>
+        /// <param name="regionID">The region to search</param>
+        /// <param name="realm">The realm of the object we search!</param>
+        /// <returns>All NPCs with the specified parameters</returns>
+        public static GameNPC[] GetNPCsByNameFromRegion(string name, ushort regionID, eRealm realm)
 		{
 			return (GameNPC[])GetObjectsByNameFromRegion(name, regionID, realm, typeof(GameNPC));
 		}
@@ -805,38 +831,73 @@ namespace DOL.GS
 		{
 			return (GameNPC[])GetObjectsByName(name, realm, typeof(GameNPC));
 		}
-
-		/// <summary>
-		/// Searches for all NPCs with the given guild and realm in ALL regions!
-		/// </summary>
-		/// <param name="guild">The guild name for the npc</param>
-		/// <param name="realm">The realm of the npc</param>
-		/// <returns>A collection of NPCs which match the result</returns>
-		public static List<GameNPC> GetNPCsByGuild(string guild, eRealm realm)
+        public static GameNPC[] GetNPCsByName(string name)
+        {
+            return (GameNPC[])GetObjectsByName(name, typeof(GameNPC));
+        }
+        /// <summary>
+        /// Searches for all NPCs with the given guild and realm in ALL regions!
+        /// </summary>
+        /// <param name="guild">The guild name for the npc</param>
+        /// <param name="realm">The realm of the npc</param>
+        /// <returns>A collection of NPCs which match the result</returns>
+        public static List<GameNPC> GetNPCsByGuild(string guild, eRealm realm)
 		{
 			return m_regions.Values.Select(r => r.Objects.OfType<GameNPC>().Where(npc => npc.Realm == realm && npc.GuildName == guild))
 				.SelectMany(objs => objs).ToList();
 		}
+        public static List<GameNPC> GetAllNPCs()
+        {
+            return m_regions.Values.Select(r => r.Objects.OfType<GameNPC>())
+                .SelectMany(objs => objs).ToList();
+        }
 
-		/// <summary>
-		/// Searches for all NPCs with the given type and realm in ALL regions!
-		/// </summary>
-		/// <param name="type"></param>
-		/// <param name="realm"></param>
-		/// <returns></returns>
-		public static List<GameNPC> GetNPCsByType(Type type, eRealm realm)
+        public static bool HasNPCs()
+        {
+            foreach (Region region in m_regions.Values)
+            {
+                GameObject[] objects = region.Objects;
+                for (int i = 0; i < objects.Length; i++)
+                    if (objects[i] is GameNPC) return true;
+            }
+            return false;
+        }
+
+        public static List<GameNPC> GetNPCsByTemplateId(int templateId)
+        {
+            return m_regions.Values.Select(r => r.Objects.OfType<GameNPC>().Where(npc => npc.NPCTemplate != null && npc.NPCTemplate.TemplateId == templateId))
+                .SelectMany(objs => objs).ToList();
+        }
+
+        /// <summary>
+        /// Searches for all NPCs with the given type and realm in ALL regions!
+        /// </summary>
+        /// <param name="type"></param>
+        /// <param name="realm"></param>
+        /// <returns></returns>
+        public static List<GameNPC> GetNPCsByType(Type type, eRealm realm)
 		{
 			return m_regions.Values.Select(r => r.Objects.OfType<GameNPC>().Where(npc => npc.Realm == realm && type.IsInstanceOfType(npc)))
 				.SelectMany(objs => objs).ToList();
-		}
+        }
+        public static List<GameNPC> GetNPCsByType(Type type)
+        {
+            return m_regions.Values.Select(r => r.Objects.OfType<GameNPC>().Where(npc =>  type.IsInstanceOfType(npc)))
+                .SelectMany(objs => objs).ToList();
+        }
+        public static List<GameNPC> GetNPCsByType(Type type, ushort region)
+        {
+            return m_regions.Values.Select(r => r.Objects.OfType<GameNPC>().Where(npc => npc.CurrentRegionID == region && type.IsInstanceOfType(npc)))
+                .SelectMany(objs => objs).ToList();
+        }
 
-		/// <summary>
-		/// Searches for all NPCs with the given type and realm in a specific region
-		/// </summary>
-		/// <param name="type"></param>
-		/// <param name="realm"></param>
-		/// <param name="region"></param>
-		/// <returns></returns>
+        /// <summary>
+        /// Searches for all NPCs with the given type and realm in a specific region
+        /// </summary>
+        /// <param name="type"></param>
+        /// <param name="realm"></param>
+        /// <param name="region"></param>
+        /// <returns></returns>
 		public static List<GameNPC> GetNPCsByType(Type type, eRealm realm, ushort region)
 		{
 			Region reg;
@@ -1053,7 +1114,7 @@ namespace DOL.GS
 				{
 					if (m_zones.TryAdd(zoneID, null))
 					{
-						RegisterZone(dat, zoneID, ID, string.Format("{0} (Instance)", dat.Description), 0, 0, 0, 0, 0);
+						RegisterZone(dat, zoneID, ID, string.Format("{0} (Instance)", dat.Description), 0, 0, 0, 0, 0, true);
 						break;
 					}
 				}

@@ -35,7 +35,7 @@ namespace DOL.Database
 		/// </summary>
 		[DataElement(AllowDbNull = false, Varchar = 100, Index = true)]
 		public string ItemTemplateID
-		{
+        {
 			get
 			{
 				return m_itemTemplateID;

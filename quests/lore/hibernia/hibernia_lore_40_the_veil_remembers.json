@@ -1,0 +1,194 @@
+{
+    "id":  "hibernia_lore_40_the_veil_remembers",
+    "name":  "The Veil Remembers",
+    "category":  "lore",
+    "realm":  3,
+    "questDependency":  "hibernia_lore_35_silver_beneath_the_geas",
+    "storytext":  "Every earlier chapter has pointed toward this one. The standing stones listened. The maiden circle answered badly. Muire\u0027s house was misnamed. Mount Collory\u0027s breath was interrupted. Sheeroe\u0027s circle repeated an unanswered rite. The mine below took up the echo. Only one truth remains to be tested: whether the hidden side of the old bargain has begun remembering Hibernia clearly enough to challenge it on purpose. Sheeroe\u0027s ruined courts are the right place for that question because there the veil is not only thin. It is structured. If the geas can be made whole anywhere, or shown conclusively broken, it will be in the places where court, invitation, and answer once met with the least confusion.",
+    "summary":  "Take Aingeal\u0027s final charm into Sheeroe\u0027s circles and ruined courts, break the creatures enforcing the hostile answer there, and give Aingeal the words needed to close the chain.",
+    "acceptText":  "Return to Sheeroe. Begin again at the Summoning Stone Circle, then go on to the eastern entrance of Cuuldurach\u0027s Lair and the Tower of Arios. Use the charm where the rite first strains, break what now enforces the hostile answer, and come back ready to speak the truth of the whole chain aloud.",
+    "finishText":  "Aingeal says the veil has not forgotten Hibernia after all. That is the comfort and the danger both. The hidden side remembers enough to challenge the realm properly, which means Hibernia must remember itself just as fully in reply: gift with answer, name with mercy, invitation with consent, and song with both voices present.",
+    "minLevel":  40,
+    "maxLevel":  44,
+    "recommendedLevel":  40,
+    "moneyReward":  0,
+    "expReward":  140000000,
+    "repeatable":  false,
+    "startObject":  {
+                        "Name":  "Aingeal",
+                        "RegionID":  241
+                    },
+    "metadata":  {
+                     "chapterRole":  "the realm answers the veil",
+                     "overarchingStory":  "An old geas that once kept courtesy between Hibernia, its sacred places, and the hidden courts is fraying. Stone, water, tomb, hill, and mine are beginning to remember only half the bargain, and the realm must learn the full song again before the veil turns hostile.",
+                     "chain":  "The Courtesy Beneath the Veil",
+                     "dbAnchors":  "Verified in production MariaDB: Aingeal Realm=3 Region=241; East Entrance of Cuuldurach\u0027s Lair, Tower of Arios, and Summoning Stone Circle are exploration area controllers Realm=0 Region=241; azure cleanser Realm=0 Region=241 level 46-49 count 60; glimmer ardent Realm=0 Region=241 level 45-49 count 140."
+                 },
+    "steps":  [
+                  {
+                      "stepId":  "hib-lore-40-aingeal",
+                      "order":  1,
+                      "type":  "talk_to_npc",
+                      "description":  "Hear Aingeal speak the full shape of the chain before the last descent into Sheeroe.",
+                      "targetCount":  1,
+                      "npcName":  "Aingeal",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "We know enough now to stop pretending this is a handful of local hauntings. Stone, circle, tomb, hill, and mine have all answered the same failing bargain. The hidden side remembers us clearly enough to push back on purpose. Good. Better that than chaos without meaning. It means Hibernia can answer as itself if it has the nerve to remember the whole exchange."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Aingeal turns the chain into a realm judgment. The final chapter is not about discovering one more symptom, but about answering the whole broken geas in its loudest court."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-40-charm",
+                      "order":  2,
+                      "type":  "receive_item_from_npc",
+                      "description":  "Take Aingeal\u0027s final charm of courtesy.",
+                      "targetCount":  1,
+                      "npcName":  "Aingeal",
+                      "regionId":  241,
+                      "itemId":  "Black_Onyx_Focus_Charm"
+                  },
+                  {
+                      "stepId":  "hib-lore-40-circle",
+                      "order":  3,
+                      "type":  "travel_to_area",
+                      "description":  "Return to the Summoning Stone Circle where Sheeroe first gave the breach its voice.",
+                      "targetCount":  1,
+                      "areaName":  "Summoning Stone Circle",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The circle no longer feels merely incomplete. It feels argumentative, as though the rite itself has begun insisting that one voice should be enough."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-40-use-charm",
+                      "order":  4,
+                      "type":  "use_item",
+                      "description":  "Use Aingeal\u0027s charm in the Summoning Stone Circle and answer the rite correctly.",
+                      "targetCount":  1,
+                      "itemId":  "Black_Onyx_Focus_Charm",
+                      "regionId":  241,
+                      "prerequisite":  {
+                                           "type":  "BeInArea",
+                                           "areaName":  "Summoning Stone Circle",
+                                           "failMessage":  "You must stand within the Summoning Stone Circle to answer the rite with Aingeal\u0027s charm."
+                                       },
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "For a heartbeat the circle remembers both sides of the exchange. Then something beyond it answers sharply, refusing completion and exposing where the hostility has been anchored more directly."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-40-east-entrance",
+                      "order":  5,
+                      "type":  "travel_to_area",
+                      "description":  "Go to the East Entrance of Cuuldurach\u0027s Lair where the hostile answer gathers force.",
+                      "targetCount":  1,
+                      "areaName":  "East Entrance of Cuuldurach\u0027s Lair",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Here the breach feels militarized rather than mystical. Whatever has been answering through Sheeroe has found guardians, route, and purpose enough to hold ground."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-40-cleansers",
+                      "order":  6,
+                      "type":  "kill_enemies",
+                      "description":  "Defeat azure cleansers enforcing the hostile answer near the lair-mouth.",
+                      "targetCount":  4,
+                      "mobName":  "azure cleanser",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "These creatures do not cleanse anything. They purge reciprocity, stripping rite down to command and answer down to obedience."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-40-tower",
+                      "order":  7,
+                      "type":  "travel_to_area",
+                      "description":  "Go to the Tower of Arios and face the court-echo carrying the breach onward.",
+                      "targetCount":  1,
+                      "areaName":  "Tower of Arios",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The tower feels like a place where judgments were once expected to carry weight. That makes it a natural home for a broken bargain trying to sound final."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-40-ardents",
+                      "order":  8,
+                      "type":  "kill_enemies",
+                      "description":  "Break glimmer ardents carrying the broken geas as if it were settled court-law.",
+                      "targetCount":  4,
+                      "mobName":  "glimmer ardent",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "This is the chain\u0027s harshest proof: the breach no longer drifts or echoes. In Sheeroe it has begun to argue for itself like a law that expects to be obeyed."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-40-return",
+                      "order":  9,
+                      "type":  "talk_to_npc",
+                      "description":  "Return to Aingeal and give her the truth of the whole chain.",
+                      "targetCount":  1,
+                      "npcName":  "Aingeal",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "Then the veil has remembered us properly after all. It remembers invitation, answer, burden, and beauty well enough to challenge us on those same grounds. Good. Hibernia can meet that. But only if we refuse the easy half-memory and keep the whole old courtesy alive: gift with answer, name with mercy, oath with consent, and song with both voices present. If you understand that, answer me with [The veil remembers both sides]."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Aingeal turns the final chapter into the chain\u0027s last lesson. Hibernia must answer the hidden courts not by denial, but by remembering the whole exchange that once bound both sides."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-40-whisper",
+                      "order":  10,
+                      "type":  "whisper_to_npc",
+                      "description":  "Give Aingeal the answer that closes the chain.",
+                      "targetCount":  1,
+                      "npcName":  "Aingeal",
+                      "regionId":  241,
+                      "phrase":  "The veil remembers both sides.",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "Then keep remembering that, and teach it where you can. Half-memory is how the realm was troubled. Whole memory is how it will answer."
+                                             }
+                                         ]
+                  }
+              ]
+}

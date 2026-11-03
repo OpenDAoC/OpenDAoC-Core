@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="draft"
+     id="audliten-goat-judge"
+     version="1"
+     name="Yrsa Hornwise"
+     model="168"
+     level="20"
+     size="50"
+     realm="2"
+     speed="180"
+     guild="Judge of Goats"
+     thinkInterval="500">
+    <!-- Production-grounded midgard town spawn; fixed and fully script-owned. -->
+    <spawn regionId="240"
+           x="727221"
+           y="760595"
+           z="5754"
+           heading="1001" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">The goat ate the evidence. Whisper [verdict] when you are prepared for justice.</say-to-player>
+        </actions>
+    </on-interact>
+    <on-whisper phrase="verdict">
+        <conditions>
+            <event-player-within radius="500" />
+        </conditions>
+        <actions>
+            <emote name="Ponder" />
+            <say-to-player target="event-player">Guilty of magnificent appetite. Sentence: one stern look and no second breakfast.</say-to-player>
+        </actions>
+    </on-whisper>
+</npc>

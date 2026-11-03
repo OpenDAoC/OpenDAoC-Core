@@ -9,7 +9,7 @@ namespace DOL.GS.SkillHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
-        public const int PROTECT_DISTANCE = 1000;
+        public const int PROTECT_DISTANCE = 1500;
 
         public void Execute(Ability ab, GamePlayer player)
         {

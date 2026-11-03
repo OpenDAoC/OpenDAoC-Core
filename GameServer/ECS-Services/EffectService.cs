@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Reflection;
 using System.Threading;
 using DOL.GS.PacketHandler;
@@ -56,8 +56,13 @@ namespace DOL.GS
                 TickMonitor monitor = new();
                 TickEffect(effect);
 
-                if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                    log.Warn($"Long {Instance.ServiceName}.{nameof(TickInternal)} for {effect.Owner.Name}({effect.Owner.ObjectID}) Effect: {effect.EffectType} Time: {elapsedMs}ms");
+                if (monitor.IsLongTick(out long elapsedMs))
+                {
+                    Diagnostics.RecordLongOperation("effect", effect.EffectType.ToString(), elapsedMs, $"{effect.Owner.Name}({effect.Owner.ObjectID})");
+
+                    if (log.IsWarnEnabled)
+                        log.Warn($"Long {Instance.ServiceName}.{nameof(TickInternal)} for {effect.Owner.Name}({effect.Owner.ObjectID}) Effect: {effect.EffectType} Time: {elapsedMs}ms");
+                }
             }
             catch (Exception e)
             {
@@ -193,7 +198,17 @@ namespace DOL.GS
                         else
                         {
                             (spellHandler as SpellHandler).MessageToCaster("You do not have enough power and your spell was canceled.", eChatType.CT_SpellExpires);
+
+                            bool isCurrentFocusSpell = spell.IsFocus && caster.castingComponent.SpellHandler == spellHandler;
                             pulseEffect.End();
+
+                            if (isCurrentFocusSpell)
+                            {
+                                // Ending the pulse directly leaves the caster in the focus state. Promote the
+                                // queued spell, or clear the finished focus handler
+                                caster.castingComponent.PromoteQueuedSpellHandler();
+                            }
+
                             return;
                         }
                     }

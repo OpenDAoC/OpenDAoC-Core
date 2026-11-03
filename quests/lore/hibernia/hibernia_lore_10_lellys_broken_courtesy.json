@@ -1,0 +1,131 @@
+{
+    "id":  "hibernia_lore_10_lellys_broken_courtesy",
+    "name":  "Lelly\u0027s Broken Courtesy",
+    "category":  "lore",
+    "realm":  3,
+    "questDependency":  "hibernia_lore_05_first_murmur",
+    "storytext":  "Jahan\u0027s first reading is a troubling one. If Hibernia\u0027s old places are not being profaned outright but instead are remembering only half of their proper courtesies, then the wrongness may be deeper than any simple infestation of spirits. Lelly\u0027s Maiden Circle is a fitting place to test that fear. Circles like it were never merely stones in a field. They were places where invitation, refusal, and gift all had to be spoken properly or not at all. If that courtesy has begun to fail, the hidden folk nearest the lake will feel it quickly.",
+    "summary":  "Take Jahan\u0027s charm to Lelly\u0027s Maiden Circle, test whether the old courtesy has broken there, and scatter the restless siabra answering the breach.",
+    "acceptText":  "Take this charm to Lelly\u0027s Maiden Circle and use it there. It will not solve anything, but it may let you hear what sort of breach has opened. After that, deal with the siabra the broken courtesy has already stirred and return to me.",
+    "finishText":  "Jahan turns the charm over in his hand, then closes his fingers around it. He says the worst part is not that the circle answered, but that it answered in the language of invitation while forgetting the answering gift. That kind of half-memory can reach the dead next. If it has, Muire\u0027s house will not keep quiet much longer.",
+    "minLevel":  10,
+    "maxLevel":  14,
+    "recommendedLevel":  10,
+    "moneyReward":  0,
+    "expReward":  9500,
+    "repeatable":  false,
+    "startObject":  {
+                        "Name":  "Jahan",
+                        "RegionID":  241
+                    },
+    "metadata":  {
+                     "chapterRole":  "broken courtesy",
+                     "overarchingStory":  "An old geas that once kept courtesy between Hibernia, its sacred places, and the hidden courts is fraying. Stone, water, tomb, hill, and mine are beginning to remember only half the bargain, and the realm must learn the full song again before the veil turns hostile.",
+                     "chain":  "The Courtesy Beneath the Veil",
+                     "dbAnchors":  "Verified in production MariaDB: Jahan Realm=3 Region=241; Lelly\u0027s Maiden Circle is an exploration area controller Realm=0 Region=241; ghostly siabra Realm=0 Region=241 level 11-12 count 94."
+                 },
+    "steps":  [
+                  {
+                      "stepId":  "hib-lore-10-jahan",
+                      "order":  1,
+                      "type":  "talk_to_npc",
+                      "description":  "Hear Jahan explain why Lelly\u0027s Maiden Circle must be tested next.",
+                      "targetCount":  1,
+                      "npcName":  "Jahan",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "A standing stone may listen in silence for a long while before anyone notices. A circle is different. A circle remembers manners. If the old courtesy has broken there, it will show itself sooner and more clearly. I have a charm that will help you hear the breach, but if the place answers badly you must be ready to deal with what comes after."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Jahan moves the chain from quiet omen to ritual test. The question is no longer only whether the land is listening, but whether it remembers invitation without reciprocity."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-10-charm",
+                      "order":  2,
+                      "type":  "receive_item_from_npc",
+                      "description":  "Take Jahan\u0027s listening charm.",
+                      "targetCount":  1,
+                      "npcName":  "Jahan",
+                      "regionId":  241,
+                      "itemId":  "Black_Onyx_Focus_Charm"
+                  },
+                  {
+                      "stepId":  "hib-lore-10-circle",
+                      "order":  3,
+                      "type":  "travel_to_area",
+                      "description":  "Go to Lelly\u0027s Maiden Circle and stand within the old courtesy it once kept.",
+                      "targetCount":  1,
+                      "areaName":  "Lelly\u0027s Maiden Circle",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The circle feels less abandoned than impatient. Its silence has the shape of a greeting that has gone unanswered for too many seasons."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-10-use-charm",
+                      "order":  4,
+                      "type":  "use_item",
+                      "description":  "Use Jahan\u0027s charm within Lelly\u0027s Maiden Circle and listen to what the place remembers.",
+                      "targetCount":  1,
+                      "itemId":  "Black_Onyx_Focus_Charm",
+                      "regionId":  241,
+                      "prerequisite":  {
+                                           "type":  "BeInArea",
+                                           "areaName":  "Lelly\u0027s Maiden Circle",
+                                           "failMessage":  "You must stand within Lelly\u0027s Maiden Circle to use Jahan\u0027s charm."
+                                       },
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The charm does not show you a full rite, only its wound. The circle remembers being greeted and crossed, but not the answering gift that once kept passage gentle."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-10-siabra",
+                      "order":  5,
+                      "type":  "kill_enemies",
+                      "description":  "Disperse ghostly siabra already answering the broken courtesy along the lakeshore.",
+                      "targetCount":  4,
+                      "mobName":  "ghostly siabra",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The siabra do not feel summoned in anger so much as invited without restraint. Something is calling across the veil while forgetting the old limits that made such crossings bearable."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-10-return",
+                      "order":  6,
+                      "type":  "talk_to_npc",
+                      "description":  "Return to Jahan with what the charm and the siabra revealed.",
+                      "targetCount":  1,
+                      "npcName":  "Jahan",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "Then the courtesy has indeed failed in one direction. Invitation remains. Answer remains. Gift has gone missing between them. That is dangerous enough among the living, but among the dead it becomes worse. Go toward Muire next. If her tomb has begun answering the same half-memory, the names below ground may soon be spoken badly."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Jahan gives the next chapter its shape. The breach is moving from stone circles to the dead, where bad courtesy becomes bad naming."
+                                             }
+                                         ]
+                  }
+              ]
+}

@@ -80,7 +80,6 @@ namespace DOL.GS
 
             player.Out.SendPlayerQuit(false);
             player.Quit(true);
-            CraftingProgressMgr.FlushAndSaveInstance(player);
             player.SaveIntoDatabase();
         }
     }

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="draft"
+     id="caille-bog-fashioner"
+     version="1"
+     name="Muirenn Mossmantle"
+     model="382"
+     level="20"
+     size="50"
+     realm="3"
+     speed="180"
+     guild="Bog Couturier"
+     thinkInterval="500">
+    <!-- Production-grounded hibernia town spawn; fixed and fully script-owned. -->
+    <spawn regionId="241"
+           x="420684"
+           y="516178"
+           z="1824"
+           heading="3796" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <emote name="Present" />
+            <say-random-to-player target="event-player">
+                <line>Moss is this season's green. It was also last season's green.</line>
+                <line>Your boots need more mud. Not practically—artistically.</line>
+            </say-random-to-player>
+        </actions>
+    </on-interact>
+</npc>

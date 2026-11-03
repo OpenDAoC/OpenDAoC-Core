@@ -22,6 +22,7 @@ namespace DOL.Database
 
 		private string m_webpage;
 		private string m_email;
+		private string m_discordID;
 		private bool m_guildBanner;
 		private DateTime m_guildBannerLostTime;
 		private bool m_guildDues;
@@ -37,6 +38,8 @@ namespace DOL.Database
 
 		private bool m_startingGuild;
 
+		private long m_currentWeekRps;
+
 		public DbGuild()
 		{
 			m_guildname = "default guild name";
@@ -45,6 +48,7 @@ namespace DOL.Database
 			Ranks = new DbGuildRank[10];
 			m_webpage = string.Empty;
 			m_email = string.Empty;
+			m_discordID = string.Empty;
 			m_guildBanner = false;
 			m_guildDues = false;
 			m_guildBank = 0;
@@ -206,6 +210,13 @@ namespace DOL.Database
 		}
 
 		[DataElement(AllowDbNull = false)]
+		public long CurrentWeekRps
+		{
+			get { return m_currentWeekRps; }
+			set { Dirty = true; m_currentWeekRps = value; }
+		}
+
+		[DataElement(AllowDbNull = false)]
 		public long BountyPoints
 		{
 			get
@@ -238,6 +249,17 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_email = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = true, Varchar = 64)]
+		public string DiscordID
+		{
+			get { return m_discordID; }
+			set
+			{
+				Dirty = true;
+				m_discordID = value;
 			}
 		}
 

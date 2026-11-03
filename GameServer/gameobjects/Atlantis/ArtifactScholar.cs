@@ -42,7 +42,7 @@
 // 		/// <param name="source"></param>
 // 		/// <param name="item"></param>
 // 		/// <returns></returns>
-// 		public override bool ReceiveItem(GameLiving source, InventoryItem item)
+// 		public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
 // 		{
 // 			GamePlayer player = source as GamePlayer;
 //
@@ -134,7 +134,7 @@
 // 						List<string> arts = ArtifactMgr.GetArtifacts(player);
 // 						foreach (string art in arts)
 // 						{
-// 							Dictionary<String, ItemTemplate> versions = ArtifactMgr.GetArtifactVersions(art, 
+// 							Dictionary<String, DbItemTemplate> versions = ArtifactMgr.GetArtifactVersions(art, 
 // 								(eCharacterClass)player.CharacterClass.ID, (eRealm)player.Realm);
 // 							if (versions.Count > 1)
 // 							{

@@ -72,11 +72,11 @@ namespace DOL.GS
 			base.AddToWorld();
 			return true;
 		}
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			BroadcastMessage("Part of " + Name + "'s body falls to the ground.");
 			SpawnShardsAfterDeath();
-            base.ProcessDeath(killer);
+            base.ProcessDeath(killer, measure);
         }
 		private void SpawnShardsAfterDeath()
         {

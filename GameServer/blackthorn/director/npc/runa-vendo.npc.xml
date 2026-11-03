@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="draft"
+     id="runa-vendo"
+     version="1"
+     name="Skald Runa"
+     model="213"
+     level="25"
+     size="50"
+     realm="2"
+     speed="180"
+     guild="Listener to Unfinished Boasts">
+    <spawn regionId="126"
+           x="32737"
+           y="33173"
+           z="16624"
+           heading="2048" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">A boast went into these caverns and came back without its courage. I intend to learn which mouth swallowed it.</say-to-player>
+        </actions>
+    </on-interact>
+    <cue id="boast-bark">
+        <repeat minimum="4m"
+                maximum="7m">
+            <broadcast radius="700">Runa taps a silent rhythm for warriors who lied beautifully.</broadcast>
+        </repeat>
+    </cue>
+</npc>

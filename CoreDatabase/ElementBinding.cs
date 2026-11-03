@@ -20,6 +20,14 @@ namespace DOL.Database
 		/// </summary>
 		public Type ValueType { get; }
 		/// <summary>
+		/// Value type used by the in-memory DataTable representation.
+		/// </summary>
+		public Type DataColumnType { get { return DataElement != null && DataElement.Json ? typeof(string) : ValueType; } }
+		/// <summary>
+		/// Indicates that this binding is stored as JSON.
+		/// </summary>
+		public bool IsJson { get { return DataElement != null && DataElement.Json; } }
+		/// <summary>
 		/// Get Value Object
 		/// </summary>
 		public Func<DataObject, object> GetValue { get; }

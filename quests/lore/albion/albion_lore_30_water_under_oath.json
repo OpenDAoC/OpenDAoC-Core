@@ -1,0 +1,169 @@
+{
+  "id": "albion_lore_30_water_under_oath",
+  "name": "Water Under Oath",
+  "storytext": "Master Gerol believes the west is not only accusing Albion. It is remembering an older settlement that once reconciled church, household, and passage. If that is true, Avalon Marsh may still hold the memory of the road beneath its water. Brother Onoloth has kept the marsh's prayers long enough to know whether old passage can still be asked for properly.",
+  "summary": "Master Gerol sends you to Brother Onoloth in Avalon Marsh to learn what the drowned road beneath the marsh still remembers.",
+  "acceptText": "Gerol says law that survives only in books can be ignored. Law that survives in water, earth, and threshold is harder to outrun. If the marsh remembers, then Albion still has a way to answer, if not yet a way to excuse itself.",
+  "finishText": "Brother Onoloth says the marsh has kept proof of a drowned road-oath. The memory is not lost, only submerged. The west is not asking whether Albion can command. It is asking whether Albion still knows how to ask rightly.",
+  "minLevel": 28,
+  "maxLevel": 33,
+  "recommendedLevel": 30,
+  "moneyReward": 0,
+  "expReward": 48000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "questDependency": "albion_lore_25_the_counter_law_of_cornwall",
+  "startNpcNames": [
+    "Master Gerol"
+  ],
+  "metadata": {
+    "chain": "The Broken King's Peace",
+    "chapterRole": "Ritual interpretation",
+    "overarchingStory": "Albion's king's peace was once renewed by road, household, and holy witness. Now the land remembers the old words, but no longer yields easy obedience, and each chapter reveals another part of that covenant rising to judge the realm."
+  },
+  "steps": [
+    {
+      "stepId": "albion-lore-30-gerol",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Master Gerol where the west keeps memory instead of argument.",
+      "targetCount": 1,
+      "npcName": "Master Gerol",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "In water, where roads sink but obligations do not. Go to Brother Onoloth. He has listened to the marsh longer than I have, and he will know whether the old passage can still be approached with enough humility to answer."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-30-onoloth",
+      "order": 2,
+      "type": "talk_to_npc",
+      "description": "Speak with Brother Onoloth about the drowned road-oath.",
+      "targetCount": 1,
+      "npcName": "Brother Onoloth",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The marsh does not hate the road. It remembers the promise that once made road and wet ground bear one another without quarrel. If you mean to carry that memory, bow first and answer me with [I will bear what the water remembers]."
+        },
+        {
+          "type": "PlayerEmote",
+          "data": "Bow"
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-30-onoloth-whisper",
+      "order": 3,
+      "type": "whisper_to_npc",
+      "description": "Give Brother Onoloth the answer he requires.",
+      "targetCount": 1,
+      "npcName": "Brother Onoloth",
+      "regionId": 239,
+      "phrase": "I will bear what the water remembers",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then take this vial and do not use it where the marsh is merely deep. Use it where memory is oldest."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-30-vial",
+      "order": 4,
+      "type": "receive_item_from_npc",
+      "description": "Receive the crystal vial from Brother Onoloth.",
+      "targetCount": 1,
+      "npcName": "Brother Onoloth",
+      "regionId": 239,
+      "itemId": "crystal_vial"
+    },
+    {
+      "stepId": "albion-lore-30-adribard",
+      "order": 5,
+      "type": "travel_to_area",
+      "description": "Make your way to Adribard's Retreat Bind Stone and follow the marsh's oldest line from there.",
+      "targetCount": 1,
+      "areaName": "Adribard's Retreat Bind Stone",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The marsh grows stranger here, as if path and prayer once shared the same footing."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-30-standing-stones",
+      "order": 6,
+      "type": "travel_to_area",
+      "description": "Reach the Avalonian Standing Stones where the drowned road is oldest in memory.",
+      "targetCount": 1,
+      "areaName": "Avalonian Standing Stones",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The stones feel like witnesses set to either side of a road the eye can no longer follow, but the land still can."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-30-fill-vial",
+      "order": 7,
+      "type": "use_item",
+      "description": "Use the crystal vial where the drowned road is still remembered beneath the marsh.",
+      "targetCount": 1,
+      "itemId": "crystal_vial",
+      "regionId": 239,
+      "prerequisite": {
+        "type": "BeInArea",
+        "areaName": "Avalonian Standing Stones",
+        "failMessage": "You must stand within the Avalonian Standing Stones to draw the marsh's oldest memory into the vial."
+      },
+      "triggerResults": [
+        {
+          "type": "DestroyItem",
+          "data": "crystal_vial"
+        },
+        {
+          "type": "GiveItem",
+          "data": "Glowing_Vial_of_Swamp_Water"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The vial fills with dark marsh-water that catches a silver line beneath its surface, as though a road is still reflecting light far below."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-30-return-vial",
+      "order": 8,
+      "type": "give_item_to_npc",
+      "description": "Bring the changed vial back to Brother Onoloth.",
+      "targetCount": 1,
+      "npcName": "Brother Onoloth",
+      "regionId": 239,
+      "itemId": "Glowing_Vial_of_Swamp_Water",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "There it is. The marsh remembers a road-oath that was once spoken with reverence instead of entitlement. That memory has not died. It has only waited for someone to ask after it honestly."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Brother Onoloth confirms that Avalon Marsh still keeps the memory of a drowned road-oath."
+        }
+      ]
+    }
+  ]
+}

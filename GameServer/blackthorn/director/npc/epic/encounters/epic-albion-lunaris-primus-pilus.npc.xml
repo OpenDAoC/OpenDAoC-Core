@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="epic-albion-lunaris-primus-pilus"
+     version="3"
+     name="Lunaris Primus Pilus"
+     model="108"
+     level="30"
+     size="55"
+     realm="0"
+     factionId="16"
+     speed="240"
+     respawnInterval="5m"
+     bodyType="Undead"
+     meleeDamageType="Thrust">
+    <spawn regionId="239"
+           x="471315"
+           y="376032"
+           z="5429"
+           heading="2064" />
+    <equipment>
+        <item slot="TwoHandWeapon"
+              model="26"
+              color="0" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="100"
+                    aggroRange="500" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <broadcast radius="1200">Lunaris Primus Pilus says, “Who dares disturb my eternal watch? You will join the fallen beneath my command!”</broadcast>
+            <spawn-npc-director definitionId="epic-albion-legione-perso-morgana"
+                                target="self"
+                                count="1"
+                                radius="120" />
+        </actions>
+    </on-aggro>
+    <on-death>
+        <actions>
+            <despawn-summons />
+        </actions>
+    </on-death>
+</npc>

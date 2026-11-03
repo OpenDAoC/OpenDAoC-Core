@@ -22,77 +22,89 @@ using System.Collections.Generic;
 using DOL.Events;
 using DOL.GS.PacketHandler;
 using System;
+using DOL.GS.API;
+using static System.Runtime.InteropServices.JavaScript.JSType;
+using DOL.Database;
+using System.Numerics;
 
 namespace DOL.GS.Effects
 {
-    public class SputinsLegacyEffect : TimedEffect
-    {
+	public class SputinsLegacyEffect : ECSGameAbilityEffect
+	{
 		private GamePlayer m_player = null;
 
-        public SputinsLegacyEffect() : base(20000) { }
+		public SputinsLegacyEffect(in ECSGameEffectInitParams initParams) : base(initParams)
+		{
+			EffectType = eEffect.SputinsLegacy;
+		}
+        
+		public override ushort Icon => 3069;
+		public override string Name => "Sputins Legacy";
+		public override bool HasPositiveEffect => true;
 
-        public override void Start(GameLiving target)
-        {
-            base.Start(target);
-			m_player = target as GamePlayer;
-			GameEventMgr.AddHandler(m_player, GameLivingEvent.AttackedByEnemy, new DOLEventHandler(OnAttacked));
-            GameEventMgr.AddHandler(m_player, GameLivingEvent.Dying, new DOLEventHandler(OnRemove));
-			GameEventMgr.AddHandler(m_player, GamePlayerEvent.Quit, new DOLEventHandler(OnRemove));
-			GameEventMgr.AddHandler(m_player, GamePlayerEvent.Linkdeath, new DOLEventHandler(OnRemove));
-			GameEventMgr.AddHandler(m_player, GamePlayerEvent.RegionChanged, new DOLEventHandler(OnRemove));
-        }
+		public override List<string> DelveInfo()
+		{			
+			var list = new List<string>();
+			list.Add($"The Healer can self rezz if they die within {Duration/1000} seconds.");
+			return list;
+		}
+	}
 
-        private void OnAttacked(DOLEvent e, object sender, EventArgs args)
-        {
-            AttackedByEnemyEventArgs attackArgs = args as AttackedByEnemyEventArgs;
-			if (attackArgs == null) return;			
-			AttackData ad = null;
-            ad = attackArgs.AttackData;
+	public class SputinsLegacyRezzEffect : ECSGameAbilityEffect
+	{
+		public SputinsLegacyRezzEffect(in ECSGameEffectInitParams initParams) : base(initParams)
+		{
+			EffectType = eEffect.SputinsLegacyRezz;
+		}
 
-            int damageAbsorbed = (int)(ad.Damage + ad.CriticalDamage);
-			
-			if(m_player.Health<(damageAbsorbed+(int)Math.Round((double)m_player.MaxHealth/20))) m_player.Health+=damageAbsorbed;
+		public override bool AllowWhileDead => true;
+		public override void OnStartEffect()
+		{
+			OwnerPlayer.Out.SendMessage("You are under the effects of Sputin's Legacy! You may use /resurrect or /rez to revive yourself after you have been dead for at least 10 seconds!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			base.OnStartEffect();
+		}
+		public override void OnStopEffect()
+		{
+			base.OnStopEffect();
+		}
 
-        }
+		public override ushort Icon => 3069;
+		public override string Name => "Sputins Legacy Pending Resurection";
+		public override bool HasPositiveEffect => true;
 
-        private void OnRemove(DOLEvent e, object sender, EventArgs args)
-        {
-            //((GamePlayer)Owner).Out.SendMessage("Sputins Legacy grants you a damage immunity!", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
-			
-			Stop();
-        }
+		public override List<string> DelveInfo()
+		{
+			var list = new List<string>();
+			list.Add($"The Healer can self rezz within {Duration / 60000} minutes using /resurrect or /rez");
+			return list;
+		}
 
-        public override void Stop()
-        {
-			if (m_player.EffectList.GetOfType<SputinsLegacyEffect>() != null) m_player.EffectList.Remove(this);
-			GameEventMgr.RemoveHandler(m_player, GameLivingEvent.AttackedByEnemy, new DOLEventHandler(OnAttacked));
-            GameEventMgr.RemoveHandler(m_player, GameLivingEvent.Dying, new DOLEventHandler(OnRemove));
-			GameEventMgr.RemoveHandler(m_player, GamePlayerEvent.Quit, new DOLEventHandler(OnRemove));
-			GameEventMgr.RemoveHandler(m_player, GamePlayerEvent.Linkdeath, new DOLEventHandler(OnRemove));
-			GameEventMgr.RemoveHandler(m_player, GamePlayerEvent.RegionChanged, new DOLEventHandler(OnRemove));
-            base.Stop();
-        }
-		
-		
-		
-		
-		
-		
-		
-		
+		public void attemptRez()
+		{
+			if (OwnerPlayer.IsAlive)
+			{
+				OwnerPlayer.Out.SendMessage("You must be Dead in order to use Sputin's Legacy resurrection power", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
 
-        public override string Name { get { return "Sputins Legacy"; } }
+			if (Duration - GetRemainingTimeForClient() < 10000)
+			{
+				OwnerPlayer.Out.SendMessage("You must be Dead for at least 10 seconds before reviving yourself", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
 
-        public override ushort Icon { get { return 3069; } }
+			// Set health, mana, and endurance to 10%
+			OwnerPlayer.Health = OwnerPlayer.MaxHealth / 10;
+			OwnerPlayer.Mana = OwnerPlayer.MaxMana / 10;
+			OwnerPlayer.Endurance = OwnerPlayer.MaxEndurance / 10;
 
-        public override IList<string> DelveInfo
-        {
-            get
-            {
-                var list = new List<string>();
-                list.Add("The Healer won't die for 30sec.");
-                return list;
-            }
-        }
-    }
+			// Follow proper resurrection sequence
+			OwnerPlayer.StopReleaseTimer();
+			OwnerPlayer.Out.SendPlayerRevive(OwnerPlayer);
+			OwnerPlayer.UpdatePlayerStatus();
+			OwnerPlayer.Out.SendMessage($"You have been resurrected by Sputin's Legacy!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			OwnerPlayer.Notify(GamePlayerEvent.Revive, OwnerPlayer);
+			End();
+		}
+	}
 }

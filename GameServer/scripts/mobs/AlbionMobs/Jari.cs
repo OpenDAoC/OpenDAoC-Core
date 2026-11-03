@@ -11,7 +11,7 @@ namespace DOL.GS
 
 			return base.AddToWorld();
 		}
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			switch (Util.Random(1, 2))
 			{
@@ -28,7 +28,7 @@ namespace DOL.GS
 					Heading = 2646;
 					break;
 			}
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
 		}
 	}
 }

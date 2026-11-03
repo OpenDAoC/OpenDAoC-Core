@@ -11,8 +11,8 @@ namespace DOL.GS
         {
             base.OnStartEffect();
 
-            if (OwnerPlayer != null && GamePlayer.SelfBuffChargeIDs.Contains(SpellHandler.Spell.ID))
-                OwnerPlayer.ActiveBuffCharges++;
+            //if (OwnerPlayer != null && GamePlayer.SelfBuffChargeIDs.Contains(SpellHandler.Spell.ID))
+           //     OwnerPlayer.ActiveBuffCharges++;
 
             if (SpellHandler is not PropertyChangingSpell propertyChangingSpell)
                 return;
@@ -38,8 +38,8 @@ namespace DOL.GS
         {
             base.OnStopEffect();
 
-            if (OwnerPlayer != null && GamePlayer.SelfBuffChargeIDs.Contains(SpellHandler.Spell.ID))
-                OwnerPlayer.ActiveBuffCharges--;
+            //if (OwnerPlayer != null && GamePlayer.SelfBuffChargeIDs.Contains(SpellHandler.Spell.ID))
+            //    OwnerPlayer.ActiveBuffCharges--;
 
             if (SpellHandler is not PropertyChangingSpell propertyChangingSpell)
                 return;
@@ -59,6 +59,26 @@ namespace DOL.GS
             // "Your agility returns to normal."
             // "{0} loses their graceful edge.""
             OnEffectExpiresMsg(true, false, true);
+        }
+        
+        public override bool IsBetterThan(ECSGameEffect effect)
+        {
+            // Endurance buffs are ranked on value, then sprint cost reduction (Damage), then level. Ties keep the existing effect.
+            if (EffectType is eEffect.EnduranceRegenBuff)
+            {
+                Spell mine = SpellHandler.Spell;
+                Spell theirs = effect.SpellHandler.Spell;
+
+                if (mine.Value != theirs.Value)
+                    return mine.Value > theirs.Value;
+
+                if (mine.Damage != theirs.Damage)
+                    return mine.Damage > theirs.Damage;
+
+                return mine.Level > theirs.Level;
+            }
+
+            return base.IsBetterThan(effect);
         }
     }
 }

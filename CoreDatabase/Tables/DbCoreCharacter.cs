@@ -11,6 +11,7 @@ namespace DOL.Database
 	{
 		private string m_accountName;
 		private int m_accountSlot;
+		private byte m_specSwapId;
 
 		private DateTime m_creationDate;
 		private DateTime m_lastPlayed;
@@ -72,6 +73,15 @@ namespace DOL.Database
 		private int m_empathy;
 		private int m_charisma;
 
+		private int m_baseConstitution;
+		private int m_baseDexterity;
+		private int m_baseStrength;
+		private int m_baseQuickness;
+		private int m_baseIntelligence;
+		private int m_basePiety;
+		private int m_baseEmpathy;
+		private int m_baseCharisma;
+
 		//This needs to be uint and ushort!
 		private int m_xpos;
 		private int m_ypos;
@@ -127,8 +137,10 @@ namespace DOL.Database
 		private int m_respecBought; // /respec buy
 		private bool m_safetyFlag;
 		private int m_craftingPrimarySkill;
+		private DateTime m_lastPrimaryCraftingSkillChange;
 		private bool m_cancelStyle;
 		private bool m_isAnonymous;
+		private byte m_anonymousMode;
 
 		private byte m_customisationStep;
 
@@ -180,9 +192,27 @@ namespace DOL.Database
         // Atlas
         private bool m_hardcore; // set to true if player is doing the hardcore challenge
         private bool m_hardcoreCompleted; // set to true if player has reached level 50 as hardcore
+        private int m_characterModes;
 
-        // Controls automation
-        private ushort _automaticBackupStyleId;
+        // json string of automatic backup styles
+        private string m_automaticBackupStyles = string.Empty;
+
+        // Herald Statistics
+        private long m_lastWeekRps;
+        private long m_currentWeekRps;
+
+        private int m_currentWeekDeathsPvP;
+        private int m_lastWeekDeathsPvP;
+
+        private int m_currentWeekSoloKills;
+
+        private long m_currentMonthRps;
+        private long m_lastMonthRps;
+        private int m_currentMonthDeathsPvP;
+        private int m_lastMonthDeathsPvP;
+        private DateTime m_btLootRollCooldownUntil;
+        private DateTime m_btLootRollWindowStartedUtc;
+        private int m_btLootRollWindowRollCount;
 
         /// <summary>
         /// Create the character row in table
@@ -201,6 +231,43 @@ namespace DOL.Database
             m_gainRP = true;
             m_autoloot = true;
             m_lastLevelUp = DateTime.Now;
+            m_specSwapId = 1;
+            m_btLootRollCooldownUntil = DateTime.MinValue;
+            m_btLootRollWindowStartedUtc = DateTime.MinValue;
+            m_btLootRollWindowRollCount = 0;
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public DateTime BTLootRollCooldownUntil
+        {
+            get => m_btLootRollCooldownUntil;
+            set
+            {
+                m_btLootRollCooldownUntil = value;
+                Dirty = true;
+            }
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public DateTime BTLootRollWindowStartedUtc
+        {
+            get => m_btLootRollWindowStartedUtc;
+            set
+            {
+                m_btLootRollWindowStartedUtc = value;
+                Dirty = true;
+            }
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public int BTLootRollWindowRollCount
+        {
+            get => m_btLootRollWindowRollCount;
+            set
+            {
+                m_btLootRollWindowRollCount = value;
+                Dirty = true;
+            }
         }
 
 		/// <summary>
@@ -337,6 +404,140 @@ namespace DOL.Database
 				m_charisma = value;
 				Dirty = true;
 			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation constitution before level gains
+		/// </summary>
+		[DataElement]
+		public int BaseConstitution
+		{
+			get { return m_baseConstitution; }
+			set
+			{
+				m_baseConstitution = value;
+				Dirty = true;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation dexterity before level gains
+		/// </summary>
+		[DataElement]
+		public int BaseDexterity
+		{
+			get { return m_baseDexterity; }
+			set
+			{
+				m_baseDexterity = value;
+				Dirty = true;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation strength before level gains
+		/// </summary>
+		[DataElement]
+		public int BaseStrength
+		{
+			get { return m_baseStrength; }
+			set
+			{
+				m_baseStrength = value;
+				Dirty = true;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation quickness before level gains
+		/// </summary>
+		[DataElement]
+		public int BaseQuickness
+		{
+			get { return m_baseQuickness; }
+			set
+			{
+				m_baseQuickness = value;
+				Dirty = true;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation intelligence before level gains
+		/// </summary>
+		[DataElement]
+		public int BaseIntelligence
+		{
+			get { return m_baseIntelligence; }
+			set
+			{
+				m_baseIntelligence = value;
+				Dirty = true;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation piety before level gains
+		/// </summary>
+		[DataElement]
+		public int BasePiety
+		{
+			get { return m_basePiety; }
+			set
+			{
+				m_basePiety = value;
+				Dirty = true;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation empathy before level gains
+		/// </summary>
+		[DataElement]
+		public int BaseEmpathy
+		{
+			get { return m_baseEmpathy; }
+			set
+			{
+				m_baseEmpathy = value;
+				Dirty = true;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation charisma before level gains
+		/// </summary>
+		[DataElement]
+		public int BaseCharisma
+		{
+			get { return m_baseCharisma; }
+			set
+			{
+				m_baseCharisma = value;
+				Dirty = true;
+			}
+		}
+
+		public bool HasStoredBaseStats =>
+			BaseStrength > 0 &&
+			BaseDexterity > 0 &&
+			BaseConstitution > 0 &&
+			BaseQuickness > 0 &&
+			BaseIntelligence > 0 &&
+			BasePiety > 0 &&
+			BaseEmpathy > 0 &&
+			BaseCharisma > 0;
+
+		public void StoreBaseStats(int strength, int dexterity, int constitution, int quickness, int intelligence, int piety, int empathy, int charisma)
+		{
+			BaseStrength = strength;
+			BaseDexterity = dexterity;
+			BaseConstitution = constitution;
+			BaseQuickness = quickness;
+			BaseIntelligence = intelligence;
+			BasePiety = piety;
+			BaseEmpathy = empathy;
+			BaseCharisma = charisma;
 		}
 
 		/// <summary>
@@ -506,6 +707,24 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_accountName = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = false)]
+		public byte SpecSwapId
+		{
+			get
+			{
+				if (m_specSwapId < 1 || m_specSwapId > 5)
+					return 1;
+
+				return m_specSwapId;
+			}
+			set
+			{
+				byte normalized = value < 1 ? (byte)1 : (value > 5 ? (byte)5 : value);
+				Dirty = true;
+				m_specSwapId = normalized;
 			}
 		}
 
@@ -1520,6 +1739,20 @@ namespace DOL.Database
 		}
 
 		/// <summary>
+		/// Gets/sets the last time this character changed primary crafting skill
+		/// </summary>
+		[DataElement(AllowDbNull = true)]
+		public DateTime LastPrimaryCraftingSkillChange
+		{
+			get { return m_lastPrimaryCraftingSkillChange; }
+			set
+			{
+				Dirty = true;
+				m_lastPrimaryCraftingSkillChange = value;
+			}
+		}
+
+		/// <summary>
 		/// the cancel style
 		/// </summary>
 		[DataElement(AllowDbNull = false)]
@@ -1545,6 +1778,22 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_isAnonymous = value;
+			}
+		}
+
+		/// <summary>
+		/// Scope of anonymity, matching eAnonymousMode. 0 = off, 1 = full,
+		/// 3 = listed but with the location withheld.
+		/// <see cref="IsAnonymous"/> stays in sync so older readers keep working.
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public byte AnonymousMode
+		{
+			get { return m_anonymousMode; }
+			set
+			{
+				Dirty = true;
+				m_anonymousMode = value;
 			}
 		}
 
@@ -1718,6 +1967,7 @@ namespace DOL.Database
 		private int m_killsAlbionSolo;
 		private int m_killsMidgardSolo;
 		private int m_killsHiberniaSolo;
+		private int m_againstOddsWins;
 		private int m_capturedKeeps;
 		private int m_capturedTowers;
 		private int m_capturedRelics;
@@ -1815,6 +2065,16 @@ namespace DOL.Database
 		}
 
 		/// <summary>
+		/// Amount of Against the Odds victories
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int AgainstOddsWins
+		{
+			get { return m_againstOddsWins; }
+			set { m_againstOddsWins = value; Dirty = true; }
+		}
+
+		/// <summary>
 		/// Amount of Keeps Captured
 		/// </summary>
 		[DataElement(AllowDbNull = false)]
@@ -1886,6 +2146,76 @@ namespace DOL.Database
 		{
 			get { return m_killsEpicBoss; }
 			set { m_killsEpicBoss = value; Dirty = true; }
+		}
+
+		/// <summary>
+		/// Amount of PvP deaths this week
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int CurrentWeekDeathsPvP
+		{
+			get { return m_currentWeekDeathsPvP; }
+			set { m_currentWeekDeathsPvP = value; Dirty = true; }
+		}
+
+		/// <summary>
+		/// Amount of PvP deaths last week
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int LastWeekDeathsPvP
+		{
+			get { return m_lastWeekDeathsPvP; }
+			set { m_lastWeekDeathsPvP = value; Dirty = true; }
+		}
+
+		/// <summary>
+		/// Amount of solo kills this week
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int CurrentWeekSoloKills
+		{
+			get { return m_currentWeekSoloKills; }
+			set { m_currentWeekSoloKills = value; Dirty = true; }
+		}
+
+		/// <summary>
+		/// Amount of realm points this month
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public long CurrentMonthRps
+		{
+			get { return m_currentMonthRps; }
+			set { m_currentMonthRps = value; Dirty = true; }
+		}
+
+		/// <summary>
+		/// Amount of realm points last month
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public long LastMonthRps
+		{
+			get { return m_lastMonthRps; }
+			set { m_lastMonthRps = value; Dirty = true; }
+		}
+
+		/// <summary>
+		/// Amount of PvP deaths this month
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int CurrentMonthDeathsPvP
+		{
+			get { return m_currentMonthDeathsPvP; }
+			set { m_currentMonthDeathsPvP = value; Dirty = true; }
+		}
+
+		/// <summary>
+		/// Amount of PvP deaths last month
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int LastMonthDeathsPvP
+		{
+			get { return m_lastMonthDeathsPvP; }
+			set { m_lastMonthDeathsPvP = value; Dirty = true; }
 		}
 
 		#endregion
@@ -2005,7 +2335,7 @@ namespace DOL.Database
 			get { return m_showGuildLogins; }
 			set { Dirty = true; m_showGuildLogins = value; }
 		}
-		
+
 		/// <summary>
 		/// Is Champion level activated
 		/// </summary>
@@ -2162,21 +2492,38 @@ namespace DOL.Database
 			}
 		}
 
+		/// <summary>
+		/// Bitfield of active character modes.
+		/// </summary>
 		[DataElement(AllowDbNull = false)]
-		public ushort AutomaticBackupStyleId
+		public int CharacterModes
 		{
-			get => _automaticBackupStyleId;
+			get { return m_characterModes; }
 			set
 			{
 				Dirty = true;
-				_automaticBackupStyleId = value;
+				m_characterModes = value;
 			}
 		}
 
-		/// <summary>
-		/// Do we ignore all statistics for this player?
-		/// </summary>
-		[DataElement(AllowDbNull = false)]
+        /// <summary>
+        /// The automatic backup styles of a character.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public string AutomaticBackupStyles
+        {
+            get { return m_automaticBackupStyles; }
+            set
+            {
+                Dirty = true;
+                m_automaticBackupStyles = value;
+            }
+        }
+
+        /// <summary>
+        /// Do we ignore all statistics for this player?
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
 		public bool IgnoreStatistics
 		{
 			get { return m_ignoreStatistics; }
@@ -2252,6 +2599,26 @@ namespace DOL.Database
                 Dirty = true;
                 m_playedTimeSinceLevel = value;
             }
+        }
+
+        /// <summary>
+        /// Gets/sets the characters last week's realm points
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+        public long LastWeekRps
+        {
+            get { return m_lastWeekRps; }
+            set { m_lastWeekRps = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// Gets/sets the characters current week's realm points
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+        public long CurrentWeekRps
+        {
+            get { return m_currentWeekRps; }
+            set { m_currentWeekRps = value; Dirty = true; }
         }
 
         /// <summary>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="draft"
+     id="halvar-dig"
+     version="2"
+     name="Halvar the Searcher"
+     model="193"
+     level="5"
+     size="50"
+     realm="2"
+     speed="200"
+     guild="Searcher of Jordheim"
+     thinkInterval="2000">
+    <spawn regionId="101"
+           x="35500"
+           y="35500"
+           z="8028"
+           heading="1500" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">A wise warrior searches what the fallen leave behind. Stand beside your last kill and use /dig. Loot is earned twice: once in battle, once in the searching.</say-to-player>
+        </actions>
+    </on-interact>
+    <cue id="halvar-dig-bark">
+        <repeat minimum="3m"
+                maximum="6m">
+            <broadcast radius="768">Halvar calls out, "Battle gives the spoils. Searching keeps them!"</broadcast>
+        </repeat>
+    </cue>
+</npc>

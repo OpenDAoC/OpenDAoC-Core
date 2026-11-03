@@ -10,23 +10,64 @@ namespace OpenDAoC.Pathing
         public const int MAX_POLY = 256;
         private IntPtr _query;
         private bool _disposed;
+        private long _generation;
+
+        private QueryLease Acquire()
+        {
+            Mesh.Synchronization.EnterReadLock();
+            try
+            {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                _ = Mesh.Handle;
+                if (_generation != Mesh.Generation)
+                {
+                    IntPtr replacement = IntPtr.Zero;
+                    if (!DetourNative.CreateNavMeshQuery(Mesh.Handle, ref replacement))
+                        throw new InvalidOperationException("Could not refresh query after tile state change.");
+                    DetourNative.FreeNavMeshQuery(_query);
+                    _query = replacement;
+                    _generation = Mesh.Generation;
+                }
+                return new QueryLease(Mesh.Synchronization);
+            }
+            catch { Mesh.Synchronization.ExitReadLock(); throw; }
+        }
+
+        private readonly struct QueryLease(ReaderWriterLockSlim gate) : IDisposable
+        {
+            public void Dispose() => gate.ExitReadLock();
+        }
 
         private DetourNavMeshQuery(DetourNavMesh mesh, IntPtr query)
         {
             Mesh = mesh;
             _query = query;
+            _generation = mesh.Generation;
         }
 
         public IntPtr Handle
         {
             get
             {
-                ObjectDisposedException.ThrowIf(_disposed, this);
+                using var lease = Acquire();
                 return _query;
             }
         }
 
         public DetourNavMesh Mesh { get; }
+
+        public bool TryGetConnectivityComponent(Vector3 position, Vector3 halfExtents, ReadOnlySpan<EDtPolyFlags> filters,
+            ulong revision, out ulong component, out bool complete)
+        {
+            using var lease = Acquire();
+            Span<float> point = stackalloc float[3];
+            Span<float> extents = stackalloc float[3];
+            RecastCoords.FillRecastFloats(position, point);
+            RecastCoords.FillRecastFloats(halfExtents, extents);
+            bool success = DetourNative.GetConnectivityComponent(_query, point, extents, filters, revision, out component, out int exhaustive).Succeeded();
+            complete = exhaustive != 0;
+            return success;
+        }
 
         internal static DetourNavMeshQuery Create(DetourNavMesh mesh)
         {
@@ -47,7 +88,7 @@ namespace OpenDAoC.Pathing
             Span<Vector3> outPositions,
             Span<EDtPolyFlags> outFlags)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            using var lease = Acquire();
 
             Span<float> startFloats = stackalloc float[3];
             Span<float> endFloats = stackalloc float[3];
@@ -91,7 +132,7 @@ namespace OpenDAoC.Pathing
 
         public Vector3? MoveAlongSurface(Vector3 start, Vector3 end, Vector3 halfExtents, ReadOnlySpan<EDtPolyFlags> filters)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            using var lease = Acquire();
 
             Span<float> startFloats = stackalloc float[3];
             Span<float> endFloats = stackalloc float[3];
@@ -107,7 +148,7 @@ namespace OpenDAoC.Pathing
 
         public Vector3? FindRandomPointAroundCircle(Vector3 center, float radius, Vector3 halfExtents, ReadOnlySpan<EDtPolyFlags> filters)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            using var lease = Acquire();
 
             Span<float> centerFloats = stackalloc float[3];
             Span<float> extents = stackalloc float[3];
@@ -123,7 +164,7 @@ namespace OpenDAoC.Pathing
 
         public Vector3? FindClosestPoint(Vector3 center, Vector3 halfExtents, ReadOnlySpan<EDtPolyFlags> filters)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            using var lease = Acquire();
 
             Span<float> centerFloats = stackalloc float[3];
             Span<float> extents = stackalloc float[3];
@@ -141,7 +182,7 @@ namespace OpenDAoC.Pathing
             Vector3 referencePos,
             ReadOnlySpan<EDtPolyFlags> filters)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            using var lease = Acquire();
 
             Span<float> centerArr = stackalloc float[3];
             Span<float> extentsArr = stackalloc float[3];
@@ -174,7 +215,7 @@ namespace OpenDAoC.Pathing
 
         public bool HasLineOfSight(Vector3 start, Vector3 end, Vector3 halfExtents, ReadOnlySpan<EDtPolyFlags> filters)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            using var lease = Acquire();
 
             Span<float> startFloats = stackalloc float[3];
             Span<float> endFloats = stackalloc float[3];
@@ -197,7 +238,7 @@ namespace OpenDAoC.Pathing
             out ulong polyRef,
             out Vector3 point)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            using var lease = Acquire();
 
             Span<float> centerFloats = stackalloc float[3];
             Span<float> extents = stackalloc float[3];
@@ -224,7 +265,7 @@ namespace OpenDAoC.Pathing
             ReadOnlySpan<EDtPolyFlags> filters,
             Span<ulong> polyRefs)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            using var lease = Acquire();
 
             Span<float> centerFloats = stackalloc float[3];
             Span<float> extents = stackalloc float[3];
@@ -240,19 +281,43 @@ namespace OpenDAoC.Pathing
             return count;
         }
 
-        public void Dispose()
+        public bool TryGetPolyVertices(ulong polyRef, Span<Vector3> vertices, out int vertexCount, out EDtPolyFlags flags)
         {
-            if (_disposed)
-                return;
+            using var lease = Acquire();
 
-            if (_query != IntPtr.Zero)
+            const int maxDetourVertices = 12;
+            Span<float> nativeVertices = stackalloc float[maxDetourVertices * 3];
+            EDtStatus status = DetourNative.GetPolyVertices(
+                Mesh.Handle, polyRef, nativeVertices, out vertexCount, maxDetourVertices, out flags);
+
+            if (!status.Succeeded() || vertexCount <= 0 || vertices.Length < vertexCount)
             {
-                DetourNative.FreeNavMeshQuery(_query);
-                _query = IntPtr.Zero;
+                vertexCount = 0;
+                return false;
             }
 
-            _disposed = true;
-            GC.SuppressFinalize(this);
+            for (int i = 0; i < vertexCount; ++i)
+                vertices[i] = RecastCoords.FromRecastFloats(nativeVertices.Slice(i * 3, 3));
+
+            return true;
+        }
+
+        public void Dispose()
+        {
+            lock (Mesh.SyncRoot)
+            {
+                if (_disposed)
+                    return;
+
+                if (_query != IntPtr.Zero)
+                {
+                    DetourNative.FreeNavMeshQuery(_query);
+                    _query = IntPtr.Zero;
+                }
+
+                _disposed = true;
+                GC.SuppressFinalize(this);
+            }
         }
     }
 

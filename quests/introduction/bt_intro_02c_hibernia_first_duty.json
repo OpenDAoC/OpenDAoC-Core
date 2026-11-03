@@ -1,0 +1,91 @@
+{
+  "id": "bt_intro_02c_hibernia_first_duty",
+  "questId": 889112,
+  "name": "Blackthorn Introduction II: Hibernia's First Duty",
+  "storytext": "Hibernia's first lesson is not to linger in comfort. Once you know where healing, training, and craft are kept, you are meant to step into the green roads and answer a nearby threat with clear purpose.",
+  "summary": "Take Waljan's advice toward Eirebug Oak in Lough Derg, deal with the nearby eirebugs, and return to Vaddon with a better sense for Blackthorn's outdoor quest rhythm.",
+  "acceptText": "Waljan has one more lesson for you: leave town with a task, finish it nearby, and return before aimless wandering wastes your time.",
+  "finishText": "You completed your first short field duty at a real Lough Derg landmark and learned the rhythm that will carry much of your early progress on Blackthorn.",
+  "minLevel": 1,
+  "maxLevel": 50,
+  "recommendedLevel": 3,
+  "moneyReward": 400,
+  "expReward": 450,
+  "repeatable": false,
+  "category": "Introduction",
+  "realm": 3,
+  "startNpcNames": [
+    "Waljan"
+  ],
+  "finishType": 1,
+  "startQuestOnFinish": 889101,
+  "metadata": {
+    "chain": "Blackthorn Introduction",
+    "chapterRole": "First Field Duty",
+    "overarchingStory": "This chain introduces the practical systems that define everyday life on Blackthorn: support, training, field work, crafting, enhancement, rested progression, and the first step toward battleground RvR.",
+    "dbGrounding": "Production DB validates Waljan and Vaddon as Hibernian healers in Tir na Nog, Eirebug Oak as an exploration area in region 241, and eirebug as a level 4 hostile cluster in Lough Derg."
+  },
+  "steps": [
+    {
+      "stepId": "intro-02c-healer",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask Waljan for your first duty beyond town.",
+      "targetCount": 1,
+      "npcName": "Waljan",
+      "regionId": 201,
+      "phrase": "I will walk the green road",
+      "prompt": "Then take the next lesson in the open air. Blackthorn rewards the player who leaves town with intent, answers one clear need, and returns ready for the next task instead of wandering until distraction takes over. Eirebugs have been stirring around Eirebug Oak in Lough Derg, close enough to teach you without losing you to the whole green road. If you are ready for that first duty, answer me with [I will walk the green road].",
+      "response": "Good. Make your way to Eirebug Oak, deal with the creatures gathering there, and return to Vaddon once you have done enough to prove that you can work outside the town's shelter.",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The goal here is not distance. It is learning Blackthorn's loop of local outdoor work, efficient completion, and steady return."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-02c-lough-derg",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to Eirebug Oak in Lough Derg.",
+      "targetCount": 1,
+      "areaName": "Eirebug Oak",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Nearby zones are full of short, practical work. Learning to choose compact objectives early will make the rest of your progression smoother."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-02c-local-threat",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat eirebugs around Eirebug Oak.",
+      "targetCount": 4,
+      "mobName": "eirebug"
+    },
+    {
+      "stepId": "intro-02c-return",
+      "order": 4,
+      "type": "talk_to_npc",
+      "description": "Return to Vaddon and report that your first duty is done.",
+      "targetCount": 1,
+      "npcName": "Vaddon",
+      "regionId": 201,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "That is enough for a first duty. You left with purpose, finished work that mattered, and returned without letting the road scatter your attention. Keep that habit and Blackthorn will reward it."
+        },
+        {
+          "type": "FinishQuestAtNPC"
+        }
+      ]
+    }
+  ]
+}

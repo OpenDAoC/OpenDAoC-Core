@@ -147,7 +147,7 @@ namespace DOL.GS.PacketHandler
 
 				if (npc.IsMoving && !npc.IsAtDestination)
 				{
-					speed = npc.CurrentSpeed;
+					speed = npc.movementComponent.SpeedForClient;
 					speedZ = (ushort) npc.movementComponent.Velocity.Z;
 				}
 
@@ -323,7 +323,7 @@ namespace DOL.GS.PacketHandler
 				else
 				{
 					ReadOnlySpan<char> nameSpan = quest.Name;
-					ReadOnlySpan<char> descSpan = quest.Description;
+					ReadOnlySpan<char> descSpan = quest.QuestLogDescription;
 
 					if (nameSpan.Length > byte.MaxValue)
 						nameSpan = nameSpan[..byte.MaxValue];
@@ -346,7 +346,7 @@ namespace DOL.GS.PacketHandler
 			{
 				pak.WriteShort((ushort)living.ObjectID);
 				pak.WriteByte(0);
-				pak.WriteByte(living.Level);
+				pak.WriteByte(living.GetDisplayLevel(m_gameClient.Player));
 				GamePlayer player = living as GamePlayer;
 				if (player != null)
 				{

@@ -1,0 +1,17 @@
+{
+  "1": {
+    "missing_nodes": [],
+    "centroid_gap_median": 349.2836978485644,
+    "centroid_gap_max": 1342.22128086076,
+    "centroid_gap_p95": 817.342550253713,
+    "gaps_over_10": 354
+  },
+  "-1": {
+    "missing_nodes": [],
+    "centroid_gap_median": 9.069633483899327,
+    "centroid_gap_max": 42.186913647794064,
+    "centroid_gap_p95": 27.52781383794783,
+    "gaps_over_10": 198
+  },
+  "reciprocal_missing": 0
+}

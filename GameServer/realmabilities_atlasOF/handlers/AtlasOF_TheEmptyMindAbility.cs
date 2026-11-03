@@ -15,7 +15,7 @@ namespace DOL.GS.RealmAbilities
         public AtlasOF_EmptyMind(DbAbility dba, int level) : base(dba, level) { }
 
         public override int MaxLevel { get { return 3; } }
-        public override int GetReUseDelay(int level) { return 1800; } // 30 mins
+        public override int GetReUseDelay(int level) { return 600; } // 10 mins
         protected override int GetDuration() { return 60000; }
         public override int CostForUpgrade(int currentLevel) { return AtlasRAHelpers.GetCommonUpgradeCostFor3LevelsRA(currentLevel); }
 

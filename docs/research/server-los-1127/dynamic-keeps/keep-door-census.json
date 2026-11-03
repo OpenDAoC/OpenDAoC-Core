@@ -1,0 +1,726 @@
+{
+  "query": "SELECT FLOOR((InternalID-700000000)/100000) AS OwnerKeepID,COUNT(*) AS DoorRows,SUM(IsPostern<>0) AS Posterns,MIN(State) AS MinState,MAX(State) AS MaxState FROM door WHERE InternalID>=700000000 AND InternalID<800000000 GROUP BY OwnerKeepID ORDER BY OwnerKeepID LIMIT 300",
+  "rows": [
+    {
+      "OwnerKeepID": 50,
+      "DoorRows": 8,
+      "Posterns": 5.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 51,
+      "DoorRows": 8,
+      "Posterns": 5.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 52,
+      "DoorRows": 8,
+      "Posterns": 5.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 53,
+      "DoorRows": 8,
+      "Posterns": 5.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 54,
+      "DoorRows": 8,
+      "Posterns": 5.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 55,
+      "DoorRows": 8,
+      "Posterns": 5.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 56,
+      "DoorRows": 8,
+      "Posterns": 5.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 75,
+      "DoorRows": 8,
+      "Posterns": 5.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 76,
+      "DoorRows": 8,
+      "Posterns": 5.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 77,
+      "DoorRows": 8,
+      "Posterns": 5.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 78,
+      "DoorRows": 8,
+      "Posterns": 5.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 79,
+      "DoorRows": 8,
+      "Posterns": 5.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 80,
+      "DoorRows": 8,
+      "Posterns": 5.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 81,
+      "DoorRows": 8,
+      "Posterns": 5.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 100,
+      "DoorRows": 8,
+      "Posterns": 5.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 101,
+      "DoorRows": 8,
+      "Posterns": 5.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 102,
+      "DoorRows": 8,
+      "Posterns": 5.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 103,
+      "DoorRows": 8,
+      "Posterns": 5.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 104,
+      "DoorRows": 8,
+      "Posterns": 5.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 105,
+      "DoorRows": 8,
+      "Posterns": 5.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 106,
+      "DoorRows": 8,
+      "Posterns": 5.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 138,
+      "DoorRows": 4,
+      "Posterns": 1.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 201,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 202,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 203,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 306,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 307,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 308,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 309,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 310,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 311,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 312,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 331,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 332,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 333,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 334,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 335,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 336,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 337,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 356,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 357,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 358,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 359,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 360,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 361,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 362,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 381,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 382,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 383,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 388,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 390,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 562,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 563,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 564,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 565,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 566,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 567,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 568,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 587,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 588,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 589,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 590,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 591,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 592,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 593,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 612,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 613,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 614,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 615,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 616,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 617,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 618,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 637,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 638,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 639,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 644,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 646,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 818,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 819,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 820,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 821,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 822,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 823,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 824,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 843,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 844,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 845,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 846,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 847,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 848,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 849,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 868,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 869,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 870,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 871,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 872,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 873,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 874,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 893,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 894,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 895,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 900,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    },
+    {
+      "OwnerKeepID": 902,
+      "DoorRows": 2,
+      "Posterns": 0.0,
+      "MinState": 1,
+      "MaxState": 1
+    }
+  ]
+}

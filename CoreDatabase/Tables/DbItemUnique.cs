@@ -106,6 +106,7 @@ namespace DOL.Database
 			PackageID = template.PackageID;
 			ClassType = template.ClassType;
 			SalvageYieldID = template.SalvageYieldID;
-		}
-	}
+            CanDropAsLoot = template.CanDropAsLoot;
+        }
+    }
 }

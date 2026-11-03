@@ -14,6 +14,14 @@ namespace DOL.GS
             _playerOwner = owner;
         }
 
+        public bool HasMeleeStyles()
+        {
+            if (StyleComponent == null || !StyleComponent.HasStyles())
+                return false;
+
+            return true;
+        }
+
         protected override bool PrepareMeleeAttack()
         {
             _combatStyle = StyleComponent.GetStyleToUse();

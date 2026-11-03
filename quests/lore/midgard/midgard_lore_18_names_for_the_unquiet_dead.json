@@ -1,0 +1,86 @@
+{
+  "id": "midgard_lore_18_names_for_the_unquiet_dead",
+  "name": "Names for the Unquiet Dead",
+  "storytext": "Audun believes the road-oath cannot be understood from one warning alone. The first answer must be sought where the living once fed the dead with names and feast-right. Konung Botolf's Hall remembers that duty, but Blodfelag haxa have begun twisting the memory into a weapon.",
+  "summary": "Audun sends you to Konung Botolf's Hall to recover the living half of the watch-oath.",
+  "acceptText": "Audun says an oath between breath and grave is not kept by courage alone. The living must remember the dead by name, or the dead have no road back to warning.",
+  "finishText": "Gudmund says the hall has answered: the dead were never servants. They warned Midgard because Midgard kept their names warm.",
+  "minLevel": 16,
+  "maxLevel": 21,
+  "recommendedLevel": 18,
+  "moneyReward": 0,
+  "expReward": 850000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_14_the_lair_that_borrowed_names",
+  "startNpcNames": [
+    "Audun"
+  ],
+  "metadata": {
+    "chain": "The Ashen Watch-Oath",
+    "chapterRole": "Living obligation",
+    "overarchingStory": "Long ago, Midgard's roads were guarded by an oath between the living and the remembered dead. The living kept names warm by speech and feast-right; the dead warned the roads when oathbreakers, wolf-law, or Drakulv hunger pressed too close. That pact has frayed, and each chapter follows a verified Midgard place where the old warning has started speaking again.",
+    "dbAnchors": "Verified in local MariaDB blackthorn: Audun, Gudmund Realm=2 Region=101; Konung Botolf's Hall area controller Realm=0 Region=240; blodfelag haxa Realm=0 Region=240."
+  },
+  "steps": [
+    {
+      "stepId": "mid-lore-18-audun",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Audun how the living half of the oath can be found.",
+      "targetCount": 1,
+      "npcName": "Audun",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "A dead warning needs a living mouth, and that is the part proud warriors always forget. Steel can keep a gate for one night, but only names keep faith across generations. Go to Konung Botolf's Hall and learn whether the old names still answer when spoken with respect instead of appetite. If the hall asks why you came, do not flatter it and do not command it. Give the old answer plainly: [names are bread for the dead]."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-18-hall",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Reach Konung Botolf's Hall and listen for the old names.",
+      "targetCount": 1,
+      "areaName": "Konung Botolf's Hall",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The hall feels less abandoned than hungry. Its silence waits like an empty bench at a winter feast."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-18-haxa",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat Blodfelag haxa trying to sour the hall-memory.",
+      "targetCount": 5,
+      "mobName": "blodfelag haxa",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The haxa's charms break into fragments of names. The hall seems to breathe easier when they are spoken whole again."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-18-gudmund",
+      "order": 4,
+      "type": "dialog_choice_to_npc",
+      "description": "Tell Gudmund what the hall revealed.",
+      "targetCount": 1,
+      "npcName": "Gudmund",
+      "regionId": 101,
+      "phrase": "names are bread for the dead",
+      "prompt": "Then the oath was kinship, not command. That matters more than any victory you could drag back from the field. The dead warned because the living remembered them, and the living remembered because the dead made the roads less lonely when winter pressed close. If the hall has answered, the tombs may hold the sharper half of the matter: not what we owed the dead, but what danger made such an oath necessary in the first place. Say the hall-truth plainly: [names are bread for the dead].",
+      "response": "Good. Remember it when the dead answer less gently, because they will. A hall can teach through hunger and silence, but a tomb teaches through accusation, and accusation has colder teeth. Do not carry that phrase as a charm to wave at danger. Carry it as a debt you understand. The dead do not need pretty words from us. They need proof that the living still know why those words were spoken, and why forgetting them weakens every road."
+    }
+  ]
+}

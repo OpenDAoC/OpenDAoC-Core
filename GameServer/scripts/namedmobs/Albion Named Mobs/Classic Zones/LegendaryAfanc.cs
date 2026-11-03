@@ -8,7 +8,7 @@ using DOL.GS.PlayerClass;
 
 namespace DOL.GS
 {
-	public class LegendaryAfanc : GameEpicBoss
+	public class LegendaryAfanc : GameGroupBoss
 	{
 		public LegendaryAfanc() : base() { }
 
@@ -65,7 +65,7 @@ namespace DOL.GS
 			base.AddToWorld();
 			return true;
 		}
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			foreach (GameNPC npc in GetNPCsInRadius(5000))
 			{
@@ -75,7 +75,7 @@ namespace DOL.GS
 						npc.Die(npc);
 				}
 			}
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
 		}
 	}
 }
@@ -143,6 +143,7 @@ namespace DOL.AI.Brain
         {
 			if (HasAggro)
             {
+				PruneInactivePlayers(Port_Enemys);
 				foreach(GamePlayer player in Body.GetPlayersInRadius(2500))
                 {
 					if(player != null)
@@ -193,6 +194,7 @@ namespace DOL.AI.Brain
 					brain.AggroRange = 1000;
 					brain.AggroLevel = 100;
 					add.AddToWorld();
+					(Body.Brain as StandardMobBrain)?.RaidEncounter?.RegisterAdd(add);
 				}
 			}
 			BringAdds = false;

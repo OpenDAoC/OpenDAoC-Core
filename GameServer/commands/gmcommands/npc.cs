@@ -20,7 +20,10 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.Styles;
 
 namespace DOL.GS.Commands
 {
@@ -38,7 +41,11 @@ namespace DOL.GS.Commands
 		"/npc walkto <name> [speed]",
 		"/npc target <name>",
 		"/npc weapon <slot>",
-		"/npc cast <spellLine> <spellID>")]
+		"/npc cast <spellLine> <spellID>",
+		"/npc spell search <type or name> [max]",
+		"/npc spell add <spellID>",
+		"/npc style search <spec, weapon type, or name> [max]",
+		"/npc style add <styleID> [classID]")]
 
 	public class NPCCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
@@ -471,12 +478,243 @@ namespace DOL.GS.Commands
 
 						break;
 					}
+				case "spell":
+					{
+						HandleTemplateSpellCommand(client, npc, args);
+						break;
+					}
+				case "style":
+					{
+						HandleTemplateStyleCommand(client, npc, args);
+						break;
+					}
 				default:
 					{
 						client.Out.SendMessage("Type /npc for command overview.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 					}
 					break;
 			}
+		}
+
+		private void HandleTemplateSpellCommand(GameClient client, GameNPC npc, string[] args)
+		{
+			if (args.Length < 3)
+			{
+				client.Out.SendMessage("Usage: /npc spell <search|add> ...", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			switch (args[2].ToLower())
+			{
+				case "search":
+				{
+					if (args.Length < 4)
+					{
+						client.Out.SendMessage("Usage: /npc spell search <type or name> [max]", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+						return;
+					}
+
+					string query = string.Join(" ", args, 3, GetSearchTermLength(args, 3));
+					int max = GetMaxResults(args, 10);
+					string loweredQuery = query.ToLower();
+					IEnumerable<DbSpell> matches = GameServer.Database.SelectAllObjects<DbSpell>()
+						.Where(spell => Contains(spell.Type, loweredQuery) || Contains(spell.Name, loweredQuery))
+						.OrderBy(spell => spell.Type)
+						.ThenBy(spell => spell.Name)
+						.ThenBy(spell => spell.SpellID)
+						.Take(max);
+
+					List<string> lines = matches
+						.Select(spell => $"{spell.SpellID}: {spell.Name} ({spell.Type}) damage={spell.Damage} value={spell.Value} target={spell.Target}")
+						.ToList();
+
+					if (lines.Count == 0)
+						lines.Add($"No spells found for '{query}'.");
+
+					client.Out.SendCustomTextWindow("NPC Spell Search", lines);
+					return;
+				}
+				case "add":
+				{
+					if (args.Length != 4 || !int.TryParse(args[3], out int spellId))
+					{
+						client.Out.SendMessage("Usage: /npc spell add <spellID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+						return;
+					}
+
+					Spell spell = SkillBase.GetSpellByID(spellId);
+					if (spell == null)
+					{
+						client.Out.SendMessage($"Spell {spellId} was not found in SkillBase.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+						return;
+					}
+
+					if (!TryGetTemplateRow(client, npc, out DbNpcTemplate template))
+						return;
+
+					if (!AppendTemplateToken(ref template, template.Spells, spellId.ToString(), value => template.Spells = value, "spell", client))
+						return;
+
+					npc.NPCTemplate.Spells.Add(spell);
+					npc.Spells = npc.NPCTemplate.Spells;
+					SaveTemplateAndRefreshNpc(client, npc, template);
+					client.Out.SendMessage($"Added spell {spell.ID}: {spell.Name} to NPC template {template.TemplateId}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					return;
+				}
+				default:
+					client.Out.SendMessage("Usage: /npc spell <search|add> ...", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					return;
+			}
+		}
+
+		private void HandleTemplateStyleCommand(GameClient client, GameNPC npc, string[] args)
+		{
+			if (args.Length < 3)
+			{
+				client.Out.SendMessage("Usage: /npc style <search|add> ...", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			switch (args[2].ToLower())
+			{
+				case "search":
+				{
+					if (args.Length < 4)
+					{
+						client.Out.SendMessage("Usage: /npc style search <spec, weapon type, or name> [max]", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+						return;
+					}
+
+					string query = string.Join(" ", args, 3, GetSearchTermLength(args, 3));
+					int max = GetMaxResults(args, 10);
+					string loweredQuery = query.ToLower();
+					IEnumerable<DbStyle> matches = GameServer.Database.SelectAllObjects<DbStyle>()
+						.Where(style => Contains(style.SpecKeyName, loweredQuery)
+							|| Contains(style.Name, loweredQuery)
+							|| Contains(((eObjectType)style.WeaponTypeRequirement).ToString(), loweredQuery)
+							|| style.WeaponTypeRequirement.ToString() == query)
+						.OrderBy(style => style.SpecKeyName)
+						.ThenBy(style => style.SpecLevelRequirement)
+						.ThenBy(style => style.Name)
+						.Take(max);
+
+					List<string> lines = matches
+						.Select(style => $"{style.ID}|{style.ClassId}: {style.Name} ({style.SpecKeyName}) level={style.SpecLevelRequirement} weapon={(eObjectType)style.WeaponTypeRequirement}")
+						.ToList();
+
+					if (lines.Count == 0)
+						lines.Add($"No styles found for '{query}'.");
+
+					client.Out.SendCustomTextWindow("NPC Style Search", lines);
+					return;
+				}
+				case "add":
+				{
+					if (args.Length < 4 || !int.TryParse(args[3], out int styleId))
+					{
+						client.Out.SendMessage("Usage: /npc style add <styleID> [classID]", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+						return;
+					}
+
+					int classId = 0;
+					if (args.Length > 4 && !int.TryParse(args[4], out classId))
+					{
+						client.Out.SendMessage("Usage: /npc style add <styleID> [classID]", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+						return;
+					}
+
+					Style style = SkillBase.GetStyleByID(styleId, classId);
+					if (style == null)
+					{
+						client.Out.SendMessage($"Style {styleId}|{classId} was not found in SkillBase. Use /npc style search first; some styles require a classID.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+						return;
+					}
+
+					if (!TryGetTemplateRow(client, npc, out DbNpcTemplate template))
+						return;
+
+					string token = $"{style.ID}|{style.ClassID}";
+					if (!AppendTemplateToken(ref template, template.Styles, token, value => template.Styles = value, "style", client))
+						return;
+
+					npc.NPCTemplate.Styles.Add(style);
+					npc.Styles = npc.NPCTemplate.Styles;
+					SaveTemplateAndRefreshNpc(client, npc, template);
+					client.Out.SendMessage($"Added style {style.ID}|{style.ClassID}: {style.Name} to NPC template {template.TemplateId}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					return;
+				}
+				default:
+					client.Out.SendMessage("Usage: /npc style <search|add> ...", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					return;
+			}
+		}
+
+		private static bool TryGetTemplateRow(GameClient client, GameNPC npc, out DbNpcTemplate template)
+		{
+			template = null;
+
+			if (npc.NPCTemplate == null || npc.NPCTemplate.TemplateId <= 0)
+			{
+				client.Out.SendMessage("The targeted NPC does not have an NPC template.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return false;
+			}
+
+			template = GameServer.Database.SelectObject<DbNpcTemplate>(DB.Column(nameof(DbNpcTemplate.TemplateId)).IsEqualTo(npc.NPCTemplate.TemplateId));
+			if (template == null)
+			{
+				client.Out.SendMessage($"NPC template {npc.NPCTemplate.TemplateId} was not found in the database.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return false;
+			}
+
+			return true;
+		}
+
+		private static bool AppendTemplateToken(ref DbNpcTemplate template, string currentValue, string token, Action<string> assignValue, string noun, GameClient client)
+		{
+			List<string> tokens = (currentValue ?? string.Empty)
+				.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)
+				.Select(value => value.Trim())
+				.Where(value => value.Length > 0)
+				.ToList();
+
+			if (tokens.Any(value => string.Equals(value, token, StringComparison.OrdinalIgnoreCase)))
+			{
+				client.Out.SendMessage($"This NPC template already has {noun} {token}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return false;
+			}
+
+			tokens.Add(token);
+			assignValue(string.Join(";", tokens));
+			return true;
+		}
+
+		private static void SaveTemplateAndRefreshNpc(GameClient client, GameNPC npc, DbNpcTemplate template)
+		{
+			GameServer.Database.SaveObject(template);
+			GameServer.Database.UpdateInCache<DbNpcTemplate>(template.ObjectId);
+			npc.LoadTemplate(npc.NPCTemplate, true);
+			client.Out.SendMessage("The NPC has been refreshed with the updated template.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		}
+
+		private static bool Contains(string value, string loweredQuery)
+		{
+			return !string.IsNullOrEmpty(value) && value.ToLower().Contains(loweredQuery);
+		}
+
+		private static int GetSearchTermLength(string[] args, int startIndex)
+		{
+			if (args.Length > startIndex + 1 && int.TryParse(args[args.Length - 1], out _))
+				return args.Length - startIndex - 1;
+
+			return args.Length - startIndex;
+		}
+
+		private static int GetMaxResults(string[] args, int defaultValue)
+		{
+			if (args.Length > 0 && int.TryParse(args[args.Length - 1], out int max))
+				return Math.Min(Math.Max(max, 1), 60);
+
+			return defaultValue;
 		}
 	}
 }

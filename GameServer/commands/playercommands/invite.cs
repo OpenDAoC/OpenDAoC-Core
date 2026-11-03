@@ -4,6 +4,7 @@ namespace DOL.GS.Commands
 {
     [CmdAttribute(
         "&invite",
+        new[] { "&inv" },
         ePrivLevel.Player,
         "Invite a specified or targeted player to join your group", "/invite <player>")]
     public class InviteCommandHandler : AbstractCommandHandler, ICommandHandler

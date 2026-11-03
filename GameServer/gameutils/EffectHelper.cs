@@ -51,6 +51,7 @@ namespace DOL.GS
                 case eSpellType.Bladeturn:
                     return eEffect.Bladeturn;
                 case eSpellType.DamageAdd:
+                case eSpellType.ResistBasedDamageAdd:
                     return eEffect.DamageAdd;
                 case eSpellType.DamageShield: // FocusShield: Could be the wrong SpellType here.
                     return eEffect.FocusShield;
@@ -64,6 +65,8 @@ namespace DOL.GS
                     return eEffect.MeleeHasteBuff;
                 case eSpellType.SpeedOfTheRealm:
                 case eSpellType.SpeedEnhancement:
+                case eSpellType.SpeedGem:
+                case eSpellType.SpellcraftSpeedEnhancement:
                     return eEffect.MovementSpeedBuff;
                 case eSpellType.HealOverTime:
                     return eEffect.HealOverTime;
@@ -153,6 +156,7 @@ namespace DOL.GS
                 case eSpellType.StyleBleeding:
                     return eEffect.Bleed;
                 case eSpellType.DamageOverTime:
+                case eSpellType.NjessiVenom:
                     return eEffect.DamageOverTime;
                 case eSpellType.Charm:
                     return eEffect.Charm;
@@ -226,6 +230,7 @@ namespace DOL.GS
 
                 // Misc.
                 case eSpellType.DirectDamage:
+                case eSpellType.WrathOfChampion:
                     return eEffect.DirectDamage;
                 case eSpellType.FacilitatePainworking:
                     return eEffect.FacilitatePainworking;
@@ -267,6 +272,20 @@ namespace DOL.GS
                 case eSpellType.SummonJuggernaut:
                 case eSpellType.SummonAnimistAmbusher:
                     return eEffect.Pet;
+
+
+                //blackthorn
+                case eSpellType.HeatColdMatterDebuff:
+                    return eEffect.HeatColdMatterDebuff;
+                case eSpellType.BodyEnergySpiritDebuff:
+                    return eEffect.BodyEnergySpiritDebuff;
+                case eSpellType.ThidrankiRelicXPBuff:
+                    return eEffect.ThidrankirelicXPBuff;
+                case eSpellType.TinderboxCampfireBuff:
+                    return eEffect.DamageAdd;
+                case eSpellType.ArcheryReduction:
+                    return eEffect.ArcheryReduction;
+
                 default:
                     return eEffect.Unknown;
             }
@@ -464,6 +483,16 @@ namespace DOL.GS
                 case eEffect.SavageStyleParryBuff:
                     properties[count++] = eProperty.ParryChance;
                     break;
+                case eEffect.HeatColdMatterDebuff:
+                    properties[count++] = eProperty.Resist_Heat;
+                    properties[count++] = eProperty.Resist_Cold;
+                    properties[count++] = eProperty.Resist_Matter;
+                    break;
+                case eEffect.BodyEnergySpiritDebuff:
+                    properties[count++] = eProperty.Resist_Body;
+                    properties[count++] = eProperty.Resist_Energy;
+                    properties[count++] = eProperty.Resist_Spirit;
+                    break;
                 default:
                     break;
             }
@@ -522,6 +551,8 @@ namespace DOL.GS
                 case eEffect.MatterResistDebuff:
                 case eEffect.HeatColdMatterBuff:
                 case eEffect.BodySpiritEnergyBuff:
+                case eEffect.HeatColdMatterDebuff:
+                case eEffect.BodyEnergySpiritDebuff:
                 case eEffect.AllMagicResistsBuff:
                 case eEffect.SlashResistBuff:
                 case eEffect.SlashResistDebuff:
@@ -533,6 +564,11 @@ namespace DOL.GS
                 case eEffect.AllMeleeResistsDebuff:
                 {
                     playerUpdate |= PlayerUpdate.Resists;
+                    break;
+                }
+                case eEffect.BattleYellTaunt:
+                {
+                    // Battle Yell taunt only needs icon update (no stat changes)
                     break;
                 }
                 case eEffect.BaseAFBuff:
@@ -587,8 +623,15 @@ namespace DOL.GS
                 if (line == null)
                     continue;
 
-                ISpellHandler handler = ScriptMgr.CreateSpellHandler(player, spell, line);
-                handler.Spell.Duration = savedEffect.Duration;
+                // The spell is shared by every caster, so the remaining time goes on a copy of it.
+                Spell restoredSpell = spell.Copy();
+                restoredSpell.Duration = savedEffect.Duration;
+
+                ISpellHandler handler = ScriptMgr.CreateSpellHandler(player, restoredSpell, line);
+
+                if (handler is SpellHandler spellHandler)
+                    spellHandler.IsRestoringSavedEffect = true;
+
                 handler.StartSpell(player);
             }
         }

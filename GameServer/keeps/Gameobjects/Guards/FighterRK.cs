@@ -1,6 +1,7 @@
 using DOL.GS.PacketHandler;
 using DOL.AI.Brain;
 using DOL.Language;
+using DOL.GS.Movement;
 
 namespace DOL.GS.Keeps
 {
@@ -9,7 +10,7 @@ namespace DOL.GS.Keeps
     /// </summary>
     public class GuardFighterRK : GameKeepGuard
     {
-        public override double MaxHealthScalingFactor => 3.0;
+        public override double MaxHealthScalingFactor => 3.0 * RelicMgr.GetGuardHealthMultiplier(this);
 
         /// <summary>
         /// When Relic Guard Die and it isnt a keep reset (this killer) we call GuardRelicSpam function
@@ -19,9 +20,33 @@ namespace DOL.GS.Keeps
         {
             if (killer != this)
                 GuardRelicSpam(this);
+
+            RelicSquadGuardBrain.CaptureLeaderPatrol(this);
             base.Die(killer);
             if (RespawnInterval == -1)
                 Delete();
+        }
+
+        public override int RespawnTimerCallback(ECSGameTimer respawnTimer)
+        {
+            int result = base.RespawnTimerCallback(respawnTimer);
+
+            if (result == 0 && IsRoamingRelicGuard && ObjectState == GameObject.eObjectState.Active)
+            {
+                RelicSquadGuardBrain.ClearLeaderlessPatrol(this);
+
+                if (!string.IsNullOrEmpty(PathID))
+                {
+                    PathPoint path = MovementMgr.LoadPath(PathID);
+                    if (path != null)
+                    {
+                        CurrentPathPoint = path;
+                        MoveOnPath(250);
+                    }
+                }
+            }
+
+            return result;
         }
 
         #region Guard Spam

@@ -9,12 +9,13 @@ namespace DOL.Database
 	public class DbKeepComponent : DataObject
 	{
 		private int m_skin;//todo eskin
+		private bool m_allowClimbing;
 		private int m_x;
 		private int m_y;
 		private int m_heading;
 		private int m_height;
 		private int m_health;
-		private int m_keepID;
+		private int m_keepTemplateID;
 		private int m_keepComponentID;
 		private string m_createInfo;
 
@@ -29,7 +30,7 @@ namespace DOL.Database
 			m_heading = 0;
 			m_height = 0;
 			m_health = 0;
-			m_keepID = 0;
+            m_keepTemplateID = 0;
 			m_keepComponentID = 0;
 			m_createInfo = string.Empty;
 		}
@@ -37,7 +38,7 @@ namespace DOL.Database
 		/// <summary>
 		/// Create a component of keep (wall, tower,gate, ...)
 		/// </summary>
-		public DbKeepComponent(int componentID, int componentSkinID, int componentX, int componentY, int componentHead, int componentHeight, int componentHealth, int keepid, string createInfo) : this()
+		public DbKeepComponent(int componentID, int componentSkinID, int componentX, int componentY, int componentHead, int componentHeight, int componentHealth, int keeptemplateid, string createInfo) : this()
 		{
 			m_skin = componentSkinID;
 			m_x = componentX;
@@ -45,7 +46,7 @@ namespace DOL.Database
 			m_heading = componentHead;
 			m_height = componentHeight;
 			m_health = componentHealth;
-			m_keepID = keepid;
+            m_keepTemplateID = keeptemplateid;
 			m_keepComponentID = componentID;
 			m_createInfo = createInfo;
 		}
@@ -136,19 +137,34 @@ namespace DOL.Database
 		}
 
 		/// <summary>
+		/// Enables climbing on this component without changing its wall model.
+		/// False preserves the normal skin-based climbing rules.
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public bool AllowClimbing
+		{
+			get => m_allowClimbing;
+			set
+			{
+				Dirty = true;
+				m_allowClimbing = value;
+			}
+		}
+
+		/// <summary>
 		/// Index of keep
 		/// </summary>
 		[DataElement(AllowDbNull= false, Index=true)]
-		public int KeepID
-		{
+		public int KeepTemplateID
+        {
 			get
 			{
-				return m_keepID;
+				return m_keepTemplateID;
 			}
 			set
 			{
 				Dirty = true;
-				m_keepID = value;
+                m_keepTemplateID = value;
 			}
 		}
 

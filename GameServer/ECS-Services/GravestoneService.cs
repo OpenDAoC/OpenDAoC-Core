@@ -87,6 +87,41 @@ namespace DOL.GS
             } while (true);
         }
 
+        public static GameGravestone GetGravestoneForOwner(GamePlayer player)
+        {
+            return player == null ?  null : GetGravestoneForOwner(player.ObjectId);
+        }
+
+        // You can have multiple graves per player, but we only  carea bout the newest for now.
+        public static GameGravestone GetGravestoneForOwner(string ownerId)
+        {
+            if (string.IsNullOrEmpty(ownerId))
+                return null;
+
+            lock (_gravestonesLock)
+            {
+                if (!_gravestonesByOwner.TryGetValue(ownerId, out var gravestones) || gravestones.Count == 0)
+                    return null;
+
+                GameGravestone newestGrave = null;
+                DateTime newestTime = DateTime.MinValue;
+
+                foreach (GameGravestone gravestone in gravestones)
+                {
+                    if (gravestone == null)
+                        continue;
+
+                    if (newestGrave == null || gravestone.CreationTime > newestTime)
+                    {
+                        newestGrave = gravestone;
+                        newestTime = gravestone.CreationTime;
+                    }
+                }
+
+                return newestGrave;
+            }
+        }
+
         private static void CheckGravestones()
         {
             if (Properties.GRAVESTONE_DECAY_TIME <= 0)

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="epic-hibernia-harmony-revelin-parthanan-stable"
+     version="1"
+     name="Revelin"
+     model="360"
+     level="50"
+     size="50"
+     realm="3"
+     speed="200">
+    <spawn regionId="241"
+           x="344176"
+           y="706049"
+           z="6535"
+           heading="3293" />
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

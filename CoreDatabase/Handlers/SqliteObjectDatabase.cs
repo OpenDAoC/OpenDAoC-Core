@@ -31,7 +31,11 @@ namespace DOL.Database.Handlers
         {
             string type = null;
             // Check Value Type
-            if (bind.ValueType == typeof(char))
+            if (bind.IsJson)
+            {
+                type = "TEXT";
+            }
+            else if (bind.ValueType == typeof(char))
             {
                 type = "UNSIGNED SMALLINT(5)";
             }
@@ -83,6 +87,10 @@ namespace DOL.Database.Handlers
             else if (bind.ValueType == typeof(double))
             {
                 type = "DOUBLE";
+            }
+            else if (bind.ValueType == typeof(object))
+            {
+                type = "TEXT";
             }
             else if (bind.ValueType == typeof(string))
             {

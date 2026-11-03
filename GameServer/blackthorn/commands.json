@@ -1,0 +1,2876 @@
+{
+  "metadata": {
+    "total_commands": 95,
+    "extraction_date": "2024-12-19",
+    "command_categories": {
+              "player": 69,
+                      "gm": 16,
+              "admin": 5,
+      "blackthorn": 5
+    },
+    "notes": "Manually extracted command information with subcommands and parameters",
+    "status": "In Progress - Building comprehensive command database",
+    "estimated_total": "150+"
+  },
+  "commands": [
+         {
+       "command": "gcast",
+       "privilege_level": "GM",
+       "subcommands": [
+        {
+          "name": "loadspell",
+          "example": "/gcast loadspell id",
+          "parameters": [
+            {
+              "name": "id",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "effect",
+          "example": "/gcast effect id",
+          "parameters": [
+            {
+              "name": "id",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "cast",
+          "example": "/gcast cast id",
+          "parameters": [
+            {
+              "name": "id",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "spell",
+          "example": "/gcast spell id",
+          "parameters": [
+            {
+              "name": "id",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "style",
+          "example": "/gcast style id",
+          "parameters": [
+            {
+              "name": "id",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "sound",
+          "example": "/gcast sound id",
+          "parameters": [
+            {
+              "name": "id",
+              "type": "int"
+            }
+          ]
+        }
+      ]
+    },
+         {
+       "command": "cast",
+       "privilege_level": "Player",
+       "subcommands": [
+        {
+          "name": "",
+          "example": "/cast spell_name",
+          "parameters": [
+            {
+              "name": "spell_name",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+         {
+       "command": "whisper",
+       "privilege_level": "Player",
+       "subcommands": [
+        {
+          "name": "",
+          "example": "/whisper message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "say",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/say message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "who",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/who",
+          "parameters": []
+        },
+        {
+          "name": "all",
+          "example": "/who all",
+          "parameters": []
+        },
+        {
+          "name": "help",
+          "example": "/who help",
+          "parameters": []
+        },
+        {
+          "name": "staff",
+          "example": "/who staff",
+          "parameters": []
+        },
+        {
+          "name": "gm",
+          "example": "/who gm",
+          "parameters": []
+        },
+        {
+          "name": "admin",
+          "example": "/who admin",
+          "parameters": []
+        },
+        {
+          "name": "bg",
+          "example": "/who bg",
+          "parameters": []
+        },
+        {
+          "name": "nogroup",
+          "example": "/who nogroup",
+          "parameters": []
+        },
+        {
+          "name": "hc",
+          "example": "/who hc",
+          "parameters": []
+        },
+        {
+          "name": "solo",
+          "example": "/who solo",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "fake",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/fake",
+          "parameters": []
+        },
+        {
+          "name": "remove",
+          "example": "/fake remove",
+          "parameters": []
+        },
+        {
+          "name": "delete",
+          "example": "/fake delete",
+          "parameters": []
+        },
+        {
+          "name": "bot",
+          "example": "/fake bot",
+          "parameters": []
+        }
+      ]
+    },
+         {
+       "command": "item",
+       "privilege_level": "GM",
+       "subcommands": [
+        {
+          "name": "blank",
+          "example": "/item blank",
+          "parameters": []
+        },
+        {
+          "name": "create",
+          "example": "/item create template_id count",
+          "parameters": [
+            {
+              "name": "template_id",
+              "type": "string"
+            },
+            {
+              "name": "count",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "info",
+          "example": "/item info slot",
+          "parameters": [
+            {
+              "name": "slot",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "count",
+          "example": "/item count amount slot",
+          "parameters": [
+            {
+              "name": "amount",
+              "type": "int"
+            },
+            {
+              "name": "slot",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "model",
+          "example": "/item model model_id slot",
+          "parameters": [
+            {
+              "name": "model_id",
+              "type": "int"
+            },
+            {
+              "name": "slot",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "name",
+          "example": "/item name item_name slot",
+          "parameters": [
+            {
+              "name": "item_name",
+              "type": "string"
+            },
+            {
+              "name": "slot",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "save",
+          "example": "/item save template_id slot",
+          "parameters": [
+            {
+              "name": "template_id",
+              "type": "string"
+            },
+            {
+              "name": "slot",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "load",
+          "example": "/item load template_id",
+          "parameters": [
+            {
+              "name": "template_id",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "gc",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "create",
+          "example": "/gc create guild_name",
+          "parameters": [
+            {
+              "name": "guild_name",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "purge",
+          "example": "/gc purge guild_name",
+          "parameters": [
+            {
+              "name": "guild_name",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "rename",
+          "example": "/gc rename new_name",
+          "parameters": [
+            {
+              "name": "new_name",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+         {
+       "command": "account",
+       "privilege_level": "Admin",
+       "subcommands": [
+        {
+          "name": "create",
+          "example": "/account create account_name password",
+          "parameters": [
+            {
+              "name": "account_name",
+              "type": "string"
+            },
+            {
+              "name": "password",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "delete",
+          "example": "/account delete account_name",
+          "parameters": [
+            {
+              "name": "account_name",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "changepassword",
+          "example": "/account changepassword account_name new_password",
+          "parameters": [
+            {
+              "name": "account_name",
+              "type": "string"
+            },
+            {
+              "name": "new_password",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "movecharacter",
+          "example": "/account movecharacter character_name dest_account",
+          "parameters": [
+            {
+              "name": "character_name",
+              "type": "string"
+            },
+            {
+              "name": "dest_account",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "deletecharacter",
+          "example": "/account deletecharacter character_name",
+          "parameters": [
+            {
+              "name": "character_name",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+         {
+       "command": "jump",
+       "privilege_level": "GM",
+       "subcommands": [
+        {
+          "name": "refresh",
+          "example": "/jump refresh",
+          "parameters": []
+        },
+        {
+          "name": "list",
+          "example": "/jump list",
+          "parameters": []
+        },
+        {
+          "name": "to",
+          "example": "/jump to player_name",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "to",
+          "example": "/jump to gt",
+          "parameters": []
+        },
+        {
+          "name": "to",
+          "example": "/jump to region region_id",
+          "parameters": [
+            {
+              "name": "region_id",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "to",
+          "example": "/jump to house house_number",
+          "parameters": [
+            {
+              "name": "house_number",
+              "type": "int"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "group",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/group message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "spec",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "active",
+          "example": "/spec active",
+          "parameters": []
+        },
+        {
+          "name": "show",
+          "example": "/spec show spec_id",
+          "parameters": [
+            {
+              "name": "spec_id",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "activate",
+          "example": "/spec activate spec_id",
+          "parameters": [
+            {
+              "name": "spec_id",
+              "type": "int"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "yell",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/yell message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "level",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/level",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "time",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/time",
+          "parameters": []
+        },
+        {
+          "name": "",
+          "example": "/time speed time",
+          "parameters": [
+            {
+              "name": "speed",
+              "type": "int"
+            },
+            {
+              "name": "time",
+              "type": "int"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "stats",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/stats",
+          "parameters": []
+        },
+        {
+          "name": "player",
+          "example": "/stats player player_name",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "assist",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/assist",
+          "parameters": []
+        },
+        {
+          "name": "",
+          "example": "/assist player_name",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "player",
+      "privilege_level": "GM",
+      "subcommands": [
+        {
+          "name": "name",
+          "example": "/player name new_name",
+          "parameters": [
+            {
+              "name": "new_name",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "level",
+          "example": "/player level new_level",
+          "parameters": [
+            {
+              "name": "new_level",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "realm",
+          "example": "/player realm new_realm",
+          "parameters": [
+            {
+              "name": "new_realm",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "inventory",
+          "example": "/player inventory type",
+          "parameters": [
+            {
+              "name": "type",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "money",
+          "example": "/player money currency amount",
+          "parameters": [
+            {
+              "name": "currency",
+              "type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "model",
+          "example": "/player model model_id",
+          "parameters": [
+            {
+              "name": "model_id",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "kill",
+          "example": "/player kill realm",
+          "parameters": [
+            {
+              "name": "realm",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "rez",
+          "example": "/player rez realm",
+          "parameters": [
+            {
+              "name": "realm",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "test",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/test",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "train",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/train line level",
+          "parameters": [
+            {
+              "name": "line",
+              "type": "string"
+            },
+            {
+              "name": "level",
+              "type": "int"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "craftmacro",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "set",
+          "example": "/craftmacro set count",
+          "parameters": [
+            {
+              "name": "count",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "clear",
+          "example": "/craftmacro clear",
+          "parameters": []
+        },
+        {
+          "name": "show",
+          "example": "/craftmacro show",
+          "parameters": []
+        },
+        {
+          "name": "buy",
+          "example": "/craftmacro buy count",
+          "parameters": [
+            {
+              "name": "count",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "buyto",
+          "example": "/craftmacro buyto count",
+          "parameters": [
+            {
+              "name": "count",
+              "type": "int"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "heal",
+      "privilege_level": "GM",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/heal",
+          "parameters": []
+        },
+        {
+          "name": "me",
+          "example": "/heal me",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "shutdown",
+      "privilege_level": "Admin",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/shutdown seconds",
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "on",
+          "example": "/shutdown on time",
+          "parameters": [
+            {
+              "name": "time",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "stop",
+          "example": "/shutdown stop",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "region",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/region message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "quit",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/quit",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "where",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/where npc_name",
+          "parameters": [
+            {
+              "name": "npc_name",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "ban",
+      "privilege_level": "GM",
+      "subcommands": [
+        {
+          "name": "account",
+          "example": "/ban account player_name reason [days]",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            },
+            {
+              "name": "reason",
+              "type": "string"
+            },
+            {
+              "name": "days",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "ip",
+          "example": "/ban ip player_name reason [days]",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            },
+            {
+              "name": "reason",
+              "type": "string"
+            },
+            {
+              "name": "days",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "both",
+          "example": "/ban both player_name reason [days]",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            },
+            {
+              "name": "reason",
+              "type": "string"
+            },
+            {
+              "name": "days",
+              "type": "number"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "invite",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/invite",
+          "parameters": []
+        },
+        {
+          "name": "",
+          "example": "/invite player_name",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "friend",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/friend",
+          "parameters": []
+        },
+        {
+          "name": "window",
+          "example": "/friend window",
+          "parameters": []
+        },
+        {
+          "name": "",
+          "example": "/friend player_name",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "target",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "self",
+          "example": "/target self",
+          "parameters": []
+        },
+        {
+          "name": "me",
+          "example": "/target me",
+          "parameters": []
+        },
+        {
+          "name": "leader",
+          "example": "/target leader",
+          "parameters": []
+        },
+        {
+          "name": "pet",
+          "example": "/target pet",
+          "parameters": []
+        },
+        {
+          "name": "",
+          "example": "/target player_name",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "trade",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/trade message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "duel",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/duel",
+          "parameters": []
+        },
+        {
+          "name": "challenge",
+          "example": "/duel challenge",
+          "parameters": []
+        },
+        {
+          "name": "accept",
+          "example": "/duel accept",
+          "parameters": []
+        },
+        {
+          "name": "decline",
+          "example": "/duel decline",
+          "parameters": []
+        },
+        {
+          "name": "cancel",
+          "example": "/duel cancel",
+          "parameters": []
+        },
+        {
+          "name": "surrender",
+          "example": "/duel surrender",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "ignore",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/ignore",
+          "parameters": []
+        },
+        {
+          "name": "",
+          "example": "/ignore player_name",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "roll",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/roll dice_count",
+          "parameters": [
+            {
+              "name": "dice_count",
+              "type": "int"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "bow",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/bow",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "wave",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/wave",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "cheer",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/cheer",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "dance",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/dance",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "laugh",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/laugh",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "cry",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/cry",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "password",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/password current_password new_password",
+          "parameters": [
+            {
+              "name": "current_password",
+              "type": "string"
+            },
+            {
+              "name": "new_password",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "release",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/release",
+          "parameters": []
+        },
+        {
+          "name": "city",
+          "example": "/release city",
+          "parameters": []
+        },
+        {
+          "name": "house",
+          "example": "/release house",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "afk",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/afk",
+          "parameters": []
+        },
+        {
+          "name": "",
+          "example": "/afk message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "send",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/send player_name message",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            },
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "stand",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/stand",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "sit",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/sit",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "stuck",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/stuck",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "appeal",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "harassment",
+          "example": "/appeal harassment message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "naming",
+          "example": "/appeal naming message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "conduct",
+          "example": "/appeal conduct message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "stuck",
+          "example": "/appeal stuck message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "emergency",
+          "example": "/appeal emergency message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "other",
+          "example": "/appeal other message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "cancel",
+          "example": "/appeal cancel",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "xp",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "on",
+          "example": "/xp on",
+          "parameters": []
+        },
+        {
+          "name": "off",
+          "example": "/xp off",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "random",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/random max_number",
+          "parameters": [
+            {
+              "name": "max_number",
+              "type": "int"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "buff",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "help",
+          "example": "/buff help",
+          "parameters": []
+        },
+        {
+          "name": "all",
+          "example": "/buff all",
+          "parameters": []
+        },
+        {
+          "name": "",
+          "example": "/buff buff_list",
+          "parameters": [
+            {
+              "name": "buff_list",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "example": "/buff buff_list target_name",
+          "parameters": [
+            {
+              "name": "buff_list",
+              "type": "string"
+            },
+            {
+              "name": "target_name",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "broadcast",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/broadcast message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "advice",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/advice",
+          "parameters": []
+        },
+        {
+          "name": "",
+          "example": "/advice message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "makeleader",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/makeleader",
+          "parameters": []
+        },
+        {
+          "name": "",
+          "example": "/makeleader player_name",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "safety",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/safety",
+          "parameters": []
+        },
+        {
+          "name": "off",
+          "example": "/safety off",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "disband",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/disband",
+          "parameters": []
+        },
+        {
+          "name": "",
+          "example": "/disband player_name",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "mob",
+      "privilege_level": "GM",
+      "subcommands": [
+        {
+          "name": "create",
+          "example": "/mob create ClassName realm",
+          "parameters": [
+            {
+              "name": "ClassName",
+              "type": "string"
+            },
+            {
+              "name": "realm",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "fastcreate",
+          "example": "/mob fastcreate ModelID level save name",
+          "parameters": [
+            {
+              "name": "ModelID",
+              "type": "int"
+            },
+            {
+              "name": "level",
+              "type": "int"
+            },
+            {
+              "name": "save",
+              "type": "int"
+            },
+            {
+              "name": "name",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "model",
+          "example": "/mob model ModelID",
+          "parameters": [
+            {
+              "name": "ModelID",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "name",
+          "example": "/mob name name",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "level",
+          "example": "/mob level level",
+          "parameters": [
+            {
+              "name": "level",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "example": "/mob remove",
+          "parameters": []
+        },
+        {
+          "name": "kill",
+          "example": "/mob kill",
+          "parameters": []
+        },
+        {
+          "name": "info",
+          "example": "/mob info",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "object",
+      "privilege_level": "GM",
+      "subcommands": [
+        {
+          "name": "info",
+          "example": "/object info",
+          "parameters": []
+        },
+        {
+          "name": "create",
+          "example": "/object create ObjectClassName",
+          "parameters": [
+            {
+              "name": "ObjectClassName",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "fastcreate",
+          "example": "/object fastcreate name modelID",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "modelID",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "model",
+          "example": "/object model newModel",
+          "parameters": [
+            {
+              "name": "newModel",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "name",
+          "example": "/object name newName",
+          "parameters": [
+            {
+              "name": "newName",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "example": "/object remove",
+          "parameters": []
+        },
+        {
+          "name": "save",
+          "example": "/object save",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "reputation",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/reputation",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "downlevel",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/downlevel level",
+          "parameters": [
+            {
+              "name": "level",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "color",
+          "example": "/downlevel color con_color",
+          "parameters": [
+            {
+              "name": "con_color",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "sync",
+          "example": "/downlevel sync on|off",
+          "parameters": []
+        },
+        {
+          "name": "status",
+          "example": "/downlevel status",
+          "parameters": []
+        },
+        {
+          "name": "stop",
+          "example": "/downlevel stop",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "emote",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/emote text",
+          "parameters": [
+            {
+              "name": "text",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "anonymous",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/anonymous",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "cmdhelp",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/cmdhelp",
+          "parameters": []
+        },
+        {
+          "name": "",
+          "example": "/cmdhelp command_name",
+          "parameters": [
+            {
+              "name": "command_name",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "gtrange",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/gtrange",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "announce",
+      "privilege_level": "GM",
+      "subcommands": [
+        {
+          "name": "log",
+          "example": "/announce log message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "window",
+          "example": "/announce window message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "send",
+          "example": "/announce send message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "center",
+          "example": "/announce center message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "confirm",
+          "example": "/announce confirm message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "realm",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/realm",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "house",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/house",
+          "parameters": []
+        },
+        {
+          "name": "info",
+          "example": "/house info",
+          "parameters": []
+        },
+        {
+          "name": "model",
+          "example": "/house model model_id",
+          "parameters": [
+            {
+              "name": "model_id",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "example": "/house remove YES",
+          "parameters": [
+            {
+              "name": "confirmation",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "restart",
+          "example": "/house restart",
+          "parameters": []
+        },
+        {
+          "name": "addhookpoints",
+          "example": "/house addhookpoints",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "respec",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/respec",
+          "parameters": []
+        },
+        {
+          "name": "all",
+          "example": "/respec all",
+          "parameters": []
+        },
+        {
+          "name": "realm",
+          "example": "/respec realm",
+          "parameters": []
+        },
+        {
+          "name": "",
+          "example": "/respec line_name",
+          "parameters": [
+            {
+              "name": "line_name",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "range",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/range",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "relic",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/relic",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "quest",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/quest",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "task",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/task",
+          "parameters": []
+        },
+        {
+          "name": "info",
+          "example": "/task info",
+          "parameters": []
+        },
+        {
+          "name": "cancel",
+          "example": "/task cancel",
+          "parameters": []
+        },
+        {
+          "name": "abort",
+          "example": "/task abort",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "dig",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/dig",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "salvage",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/salvage",
+          "parameters": []
+        },
+        {
+          "name": "all",
+          "example": "/salvage all",
+          "parameters": []
+        },
+        {
+          "name": "",
+          "example": "/salvage bag_number",
+          "parameters": [
+            {
+              "name": "bag_number",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "example": "/salvage bag1-bag2",
+          "parameters": [
+            {
+              "name": "bag_range",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "vault",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/vault",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "sell",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/sell bag_number",
+          "parameters": [
+            {
+              "name": "bag_number",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "all",
+          "example": "/sell all",
+          "parameters": []
+        },
+        {
+          "name": "",
+          "example": "/sell bag1-bag2",
+          "parameters": [
+            {
+              "name": "bag_range",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "battlegroup",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "chat",
+          "example": "/bc message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "guild",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "help",
+          "example": "/gc help",
+          "parameters": []
+        },
+        {
+          "name": "create",
+          "example": "/gc create guild_name",
+          "parameters": [
+            {
+              "name": "guild_name",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "info",
+          "example": "/gc info",
+          "parameters": []
+        },
+        {
+          "name": "ranks",
+          "example": "/gc ranks",
+          "parameters": []
+        },
+        {
+          "name": "form",
+          "example": "/gc form <guild_name>",
+          "parameters": [
+            {
+              "name": "guild_name",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "invite",
+          "example": "/gc invite [player_name]",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "example": "/gc remove player_name",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "promote",
+          "example": "/gc promote [player_name] <rank>",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            },
+            {
+              "name": "rank",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "demote",
+          "example": "/gc demote [player_name] <rank>",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            },
+            {
+              "name": "rank",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "quit",
+          "example": "/gc quit",
+          "parameters": []
+        },
+        {
+          "name": "motd",
+          "example": "/gc motd message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "omotd",
+          "example": "/gc omotd <message>",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "amotd",
+          "example": "/gc amotd <message>",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "example": "/gc remove <player_name>",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "remaccount",
+          "example": "/gc remaccount <player_name>",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "emblem",
+          "example": "/gc emblem",
+          "parameters": []
+        },
+        {
+          "name": "edit",
+          "example": "/gc edit",
+          "parameters": []
+        },
+        {
+          "name": "edit_title",
+          "example": "/gc edit <ranknum> title <text>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "text",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "edit_invite",
+          "example": "/gc edit <ranknum> invite <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_selfinvite",
+          "example": "/gc edit <ranknum> selfinvite <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_promote",
+          "example": "/gc edit <ranknum> promote <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_remove",
+          "example": "/gc edit <ranknum> remove <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_view",
+          "example": "/gc edit <ranknum> view <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_gchear",
+          "example": "/gc edit <ranknum> gchear <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_gcspeak",
+          "example": "/gc edit <ranknum> gcspeak <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_ochear",
+          "example": "/gc edit <ranknum> ochear <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_ocspeak",
+          "example": "/gc edit <ranknum> ocspeak <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_achear",
+          "example": "/gc edit <ranknum> achear <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_acspeak",
+          "example": "/gc edit <ranknum> acspeak <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_emblem",
+          "example": "/gc edit <ranknum> emblem <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_alli",
+          "example": "/gc edit <ranknum> alli <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_claim",
+          "example": "/gc edit <ranknum> claim <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_upgrade",
+          "example": "/gc edit <ranknum> upgrade <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_release",
+          "example": "/gc edit <ranknum> release <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_dues",
+          "example": "/gc edit <ranknum> dues <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_withdraw",
+          "example": "/gc edit <ranknum> withdraw <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "leader",
+          "example": "/gc leader [player_name]",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "accept",
+          "example": "/gc accept",
+          "parameters": []
+        },
+        {
+          "name": "cancel",
+          "example": "/gc cancel",
+          "parameters": []
+        },
+        {
+          "name": "decline",
+          "example": "/gc decline",
+          "parameters": []
+        },
+        {
+          "name": "selfinvite",
+          "example": "/gc selfinvite [source_character]",
+          "parameters": [
+            {
+              "name": "source_character",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "kickaccount",
+          "example": "/gc kickaccount [player_name]",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "who",
+          "example": "/gc who",
+          "parameters": []
+        },
+        {
+          "name": "list",
+          "example": "/gc list",
+          "parameters": []
+        },
+        {
+          "name": "alliance",
+          "example": "/gc alliance",
+          "parameters": []
+        },
+        {
+          "name": "ainvite",
+          "example": "/gc ainvite",
+          "parameters": []
+        },
+        {
+          "name": "aremove",
+          "example": "/gc aremove",
+          "parameters": []
+        },
+        {
+          "name": "aremove_alliance",
+          "example": "/gc aremove alliance [guild_number]",
+          "parameters": [
+            {
+              "name": "guild_number",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "noteself",
+          "example": "/gc noteself <note>",
+          "parameters": [
+            {
+              "name": "note",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "dues",
+          "example": "/gc dues <amount>",
+          "parameters": [
+            {
+              "name": "amount",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "deposit",
+          "example": "/gc deposit <copp|silv|gold|plat> <amount>",
+          "parameters": [
+            {
+              "name": "copp|silv|gold|plat",
+              "type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "withdraw",
+          "example": "/gc withdraw <amount>",
+          "parameters": [
+            {
+              "name": "amount",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "webpage",
+          "example": "/gc webpage <the.guildpage.com>",
+          "parameters": [
+            {
+              "name": "the.guildpage.com",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "email",
+          "example": "/gc email <contact@guildpage.com>",
+          "parameters": [
+            {
+              "name": "contact@guildpage.com",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "buff",
+          "example": "/gc buff <crafting|rps|xp>",
+          "parameters": [
+            {
+              "name": "crafting|rps|xp",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "summon",
+          "example": "/gc summon",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "debug",
+      "privilege_level": "GM",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/debug command",
+          "parameters": [
+            {
+              "name": "command",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "teleport",
+      "privilege_level": "GM",
+      "subcommands": [
+        {
+          "name": "add",
+          "example": "/teleport add id type",
+          "parameters": [
+            {
+              "name": "id",
+              "type": "string"
+            },
+            {
+              "name": "type",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "reload",
+          "example": "/teleport reload",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "morph",
+      "privilege_level": "GM",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/morph model_id",
+          "parameters": [
+            {
+              "name": "model_id",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "example": "/morph model_id duration",
+          "parameters": [
+            {
+              "name": "model_id",
+              "type": "int"
+            },
+            {
+              "name": "duration",
+              "type": "int"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "speed",
+      "privilege_level": "GM",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/speed",
+          "parameters": []
+        },
+        {
+          "name": "show",
+          "example": "/speed show",
+          "parameters": []
+        },
+        {
+          "name": "",
+          "example": "/speed new_speed",
+          "parameters": [
+            {
+              "name": "new_speed",
+              "type": "int"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "reload",
+      "privilege_level": "Admin",
+      "subcommands": [
+        {
+          "name": "mob",
+          "example": "/reload mob",
+          "parameters": []
+        },
+        {
+          "name": "object",
+          "example": "/reload object",
+          "parameters": []
+        },
+        {
+          "name": "specs",
+          "example": "/reload specs",
+          "parameters": []
+        },
+        {
+          "name": "spells",
+          "example": "/reload spells",
+          "parameters": []
+        },
+        {
+          "name": "teleports",
+          "example": "/reload teleports",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "serverproperties",
+      "privilege_level": "Admin",
+      "subcommands": [
+        {
+          "name": "refresh",
+          "example": "/serverproperties refresh",
+          "parameters": []
+        },
+        {
+          "name": "cleanup",
+          "example": "/serverproperties cleanup",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "email",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/email email_address",
+          "parameters": [
+            {
+              "name": "email_address",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "language",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "current",
+          "example": "/language current",
+          "parameters": []
+        },
+        {
+          "name": "set",
+          "example": "/language set language_code",
+          "parameters": [
+            {
+              "name": "language_code",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "show",
+          "example": "/language show",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "inspect",
+      "privilege_level": "Player",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/inspect",
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "command": "tokens",
+      "privilege_level": "Admin",
+      "subcommands": [
+        {
+          "name": "",
+          "example": "/tokens",
+          "parameters": []
+        }
+      ]
+    }
+  ]
+}

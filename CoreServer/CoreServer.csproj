@@ -44,13 +44,62 @@
         <RemoveIntegerChecks>false</RemoveIntegerChecks>
     </PropertyGroup>
     <ItemGroup>
+      <None Remove="config\serverconfig.xml" />
+    </ItemGroup>
+    <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.SpaServices.Extensions" Version="10.0.10" />
         <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.10" />
         <ProjectReference Include="..\GameServer\GameServer.csproj" Name="GameServer" />
         <Content Include=".\config\serverconfig.xml">
-            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </Content>
+        <Content Include="config\serverconfig.xml" />
         <Content Include="config\serverconfig.example.xml" />
+        <Content Include="..\GameServer\world\Pathfinding\ZoneBoundaries\**\*.csv">
+            <Link>zone-boundaries\%(RecursiveDir)%(Filename)%(Extension)</Link>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+            <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        </Content>
     </ItemGroup>
+    <ItemGroup>
+        <PublishTranslationFiles Include="..\GameServer\language\**\*.txt" />
+        <PublishNativeLibraries Include="..\Pathing\Detour\**\Detour.so" />
+        <PublishNativeLibraries Include="..\Pathing\Detour\**\libDetour.so" />
+        <PublishNativeLibraries Include="..\Pathing\Detour\**\Detour.dll" />
+        <PublishNativeLibraries Include="..\Pathing\Detour\**\libDetour.dylib" />
+        <PublishNativeLibraries Include="..\Pathing\Detour\**\Detour.dylib" />
+        <PublishNpcDirectorFiles Include="..\GameServer\blackthorn\director\npc\**\*.npc.xml" />
+        <PublishNpcDirectorFiles Include="..\npc-director\**\*.npc.xml" />
+        <PublishQuestDirectorFiles Include="..\GameServer\blackthorn\director\quest\**\*.quest.xml" />
+        <PublishQuestDirectorFiles Include="..\quest-director\**\*.quest.xml" />
+        <PublishSpellDirectorFiles Include="..\GameServer\blackthorn\director\spell\**\*.spell.xml" />
+        <PublishSpellDirectorFiles Include="..\spell-director\**\*.spell.xml" />
+    </ItemGroup>
+    <Target Name="PopulatePublishRuntimeDirectories" AfterTargets="Publish">
+        <RemoveDir Directories="$(PublishDir)npc-director" Condition="Exists('$(PublishDir)npc-director')" />
+        <RemoveDir Directories="$(PublishDir)quest-director" Condition="Exists('$(PublishDir)quest-director')" />
+        <RemoveDir Directories="$(PublishDir)spell-director" Condition="Exists('$(PublishDir)spell-director')" />
+        <MakeDir Directories="$(PublishDir)languages" />
+        <MakeDir Directories="$(PublishDir)lib" />
+        <MakeDir Directories="$(PublishDir)npc-director" />
+        <MakeDir Directories="$(PublishDir)quest-director" />
+        <MakeDir Directories="$(PublishDir)spell-director" />
+        <Copy SourceFiles="@(PublishTranslationFiles)"
+              DestinationFiles="@(PublishTranslationFiles->'$(PublishDir)languages\%(RecursiveDir)%(Filename)%(Extension)')"
+              SkipUnchangedFiles="true" />
+        <Copy SourceFiles="@(PublishNativeLibraries)"
+              DestinationFiles="@(PublishNativeLibraries->'$(PublishDir)lib\%(Filename)%(Extension)')"
+              SkipUnchangedFiles="true"
+              Condition="'@(PublishNativeLibraries)' != ''" />
+        <Copy SourceFiles="@(PublishNpcDirectorFiles)"
+              DestinationFiles="@(PublishNpcDirectorFiles->'$(PublishDir)npc-director\%(RecursiveDir)%(Filename)%(Extension)')"
+              SkipUnchangedFiles="true" />
+        <Copy SourceFiles="@(PublishQuestDirectorFiles)"
+              DestinationFiles="@(PublishQuestDirectorFiles->'$(PublishDir)quest-director\%(RecursiveDir)%(Filename)%(Extension)')"
+              SkipUnchangedFiles="true" />
+        <Copy SourceFiles="@(PublishSpellDirectorFiles)"
+              DestinationFiles="@(PublishSpellDirectorFiles->'$(PublishDir)spell-director\%(RecursiveDir)%(Filename)%(Extension)')"
+              SkipUnchangedFiles="true" />
+    </Target>
     <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="midgard-mystic-epic-20-coplin-s-spirit"
+       version="8"
+       name="Epic - Coplin's Spirit"
+       startNpcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
+       minLevel="20"
+       maxLevel="50"
+       repeatLimit="1"
+       nativeOffer="false"
+       nextQuestId="midgard-mystic-epic-25-fallen-warrior">
+    <summary>Seek Coplin Alfevson among Myrkwood's weeping willows, follow his pact to Jordande in southern Gotar, and recover the second piece of the Grenlock Crest.</summary>
+    <story>Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. His spirit remains among those companions in Myrkwood. To reclaim his fragment of the family crest, you must honour the old pact and find Jordande, a host of the earth who wanders southern Gotar.</story>
+    
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="29, 27, 30" />
+        <quest-step questId="midgard-mystic-epic-15-grenlock-clan"
+                    stepId="complete-coplins-spirit" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
+                     count="1" />
+        <give-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
+                   count="1" />
+    </on-abandon>
+    <steps>
+        <step id="hear-of-coplin">
+            <title>The Guardian Brother</title>
+            <description>Hail! Are you ready to continue along the path to unification? This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Anrid in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hail! Are you [ready to continue] along the path to unification?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="ready to continue">
+                        <actions>
+                            <say-to-player target="event-player">Siv had three brothers. Coplin patrolled the new settlements and befriended the creatures around them. He sought pacts that would keep the land [safe] for human and creature alike.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="safe">
+                        <actions>
+                            <say-to-player target="event-player">Coplin succeeded, and many old aggressions ended in peace. His spirit remains among his companions in [Myrkwood].</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Myrkwood">
+                        <actions>
+                            <say-to-player target="event-player">Seek Coplin's Spirit along the lake near the weeping willows in northern Myrkwood. He knows where the second piece of the Grenlock Crest passed.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
+                             phrase="ready to continue"
+                             prompt="Anrid asks whether you are [ready to continue] the Grenlock journey." />
+                <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
+                             phrase="safe"
+                             prompt="Coplin made peace so the land would remain [safe]." />
+                <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
+                             phrase="Myrkwood"
+                             prompt="Anrid says Coplin's spirit remains in [Myrkwood]." />
+            </objectives>
+        </step>
+        <step id="find-coplin">
+            <title>Among the Weeping Willows</title>
+            <description>Anrid sends another living soul into the old pact. You seek the second crest piece, but it is no longer mine to surrender.</description>
+            <goal>Speak with Coplin Alfevson east to Spindelhalla near the lake in Myrkwood Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-coplin-alfevson">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Anrid sends another living soul into the old pact. You seek the [second crest piece], but it is no longer mine to surrender.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="second crest piece">
+                        <actions>
+                            <say-to-player target="event-player">I entrusted it to Jordande, a host of the earth, so no ambitious hand could seize it from my grave. Find Jordande roaming southern Gotar, northwest of the Myrkwood border. Speak my name and honour the peace I made.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-midgard-coplin-alfevson"
+                             phrase="second crest piece"
+                             prompt="Coplin says the [second crest piece] is held within an older pact." />
+            </objectives>
+        </step>
+        <step id="meet-jordande">
+            <title>Host of the Earth</title>
+            <description>Jordande rarely sees mortals approach without drawn steel and demands to know which pact you claim. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Jordande in Gotar about Coplin.</goal>
+            <npc-behaviors>
+                <npc npcId="67468a7a-4770-4d76-a616-272993276678">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Few mortals approach me without steel drawn. Whose pact do you claim?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Coplin">
+                        <actions>
+                            <say-to-player target="event-player">Coplin kept faith when fear might have turned his people against the earth. His trust binds me still. Take the crest fragment, but leave quickly. Hungry wolves follow the scent of old spirit-work.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="67468a7a-4770-4d76-a616-272993276678"
+                             phrase="Coplin"
+                             prompt="Tell Jordande that [Coplin] sent you to honour their pact." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
+                           count="1" />
+                <message>Jordande entrusts you with the second piece of the Grenlock Crest and warns you to flee the wolves gathering nearby.</message>
+            </on-complete>
+        </step>
+    </steps>
+        <rewards experience="2583696" money="6000" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_135415" count="1" class="29" />
+        <item itemId="dbe_74962" count="1" class="27" />
+        <item itemId="dbe_524615" count="1" class="30" />
+    </rewards>
+</quest>

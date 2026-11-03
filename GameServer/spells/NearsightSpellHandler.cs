@@ -1,7 +1,9 @@
-using System.Collections.Generic;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 using DOL.Language;
+using System;
+using System.Collections.Generic;
 
 namespace DOL.GS.Spells
 {
@@ -20,6 +22,15 @@ namespace DOL.GS.Spells
             return ECSGameEffectFactory.Create(initParams, static (in i) => new NearsightECSGameEffect(i));
         }
 
+        protected override int CalculateEffectDuration(GameLiving target)
+        {
+            int baseDur = base.CalculateEffectDuration(target);
+			if (target is BTPlayer p && p.BolsterType == EBolsterType.Thidranki)
+			{
+                baseDur = Math.Min(Properties.THID_MAX_CC_DURATION, baseDur);
+            }
+			return baseDur;
+        }
         public override void ApplyEffectOnTarget(GameLiving target)
         {
 			target.StartInterruptTimer(target.SpellInterruptDuration, AttackData.eAttackType.Spell, Caster);
@@ -54,11 +65,11 @@ namespace DOL.GS.Spells
         /// <returns>chance that spell will be resisted for specific target</returns>
         public override double CalculateSpellResistChance(GameLiving target)
         {
-            //Bonedancer rr5
-            if (target.EffectList.GetOfType<AllureofDeathEffect>() != null)
-            {
-                return AllureofDeathEffect.nschance;
-            }
+            //Bonedancer rr5. NS effect removed in BT
+            // if (target.EffectList.GetOfType<AllureofDeathEffect>() != null)
+            //{
+            //    return AllureofDeathEffect.nschance;
+            //}
             return base.CalculateSpellResistChance(target);
         }
 

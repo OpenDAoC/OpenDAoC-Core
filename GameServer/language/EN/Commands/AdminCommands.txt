@@ -126,18 +126,19 @@ AdminCommands.Shutdown.Msg.CountdownMins:           A server reboot will occur i
 AdminCommands.Shutdown.Msg.CountdownSecs:           A server reboot will occur in {0} seconds!
 AdminCommands.Shutdown.Msg.CountdownMnSc:           A server reboot will occur in {0} minutes and {1} seconds!
 AdminCommands.Shutdown.Msg.CountdownLogoutSecs:     Server reboot in {0} seconds! Log out now to avoid any loss of progress!
-AdminCommands.Shutdown.Msg.ScheduledShutdown:       A server reboot has been scheduled to occur at {0}. The server will then be temporarily unavailable.
-AdminCommands.Account.Msg.ServerClosed:             The server is now closed to all incoming connections! The server will shut down in {0} seconds!
-AdminCommands.Shutdown.Msg.PlanLogout:              It is recommended that players log out prior to the reboot to ensure RvR kills, ROG drops, and other progress is not lost.
+AdminCommands.Shutdown.Msg.ScheduledShutdown:       A server reboot has been scheduled to occur at {0}. The Blackthorn server will then be unavailable temporarily for maintenance.
+AdminCommands.Account.Msg.ServerClosed:             The Blackthorn server is now closed to all incoming connections! The server will shut down in {0} seconds!
+AdminCommands.Shutdown.Msg.PlanLogout:              It is recommended that players log out prior to the reboot.
 AdminCommands.Shutdown.Comm.Desc1:                  The '/shutdown' command triggers a countdown timer that prevents any new incoming connections (when fewer than 2 minutes remain) and sends the exit code, stopping all DOL-related activity. This should not be confused with the '/serverreboot' command (which presently does not work).
 AdminCommands.Shutdown.Msg.YouCancel:               You have stopped the server shutdown process!
 AdminCommands.Shutdown.Msg.StaffCancel:             {0} stopped the server shutdown!
-AdminCommands.Shutdown.Msg.ShutdownEnd:             The server restart has been canceled! Please stand by for additional information.
-AdminCommands.Shutdown.Msg.ServerOpen:              The server is now open and accepting incoming connections!
+AdminCommands.Shutdown.Msg.ShutdownEnd:             The server restart has been canceled! Please stand by for additional information from Blackthorn staff.
+AdminCommands.Shutdown.Msg.ServerOpen:              The Blackthorn server is now open and accepting incoming connections!
 AdminCommands.Shutdown.Err.NoShutdown:              No server shutdown is scheduled currently!
 AdminCommands.Shutdown.Err.WrongNumber:             A server shutdown could not be initiated! Enter a value between '1' (i.e., 1 minute) and '720' (i.e., 12 hours) to start the shutdown counter. Otherwise, schedule a shutdown using '/shutdown on <HH>:<MM>'.
+AdminCommands.Shutdown.Msg.ServerShutdownMins:      The Blackthorn server will shut down in {0} minutes!
 AdminCommands.Shutdown.Msg.AttentionShutdown:       ATTENTION: A server shutdown will take place in {0} minutes! The shutdown is scheduled at {1}.
-AdminCommands.Shutdown.Description:                 Initiates a total shutdown of the server.
+AdminCommands.Shutdown.Description:                 Initiates a total shutdown of the Blackthorn server. The server must then be manually started by an authorized staff member, such as Clait, Fen, or Suite.
 AdminCommands.Shutdown.Syntax.Comm:                 /shutdown command
 AdminCommands.Shutdown.Usage.Comm:                  Provides additional information regarding the '/shutdown' command type.
 AdminCommands.Shutdown.Syntax.Secs:                 /shutdown <seconds>

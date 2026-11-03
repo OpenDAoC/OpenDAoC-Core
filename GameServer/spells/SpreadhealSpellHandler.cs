@@ -1,5 +1,6 @@
 using System;
 using System.Buffers;
+using DOL.AI.Brain;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 
@@ -52,19 +53,25 @@ namespace DOL.GS.Spells
 
                     foreach (GameLiving living in group.GetMembersInTheGroup())
                     {
-                        if (!living.IsAlive || !target.IsWithinRadius(living, m_spell.Range))
+                        // For necromancers in shade form with a living pet, heal the pet body instead of the shade.
+                        // If the pet is dead or not yet summoned, fall back to healing the player.
+                        GameLiving healCandidate = living is GamePlayer shadePlr && shadePlr.ControlledBrain is NecromancerPetBrain petBrain && petBrain.Body.IsAlive
+                            ? petBrain.Body
+                            : living;
+
+                        if (!healCandidate.IsAlive || !target.IsWithinRadius(healCandidate, m_spell.Range))
                             continue;
 
-                        double livingHealthPercent = living.Health / (double)living.MaxHealth;
+                        double livingHealthPercent = healCandidate.Health / (double)healCandidate.MaxHealth;
 
                         if (livingHealthPercent >= 1.0)
                             continue;
 
-                        injuredTargets[injuredCount++] = new(living, livingHealthPercent);
+                        injuredTargets[injuredCount++] = new(healCandidate, livingHealthPercent);
 
                         if (livingHealthPercent < mostInjuredPercent)
                         {
-                            mostInjuredLiving = living;
+                            mostInjuredLiving = healCandidate;
                             mostInjuredPercent = livingHealthPercent;
                         }
                     }

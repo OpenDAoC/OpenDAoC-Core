@@ -65,7 +65,8 @@ namespace DOL.Events
 			this.m_handler = handler;
 			this.m_target = target;
 			m_lastAttackData = ad;
-		}
+
+        }
 
 		/// <summary>
 		/// Gets the handler

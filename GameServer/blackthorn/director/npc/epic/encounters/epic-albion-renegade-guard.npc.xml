@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="epic-albion-renegade-guard"
+     version="1"
+     name="renegade guard"
+     model="28"
+     level="20"
+     size="50"
+     realm="0"
+     speed="200"
+     respawnInterval="5m">
+    <spawn regionId="239"
+           x="478220"
+           y="397260"
+           z="5976"
+           heading="1024" />
+    <behaviors>
+        <aggressive aggroLevel="0" aggroRange="500" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <broadcast radius="900">The renegade guard says, “Another spy from Camelot! I shall dispatch you as quickly as the rest!”</broadcast>
+        </actions>
+    </on-aggro>
+</npc>

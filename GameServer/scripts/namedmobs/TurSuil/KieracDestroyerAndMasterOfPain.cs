@@ -127,14 +127,14 @@ namespace DOL.GS
 			return success;
 		}
 		private bool SpawnMoP=false;
-		public override void ProcessDeath(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			if (SpawnMoP == false)
 			{
 				SpawnMasterOfPain();
 				SpawnMoP = true;
 			}
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
 		}
 		public void SpawnMasterOfPain()
 		{
@@ -213,7 +213,7 @@ namespace DOL.GS
 {
 	public class MasterOfPain : GameEpicBoss
 	{
-		public MasterOfPain() : base() { }
+		public MasterOfPain() : base() { IsNamed = true; }
 
 		[ScriptLoadedEvent]
 		public static void ScriptLoaded(DOLEvent e, object sender, EventArgs args)

@@ -6,7 +6,7 @@ using DOL.GS;
 
 namespace DOL.GS
 {
-	public class Mouth : GameEpicBoss
+	public class Mouth : GameGroupBoss
 	{
 		public Mouth() : base() { }
 
@@ -63,14 +63,14 @@ namespace DOL.GS
 			base.AddToWorld();
 			return true;
 		}
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			foreach (GameNPC npc in GetNPCsInRadius(5000))
 			{
 				if (npc != null && npc.IsAlive && npc.RespawnInterval == -1 && npc.PackageID == "MouthAdd")
 					npc.Die(this);
 			}
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
         }
         public override void OnAttackEnemy(AttackData ad)
 		{
@@ -189,6 +189,7 @@ namespace DOL.AI.Brain
 				brain.AggroRange = 600;
 				brain.AggroLevel = 100;
 				add.AddToWorld();
+				(Body.Brain as StandardMobBrain)?.RaidEncounter?.RegisterAdd(add);
 			}
 			SpawnAdd = false;
 			return 0;

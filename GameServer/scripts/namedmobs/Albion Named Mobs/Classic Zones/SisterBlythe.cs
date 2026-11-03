@@ -10,7 +10,7 @@ namespace DOL.GS
 {
 	public class SisterBlythe : GameEpicNPC
 	{
-		public SisterBlythe() : base() { }
+		public SisterBlythe() : base() { IsNamed = true; }
 
 		[ScriptLoadedEvent]
 		public static void ScriptLoaded(DOLEvent e, object sender, EventArgs args)
@@ -96,14 +96,14 @@ namespace DOL.GS
 			base.AddToWorld();
 			return true;
 		}
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			foreach (GameNPC npc in GetNPCsInRadius(4500))
 			{
 				if (npc != null && npc.IsAlive && npc.Brain is FallenExecutionerBrain)
 					npc.Die(this);
 			}
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
         }
         private void SpawnExecutioners()
 		{

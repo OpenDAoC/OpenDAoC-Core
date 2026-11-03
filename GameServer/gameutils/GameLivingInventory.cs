@@ -151,7 +151,7 @@ namespace DOL.GS
 		/// <param name="minSlot">first slot</param>
 		/// <param name="maxSlot">last slot</param>
 		/// <returns>number of matched items found</returns>
-		public int CountItemTemplate(string itemtemplateID, eInventorySlot minSlot, eInventorySlot maxSlot)
+		public int CountItemTemplate(string itemTemplateID, eInventorySlot minSlot, eInventorySlot maxSlot)
 		{
 			lock (Lock)
 			{
@@ -169,7 +169,7 @@ namespace DOL.GS
 
 				for (eInventorySlot i = minSlot; i <= maxSlot; i++)
 				{
-					if (m_items.TryGetValue(i, out item) && item.Id_nb == itemtemplateID)
+					if (m_items.TryGetValue(i, out item) && item.Id_nb == itemTemplateID)
 					{
 						count += item.Count;
 					}
@@ -409,6 +409,28 @@ namespace DOL.GS
 			return items;
 		}
 
+		/// <summary>Sum matching stack counts without allocating an inventory snapshot.</summary>
+		/// <remarks>The predicate runs under the inventory lock and must not modify inventory.</remarks>
+		internal int CountItems<TState>(eInventorySlot minSlot, eInventorySlot maxSlot, TState state,
+			Func<DbInventoryItem, TState, bool> matches)
+		{
+			minSlot = GetValidInventorySlot(minSlot);
+			maxSlot = GetValidInventorySlot(maxSlot);
+			if (minSlot == eInventorySlot.Invalid || maxSlot == eInventorySlot.Invalid)
+				return 0;
+			if (minSlot > maxSlot)
+				(minSlot, maxSlot) = (maxSlot, minSlot);
+
+			int count = 0;
+			lock (Lock)
+			{
+				for (eInventorySlot slot = minSlot; slot <= maxSlot; slot++)
+					if (m_items.TryGetValue(slot, out DbInventoryItem item) && matches(item, state))
+						count += item.Count;
+			}
+			return count;
+		}
+
 		/// <summary>
 		/// Searches for the first occurrence of an item with given
 		/// ID between specified slots
@@ -552,7 +574,7 @@ namespace DOL.GS
 				if (m_items.ContainsKey(slot))
 				{
 					if (Log.IsErrorEnabled)
-						Log.Error("Inventory.AddItem -> Destination slot is not empty (" + (int) slot + ")\n\n" + Environment.StackTrace);
+						Log.Error($"Inventory.AddItem -> Destination slot is not empty ({slot}) - {item.Id_nb}\n\n{Environment.StackTrace}");
 
 					return false;
 				}
@@ -1025,7 +1047,7 @@ namespace DOL.GS
 		/// Removes needed amount of items from inventory if
 		/// enough amount of items are in inventory
 		/// </summary>
-		/// <param name="templateID">The ItemTemplate ID</param>
+		/// <param name="templateID">The DbItemTemplate ID</param>
 		/// <param name="count">The count of items to add</param>
 		/// <param name="minSlot">The first slot</param>
 		/// <param name="maxSlot">The last slot</param>
@@ -1163,9 +1185,9 @@ namespace DOL.GS
 			m_items.TryGetValue(fromSlot, out newToItem);
 			m_items.TryGetValue(toSlot, out newFromItem);
 
-			// Make sure one of the slots has an item, otherwise there is nothing to exchange.
-			if (newFromItem == null && newToItem == null)
-				return false;
+            // Make sure one of the slots has an item, otherwise there is nothing to exchange.
+            if (CanSwapItems(newFromItem, newToItem) == false)
+                return false;
 
 			// Swap the items.
 			m_items[fromSlot] = newFromItem;
@@ -1194,6 +1216,11 @@ namespace DOL.GS
 			return true;
 		}
 
+        protected bool CanSwapItems(DbInventoryItem newFromItem, DbInventoryItem newToItem)
+        {
+            return newFromItem != null || newToItem != null;
+        }
+
 		#endregion Combine/Exchange/Stack Items
 
 		#region Encumberance
@@ -1220,7 +1247,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Commits changes if all started changes are finished
 		/// </summary>
-		public void CommitChanges()
+		public virtual void CommitChanges()
 		{
 			int changes = Interlocked.Decrement(ref m_changesCounter);
 
@@ -1237,6 +1264,35 @@ namespace DOL.GS
 		}
 
 		/// <summary>
+		/// Registers a slot as changed without going through the add/remove/move API.
+		/// <para>
+		/// Only the inventory API records changed slots, so code that edits an item's fields in place
+		/// (spellcraft imbues, reforges, enhancements) would otherwise never flush that slot to the client.
+		/// Call this after such an edit; inside a BeginChanges block the slot joins the batch, outside one it
+		/// flushes immediately, exactly like a normal mutation.
+		/// </para>
+		/// </summary>
+		public virtual void MarkSlotChanged(eInventorySlot slot)
+		{
+			lock (Lock)
+			{
+				if (!m_changedSlots.Contains(slot))
+					m_changedSlots.Add(slot);
+
+				if (m_changesCounter <= 0)
+					UpdateChangedSlots();
+			}
+		}
+
+		public void MarkSlotChanged(DbInventoryItem item)
+		{
+			if (item == null)
+				return;
+
+			MarkSlotChanged((eInventorySlot) item.SlotPosition);
+		}
+
+		/// <summary>
 		/// Updates changed slots, inventory is already locked
 		/// </summary>
 		protected virtual void UpdateChangedSlots()
@@ -1245,8 +1301,13 @@ namespace DOL.GS
 				m_changedSlots.Clear();
 		}
 
-		#endregion
+        public virtual DbInventoryItem GetVisualItem(eInventorySlot updatedSlot)
+        {
+			return GetItem(updatedSlot);
+        }
 
-		//Defines all the slots that hold equipment
-	}
+        #endregion
+
+        //Defines all the slots that hold equipment
+    }
 }

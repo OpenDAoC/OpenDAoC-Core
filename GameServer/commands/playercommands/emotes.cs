@@ -52,6 +52,7 @@ namespace DOL.GS.Commands
 	[CmdAttribute("&slit", ePrivLevel.Player, "Let your enemy know what you want to do to him", "/slit")]
 	[CmdAttribute("&surrender", ePrivLevel.Player, "I give up!", "/surrender")]
 	[CmdAttribute("&taunt", ePrivLevel.Player, "A very mean gesture when you really want to insult someone", "/taunt")]
+	[CmdAttribute("&taunt2", ePrivLevel.Player, "A very mean gesture when you really want to insult someone", "/taunt2")]
 	[CmdAttribute("&victory", ePrivLevel.Player, "Make a victory cheer", "/victory")]
 	[CmdAttribute("&wave", ePrivLevel.Player, "Makes a waving gesture", "/wave")]
 	[CmdAttribute("&yes", ePrivLevel.Player, "Nod your head", "/yes")]
@@ -270,6 +271,10 @@ namespace DOL.GS.Commands
 					break;
 				case "&taunt":
 					emoteID = eEmote.Taunt;
+					emoteMessages = EMOTE_MESSAGES_TAUNT;
+					break;
+				case "&taunt2":
+					emoteID = eEmote.Taunt2;
 					emoteMessages = EMOTE_MESSAGES_TAUNT;
 					break;
 				case "&victory":

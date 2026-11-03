@@ -35,6 +35,7 @@ namespace DOL.GS.Commands
 			if (myKeep == null)
 			{
 				DisplayMessage(client, "You are not near a keep.");
+				return;
 			}
 
 			switch (args[1])
@@ -103,14 +104,14 @@ namespace DOL.GS.Commands
 						//component.ComponentX = (component.X - myKeep.X) / 148;
 						//component.ComponentY = (component.Y - myKeep.Y) / 148;
 
-                        double angle = myKeep.Heading * ((Math.PI * 2) / 360); // angle*2pi/360;
+						double angle = myKeep.Heading * ((Math.PI * 2) / 360); // angle*2pi/360;
 
-                        //component.ComponentX = (int)((148 * Math.Sin(angle) * myKeep.X - 148 * Math.Sin(angle) * client.Player.X + client.Player.Y - myKeep.Y)
-                        //    / (148 * Math.Sin(angle) - 148 * 148 * 2 * Math.Sin(angle) * Math.Cos(angle)));
-                        //component.ComponentY = (int)((myKeep.Y - client.Player.Y + 148 * Math.Sin(angle) * component.ComponentX) / (148 * Math.Cos(angle)));
+						//component.ComponentX = (int)((148 * Math.Sin(angle) * myKeep.X - 148 * Math.Sin(angle) * client.Player.X + client.Player.Y - myKeep.Y)
+						//    / (148 * Math.Sin(angle) - 148 * 148 * 2 * Math.Sin(angle) * Math.Cos(angle)));
+						//component.ComponentY = (int)((myKeep.Y - client.Player.Y + 148 * Math.Sin(angle) * component.ComponentX) / (148 * Math.Cos(angle)));
 
-                        component.ComponentX = CalcCX(client.Player, myKeep, angle);
-                        component.ComponentY = CalcCY(client.Player, myKeep, angle);
+						component.ComponentX = CalcCX(client.Player, myKeep, angle);
+						component.ComponentY = CalcCY(client.Player, myKeep, angle);
 
 						/*
 						x = (component.X-myKeep.X)/148 = a*cos(t) - b*sin(t)
@@ -139,35 +140,95 @@ namespace DOL.GS.Commands
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.KeepComponents.Create.KCCreated"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 					} break;
 				#endregion Create
-                #region Move
-                case "move":
-                    {
-                        GameKeepComponent component = client.Player.TargetObject as GameKeepComponent;
+				#region Move
+				case "move":
+					{
+						GameKeepComponent component = client.Player.TargetObject as GameKeepComponent;
+						if (component == null)
+						{
+							client.Player.Say($"Select a component");
+							return;
+						}
+						component.X = client.Player.X;
+						component.Y = client.Player.Y;
+						component.Z = client.Player.Z;
+						component.ComponentHeading = (client.Player.Heading - myKeep.Heading) / 1024;
+						component.Heading = (ushort)(component.ComponentHeading * 1024 + myKeep.Heading);
+						component.Keep = myKeep;
+						//todo good formula
+						//component.ComponentX = (component.X - myKeep.X) / 148;
+						//component.ComponentY = (myKeep.Y - component.Y) / 148;
+						double angle = myKeep.Heading * ((Math.PI * 2) / 360); // angle*2pi/360;
 
-                        component.X = client.Player.X;
-                        component.Y = client.Player.Y;
-                        component.Z = client.Player.Z;
-                        component.ComponentHeading = (client.Player.Heading - myKeep.Heading) / 1024;
-                        component.Heading = (ushort)(component.ComponentHeading * 1024 + myKeep.Heading);
-                        component.Keep = myKeep;
-                        //todo good formula
-                        //component.ComponentX = (component.X - myKeep.X) / 148;
-                        //component.ComponentY = (myKeep.Y - component.Y) / 148;
-                        double angle = myKeep.Heading * ((Math.PI * 2) / 360); // angle*2pi/360;
+						//component.ComponentX = (int)((148 * Math.Sin(angle) * myKeep.X - 148 * Math.Sin(angle) * client.Player.X + client.Player.Y - myKeep.Y)
+						//    / (148 * Math.Sin(angle) - 148 * 148 * 2 * Math.Sin(angle) * Math.Cos(angle)));
+						//component.ComponentY = (int)((myKeep.Y - client.Player.Y + 148 * Math.Sin(angle) * component.ComponentX) / (148 * Math.Cos(angle)));
 
-                        //component.ComponentX = (int)((148 * Math.Sin(angle) * myKeep.X - 148 * Math.Sin(angle) * client.Player.X + client.Player.Y - myKeep.Y)
-                        //    / (148 * Math.Sin(angle) - 148 * 148 * 2 * Math.Sin(angle) * Math.Cos(angle)));
-                        //component.ComponentY = (int)((myKeep.Y - client.Player.Y + 148 * Math.Sin(angle) * component.ComponentX) / (148 * Math.Cos(angle)));
+						component.ComponentX = CalcCX(client.Player, myKeep, angle);
+						component.ComponentY = CalcCY(client.Player, myKeep, angle);
 
-                        component.ComponentX = CalcCX(client.Player, myKeep, angle);
-                        component.ComponentY = CalcCY(client.Player, myKeep, angle);
-
-                        client.Out.SendKeepInfo(myKeep);
-                        client.Out.SendKeepComponentInfo(component);
+						client.Out.SendKeepInfo(myKeep);
+						client.Out.SendKeepComponentInfo(component);
 						client.Out.SendKeepComponentDetailUpdate(component);
 						client.Out.SendMessage("Component moved.  Use /keepcomponent save to save, or reload to reload the original position.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    } break;
-                #endregion
+					} break;
+
+				case "moved":
+					{
+						GameKeepComponent component = client.Player.TargetObject as GameKeepComponent;
+						if (component == null)
+						{
+							client.Player.Say($"Select a component");
+							return;
+						}
+						string direction = args[2];
+						int amount = Convert.ToInt32(args[3]);
+
+						switch (direction.ToLower())
+						{
+							case "x":
+								component.ComponentX += amount;
+								break;
+							case "y":
+								component.ComponentY += amount;
+								break;
+
+
+							default:
+								break;
+						}
+						client.Out.SendKeepInfo(myKeep);
+						client.Out.SendKeepComponentInfo(component);
+						client.Out.SendKeepComponentDetailUpdate(component);
+						client.Out.SendMessage("Component moved.  Use /keepcomponent save to save, or reload to reload the original position.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					}
+					break;
+				case "movec":
+					{
+						GameKeepComponent component = client.Player.TargetObject as GameKeepComponent;
+						string direction = args[2];
+						int amount = Convert.ToInt32(args[3]);
+
+						switch (direction.ToLower())
+						{
+							case "x":
+								component.X += amount;
+								break;
+							case "y":
+								component.Y += amount;
+								break;
+
+
+							default:
+								break;
+						}
+						client.Out.SendKeepInfo(myKeep);
+						client.Out.SendKeepComponentInfo(component);
+						client.Out.SendKeepComponentDetailUpdate(component);
+						client.Out.SendMessage("Component moved.  Use /keepcomponent save to save, or reload to reload the original position.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					}
+					break;
+				#endregion
 				#region Rotate
 				case "rotate":
 					{
@@ -179,6 +240,7 @@ namespace DOL.GS.Commands
 								amount = 3;
 
 							GameKeepComponent component = client.Player.TargetObject as GameKeepComponent;
+							if (component == null) return;
 
 							component.ComponentHeading = amount;
 							component.Heading = (ushort)(component.ComponentHeading * 1024 + myKeep.Heading);
@@ -194,6 +256,28 @@ namespace DOL.GS.Commands
 						}
 					} break;
 				#endregion
+				case "info":
+					{ 
+						GameKeepComponent component = client.Player.TargetObject as GameKeepComponent;
+						if (component == null)
+						{
+							DisplaySyntax(client);
+							return;
+						}
+                        client.Player.Out.SendMessage($"Component id is {component.ID} x:{component.X}, y:{component.Y}      cx: {component.ComponentX}, cy: {component.ComponentY}, skin: {component.Skin}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                        double angle = myKeep.Heading * ((Math.PI * 2) / 360); // angle*2pi/360;
+
+                        //component.ComponentX = (int)((148 * Math.Sin(angle) * myKeep.X - 148 * Math.Sin(angle) * client.Player.X + client.Player.Y - myKeep.Y)
+                        //    / (148 * Math.Sin(angle) - 148 * 148 * 2 * Math.Sin(angle) * Math.Cos(angle)));
+                        //component.ComponentY = (int)((myKeep.Y - client.Player.Y + 148 * Math.Sin(angle) * component.ComponentX) / (148 * Math.Cos(angle)));
+
+                       var x = CalcCX(client.Player, myKeep, angle);
+                        var y  = CalcCY(client.Player, myKeep, angle);
+						client.Player.Out.SendMessage($"{x}, {y}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                        break;
+				}
 				#region Skin
                 case "skin":
 					{

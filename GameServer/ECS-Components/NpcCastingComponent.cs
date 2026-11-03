@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Threading;
 using DOL.AI.Brain;
+using DOL.Events;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
@@ -11,7 +12,7 @@ namespace DOL.GS
     public class NpcCastingComponent : CastingComponent, ILosCheckListener
     {
         private readonly GameNPC _npcOwner;
-        private readonly Dictionary<GameObject, List<SpellWaitingForLosCheck>> _spellsWaitingForLosCheck = new();
+        private readonly Dictionary<GameObject, PendingLosCheck> _spellsWaitingForLosCheck = new();
         private readonly Lock _spellsWaitingForLosCheckLock = new();
         private readonly QueuedCastLosCheckListener _queuedCastLosCheckListener;
 
@@ -30,7 +31,8 @@ namespace DOL.GS
         }
 
         public GameLiving LastNegativeLosCheckTarget { get; private set; }
-        private bool IsCasterGuardOrImmobile => _npcOwner is GuardCaster || _npcOwner.MaxSpeedBase == 0;
+        private bool IsCasterGuardOrImmobile => (_npcOwner is GuardCaster || _npcOwner.MaxSpeedBase == 0)
+            && _npcOwner.Brain is not RelicSquadGuardBrain;
 
         public NpcCastingComponent(GameNPC npcOwner) : base(npcOwner)
         {
@@ -43,19 +45,37 @@ namespace DOL.GS
             SpellLine spellLine,
             ISpellCastingAbilityHandler spellCastingAbilityHandler,
             GameLiving target,
-            GamePlayer losChecker)
+            GamePlayer losChecker,
+            bool checkLos)
         {
+            if (checkLos && spell.RequiresLosCheck() && target != null && target != Owner && ServerLineOfSight.IsAuthoritative(Owner, target))
+            {
+                if (ServerLineOfSight.HasLineOfSight(Owner, target))
+                    return base.RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, losChecker, checkLos);
+
+                OnNoLos(target);
+                return false;
+            }
+
             if (losChecker == null)
-                return base.RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, null);
+                return base.RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, null, checkLos);
 
             SpellWaitingForLosCheck spellWaitingForLosCheck = new(spell, spellLine);
 
             lock (_spellsWaitingForLosCheckLock)
             {
-                if (_spellsWaitingForLosCheck.TryGetValue(target, out var list))
-                    list.Add(spellWaitingForLosCheck);
+                if (_spellsWaitingForLosCheck.TryGetValue(target, out PendingLosCheck pending))
+                    pending.Spells.Add(spellWaitingForLosCheck);
                 else
-                    _spellsWaitingForLosCheck[target] = [spellWaitingForLosCheck];
+                {
+                    // The target can leave the world before the client sends the
+                    // response. Observe that lifecycle event so the NPC does not
+                    // retain a despawned bot in this dictionary.
+                    DOLEventHandler removalHandler = null;
+                    removalHandler = (_, sender, _) => RemovePendingLosCheck(sender as GameObject, removalHandler);
+                    GameEventMgr.AddHandlerUnique(target, GameObjectEvent.RemoveFromWorld, removalHandler);
+                    _spellsWaitingForLosCheck[target] = new PendingLosCheck([spellWaitingForLosCheck], removalHandler);
+                }
             }
 
             losChecker.Out.SendLosCheckRequest(_npcOwner, target, this);
@@ -73,10 +93,18 @@ namespace DOL.GS
         public override void ClearSpellHandlers()
         {
             // Make sure NPCs don't start casting pending spells after being told to stop.
+            List<(GameObject Target, DOLEventHandler Handler)> handlers = null;
             lock (_spellsWaitingForLosCheckLock)
             {
+                foreach (KeyValuePair<GameObject, PendingLosCheck> entry in _spellsWaitingForLosCheck)
+                    (handlers ??= new()).Add((entry.Key, entry.Value.RemovalHandler));
+
                 _spellsWaitingForLosCheck.Clear();
             }
+
+            if (handlers != null)
+                foreach ((GameObject target, DOLEventHandler handler) in handlers)
+                    GameEventMgr.RemoveHandler(target, GameObjectEvent.RemoveFromWorld, handler);
 
             // Don't clear the attack spell queue here.
             if (_npcOwner.Brain is NecromancerPetBrain necromancerPetBrain)
@@ -145,35 +173,73 @@ namespace DOL.GS
             if (target == null)
                 return;
 
+            PendingLosCheck pending;
             lock (_spellsWaitingForLosCheckLock)
             {
-                if (!_spellsWaitingForLosCheck.TryGetValue(target, out var list))
+                if (!_spellsWaitingForLosCheck.Remove(target, out pending))
                     return;
+            }
 
+            // The response has consumed this request. Remove the key as well as
+            // its values; otherwise every completed check retains its target.
+            GameEventMgr.RemoveHandler(target, GameObjectEvent.RemoveFromWorld, pending.RemovalHandler);
+
+            try
+            {
                 if (response is LosCheckResponse.True)
                 {
-                    foreach (SpellWaitingForLosCheck spellWaitingForLosCheck in list)
+                    foreach (SpellWaitingForLosCheck spellWaitingForLosCheck in pending.Spells)
                     {
                         Spell spell = spellWaitingForLosCheck.Spell;
                         SpellLine spellLine = spellWaitingForLosCheck.SpellLine;
 
                         if (spellLine != null && spell != null)
-                            base.RequestCastSpellInternal(spell, spellLine, null, target as GameLiving, losChecker);
+                            base.RequestCastSpellInternal(spell, spellLine, null, target as GameLiving, losChecker, true);
                     }
                 }
                 else
-                {
-                    OnOutOfRangeOrNoLos(target);
+                    OnNoLos(target);
+            }
+            finally
+            {
+                pending.Spells.Clear();
+            }
+        }
 
-                    if (_npcOwner is NecromancerPet necromancerPet && necromancerPet.Owner is GamePlayer playerOwner)
-                    {
-                        string message = LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "AI.Brain.Necromancer.PetCantSeeTarget", _npcOwner.Name);
-                        NecromancerPetBrain.MessageToOwner(message, eChatType.CT_SpellResisted, playerOwner);
-                    }
+        private void OnNoLos(GameObject target)
+        {
+            OnOutOfRangeOrNoLos(target);
+
+            if (_npcOwner is NecromancerPet necromancerPet && necromancerPet.Owner is GamePlayer playerOwner)
+            {
+                string message = LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "AI.Brain.Necromancer.PetCantSeeTarget", _npcOwner.Name);
+                NecromancerPetBrain.MessageToOwner(message, eChatType.CT_SpellResisted, playerOwner);
+            }
+        }
+
+        private void RemovePendingLosCheck(GameObject target, DOLEventHandler removalHandler)
+        {
+            if (target == null)
+                return;
+
+            lock (_spellsWaitingForLosCheckLock)
+            {
+                if (!_spellsWaitingForLosCheck.TryGetValue(target, out PendingLosCheck pending) ||
+                    pending.RemovalHandler != removalHandler)
+                {
+                    return;
                 }
 
-                list.Clear();
+                _spellsWaitingForLosCheck.Remove(target);
             }
+
+            if (QueuedSpellHandler?.Target == target)
+                ClearQueuedSpellHandler();
+
+            if (LastNegativeLosCheckTarget == target)
+                LastNegativeLosCheckTarget = null;
+
+            GameEventMgr.RemoveHandler(target, GameObjectEvent.RemoveFromWorld, removalHandler);
         }
 
         private void StartQueuedCastLosCheck()
@@ -186,7 +252,7 @@ namespace DOL.GS
                 _queuedCastLosCheckListener.StopAndClear();
             }
 
-            if (QueuedSpellHandler.LosChecker == null)
+            if (!QueuedSpellHandler.CheckLos || !QueuedSpellHandler.Spell.RequiresLosCheck())
             {
                 QueuedSpellHandler.HasLos = true;
                 return;
@@ -232,9 +298,18 @@ namespace DOL.GS
                 if (QueuedSpellHandler == null)
                     return 0;
 
-                QueuedSpellHandler.LosChecker.Out.SendLosCheckRequest(Owner, QueuedSpellHandler.Target, this);
+                if (QueuedSpellHandler.Target == null)
+                    return 0;
+
+                LosCheckHandler.Request(Owner, QueuedSpellHandler.Target, this, QueuedSpellHandler.LosChecker);
                 return Interval;
             }
+        }
+
+        private sealed class PendingLosCheck(List<SpellWaitingForLosCheck> spells, DOLEventHandler removalHandler)
+        {
+            public List<SpellWaitingForLosCheck> Spells { get; } = spells;
+            public DOLEventHandler RemovalHandler { get; } = removalHandler;
         }
 
         private readonly record struct SpellWaitingForLosCheck(Spell Spell, SpellLine SpellLine);

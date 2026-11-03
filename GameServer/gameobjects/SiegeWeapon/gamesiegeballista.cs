@@ -1,4 +1,6 @@
 using DOL.GS.PacketHandler;
+using DOL.GS.Keeps;
+using DOL.GS.ServerProperties;
 
 /*1,Ballista,1,ammo,0.46,1
 2,Catapult,2,ammo,0.39,1
@@ -41,7 +43,7 @@ namespace DOL.GS
 				0,//loading
 				0//fireing base delay
 			};
-			BaseDamage = 75;
+			BaseDamage = Properties.SIEGE_DAMAGE_BALLISTA;
 			MinAttackRange = 50;
 			MaxAttackRange = 4000;
 			SIEGE_WEAPON_CONTROLE_DISTANCE=75; //since LOS is based on Owner, making distance smaller
@@ -70,7 +72,12 @@ namespace DOL.GS
 			if (TargetObject == null)
 				return;
 
-			Owner?.Out.SendLosCheckRequest(Owner, TargetObject, _fireLosCheckListener); //Have to use owner as "source" for now as checking with ballista the client always returns LOS of true
+			if (Owner != null && TargetObject != null)
+			{
+				// The client always reports LoS from the ballista itself, so client checks start from the owner.
+				GameObject source = ServerLineOfSight.IsAuthoritative(this, TargetObject) ? this : Owner;
+				LosCheckHandler.Request(source, TargetObject, _fireLosCheckListener, Owner);
+			}
 		}
 
 		public void FireAfterLosCheck(ushort targetId)
@@ -98,11 +105,11 @@ namespace DOL.GS
 			if (!GameServer.ServerRules.IsAllowedToAttack(Owner, target, true))
 				return;
 
-			int damageAmount = CalcDamageToTarget(target) + Util.Random(50);
+			int damageAmount = GetDamageToTarget(target) + Util.Random(GetDamageVariance(target));
 
 			AttackData ad = new AttackData();
 			ad.Target = target;
-			ad.AttackType = AttackData.eAttackType.Ranged;
+			ad.AttackType = AttackData.eAttackType.Siege;
 			ad.AttackResult = eAttackResult.HitUnstyled;
 			ad.Damage = damageAmount;
 			ad.DamageType = MeleeDamageType;
@@ -128,17 +135,26 @@ namespace DOL.GS
 				player.Out.SendCombatAnimation(this, target, 0x0000, 0x0000, 0x00, 0x00, 0x14, target.HealthPercent);
 		}
 
+		public override int MaxHealth => Properties.SIEGE_HEALTH_BALLISTA;
+
 		/// <summary>
 		/// Calculates the damage based on the target type (door, siege, player)
 		/// <summary>
 		public override int CalcDamageToTarget(GameLiving target)
 		{
+			if (target is GameKeepDoor || target is GameRelicDoor || target is GameKeepComponent)
+				return Properties.SIEGE_DAMAGE_BALLISTA_DOOR;
+
 			//Ballistas are good against siege and players/npc
 			if(target is GameSiegeWeapon || target is GamePlayer || target is GameNPC)
 				return BaseDamage * 3;
 			else
 				return BaseDamage;
 		}
+
+		public override int GetDamageVariance(GameLiving target) =>
+			target is GameKeepDoor || target is GameRelicDoor || target is GameKeepComponent
+				? 25 : base.GetDamageVariance(target);
 
 		public override bool ReceiveItem(GameLiving source, DOL.Database.DbInventoryItem item)
 		{

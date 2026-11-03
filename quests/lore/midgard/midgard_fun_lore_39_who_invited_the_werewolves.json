@@ -1,0 +1,139 @@
+{
+  "id": "midgard_fun_lore_39_who_invited_the_werewolves",
+  "name": "Who Invited the Werewolves?",
+  "storytext": "Gythja of Loki says Midgard has restored nearly everything important about Midwinter: the short toast, the loving jest for the dead, the generous hall, and the right to lose a wager without drafting a constitution. Naturally, that means the final trouble concerns bad guests. By older winter law, even a sour stranger is welcomed once. If he answers bread and fire with growling entitlement, the host is released to become educational.",
+  "summary": "Gythja of Loki sends you to Varulvhamn to extend Midgard's final courtesy to ugly guests and, if necessary, correct them sharply.",
+  "acceptText": "The priestess smiles in a way that suggests she enjoys honest disorder more than most respectable people should. She says Loki's lesson is simple: hospitality is sacred, but so is knowing exactly when it has been refused.",
+  "finishText": "Gythja of Loki says Midgard remembers itself again. Not as a realm of polished ceremony, but as a people who can welcome, laugh, mourn, boast, and throw out a bad guest all in the same season without losing their manners.",
+  "minLevel": 37,
+  "maxLevel": 42,
+  "recommendedLevel": 39,
+  "moneyReward": 0,
+  "expReward": 760000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_fun_lore_29_the_boar_wager_of_vendo",
+  "startNpcNames": [
+    "Gythja of Loki"
+  ],
+  "metadata": {
+    "chain": "The Five Useful Embarrassments",
+    "chapterRole": "Comic culmination",
+    "overarchingStory": "Midgard's old Midwinter customs were never meant to be solemn perfection. They were meant to keep people brave, generous, and pleasantly impossible to intimidate. But several parts of the old seasonal etiquette have been lost, improved, miscopied, or stolen, and the realm has grown oddly stiff in all the wrong places. Each chapter restores one useful embarrassment until Midgard remembers how to face winter with dignity, appetite, and a sense of humor."
+  },
+  "steps": [
+    {
+      "stepId": "mid-fun-39-loki",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Gythja of Loki what part of Midwinter still stands crooked.",
+      "targetCount": 1,
+      "npcName": "Gythja of Loki",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Bad guests. Every winter has them. Midgard's law is generous enough to welcome once and wise enough not to beg twice. Take this candied apple to Varulvhamn. If they answer sweetness with snarling rank, the lesson writes itself."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-39-apple",
+      "order": 2,
+      "type": "receive_item_from_npc",
+      "description": "Receive Loki's candied apple of one last chance.",
+      "targetCount": 1,
+      "npcName": "Gythja of Loki",
+      "regionId": 101,
+      "itemId": "candied_apple"
+    },
+    {
+      "stepId": "mid-fun-39-varulvhamn",
+      "order": 3,
+      "type": "travel_to_zone",
+      "description": "Enter Varulvhamn and bring the final courtesy into ugly company.",
+      "targetCount": 1,
+      "zoneName": "Varulvhamn",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Varulvhamn feels like a hall where everyone has forgotten whether they came to feast, threaten, or inherit the furniture."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-39-offer",
+      "order": 4,
+      "type": "use_item",
+      "description": "Offer the candied apple and extend Midgard's final welcome.",
+      "targetCount": 1,
+      "itemId": "candied_apple",
+      "zoneName": "Varulvhamn",
+      "prerequisite": {
+        "type": "BeInZone",
+        "failMessage": "You must be inside Varulvhamn to offer the final courtesy to these very questionable guests."
+      },
+      "triggerResults": [
+        {
+          "type": "DestroyItem",
+          "data": "candied_apple"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The sweetness is received with the exact expression of someone who has mistaken generosity for weakness. Midgard's patience has now been properly spent."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-fun-39-churls",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat werewolf churls who refuse welcome without contempt.",
+      "targetCount": 4,
+      "mobName": "werewolf churl"
+    },
+    {
+      "stepId": "mid-fun-39-bodyguards",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat werewolf bodyguards who imagine appetite makes a title.",
+      "targetCount": 3,
+      "mobName": "werewolf bodyguard"
+    },
+    {
+      "stepId": "mid-fun-39-advisors",
+      "order": 7,
+      "type": "kill_enemies",
+      "description": "Defeat werewolf advisors still trying to explain why rudeness counts as rank.",
+      "targetCount": 2,
+      "mobName": "werewolf advisor"
+    },
+    {
+      "stepId": "mid-fun-39-return-loki",
+      "order": 8,
+      "type": "talk_to_npc",
+      "description": "Return to Gythja of Loki and tell her how the guests answered.",
+      "targetCount": 1,
+      "npcName": "Gythja of Loki",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCEmote",
+          "data": "Laugh"
+        },
+        {
+          "type": "NPCSay",
+          "data": "Splendid. Then Midgard remembers its own shape again. Welcome first. Mockery where useful. Honor without stiffness. Bread before judgment. And if a guest answers all that with snarling vanity, out he goes. That is culture, not merely weather."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The Five Useful Embarrassments stand restored, and Midgard is properly itself again."
+        }
+      ]
+    }
+  ]
+}

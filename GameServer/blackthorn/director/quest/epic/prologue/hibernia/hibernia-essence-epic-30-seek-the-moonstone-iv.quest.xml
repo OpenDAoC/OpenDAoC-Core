@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="hibernia-essence-epic-30-seek-the-moonstone-iv"
+       version="11"
+       name="Epic - Seek the Moonstone D"
+       startNpcId="24738032-094b-409d-aa75-d4b965c31b99"
+       minLevel="30"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="hibernia-essence-epic-40-ilisas-trade">
+    <summary>Speak with your class trainer in Tir na Nog, find Rory in Valley of Bri Leith, and carry the Radiant Moonstone to Fagan in Mag Mell.</summary>
+    <story>Kern's cursed translation has named the Unnamed One at last. Rory is hiding among Keeper Rasa's Empyreans in the Valley of Bri Leith, dying from his pursuit of the Moonstone. Fagan wants the stone because it can preserve the enchantment binding Caithor, but Rory knows its power reaches deeper than Fagan has admitted: the Moonstone is made from the very substance of the Veil.</story>
+    <notes>Audit completed on 2026-09-25 against Allakhazam quest 697, its linked reward pages, the repository source matrix, and live MariaDB through /home/codex/BT-Live.cnf using the blackthorn database. The archive identifies Hibernia, Tir na Nog, a level 30 to 50 Trainer start, Rory in Valley of Bri Leith, Fagan in Mag Mell, the four Hibernian class routes, the Radiant Moonstone handoff, and Ilisa's Trade as the following chapter. The archive publishes reward names and descriptive stats but not numeric experience, coin, raw model IDs, or durability. The server balance policy therefore retains the existing 76562168 experience and 20000 coin values, while the item definitions below override the live placeholder templates with the archive-published level, quality, armor or weapon values, bonuses, utility, weight, realm, and class restrictions. Live database anchors are Selia, Lasairiona, Anwar, Blathnaid, Rory, and Fagan; Valley of Bri Leith and Mag Mell are verified zone and area anchors. Rory is bound by his live Mob_ID through the NPC Director and is killed with the no-credit server death path after the moonstone is granted. The Radiant Moonstone is a custom quest item, granted after Rory's final conversation, removed on delivery, and removed on abandonment.</notes>
+    <offer-npcs>
+        <npc npcId="e3ddfd06-df60-49d7-89db-aed059867903"
+             class="48" />
+        <npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870"
+             class="45" />
+        <npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb"
+             class="41" />
+        <npc npcId="24738032-094b-409d-aa75-d4b965c31b99"
+             class="49" />
+    </offer-npcs>
+    
+    <eligibility>
+        <realm value="Hibernia" />
+        <class-any value="48, 45, 41, 49" />
+        <quest-completed questId="hibernia-essence-epic-25-seek-the-moonstone-iii" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="hibernia_essence_epic_30_radiant_moonstone"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="meet-bard-trainer"
+              optional="true"
+              requiredObjectives="1">
+            <title>A Trainer's Charge</title>
+            <description>Your class trainer in Tir na Nog gives you the final direction from Kern's translation before you travel to Rory.</description>
+            <goal>Speak with Selia, your Bard trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="48" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="e3ddfd06-df60-49d7-89db-aed059867903">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Path has carried you through warnings that most people would rather leave unanswered, and Kern's translation now points toward Rory in the Valley of Bri Leith. As a Bard, you know that a truth can be hidden in the silence between words, so do not mistake Rory's fear for ordinary reluctance. Travel to the Empyrean encampment, speak to him with patience, and learn why he pursued the Moonstone even though the pursuit is killing him. Bring the stone back to Fagan only after you understand what Rory is willing to surrender for Hibernia, because the next choice will test whether you value a promise above the comfort of an easy story.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e3ddfd06-df60-49d7-89db-aed059867903" />
+            </objectives>
+        </step>
+        <step id="meet-champion-trainer"
+              optional="true">
+            <title>A Trainer's Charge</title>
+            <description>Your class trainer in Tir na Nog gives you the final direction from Kern's translation before you travel to Rory.</description>
+            <goal>Speak with Lasairiona, your Champion trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="45" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Path has carried you through warnings that most people would rather leave unanswered, and Kern's translation now points toward Rory in the Valley of Bri Leith. As a Champion, you have learned that courage is not the absence of doubt but the discipline to stand inside it, so do not mistake Rory's fear for ordinary reluctance. Travel to the Empyrean encampment, speak to him with patience, and learn why he pursued the Moonstone even though the pursuit is killing him. Bring the stone back to Fagan only after you understand what Rory is willing to surrender for Hibernia, because the next choice will test whether you value a promise above the comfort of an easy story.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870" />
+            </objectives>
+        </step>
+        <step id="meet-enchanter-trainer"
+              optional="true">
+            <title>A Trainer's Charge</title>
+            <description>Your class trainer in Tir na Nog gives you the final direction from Kern's translation before you travel to Rory.</description>
+            <goal>Speak with Anwar, your Enchanter trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="41" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Path has carried you through warnings that most people would rather leave unanswered, and Kern's translation now points toward Rory in the Valley of Bri Leith. As an Enchanter, you understand how a power can alter the person who believes they control it, so do not mistake Rory's fear for ordinary reluctance. Travel to the Empyrean encampment, speak to him with patience, and learn why he pursued the Moonstone even though the pursuit is killing him. Bring the stone back to Fagan only after you understand what Rory is willing to surrender for Hibernia, because the next choice will test whether you value a promise above the comfort of an easy story.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb" />
+            </objectives>
+        </step>
+        <step id="meet-nightshade-trainer"
+              optional="true">
+            <title>A Trainer's Charge</title>
+            <description>Your class trainer in Tir na Nog gives you the final direction from Kern's translation before you travel to Rory.</description>
+            <goal>Speak with Blathnaid, your Nightshade trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="49" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="24738032-094b-409d-aa75-d4b965c31b99">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Path has carried you through warnings that most people would rather leave unanswered, and Kern's translation now points toward Rory in the Valley of Bri Leith. As a Nightshade, you know that the most dangerous truth is often the one guarded by silence, so do not mistake Rory's fear for ordinary reluctance. Travel to the Empyrean encampment, speak to him with patience, and learn why he pursued the Moonstone even though the pursuit is killing him. Bring the stone back to Fagan only after you understand what Rory is willing to surrender for Hibernia, because the next choice will test whether you value a promise above the comfort of an easy story.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="24738032-094b-409d-aa75-d4b965c31b99" />
+            </objectives>
+        </step>
+        <step id="find-rory">
+            <title>The Unnamed One</title>
+            <description>Travel to Valley of Bri Leith and speak with Rory in the Keeper Rasa's encampment.</description>
+            <goal>Speak with Rory in Valley of Bri Leith.</goal>
+            <npc-behaviors>
+                <npc npcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You came all this way because Kern's translation gave Fagan a name and because your class trainer told you that Rory is the one person who can explain what the Moonstone has done to him. I can see the question in your face, and I can hear Fagan's purpose behind your footsteps. Do not ask me for a simple account of theft or loyalty. I followed a power that promised an answer about the Veil, and every answer took something from me. If you truly mean to carry this matter onward, tell me whether you came to understand the danger or merely to collect what Fagan believes belongs to him.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7" />
+            </objectives>
+        </step>
+        <step id="show-fagans-signet">
+            <title>Least Dear of Friends</title>
+            <description>Rory recognizes Fagan's ring and doubts that carrying his signet makes you an ally. Tell Rory what brought you to him.</description>
+            <goal>Tell Rory about Fagan's Signet in Valley of Bri Leith.</goal>
+            <npc-behaviors>
+                <npc npcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You carry [Fagan's Signet], and that small claim tells me more than your journey did. Fagan does not send people into danger because he is generous; he sends them when a secret has become too heavy for him to carry alone. I once believed his purpose and mine could share a road, but the Moonstone showed me that even an honest wish can become a chain. Tell me why you accepted his charge, and remember that the answer will bind you to the next step: whether you choose to learn what the stone is, or whether you let Fagan's confidence stand in place of your own judgment.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Fagan's Signet">
+                        <actions>
+                            <say-to-player target="event-player">It matters little to me whether Fagan calls you friend. You came carrying his signet, so you came carrying his version of the story as well. He wants the Moonstone because he believes it can preserve the enchantment binding Caithor, while others dream of what its power might release. I sought the stone because I was dying and thought a deeper answer might save me. Instead, every step toward it brought the truth nearer and my own life nearer its end. Listen now, because the next truth is harder than the first.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7"
+                             phrase="Fagan's Signet"
+                             prompt="Rory asks why you carry [Fagan's Signet]. Choose that answer only after weighing Fagan's purpose, Rory's failing life, and the cost of carrying a promise you did not make yourself. This conversation opens the next part of Rory's account, where the Moonstone's power will be measured against the people who seek to command it. Consider the difference between carrying an emblem and understanding the authority it represents; Rory will judge your answer by the care you show to both his warning and Fagan's trust, not by the confidence of a rehearsed reply." />
+            </objectives>
+        </step>
+        <step id="receive-the-moonstone">
+            <title>The Substance of the Veil</title>
+            <description>Rory explains that the Moonstone was formed from the same substance as the Veil and fears that Fagan cannot safely wield it.</description>
+            <goal>Ask Rory why the Moonstone is too powerful in Valley of Bri Leith.</goal>
+            <npc-behaviors>
+                <npc npcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Moonstone is made from the same substance as the Veil, and that is why every hand that reaches for it mistakes danger for opportunity. It is [too powerful] for Fagan, not because he lacks courage, but because he has already decided what he wants the stone to mean. A person who begins with a conclusion can turn any miracle into a weapon. I have learned that lesson too late. Ask what you must, then decide whether you can carry the Moonstone without making its power answer to your pride.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="too powerful">
+                        <actions>
+                            <say-to-player target="event-player">Fagan is still the only one ancient enough to recognize the Moonstone, and I have no better hope for Hibernia than that he will use it to preserve what must be preserved rather than to feed his own certainty. I am dying now, so I place the stone in your keeping. Take it to Fagan in Mag Mell, least dear of all my friends, and carry my warning with it. Do not confuse his gratitude with proof that he has told you everything. The Moonstone remembers the Veil, and the Veil has never surrendered its secrets without a price.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7"
+                             phrase="too powerful"
+                             prompt="Rory warns that the Moonstone is [too powerful] for Fagan. Ask what that warning costs Rory to give, why Fagan still believes he can command the stone, and what responsibility passes to you when Rory places it in your keeping. Your answer opens the journey to Fagan in Mag Mell and carries Rory's final hope beyond the Valley of Bri Leith. Do not treat the words as a password that merely unlocks a reward; they are the last judgment Rory can place in your hands, and the meaning you carry to Fagan will shape the trust between all three of you." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="hibernia_essence_epic_30_radiant_moonstone"
+                           count="1" />
+                <die-npc npcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7" />
+                <message>You receive the Radiant Moonstone from Rory.</message>
+                <dialogue>Rory's pursuit has taken the last of his strength, but his warning remains with you. The Radiant Moonstone now rests in your keeping, and Fagan waits in Mag Mell for the answer he believes will preserve Hibernia. Carry the stone carefully, remember the cost Rory paid to surrender it, and let the next conversation decide whether Fagan's purpose deserves your trust. Every mile between the Valley of Bri Leith and Mag Mell is now part of that decision, because the stone is no longer Rory's burden alone and your memory of his final choice may be the only voice that challenges Fagan's certainty.</dialogue>
+            </on-complete>
+        </step>
+        <step id="tell-fagan-rory-was-found">
+            <title>The Moonstone Returns</title>
+            <description>Rory entrusted the Radiant Moonstone to you with his dying breath. Carry it to Fagan in Mag Mell and tell him what became of the Unnamed One.</description>
+            <goal>Tell Fagan in Mag Mell that you found the unnamed one.</goal>
+            <npc-behaviors>
+                <npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have returned from the Valley of Bri Leith, and I can see from your silence that Rory did not give you an easy answer. Tell me, have you [found the unnamed one]? I sent you because the translation needed a living voice, not because I wished to spend your life cheaply. If Rory entrusted the Moonstone to you, then his choice has placed a responsibility between us: you must decide whether his warning changes what you promised to do, and I must prove that my purpose is worthy of the risk you accepted in carrying the stone here.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="found the unnamed one">
+                        <actions>
+                            <say-to-player target="event-player">Then you have the Moonstone, and you have survived the part of the journey that most people never understand. Rory's final words matter because he saw the danger from inside it, but Hibernia cannot live on warnings alone. Give me the stone, and I will use it to preserve the binding that keeps Caithor from breaking free. I will reward you as promised, yet do not mistake a reward for an answer. The Moonstone has crossed from Rory's failing hands into yours, and its deeper history will continue into the next chapter even after this handoff is complete.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9"
+                             phrase="found the unnamed one"
+                             prompt="Fagan asks whether you [found the unnamed one]. Answer after remembering Rory's final warning, the cost of his pursuit, and the promise that brought you from Tir na Nog to the Valley of Bri Leith. This conversation prepares the handoff in Mag Mell, where Fagan will ask you to surrender the Radiant Moonstone and accept the reward tied to your class. The words are not a boast about completing a journey; they are your account of a dying man's choice, and Fagan must hear enough truth to understand why the stone reached his hands at such a terrible cost." />
+            </objectives>
+        </step>
+        <step id="give-fagan-the-moonstone">
+            <title>Fagan's Reward</title>
+            <description>Fagan asks for the Radiant Moonstone in Mag Mell. Deliver it and accept the consequence of Rory's warning.</description>
+            <goal>Give the Radiant Moonstone to Fagan in Mag Mell.</goal>
+            <npc-behaviors>
+                <npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Give me the Radiant Moonstone. I know Rory's warning has made this moment heavier than the promise I first gave you, and I will not insult you by pretending otherwise. The stone can preserve the enchantment binding Caithor, but every power drawn from the Veil asks its keeper to accept a danger that cannot be measured in coin or praise. If you choose to trust me, place the Moonstone in my hands and remember what you learned from Rory. Your reward is prepared for the path you have walked, while the question of what the stone truly is must travel onward with us.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="hibernia_essence_epic_30_radiant_moonstone">
+                        <actions>
+                            <say-to-player target="event-player">Take this gift, earned through a road that demanded more of you than a simple delivery. Rory gave you the stone because he believed you could carry its warning without surrendering your judgment, and you have brought it to the one person who can use it to preserve Hibernia's fragile balance. I will keep my promise and grant the reward suited to your class. Remember, however, that the Moonstone's story is not ended by this exchange; the next chapter will ask what its connection to the Veil means for everyone who has tried to command it.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9"
+                              itemId="hibernia_essence_epic_30_radiant_moonstone"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="hibernia_essence_epic_30_radiant_moonstone"
+                             count="1" />
+            </on-complete>
+        </step>
+    </steps>
+        <rewards experience="76562168" money="20000" realmPoints="0" bountyPoints="0">
+        <item itemId="hibernia_essence_epic_30_twilight_vest" count="1" class="48" />
+        <item itemId="hibernia_essence_epic_30_fagans_helm_of_honor" count="1" class="45" />
+        <item itemId="hibernia_essence_epic_30_fagans_staff" count="1" class="41" />
+        <item itemId="hibernia_essence_epic_30_fagans_gloves_of_poison" count="1" class="49" />
+    </rewards>
+</quest>

@@ -45,7 +45,7 @@ namespace DOL.GS.Spells
                     MessageToCaster("You absorb " + absorb + " power points.", eChatType.CT_Spell);
                 else
                     MessageToCaster("Your power is already full!", eChatType.CT_SpellResisted);
-                ((GamePlayer)m_caster).CommandNpcRelease();
+                ((GamePlayer)m_caster).CommandNpcRelease(true);
             }
 
             return true;

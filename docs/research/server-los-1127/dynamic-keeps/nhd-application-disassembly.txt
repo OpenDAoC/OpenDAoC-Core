@@ -1,0 +1,160 @@
+0x461476: fld dword ptr [ebx + 0x60]
+0x461479: push esi
+0x46147a: push edi
+0x46147b: lea eax, [ebx + 0x2c]
+0x46147e: push eax
+0x46147f: push ecx
+0x461480: lea ecx, [ebp - 0x34]
+0x461483: fstp dword ptr [esp]
+0x461486: call 0x463698
+0x46148b: mov edi, dword ptr [ebx + 4]
+0x46148e: add edi, 0x38
+0x461491: push 9
+0x461493: pop ecx
+0x461494: lea esi, [ebp - 0x34]
+0x461497: rep movsd dword ptr es:[edi], dword ptr [esi]
+0x461499: mov edi, dword ptr [ebx + 4]
+0x46149c: add edi, 0x5c
+0x46149f: lea esi, [ebx + 0x14]
+0x4614a2: movsd dword ptr es:[edi], dword ptr [esi]
+0x4614a3: movsd dword ptr es:[edi], dword ptr [esi]
+0x4614a4: movsd dword ptr es:[edi], dword ptr [esi]
+0x4614a5: mov esi, dword ptr [ebp - 4]
+0x4614a8: mov eax, dword ptr [esi]
+0x4614aa: push 0
+0x4614ac: push dword ptr [ebx + 4]
+0x4614af: mov ecx, esi
+0x4614b1: call dword ptr [eax + 0x6c]
+0x4614b4: push 1
+0x4614b6: push ecx
+0x4614b7: fldz
+0x4614b9: mov ecx, esi
+0x4614bb: fstp dword ptr [esp]
+0x4614be: call 0x655f50
+0x4614c3: fldz
+0x4614c5: push 1
+0x4614c7: push ecx
+0x4614c8: fstp dword ptr [esp]
+0x4614cb: mov ecx, dword ptr [ebx + 4]
+0x4614ce: call 0x655f50
+0x4614d3: mov ecx, dword ptr [ebx + 4]
+0x4614d6: call 0x656090
+0x4614db: mov ecx, dword ptr [ebx + 4]
+0x4614de: call 0x656650
+0x4614e3: fldz
+0x4614e5: push 1
+0x4614e7: push ecx
+0x4614e8: mov ecx, esi
+0x4614ea: fstp dword ptr [esp]
+0x4614ed: call 0x655f50
+0x4614f2: mov eax, dword ptr [ebx + 4]
+0x4614f5: add eax, 0x90
+0x4614fa: fld dword ptr [eax]
+0x4614fc: lea edi, [ebx + 0x20]
+0x4614ff: fsub dword ptr [esi + 0x90]
+0x461505: fstp dword ptr [ebp - 0x10]
+0x461508: fld dword ptr [eax + 4]
+0x46150b: fsub dword ptr [esi + 0x94]
+0x461511: fstp dword ptr [ebp - 0xc]
+0x461514: fld dword ptr [eax + 8]
+0x461517: mov al, 1
+0x461519: fsub dword ptr [esi + 0x98]
+0x46151f: lea esi, [ebp - 0x10]
+0x461522: fstp dword ptr [ebp - 8]
+0x461525: movsd dword ptr es:[edi], dword ptr [esi]
+0x461526: movsd dword ptr es:[edi], dword ptr [esi]
+0x461527: movsd dword ptr es:[edi], dword ptr [esi]
+0x461528: pop edi
+0x461529: pop esi
+0x46152a: leave
+0x46152b: ret
+0x46152c: push ebp
+0x46152d: mov ebp, esp
+0x46152f: sub esp, 0x7c
+0x461532: push esi
+0x461533: push edi
+0x461534: push 1
+0x461536: push 0
+0x461538: sub esp, 0xc
+0x46153b: lea esi, [ebp + 8]
+0x46153e: mov edi, esp
+0x461540: movsd dword ptr es:[edi], dword ptr [esi]
+0x461541: movsd dword ptr es:[edi], dword ptr [esi]
+0x461542: movsd dword ptr es:[edi], dword ptr [esi]
+0x461543: call 0x57ffbe
+0x461548: add esp, 0x14
+0x46154b: test eax, eax
+0x46154d: mov dword ptr [ebp - 4], eax
+0x461550: jne 0x461559
+0x461552: xor al, al
+0x461554: jmp 0x46162b
+0x461559: fld dword ptr [0x9a16b0]
+0x46155f: push ecx
+0x461560: lea ecx, [ebp - 0x58]
+0x461563: fstp dword ptr [esp]
+0x461566: call 0x675c60
+0x46156b: fild dword ptr [ebp + 0x20]
+0x46156e: push ecx
+0x46156f: lea ecx, [ebp - 0x34]
+0x461572: fmul dword ptr [0x9a16b0]
+0x461578: fmul dword ptr [0x96747c]
+0x46157e: fstp dword ptr [esp]
+0x461581: call 0x675ce0
+0x461586: mov edi, dword ptr [ebx + 0x3158]
+0x46158c: lea eax, [ebp - 0x34]
+0x46158f: push eax
+0x461590: lea eax, [ebp - 0x7c]
+0x461593: push eax
+0x461594: lea ecx, [ebp - 0x58]
+0x461597: call 0x675df0
+0x46159c: fld dword ptr [ebp + 8]
+0x46159f: fsub dword ptr [ebp + 0x14]
+0x4615a2: add edi, 0x38
+0x4615a5: push 9
+0x4615a7: pop ecx
+0x4615a8: fstp dword ptr [ebp - 0x10]
+0x4615ab: mov esi, eax
+0x4615ad: fld dword ptr [ebp + 0xc]
+0x4615b0: rep movsd dword ptr es:[edi], dword ptr [esi]
+0x4615b2: fsub dword ptr [ebp + 0x18]
+0x4615b5: fstp dword ptr [ebp - 0xc]
+0x4615b8: fld dword ptr [ebp + 0x10]
+0x4615bb: fsub dword ptr [ebp + 0x1c]
+0x4615be: fstp dword ptr [ebp - 8]
+0x4615c1: mov edi, dword ptr [ebx + 0x3158]
+0x4615c7: add edi, 0x5c
+0x4615ca: lea esi, [ebp - 0x10]
+0x4615cd: movsd dword ptr es:[edi], dword ptr [esi]
+0x4615ce: movsd dword ptr es:[edi], dword ptr [esi]
+0x4615cf: movsd dword ptr es:[edi], dword ptr [esi]
+0x4615d0: mov esi, dword ptr [ebp - 4]
+0x4615d3: mov eax, dword ptr [esi]
+0x4615d5: push 0
+0x4615d7: push dword ptr [ebx + 0x3158]
+0x4615dd: mov ecx, esi
+0x4615df: call dword ptr [eax + 0x6c]
+0x4615e2: push 1
+0x4615e4: push ecx
+0x4615e5: fldz
+0x4615e7: mov ecx, esi
+0x4615e9: fstp dword ptr [esp]
+0x4615ec: call 0x655f50
+0x4615f1: fldz
+0x4615f3: push 1
+0x4615f5: push ecx
+0x4615f6: fstp dword ptr [esp]
+0x4615f9: mov ecx, dword ptr [ebx + 0x3158]
+0x4615ff: call 0x655f50
+0x461604: mov ecx, dword ptr [ebx + 0x3158]
+0x46160a: call 0x656090
+0x46160f: mov ecx, dword ptr [ebx + 0x3158]
+0x461615: call 0x656650
+0x46161a: fldz
+0x46161c: push 1
+0x46161e: push ecx
+0x46161f: mov ecx, esi
+0x461621: fstp dword ptr [esp]
+0x461624: call 0x655f50
+0x461629: mov al, 1
+0x46162b: pop edi
+0x46162c: pop esi

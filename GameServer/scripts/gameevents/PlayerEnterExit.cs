@@ -1,6 +1,8 @@
 using System;
 using DOL.Events;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
+using DOL.GS.Scripts;
 using DOL.Language;
 
 namespace DOL.GS.GameEvents
@@ -38,7 +40,33 @@ namespace DOL.GS.GameEvents
 		/// <param name="arguments"></param>
 		private static void PlayerEntered(DOLEvent e, object sender, EventArgs arguments)
 		{
-			if (!ServerProperties.Properties.SHOW_LOGINS || sender is not GamePlayer player || player.IsAnonymous)
+			GamePlayer player = sender as GamePlayer;
+			if (player == null)
+				return;
+
+			RaidEncounter.OnPlayerEnterWorld(player);
+
+			if (player is BTPlayer btPlayer)
+			{
+             bool isFirstLogin = btPlayer.DBCharacter != null && btPlayer.DBCharacter.PlayedTime <= 0;
+				if (isFirstLogin)
+				{
+					UnlockTeleporter.UnlockNearestStartupLocation(btPlayer, int.MaxValue, true);
+					new ECSGameTimer(btPlayer, _ =>
+					{
+						UnlockTeleporter.UnlockNearestStartupLocation(btPlayer, int.MaxValue, true);
+						return 0;
+					}, 2000);
+				}
+			}
+
+			RestedExperienceUtil.ApplyRestedExperience(player);
+
+			// RvR Queue: Check if player has pending queue entry
+			RvrQueueService.Instance.OnPlayerLogin(player);
+			PendingIngameMessageService.DeliverPendingForPlayer(player);
+
+			if (!ServerProperties.Properties.SHOW_LOGINS || player.IsAnonymous)
 				return;
 
 			foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayers())
@@ -79,11 +107,21 @@ namespace DOL.GS.GameEvents
 		/// <param name="arguments"></param>
 		private static void PlayerQuit(DOLEvent e, object sender, EventArgs arguments)
 		{
+			GamePlayer player = sender as GamePlayer;
+			if (player == null)
+				return;
+				
+			player.RestedExperience.LastLogoutTime = DateTime.Now;
+			// A link-death quit saves the character before this event fires and nothing saves after it,
+			// so store the logout time here for every way out of the game, not only /quit.
+			GameServer.Database.SaveObject(player.RestedExperience);
+
+			// RvR Queue: Update queue entry to mark player as offline
+			RvrQueueService.Instance.OnPlayerLogout(player);
+
 			if (ServerProperties.Properties.SHOW_LOGINS == false)
 				return;
 
-			GamePlayer player = sender as GamePlayer;
-			if (player == null) return;
 			if (player.IsAnonymous) return;
 
 			foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayers())

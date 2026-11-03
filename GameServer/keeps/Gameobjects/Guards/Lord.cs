@@ -1,10 +1,17 @@
-using System;
+using Blackthorn.GS;
+using BlackthornLauncher;
 using DOL.AI.Brain;
 using DOL.Database;
+using DOL.Events;
+using DOL.GS.API;
+using DOL.GS.GameEvents;
 using DOL.GS.PacketHandler;
 using DOL.GS.PlayerClass;
 using DOL.GS.ServerProperties;
 using DOL.Language;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace DOL.GS.Keeps
 {
@@ -15,13 +22,30 @@ namespace DOL.GS.Keeps
         private eRealm m_lastRealm = eRealm.None;
         private long m_lastSpawnTime = 0;
 
-        public override double MaxHealthScalingFactor => 3.0;
+        public override bool IsNamed
+        {
+            get => CurrentZone is { ID: 299 };
+            set { }
+        }
+
+        public override string GetFirstKillTrackingKey(GamePlayer player)
+        {
+            if (!IsNamed)
+                return base.GetFirstKillTrackingKey(player);
+
+            // Treat each Thidranki lord respawn as a new named encounter so the
+            // named XP bonus is awarded on every lord kill.
+            return $"{Name}@{InternalID}@{LastKilledTime}";
+        }
+
+        public override double MaxHealthScalingFactor => 3.0 * RelicMgr.GetGuardHealthMultiplier(this);
 
         public override double GetArmorAbsorb(eArmorSlot slot)
         {
             return base.GetArmorAbsorb(slot) + 0.05;
         }
 
+        public override int RespawnInterval { get => 1; set => base.RespawnInterval = value; }
         public override int RealmPointsValue
         {
             get
@@ -71,6 +95,44 @@ namespace DOL.GS.Keeps
             }
         }
 
+        protected override bool ReceiveGuardItem(GameLiving source, DbInventoryItem item)
+        {
+            if (FrontierResourceStore.IsResource(item))
+                return base.ReceiveGuardItem(source, item);
+
+            if (KeepReforgeService.IsEnabled
+                && source is BTPlayer depositPlayer
+                && KeepReforgeAppearanceService.GetDepositKind(item) is not EExtractionKind.None
+                && Component?.Keep != null)
+            {
+                KeepReforgeAppearanceService.TryDeposit(depositPlayer, Component.Keep, item, out string depositMessage);
+                SayTo(depositPlayer, depositMessage);
+                return true;
+            }
+
+            if (KeepReforgeService.IsEnabled
+                && source is BTPlayer reforgePlayer
+                && item is GameInventoryItem reforgeItem
+                && item.Template != null
+                && item.Template.DropsInGame
+                && KeepReforgeService.IsEligibleItem(item, out _))
+            {
+                DbKeepReforgeOrder order = KeepReforgeService.CreateDraftFromTurnIn(reforgePlayer, this, reforgeItem, out string reforgeError);
+                if (order != null)
+                {
+                    SayTo(reforgePlayer, $"I have taken {order.ItemName} into the keep forge. Open the Keep Reforge window to add resources, find a {CraftingMgr.GetSkillFriendlyName((eCraftingSkill)order.RequiredCraftSkill)} to begin the work, then choose the final stats after the reforge completes.");
+                    return true;
+                }
+
+                if (!string.IsNullOrWhiteSpace(reforgeError))
+                {
+                    SayTo(reforgePlayer, reforgeError);
+                    return true;
+                }
+            }
+
+            return base.ReceiveGuardItem(source, item);
+        }
         public override long ExperienceValue
         {
             get
@@ -140,6 +202,7 @@ namespace DOL.GS.Keeps
         public override void Die(GameObject killer)
         {
             m_lastRealm = eRealm.None;
+            eRealm previousKeepRealm = Component?.Keep?.Realm ?? Realm;
 
             if (Properties.LOG_KEEP_CAPTURES)
             {
@@ -190,6 +253,58 @@ namespace DOL.GS.Keeps
                     log.Error("KeepCaptureLog Exception", ex);
                 }
             }
+            
+            // Get all allied players within 1000 units for rewards
+            var alliedPlayersInRange = GetPlayersInRadius(2000)
+                .Where(p => p is BTPlayer btPlayer &&
+                           (p.Realm == killer.Realm ||
+                            (killer.Realm != eRealm.None && p.Realm != eRealm.None && p.Realm != this.Realm)))
+                .Cast<BTPlayer>()
+                .ToList();
+
+            if(CurrentZone is {ID: 299})
+                foreach (var player in alliedPlayersInRange)
+                {
+                    ThidrankiParticipationService.PlayerKillsLord(player); //register participation
+                }
+            else if (CurrentZone.IsRvR && !CurrentZone.IsBG)
+                foreach (var player in alliedPlayersInRange)
+                {
+                    FrontierParticipationService.PlayerKillsLord(player); //register participation
+                }
+
+            if (CurrentRegion.IsFrontier || CurrentRegion.IsRvR)
+            {
+                int lordKillXpMobCount = CurrentZone is { ID: 299 }
+                    ? ServerProperties.Properties.LORD_THIDRANKI_KILL_XP_MOB_COUNT
+                    : ServerProperties.Properties.LORD_KILL_XP_MOB_COUNT;
+
+                foreach (var player in alliedPlayersInRange)
+                {
+                    // Lord kill XP reward based on yellow con mob kills
+                    long awardXP = GameServer.ServerRules.GetExperienceForLiving(player.Level) * lordKillXpMobCount;
+                    player.GainExperience(eXPSource.Keep, awardXP, false);
+                }
+            }
+
+            // Handle taskmaster quest rewards for allied players in range
+            var killArg = new EnemyKilledEventArgs(this);
+            TaskmasterService.HandleLordKilledInArea(killArg, alliedPlayersInRange);
+
+
+            var realmObjectives = RealmWideTask.GetRealmObjectives(killer.Realm);
+            if (RealmWideTaskManager.ZoneIds.Contains(killer.CurrentZone.ID))
+            {
+                foreach (var obj in realmObjectives)
+                {
+                    if (obj.ObjectiveType == RealmObjectiveType.KillGuards)
+                    {
+                        obj.RealmCurrentCount = obj.TargetCount;
+                        log.Info($"Lord killed - Set killguard obj to {obj.RealmCurrentCount}/{obj.TargetCount}");
+
+                    }
+                }
+            }
 
             base.Die(killer);
 
@@ -197,6 +312,49 @@ namespace DOL.GS.Keeps
             {
                 GameServer.ServerRules.ResetKeep(this, killer);
             }
+            GamePlayer killerPlayer = killer as GamePlayer;
+
+            if (killerPlayer == null)
+            {
+                if (killer is GameNPC npcKiller && npcKiller.Brain is IControlledBrain controlledBrain)
+                    killerPlayer = controlledBrain.GetPlayerOwner();
+                else if (killer is GameSiegeWeapon siegeKiller)
+                    killerPlayer = siegeKiller.Owner;
+            }
+
+            GameEventMgr.Notify(KeepEvent.KeepTaken, killerPlayer, new KeepEventArgs(Component.Keep));
+
+            NotifyCaptureQuestGoals(killer, previousKeepRealm, alliedPlayersInRange);
+        }
+
+        /// <summary>
+        /// Credits the keep capture to every player of the capturing realm who was in range of the
+        /// lord, the same population that already earns the capture experience and participation.
+        /// </summary>
+        private void NotifyCaptureQuestGoals(GameObject killer, eRealm previousKeepRealm, ICollection<BTPlayer> alliedPlayersInRange)
+        {
+            AbstractGameKeep keep = Component?.Keep;
+            if (keep == null || killer == null)
+                return;
+
+            KeepCapturedEventArgs captureArgs = new(keep, previousKeepRealm, killer.Realm);
+
+            // Towers change hands too often to be worth standing, and battlegrounds sit outside the
+            // realm war the standing measures. This matches what a successful defence pays out.
+            bool paysRealmStanding = keep is GameKeep && !KeepSiegeService.IsBattlegroundKeep(keep);
+
+            foreach (BTPlayer player in alliedPlayersInRange)
+            {
+                if (player.Realm != killer.Realm)
+                    continue;
+
+                player.OnDoAction(EPlayerAction.CaptureKeep, captureArgs);
+
+                if (paysRealmStanding)
+                    RealmStandingService.AwardSource(player, EStandingSource.KeepCapture);
+            }
+
+            RvrObjectives.OnKeepCaptured(keep: keep, capturingRealm: killer.Realm, players: alliedPlayersInRange);
         }
 
         /// <summary>
@@ -217,9 +375,81 @@ namespace DOL.GS.Keeps
                 player.Out.SendMessage("You can't talk to the lord while under siege.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
+            ClearChat(player);
+
+
+            string message = "";
+            bool hasOptions = false;
+
+            if (ExposedKeepService.Instance.IsExposed(Component.Keep, player.Realm))
+            {
+                message += "This keep is Exposed.\n";
+                hasOptions = true;
+            }
+
+            AbstractGameKeep keep = Component.Keep;
+
+            if (FrontierResourceStore.IsStorageKeep(keep) && keep.Realm == player.Realm)
+            {
+                message += $"This keep holds {FrontierResourceStore.GetKeepTotal(keep)}/{FrontierResourceStore.GetKeepCapacity()} resources.\n";
+
+                GameSupplyCamp camp = FrontierResourceStore.GetOwnedLinkedCamp(keep, keep.Realm);
+
+                if (camp != null)
+                    message += $"Its supply camp holds {FrontierResourceStore.GetCampTotal(camp)}/{FrontierResourceStore.GetCampCapacity()} resources.\n";
+
+                hasOptions = true;
+            }
 
             if (GameServer.ServerRules.IsAllowedToClaim(player, CurrentRegion))
-                player.Out.SendMessage("Would you like to [Claim Keep] now? Or maybe [Release Keep]?", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+            {
+                message += "Would you like to [Claim Keep] now? Or maybe [Release Keep]?";
+                hasOptions = true;
+            }
+
+            if (CanManageReforgeAccess(player))
+            {
+                if (hasOptions)
+                    message += "\n\n";
+
+                message += $"Stored resources may be used for reforges by: [Reforge Access: {FrontierResourceStore.GetReforgeAccess(keep)}]";
+                hasOptions = true;
+            }
+
+            // Check if player has RvR skulls to turn in
+            if (GameServer.ServerRules.IsSameRealm(this, player, true))
+            {
+                if (KeepReforgeService.IsEnabled)
+                {
+                    if (hasOptions)
+                        message += "\n\n";
+
+                    message += "You can open the [Keep Reforge] board to place an item, deposit materials, or start a public order.";
+
+                    if (KeepReforgeAppearanceService.HasBonus(player))
+                        message += " Hand me an extracted skin or a glow pattern and this keep's forge will keep it for your repertoire.";
+
+                    hasOptions = true;
+                }
+
+                var skulls = player.Inventory.AllItems.Where(item => 
+                    item != null && 
+                    (item.Id_nb.StartsWith("rvr_skull_") || 
+                     item.Template.Id_nb.StartsWith("rvr_player_skull_"))).ToList();
+
+                if (skulls.Count > 0)
+                {
+                    if (hasOptions)
+                        message += "\n\n";
+                    
+                    message += $"You can also [turn in skull] for rewards. You have {skulls.Count} skull(s) to turn in.";
+                    hasOptions = true;
+                }
+            }
+            if (hasOptions)
+            {
+                player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_PopupWindow);
+            }
 
             return true;
         }
@@ -228,12 +458,39 @@ namespace DOL.GS.Keeps
         {
             if (base.AddToWorld())
             {
+                TetherRange = 300;
                 m_lastRealm = Realm;
                 m_lastSpawnTime = GameLoop.GameLoopTime;
+                
+                // Register for item receive events
+                GameEventMgr.AddHandler(this, GameLivingEvent.ReceiveItem, new DOLEventHandler(OnReceiveItem));
+                
                 return true;
             }
 
             return false;
+        }
+
+        public override void ReturnToSpawnPoint(short speed)
+        {
+            if (IsAlive)
+            {
+                Health = MaxHealth;
+
+                foreach (ECSGameEffect effect in effectListComponent.GetEffects())
+                    if (effect.SpellHandler?.Spell.IsHarmful == true)
+                        effect.End();
+            }
+
+            base.ReturnToSpawnPoint(speed);
+        }
+
+        public override bool RemoveFromWorld()
+        {
+            // Unregister events when removing from world
+            GameEventMgr.RemoveHandler(this, GameLivingEvent.ReceiveItem, new DOLEventHandler(OnReceiveItem));
+            
+            return base.RemoveFromWorld();
         }
 
         /// <summary>
@@ -261,21 +518,55 @@ namespace DOL.GS.Keeps
             {
                 attacker = ((source as GameNPC).Brain as IControlledBrain).Owner as GamePlayer;
             }
-
             if ((attacker != null && IsWithinRadius(attacker, distance) == false) || IsWithinRadius(source, distance) == false)
             {
-                if (attacker != null)
-                    attacker.Out.SendMessage(this.Name + " is immune to damage from this range", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-                return;
+                attacker?.Out.SendMessage(this.Name + " is immune to damage from this range", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    return;
             }
-
             if (attacker != null && Component != null && Component.Keep != null && IsAlive && !GameServer.ServerRules.IsSameRealm(this, attacker, true))
             {
                 if (Realm == m_lastRealm && m_lastRealm != eRealm.None)
-                    Component.Keep.LastAttackedByEnemyTick = CurrentRegion.Time; // light up the keep/tower
+                {
+                    Component.Keep.RecordCombatDamage(this, damageAmount, criticalAmount); // light up the keep/tower
+                }
+            }
+          
+            base.TakeDamage(source, damageType, damageAmount, criticalAmount);
+        }
+
+        public override void OnAttackedByEnemy(AttackData ad)
+        {
+            if (ad?.Attacker is GameLiving attacker &&
+                ad.AttackType == AttackData.eAttackType.Ranged &&
+                Inventory?.GetItem(eInventorySlot.DistanceWeapon) != null &&
+                !IsWithinRadius(attacker, MeleeAttackRange) &&
+                (ActiveWeaponSlot != eActiveWeaponSlot.Distance || TargetObject != attacker || !attackComponent.AttackState))
+            {
+                StartAttackWithRangedWeapon(attacker);
             }
 
-            base.TakeDamage(source, damageType, damageAmount, criticalAmount);
+            base.OnAttackedByEnemy(ad);
+        }
+
+        /// <summary>
+        /// Event handler for when the Keep Lord receives an item from a player
+        /// </summary>
+        private void OnReceiveItem(DOLEvent e, object sender, EventArgs args)
+        {
+            if (!(args is ReceiveItemEventArgs receiveArgs))
+                return;
+
+            if (!(receiveArgs.Source is GamePlayer player))
+                return;
+
+            var item = receiveArgs.Item;
+            
+            // Check if it's an RvR skull
+            if (item.Id_nb.StartsWith("rvr_skull_") || item.Template.Id_nb.StartsWith("rvr_player_skull_"))
+            {
+                // Process skull turn-in
+                ProcessSkullTurnIn(player, (GameInventoryItem)item);
+            }
         }
 
         public override bool WhisperReceive(GameLiving source, string str)
@@ -284,11 +575,84 @@ namespace DOL.GS.Keeps
             if (Component == null) return false;
             if (!base.WhisperReceive(source, str)) return false;
             if (!(source is GamePlayer)) return false;
-            GamePlayer player = (GamePlayer)source;
+            BTPlayer player = (BTPlayer)source;
 
+            if (str.Equals("Keep Reforge", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!KeepReforgeService.IsEnabled)
+                {
+                    player.Out.SendMessage("Keep reforging is not enabled.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                    return true;
+                }
+
+                if (!GameServer.ServerRules.IsSameRealm(this, player, true))
+                {
+                    player.Out.SendMessage("This keep lord will not reforge items for your realm.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return true;
+                }
+
+                OpenKeepReforgeWindow(player);
+                return true;
+            }
+
+            // Check if player is trying to turn in a skull (handle this first, before checking claim permissions)
+            if (str.StartsWith("turn in skull", StringComparison.OrdinalIgnoreCase))
+            {
+                // For skull turn-in, only check if same realm
+                if (!GameServer.ServerRules.IsSameRealm(this, player, true))
+                {
+                    player.Out.SendMessage("This keep lord will not accept skulls from you.",
+                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return true;
+                }
+
+                // Look for RvR skulls in player's inventory
+                var skulls = player.Inventory.AllItems.Where(item =>
+                    item != null &&
+                    (item.Id_nb.StartsWith("rvr_player_skull_") ||
+                     item.Template.Id_nb.StartsWith("rvr_player_skull_") ||
+                     item.Id_nb.StartsWith("rvr_skull_") ||
+                     item.Template.Id_nb.StartsWith("rvr_skull_"))).ToList();
+
+                if (skulls.Count == 0)
+                {
+                    player.Out.SendMessage("You don't have any skulls to turn in.",
+                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return true;
+                }
+
+                // Turn in the first skull found
+                var skull = skulls.First();
+                
+                // DON'T remove skull here - let the handler do it!
+                // Process the skull turn-in directly
+                ProcessSkullTurnIn(player, (GameInventoryItem)skull);
+                
+                return true;
+            }
+
+            // For keep management commands, check both realm and claim permissions
             if (!GameServer.ServerRules.IsSameRealm(this, player, true) || !GameServer.ServerRules.IsAllowedToClaim(player, CurrentRegion))
             {
                 return false;
+            }
+
+            if (str.StartsWith("Reforge Access", StringComparison.OrdinalIgnoreCase))
+            {
+                if (CanManageReforgeAccess(player))
+                {
+                    ReforgeAccessLevel next = FrontierResourceStore.GetReforgeAccess(Component.Keep) switch
+                    {
+                        ReforgeAccessLevel.Nobody => ReforgeAccessLevel.Guild,
+                        ReforgeAccessLevel.Guild => ReforgeAccessLevel.Public,
+                        _ => ReforgeAccessLevel.Nobody,
+                    };
+
+                    FrontierResourceStore.SetReforgeAccess(Component.Keep, next);
+                    player.Out.SendMessage($"Reforge access to {Component.Keep.Name}'s stored resources is now {next}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+
+                return true;
             }
 
             byte flag = 0;
@@ -316,6 +680,55 @@ namespace DOL.GS.Keeps
                 player.Out.SendKeepClaim(Component.Keep, flag);
 
             return true;
+        }
+
+        private bool CanManageReforgeAccess(GamePlayer player)
+        {
+            AbstractGameKeep keep = Component?.Keep;
+
+            return FrontierResourceStore.IsStorageKeep(keep)
+                && keep.Guild != null
+                && GameServer.ServerRules.IsSameRealm(this, player, true)
+                && GameServer.ServerRules.IsAllowedToClaim(player, CurrentRegion)
+                && PlayerMgr.IsAllowedToInteract(player, keep, eInteractType.Release);
+        }
+
+        private void OpenKeepReforgeWindow(GamePlayer player)
+        {
+            string token = BlackthornWebSocket.GetPlayerToken(player);
+            if (string.IsNullOrEmpty(token))
+            {
+                player.Out.SendMessage("Please reconnect to the server using the Blackthorn Launcher", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            WebSocketMessageDto_OpenWindow dto = new()
+            {
+                WindowName = "KeepReforge",
+                Scale = 100,
+            };
+
+            BlackthornWebSocket.PushOpenWindow(token, dto);
+        }
+
+        /// <summary>
+        /// Process skull turn-in from player
+        /// </summary>
+        private void ProcessSkullTurnIn(GamePlayer player, GameInventoryItem skull)
+        {
+            // Use the centralized handler - it handles everything including skull removal
+            if (KeepLordSkullRewardHandler.HandleSkullTurnIn(player, this, skull))
+            {
+                // Handler was successful - send additional success message
+                player.Out.SendMessage($"The keep lord gratefully accepts the skull and rewards you for your valor!",
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+            else
+            {
+                // Handler failed - skull wasn't removed, so we can just send error message
+                player.Out.SendMessage("Failed to turn in skull. Please try again.",
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
         }
 
         protected override ICharacterClass GetClass()
@@ -374,15 +787,6 @@ namespace DOL.GS.Keeps
             }
         }
 
-        protected override void SetSpeed()
-        {
-            base.SetSpeed();
-            if (Component != null)
-            {
-                MaxSpeedBase = 0;
-            }
-        }
-
         private static string GetKeepShortName(string KeepName)
         {
             string ShortName;
@@ -425,7 +829,7 @@ namespace DOL.GS.Keeps
 
         protected override void SetName()
         {
-            if (Component == null)
+            if (Component == null && CurrentZone != null)
             {
                 Name = LanguageMgr.GetTranslation(Properties.SERV_LANGUAGE, "SetGuardName.Commander", CurrentZone.Description);
                 return;

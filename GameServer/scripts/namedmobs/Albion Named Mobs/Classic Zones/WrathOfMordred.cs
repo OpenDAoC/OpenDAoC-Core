@@ -7,7 +7,7 @@ using DOL.GS.Styles;
 
 namespace DOL.GS
 {
-	public class WrathOfMordred : GameEpicBoss
+	public class WrathOfMordred : GameGroupBoss
 	{
 		public WrathOfMordred() : base() { }
 

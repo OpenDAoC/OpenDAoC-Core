@@ -139,6 +139,8 @@ namespace DOL.GS
 {
     public class Beliathan : GameEpicBoss
     {
+        public Beliathan() : base() { IsNamed = true; }
+
         [ScriptLoadedEvent]
         public static void ScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
@@ -209,7 +211,7 @@ namespace DOL.GS
             return true;
         }
 
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
             foreach (GameNPC npc in GetNPCsInRadius(4000))
             {
@@ -219,7 +221,7 @@ namespace DOL.GS
                 }
             }
 
-            base.ProcessDeath(killer);
+            base.ProcessDeath(killer, measure);
         }
         private static void PlayerKilledByBeliathan(DOLEvent e, object sender, EventArgs args)
         {

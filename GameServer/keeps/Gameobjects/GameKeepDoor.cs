@@ -50,17 +50,55 @@ namespace DOL.GS.Keeps
 
         public bool IsRelic => Component.Keep.IsRelic;
 
+        public bool IsGatehouseDoor => Position?.IsGatehouseDoor == true;
+
+        public override bool IsPostern
+        {
+            get
+            {
+                if (Position != null)
+                    return Position.IsPosternDoor;
+
+                return base.IsPostern;
+            }
+            set
+            {
+                if (Position != null)
+                    Position.IsPostern = value ? 1 : 0;
+                else
+                    base.IsPostern = value;
+            }
+        }
+
         public void UpdateLevel()
         {
-            if (MaxHealth != _oldMaxHealth)
+            int oldHealth = Health;
+            int newMaxHealth = MaxHealth;
+            if (newMaxHealth != _oldMaxHealth)
             {
-                if (_oldMaxHealth > 0)
-                    Health = (int)Math.Ceiling(Health * MaxHealth / (double)_oldMaxHealth);
+                Health = ScaleHealthForNewMax(Health, _oldMaxHealth, newMaxHealth);
 
-                _oldMaxHealth = MaxHealth;
+                _oldMaxHealth = newMaxHealth;
             }
 
+            if (Health != oldHealth)
+                BroadcastDoorStatus();
+
             SaveIntoDatabase();
+        }
+
+        internal static int ScaleHealthForNewMax(int health, int oldMaxHealth, int newMaxHealth)
+        {
+            if (newMaxHealth <= 0)
+                return 0;
+
+            // A door loaded without a previous baseline is assumed to be fully repaired.
+            // Without this branch, the first keep upgrade only raises MaxHealth and leaves
+            // the door at its old absolute HP, making a healthy door look besieged.
+            if (oldMaxHealth <= 0 || health >= oldMaxHealth)
+                return newMaxHealth;
+
+            return Math.Clamp((int)Math.Ceiling(Math.Max(0, health) * newMaxHealth / (double)oldMaxHealth), 0, newMaxHealth);
         }
 
         public override bool IsAttackableDoor
@@ -87,10 +125,13 @@ namespace DOL.GS.Keeps
             get => !IsAttackableDoor ? 0 : base.Health;
             set
             {
-                base.Health = value;
+                lock (_stateLock)
+                {
+                    base.Health = value;
 
-                if (HealthPercent > DOOR_CLOSE_THRESHOLD && State == eDoorState.Open)
-                    CloseDoor();
+                    if (HealthPercent > DOOR_CLOSE_THRESHOLD && State == eDoorState.Open)
+                        CloseDoor();
+                }
             }
         }
 
@@ -104,7 +145,9 @@ namespace DOL.GS.Keeps
             {
                 string name;
 
-                if (IsAttackableDoor)
+                if (IsGatehouseDoor)
+                    name = "Gatehouse Door";
+                else if (IsAttackableDoor)
                     name = IsRelic ? "Relic Gate" : "Keep Door";
                 else
                     name = "Postern Door";
@@ -141,7 +184,7 @@ namespace DOL.GS.Keeps
         {
             if (damageAmount > 0 && IsAlive)
             {
-                Component.Keep.LastAttackedByEnemyTick = CurrentRegion.Time;
+                Component.Keep.RecordCombatDamage(this, damageAmount, criticalAmount);
                 base.TakeDamage(source, damageType, damageAmount, criticalAmount);
 
                 //only on hp change
@@ -204,7 +247,18 @@ namespace DOL.GS.Keeps
             if (attackData.DamageType is eDamageType.GM)
                 return;
 
-            int toughness = Component.Keep is GameKeepTower ? Properties.SET_TOWER_DOOR_TOUGHNESS : Properties.SET_KEEP_DOOR_TOUGHNESS;
+            // Relic doors are toughest, then towers, then regular keeps
+            // Thidranki uses its own toughness setting
+            int toughness;
+            if (CurrentZone is { ID: 299 })
+                toughness = Properties.THIDRANKI_DOOR_TOUGHNESS;
+            else if (IsRelic)
+                toughness = Properties.SET_RELIC_DOOR_TOUGHNESS;
+            else if (Component.Keep is GameKeepTower)
+                toughness = Properties.SET_TOWER_DOOR_TOUGHNESS;
+            else
+                toughness = Properties.SET_KEEP_DOOR_TOUGHNESS;
+
             GameLiving source = attackData.Attacker;
             int baseDamage = attackData.Damage;
             int styleDamage = attackData.StyleDamage;
@@ -254,6 +308,9 @@ namespace DOL.GS.Keeps
             }
         }
 
+        // [BT]
+        public override int InteractDistance => 300;
+
         /// <summary>
         /// This function is called from the ObjectInteractRequestHandler
         /// It teleport player in the keep if player and keep have the same realm
@@ -263,6 +320,9 @@ namespace DOL.GS.Keeps
         public override bool Interact(GamePlayer player)
         {
             if (!base.Interact(player))
+                return false;
+
+            if (State == eDoorState.Open)
                 return false;
 
             if (player.IsMezzed)
@@ -277,17 +337,32 @@ namespace DOL.GS.Keeps
                 return false;
             }
 
+
             if (!GameServer.KeepManager.IsEnemy(this, player) || player.Client.Account.PrivLevel != 1)
             {
                 int keepz = Z, distance = 0;
 
+                // [BT] Extra checks
                 //calculate distance
                 //normal door
                 if (DoorIndex == 1)
                     distance = 150;
+                else if (DoorIndex == 3)
+                    distance = 200;
+                else if (DoorIndex == 4)
+                    distance = 200;
+                else if (DoorIndex == 5)
+                    distance = 150;
+                else if (DoorIndex == 6) //inner postern door
+                    distance = 250;
+
                 //side or internal door
                 else
                     distance = 100;
+
+
+                // Posterns and main doors mostly have the same DoorIndex so doesnt make sense
+                distance = 100; // [BT] dont get it why different distance by Tom
 
                 //calculate Z
                 if (Component.Keep is GameKeepTower && !Component.Keep.IsPortalKeep)
@@ -325,8 +400,9 @@ namespace DOL.GS.Keeps
                                 break;
                         }
 
-                        if (DoorIndex == 1 && keepdistance < gatedistance)
-                            keepz = Z + 92;//checked in game with lvl 1 keep
+                        // Dont get that, works better without
+                        //if (DoorIndex == 1 && keepdistance < gatedistance)
+                        //    keepz = Z + 92;//checked in game with lvl 1 keep
                     }
                 }
 
@@ -338,7 +414,11 @@ namespace DOL.GS.Keeps
                 else
                     keepPoint = GetPointFromHeading(Heading, distance );
 
+                // [BT] Debug
+                player.Debug($"GameKeepDoor {this.DoorId} doorId, keepZ {Z} keepZModified {keepz}, thisZ {Z}, DoorIndex {DoorIndex} infront?: {IsObjectInFront(player, 180, 0)}");
+                player.Debug($"Internal: {this.ObjectID}, PositionID: {this.KeepPositionID}");
                 //move player
+
                 player.MoveTo(CurrentRegionID, keepPoint.X, keepPoint.Y, keepz, player.Heading);
             }
 
@@ -348,11 +428,6 @@ namespace DOL.GS.Keeps
         public override IList GetExamineMessages(GamePlayer player)
         {
             /*
-             * You select the Keep Gate. It belongs to your realm.
-             * You target [the Keep Gate]
-             * 
-             * You select the Keep Gate. It belongs to an enemy realm and can be attacked!
-             * You target [the Keep Gate]
              * 
              * You select the Postern Door. It belongs to an enemy realm!
              * You target [the Postern Door]
@@ -373,6 +448,16 @@ namespace DOL.GS.Keeps
 
             list.Add(text);
 
+            // [BT] Debug
+            if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
+            {
+                int zDiff = this.Z - player.Z;
+                list.Add($"zDifference is {zDiff}, door: {this.Z}, you: {player.Z}");
+                if (Math.Abs(zDiff) > 100)
+                {
+                    list.Add($"This is potentially a problem");
+                }
+            }
             ChatUtil.SendDebugMessage(player, "Health = " + Health);
 
             if (IsAttackableDoor)
@@ -391,7 +476,7 @@ namespace DOL.GS.Keeps
 
         public override string GetName(int article, bool firstLetterUppercase)
         {
-            return "the " + base.GetName(article, firstLetterUppercase);
+            return (firstLetterUppercase ? "The " : "the ") + base.GetName(article, firstLetterUppercase);
         }
 
         public override void StartHealthRegeneration()
@@ -411,15 +496,31 @@ namespace DOL.GS.Keeps
         /// </summary>
         public override void SaveIntoDatabase()
         {
-            // I guess we're not creating doors automatically.
             if (DbDoor == null)
                 return;
 
-            // `DbDoor.Health` isn't updated automatically.
-            if (DbDoor.Health != Health)
-                DbDoor.Health = Health;
+            lock (_stateLock)
+            {
+                if (!DbDoor.IsPersisted)
+                {
+                    base.SaveIntoDatabase();
+                    return;
+                }
 
-            GameServer.Database.SaveObject(DbDoor);
+                int health = Health;
+                if (DbDoor.Health != health)
+                    DbDoor.Health = health;
+
+                byte level = Level;
+                if (DbDoor.Level != level)
+                    DbDoor.Level = level;
+
+                int state = (int)State;
+                if (DbDoor.State != state)
+                    DbDoor.State = state;
+
+                GameServer.Database.SaveObject(DbDoor);
+            }
         }
 
         /// <summary>
@@ -453,6 +554,18 @@ namespace DOL.GS.Keeps
                 }
             }
 
+            if (IsPostern)
+            {
+                m_health = 0;
+                UpdateCachedHealthPercent(MaxHealth);
+            }
+
+            _oldMaxHealth = MaxHealth;
+            if (IsAttackableDoor && m_health > _oldMaxHealth)
+                m_health = _oldMaxHealth;
+            UpdateCachedHealthPercent(_oldMaxHealth);
+            _oldHealthPercent = HealthPercent;
+
             // HealthPercent relies on MaxHealth, which returns 0 if used before adding the door to the world and setting Component.Keep
             // Keep doors are always closed if they have more than DOOR_CLOSE_THRESHOLD% health. Otherwise the value is retrieved from the DB.
             // Postern doors are always closed.
@@ -465,8 +578,13 @@ namespace DOL.GS.Keeps
             DoorMgr.RegisterDoor(this);
         }
 
+        public string KeepPositionID { get; set; } // [BT]
+        public GameKeepComponent KeepComponent { get; set; } // [BT]
+
         public virtual void LoadFromPosition(DbKeepPosition pos, GameKeepComponent component)
         {
+            KeepComponent = component; // [BT]
+            KeepPositionID = pos.ObjectId; // [BT]
             m_templateID = pos.TemplateID;
             m_component = component;
 
@@ -474,17 +592,42 @@ namespace DOL.GS.Keeps
             component.Keep.Doors[m_templateID] = this;
 
             _oldMaxHealth = MaxHealth;
-            m_health = MaxHealth;
+            m_health = IsAttackableDoor ? MaxHealth : 0;
             m_name = "Keep Door";
-            _oldHealthPercent = HealthPercent;
             DoorId = GenerateDoorID();
             m_model = 0xFFFF;
-            State = eDoorState.Closed;
+
+            DbDoor = DoorMgr.GetOrCreateDbDoor(DoorId);
+            bool newDbDoor = !DbDoor.IsPersisted;
+            if (DbDoor.IsPersisted)
+                InternalID = DbDoor.ObjectId;
+
+            if (newDbDoor)
+            {
+                DbDoor.Health = IsAttackableDoor ? MaxHealth : 0;
+                DbDoor.State = (int)eDoorState.Closed;
+            }
+
+            m_health = IsAttackableDoor ? Math.Clamp(DbDoor.Health, 0, MaxHealth) : 0;
+            UpdateCachedHealthPercent(MaxHealth);
+            _oldHealthPercent = HealthPercent;
+
+            eDoorState state = IsPostern || HealthPercent > DOOR_CLOSE_THRESHOLD
+                ? eDoorState.Closed
+                : DbDoor.State == (int)eDoorState.Open ? eDoorState.Open : eDoorState.Closed;
+
+            // The door is not in the world yet. Update the persisted state directly
+            // so the normal state-change notifications are not raised during loading.
+            if (DbDoor.State != (int)state)
+                DbDoor.State = (int)state;
 
             if (AddToWorld())
             {
                 StartHealthRegeneration();
                 DoorMgr.RegisterDoor(this);
+
+                if (newDbDoor)
+                    SaveIntoDatabase();
             }
             else
                 log.Error("Failed to load keep door from keepposition_id =" + pos.ObjectId + ". Component SkinID=" + component.Skin + ". KeepID=" + component.Keep.KeepID);
@@ -596,18 +739,16 @@ namespace DOL.GS.Keeps
             SaveIntoDatabase();
         }
         /// <summary>
-        /// This Function is called when keep is taken to repair door
+        /// This Function is called when keep is taken to change door realm
         /// </summary>
         /// <param name="realm">new realm of keep taken</param>
         public void Reset(eRealm realm)
         {
             Realm = realm;
-            Health = MaxHealth;
             _oldHealthPercent = HealthPercent;
             _relicMessage25 = false;
             _relicMessage50 = false;
             _relicMessage75 = false;
-            CloseDoor();
             SaveIntoDatabase();
         }
 

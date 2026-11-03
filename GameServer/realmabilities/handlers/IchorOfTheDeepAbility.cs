@@ -118,6 +118,7 @@ namespace DOL.GS.RealmAbilities
 			//m_expireTimerID.Start();
 			EndCast();
 		}
+		public override bool CheckRequirement(GamePlayer player) { return player.Level >= 40; }
 
 		protected virtual int EndCast()
 		{
@@ -261,8 +262,9 @@ namespace DOL.GS.RealmAbilities
 			// Make sure they're not using SoS (needs fixing), Charge, or in Shade form
 			var targetCharge = EffectListService.GetEffectOnTarget(target, eEffect.Charge);
 			var targetShade = EffectListService.GetEffectOnTarget(target, eEffect.Shade);
+			var targetSoS = EffectListService.GetEffectOnTarget(target, eEffect.SpeedOfSound); // [BT]
 
-			if (targetCharge == null && targetShade == null)
+			if (targetCharge == null && targetSoS == null && targetShade == null)
 			{
 				/*
 				// Send spell message to player if applicable

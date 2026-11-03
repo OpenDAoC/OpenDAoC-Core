@@ -1,0 +1,164 @@
+{
+    "id":  "hibernia_lore_45_the_queens_courtesy",
+    "name":  "The Queen\u0027s Courtesy",
+    "category":  "lore",
+    "realm":  3,
+    "questDependency":  "hibernia_lore_40_the_veil_remembers",
+    "storytext":  "Aingeal\u0027s final lesson in Sheeroe did not end the breach. It told you what kind of answer must come next. If the hidden side remembers Hibernia properly, then the realm must now prove it remembers not only resistance, but courtesy in its fullest and most difficult form. Aziliz, who has watched the higher towers longer than most living judges, believes the next test belongs not in a mere battlefield but in the places where hidden courts once distinguished invitation from command. The Tower of Queen Cliodna and the harsher siabran towers are the right pair for that proof. One remembers beauty and summons. The other remembers control. This chapter asks whether Hibernia can still keep the old exchange whole when the hidden side offers only half of it back.",
+    "summary":  "Hear Aziliz\u0027s warning, take her court-charm into Sheeroe\u0027s higher towers, answer Queen Cliodna\u0027s courtesy properly, break the warshades enforcing the one-sided bargain, and return with proof that the hidden courts are now separating invitation from domination on purpose.",
+    "acceptText":  "Go first to Aziliz and hear how the higher towers differ from the circle below. Then carry her charm to Queen Cliodna\u0027s tower and answer there with the whole exchange, not the crippled half the breach prefers. After that, go on to the harder siabran tower, break those enforcing command without answer, and return so we may judge what remains to be done.",
+    "finishText":  "Aziliz says the towers have answered in the old courtly manner, which is both comfort and alarm. Hibernia is not facing mere corruption. It is facing intelligence, memory, and choice across the veil. That leaves only the deep hall of Tur Suil, where one-sided command has had longest to harden into law.",
+    "minLevel":  45,
+    "maxLevel":  49,
+    "recommendedLevel":  45,
+    "moneyReward":  0,
+    "expReward":  280000000,
+    "repeatable":  false,
+    "startObject":  {
+                        "Name":  "Aziliz",
+                        "RegionID":  241
+                    },
+    "metadata":  {
+                     "chapterRole":  "courtesy is divided from control",
+                     "overarchingStory":  "An old geas that once kept courtesy between Hibernia, its sacred places, and the hidden courts is fraying. Stone, water, tomb, hill, and mine are beginning to remember only half the bargain, and the realm must learn the full song again before the veil turns hostile.",
+                     "chain":  "The Courtesy Beneath the Veil",
+                     "dbAnchors":  "Verified in production MariaDB: Aziliz Realm=3 Region=241; Tower of Queen Cliodna and Tower of Siabran Control are exploration area controllers Realm=0 Region=241; glimmer warshade Realm=0 Region=241 level 54-58 count 123."
+                 },
+    "steps":  [
+                  {
+                      "stepId":  "hib-lore-45-aziliz",
+                      "order":  1,
+                      "type":  "talk_to_npc",
+                      "description":  "Hear Aziliz explain why the higher towers must answer next.",
+                      "targetCount":  1,
+                      "npcName":  "Aziliz",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "The circle and ruined courts proved the veil remembers us. Good. But memory alone does not tell us whether courtesy still lives across it. For that we must go higher, where hidden courts once distinguished invitation from command. Queen Cliodna\u0027s tower remembers the graceful half. The siabran towers remember the severe half. If those two no longer belong together, the geas is in worse shape than even Aingeal feared."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Aziliz reframes the Hibernia chain at a finer level. The question is no longer whether the hidden side remembers, but whether it still remembers how courtesy and authority were meant to balance one another."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-45-whisper-aziliz",
+                      "order":  2,
+                      "type":  "whisper_to_npc",
+                      "description":  "Give Aziliz the answer that proves you understand the whole exchange.",
+                      "targetCount":  1,
+                      "npcName":  "Aziliz",
+                      "regionId":  241,
+                      "phrase":  "Gift and answer must remain together.",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "Yes. Keep that in mind when the towers begin sounding persuasive. Half-courtesy often feels cleaner than the whole thing."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-45-charm",
+                      "order":  3,
+                      "type":  "receive_item_from_npc",
+                      "description":  "Receive Aziliz\u0027s court-charm.",
+                      "targetCount":  1,
+                      "npcName":  "Aziliz",
+                      "regionId":  241,
+                      "itemId":  "Black_Onyx_Focus_Charm"
+                  },
+                  {
+                      "stepId":  "hib-lore-45-queen-tower",
+                      "order":  4,
+                      "type":  "travel_to_area",
+                      "description":  "Go to the Tower of Queen Cliodna where the courteous half of the old exchange is still remembered.",
+                      "targetCount":  1,
+                      "areaName":  "Tower of Queen Cliodna",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "This tower feels welcoming and dangerous in the same breath, exactly as an old hidden court should. It still remembers that invitation carries weight."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-45-use-charm",
+                      "order":  5,
+                      "type":  "use_item",
+                      "description":  "Use Aziliz\u0027s charm within Queen Cliodna\u0027s tower and answer the old courtesy properly.",
+                      "targetCount":  1,
+                      "itemId":  "Black_Onyx_Focus_Charm",
+                      "regionId":  241,
+                      "prerequisite":  {
+                                           "type":  "BeInArea",
+                                           "areaName":  "Tower of Queen Cliodna",
+                                           "failMessage":  "You must stand within the Tower of Queen Cliodna to answer its old courtesy with Aziliz\u0027s charm."
+                                       },
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "For a breath the tower answers beautifully, remembering gift, welcome, and reply together. Then the feeling is cut short from elsewhere, as though a sterner court resents that harmony."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-45-siabran-control",
+                      "order":  6,
+                      "type":  "travel_to_area",
+                      "description":  "Go on to the Tower of Siabran Control where courtesy has been stripped down to command.",
+                      "targetCount":  1,
+                      "areaName":  "Tower of Siabran Control",
+                      "regionId":  241,
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The air here feels ordered without kindness. This is not the absence of memory, but memory edited until only obedience remains."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-45-warshades",
+                      "order":  7,
+                      "type":  "kill_enemies",
+                      "description":  "Defeat glimmer warshades enforcing command without answer in the siabran tower.",
+                      "targetCount":  4,
+                      "mobName":  "glimmer warshade",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The warshades fight like bailiffs of a bad court. Their whole labor is to keep response from becoming reciprocal."
+                                             }
+                                         ]
+                  },
+                  {
+                      "stepId":  "hib-lore-45-return-charm",
+                      "order":  8,
+                      "type":  "give_item_to_npc",
+                      "description":  "Return Aziliz\u0027s charm and tell her how the towers answered.",
+                      "targetCount":  1,
+                      "npcName":  "Aziliz",
+                      "regionId":  241,
+                      "itemId":  "Black_Onyx_Focus_Charm",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "NPCSay",
+                                                 "data":  "Then the split is real. One tower still remembers invitation, and another now insists on command without answer. That means the breach has moved from accident to doctrine. Tur Suil is next, because that is where doctrine has had longest to deepen into rule."
+                                             },
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "Aziliz sends the chain toward its dungeon capstone. The old courtesy has been deliberately divided, and Tur Suil is where the harsher half now holds deepest court."
+                                             }
+                                         ]
+                  }
+              ]
+}

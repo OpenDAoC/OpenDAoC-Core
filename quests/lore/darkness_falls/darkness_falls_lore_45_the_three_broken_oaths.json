@@ -1,0 +1,186 @@
+{
+  "id": "darkness_falls_lore_45_the_three_broken_oaths",
+  "name": "The Three Broken Oaths",
+  "storytext": "The stolen-name page proves the ledger is spending soldiers, so the soultorn must answer as witnesses instead of targets. Albion, Hibernia, and Midgard each carry a different language of duty below the same roof of darkness. Their oaths break differently, but the shard left behind by all three says the same thing: no banner owns the lost, and no enemy death becomes clean currency.",
+  "summary": "Face soultorn from all three realms, recover a shared oath-shard, and speak the sentence the ledger cannot survive.",
+  "acceptText": "The seal merchant says the page has made the soultorn legible. Do not treat them as a list of enemies. Treat them as three witnesses forced into one account.",
+  "finishText": "The seal merchant says the oath-shard points below sapphire and emerald into diamond: the court will now try to prove value is ownership.",
+  "minLevel": 43,
+  "maxLevel": 47,
+  "recommendedLevel": 45,
+  "moneyReward": 0,
+  "expReward": 1700000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 0,
+  "questDependency": "darkness_falls_lore_40_the_ledger_of_stolen_names",
+  "startObject": {
+    "AssignableClassType": "DOL.GS.GameItemCurrencyMerchant"
+  },
+  "metadata": {
+    "chain": "The Seal Beneath All Banners",
+    "chapterRole": "Three oaths made witness",
+    "overarchingStory": "Darkness Falls appears to reward frontier victory with access to seal merchants, but the dungeon is older and crueler than trade. EmeraldSeal, SapphireSeal, and DiamondSeal work as item currency for wargear, yet the chain reveals the darker meaning beneath that economy: the demonic court turns names, oaths, and losses into countable seals. Each chapter leaves behind a mark, phrase, shard, or writ that forces the next chapter open, until the player can answer the court's doctrine instead of merely killing its servants.",
+    "dbAnchors": "Verified in production MariaDB: EmeraldSeal, SapphireSeal, and DiamondSeal itemtemplates exist; Region 249 seal merchants use DOL.GS.GameEmeraldSealsMerchant, DOL.GS.GameSapphireSealsMerchant, and DOL.GS.GameDiamondSealsMerchant; soultorn albion phoenix knight Realm=0 Region=249 level 40-44 count 10; soultorn albion unicorn knight Realm=0 Region=249 level 45 count 3; soultorn hibernian silver hand Realm=0 Region=249 level 40-44 count 24; soultorn hibernian gilded spear Realm=0 Region=249 level 45 count 1; soultorn norse einherjar Realm=0 Region=249 level 45-53 count 17."
+  },
+  "steps": [
+    {
+      "stepId": "df-lore-45-seal merchant",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask a Darkness Falls seal merchant why the soultorn matter.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Albion speaks of oath, Midgard of kin-duty, Hibernia of geas and old bonds. The court below has learned to break all three by using the same wedge: convince each realm that the others' dead are acceptable losses. That is how a seal becomes easy to spend. Face the soultorn and listen past their weapons. The shared wound matters more than the banners they carried."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-45-read-the-page",
+      "type": "whisper_to_npc",
+      "description": "Answer what the stolen-name page taught about the soultorn.",
+      "targetCount": 1,
+      "phrase": "they are witnesses",
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Yes. Witnesses. You may have to fight them, but do not let the ledger make you see only enemies. Listen for what each realm still refuses to surrender."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The stolen-name page reframes the soultorn as witnesses whose forced service must be answered."
+        }
+      ],
+      "order": 2
+    },
+    {
+      "stepId": "df-lore-45-albion",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat soultorn Albion phoenix knights whose oath has been burned into pride.",
+      "targetCount": 3,
+      "mobName": "soultorn albion phoenix knight",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The Albion oath breaks open around one accusation: protection became possession, and possession became a portal for the dark."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-45-hibernia",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat soultorn Hibernian silver hands bound to a bargain they no longer understand.",
+      "targetCount": 3,
+      "mobName": "soultorn hibernian silver hand",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The Hibernian bond answers in a torn phrase: a geas forced by fear is no sacred charge at all."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-45-midgard",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat soultorn Norse einherjar whose courage has been turned into endless service.",
+      "targetCount": 3,
+      "mobName": "soultorn norse einherjar",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The Midgard oath cracks last: bravery without choice is only another chain, no matter how loudly it is praised."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-45-oath-shard",
+      "type": "recover_item_from_enemy",
+      "description": "Recover the three-oath shard from the last soultorn witness.",
+      "targetCount": 1,
+      "mobName": "soultorn norse einherjar",
+      "regionId": 249,
+      "itemId": "DF_Three_Oath_Shard",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The shard holds three pressures at once: protection, geas, kin-duty. None of them consent to being spent."
+        }
+      ],
+      "order": 6
+    },
+    {
+      "stepId": "df-lore-45-hear-shard",
+      "type": "use_item",
+      "description": "Listen to the three-oath shard before speaking for the lost.",
+      "targetCount": 1,
+      "itemId": "DF_Three_Oath_Shard",
+      "zoneId": 249,
+      "zoneName": "Darkness Falls",
+      "prerequisite": {
+        "type": "BeInZone",
+        "failMessage": "The three-oath shard only speaks inside Darkness Falls."
+      },
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The shard answers in three accents and one meaning: a failed realm may mourn badly, but its dead are not ownerless."
+        }
+      ],
+      "order": 7
+    },
+    {
+      "stepId": "df-lore-45-return",
+      "order": 8,
+      "type": "dialog_choice_to_npc",
+      "description": "Return to a Darkness Falls seal merchant and speak what the three oaths shared.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "phrase": "no banner owns the lost",
+      "prompt": "You have heard the three wounds. Now say the part no war report enjoys. Say it where the portal can hear you. Answer with [no banner owns the lost].",
+      "response": "Good. Remember that when the frontier changes hands again and someone cheers too quickly. The soultorn were not taken because their realms were weak. They were taken because pride made each realm willing to ignore another realm's dead. The next seal will try to make that neglect permanent.",
+      "triggerResults": [
+        {
+          "type": "PlayerEmote",
+          "data": "Salute"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The spoken sentence binds the three-oath shard into the next accusation: diamond value will try to become ownership."
+        }
+      ]
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "DF_Three_Oath_Shard",
+      "Name": "Three-Oath Shard",
+      "Level": 45,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 488,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    }
+  ]
+}

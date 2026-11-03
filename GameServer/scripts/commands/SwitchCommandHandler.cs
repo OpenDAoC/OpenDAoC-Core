@@ -11,12 +11,13 @@ using DOL.Database;
 
 namespace DOL.GS.Commands
 {
-    [Cmd("&switch", ePrivLevel.Player,
+    // [BT] Remove /switch command.
+    /*[Cmd("&switch", ePrivLevel.Player,
         "Equip Weapons from bag. (/switch 1h 1, will replace your mainhand weapon with the first slot in your backpack)",
         "/switch 1h <slot>",
         "/switch offhand <slot>",
         "/switch 2h <slot>",
-        "/switch range <slot>")]
+        "/switch range <slot>")]*/
     public class SwitchCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         public void OnCommand(GameClient client, string[] args)

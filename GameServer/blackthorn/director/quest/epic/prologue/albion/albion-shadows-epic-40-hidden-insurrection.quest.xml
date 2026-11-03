@@ -1,0 +1,382 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="albion-shadows-epic-40-hidden-insurrection"
+       version="2"
+       name="Epic - Hidden Insurrection"
+       startNpcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed"
+       minLevel="40"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-shadows-epic-43-lord-of-deceit-i">
+    <summary>Carry Rhodri's note from Snowdonia to Castle Sauvage, deliver Sir Bors's chest to Twr ap Alsig, and expose the goblin uprising through Savant's dispatch.</summary>
+    <story>Sir Bors suspects someone has imposed discipline upon the goblins. Rhodri sends a trusted agent to secure the border and uncover their supplier.</story>
+    <notes>Sources: Allakhazam quest 497, its linked reward records and comments, the supplied archive transcription, and live MariaDB verification. The authored route follows the archive exactly: Captain Rhodri's down to business exchange, his Note for Lieutenant Kuebler, Kuebler's return to Rhodri, Sir Bors's chest for Twr ap Alsig, the goblin uprising discussion, Savant's Dwarven Dispatch, Twr's document for Sir Bors, and the final Rhodri reward choice. The archive also lists the five-class Albion Shadows roster used here; later Heretic additions are excluded. Live MariaDB on 2026-10-03 confirms the Camelot class trainers in region 10 zone 26 City of Camelot, Captain Rhodri in Snowdonia, Lieutenant Kuebler in Castle Sauvage, Twr ap Alsig in Llyn Barfog, and Savant as the unique named level-32 target in region 24 zone 24 Tepok's Mine. No Overseer Tepok or Tepok's Bag objective is part of the supplied archive, so neither is authored. The archive transcription reports 52,428,800 XP at the chest handoff, 53,428,800 after Savant, 52,428,800 at the dispatch handoff, and 52,428,800 at the final Rhodri return; Quest Director has one aggregate completion reward, so those reported grants total 210,715,200 XP. The archive confirms coin but gives no canonical amount, so money remains zero. The linked reward templates were queried in MariaDB by exact display name; explicit XML stats preserve the archive values where they differ from live rows. Kiss of Death has no linked detail page, so only its archived Reaver thrusting classification is authored.</notes>
+    <offer-npcs>
+        <npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed"
+             class="9" />
+        <npc npcId="99992240"
+             class="11" />
+        <npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"
+             class="13" />
+        <npc npcId="28981c35-381d-4600-a37f-d3ec378b7855"
+             class="12" />
+        <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186"
+             class="19" />
+    </offer-npcs>
+    
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="13, 9, 11, 12, 19" />
+        <quest-completed questId="albion-shadows-epic-30-regal-nobility-ii" />
+    </eligibility>
+    <on-accept>
+        <say npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed">Sir Bors has done well since you thwarted the Arawnite plot in Barfog, yet organized goblin bands now move with a discipline none of our watchers can explain. The Guild of Shadows has no reliable name for the power behind them, and that uncertainty is more dangerous than an open enemy. Captain Rhodri at Snowdonia Fortress holds Bors's reports and will direct the investigation. Travel swiftly, but distrust any explanation that arrives too easily: dwarves, Arawnites, and border rivalries may all be masks placed over the real supplier. Rhodri needs an agent who can carry messages between men who dislike one another and still return with evidence rather than rumor.</say>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="s40note"
+                     count="1" />
+        <remove-item itemId="s40chest"
+                     count="1" />
+        <remove-item itemId="s40dispatch"
+                     count="1" />
+        <remove-item itemId="s40document"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="speak-with-cabalist-trainer"
+              optional="true">
+            <title>Magus Agyfen's Counsel</title>
+            <description>Magus Agyfen gives a Cabalist the first counsel for the investigation before the road leads to Snowdonia.</description>
+            <goal>Speak with Magus Agyfen, your Cabalist trainer, in Camelot.</goal>
+            <conditions>
+                <class value="13" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Magus Agyfen receives you with the grave patience of a teacher who has watched too many students mistake a vivid rumor for a complete truth. The goblin bands troubling Albion are moving with a purpose that ordinary raiding cannot explain, and Captain Rhodri has been asked to separate the first frightened reports from the design beneath them. Carry yourself as a Cabalist who understands that every answer creates a deeper question. Go to Rhodri at Snowdonia Fortress, hear the charge he gives you, and return with proof strong enough to guide Sir Bors without condemning an innocent faction.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da" />
+            </objectives>
+            <on-complete>
+                <message>Magus Agyfen sends you to Captain Rhodri in Snowdonia Fortress.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-infiltrator-trainer"
+              optional="true">
+            <title>Master Eadig's Counsel</title>
+            <description>Master Eadig gives an Infiltrator the first counsel for the investigation before the road leads to Snowdonia.</description>
+            <goal>Speak with Master Eadig, your Infiltrator trainer, in Camelot.</goal>
+            <conditions>
+                <class value="9" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Eadig regards you as though silence were a discipline as exact as any blade stroke. Reports from the border describe goblins acting under a single will, but the people repeating those reports disagree about who benefits from the disorder. Captain Rhodri needs an agent who can travel without adding panic, listen without surrendering judgment, and bring back the whole truth rather than the loudest version of it. Go to Rhodri at Snowdonia Fortress, accept his assignment, and let the evidence decide which old grievance has been turned into a new insurrection.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed" />
+            </objectives>
+            <on-complete>
+                <message>Master Eadig sends you to Captain Rhodri in Snowdonia Fortress.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-mercenary-trainer"
+              optional="true">
+            <title>Master Almund's Counsel</title>
+            <description>Master Almund gives a Mercenary the first counsel for the investigation before the road leads to Snowdonia.</description>
+            <goal>Speak with Master Almund, your Mercenary trainer, in Camelot.</goal>
+            <conditions>
+                <class value="11" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="99992240">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Almund speaks to you as one fighter to another, without softening the cost of a mission that may end with no clean victory. The goblins are no longer acting like scattered raiders, and every commander who dismisses that change gives the hidden hand more time to prepare. Captain Rhodri at Snowdonia Fortress is gathering the accounts that Camelot lacks. Go to him, learn what must be carried into danger, and come back with evidence that can survive a room full of officers who would rather call the uprising a passing disturbance.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="99992240" />
+            </objectives>
+            <on-complete>
+                <message>Master Almund sends you to Captain Rhodri in Snowdonia Fortress.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-necromancer-trainer"
+              optional="true">
+            <title>Tatia's Counsel</title>
+            <description>Tatia gives a Necromancer the first counsel for the investigation before the road leads to Snowdonia.</description>
+            <goal>Speak with Tatia, your Necromancer trainer, in Camelot.</goal>
+            <conditions>
+                <class value="12" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="28981c35-381d-4600-a37f-d3ec378b7855">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Tatia answers your arrival with a quiet warning: a story can be buried by fear, but it can also be preserved by the person who refuses to repeat it carelessly. The goblin uprising has already gathered too many explanations, each shaped to protect a different interest, and Captain Rhodri needs someone willing to carry uncertainty until the facts give it a sharper form. Go to Rhodri at Snowdonia Fortress, receive his charge, and return with what the road reveals. Let neither the living nor the dead persuade you before the evidence has earned your trust.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="28981c35-381d-4600-a37f-d3ec378b7855" />
+            </objectives>
+            <on-complete>
+                <message>Tatia sends you to Captain Rhodri in Snowdonia Fortress.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-reaver-trainer"
+              optional="true">
+            <title>Charone's Counsel</title>
+            <description>Charone gives a Reaver the first counsel for the investigation before the road leads to Snowdonia.</description>
+            <goal>Speak with Charone, your Reaver trainer, in Camelot.</goal>
+            <conditions>
+                <class value="19" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Charone tells you that a Reaver learns early to recognize the battle beneath the battle. The goblins have not merely become bolder; they have become coordinated, and coordination means that someone has chosen a purpose for them. Captain Rhodri at Snowdonia Fortress is following that purpose through reports that may contradict one another before they finally meet. Go to Rhodri, accept the work he gives you, and return with a truth that can withstand both the enemy's strength and Albion's temptation to blame the nearest rival.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186" />
+            </objectives>
+            <on-complete>
+                <message>Charone sends you to Captain Rhodri in Snowdonia Fortress.</message>
+            </on-complete>
+        </step>
+        <step id="01-rhodri">
+            <title>Down to Business</title>
+            <description>Complete Captain Rhodri's three-part conversation about the Arawnites, the border at Sauvage, and Lieutenant Kuebler.</description>
+            <goal>Discuss the border with Captain Rhodri and receive his Note for Lieutenant Kuebler.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Captain Rhodri has little patience for ceremony while the border keeps demand answers. He has been watching reports about the Arawnites and the pressure around Sauvage, but he will not entrust the next instruction to someone who treats a military conversation as a casual greeting. Let him know that you came to hear the matter plainly and to carry the work beyond Snowdonia when he names the road. Speak of [down to business], listen when he explains the [Arawnites] and the border at Sauvage, then acknowledge the next duty by asking to [speak with Lieutenant Kuebler] in Castle Sauvage.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="down to business">
+                        <actions>
+                            <say-to-player target="event-player">Rhodri sees that you are prepared to listen without turning his warning into tavern gossip. He does not want a quick promise or a heroic tale; he wants the border account carried carefully from one authority to the next. Begin with the matter itself, then ask him about the Arawnites whose name keeps returning in the reports around Sauvage. The next answer is not a battlefield order but a conversation that must be completed before he places a Note in your hands. Ask about the [Arawnites] and hold the details until Rhodri is satisfied that you understand why Castle Sauvage matters.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Arawnites">
+                        <actions>
+                            <say-to-player target="event-player">Rhodri explains that the Arawnites and the border at Sauvage cannot be dismissed as separate rumors. The reports have passed between keeps without anyone accepting the responsibility of joining them, and that silence is why he needs you to carry the next question in person. Lieutenant Kuebler is stationed in Castle Sauvage and must hear the account before the investigation can return to Snowdonia. When you are ready to take that duty, ask to [speak with Lieutenant Kuebler] so Rhodri knows you understand both the destination and the officer whose answer must come back with you.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="speak with Lieutenant Kuebler">
+                        <actions>
+                            <say-to-player target="event-player">Rhodri accepts your decision to carry the matter to Lieutenant Kuebler. He prepares a Note that records the concern surrounding the Arawnites and the border at Sauvage, then tells you to deliver it directly on the second floor of Castle Sauvage. Kuebler may dismiss the messenger, the report, or both, but his response still belongs in Rhodri's hands. Take the Note, listen to Kuebler without changing the account, and return to Snowdonia when the lieutenant sends you back. Only then can Rhodri entrust you with Sir Bors's chest and the road to Twr ap Alsig.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                             phrase="down to business"
+                             prompt="Captain Rhodri has set aside ordinary border formalities and is waiting to learn whether you understand the seriousness of the account he must entrust to you. The Arawnites, the road through Sauvage, and the silence surrounding the border reports are connected in his mind, but he will explain the next duty only after the conversation is carried through its proper subjects. Begin with the exact phrase [down to business], then ask about the Arawnites and finally ask to speak with Lieutenant Kuebler. The Note is issued only after all three parts of Rhodri's account have been heard." />
+                <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                             phrase="Arawnites"
+                             prompt="Rhodri has opened the border account and expects you to ask about the Arawnites before he names the officer who must receive his Note. The subject is not a decorative word: it is the link between the reports from Sauvage, the uncertainty around the border, and the duty you will carry into Castle Sauvage. Speak the exact phrase [Arawnites] so Rhodri can explain why the matter has crossed from one keep to another, then listen for the final request that identifies Lieutenant Kuebler as the next person in the chain." />
+                <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                             phrase="speak with Lieutenant Kuebler"
+                             prompt="Rhodri has explained the Arawnites and the border at Sauvage, and the conversation now reaches its final instruction. Ask to [speak with Lieutenant Kuebler] so Rhodri knows you will carry the Note to the correct officer in Castle Sauvage, hear Kuebler's answer, and return to Snowdonia rather than leave the report stranded on the road. This phrase completes the three-part exchange recorded in the archive; after it is spoken, Rhodri can place the Note in your hands and begin the next step." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="s40note"
+                           count="1" />
+                <message>Rhodri gives you a Note for Lieutenant Kuebler in Castle Sauvage.</message>
+            </on-complete>
+        </step>
+        <step id="02-kuebler">
+            <title>Kuebler's Refusal</title>
+            <description>Deliver Rhodri's Note to Lieutenant Kuebler on the second floor of Castle Sauvage, then carry Kuebler's answer back to Snowdonia.</description>
+            <goal>Give Rhodri's Note to Lieutenant Kuebler in Castle Sauvage.</goal>
+            <npc-behaviors>
+                <npc npcId="6fe0cc46-82e9-45f8-9182-359730296e97">
+                    <on-receive-item itemId="s40note">
+                        <actions>
+                            <say-to-player target="event-player">Lieutenant Kuebler accepts Rhodri's Note, reads the account with a soldier's practiced impatience, and gives you no comfort in return. He calls you a lackey for carrying another officer's concern instead of bringing a command of your own, then tells you to return to Snowdonia and let Rhodri hear the refusal directly. The insult is part of the handoff: Kuebler will not take responsibility for the uncertainty at Sauvage, so your next duty is to carry his answer back without softening it or pretending that Castle Sauvage has settled the matter.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="6fe0cc46-82e9-45f8-9182-359730296e97"
+                              itemId="s40note"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="s40note"
+                             count="1" />
+                <message>Kuebler calls you a lackey and sends you back to Captain Rhodri at Snowdonia.</message>
+            </on-complete>
+        </step>
+        <step id="03-rhodri">
+            <title>Return to Rhodri</title>
+            <description>Return to Captain Rhodri at Snowdonia Fortress with Lieutenant Kuebler's refusal.</description>
+            <goal>Speak with Captain Rhodri at Snowdonia Fortress.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Captain Rhodri listens to Kuebler's refusal without surprise, though the weariness in his answer shows how often the border turns responsibility into an insult passed from one keep to another. The matter cannot remain at Sauvage. Sir Bors needs a representative who can reach Twr ap Alsig in Barfog, and the safest way to open that conversation is to send a chest filled with riches rather than another argument between officers. Take the chest to Twr, then ask him about the goblin uprising so his account can reveal what the border reports have missed.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="s40chest"
+                           count="1" />
+                <message>Rhodri gives you Sir Bors's chest for Twr ap Alsig in Barfog.</message>
+            </on-complete>
+        </step>
+        <step id="04-chest">
+            <title>The Goblin Uprising</title>
+            <description>Deliver Sir Bors's chest to Twr ap Alsig in Llyn Barfog and speak with him about the goblin uprising.</description>
+            <goal>Give the chest to Twr ap Alsig and ask about the goblin uprising in Llyn Barfog.</goal>
+            <npc-behaviors>
+                <npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Twr ap Alsig receives you in Barfog and waits for more than a delivery. Sir Bors's chest proves that the border commanders are willing to support the people who must face the uprising, but riches alone cannot explain why the goblins have acquired a new order. Ask Twr about the [goblin] uprising, and listen for the account of the outside influence he suspects. His answer will point toward a passage connected to Tepok's Mine and toward the Savant whose knowledge may reveal how the threat reaches the borderlands.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="goblin">
+                        <actions>
+                            <say-to-player target="event-player">Twr tells you that the goblin uprising is not the result of ordinary disorder. He suspects an outside influence has carried a foul word through a tunnel in Tepok's Mine, creating a link to the borderlands and giving the goblin hordes a purpose they did not possess before. Find a Savant within the mine and learn what can be learned from the passageways he commands. Twr does not promise that the goblin will surrender its knowledge, only that the Savant is the living lead most likely to connect Barfog's danger with the force moving behind it.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-receive-item itemId="s40chest">
+                        <actions>
+                            <say-to-player target="event-player">Twr accepts Sir Bors's chest and understands that the gift carries a question as important as its riches. The goblin uprising has changed from scattered violence into an organized threat, and Twr believes the change came through an outside influence rather than from the goblins alone. He directs you toward Tepok's Mine, where a Savant may know how the passageways link the mine to the borderlands and how the dwarves' foul word reached the hordes. Ask Twr about the [goblin] uprising before you leave, then carry the warning into the mine.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"
+                             phrase="goblin"
+                             prompt="Twr ap Alsig has received the reason for your visit, but the chest is only the beginning of the conversation Sir Bors requires. Ask directly about the [goblin] uprising so Twr can explain the outside influence he suspects, the tunnel in Tepok's Mine, and the link to the borderlands that may have allowed dwarves to spread their foul word among the hordes. The answer must carry you toward a Savant in the mine, not toward an invented landmark or a rumor without a witness. Speak the exact subject and hear Twr's account before you leave Barfog." />
+                <deliver-item npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"
+                              itemId="s40chest"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="s40chest"
+                             count="1" />
+                <message>Twr explains the outside influence and sends you to find a Savant in Tepok's Mine.</message>
+            </on-complete>
+        </step>
+        <step id="05-savant">
+            <title>The Savant of Tepok's Mine</title>
+            <description>Travel to Tepok's Mine and defeat the Savant whose knowledge may explain the passageways linking the uprising to the borderlands.</description>
+            <goal>Defeat Savant in Tepok's Mine.</goal>
+            <objectives>
+                <kill mobId="Savant"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="s40dispatch"
+                           count="1" />
+                <message>The Savant falls, and a Dwarven Dispatch becomes available for Twr's warning.</message>
+            </on-complete>
+        </step>
+        <step id="06-dispatch">
+            <title>Warn Twr of the Attack</title>
+            <description>Carry the Dwarven Dispatch from Tepok's Mine to Twr ap Alsig in Llyn Barfog and warn him of the attack on the locals.</description>
+            <goal>Give the Dwarven Dispatch to Twr ap Alsig in Llyn Barfog.</goal>
+            <npc-behaviors>
+                <npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">
+                    <on-receive-item itemId="s40dispatch">
+                        <actions>
+                            <say-to-player target="event-player">Twr reads the Dwarven Dispatch and finds the danger he feared: an attack is being prepared against the locals within Barfog. The dispatch turns his suspicion into a warning that Sir Bors can act upon, but Twr will not leave the message as an unshaped alarm. He composes a document for Sir Bors, setting down what he knows about the goblin uprising, the outside influence, and the route by which the threat can reach the borderlands. Carry that document to Captain Rhodri at Snowdonia so the officers can finally answer the same danger together.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"
+                              itemId="s40dispatch"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="s40dispatch"
+                             count="1" />
+                <give-item itemId="s40document"
+                           count="1" />
+                <message>Twr composes a document for Sir Bors and sends you back to Snowdonia.</message>
+            </on-complete>
+        </step>
+        <step id="07-rhodri">
+            <title>The Insurrection Exposed</title>
+            <description>Return Twr ap Alsig's document to Captain Rhodri at the Snowdonia border keep.</description>
+            <goal>Give Twr's document to Captain Rhodri in Snowdonia Fortress.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-receive-item itemId="s40document">
+                        <actions>
+                            <say-to-player target="event-player">Rhodri reads Twr ap Alsig's document and finally has the account that the border keeps could not assemble separately. The goblin uprising bears the pressure of an outside influence, the passage through Tepok's Mine links the threat to the borderlands, and the Dwarven Dispatch proves that the danger is already moving against the locals in Barfog. Rhodri will travel to meet Twr and try to unite their efforts as one realm. Sir Bors has authorized a reward for the agent who carried the truth through every refusal, and you may now choose the weapon suited to your calling.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                              itemId="s40document"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="s40document"
+                             count="1" />
+            </on-complete>
+        </step>
+    </steps>
+        <rewards experience="210715200" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="s40dt" count="1" class="9" choice="true" />
+        <item itemId="s40dd" count="1" class="9" choice="true" />
+        <item itemId="s40sm" count="1" class="9" choice="true" />
+        <item itemId="s40ci" count="1" class="9" choice="true" />
+        <item itemId="s40ci" count="1" class="11" choice="true" />
+        <item itemId="s40gl" count="1" class="11" choice="true" />
+        <item itemId="s40sp" count="1" class="11" choice="true" />
+        <item itemId="s40dz" count="1" class="11" choice="true" />
+        <item itemId="s40arc" count="1" class="11" choice="true" />
+        <item itemId="s40cb" count="1" class="12" choice="true" />
+        <item itemId="s40cv" count="1" class="12" choice="true" />
+        <item itemId="s40ca" count="1" class="12" choice="true" />
+        <item itemId="s40el" count="1" class="13" choice="true" />
+        <item itemId="s40ec" count="1" class="13" choice="true" />
+        <item itemId="s40sc" count="1" class="13" choice="true" />
+        <item itemId="s40lec" count="1" class="13" choice="true" />
+        <item itemId="s40bew" count="1" class="19" choice="true" />
+        <item itemId="s40kd" count="1" class="19" choice="true" />
+        <item itemId="s40slw" count="1" class="19" choice="true" />
+        <item itemId="s40bl" count="1" class="19" choice="true" />
+        <item itemId="s40ffg" count="1" class="19" choice="true" />
+        <item itemId="dbe_705007" count="1" class="19" />
+    </rewards>
+</quest>

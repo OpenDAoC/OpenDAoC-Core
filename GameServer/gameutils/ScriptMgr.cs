@@ -10,7 +10,9 @@ using DOL.AI.Brain;
 using DOL.Config;
 using DOL.Events;
 using DOL.GS.Commands;
+using DOL.GS.PacketHandler;
 using DOL.GS.ServerRules;
+using DOL.GS.Services;
 using DOL.GS.Spells;
 
 namespace DOL.GS
@@ -144,6 +146,99 @@ namespace DOL.GS
 
             return new SortedDictionary<ePrivLevel, List<string>>(sortedCommands);
         }
+        public static List<GameCommand> GetCommands(string partialSearch, uint maxPrivLevel)
+        {
+            return m_gameCommands
+                .Where(a => a.Value.m_lvl <= maxPrivLevel && a.Key.Equals(a.Value.m_cmd, StringComparison.InvariantCultureIgnoreCase))
+                .Where(a => CommandMatchesSearch(a.Value, partialSearch))
+                .Select(a => a.Value)
+                .ToList();
+        }
+
+        public static string GetCommandDisplayName(GameCommand command, string partialSearch)
+        {
+            if (command == null)
+                return string.Empty;
+
+            string usageCommand = GetFirstMatchingUsageCommand(command, partialSearch);
+            return FormatCommandName(usageCommand ?? command.m_cmd);
+        }
+
+        private static bool CommandMatchesSearch(GameCommand command, string partialSearch)
+        {
+            if (string.IsNullOrEmpty(partialSearch))
+                return true;
+
+            if (TextMatchesSearch(command.m_cmd, partialSearch))
+                return true;
+
+            return (command.Usage ?? Array.Empty<string>())
+                .SelectMany(GetUsageCommandNames)
+                .Where(usageCommand => !string.IsNullOrEmpty(usageCommand))
+                .Any(usageCommand => TextMatchesSearch(usageCommand, partialSearch));
+        }
+
+        private static string GetFirstMatchingUsageCommand(GameCommand command, string partialSearch)
+        {
+            if (string.IsNullOrEmpty(partialSearch))
+                return null;
+
+            return (command.Usage ?? Array.Empty<string>())
+                .SelectMany(GetUsageCommandNames)
+                .FirstOrDefault(usageCommand => TextMatchesSearch(usageCommand, partialSearch));
+        }
+
+        private static bool TextMatchesSearch(string text, string partialSearch)
+        {
+            return !string.IsNullOrEmpty(text)
+                && text.IndexOf(partialSearch, StringComparison.InvariantCultureIgnoreCase) >= 0;
+        }
+
+        private static IEnumerable<string> GetUsageCommandNames(string usage)
+        {
+            if (string.IsNullOrWhiteSpace(usage))
+                yield break;
+
+            string[] tokens = usage.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            bool foundExplicitCommand = false;
+            foreach (string token in tokens)
+            {
+                string candidate = TrimUsageToken(token);
+                if (candidate.StartsWith("/") || candidate.StartsWith("&"))
+                {
+                    foundExplicitCommand = true;
+                    yield return candidate;
+                }
+            }
+
+            if (foundExplicitCommand)
+                yield break;
+
+            string firstToken = TrimUsageToken(tokens[0]);
+            if (firstToken.Contains(".") || firstToken.Contains(":"))
+                yield break;
+
+            yield return firstToken;
+        }
+
+        private static string TrimUsageToken(string token)
+        {
+            return token.Trim('\'', '"', ',', '.', ';', ':', '[', ']', '(', ')');
+        }
+
+        private static string FormatCommandName(string commandName)
+        {
+            if (string.IsNullOrWhiteSpace(commandName))
+                return string.Empty;
+
+            if (commandName[0] == '&')
+                return "/" + commandName.Substring(1);
+
+            if (commandName[0] == '/')
+                return commandName;
+
+            return "/" + commandName;
+        }
 
         /// <summary>
         /// Parses a directory for all source files
@@ -265,6 +360,15 @@ namespace DOL.GS
                 if (client.Account.PrivLevel < myCommand.m_lvl && !SinglePermission.HasPermission(client.Player, pars[0].Substring(1, pars[0].Length - 1)))
                     return false;
 
+                // Check if account is blocked from using this command
+                string commandName = pars[0].Substring(1, pars[0].Length - 1); // Remove leading / or &
+                if (CommandBlocklist.IsCommandBlocked(client, commandName))
+                {
+                    client.Out.SendMessage($"You are not allowed to use the command '{pars[0]}'.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return true; // Return true to prevent "command not found" message
+                }
+
+                CommandUsageStatsService.IncrementCommand(myCommand.m_cmd);
                 ExecuteCommand(client, myCommand, pars);
             }
             catch (Exception e)
@@ -366,12 +470,21 @@ namespace DOL.GS
                     if (client.Player.TargetObject is GamePlayer)
                         targetName += "(" + ((GamePlayer) client.Player.TargetObject).Client.Account.Name + ")";
                 }
-                GameServer.Instance.LogGMAction("Command: " + playerName + "(" + accountName + ") -> " + targetName + " - \"/" + commandText.Remove(0, 1) + "\"");
+                GameServer.Instance.LogGMAction("Command: " + playerName + "(" + accountName + ") -> " + targetName + " - \"/" + commandText.Remove(0, 1) + "\"", accountName);
 
             }
+            string fullCmdTxt = string.Join(' ', pars);
+            fullCmdTxt = fullCmdTxt.Replace("&", "");
+
             if (client.Player != null)
             {
-                client.Player.Notify(DOL.Events.GamePlayerEvent.ExecuteCommand, new ExecuteCommandEventArgs(client.Player, myCommand, pars));
+                var args = new ExecuteCommandEventArgs(client.Player, myCommand, pars, fullCmdTxt);
+
+                client.Player.Notify(DOL.Events.GamePlayerEvent.ExecuteCommand, args);
+                if (client.Player is BTPlayer btp)
+                {
+                    btp.OnDoAction(EPlayerAction.UseCommand, args);
+                }
             }
             myCommand.m_cmdHandler.OnCommand(client, pars);
         }
@@ -700,10 +813,14 @@ namespace DOL.GS
             var charClass = FindCharacterClass(id);
 
             if (charClass == null)
+            {
                 return null;
+            } 
 
             if (!charClass.HasAdvancedFromBaseClass())
-                return charClass;
+            {
+                return charClass;	
+            }
 
             try
             {
@@ -715,6 +832,7 @@ namespace DOL.GS
                         var baseClass = FindCharacterClass(attrib.ID);
                         if (baseClass != null && !baseClass.HasAdvancedFromBaseClass())
                             return baseClass;
+                    } else {
                     }
                 }
             }
@@ -918,7 +1036,7 @@ namespace DOL.GS
                             {
                                 handlerConstructor = CompiledConstructorFactory.CompileConstructor(type, [typeof(GameLiving), typeof(Spell), typeof(SpellLine)]) as Func<GameLiving, Spell, SpellLine, ISpellHandler>;
                             }
-                            catch (Exception e)
+                            catch (Exception)
                             {
                                 if (log.IsErrorEnabled)
                                     log.Error($"Couldn't find a SpellHandler constructor for {spellType}");

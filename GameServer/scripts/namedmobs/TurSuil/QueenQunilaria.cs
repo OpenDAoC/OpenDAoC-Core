@@ -106,10 +106,10 @@ namespace DOL.GS
 			base.AddToWorld();
 			return true;
 		}
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			SpawnAdds();
-            base.ProcessDeath(killer);
+            base.ProcessDeath(killer, measure);
         }
 		public void SpawnAdds()
 		{

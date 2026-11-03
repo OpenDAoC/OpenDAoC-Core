@@ -1,7 +1,9 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using DOL.Database;
 using DOL.Events;
+using System.Linq;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Quests
@@ -123,29 +125,33 @@ namespace DOL.GS.Quests
                 {
                     player.Inventory.RemoveItem(item);
                     InventoryLogging.LogInventoryAction(player, target, eInventoryActionType.Quest, item.Template, item.Count);
-                    FinishTask();
-                }
-            }
-        }
+					FinishTask();
+					if (player.GetCraftingSkillValue(player.CraftingPrimarySkill) < 700)
+					{
+						player.GainCraftingSkill(player.CraftingPrimarySkill, 10);
+					} else
+                    {
+                        player.GainCraftingSkill(player.CraftingPrimarySkill, 5);
 
-        /// <summary>
-        /// Generate an Item random Named for NPC Drop
-        /// </summary>
-        /// <param name="player">Level of Generated Item</param>
-        /// <returns>A Generated NPC Item</returns>
-        public static DbItemTemplate GenerateNPCItem(GamePlayer player)
-        {
-            int mediumCraftingLevel = player.GetCraftingSkillValue(player.CraftingPrimarySkill) + 20;
-            int lowLevel = mediumCraftingLevel - 20;
-            int highLevel = mediumCraftingLevel + 20;
+                    }
+				}
+			}
+		}
 
-            var craftitem = DOLDB<DbCraftedItem>.SelectObjects(DB.Column("CraftingSkillType").IsEqualTo((int)player.CraftingPrimarySkill)
-                .And(DB.Column("CraftingLevel").IsGreaterThan(lowLevel).And(DB.Column("CraftingLevel").IsLessThan(highLevel))));
-            int craftrnd = Util.Random(craftitem.Count);
+		/// <summary>
+		/// Generate an Item random Named for NPC Drop
+		/// </summary>
+		/// <param name="player">Level of Generated Item</param>
+		/// <returns>A Generated NPC Item</returns>
+		public static DbItemTemplate GenerateNPCItem(GamePlayer player)
+		{
+			int mediumCraftingLevel = player.GetCraftingSkillValue(player.CraftingPrimarySkill) + 20;
+			int lowLevel = mediumCraftingLevel - 30;
+			int highLevel = mediumCraftingLevel + 30;
 
-            DbItemTemplate template = GameServer.Database.FindObjectByKey<DbItemTemplate>(craftitem[craftrnd].Id_nb);
-            return template;
-        }
+            Recipe recipe = RecipeDB.FindRandomRecipeForLevel( player.Realm, player.CraftingPrimarySkill, lowLevel, highLevel );
+            return recipe?.Product;
+		}
 
         /// <summary>
         /// Create an Item, Search for a NPC to consign the Item and give Item to the Player
@@ -197,7 +203,16 @@ namespace DOL.GS.Quests
         /// <returns>The GameNPC Searched</returns>
         public static GameNPC GetRandomNPC(GamePlayer Player)
         {
-            return Player.CurrentZone.GetRandomNPC(new eRealm[] { eRealm.Albion, eRealm.Hibernia, eRealm.Midgard });
+            List<GameNPC> npcs = Player.CurrentZone.GetNPCsOfZone(new eRealm[] { eRealm.Albion, eRealm.Hibernia, eRealm.Midgard }, 0, 0, 0, 0, false);
+            List<GameNPC> eligibleNPCs = new List<GameNPC>(npcs.Count);
+
+            foreach (GameNPC npc in npcs)
+            {
+                if ((npc.Flags & (GameNPC.eFlags.CANTTARGET | GameNPC.eFlags.DONTSHOWNAME)) == 0)
+                    eligibleNPCs.Add(npc);
+            }
+
+            return eligibleNPCs.Count == 0 ? null : eligibleNPCs[Util.Random(eligibleNPCs.Count - 1)];
         }
 
         public new static bool CheckAvailability(GamePlayer player, GameLiving target)
@@ -207,7 +222,7 @@ namespace DOL.GS.Quests
 
             if (target is CraftNPC)
             {
-                if (((target as CraftNPC).TheCraftingSkill == player.CraftingPrimarySkill))
+                if (player.CanAccessCraftingOrdersFor((target as CraftNPC).TheCraftingSkill))
                     return AbstractTask.CheckAvailability(player, target, CHANCE);
             }
             return false;//else return false

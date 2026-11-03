@@ -1,0 +1,67 @@
+﻿/*
+ * DAWN OF LIGHT - The first free open source DAoC server emulator
+ * 
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 2
+ * of the License, or (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+ *
+ */
+using System.Reflection;
+using DOL.GS.PacketHandler;
+using DOL.GS.Effects;
+using log4net;
+using DOL.Language;
+
+namespace DOL.GS.SkillHandler
+{
+    [SkillHandlerAttribute(Abilities.Blackthorn_DownLevel)]
+    public class Blackthorn_DownLevelAbilityHandler : IAbilityActionHandler
+    {
+        /// <summary>
+        /// Defines a logger for this class.
+        /// </summary>
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+
+
+
+        /// <summary>
+        /// The effect duration in milliseconds
+        /// </summary>
+        public const int DURATION = 200 * 60 * 60 * 1000;
+
+        /// <summary>
+        /// Execute the ability
+        /// </summary>
+        /// <param name="ab">The ability executed</param>
+        /// <param name="player">The player that used the ability</param>
+        public void Execute(Ability ab, GamePlayer player)
+        {
+            if (player == null)
+            {
+                if (log.IsWarnEnabled)
+                    log.Warn("Could not retrieve player in BerserkAbilityHandler.");
+                return;
+            }
+
+            /*
+            ECSGameEffect bolster = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
+            if (bolster != null)
+                bolster.Stop();*/
+
+
+            //new BerserkEffect().Start(player);
+            ECSGameEffectFactory.Create(new(player, DURATION, 1), static (in ECSGameEffectInitParams i) => new DownLevelECSEffect(i));
+        }
+    }
+}

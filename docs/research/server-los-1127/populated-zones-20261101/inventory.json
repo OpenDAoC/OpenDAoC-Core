@@ -1,0 +1,1482 @@
+[
+  {
+    "ZoneID": 0,
+    "RegionID": 239,
+    "Name": "Camelot Hills",
+    "OffsetX": 67,
+    "OffsetY": 59,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1979
+  },
+  {
+    "ZoneID": 1,
+    "RegionID": 239,
+    "Name": "Salisbury Plains",
+    "OffsetX": 67,
+    "OffsetY": 67,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1322
+  },
+  {
+    "ZoneID": 2,
+    "RegionID": 239,
+    "Name": "Black Mtns. South",
+    "OffsetX": 59,
+    "OffsetY": 53,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1385
+  },
+  {
+    "ZoneID": 3,
+    "RegionID": 239,
+    "Name": "Black Mtns. North",
+    "OffsetX": 59,
+    "OffsetY": 45,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 832
+  },
+  {
+    "ZoneID": 4,
+    "RegionID": 239,
+    "Name": "Dartmoor",
+    "OffsetX": 43,
+    "OffsetY": 85,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 850
+  },
+  {
+    "ZoneID": 6,
+    "RegionID": 239,
+    "Name": "Cornwall",
+    "OffsetX": 43,
+    "OffsetY": 77,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1464
+  },
+  {
+    "ZoneID": 7,
+    "RegionID": 239,
+    "Name": "Llyn Barfog",
+    "OffsetX": 51,
+    "OffsetY": 45,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1444
+  },
+  {
+    "ZoneID": 8,
+    "RegionID": 239,
+    "Name": "Campacorentin Forest",
+    "OffsetX": 59,
+    "OffsetY": 71,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 2189
+  },
+  {
+    "ZoneID": 9,
+    "RegionID": 239,
+    "Name": "Avalon Marsh",
+    "OffsetX": 51,
+    "OffsetY": 75,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 2092
+  },
+  {
+    "ZoneID": 10,
+    "RegionID": 239,
+    "Name": "Lyonesse",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1464
+  },
+  {
+    "ZoneID": 11,
+    "RegionID": 239,
+    "Name": "Forest Sauvage",
+    "OffsetX": 69,
+    "OffsetY": 51,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1213
+  },
+  {
+    "ZoneID": 12,
+    "RegionID": 239,
+    "Name": "Snowdonia",
+    "OffsetX": 61,
+    "OffsetY": 37,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1585
+  },
+  {
+    "ZoneID": 13,
+    "RegionID": 2,
+    "Name": "Caerwent",
+    "OffsetX": 64,
+    "OffsetY": 64,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 203
+  },
+  {
+    "ZoneID": 14,
+    "RegionID": 239,
+    "Name": "Pennine Mountains",
+    "OffsetX": 69,
+    "OffsetY": 43,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1073
+  },
+  {
+    "ZoneID": 15,
+    "RegionID": 239,
+    "Name": "Hadrian's Wall",
+    "OffsetX": 73,
+    "OffsetY": 35,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 785
+  },
+  {
+    "ZoneID": 16,
+    "RegionID": 2,
+    "Name": "Old Sarum",
+    "OffsetX": 64,
+    "OffsetY": 72,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 43
+  },
+  {
+    "ZoneID": 17,
+    "RegionID": 2,
+    "Name": "Rilan",
+    "OffsetX": 64,
+    "OffsetY": 56,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 39
+  },
+  {
+    "ZoneID": 18,
+    "RegionID": 2,
+    "Name": "Dalton",
+    "OffsetX": 56,
+    "OffsetY": 64,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 42
+  },
+  {
+    "ZoneID": 19,
+    "RegionID": 20,
+    "Name": "Stonehenge Barrows",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 466
+  },
+  {
+    "ZoneID": 20,
+    "RegionID": 2,
+    "Name": "Brisworthy",
+    "OffsetX": 56,
+    "OffsetY": 56,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 37
+  },
+  {
+    "ZoneID": 21,
+    "RegionID": 21,
+    "Name": "Tomb of Mithra",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 271
+  },
+  {
+    "ZoneID": 22,
+    "RegionID": 22,
+    "Name": "Keltoi Fogou",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 208
+  },
+  {
+    "ZoneID": 23,
+    "RegionID": 23,
+    "Name": "Catacombs of Cardova",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 235
+  },
+  {
+    "ZoneID": 24,
+    "RegionID": 24,
+    "Name": "Tepok's Mine",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 225
+  },
+  {
+    "ZoneID": 26,
+    "RegionID": 10,
+    "Name": "City of Camelot",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 253
+  },
+  {
+    "ZoneID": 47,
+    "RegionID": 47,
+    "Name": "City of Aerus",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 14
+  },
+  {
+    "ZoneID": 52,
+    "RegionID": 51,
+    "Name": "Avalon Isle",
+    "OffsetX": 52,
+    "OffsetY": 54,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 8
+  },
+  {
+    "ZoneID": 54,
+    "RegionID": 51,
+    "Name": "Caldey",
+    "OffsetX": 38,
+    "OffsetY": 44,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 4
+  },
+  {
+    "ZoneID": 56,
+    "RegionID": 51,
+    "Name": "Aldland",
+    "OffsetX": 44,
+    "OffsetY": 58,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 4
+  },
+  {
+    "ZoneID": 58,
+    "RegionID": 58,
+    "Name": "Midgard's Underground Forest",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 95
+  },
+  {
+    "ZoneID": 64,
+    "RegionID": 2,
+    "Name": "Aylesbury",
+    "OffsetX": 56,
+    "OffsetY": 72,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 48
+  },
+  {
+    "ZoneID": 69,
+    "RegionID": 69,
+    "Name": "Albion's Darkspire",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1
+  },
+  {
+    "ZoneID": 80,
+    "RegionID": 80,
+    "Name": "Temple of Twilight",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1
+  },
+  {
+    "ZoneID": 81,
+    "RegionID": 73,
+    "Name": "Stygian Delta",
+    "OffsetX": 36,
+    "OffsetY": 48,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 40
+  },
+  {
+    "ZoneID": 84,
+    "RegionID": 73,
+    "Name": "Typhon's Reach",
+    "OffsetX": 56,
+    "OffsetY": 64,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1
+  },
+  {
+    "ZoneID": 87,
+    "RegionID": 73,
+    "Name": "Arbor Glen",
+    "OffsetX": 52,
+    "OffsetY": 80,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1
+  },
+  {
+    "ZoneID": 90,
+    "RegionID": 90,
+    "Name": "City of Aerus",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 14
+  },
+  {
+    "ZoneID": 98,
+    "RegionID": 98,
+    "Name": "Hibernia's Darkspire",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1
+  },
+  {
+    "ZoneID": 100,
+    "RegionID": 240,
+    "Name": "Vale of Mularn",
+    "OffsetX": 92,
+    "OffsetY": 82,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1699
+  },
+  {
+    "ZoneID": 101,
+    "RegionID": 240,
+    "Name": "East Svealand",
+    "OffsetX": 88,
+    "OffsetY": 90,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1458
+  },
+  {
+    "ZoneID": 102,
+    "RegionID": 240,
+    "Name": "West Svealand",
+    "OffsetX": 80,
+    "OffsetY": 90,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1202
+  },
+  {
+    "ZoneID": 103,
+    "RegionID": 240,
+    "Name": "Gotar",
+    "OffsetX": 88,
+    "OffsetY": 98,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1697
+  },
+  {
+    "ZoneID": 104,
+    "RegionID": 240,
+    "Name": "Muspelheim",
+    "OffsetX": 100,
+    "OffsetY": 78,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1346
+  },
+  {
+    "ZoneID": 105,
+    "RegionID": 240,
+    "Name": "Myrkwood Forest",
+    "OffsetX": 92,
+    "OffsetY": 106,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 2011
+  },
+  {
+    "ZoneID": 106,
+    "RegionID": 240,
+    "Name": "Skona Ravine",
+    "OffsetX": 84,
+    "OffsetY": 110,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1268
+  },
+  {
+    "ZoneID": 107,
+    "RegionID": 240,
+    "Name": "Vanern Swamp",
+    "OffsetX": 76,
+    "OffsetY": 106,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 904
+  },
+  {
+    "ZoneID": 108,
+    "RegionID": 240,
+    "Name": "Raumarik",
+    "OffsetX": 72,
+    "OffsetY": 90,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1052
+  },
+  {
+    "ZoneID": 110,
+    "RegionID": 110,
+    "Name": "The Depths of Camelot City",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 2
+  },
+  {
+    "ZoneID": 111,
+    "RegionID": 240,
+    "Name": "Uppland",
+    "OffsetX": 88,
+    "OffsetY": 74,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 2126
+  },
+  {
+    "ZoneID": 112,
+    "RegionID": 240,
+    "Name": "Yggdra Forest",
+    "OffsetX": 80,
+    "OffsetY": 82,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1849
+  },
+  {
+    "ZoneID": 113,
+    "RegionID": 240,
+    "Name": "Jamtland Mountains",
+    "OffsetX": 80,
+    "OffsetY": 74,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1347
+  },
+  {
+    "ZoneID": 114,
+    "RegionID": 102,
+    "Name": "Erikstaad",
+    "OffsetX": 64,
+    "OffsetY": 64,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 169
+  },
+  {
+    "ZoneID": 115,
+    "RegionID": 240,
+    "Name": "Odin's Gate",
+    "OffsetX": 72,
+    "OffsetY": 70,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1081
+  },
+  {
+    "ZoneID": 116,
+    "RegionID": 240,
+    "Name": "Malmohus",
+    "OffsetX": 84,
+    "OffsetY": 118,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1097
+  },
+  {
+    "ZoneID": 117,
+    "RegionID": 102,
+    "Name": "Arothi",
+    "OffsetX": 64,
+    "OffsetY": 56,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 43
+  },
+  {
+    "ZoneID": 118,
+    "RegionID": 102,
+    "Name": "Carlingford",
+    "OffsetX": 72,
+    "OffsetY": 64,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 34
+  },
+  {
+    "ZoneID": 119,
+    "RegionID": 102,
+    "Name": "Wyndham",
+    "OffsetX": 64,
+    "OffsetY": 72,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 40
+  },
+  {
+    "ZoneID": 120,
+    "RegionID": 101,
+    "Name": "Jordheim",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 216
+  },
+  {
+    "ZoneID": 121,
+    "RegionID": 102,
+    "Name": "Frisia",
+    "OffsetX": 72,
+    "OffsetY": 72,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 34
+  },
+  {
+    "ZoneID": 122,
+    "RegionID": 102,
+    "Name": "Kaupang",
+    "OffsetX": 72,
+    "OffsetY": 56,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 36
+  },
+  {
+    "ZoneID": 125,
+    "RegionID": 125,
+    "Name": "Spindelhalla",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 460
+  },
+  {
+    "ZoneID": 126,
+    "RegionID": 126,
+    "Name": "Vendo Caverns",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 175
+  },
+  {
+    "ZoneID": 127,
+    "RegionID": 127,
+    "Name": "Varulvhamn",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 511
+  },
+  {
+    "ZoneID": 128,
+    "RegionID": 128,
+    "Name": "Cursed Tomb",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 213
+  },
+  {
+    "ZoneID": 129,
+    "RegionID": 129,
+    "Name": "Nisse's Lair",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 369
+  },
+  {
+    "ZoneID": 138,
+    "RegionID": 130,
+    "Name": "Stygian Delta",
+    "OffsetX": 36,
+    "OffsetY": 48,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 36
+  },
+  {
+    "ZoneID": 147,
+    "RegionID": 147,
+    "Name": "City of Aerus",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 14
+  },
+  {
+    "ZoneID": 150,
+    "RegionID": 150,
+    "Name": "Trollheim",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1280
+  },
+  {
+    "ZoneID": 151,
+    "RegionID": 151,
+    "Name": "Aegir's Landing",
+    "OffsetX": 30,
+    "OffsetY": 38,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 4
+  },
+  {
+    "ZoneID": 152,
+    "RegionID": 151,
+    "Name": "Gripklosa Mountains",
+    "OffsetX": 34,
+    "OffsetY": 30,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 4
+  },
+  {
+    "ZoneID": 153,
+    "RegionID": 151,
+    "Name": "Delling Crater",
+    "OffsetX": 42,
+    "OffsetY": 32,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 4
+  },
+  {
+    "ZoneID": 156,
+    "RegionID": 151,
+    "Name": "Iarnwood",
+    "OffsetX": 48,
+    "OffsetY": 48,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 4
+  },
+  {
+    "ZoneID": 160,
+    "RegionID": 160,
+    "Name": "Tuscaran Glacier",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 4
+  },
+  {
+    "ZoneID": 161,
+    "RegionID": 161,
+    "Name": "Iarnvidiur's Lair",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 513
+  },
+  {
+    "ZoneID": 165,
+    "RegionID": 165,
+    "Name": "Cathal Valley",
+    "OffsetX": 64,
+    "OffsetY": 64,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 2
+  },
+  {
+    "ZoneID": 173,
+    "RegionID": 163,
+    "Name": "Cruachan Gorge",
+    "OffsetX": 44,
+    "OffsetY": 68,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1
+  },
+  {
+    "ZoneID": 180,
+    "RegionID": 180,
+    "Name": "Fomor",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 350
+  },
+  {
+    "ZoneID": 181,
+    "RegionID": 181,
+    "Name": "Domnann",
+    "OffsetX": 48,
+    "OffsetY": 48,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 2
+  },
+  {
+    "ZoneID": 182,
+    "RegionID": 181,
+    "Name": "Caillte Garran",
+    "OffsetX": 40,
+    "OffsetY": 44,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 4
+  },
+  {
+    "ZoneID": 183,
+    "RegionID": 181,
+    "Name": "Vale of Balor",
+    "OffsetX": 32,
+    "OffsetY": 40,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 4
+  },
+  {
+    "ZoneID": 185,
+    "RegionID": 181,
+    "Name": "World's End",
+    "OffsetX": 42,
+    "OffsetY": 28,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 4
+  },
+  {
+    "ZoneID": 190,
+    "RegionID": 190,
+    "Name": "Tur Suil",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 273
+  },
+  {
+    "ZoneID": 191,
+    "RegionID": 191,
+    "Name": "Galladoria",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 5
+  },
+  {
+    "ZoneID": 200,
+    "RegionID": 241,
+    "Name": "Lough Derg",
+    "OffsetX": 39,
+    "OffsetY": 59,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 2517
+  },
+  {
+    "ZoneID": 201,
+    "RegionID": 241,
+    "Name": "Silvermine Mts.",
+    "OffsetX": 39,
+    "OffsetY": 67,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1759
+  },
+  {
+    "ZoneID": 202,
+    "RegionID": 241,
+    "Name": "Shannon Estuary",
+    "OffsetX": 35,
+    "OffsetY": 75,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1686
+  },
+  {
+    "ZoneID": 203,
+    "RegionID": 241,
+    "Name": "Cliffs of Moher",
+    "OffsetX": 27,
+    "OffsetY": 51,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1199
+  },
+  {
+    "ZoneID": 204,
+    "RegionID": 241,
+    "Name": "Lough Gur",
+    "OffsetX": 35,
+    "OffsetY": 83,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1802
+  },
+  {
+    "ZoneID": 205,
+    "RegionID": 241,
+    "Name": "Bog of Cullen",
+    "OffsetX": 43,
+    "OffsetY": 87,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1666
+  },
+  {
+    "ZoneID": 206,
+    "RegionID": 241,
+    "Name": "Valley of Bri Leith",
+    "OffsetX": 47,
+    "OffsetY": 59,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1197
+  },
+  {
+    "ZoneID": 207,
+    "RegionID": 241,
+    "Name": "Connacht",
+    "OffsetX": 35,
+    "OffsetY": 51,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 2117
+  },
+  {
+    "ZoneID": 208,
+    "RegionID": 241,
+    "Name": "Cursed Forest",
+    "OffsetX": 55,
+    "OffsetY": 59,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1109
+  },
+  {
+    "ZoneID": 209,
+    "RegionID": 201,
+    "Name": "Tir na Nog",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 310
+  },
+  {
+    "ZoneID": 210,
+    "RegionID": 241,
+    "Name": "Mount Collory",
+    "OffsetX": 47,
+    "OffsetY": 51,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1735
+  },
+  {
+    "ZoneID": 211,
+    "RegionID": 241,
+    "Name": "Cruachan Gorge",
+    "OffsetX": 39,
+    "OffsetY": 43,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1830
+  },
+  {
+    "ZoneID": 212,
+    "RegionID": 241,
+    "Name": "Breifine",
+    "OffsetX": 47,
+    "OffsetY": 43,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1164
+  },
+  {
+    "ZoneID": 213,
+    "RegionID": 202,
+    "Name": "Meath",
+    "OffsetX": 64,
+    "OffsetY": 64,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 145
+  },
+  {
+    "ZoneID": 214,
+    "RegionID": 241,
+    "Name": "Emain Macha",
+    "OffsetX": 51,
+    "OffsetY": 35,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1055
+  },
+  {
+    "ZoneID": 215,
+    "RegionID": 202,
+    "Name": "Dunshire",
+    "OffsetX": 56,
+    "OffsetY": 64,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 44
+  },
+  {
+    "ZoneID": 216,
+    "RegionID": 241,
+    "Name": "Sheeroe Hills",
+    "OffsetX": 43,
+    "OffsetY": 79,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1433
+  },
+  {
+    "ZoneID": 217,
+    "RegionID": 202,
+    "Name": "Torrylin",
+    "OffsetX": 64,
+    "OffsetY": 72,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 40
+  },
+  {
+    "ZoneID": 218,
+    "RegionID": 202,
+    "Name": "Kilcullen",
+    "OffsetX": 72,
+    "OffsetY": 64,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 37
+  },
+  {
+    "ZoneID": 219,
+    "RegionID": 202,
+    "Name": "Saeranthal",
+    "OffsetX": 56,
+    "OffsetY": 72,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 27
+  },
+  {
+    "ZoneID": 220,
+    "RegionID": 220,
+    "Name": "Coruscating Mine",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 410
+  },
+  {
+    "ZoneID": 221,
+    "RegionID": 221,
+    "Name": "Muire Tomb",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 328
+  },
+  {
+    "ZoneID": 222,
+    "RegionID": 222,
+    "Name": "Spraggon Den",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 346
+  },
+  {
+    "ZoneID": 223,
+    "RegionID": 223,
+    "Name": "Koalinth Caverns",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 320
+  },
+  {
+    "ZoneID": 224,
+    "RegionID": 224,
+    "Name": "Treibh Caillte",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 347
+  },
+  {
+    "ZoneID": 225,
+    "RegionID": 202,
+    "Name": "Aberillan",
+    "OffsetX": 72,
+    "OffsetY": 72,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 44
+  },
+  {
+    "ZoneID": 229,
+    "RegionID": 229,
+    "Name": "Burial Grounds",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 4
+  },
+  {
+    "ZoneID": 235,
+    "RegionID": 235,
+    "Name": "The Lions Den",
+    "OffsetX": 64,
+    "OffsetY": 64,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 92
+  },
+  {
+    "ZoneID": 238,
+    "RegionID": 238,
+    "Name": "Thidranki",
+    "OffsetX": 64,
+    "OffsetY": 64,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 119
+  },
+  {
+    "ZoneID": 240,
+    "RegionID": 240,
+    "Name": "Wilton",
+    "OffsetX": 80,
+    "OffsetY": 90,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1202
+  },
+  {
+    "ZoneID": 241,
+    "RegionID": 241,
+    "Name": "Molvik",
+    "OffsetX": 64,
+    "OffsetY": 64,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 81
+  },
+  {
+    "ZoneID": 243,
+    "RegionID": 243,
+    "Name": "Kobold Undercity",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 34
+  },
+  {
+    "ZoneID": 244,
+    "RegionID": 244,
+    "Name": "Passage of Conflict",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 464
+  },
+  {
+    "ZoneID": 246,
+    "RegionID": 246,
+    "Name": "Dodens Gruva",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 792
+  },
+  {
+    "ZoneID": 248,
+    "RegionID": 248,
+    "Name": "Summoner's Hall",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 553
+  },
+  {
+    "ZoneID": 249,
+    "RegionID": 249,
+    "Name": "Darkness Falls",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 2565
+  },
+  {
+    "ZoneID": 250,
+    "RegionID": 250,
+    "Name": "Caledon",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 349
+  },
+  {
+    "ZoneID": 251,
+    "RegionID": 251,
+    "Name": "Murdaigean",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 6
+  },
+  {
+    "ZoneID": 252,
+    "RegionID": 252,
+    "Name": "Thidranki",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 340
+  },
+  {
+    "ZoneID": 254,
+    "RegionID": 242,
+    "Name": "Leirvik",
+    "OffsetX": 32,
+    "OffsetY": 32,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 104
+  },
+  {
+    "ZoneID": 260,
+    "RegionID": 2,
+    "Name": "Chiltern",
+    "OffsetX": 48,
+    "OffsetY": 64,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 37
+  },
+  {
+    "ZoneID": 261,
+    "RegionID": 2,
+    "Name": "Sherborne",
+    "OffsetX": 48,
+    "OffsetY": 72,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 32
+  },
+  {
+    "ZoneID": 262,
+    "RegionID": 2,
+    "Name": "Stoneleigh",
+    "OffsetX": 48,
+    "OffsetY": 56,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 35
+  },
+  {
+    "ZoneID": 266,
+    "RegionID": 102,
+    "Name": "Holmestrand",
+    "OffsetX": 80,
+    "OffsetY": 64,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 31
+  },
+  {
+    "ZoneID": 267,
+    "RegionID": 102,
+    "Name": "Nittedal",
+    "OffsetX": 80,
+    "OffsetY": 72,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 32
+  },
+  {
+    "ZoneID": 268,
+    "RegionID": 102,
+    "Name": "Stavgaard",
+    "OffsetX": 80,
+    "OffsetY": 56,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 33
+  },
+  {
+    "ZoneID": 269,
+    "RegionID": 269,
+    "Name": "Blackthorn Hollow",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1
+  },
+  {
+    "ZoneID": 272,
+    "RegionID": 202,
+    "Name": "Tullamore",
+    "OffsetX": 64,
+    "OffsetY": 80,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 36
+  },
+  {
+    "ZoneID": 273,
+    "RegionID": 202,
+    "Name": "Moycullen",
+    "OffsetX": 56,
+    "OffsetY": 80,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 34
+  },
+  {
+    "ZoneID": 274,
+    "RegionID": 202,
+    "Name": "Broughshane",
+    "OffsetX": 72,
+    "OffsetY": 80,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 38
+  },
+  {
+    "ZoneID": 275,
+    "RegionID": 275,
+    "Name": "Jordheim Underworld",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 2
+  },
+  {
+    "ZoneID": 276,
+    "RegionID": 276,
+    "Name": "Marfach Caverns",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 465
+  },
+  {
+    "ZoneID": 277,
+    "RegionID": 277,
+    "Name": "Hall of the Corrupt",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 610
+  },
+  {
+    "ZoneID": 299,
+    "RegionID": 238,
+    "Name": "Old Thidranki",
+    "OffsetX": 64,
+    "OffsetY": 72,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 916
+  },
+  {
+    "ZoneID": 330,
+    "RegionID": 330,
+    "Name": "Albion Event",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 20
+  },
+  {
+    "ZoneID": 334,
+    "RegionID": 334,
+    "Name": "Midgard Event",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 34
+  },
+  {
+    "ZoneID": 335,
+    "RegionID": 335,
+    "Name": "Hibernia Event",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 20
+  },
+  {
+    "ZoneID": 336,
+    "RegionID": 336,
+    "Name": "Demonic Prison",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1
+  },
+  {
+    "ZoneID": 337,
+    "RegionID": 337,
+    "Name": "Demonic Prison",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1
+  },
+  {
+    "ZoneID": 338,
+    "RegionID": 338,
+    "Name": "Demonic Prison",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1
+  },
+  {
+    "ZoneID": 339,
+    "RegionID": 339,
+    "Name": "Brimstone Caverns",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 3
+  },
+  {
+    "ZoneID": 340,
+    "RegionID": 340,
+    "Name": "Halls of Helgardh",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1
+  },
+  {
+    "ZoneID": 352,
+    "RegionID": 352,
+    "Name": "Morfesa's Gaol",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 82
+  },
+  {
+    "ZoneID": 490,
+    "RegionID": 490,
+    "Name": "Blackthorn Caverns",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 1
+  },
+  {
+    "ZoneID": 501,
+    "RegionID": 500,
+    "Name": "Old Thidranki APK",
+    "OffsetX": 64,
+    "OffsetY": 72,
+    "Width": 8,
+    "Height": 8,
+    "MobCount": 916
+  }
+]

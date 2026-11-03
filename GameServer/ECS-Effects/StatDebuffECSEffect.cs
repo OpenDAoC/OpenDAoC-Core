@@ -8,7 +8,15 @@ namespace DOL.GS
     {
         private bool _isForcedToSpecDebuff;
 
-        public StatDebuffECSEffect(in ECSGameEffectInitParams initParams) : base(initParams) { }
+        public StatDebuffECSEffect(in ECSGameEffectInitParams initParams) : base(initParams)
+        {
+            // Only unbreakable snares (like roots, crippling poison) should trigger immunity
+            if (initParams.SpellHandler.Spell.SpellType is eSpellType.UnbreakableSpeedDecrease)
+            {
+                TriggersImmunity = true;
+                ImmunityDuration = 60000; // 60 second snare immunity
+            }
+        }
 
         public override void OnStartEffect()
         {
@@ -47,6 +55,7 @@ namespace DOL.GS
             // "Your agility is suppressed!"
             // "{0} seems uncoordinated!"
             OnEffectStartsMsg(true, true, true);
+            TryTrackGroupFightMovementControl();
         }
 
         public override void OnStopEffect()
@@ -97,10 +106,45 @@ namespace DOL.GS
                 not 9603 and
                 not 9604 and
                 not 9605 and
-                not 9606)
+                not 9606 and
+                not 4280 and // [BT] enchanter instant meleedmgdebuffs
+                not 4281 and
+                not 4282 and
+                not 4283)
                 return;
 
             player?.StartInterruptTimer(player.SpellInterruptDuration, AttackData.eAttackType.Spell, caster);
+        }
+
+        private void TryTrackGroupFightMovementControl()
+        {
+            if (IsBeingReplaced || EffectType is not eEffect.MovementSpeedDebuff)
+                return;
+
+            if (SpellHandler?.Caster is not GamePlayer caster || Owner is not GamePlayer target || caster.Realm == target.Realm)
+                return;
+
+            eSpellType spellType = SpellHandler.Spell.SpellType;
+
+            if (spellType is eSpellType.StyleSpeedDecrease)
+                Services.PvPFightTrackingService.OnGroupPvPPeel(caster, target);
+            else if (IsCastCrowdControlSnareOrRoot(spellType))
+                Services.PvPFightTrackingService.OnGroupPvPCrowdControl(caster, target);
+        }
+
+        private static bool IsCastCrowdControlSnareOrRoot(eSpellType spellType)
+        {
+            return spellType is
+                eSpellType.SpeedDecrease or
+                eSpellType.UnbreakableSpeedDecrease or
+                eSpellType.DamageSpeedDecrease or
+                eSpellType.DamageSpeedDecreaseNoVariance or
+                eSpellType.HereticSpeedDecrease or
+                eSpellType.HereticDamageSpeedDecrease or
+                eSpellType.VampSpeedDecrease or
+                eSpellType.WarlockSpeedDecrease or
+                eSpellType.MLUnbreakableSnare or
+                eSpellType.TangleSnare;
         }
     }
 }

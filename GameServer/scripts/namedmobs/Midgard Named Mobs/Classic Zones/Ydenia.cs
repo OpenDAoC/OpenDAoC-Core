@@ -8,7 +8,7 @@ namespace DOL.GS
 {
 	public class Ydenia : GameEpicNPC
 	{
-		public Ydenia() : base() { }
+		public Ydenia() : base() { IsNamed = true; }
 
 		public override int GetResist(eDamageType damageType)
 		{
@@ -52,7 +52,7 @@ namespace DOL.GS
 			base.AddToWorld();
 			return true;
 		}
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			var throwPlayer = TempProperties.GetProperty<ECSGameTimer>("ydenia_teleport");//cancel teleport
 			if (throwPlayer != null)
@@ -60,7 +60,7 @@ namespace DOL.GS
 				throwPlayer.Stop();
 				TempProperties.RemoveProperty("ydenia_teleport");
 			}
-			base.ProcessDeath(killer);
+			base.ProcessDeath(killer, measure);
         }
 		public override void DealDamage(AttackData ad)
 		{

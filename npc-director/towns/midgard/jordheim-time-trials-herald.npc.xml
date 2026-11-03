@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="jordheim-time-trials-herald"
+     version="2"
+     name="Runa Sandsdottir"
+     model="177"
+     level="50"
+     size="50"
+     realm="2"
+     speed="0"
+     guild="Keeper of the Trials"
+     thinkInterval="1000">
+    <!-- Sends Midgard's warriors to their Time Trials Portal in Gotar. -->
+    <spawn regionId="101"
+           x="31906"
+           y="27004"
+           z="8814"
+           heading="2048" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <emote name="Cheer" />
+            <say-to-player target="event-player">Hail, {player.name}! The skalds only sing of those who are swift as well as bold. In the Time Trials your warband races the falling sand for glory.</say-to-player>
+            <say-to-player target="event-player">Make for the Time Trials Portal in Gotar. The Trial Guide there will send your warband through when you are ready.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>

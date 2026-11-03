@@ -1,5 +1,6 @@
 using System;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerRules;
 
 namespace DOL.GS.Spells
 {
@@ -22,9 +23,6 @@ namespace DOL.GS.Spells
 
 			bool healed = false;
 
-			if (Spell.Value < 0 && m_caster is GamePlayer player)
-				Spell.Value = (Spell.Value * -0.01) * player.MaxMana;
-
 			int spellValue = (int)Math.Round(Spell.Value);
 
 			foreach (GameLiving healTarget in targets)
@@ -37,9 +35,9 @@ namespace DOL.GS.Spells
 					|| ((GamePlayer)healTarget).CharacterClass is PlayerClass.ClassMaulerMid))
 					continue;
 
-				if (Spell.Value < 0)
+				if (Spell.Value < 0 && healTarget != null)
 					// Restore a percentage of the target's mana
-					spellValue = (int)Math.Round((Spell.Value * -0.01) * healTarget.MaxMana);
+					spellValue = (int)Math.Round(Spell.Value * -0.01 * healTarget.MaxMana);
 
 				healed |= HealTarget(healTarget, spellValue);
 			}
@@ -84,6 +82,12 @@ namespace DOL.GS.Spells
 			// we can't heal people we can attack
 			if (GameServer.ServerRules.IsAllowedToAttack(Caster, target, true))
 				return false;
+
+			if (!GameServer.ServerRules.IsAllowedToHelp(Caster, target, Spell.Pulse != 0))
+				return false;
+
+			if (RaidEncounter.HasActiveEncounters && AbstractServerRules.TryGetPlayerOwner(Caster, out GamePlayer raidCaster) && AbstractServerRules.TryGetPlayerOwner(target, out GamePlayer raidTarget))
+				RaidEncounter.RecordHelpActivity(raidCaster, raidTarget);
 
 			if (!target.IsAlive)
 			{

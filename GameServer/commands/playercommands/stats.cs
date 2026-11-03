@@ -28,7 +28,13 @@ namespace DOL.GS.Commands
                 client.Player.Statistics.DisplayServerStatistics(client, args[1], playerName);
             }
             else
+            {
                 DisplayMessage(client, client.Player.Statistics.GetStatisticsMessage());
+
+                // [BT]
+                if (client.Player is BTPlayer btp)
+                    DisplayMessage(client,$"Bounty Cash-Out Available: {btp.FrontierParticipant.StealableBountyPool}");
+            }
         }
     }
 }

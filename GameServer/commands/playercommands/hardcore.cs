@@ -24,21 +24,35 @@ namespace DOL.GS
             GameEventMgr.RemoveHandler(GamePlayerEvent.GameEntered, new DOLEventHandler(HCPlayerEntered));
         }
 
-        public static void HandleDeath(GamePlayer player)
+        public static void HandleDeath(GamePlayer player, bool notify = true)
         {
-            GameServiceUtils.KickPlayerToCharScreen(player);
-            CharacterCreateRequestHandler.DeleteCharacter(player.Client, player.DBCharacter);
+            if (player?.DBCharacter == null)
+                return;
+
+            if (player.DeathCount == 0)
+                player.DeathCount = 1;
+
+            GameServer.Database.SaveObject(player.DBCharacter);
+
+            if (notify)
+                player.Out.SendMessage("Your character has fallen in a permanent-death mode. This character is now sealed in stone and cannot be played again.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
 
         private static void HCPlayerEntered(DOLEvent e, object sender, EventArgs arguments)
         {
-            if (sender is not GamePlayer player || !player.HCFlag || player.DeathCount == 0)
+            if (sender is not GamePlayer player)
                 return;
 
-            if (Log.IsWarnEnabled)
-                Log.Warn($"[HARDCORE] player {player.Name} has {player.DeathCount} deaths and has been removed from the database.");
+            // If player has died while a permanent-death mode was active, keep the character
+            // visible in character select but prevent bypassing the lock by reconnecting.
+            if (player.HasPermanentDeathMode && player.DeathCount > 0)
+            {
+                if (Log.IsWarnEnabled)
+                    Log.Warn($"[CHARACTER MODE] player {player.Name} has {player.DeathCount} deaths and is locked by permanent death.");
 
-            HandleDeath(player);
+                HandleDeath(player);
+                player.Client.Out.SendPlayerQuit(false);
+            }
         }
     }
 }
@@ -62,7 +76,7 @@ namespace DOL.GS.Commands
 
             if (client.Player.HCFlag)
             {
-                client.Out.SendMessage("Your Hardcore flag is ON! Death will result in the character deletion.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                client.Out.SendMessage("Your Hardcore mode is ON! Death will result in the character deletion.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return;
             }
 
@@ -81,7 +95,7 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            client.Out.SendCustomDialog("Do you really want to activate the Hardcore flag? Death will be permanent.", new CustomDialogResponse(HardcoreResponseHandler));
+            client.Out.SendCustomDialog("Do you really want to activate Hardcore mode? Death will be permanent until you complete level 50.", new CustomDialogResponse(HardcoreResponseHandler));
         }
 
         protected virtual void HardcoreResponseHandler(GamePlayer player, byte response)
@@ -96,8 +110,7 @@ namespace DOL.GS.Commands
 
                 player.Emote(eEmote.StagFrenzy);
                 player.HCFlag = true;
-                player.Out.SendMessage("Your HARDCORE flag is ON. Your character will be deleted at death.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                player.CurrentTitle = new HardCoreTitle();
+                player.Out.SendMessage("Your HARDCORE mode is ON. Your character will be deleted at death.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
             else
                 player.Out.SendMessage("Use the command again if you change your mind.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -126,7 +139,7 @@ namespace DOL.GS.PlayerTitles
 
         public override bool IsSuitable(GamePlayer player)
         {
-            return player.HCFlag || player.HCCompleted;
+            return player.HCCompleted || player.HCFlag;
         }
     }
 }

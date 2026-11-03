@@ -15,17 +15,22 @@ namespace DOL.GS.Commands
         const string LINE_RESPEC = "line_respec";
         const string BUY_RESPEC = "buy_respec";
         const string CHAMP_RESPEC = "champion_respec";
+        const string FREE_LEVEL_RESPEC = "free_level_respec";
         
         public void OnCommand(GameClient client, string[] args)
         {
             if (args.Length < 2)
             {
-                if (ServerProperties.Properties.FREE_RESPEC || client.Player.Level < 50)
+                if (ServerProperties.Properties.FREE_RESPEC || RespecWindowPolicy.IsEligibleForFreeRespec(client.Player))
                 {
                     DisplayMessage(client, "Target any trainer and use:");
                     DisplayMessage(client, "/respec ALL to respec all skills");
                     DisplayMessage(client, "/respec <line name> to respec a single skill line");
                     DisplayMessage(client, "/respec REALM to respec realm abilities");
+                    if (CharacterModeRules.IsI50(client.Player))
+                        DisplayMessage(client, "Respecs are always free for your i50 character.");
+                    else
+                        DisplayMessage(client, $"Your current level has a free respec window for the first {RespecWindowPolicy.FreeWindowHours} hours played at this level.");
                     //DisplayMessage(client, "/respec CHAMPION to respec champion abilities");
                     return;
                 }
@@ -67,6 +72,7 @@ namespace DOL.GS.Commands
                 return;
             }
 
+            bool hasFreeLevelRespec = ServerProperties.Properties.FREE_RESPEC || RespecWindowPolicy.IsEligibleForFreeRespec(client.Player);
             switch (args[1].ToLower())
             {
                 //case "buy":
@@ -93,7 +99,7 @@ namespace DOL.GS.Commands
                 //	}
                 case "all":
                     {
-                        if (/*client.Player.Level >= 50 || */TimeSpan.FromSeconds(client.Player.PlayedTimeSinceLevel).Hours > 24)
+                        if (!hasFreeLevelRespec)
                         {
                             // Check for full respecs.
                             if ( client.Player.RespecAmountAllSkill < 1
@@ -106,6 +112,7 @@ namespace DOL.GS.Commands
 
                         client.Out.SendCustomDialog("CAUTION: All respec changes are final with no second chance. Proceed carefully!", new CustomDialogResponse(RespecDialogResponse));
                         client.Player.TempProperties.SetProperty(ALL_RESPEC, true);
+                        client.Player.TempProperties.SetProperty(FREE_LEVEL_RESPEC, hasFreeLevelRespec);
 
                         break;
                     }
@@ -125,7 +132,7 @@ namespace DOL.GS.Commands
                 //	}
                 case "realm":
                     {
-                        if (/*client.Player.Level >= 50 || */TimeSpan.FromSeconds(client.Player.PlayedTimeSinceLevel).Hours > 24)
+                        if (!hasFreeLevelRespec)
                         {
                             if (client.Player.RespecAmountRealmSkill < 1
                                 && !ServerProperties.Properties.FREE_RESPEC)
@@ -136,6 +143,7 @@ namespace DOL.GS.Commands
                         }
                         client.Out.SendCustomDialog("CAUTION: All respec changes are final with no second chance. Proceed carefully!", new CustomDialogResponse(RespecDialogResponse));
                         client.Player.TempProperties.SetProperty(RA_RESPEC, true);
+                        client.Player.TempProperties.SetProperty(FREE_LEVEL_RESPEC, hasFreeLevelRespec);
                         break;
                     }
                 //case "champion":
@@ -150,7 +158,7 @@ namespace DOL.GS.Commands
                 //	}
                 default:
                     {
-                        if (/*client.Player.Level >= 50 || */TimeSpan.FromSeconds(client.Player.PlayedTimeSinceLevel).Hours > 24)
+                        if (!hasFreeLevelRespec)
                         {
                             // Check for single-line respecs.
                             if (client.Player.RespecAmountSingleSkill < 1
@@ -162,7 +170,8 @@ namespace DOL.GS.Commands
                         }
 
                         string lineName = string.Join(" ", args, 1, args.Length - 1);
-                        Specialization specLine = client.Player.GetSpecializationByName(lineName);
+                        Specialization specLine = client.Player.GetSpecializationByName(lineName)
+                            ?? client.Player.GetSpecializationByName(lineName + "s");
 
                         if (specLine == null)
                         {
@@ -177,6 +186,7 @@ namespace DOL.GS.Commands
 
                         client.Out.SendCustomDialog("CAUTION: All respec changes are final with no second chance. Proceed carefully!", new CustomDialogResponse(RespecDialogResponse));
                         client.Player.TempProperties.SetProperty(LINE_RESPEC, specLine);
+                        client.Player.TempProperties.SetProperty(FREE_LEVEL_RESPEC, hasFreeLevelRespec);
                         break;
                     }
             }
@@ -189,15 +199,17 @@ namespace DOL.GS.Commands
 
             int specPoints = player.SkillSpecialtyPoints;
             int realmSpecPoints = player.RealmSpecialtyPoints;
+            bool useRespecPoint = !player.TempProperties.GetProperty<bool>(FREE_LEVEL_RESPEC);
+            player.TempProperties.RemoveProperty(FREE_LEVEL_RESPEC);
 
             if (player.TempProperties.GetProperty<bool>(ALL_RESPEC))
             {
-                player.RespecAll();
+                player.RespecAll(useRespecPoint);
                 player.TempProperties.RemoveProperty(ALL_RESPEC);
             }
             if (player.TempProperties.GetProperty<bool>(RA_RESPEC))
             {
-                player.RespecRealm();
+                player.RespecRealm(useRespecPoint);
                 player.TempProperties.RemoveProperty(RA_RESPEC);
             }
             if (player.TempProperties.GetProperty<bool>(CHAMP_RESPEC))
@@ -208,7 +220,7 @@ namespace DOL.GS.Commands
             Specialization specLine = player.TempProperties.GetProperty<Specialization>(LINE_RESPEC);
             if (specLine != null)
             {
-                player.RespecSingle(specLine);
+                player.RespecSingle(specLine, useRespecPoint);
                 player.TempProperties.RemoveProperty(LINE_RESPEC);
             }
             if (player.TempProperties.GetProperty<bool>(BUY_RESPEC))
@@ -236,6 +248,10 @@ namespace DOL.GS.Commands
 
             player.RefreshSpecDependantSkills(false);
             player.Out.SendUpdatePlayerSkills(true);
+
+            if (player is BTPlayer btPlayer)
+                btPlayer.castingComponent.UpdateSequences();
+
             player.Out.SendUpdatePoints();
             player.Out.SendUpdatePlayer();
             player.SendTrainerWindow();
