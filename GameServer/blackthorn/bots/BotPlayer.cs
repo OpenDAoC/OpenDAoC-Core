@@ -158,6 +158,17 @@ namespace DOL.GS.Bots
             return true;
         }
 
+        /// <summary>Autobots in combat in Old Thidranki regenerate power 5x as fast.</summary>
+        private const int ThidrankiCombatPowerRegenMultiplier = 5;
+
+        protected override int PowerRegenerationTimerCallback(ECSGameTimer selfRegenerationTimer)
+        {
+            int period = base.PowerRegenerationTimerCallback(selfRegenerationTimer);
+            if (period > 0 && InCombat && ThidrankiWarfront.In(this))
+                period = Math.Max(1, period / ThidrankiCombatPowerRegenMultiplier);
+            return period;
+        }
+
         public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)
         {
             if (AutoBot != null && enemy is GameNPC)
