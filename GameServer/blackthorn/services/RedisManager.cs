@@ -479,6 +479,30 @@ namespace DOL.GS.Services
             }
         }
 
+        /// <summary>
+        /// Deletes a Redis list without creating an async state machine. This is used by
+        /// synchronous cleanup paths such as autonomous-bot deletion.
+        /// </summary>
+        public static bool DeleteList(string key)
+        {
+            if (string.IsNullOrEmpty(key) || string.IsNullOrEmpty(ServerProperties.Properties.REDIS_URL))
+                return false;
+
+            try
+            {
+                EnsureConnection();
+                bool deleted = _database.KeyDelete(key);
+                if (log.IsDebugEnabled)
+                    log.Debug($"Redis list '{key}' deleted: {deleted}");
+                return deleted;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error deleting Redis list '{key}'", ex);
+                return false;
+            }
+        }
+
         public static bool TryIncrementCounterWithLeaderboard(string counterKey, string leaderboardKey, out long count)
         {
             count = 0;

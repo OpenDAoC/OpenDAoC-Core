@@ -28,7 +28,9 @@ namespace DOL.GS
         private const int MaxWriteAttempts = 60;
         private const int RetryDelayMs = 5_000;
         private static readonly ConcurrentQueue<PendingDiscovery> PendingWrites = new();
-        private static readonly ConcurrentDictionary<PendingDiscovery, byte> Unpersisted = new();
+        // Keep only one pending row for a character/account and entity. Account-wide
+        // discoveries can be reported by several characters before the writer catches up.
+        private static readonly ConcurrentDictionary<PendingDiscoveryKey, PendingDiscovery> Unpersisted = new();
         private static readonly AutoResetEvent WriterSignal = new(false);
         private static readonly object WriterLifecycleLock = new();
         private static Thread _writerThread;
@@ -44,6 +46,19 @@ namespace DOL.GS
             public bool LegacyWritten;
             public bool NormalizedWritten;
             public int Attempts;
+        }
+
+        private readonly record struct PendingDiscoveryKey(string CharacterId, string AccountName, string EntityKey);
+
+        private static PendingDiscoveryKey GetPendingKey(PendingDiscovery pending)
+        {
+            // Account-wide rows are unique by account and entity, not by the character
+            // that happened to discover them. CharacterId remains on the value because
+            // the legacy row still records the discovering character.
+            return new PendingDiscoveryKey(
+                pending.AccountName == null ? pending.CharacterId : null,
+                pending.AccountName,
+                pending.EntityKey);
         }
 
         private const string NormalizedLoadSql = @"
@@ -204,7 +219,9 @@ WHERE ae.account_name = @accountName;";
 
         private static void EnqueueWrite(PendingDiscovery pending)
         {
-            Unpersisted.TryAdd(pending, 0);
+            if (!Unpersisted.TryAdd(GetPendingKey(pending), pending))
+                return;
+
             PendingWrites.Enqueue(pending);
             EnsureWriterStarted();
             WriterSignal.Set();
@@ -284,11 +301,11 @@ WHERE ae.account_name = @accountName;";
 
                 if (written)
                 {
-                    Unpersisted.TryRemove(pending, out _);
+                    Unpersisted.TryRemove(GetPendingKey(pending), out _);
                 }
                 else if (retry == null || ++pending.Attempts >= MaxWriteAttempts)
                 {
-                    Unpersisted.TryRemove(pending, out _);
+                    Unpersisted.TryRemove(GetPendingKey(pending), out _);
                     Log.Error($"Giving up on exploration '{pending.EntityKey}' for character {pending.CharacterId}; it stays explored only until relog.");
                 }
                 else
@@ -330,9 +347,9 @@ WHERE ae.account_name = @accountName;";
                 return;
             }
 
-            foreach (KeyValuePair<PendingDiscovery, byte> entry in Unpersisted)
+            foreach (KeyValuePair<PendingDiscoveryKey, PendingDiscovery> entry in Unpersisted)
             {
-                PendingDiscovery pending = entry.Key;
+                PendingDiscovery pending = entry.Value;
                 bool matches = pending.AccountName != null
                     ? string.Equals(pending.AccountName, accountName, StringComparison.Ordinal)
                     : characterId != null && string.Equals(pending.CharacterId, characterId, StringComparison.Ordinal);

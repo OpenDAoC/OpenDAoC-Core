@@ -14,6 +14,28 @@ namespace DOL.GS.Bots
         private long _lastMovementProgressAt;
         private bool _hasMoveRequest;
         private long _lastMoveAttemptAt;
+        private string _lastLoggedTickError = string.Empty;
+        private long _lastTickErrorLoggedAt;
+        private int _suppressedTickErrors;
+
+        private const long TickErrorLogIntervalMilliseconds = 60_000;
+
+        internal bool ShouldLogTickError(string error, long now, out int suppressed)
+        {
+            bool changed = !string.Equals(_lastLoggedTickError, error, StringComparison.Ordinal);
+            if (changed || now - _lastTickErrorLoggedAt >= TickErrorLogIntervalMilliseconds)
+            {
+                suppressed = _suppressedTickErrors;
+                _suppressedTickErrors = 0;
+                _lastLoggedTickError = error;
+                _lastTickErrorLoggedAt = now;
+                return true;
+            }
+
+            _suppressedTickErrors++;
+            suppressed = 0;
+            return false;
+        }
 
         private void RecordMovementProgress(long now)
         {

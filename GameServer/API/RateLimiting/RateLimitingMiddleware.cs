@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using BlackthornLauncher;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using System.Net;
 using DOL.GS.Metrics.Meters;
 
@@ -55,6 +56,7 @@ namespace DOL.GS.API.RateLimiting
 
             // Get client identifier (BT token or IP address)
             string clientId = GetClientIdentifier(context, path);
+            string metricPath = GetMetricPath(context);
             
             // Check if the request is allowed
             if (!await _rateLimitStore.IsAllowedAsync(clientId, path))
@@ -65,7 +67,7 @@ namespace DOL.GS.API.RateLimiting
                 log.Warn($"Rate limit exceeded on path {path}");
                 
                 // Record rate limit hit in metrics
-                ApiRateLimitMeter.RecordRateLimitHit(path);
+                ApiRateLimitMeter.RecordRateLimitHit(metricPath);
                 
                 context.Response.StatusCode = (int)HttpStatusCode.TooManyRequests;
                 context.Response.ContentType = "application/json";
@@ -75,7 +77,7 @@ namespace DOL.GS.API.RateLimiting
             }
             
             // Record successful request in metrics
-            ApiRateLimitMeter.RecordRequest(path);
+            ApiRateLimitMeter.RecordRequest(metricPath);
             
             // Continue with the request
             await _next(context);
@@ -103,6 +105,19 @@ namespace DOL.GS.API.RateLimiting
             }
 
             return false;
+        }
+
+        private static string GetMetricPath(HttpContext context)
+        {
+            if (context.GetEndpoint() is RouteEndpoint endpoint
+                && !string.IsNullOrWhiteSpace(endpoint.RoutePattern.RawText))
+            {
+                return endpoint.RoutePattern.RawText;
+            }
+
+            // Never use Request.Path as a metric key. It may contain an arbitrary
+            // identifier and would turn one registered endpoint into unbounded state.
+            return ApiRateLimitMeter.UnmatchedRoute;
         }
 
         private static string NormalizePath(string path)

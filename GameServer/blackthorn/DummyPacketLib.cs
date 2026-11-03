@@ -49,6 +49,13 @@ namespace DOL.GS
         public bool AutoRespondToDialogs { get; set; } = true;
 
         /// <summary>
+        /// Player to pass to callbacks when a headless client automatically answers a dialog.
+        /// Real packet libraries receive this from the client session; dummy clients must provide
+        /// it explicitly so callbacks can execute the same player gameplay path.
+        /// </summary>
+        public GamePlayer AutoResponsePlayer { get; set; }
+
+        /// <summary>
         /// Keep everything sent, for tests. Off for bots: they live for hours and every update, message
         /// and sound piled up in these lists for good. With it off only the last few messages are kept.
         /// </summary>
@@ -99,7 +106,7 @@ namespace DOL.GS
                 // if (log.IsDebugEnabled)
                 //     log.Debug(string.Format("Accepting dialog: {0} {1}\n\"{2}\"", callback.Target, callback.Method, msg));
                 if (AutoRespondToDialogs)
-                    dialog.Respond(null, 1);
+                    dialog.Respond(AutoResponsePlayer, 1);
             }
         }
 

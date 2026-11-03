@@ -130,6 +130,28 @@ public sealed class ExplorationStorageServiceTests : IDisposable
 
     [Fact]
     [Trait("Category", "Unit")]
+    public void AccountWideDiscoveryCoalescesAcrossCharactersWhileWriteIsPending()
+    {
+        BTPlayer first = CreatePlayer();
+        BTPlayer second = CreatePlayer(new DbCoreCharacter
+        {
+            ObjectId = Guid.NewGuid().ToString(),
+            AccountName = first.DBCharacter.AccountName
+        });
+        string key = UniqueKey();
+        _database.Gate.Reset();
+
+        Assert.True(ExplorationStorageService.TryMarkExplored(first, key, "zonetome", accountWide: true));
+        Assert.True(ExplorationStorageService.TryMarkExplored(second, key, "zonetome", accountWide: true));
+
+        _database.Gate.Set();
+        Assert.True(ExplorationStorageService.FlushPendingWrites(FlushTimeout));
+        Assert.Equal(1, _database.LegacyRows(first.DBCharacter.ObjectId, key));
+        Assert.Equal(0, _database.LegacyRows(second.DBCharacter.ObjectId, key));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void AreaDiscovery_WithoutWritableStore_DoesNotMarkExplored()
     {
         Properties.EXPLORATION_LEGACY_WRITE_ENABLED = false;

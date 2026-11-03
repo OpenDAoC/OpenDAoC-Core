@@ -14,13 +14,19 @@ namespace DOL.GS.API.RateLimiting
         private static readonly ConcurrentDictionary<string, int> _requestCounts = new ConcurrentDictionary<string, int>();
 
         /// <summary>
+        /// Metric key used when routing has not produced an endpoint. Request paths are
+        /// deliberately never used as a fallback because they can contain arbitrary IDs.
+        /// </summary>
+        internal const string UnmatchedRoute = "<unmatched>";
+
+        /// <summary>
         /// Record a rate limit hit for an endpoint
         /// </summary>
-        public static void RecordRateLimitHit(string path)
+        internal static void RecordRateLimitHit(string routeTemplate)
         {
             try
             {
-                _rateLimitHits.AddOrUpdate(path, 1, (_, count) => count + 1);
+                _rateLimitHits.AddOrUpdate(routeTemplate ?? UnmatchedRoute, 1, (_, count) => count + 1);
             }
             catch (Exception ex)
             {
@@ -31,11 +37,11 @@ namespace DOL.GS.API.RateLimiting
         /// <summary>
         /// Record a successful request for an endpoint
         /// </summary>
-        public static void RecordRequest(string path)
+        internal static void RecordRequest(string routeTemplate)
         {
             try
             {
-                _requestCounts.AddOrUpdate(path, 1, (_, count) => count + 1);
+                _requestCounts.AddOrUpdate(routeTemplate ?? UnmatchedRoute, 1, (_, count) => count + 1);
             }
             catch (Exception ex)
             {

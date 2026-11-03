@@ -419,6 +419,7 @@ namespace DOL.GS.Bots
 
                 BotPlayer bot = new(client, character, profile, owner);
                 client.Player = bot;
+                ((DummyPacketLib)client.Out).AutoResponsePlayer = bot;
                 bot.LoadFromDatabase(character);
                 bot.X = character.Xpos;
                 bot.Y = character.Ypos;

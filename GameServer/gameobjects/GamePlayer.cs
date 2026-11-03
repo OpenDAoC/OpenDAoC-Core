@@ -14159,6 +14159,12 @@ namespace DOL.GS
             return $"FIRST_MOB_KILLS_{InternalID}";
         }
 
+        internal static void DeleteFirstTimeMobKills(string characterId)
+        {
+            if (!string.IsNullOrEmpty(characterId))
+                RedisManager.DeleteList($"FIRST_MOB_KILLS_{characterId}");
+        }
+
         /// <summary>
         /// Get the player ID used for quests.  Usually InternalID, provided for customization
         /// </summary>

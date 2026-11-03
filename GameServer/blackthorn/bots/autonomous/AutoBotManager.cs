@@ -706,7 +706,9 @@ namespace DOL.GS.Bots
             WeakReference<BotPlayer> weakBot = new(bot);
             BotWrites.EnqueueLatest(key, () =>
             {
-                if (!weakBot.TryGetTarget(out BotPlayer current))
+                if (!weakBot.TryGetTarget(out BotPlayer current)
+                    || current.ObjectState == GameObject.eObjectState.Deleted
+                    || current.AutoBot == null)
                     return;
                 try
                 {
@@ -837,6 +839,11 @@ namespace DOL.GS.Bots
         {
             try
             {
+                // First-kill progress is stored separately from the bot character row.
+                // Remove it with the rest of the bot's records so repeated test runs do
+                // not leave one Redis list behind per deleted bot.
+                GamePlayer.DeleteFirstTimeMobKills(characterId);
+
                 var items = GameServer.Database.SelectObjects<DbInventoryItem>(DB.Column("OwnerID").IsEqualTo(characterId));
                 if (items.Count > 0)
                     GameServer.Database.DeleteObject(items);

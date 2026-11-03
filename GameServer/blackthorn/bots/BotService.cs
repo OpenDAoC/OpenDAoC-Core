@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace DOL.GS.Bots
 {
@@ -85,9 +84,17 @@ namespace DOL.GS.Bots
             }
             catch (Exception e)
             {
-                bot.Brain.LastError = $"{e.GetType().Name}: {e.Message} at {e.StackTrace?.Split('\n').FirstOrDefault()?.Trim()}";
-                if (log.IsErrorEnabled)
-                    log.Error($"Bot {bot.Name} tick failed", e);
+                string stackTrace = e.StackTrace;
+                int firstLineEnd = stackTrace?.IndexOf('\n') ?? -1;
+                string firstFrame = firstLineEnd >= 0 ? stackTrace[..firstLineEnd].Trim() : stackTrace?.Trim();
+                string error = $"{e.GetType().Name}: {e.Message} at {firstFrame}";
+                bot.Brain.LastError = error;
+                if (log.IsErrorEnabled
+                    && bot.Brain.ShouldLogTickError(error, Environment.TickCount64, out int suppressed))
+                {
+                    string suffix = suppressed > 0 ? $" ({suppressed} repeated errors suppressed)" : string.Empty;
+                    log.Error($"Bot {bot.Name} tick failed{suffix}", e);
+                }
             }
         }
 

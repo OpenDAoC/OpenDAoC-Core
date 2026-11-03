@@ -41,4 +41,16 @@ public class DummyPacketCaptureTests
         Assert.True(packets.Capture);
         Assert.Equal((ushort)42, Assert.Single(packets.DeletedObjectIds));
     }
+
+    [Fact]
+    public void AutomaticDialogResponsesUseTheConfiguredHeadlessPlayer()
+    {
+        GamePlayer player = GamePlayer.CreateTestableGamePlayer();
+        GamePlayer respondingPlayer = null;
+        var packets = new DummyPacketLib { AutoResponsePlayer = player };
+
+        packets.SendCustomDialog("Confirm", (callbackPlayer, _) => respondingPlayer = callbackPlayer);
+
+        Assert.Same(player, respondingPlayer);
+    }
 }
