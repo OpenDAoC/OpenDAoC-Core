@@ -1115,12 +1115,14 @@ namespace DOL.GS
         internal const string CatalogVersionHeader = "BT-Catalog-Version";
 
         /// <summary>
-        /// Everything a player's available-quest catalog is keyed on, as the human snapshot cache in
-        /// <see cref="GetPlayerAvailableQuestSnapshot"/> compares it. Read it before building the catalog.
+        /// Everything a player's available-quest catalog is keyed on. Read it before building the catalog.
+        /// It follows the quests held and finished (<see cref="BTPlayer.QuestSetVersion"/>), not their
+        /// progress: a questing bot's progress moved before nearly every one-minute poll, so the "unchanged"
+        /// reply was almost never sent and each poll rebuilt, sent and parsed the whole catalog (about 100 KB).
         /// </summary>
         internal static string CatalogStateToken(BTPlayer player, bool capQuestXpToPlayerLevel) =>
             string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                $"{player.QuestStateVersion}.{player.ExplorationStateVersion}.{AvailableQuestCatalogVersion}.{(int) player.Realm}.{player.Level}.{player.LevelToUse}.{(int) player.BolsterType}.{(capQuestXpToPlayerLevel ? 1 : 0)}");
+                $"{player.QuestSetVersion}.{player.ExplorationStateVersion}.{AvailableQuestCatalogVersion}.{(int) player.Realm}.{player.Level}.{player.LevelToUse}.{(int) player.BolsterType}.{(capQuestXpToPlayerLevel ? 1 : 0)}");
 
         private sealed class GetQuestsResponse
         {

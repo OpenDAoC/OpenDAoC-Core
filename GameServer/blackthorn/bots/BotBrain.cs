@@ -193,11 +193,30 @@ namespace DOL.GS.Bots
             }
 
             if (_moving && _bot.IsAlive)
+            {
+                long stepStarted = ECS.Debug.Diagnostics.BeginPerfCounter();
                 Step(now);
+                ECS.Debug.Diagnostics.EndPerfCounter("Bots.Step", stepStarted);
+            }
 
             if (now < _nextThink)
                 return;
 
+            // Bots.Think holds the timed parts below (Bots.Heal, Bots.Target, ...): what it allocates
+            // beyond them is the untimed rest of a think.
+            long thinkStarted = ECS.Debug.Diagnostics.BeginPerfCounter();
+            try
+            {
+                Think(now);
+            }
+            finally
+            {
+                ECS.Debug.Diagnostics.EndPerfCounter("Bots.Think", thinkStarted);
+            }
+        }
+
+        private void Think(long now)
+        {
             long elapsed = _lastTick == 0 ? ThinkInterval : Math.Clamp(now - _lastTick, 1, 1000);
             _lastTick = now;
             RecordMovementProgress(now);

@@ -211,6 +211,31 @@ public sealed partial class AutonomousBotWorldTests
     }
 
     [Fact]
+    public void QuestCatalogTokenIgnoresProgressButFollowsTheQuestsHeld()
+    {
+        Region region = EnsureWorld();
+        GamePlayer gm = TestWorld.CreatePlayer(region, 30_000, 30_000, privLevel: (uint) ePrivLevel.GM);
+        Assert.True(AutoBotManager.TrySpawn(gm, 1, eRealm.Albion, 20, null, out BotParty party, out string error), error);
+        try
+        {
+            BotPlayer bot = party.Members[0];
+            string token = GetQuests.CatalogStateToken(bot, false);
+            long journal = bot.QuestStateVersion;
+            // A kill or step moves the journal, which a bot polls for, but not the catalog it is offered.
+            bot.OnQuestProgressChanged();
+            Assert.NotEqual(journal, bot.QuestStateVersion);
+            Assert.Equal(token, GetQuests.CatalogStateToken(bot, false));
+            // Taking, finishing or dropping a quest changes what is on offer.
+            bot.OnQuestsChanged();
+            Assert.NotEqual(token, GetQuests.CatalogStateToken(bot, false));
+        }
+        finally
+        {
+            AutoBotManager.Delete(party);
+        }
+    }
+
+    [Fact]
     public void RealmObjectiveGathersEligibleBotsBeforeAttackingAndClearRestoresPlanning()
     {
         Region region = EnsureWorld();

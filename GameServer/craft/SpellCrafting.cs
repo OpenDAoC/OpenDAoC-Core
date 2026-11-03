@@ -473,18 +473,52 @@ namespace DOL.GS
 				if (!IsSpellcraftEnhancementItemInUse(player, item) || !TryGetSpellcraftEnhancementTier(item, out _))
 					continue;
 
-				foreach (Spell spell in GetSpellcraftEnhancementSpells(item))
-				{
-					int slot = GetSpellcraftEnhancementSpellSlot(spell);
-					if (slot == UnselectedSpellcraftEnhancementSpellSlot)
-						continue;
+				Spell spell = GetEquippedSpellcraftEnhancementSpell(item);
+				if (spell == null)
+					continue;
 
-					if (!bestSpellsBySlot.TryGetValue(slot, out var existing) || IsSpellcraftEnhancementSpellBetter(spell, existing.Spell))
-						bestSpellsBySlot[slot] = (item, spell);
-				}
+				int slot = GetSpellcraftEnhancementSpellSlot(spell);
+				if (slot == UnselectedSpellcraftEnhancementSpellSlot)
+					continue;
+
+				if (!bestSpellsBySlot.TryGetValue(slot, out var existing) || IsSpellcraftEnhancementSpellBetter(spell, existing.Spell))
+					bestSpellsBySlot[slot] = (item, spell);
 			}
 
 			return bestSpellsBySlot;
+		}
+
+		private readonly record struct EquippedEnhancementSpellKey(string SourceKey, string SourceName, int Level, int Tier,
+			SpellcraftEnhancementSpellSpec Spec, int AwakeningStep);
+
+		// The range monitor asks every 2.5 s for each player wearing enhanced gear: building the spell
+		// (a DbSpell, its Spell and their strings) each time was most of TimerService's garbage. An item's
+		// spell depends only on the key, so it is built once and shared, always lasting until removed.
+		private static readonly ConcurrentDictionary<EquippedEnhancementSpellKey, Spell> EquippedEnhancementSpells = new();
+		private const int EquippedEnhancementSpellLimit = 4096;
+
+		private static Spell GetEquippedSpellcraftEnhancementSpell(DbInventoryItem item)
+		{
+			if (!TryGetSpellcraftEnhancementTier(item, out int tier))
+				return null;
+
+			SpellcraftEnhancementSpellSpec spec = GetSelectedSpellSpec(item, tier);
+			if (spec == null)
+				return null;
+
+			int awakeningStep = item.ItemData?.GetMetadata()?.AdditionalData?.SpellcraftStepsApplied ?? -1;
+			EquippedEnhancementSpellKey key = new(item.Id_nb ?? item.Name ?? string.Empty, item.Name, item.Level, tier, spec, awakeningStep);
+			if (EquippedEnhancementSpells.TryGetValue(key, out Spell spell))
+				return spell;
+
+			List<Spell> spells = GetSpellcraftEnhancementSpells(item);
+			spell = spells.Count == 0 ? null : spells[0];
+			if (spell != null)
+				spell.Duration = ushort.MaxValue * 1000;
+
+			if (EquippedEnhancementSpells.Count >= EquippedEnhancementSpellLimit)
+				EquippedEnhancementSpells.Clear();
+			return EquippedEnhancementSpells.GetOrAdd(key, spell);
 		}
 
 		public static void HandleZoneChanged(GamePlayer player, Zone oldZone, Zone newZone)
@@ -1066,7 +1100,7 @@ namespace DOL.GS
 
 		private static SpellcraftEnhancementSpellSpec GetSelectedSpellSpec(DbInventoryItem item, int tier)
 		{
-			List<SpellcraftEnhancementSpellSpec> specs = GetSpellSpecsForTier(tier);
+			IReadOnlyList<SpellcraftEnhancementSpellSpec> specs = GetSpellSpecsForTier(tier);
 			if (specs.Count == 0)
 				return null;
 
@@ -1101,14 +1135,14 @@ namespace DOL.GS
 
 		private static SpellcraftEnhancementSpellSpec GetSelectedSpellSpec(string sourceKey, int tier)
 		{
-			List<SpellcraftEnhancementSpellSpec> specs = GetSpellSpecsForTier(tier);
+			IReadOnlyList<SpellcraftEnhancementSpellSpec> specs = GetSpellSpecsForTier(tier);
 			if (specs.Count == 0)
 				return null;
 
 			return SelectSpellSpecForSource(specs, sourceKey, tier);
 		}
 
-		private static SpellcraftEnhancementSpellSpec SelectSpellSpecForSource(List<SpellcraftEnhancementSpellSpec> specs, string sourceKey, int tier)
+		private static SpellcraftEnhancementSpellSpec SelectSpellSpecForSource(IReadOnlyList<SpellcraftEnhancementSpellSpec> specs, string sourceKey, int tier)
 		{
 			if (specs == null || specs.Count == 0)
 				return null;
@@ -1175,7 +1209,13 @@ namespace DOL.GS
 		}
 
 
-		private static List<SpellcraftEnhancementSpellSpec> GetSpellSpecsForTier(int tier)
+		// The specs depend only on the tier and are never changed (init-only): build each tier's once.
+		private static readonly ConcurrentDictionary<int, IReadOnlyList<SpellcraftEnhancementSpellSpec>> SpellSpecsByTier = new();
+
+		private static IReadOnlyList<SpellcraftEnhancementSpellSpec> GetSpellSpecsForTier(int tier) =>
+			SpellSpecsByTier.GetOrAdd(tier, BuildSpellSpecsForTier);
+
+		private static IReadOnlyList<SpellcraftEnhancementSpellSpec> BuildSpellSpecsForTier(int tier)
 		{
 			List<SpellcraftEnhancementSpellSpec> specs = new()
 			{

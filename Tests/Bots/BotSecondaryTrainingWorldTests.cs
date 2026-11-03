@@ -140,7 +140,8 @@ public sealed partial class AutonomousBotWorldTests
             Assert.Equal(eCraftingSkill.WeaponCrafting, bot.CraftingPrimarySkill);
             Assert.Equal(eCraftingSkill.NoCrafting, bot.Economy.TrainingSkill);
             Assert.Equal(money, bot.GetCurrentMoney());
-            Assert.Equal(new[] { 1, 7, 1 }, catalogs.ToArray());
+            // Back on weaponcrafting the bot reads the list it fetched first: recipes are shared server data.
+            Assert.Equal(new[] { 1, 7 }, catalogs.ToArray());
             Assert.True(Array.IndexOf(queues.ToArray(), weapon.Id_nb) > 0);
             if (refuseFirstTrainingRecipe) Assert.Equal(1, queues.Count(id => id == training.Id_nb));
             Assert.True(BotEconomyPolicy.Count(bot, training.Id_nb) + BotEconomyPolicy.Count(bot, alternate.Id_nb) > 0);
