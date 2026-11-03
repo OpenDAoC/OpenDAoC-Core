@@ -121,7 +121,8 @@ namespace DOL.Database
             if (dirtyBindings.Count > 0 && tableHandler.LastUpdatedBinding != null)
             {
                 LastTimeRowUpdated = DateTime.UtcNow;
-                dirtyBindings.Add(tableHandler.LastUpdatedBinding);
+                if (!dirtyBindings.Contains(tableHandler.LastUpdatedBinding))
+                    dirtyBindings.Add(tableHandler.LastUpdatedBinding);
             }
 
             return dirtyBindings;
