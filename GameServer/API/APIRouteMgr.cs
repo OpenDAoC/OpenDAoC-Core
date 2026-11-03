@@ -125,6 +125,7 @@ namespace DOL.GS.API
             Func<HttpContext, Task> handlerFunc = async (context) =>
             {
                 long diagnosticsStartTimestamp = Diagnostics.IsPerfCountersEnabled ? Stopwatch.GetTimestamp() : 0;
+                ResponseByteCounter responseBytes = diagnosticsStartTimestamp != 0 ? ResponseByteCounter.Attach(context) : null;
 
                 try
                 {
@@ -169,8 +170,14 @@ namespace DOL.GS.API
                 }
                 finally
                 {
+                    if (responseBytes != null)
+                    {
+                        try { await responseBytes.DetachAsync(); }
+                        catch (Exception e) { log.Debug($"Flushing {routeInfo.Route} after counting its reply failed", e); }
+                    }
                     if (diagnosticsStartTimestamp != 0)
-                        Diagnostics.RecordApiRequest(routeInfo.Route, Stopwatch.GetElapsedTime(diagnosticsStartTimestamp).TotalMilliseconds);
+                        Diagnostics.RecordApiRequest(routeInfo.Route, Stopwatch.GetElapsedTime(diagnosticsStartTimestamp).TotalMilliseconds,
+                            responseBytes?.Bytes ?? -1);
                 }
             };
 

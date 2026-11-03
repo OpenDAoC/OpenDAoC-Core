@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Threading.Tasks;
 using ECS.Debug;
+using Microsoft.AspNetCore.Http;
 
 namespace Blackthorn.Bots.Tests;
 
@@ -53,6 +54,77 @@ public sealed class BotPerfCounterTests
         long allocated = GC.GetAllocatedBytesForCurrentThread();
         for (int i = 0; i < 10_000; i++) Diagnostics.EndPerfCounter(session.Id, Diagnostics.BeginPerfCounter());
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - allocated);
+    }
+
+    [Fact]
+    public void CountersReportWhatTheirThreadAllocatedWhileTheyRan()
+    {
+        using CounterSession session = new();
+        string inner = session.Id + "-inner";
+        try
+        {
+            // A counter begun and never ended (an exception) must not take the next counters' bytes.
+            Diagnostics.BeginPerfCounter();
+            long outerStarted = Diagnostics.BeginPerfCounter();
+            long innerStarted = Diagnostics.BeginPerfCounter();
+            GC.KeepAlive(new byte[100_000]);
+            Diagnostics.EndPerfCounter(inner, innerStarted);
+            GC.KeepAlive(new byte[50_000]);
+            Diagnostics.EndPerfCounter(session.Id, outerStarted);
+            Drain();
+
+            Assert.InRange(Value<long?>(session.SessionStats[inner]!, "AllocatedBytes")!.Value, 100_000, 110_000);
+            Assert.InRange(Value<long?>(session.SessionStats[session.Id]!, "AllocatedBytes")!.Value, 150_000, 165_000);
+        }
+        finally
+        {
+            session.SessionStats.Remove(inner);
+            session.SampleStats.Remove(inner);
+        }
+    }
+
+    [Fact]
+    public void CountersWithoutAKnownStartReportNoAllocation()
+    {
+        using CounterSession session = new();
+        Diagnostics.EndPerfCounter(session.Id, Diagnostics.BeginPerfCounter() - Stopwatch.Frequency);
+        Drain();
+        Assert.Null(session.SessionStats[session.Id]!.GetType().GetProperty("AllocatedBytes")!.GetValue(session.SessionStats[session.Id]));
+    }
+
+    [Fact]
+    public async Task ApiReplyBytesAreCountedAndTheBodyIsPutBack()
+    {
+        Microsoft.AspNetCore.Http.DefaultHttpContext context = new();
+        System.IO.MemoryStream body = new();
+        context.Response.Body = body;
+        var original = context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpResponseBodyFeature>();
+
+        ResponseByteCounter counter = ResponseByteCounter.Attach(context);
+        await Microsoft.AspNetCore.Http.HttpResponseJsonExtensions.WriteAsJsonAsync(context.Response, new { success = true, quests = new[] { 1, 2, 3 } });
+        await context.Response.WriteAsync("!");
+        await counter.DetachAsync();
+
+        Assert.True(body.Length > 20);
+        Assert.Equal(body.Length, counter.Bytes);
+        Assert.Same(original, context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpResponseBodyFeature>());
+    }
+
+    [Fact]
+    public void SamplesDescribeTheThreadPoolAndTheLastCollections()
+    {
+        GC.Collect(0);
+        MethodInfo gcDetail = typeof(Diagnostics).GetMethod("GetGcDetail", BindingFlags.NonPublic | BindingFlags.Static)!;
+        MethodInfo threadPool = typeof(Diagnostics).GetMethod("GetThreadPoolSample", BindingFlags.NonPublic | BindingFlags.Static)!;
+
+        string gc = System.Text.Json.JsonSerializer.Serialize(gcDetail.Invoke(null, [GC.GetGCMemoryInfo()]));
+        string pool = System.Text.Json.JsonSerializer.Serialize(threadPool.Invoke(null, [1000.0]));
+
+        Assert.Contains("\"lastEphemeral\":{", gc);
+        Assert.Contains("\"promotedBytes\"", gc);
+        Assert.Contains("\"gen\":\"loh\"", gc);
+        Assert.Contains("\"queueDelayMs\"", pool);
+        Assert.Contains("\"threads\"", pool);
     }
 
     private static void Drain() => typeof(Diagnostics).GetMethod("DrainPendingCounterSamples", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, null);

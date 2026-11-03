@@ -64,8 +64,14 @@ namespace DOL.GS.Bots
             ECS.Debug.Diagnostics.StopPerfCounter("Bots.Brain");
         }
 
+        /// <summary>A party think this long is named in the long operations (and the slow tick it was in).</summary>
+        internal const double SlowPartyMilliseconds = 10;
+
         private static void TickParty(BotParty party)
         {
+            // Bots.Brain lasts as long as the slowest worker: per party, a slow one is named, and what all
+            // of them allocated is counted (Bots.Brain itself only sees the loop thread's).
+            long started = ECS.Debug.Diagnostics.BeginPerfCounter();
             party.AccountTime(GameLoop.GameLoopTime);
             IReadOnlyList<BotPlayer> members = party.Members;
             for (int i = 0; i < members.Count; i++)
@@ -74,6 +80,13 @@ namespace DOL.GS.Bots
                 if (bot.ObjectState == GameObject.eObjectState.Active && bot.JoinedOwner && !Instance._settingUp.Contains(bot))
                     Guarded(bot, static bot => bot.Brain.Tick());
             }
+            if (started == 0)
+                return;
+            double elapsedMs = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+            ECS.Debug.Diagnostics.EndPerfCounter("Bots.Party", started);
+            if (elapsedMs >= SlowPartyMilliseconds)
+                ECS.Debug.Diagnostics.RecordLongOperation("botParty", party.Planner.Activity.ToString(), elapsedMs,
+                    $"{party.Leader?.Name ?? "?"} ({members.Count} bots)");
         }
 
         private static void Guarded(BotPlayer bot, Action<BotPlayer> tick)

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading;
 using DOL.Database.Diagnostics;
 using DOL.Events;
@@ -50,6 +51,11 @@ namespace ECS.Debug
         private static TimeSpan _perfSampleLastCpuTime;
         private static Process _perfProcess;
         private static long _perfSampleLastAllocatedBytes;
+        private static long _perfSampleLastThreadPoolCompleted;
+        // A work item queued each sample: how long it waited to run is how starved the thread pool is
+        // (API requests and the game loop's own async work queue there behind each other).
+        private static long _threadPoolProbeQueuedAt;
+        private static double _threadPoolProbeDelayMs;
         private static long _perfSampleLastGcPauseDurationTicks;
         private static int _perfSampleLastGcGen0Count;
         private static int _perfSampleLastGcGen1Count;
@@ -159,13 +165,55 @@ namespace ECS.Debug
                 lock (_perfCountersLock)
                     if (_perfCountersEnabled && !_perfOutputStreamInitialized) InitializePerfSession();
             }
-            return _perfCountersEnabled ? Stopwatch.GetTimestamp() : 0;
+            if (!_perfCountersEnabled) return 0;
+            long started = Stopwatch.GetTimestamp();
+            PushCounterStart(started);
+            return started;
+        }
+
+        // What this thread had allocated when each counter it is inside began, so a counter reports the
+        // bytes allocated while it ran (Bots.Target, Bots.Path...), not only a whole tick step's.
+        private const int CounterStackSize = 32;
+        [ThreadStatic]
+        private static long[] _counterStackStarted;
+        [ThreadStatic]
+        private static long[] _counterStackAllocated;
+        [ThreadStatic]
+        private static int _counterStackDepth;
+
+        private static void PushCounterStart(long started)
+        {
+            long[] starts = _counterStackStarted ??= new long[CounterStackSize];
+            long[] allocated = _counterStackAllocated ??= new long[CounterStackSize];
+            // A counter begun and never ended (an exception without a finally) leaves its entry behind:
+            // an outer counter ending clears it, and a full stack starts again.
+            if (_counterStackDepth >= CounterStackSize)
+                _counterStackDepth = 0;
+            starts[_counterStackDepth] = started;
+            allocated[_counterStackDepth++] = GC.GetAllocatedBytesForCurrentThread();
+        }
+
+        /// <summary>Bytes this thread allocated since the counter began, or -1 when its start is gone.</summary>
+        private static long PopCounterAllocated(long started)
+        {
+            long[] starts = _counterStackStarted;
+            if (starts == null)
+                return -1;
+            for (int i = _counterStackDepth - 1; i >= 0; i--)
+            {
+                if (starts[i] != started)
+                    continue;
+                _counterStackDepth = i;
+                return Math.Max(GC.GetAllocatedBytesForCurrentThread() - _counterStackAllocated[i], 0);
+            }
+            return -1;
         }
 
         public static void EndPerfCounter(string uniqueID, long started)
         {
             if (started == 0 || !_perfCountersEnabled) return;
             double elapsed = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+            long allocatedBytes = PopCounterAllocated(started);
 
             // Every game-loop worker records here (bots alone tens of thousands of times a second). One
             // shared lock for each sample was the server's main lock contention while a perf session ran,
@@ -180,13 +228,13 @@ namespace ECS.Debug
             }
 
             lock (pending.Lock)
-                pending.Samples.Add((uniqueID, elapsed, started));
+                pending.Samples.Add((uniqueID, elapsed, started, allocatedBytes));
         }
 
         private sealed class PendingCounterSamples
         {
             public readonly Lock Lock = new();
-            public readonly List<(string Id, double ElapsedMs, long Started)> Samples = new();
+            public readonly List<(string Id, double ElapsedMs, long Started, long AllocatedBytes)> Samples = new();
         }
 
         [ThreadStatic]
@@ -201,12 +249,12 @@ namespace ECS.Debug
                 {
                     lock (pending.Lock)
                     {
-                        foreach ((string id, double elapsedMs, long started) in pending.Samples)
+                        foreach ((string id, double elapsedMs, long started, long allocatedBytes) in pending.Samples)
                         {
                             // A worker finishing after diagnostics stop/restart must not add its
                             // previous-session sample to the new report.
                             if (_perfCountersEnabled && started >= _perfSessionStartTimestamp)
-                                RecordCounterMeasurement(id, elapsedMs);
+                                RecordCounterMeasurement(id, elapsedMs, allocatedBytes);
                         }
                         pending.Samples.Clear();
                     }
@@ -263,7 +311,7 @@ namespace ECS.Debug
             Interlocked.Increment(ref _perfSessionSpellsCast);
         }
 
-        public static void RecordApiRequest(string endpoint, double elapsedMs = 0)
+        public static void RecordApiRequest(string endpoint, double elapsedMs = 0, long responseBytes = -1)
         {
             if (!_perfCountersEnabled || string.IsNullOrWhiteSpace(endpoint))
                 return;
@@ -279,6 +327,12 @@ namespace ECS.Debug
                 stats.Count++;
                 stats.TotalElapsedMs += Math.Max(elapsedMs, 0);
                 stats.MaxElapsedMs = Math.Max(stats.MaxElapsedMs, elapsedMs);
+                if (responseBytes >= 0)
+                {
+                    stats.CountedResponses++;
+                    stats.TotalResponseBytes += responseBytes;
+                    stats.MaxResponseBytes = Math.Max(stats.MaxResponseBytes, responseBytes);
+                }
             }
         }
 
@@ -478,6 +532,8 @@ namespace ECS.Debug
                     PerfCounterSampleReport counterStats = GetCounterStatsSampleAndReset();
                     List<object> databaseOperations = GetDatabaseOperationDeltas();
                     double? tps = GetCurrentGameLoopTps();
+                    object threadPool = GetThreadPoolSample(wallMsSinceLastSample);
+                    object gcDetail = GetGcDetail(gcMemoryInfo);
                     List<object> loopAllocByStep = TickRecorder.GetSampleStepAllocationsAndReset()
                         .Take(15)
                         .Select(allocation => (object) new
@@ -509,6 +565,7 @@ namespace ECS.Debug
                         totalAllocatedBytes = allocatedBytes,
                         gcHeapSizeBytes = gcMemoryInfo.HeapSizeBytes,
                         gcFragmentedBytes = gcMemoryInfo.FragmentedBytes,
+                        gcDetail,
                         gcPausePct = Math.Round(gcPausePercent, 4),
                         gcPauseDeltaMs = Math.Round(gcPauseDeltaMs, 3),
                         gcPauseDeltaPct = Math.Round(gcPauseDeltaPercent, 4),
@@ -525,6 +582,7 @@ namespace ECS.Debug
                             gen2 = gcGen2Delta
                         },
                         monitorLockContention = lockContentionCount,
+                        threadPool,
                         botWritesPending = BotWrites.Pending,
                         botWritesLatestPending = BotWrites.LatestPending,
                         databaseOperations,
@@ -625,6 +683,7 @@ namespace ECS.Debug
             // precise counter here because the approximate .NET 10 counter can remain stale for
             // the entire capture, producing a false zero allocation rate.
             _perfSampleLastAllocatedBytes = GC.GetTotalAllocatedBytes(true);
+            _perfSampleLastThreadPoolCompleted = ThreadPool.CompletedWorkItemCount;
             _perfSampleLastDatabaseSnapshots = GetDatabaseSnapshotsByKey();
 
             string filePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, $"Perf_{DateTime.Now.ToFileTime()}.jsonl");
@@ -669,6 +728,10 @@ namespace ECS.Debug
                     "slow_tick",
                     "cpuRatePct",
                     "monitorLockContention",
+                    "threadPool",
+                    "gcDetail",
+                    "counterAllocatedBytes",
+                    "apiReplyBytes",
                     "databaseOperations",
                     "apiEndpointRequests",
                     "postedActions",
@@ -734,14 +797,83 @@ namespace ECS.Debug
             });
         }
 
-        private static void RecordCounterMeasurement(string id, double elapsedMs)
+        private static object GetThreadPoolSample(double wallMsSinceLastSample)
         {
-            elapsedMs = Math.Max(elapsedMs, 0);
-            RecordCounterMeasurement(_perfSampleCounterStats, id, elapsedMs);
-            RecordCounterMeasurement(_perfSessionCounterStats, id, elapsedMs);
+            long completed = ThreadPool.CompletedWorkItemCount;
+            long completedDelta = Math.Max(completed - _perfSampleLastThreadPoolCompleted, 0);
+            _perfSampleLastThreadPoolCompleted = completed;
+
+            // The last probe's wait, or, while it still waits, how long it has waited so far.
+            long queuedAt = Interlocked.Read(ref _threadPoolProbeQueuedAt);
+            double probeDelayMs = queuedAt != 0 ? Stopwatch.GetElapsedTime(queuedAt).TotalMilliseconds : Volatile.Read(ref _threadPoolProbeDelayMs);
+            if (queuedAt == 0)
+            {
+                Interlocked.Exchange(ref _threadPoolProbeQueuedAt, Stopwatch.GetTimestamp());
+                ThreadPool.UnsafeQueueUserWorkItem<object>(static _ =>
+                {
+                    long started = Interlocked.Exchange(ref _threadPoolProbeQueuedAt, 0);
+                    if (started != 0)
+                        Volatile.Write(ref _threadPoolProbeDelayMs, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+                }, null, preferLocal: false);
+            }
+
+            ThreadPool.GetMinThreads(out int minWorkers, out int minIo);
+            return new
+            {
+                threads = ThreadPool.ThreadCount,
+                minWorkerThreads = minWorkers,
+                minIoThreads = minIo,
+                queuedWorkItems = ThreadPool.PendingWorkItemCount,
+                completedPerSec = Math.Round(completedDelta / wallMsSinceLastSample * 1000.0, 0),
+                queueDelayMs = Math.Round(probeDelayMs, 3)
+            };
         }
 
-        private static void RecordCounterMeasurement(Dictionary<string, RollingPerfStats> statsById, string id, double elapsedMs)
+        /// <summary>
+        /// What the last collections did: promoted bytes and pinned objects explain long gen0/gen1 pauses
+        /// on a big heap, and each generation's size and fragmentation where the heap is.
+        /// </summary>
+        private static object GetGcDetail(GCMemoryInfo any)
+        {
+            static object Collection(GCMemoryInfo info) => info.Index == 0 ? null : new
+            {
+                index = info.Index,
+                generation = info.Generation,
+                compacted = info.Compacted,
+                concurrent = info.Concurrent,
+                promotedBytes = info.PromotedBytes,
+                pinnedObjects = info.PinnedObjectsCount,
+                pauseMs = Math.Round(info.PauseDurations.Length == 0 ? 0 : (info.PauseDurations[0] + (info.PauseDurations.Length > 1 ? info.PauseDurations[1] : TimeSpan.Zero)).TotalMilliseconds, 3),
+                finalizationPending = info.FinalizationPendingCount
+            };
+
+            ReadOnlySpan<GCGenerationInfo> generations = any.GenerationInfo;
+            string[] names = ["gen0", "gen1", "gen2", "loh", "poh"];
+            List<object> heap = new(generations.Length);
+            for (int i = 0; i < generations.Length && i < names.Length; i++)
+                heap.Add(new { gen = names[i], sizeAfterBytes = generations[i].SizeAfterBytes, fragmentedAfterBytes = generations[i].FragmentationAfterBytes });
+
+            return new
+            {
+                last = Collection(any),
+                lastEphemeral = Collection(GC.GetGCMemoryInfo(GCKind.Ephemeral)),
+                lastFullBlocking = Collection(GC.GetGCMemoryInfo(GCKind.FullBlocking)),
+                lastBackground = Collection(GC.GetGCMemoryInfo(GCKind.Background)),
+                heap,
+                committedBytes = any.TotalCommittedBytes,
+                memoryLoadBytes = any.MemoryLoadBytes,
+                highMemoryLoadThresholdBytes = any.HighMemoryLoadThresholdBytes
+            };
+        }
+
+        private static void RecordCounterMeasurement(string id, double elapsedMs, long allocatedBytes = -1)
+        {
+            elapsedMs = Math.Max(elapsedMs, 0);
+            RecordCounterMeasurement(_perfSampleCounterStats, id, elapsedMs, allocatedBytes);
+            RecordCounterMeasurement(_perfSessionCounterStats, id, elapsedMs, allocatedBytes);
+        }
+
+        private static void RecordCounterMeasurement(Dictionary<string, RollingPerfStats> statsById, string id, double elapsedMs, long allocatedBytes)
         {
             if (!statsById.TryGetValue(id, out RollingPerfStats stats))
             {
@@ -749,7 +881,7 @@ namespace ECS.Debug
                 statsById[id] = stats;
             }
 
-            stats.Record(elapsedMs);
+            stats.Record(elapsedMs, allocatedBytes);
         }
 
         private static PerfCounterSampleReport GetCounterStatsSampleAndReset()
@@ -902,11 +1034,16 @@ namespace ECS.Debug
                 {
                     long count = Math.Max(entry.Value.Count, 0);
                     double averageMs = count == 0 ? 0 : entry.Value.TotalElapsedMs / count;
+                    ApiEndpointPerfStats stats = entry.Value;
                     snapshot[entry.Key] = new
                     {
                         count,
                         averageMs = Math.Round(averageMs, 3),
-                        maxMs = Math.Round(entry.Value.MaxElapsedMs, 3)
+                        maxMs = Math.Round(stats.MaxElapsedMs, 3),
+                        // Reply sizes: big replies are allocation (serialising) here and parsing for bots.
+                        totalBytes = stats.TotalResponseBytes,
+                        averageBytes = stats.CountedResponses == 0 ? 0 : stats.TotalResponseBytes / stats.CountedResponses,
+                        maxBytes = stats.MaxResponseBytes
                     };
                 }
 
@@ -919,6 +1056,9 @@ namespace ECS.Debug
             public long Count { get; set; }
             public double TotalElapsedMs { get; set; }
             public double MaxElapsedMs { get; set; }
+            public long CountedResponses { get; set; }
+            public long TotalResponseBytes { get; set; }
+            public long MaxResponseBytes { get; set; }
         }
 
         private readonly record struct DatabaseDiagnosticKey(string TableName, string Operation);
@@ -943,15 +1083,19 @@ namespace ECS.Debug
             public long OverBudgetCount { get; private set; }
             public double TotalMs { get; private set; }
             public double MaxMs => _histogram.MaxMs;
+            /// <summary>Allocated by the thread that timed each call; null for counters timed without it.</summary>
+            public long? AllocatedBytes { get; private set; }
 
             public RollingPerfStats(string id)
             {
                 Id = id;
             }
 
-            public void Record(double elapsedMs)
+            public void Record(double elapsedMs, long allocatedBytes = -1)
             {
                 TotalMs += elapsedMs;
+                if (allocatedBytes >= 0)
+                    AllocatedBytes = (AllocatedBytes ?? 0) + allocatedBytes;
                 _histogram.Record(elapsedMs);
 
                 if (GameLoop.TickDuration > 0 && elapsedMs > GameLoop.TickDuration)
@@ -963,6 +1107,7 @@ namespace ECS.Debug
                 _histogram.Reset();
                 OverBudgetCount = 0;
                 TotalMs = 0;
+                AllocatedBytes = null;
             }
 
             public CounterJson ToJsonObject()
@@ -976,7 +1121,8 @@ namespace ECS.Debug
                     maxMs = Math.Round(MaxMs, 3),
                     p95Ms = Math.Round(_histogram.GetPercentile(0.95), 3),
                     p99Ms = Math.Round(_histogram.GetPercentile(0.99), 3),
-                    overBudgetCount = OverBudgetCount
+                    overBudgetCount = OverBudgetCount,
+                    allocatedBytes = AllocatedBytes
                 };
             }
         }
@@ -991,6 +1137,12 @@ namespace ECS.Debug
             public double p95Ms { get; init; }
             public double p99Ms { get; init; }
             public long overBudgetCount { get; init; }
+            /// <summary>
+            /// Bytes allocated on the thread that timed the counter. A counter around parallel work
+            /// (BotService, Bots.Brain) misses its workers' allocation: see loopAllocByStep and Bots.Party.
+            /// </summary>
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+            public long? allocatedBytes { get; init; }
         }
 
         private sealed class TickWindowJson
