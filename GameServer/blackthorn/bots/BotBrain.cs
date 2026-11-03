@@ -542,7 +542,8 @@ namespace DOL.GS.Bots
                 && target.ObjectState == GameObject.eObjectState.Active
                 && target.CurrentRegion == _bot.CurrentRegion
                 && (target is not GamePlayer player || (player.IsVisibleTo(_bot) && _bot.CanDetect(player)))
-                && (target.IsWithinRadius(owner, AssistRadius) || IsDefendingNearbyPlayer(target) || BotTrialMode.IsObjective(_bot, target) || (Party != null && (Party.IsObjective(target) || Party.IsPlayerRetaliationTarget(target) || Party.IsDefensiveThreat(target))))
+                && (target.IsWithinRadius(owner, AssistRadius) || IsDefendingNearbyPlayer(target) || BotTrialMode.IsObjective(_bot, target) || (Party != null && (Party.IsObjective(target) || Party.IsPlayerRetaliationTarget(target) || Party.IsDefensiveThreat(target)))
+                    || _realmObjective?.IsKeepTarget(target) == true)
                 && GameServer.ServerRules.IsAllowedToAttack(_bot, target, true);
         }
 
