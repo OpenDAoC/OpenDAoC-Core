@@ -1,11 +1,17 @@
+using System.Collections.Generic;
 using System.Numerics;
+using DOL.GS.Scripts;
 
 namespace DOL.GS.Bots
 {
     public sealed partial class BotBrain
     {
         private AutoBotObjective _realmObjective;
-        private TravelPlan _objectiveRoute;
+        private List<TravelLeg> _objectiveLegs;
+        private int _objectiveLegIndex;
+        private bool _objectiveLegBoarded;
+        private long _objectiveLegStartedAt;
+        private long _nextObjectiveUnlockCheck;
         private bool _objectiveRouted;
         private ushort _objectiveRouteRegion;
         private long _nextBoundaryRecoveryCheck;
@@ -101,30 +107,86 @@ namespace DOL.GS.Bots
                 }
             }
             WorldPoint here = new(_bot.CurrentRegionID, _bot.movementComponent.PacketPosition);
-            if (!_objectiveRouted || _objectiveRouteRegion != here.Region)
+            if (now >= _nextObjectiveUnlockCheck && ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
+            {
+                _nextObjectiveUnlockCheck = now + 5000;
+                UnlockTeleporter.UnlockNearestStartupLocation(_bot, WorldMgr.INTERACT_DISTANCE * 2);
+            }
+            // Same planner as /travel: teleporters, horse routes and the recall stone this bot can take.
+            if (!_objectiveRouted || (_objectiveRouteRegion != here.Region && !_objectiveLegBoarded))
             {
                 _objectiveRouted = true;
                 _objectiveRouteRegion = here.Region;
-                _objectiveRoute = TravelRoute.Plan(here, rally, BotParty.Teleporters(_bot), BotParty.Destinations(_bot.Realm));
+                GamePlayer[] alone = { _bot };
+                _objectiveLegs = BotTravelNetwork.Plan(here, rally, BotTravelOptions.For(alone, _bot.Realm), BotTravelOptions.Recall(alone, here));
+                _objectiveLegIndex = 0;
+                _objectiveLegBoarded = false;
             }
-            if (_objectiveRoute.Kind == TravelKind.Direct && here.Region != rally.Region)
+            if (_objectiveLegs == null && here.Region != rally.Region)
             {
-                // Same recall fallback as ordinary autonomous travel when regions have no porter route.
+                // Nothing this bot can take leads there: recall, as ordinary autonomous travel does.
                 _bot.MoveTo(rally.Region, (int) rally.Position.X, (int) rally.Position.Y, (int) rally.Position.Z, _bot.Heading);
                 return;
             }
             Vector3 goal = rally.Position;
-            if (_objectiveRoute.Kind == TravelKind.Teleporter)
+            if (_objectiveLegs != null && _objectiveLegIndex < _objectiveLegs.Count && _objectiveLegs[_objectiveLegIndex].Kind != TravelLegKind.Walk)
             {
-                WorldPoint porter = _objectiveRoute.Teleporter;
-                if (here.DistanceTo(porter) <= 200)
+                TravelLeg leg = _objectiveLegs[_objectiveLegIndex];
+                if (_bot.IsRiding)
                 {
-                    WorldPoint destination = _objectiveRoute.PortDestination;
-                    _bot.MoveTo(destination.Region, (int) destination.Position.X, (int) destination.Position.Y, (int) destination.Position.Z, _bot.Heading);
-                    _objectiveRouted = false;
+                    LastTactic = $"realm objective: riding to {leg.Landing.Name}";
                     return;
                 }
-                goal = porter.Position;
+                if (_objectiveLegBoarded)
+                {
+                    if (BotParty.Landed(_bot, leg))
+                    {
+                        _objectiveLegIndex++;
+                        _objectiveLegBoarded = false;
+                        _objectiveRouteRegion = _bot.CurrentRegionID;
+                    }
+                    else if (now - _objectiveLegStartedAt > BotParty.LegTimeoutFor(leg))
+                        _objectiveRouted = false;
+                    else
+                        Halt();
+                    return;
+                }
+                if (leg.Kind != TravelLegKind.Recall && (here.Region != leg.Board.Region || here.DistanceTo(leg.Board) > 200))
+                {
+                    if (here.Region != leg.Board.Region)
+                    {
+                        _objectiveRouted = false;
+                        return;
+                    }
+                    goal = leg.Board.Position;
+                    LastTactic = $"realm objective: walking to {leg.Board.Name}";
+                }
+                else
+                {
+                    Halt();
+                    if (leg.Kind == TravelLegKind.Recall && (_bot.IsMoving || _bot.InCombat || _bot.IsCasting))
+                        return;
+                    if (BotParty.BoardAlone(_bot, leg, out string why))
+                    {
+                        _objectiveLegBoarded = true;
+                        _objectiveLegStartedAt = now;
+                        LastTactic = $"realm objective: taking {leg.Kind} {leg.Option}";
+                    }
+                    else
+                    {
+                        // Can't board here: go the old way rather than stand at the porter forever.
+                        LastTactic = $"realm objective: {leg.Kind} failed ({why}); recalling";
+                        _bot.MoveTo(rally.Region, (int) rally.Position.X, (int) rally.Position.Y, (int) rally.Position.Z, _bot.Heading);
+                        _objectiveRouted = false;
+                    }
+                    return;
+                }
+            }
+            else if (here.Region != rally.Region)
+            {
+                // Landed somewhere unexpected: plan again from here.
+                _objectiveRouted = false;
+                return;
             }
             bool sprint = here.DistanceTo(rally) > 3000 && _bot.EndurancePercent > (_bot.IsSprinting ? 15 : 50);
             if (sprint != _bot.IsSprinting)
