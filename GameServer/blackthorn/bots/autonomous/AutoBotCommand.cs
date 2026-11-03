@@ -28,7 +28,8 @@ namespace DOL.GS.Commands
         "/autobot attack - every bot within 3000 that can attack your target kills it first",
         "/autobot do <name> <hunt|quest|town|trial|idle> - make a party do something now",
         "/autobot objective set <realm> <dragon|npc|keep> - selected target; your position is the safe rally point, level 40+ bots gather then attack at 90%",
-        "/autobot objective status|clear <realm> - inspect or clear that realm's objective",
+        "/autobot objective status|force|clear <realm> - inspect or clear that realm's objective",
+        "/autobot objective force <realm> - stop waiting for the rally and attack now",
         "/autobot quests <name|all> <on|off> - toggle one party or persist the global quest switch",
         "/autobot economy <name> <on|off|crafter|adventurer> - economy activity and roles",
         "/autobot pause|resume <name> - stop or restart a party's plans (they still fight back)",
@@ -352,13 +353,18 @@ namespace DOL.GS.Commands
             string realmArg = Arg(args, 3);
             if (realmArg == null || !TryParseRealm(realmArg, out eRealm realm))
             {
-                Message(player, "/autobot objective set <alb|mid|hib> <dragon|npc|keep>, or /autobot objective status|clear <alb|mid|hib>");
+                Message(player, "/autobot objective set <alb|mid|hib> <dragon|npc|keep>, or /autobot objective status|force|clear <alb|mid|hib>");
                 return;
             }
             if (action == "clear")
             {
                 AutoBotObjectives.Clear(realm);
                 Message(player, $"{realm} objective clear queued; bots will resume normal activities.");
+            }
+            else if (action == "force")
+            {
+                AutoBotObjectives.Force(realm);
+                Message(player, $"{realm} objective forced; bots attack now without waiting for the rally.");
             }
             else if (action == "status")
                 Message(player, AutoBotObjectives.Status(realm));
@@ -368,7 +374,7 @@ namespace DOL.GS.Commands
                 Message(player, message);
             }
             else
-                Message(player, "/autobot objective set <realm> <dragon|npc|keep>, or /autobot objective status|clear <realm>");
+                Message(player, "/autobot objective set <realm> <dragon|npc|keep>, or /autobot objective status|force|clear <realm>");
         }
 
         private static void Spawn(GamePlayer player, string[] args)

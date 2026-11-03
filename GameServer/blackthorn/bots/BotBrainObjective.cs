@@ -105,7 +105,7 @@ namespace DOL.GS.Bots
             if (_realmObjective != objective)
                 return false;
             // Warfront raiders go straight in, including those who fought their way past the rally or just released.
-            if (objective.Warfront)
+            if (objective.Warfront || objective.Forced)
                 return true;
             if (!_reachedRealmRally && objective.AtRally(_bot))
             {

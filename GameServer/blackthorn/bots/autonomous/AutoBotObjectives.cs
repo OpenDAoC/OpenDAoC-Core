@@ -18,6 +18,8 @@ namespace DOL.GS.Bots
         internal readonly bool Warfront;
         internal readonly long Started;
         internal BotObjectivePhase Phase;
+        /// <summary>Set by /autobot objective force: attack now, without waiting for the rally quorum.</summary>
+        internal bool Forced;
         internal int Participants;
         internal int Arrived;
         internal string Name => Keep?.Name ?? Target.Name;
@@ -162,6 +164,16 @@ namespace DOL.GS.Bots
             return objective == null ? $"{realm}: no objective."
                 : $"{realm}: {objective.Name}, {objective.Phase}; {objective.Arrived}/{objective.Participants} level 40+ bots at rally (90% required). Rally: region {objective.Rally.Region}, {objective.Rally.Position}.";
         }
+
+        internal static void Force(eRealm realm) => Commands.Enqueue(() =>
+        {
+            AutoBotObjective objective = Objectives[(int) realm];
+            if (objective is { Phase: BotObjectivePhase.Gathering })
+            {
+                objective.Forced = true;
+                objective.Phase = BotObjectivePhase.Attacking;
+            }
+        });
 
         internal static void Clear(eRealm realm) => Commands.Enqueue(() => { Objectives[(int) realm] = null; _nextCount = 0; });
 
