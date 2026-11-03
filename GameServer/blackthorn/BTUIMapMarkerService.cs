@@ -146,7 +146,8 @@ namespace DOL.GS
 
             foreach (GamePlayer player in ClientService.Instance.GetPlayers())
             {
-                if (player is not BTPlayer btPlayer)
+                // Only players with a launcher get the marker: do not build one for each bot.
+                if (player is not BTPlayer { WebSocket: not null } btPlayer)
                 {
                     continue;
                 }
