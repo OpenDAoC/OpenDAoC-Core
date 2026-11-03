@@ -16,7 +16,7 @@ namespace DOL.GS.PacketHandler
     // the client encrypts its TCP packets, and expects every server packet (TCP and UDP) encrypted, with that RC4 key.
     public sealed class RsaKeyTransport : IClientEncryption
     {
-        private const string PrivateKeyDirectory = "/etc/blackthorn-srv";
+        private const string PrivateKeyDirectory = "/etc/blackthorn";
 
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
