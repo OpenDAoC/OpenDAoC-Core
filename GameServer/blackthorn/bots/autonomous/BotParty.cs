@@ -3036,9 +3036,12 @@ namespace DOL.GS.Bots
             Vector3 fell = new(bot.X, bot.Y, bot.Z);
             bool frontier = BotFrontierRespawn.IsFrontier(bot.CurrentZone);
             WorldPoint town;
+            bool toBinds = false;
             if (frontier)
             {
-                if (!BotFrontierRespawn.TryResolve(new WorldPoint(bot.CurrentRegionID, fell), bot.Realm, out town))
+                // No friendly keep here: everyone goes home to their own bind instead of waiting forever.
+                if (!BotFrontierRespawn.TryResolve(new WorldPoint(bot.CurrentRegionID, fell), bot.Realm, out town)
+                    && !(toBinds = BotFrontierRespawn.TryBind(bot, out town)))
                 {
                     bot.Brain.WaitForFrontierRespawn();
                     return true;
@@ -3054,7 +3057,7 @@ namespace DOL.GS.Bots
             BotLearning.Record(IncidentKind.Wipe, this, bot, null, $"camp {Spot?.ToString() ?? "none"}; {Context(bot)}");
             foreach (BotPlayer member in _members)
             {
-                member.Brain.RespawnAt(town, frontier);
+                member.Brain.RespawnAt(toBinds && BotFrontierRespawn.TryBind(member, out WorldPoint bind) ? bind : town, frontier);
             }
             SetActivity(BotActivity.Idle, "released after a wipe");
             return true;

@@ -1612,7 +1612,8 @@ namespace DOL.GS.Bots
                     WorldPoint spot;
                     if (frontier)
                     {
-                        if (!BotFrontierRespawn.TryResolve(new WorldPoint(_bot.CurrentRegionID, new(_bot.X, _bot.Y, _bot.Z)), _bot.Realm, out spot))
+                        if (!BotFrontierRespawn.TryResolve(new WorldPoint(_bot.CurrentRegionID, new(_bot.X, _bot.Y, _bot.Z)), _bot.Realm, out spot)
+                            && !BotFrontierRespawn.TryBind(_bot, out spot))
                         {
                             WaitForFrontierRespawn();
                             return;
