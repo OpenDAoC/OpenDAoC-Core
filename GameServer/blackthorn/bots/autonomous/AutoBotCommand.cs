@@ -36,6 +36,7 @@ namespace DOL.GS.Commands
         "/autobot despawn <name|all> - take out of the world, keep saved (not respawned at startup)",
         "/autobot restore <name|all> - bring back one party, or queue all saved parties; restored parties return at startup",
         "/autobot delete <name> - remove a party for good",
+        "/autobot deletegroup - remove your targeted bot's whole party for good",
         "/autobot delete startedabove <level> - remove for good every party spawned above that level",
         "/autobot save - save every party now")]
     public class AutoBotCommandHandler : AbstractCommandHandler, ICommandHandler
@@ -321,6 +322,16 @@ namespace DOL.GS.Commands
                         AutoBotManager.Delete(deleted);
                         Message(player, $"Deleted {string.Join(", ", deleted.Members.Select(bot => bot.Name))}.");
                     }
+                    break;
+
+                case "deletegroup":
+                    if (player.TargetObject is not BotPlayer { Party: BotParty targetParty })
+                    {
+                        Message(player, "Target an autonomous bot first.");
+                        break;
+                    }
+                    AutoBotManager.Delete(targetParty);
+                    Message(player, $"Deleted {string.Join(", ", targetParty.Members.Select(bot => bot.Name))}.");
                     break;
 
                 case "save":
