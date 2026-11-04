@@ -2302,12 +2302,12 @@ namespace DOL.GS.Bots
             // dungeon, and the bot then walks through rock to reach it.
             Vector3 rawGoal = goal;
             WrappedPathfindingNode[] nodes = _nodeBuffer ??= new WrappedPathfindingNode[512]; // Same size the NPC pathfinder uses.
-            PathfindingResult result = pathing.GetPathStraight(zone, start, goal, pathing.DefaultFilters, nodes);
+            PathfindingResult result = pathing.GetPathStraight(zone, start, goal, pathing.BlockingDoorAvoidanceFilters, nodes);
 
             // A target standing just off the mesh (e.g. against a wall): retry with it nudged onto the mesh nearby.
             if (result.Status is not (PathfindingStatus.PathFound or PathfindingStatus.PartialPathFound)
                 && pathing.TrySnapToMesh(zone, ref goal, 64))
-                result = pathing.GetPathStraight(zone, start, goal, pathing.DefaultFilters, nodes);
+                result = pathing.GetPathStraight(zone, start, goal, pathing.BlockingDoorAvoidanceFilters, nodes);
 
             // BufferTooSmall leaves the buffer unfilled, so it is a failure here, not a usable path.
             info = new PathInfo(result.Status, result.NodeCount, start, rawGoal, goal, null);

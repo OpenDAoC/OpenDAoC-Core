@@ -330,7 +330,10 @@ namespace DOL.GS
                     return false;
             }
 
-            return TryGetMesh(zone, out DetourNavMesh mesh) && UpdateDoorFlags(mesh, polyRef, door);
+            if (!TryGetMesh(zone, out DetourNavMesh mesh) || !UpdateDoorFlags(mesh, polyRef, door))
+                return false;
+            IncrementNavigationRevision(zone);
+            return true;
         }
 
         private static bool UpdateDoorFlags(DetourNavMesh mesh, ulong[] polyRefs, GameDoorBase door)

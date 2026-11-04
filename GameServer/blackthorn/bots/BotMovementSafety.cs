@@ -121,8 +121,8 @@ namespace DOL.GS.Bots
                 return false;
             Vector3 direction = Vector3.Normalize(requested - start);
             Vector3 crossing = Vector3.Lerp(start, requested, exit);
-            Vector3? exitPoint = pathing.GetClosestPoint(from, crossing - direction * 8, SeamSnapRange, SeamSnapRange, 128, pathing.DefaultFilters);
-            Vector3? entryPoint = pathing.GetClosestPoint(to, crossing + direction * 8, SeamSnapRange, SeamSnapRange, 128, pathing.DefaultFilters);
+            Vector3? exitPoint = pathing.GetClosestPoint(from, crossing - direction * 8, SeamSnapRange, SeamSnapRange, 128, pathing.BlockingDoorAvoidanceFilters);
+            Vector3? entryPoint = pathing.GetClosestPoint(to, crossing + direction * 8, SeamSnapRange, SeamSnapRange, 128, pathing.BlockingDoorAvoidanceFilters);
             if (!exitPoint.HasValue || !entryPoint.HasValue || !from.IsPointInZone(exitPoint.Value) || !to.IsPointInZone(entryPoint.Value)
                 || Vector2.Distance(new(exitPoint.Value.X, exitPoint.Value.Y), new(crossing.X, crossing.Y)) > SeamSnapRange + 8
                 || Vector2.Distance(new(entryPoint.Value.X, entryPoint.Value.Y), new(crossing.X, crossing.Y)) > SeamSnapRange + 8
@@ -131,7 +131,7 @@ namespace DOL.GS.Bots
 
             if (!TrySurfaceStep(region, pathing, from, start, exitPoint.Value, out accepted))
                 return false;
-            Vector3? arrival = pathing.GetMoveAlongSurface(to, entryPoint.Value, requested, pathing.DefaultFilters);
+            Vector3? arrival = pathing.GetMoveAlongSurface(to, entryPoint.Value, requested, pathing.BlockingDoorAvoidanceFilters);
             if (!arrival.HasValue || !Finite(arrival.Value) || !to.IsPointInZone(arrival.Value)
                 || !ClearSurfaceSegment(pathing, to, entryPoint.Value, arrival.Value)
                 || Vector2.Distance(new(arrival.Value.X, arrival.Value.Y), new(requested.X, requested.Y)) > 16
@@ -145,7 +145,7 @@ namespace DOL.GS.Bots
             Vector3 requested, out Vector3 accepted)
         {
             accepted = start;
-            Vector3? surface = pathing.GetMoveAlongSurface(zone, start, requested, pathing.DefaultFilters);
+            Vector3? surface = pathing.GetMoveAlongSurface(zone, start, requested, pathing.BlockingDoorAvoidanceFilters);
             if (!surface.HasValue || !Finite(surface.Value) || region.GetZone((int) surface.Value.X, (int) surface.Value.Y) != zone
                 || !ClearSurfaceSegment(pathing, zone, start, surface.Value))
                 return false;
@@ -173,8 +173,8 @@ namespace DOL.GS.Bots
             // side of the outgoing segment and report an immediate hit. Mesh raycasts
             // are planar and exclude off-mesh links: a complete reverse ray proves the
             // same straight segment without dropping collision or surface validation.
-            return pathing.HasLineOfSight(zone, start, end, pathing.DefaultFilters)
-                || pathing.HasLineOfSight(zone, end, start, pathing.DefaultFilters);
+            return pathing.HasLineOfSight(zone, start, end, pathing.BlockingDoorAvoidanceFilters)
+                || pathing.HasLineOfSight(zone, end, start, pathing.BlockingDoorAvoidanceFilters);
         }
 
         /// <summary>Endpoints alone cannot detect a short gap between two otherwise valid zones.</summary>
