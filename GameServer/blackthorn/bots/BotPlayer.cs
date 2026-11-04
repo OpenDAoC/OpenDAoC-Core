@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.Commands;
@@ -172,13 +173,48 @@ namespace DOL.GS.Bots
 
         public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)
         {
-            if (AutoBot != null && enemy is GameNPC)
+            if (AutoBot != null)
             {
-                AutoBot.Kills++;
-                if (Party?.Kills.Note(enemy, GameLoop.GameLoopTime) == true)
-                    Party.OnKill((GameNPC) enemy);
+                if (enemy is GameNPC)
+                {
+                    AutoBot.Kills++;
+                    if (Party?.Kills.Note(enemy, GameLoop.GameLoopTime) == true)
+                        Party.OnKill((GameNPC) enemy);
+                }
+                CountForStats(enemy);
             }
             base.EnemyKilled(enemy, measure);
+        }
+
+        // Every attacker and group member hears of a death one after another on the thread that
+        // handles it; the first autobot told takes it for /autobot stats, so a kill counts once.
+        [ThreadStatic] private static GameLiving _lastStatsDeath;
+        [ThreadStatic] private static long _lastStatsDeathAt;
+
+        private void CountForStats(GameLiving enemy)
+        {
+            long now = GameLoop.GameLoopTime;
+            if (ReferenceEquals(enemy, _lastStatsDeath) && now - _lastStatsDeathAt < 1000)
+                return;
+            _lastStatsDeath = enemy;
+            _lastStatsDeathAt = now;
+
+            if (enemy is GamePlayer victim)
+            {
+                if (victim.Realm != Realm)
+                    AutoBot.PvpKills++;
+            }
+            else if (enemy is GameNPC npc && npc.Brain is not IControlledBrain)
+                AutoBot.MobKills++;
+        }
+
+        public override bool MountSteed(GameNPC steed, bool forced)
+        {
+            if (!base.MountSteed(steed, forced))
+                return false;
+            if (AutoBot != null && steed is GameTaxi)
+                AutoBot.HorseRides++;
+            return true;
         }
 
         /// <summary>

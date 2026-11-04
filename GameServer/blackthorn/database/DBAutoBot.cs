@@ -83,6 +83,18 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false)]
         public int Deaths { get; set; }
 
+        /// <summary>Monsters killed, each counted once for the first bot told of the kill (Kills counts every bot that shared it).</summary>
+        [DataElement(AllowDbNull = false)]
+        public int MobKills { get; set; }
+
+        /// <summary>Enemy-realm players killed, each counted once like <see cref="MobKills"/>.</summary>
+        [DataElement(AllowDbNull = false)]
+        public int PvpKills { get; set; }
+
+        /// <summary>Stable master horse rides taken.</summary>
+        [DataElement(AllowDbNull = false)]
+        public int HorseRides { get; set; }
+
         /// <summary>A wanderer that joined another party: it leaves again when their levels drift apart.</summary>
         [DataElement(AllowDbNull = false)]
         public bool Wanderer { get; set; }
