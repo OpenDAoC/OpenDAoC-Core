@@ -1,6 +1,5 @@
 using DOL.GS.PacketHandler;
 using DOL.Language;
-using JNogueira.Discord.WebhookClient;
 
 namespace DOL.GS.Keeps
 {
@@ -65,11 +64,6 @@ namespace DOL.GS.Keeps
 			BroadcastKeepTakeMessage(message, keep.Realm);
 			NewsMgr.CreateNews(message, keep.Realm, eNewsType.RvRGlobal, false);
 
-			if (ServerProperties.Properties.DISCORD_ACTIVE && (!string.IsNullOrEmpty(ServerProperties.Properties.DISCORD_RVR_WEBHOOK_ID)))
-			{
-				BroadcastDiscordRvR(message, keep.Realm, keep.Name);
-			}
-			
 		}
 
 		/// <summary>
@@ -95,11 +89,6 @@ namespace DOL.GS.Keeps
 				"PlayerManager.BroadcastClaim.Claimed", keep.Guild.Name, keep.Name));
 			
 			BroadcastMessage(claimMessage, (eRealm)keep.Realm);
-			
-			// if (ServerProperties.Properties.DISCORD_ACTIVE && (!string.IsNullOrEmpty(ServerProperties.Properties.DISCORD_WEBHOOK_ID)))
-			// {
-			// 	BroadcastDiscordRvR(claimMessage, keep.Realm, keep.Name);
-			// }
 		}
 
 		/// <summary>
@@ -113,12 +102,6 @@ namespace DOL.GS.Keeps
 				keep.Guild.Name, keep.Name));
 			
 			BroadcastMessage(lostClaimMessage, (eRealm)keep.Realm);
-			
-			// if (ServerProperties.Properties.DISCORD_ACTIVE && (!string.IsNullOrEmpty(ServerProperties.Properties.DISCORD_WEBHOOK_ID)))
-			// {
-			// 	BroadcastDiscordRvR(lostClaimMessage, keep.Guild.Realm, keep.Name);
-			// }
-			
 		}
 
 		/// <summary>
@@ -167,53 +150,6 @@ namespace DOL.GS.Keeps
 				player.Out.SendSoundEffect(soundId, 0, 0, 0, 0, 0);
 		}
 
-		/// <summary>
-		/// Method to broadcast RvR messages over Discord
-		/// </summary>
-		/// <param name="message">The message</param>
-		/// <param name="realm">The realm</param>
-		public static void BroadcastDiscordRvR(string message, eRealm realm, string keepName)
-		{
-			int color = 0;
-			string avatarUrl = string.Empty;
-			switch (realm)
-			{
-				case eRealm._FirstPlayerRealm:
-					color = 16711680;
-					avatarUrl = string.Empty;
-					break;
-				case eRealm._LastPlayerRealm:
-					color = 32768;
-					avatarUrl = string.Empty;
-					break;
-				default:
-					color = 255;
-					avatarUrl = string.Empty;
-					break;
-			}
-
-			if (DiscordClientManager.TryGetClient(WebhookType.RvR, out var client))
-			{
-				var discordMessage = new DiscordMessage(
-					"",
-					username: "RvR",
-					avatarUrl: avatarUrl,
-					tts: false,
-					embeds: new[]
-					{
-						new DiscordMessageEmbed(
-							author: new DiscordMessageEmbedAuthor(keepName),
-							color: color,
-							description: message
-						)
-					}
-				);
-
-				client.SendToDiscordAsync(discordMessage);
-			}
-		}
-
-		/// <summary>
 		/// Method to popup message on area enter
 		/// </summary>
 		/// <param name="player">The target of the message</param>

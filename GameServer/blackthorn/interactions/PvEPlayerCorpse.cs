@@ -10,6 +10,7 @@ using DOL.GS.API;
 using DOL.GS.Bots;
 using DOL.GS.PacketHandler;
 using DOL.GS.SkillHandler;
+using DOL.GS.Services;
 using log4net.Layout;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -17,10 +18,6 @@ namespace Blackthorn.GS
 {
     public class PvEPlayerCorpse : GameNPC
     {
-        private bool interactedWithBody = false;
-        private object _lock = new();
-
-
         // Static cache for base skull templates to avoid database duplication
         private static readonly Dictionary<string, DbItemTemplate> _skullTemplateCache = new();
         private static readonly object _templateCacheLock = new();
@@ -28,8 +25,15 @@ namespace Blackthorn.GS
 
         public static void SpawnCorpse(GameGravestone oldGrave, BTPlayer player)
         {
-            if (player is not BotPlayer)
-                _ = DiscordGatewayService.SendMessage($"{player.Name}'s remains have spawned in {oldGrave.CurrentZone.Description}");
+            if (player is not BotPlayer &&
+                DiscordNotificationRoutingService.HasSubscribers(
+                    DiscordNotificationRoutingService.PveGroup,
+                    player.Realm))
+                DiscordGatewayService.TrySendNotificationMessage(
+                    DiscordNotificationRoutingService.PveGroup,
+                    $"{player.Name}'s remains have spawned in {oldGrave.CurrentZone.Description}",
+                    player.Realm,
+                    "PvE");
 
             PvEPlayerCorpse corpse = new PvEPlayerCorpse();
             corpse.Name = $"{player.Name}'s remains";
@@ -71,10 +75,6 @@ namespace Blackthorn.GS
         public override bool AddToWorld()
         {
             Flags = eFlags.PEACE;
-            lock (_lock)
-            {
-                interactedWithBody = false;
-            }
 
             CurrentSpeed = 0;
             SetOwnBrain(new StandardMobBrain());
@@ -186,8 +186,15 @@ namespace Blackthorn.GS
                 pl.TempProperties.SetProperty(tempPropertiesKey, false);
             }
 
-            if (player is not BotPlayer)
-                _ = DiscordGatewayService.SendMessage($"{player.Name} looted {this.Name}!");
+            if (player is not BotPlayer &&
+                DiscordNotificationRoutingService.HasSubscribers(
+                    DiscordNotificationRoutingService.PveGroup,
+                    player.Realm))
+                DiscordGatewayService.TrySendNotificationMessage(
+                    DiscordNotificationRoutingService.PveGroup,
+                    $"{player.Name} looted {this.Name}!",
+                    player.Realm,
+                    "PvE");
             this.RemoveFromWorld();
             this.DeleteFromDatabase();
             return 0;

@@ -1150,6 +1150,20 @@ export class SignalRService {
       });
     });
 
+    connection.on("FriendPresenceUpdated", (message: unknown) => {
+      handleServerMessage({
+        Type: "FriendPresenceUpdated",
+        Data: message,
+      });
+    });
+
+    connection.on("FriendGraphUpdated", (message: unknown) => {
+      handleServerMessage({
+        Type: "FriendGraphUpdated",
+        Data: message,
+      });
+    });
+
     connection.on(
       "QueueStateUpdated",
       (message: {

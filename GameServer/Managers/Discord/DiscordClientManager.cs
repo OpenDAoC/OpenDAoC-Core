@@ -19,8 +19,6 @@ namespace DOL.GS
             if (!DiscordRuntimeSettings.NotificationsEnabled || !Properties.DISCORD_ACTIVE)
                 return;
 
-            TryAddClient(WebhookType.Default, Properties.DISCORD_WEBHOOK_ID);
-            TryAddClient(WebhookType.RvR, Properties.DISCORD_RVR_WEBHOOK_ID);
             TryAddClient(WebhookType.AlbChat, Properties.DISCORD_ALBCHAT_WEBHOOK_ID);
             TryAddClient(WebhookType.MidChat, Properties.DISCORD_MIDCHAT_WEBHOOK_ID);
             TryAddClient(WebhookType.HibChat, Properties.DISCORD_HIBCHAT_WEBHOOK_ID);
@@ -64,8 +62,6 @@ namespace DOL.GS
 
     public enum WebhookType
     {
-        Default,
-        RvR,
         AlbChat,
         HibChat,
         MidChat

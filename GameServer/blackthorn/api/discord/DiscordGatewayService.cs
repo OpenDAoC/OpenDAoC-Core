@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reactive;
 using System.Threading;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 using Discord;
 using Discord.WebSocket;
@@ -21,20 +22,62 @@ namespace DOL.GS
     /// </summary>
     public class DiscordGatewayService
     {
-        static DiscordGatewayService _instance = null;
-
-
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(
             System.Reflection.MethodBase.GetCurrentMethod().DeclaringType
         );
 
         private static DiscordSocketClient _client;
-        private static bool _isInitialized = false;
+        private static int _isInitialized;
         private static CancellationTokenSource _cancellationTokenSource;
+        private static Channel<DiscordNotificationWorkItem> _notificationQueue;
+        private static Task _notificationWorker;
+        private static readonly SemaphoreSlim LifecycleGate = new(1, 1);
+        private const int MaxPendingNotificationMessages = 256;
+        private static long _droppedNotificationMessages;
+        private static long _lastDiscordWarningTick;
+        private static int _startupNotificationSent;
         private static readonly HashSet<string> _processedDragonKills = new HashSet<string>();
         private static long _lastDragonKillTime;
         private static readonly object _lockObject = new object();
-        private static AbstractGameKeep m_keep;
+
+        private sealed class DiscordNotificationWorkItem
+        {
+            private DiscordNotificationWorkItem(
+                IReadOnlyList<string> channelIds,
+                Discord.Embed embed,
+                string notificationGroup,
+                string discordUserId,
+                string directMessage,
+                TaskCompletionSource<bool> completion)
+            {
+                ChannelIds = channelIds;
+                Embed = embed;
+                NotificationGroup = notificationGroup;
+                DiscordUserId = discordUserId;
+                DirectMessage = directMessage;
+                Completion = completion;
+            }
+
+            public static DiscordNotificationWorkItem ForEmbed(
+                IReadOnlyList<string> channelIds,
+                Discord.Embed embed,
+                string notificationGroup) =>
+                new(channelIds, embed, notificationGroup, null, null, null);
+
+            public static DiscordNotificationWorkItem ForDirectMessage(
+                string discordUserId,
+                string message,
+                TaskCompletionSource<bool> completion) =>
+                new(null, null, "direct", discordUserId, message, completion);
+
+            public IReadOnlyList<string> ChannelIds { get; }
+            public Discord.Embed Embed { get; }
+            public string NotificationGroup { get; }
+            public string DiscordUserId { get; }
+            public string DirectMessage { get; }
+            public TaskCompletionSource<bool> Completion { get; }
+            public bool IsDirectMessage => Completion != null;
+        }
 
         public Dictionary<string, GameKeepGuard> Guards { get; }
 
@@ -62,11 +105,12 @@ namespace DOL.GS
         /// </summary>
         public static async Task Initialize()
         {
-            if (_isInitialized)
-                return;
-
+            await LifecycleGate.WaitAsync().ConfigureAwait(false);
             try
             {
+                if (Volatile.Read(ref _isInitialized) != 0)
+                    return;
+
                 if (!DiscordRuntimeSettings.NotificationsEnabled)
                     return;
 
@@ -75,6 +119,8 @@ namespace DOL.GS
                     log.Error("Discord bot token not configured");
                     return;
                 }
+
+                DiscordNotificationRoutingService.Load();
 
                 _cancellationTokenSource = new CancellationTokenSource();
 
@@ -85,13 +131,15 @@ namespace DOL.GS
                     AlwaysDownloadUsers = true
                 };
 
-                _client = new DiscordSocketClient(config);
+                Volatile.Write(ref _client, new DiscordSocketClient(config));
 
                 // Set up event handlers
                 _client.Log += LogAsync;
                 _client.Ready += ReadyAsync;
                 _client.MessageReceived += MessageReceivedAsync;
                 _client.SlashCommandExecuted += DiscordGroupPlanner.HandleSlashAsync;
+                _client.SlashCommandExecuted += DiscordNotificationCommands.HandleSlashAsync;
+                _client.JoinedGuild += DiscordNotificationCommands.RegisterGuildAsync;
                 _client.ButtonExecuted += DiscordGroupPlanner.HandleComponentAsync;
                 _client.SelectMenuExecuted += DiscordGroupPlanner.HandleComponentAsync;
 
@@ -99,59 +147,257 @@ namespace DOL.GS
                 await _client.LoginAsync(TokenType.Bot, Properties.DISCORD_BOT_TOKEN);
                 await _client.StartAsync();
 
-                _isInitialized = true;
+                Channel<DiscordNotificationWorkItem> notificationQueue = CreateNotificationQueue();
+                CancellationTokenSource notificationCancellation = _cancellationTokenSource;
+                Volatile.Write(ref _notificationQueue, notificationQueue);
+                _notificationWorker = Task.Run(() => ProcessNotificationQueueAsync(
+                    notificationQueue.Reader,
+                    _client,
+                    notificationCancellation.Token));
+
+                Volatile.Write(ref _isInitialized, 1);
+                if (Interlocked.Exchange(ref _startupNotificationSent, 1) == 0)
+                {
+                    TrySendNotificationMessage(
+                        DiscordNotificationRoutingService.ServerGroup,
+                        "Server open for connections!",
+                        eRealm.None,
+                        "Server");
+                }
                 log.Info("Discord Gateway service initialized successfully");
 
                 GameEventMgr.AddHandler(KeepEvent.KeepTaken, new DOLEventHandler(OnCapturedKeepsChanged));
             }
             catch (Exception ex)
             {
+                Volatile.Write(ref _isInitialized, 0);
+                Interlocked.Exchange(ref _startupNotificationSent, 0);
+                await StopNotificationDeliveryAsync().ConfigureAwait(false);
+
+                DiscordSocketClient failedClient = Interlocked.Exchange(ref _client, null);
+                if (failedClient != null)
+                {
+                    try
+                    {
+                        await failedClient.StopAsync().ConfigureAwait(false);
+                    }
+                    catch (Exception stopException)
+                    {
+                        log.Warn($"Error stopping failed Discord Gateway client: {stopException.Message}");
+                    }
+
+                    failedClient.Dispose();
+                }
+
                 log.Error($"Error initializing Discord Gateway service: {ex.Message}", ex);
+            }
+            finally
+            {
+                LifecycleGate.Release();
             }
         }
 
        
-        public static async Task SendMessage(string text)
+        /// <summary>
+        /// Sends a notification to every channel configured for a notification group.
+        /// </summary>
+        public static bool TrySendNotificationMessage(
+            string notificationGroup,
+            string text,
+            eRealm realm,
+            string subject,
+            string thumbnailUrl = null)
+        {
+            if (!DiscordRuntimeSettings.NotificationsEnabled ||
+                Volatile.Read(ref _isInitialized) == 0 ||
+                Volatile.Read(ref _client) == null)
+                return false;
+
+            IReadOnlyList<string> channelIds = DiscordNotificationRoutingService.GetChannelIds(
+                notificationGroup,
+                realm);
+            if (channelIds.Count == 0)
+                return false;
+
+            var (_, realmColor) = GetRealmNameAndColor((int)realm);
+            EmbedBuilder embedBuilder = new EmbedBuilder()
+                .WithAuthor(subject ?? "RvR")
+                .WithColor(realmColor)
+                .WithDescription(text);
+
+            if (!string.IsNullOrWhiteSpace(thumbnailUrl))
+                embedBuilder.WithThumbnailUrl(thumbnailUrl);
+
+            return TryQueueEmbed(channelIds, embedBuilder.Build(), notificationGroup);
+        }
+
+        private static bool TryQueueEmbed(
+            IReadOnlyList<string> channelIds,
+            Discord.Embed embed,
+            string notificationGroup)
+        {
+            Channel<DiscordNotificationWorkItem> notificationQueue = Volatile.Read(ref _notificationQueue);
+            if (notificationQueue != null && notificationQueue.Writer.TryWrite(
+                    DiscordNotificationWorkItem.ForEmbed(channelIds, embed, notificationGroup)))
+                return true;
+
+            long dropped = Interlocked.Increment(ref _droppedNotificationMessages);
+            if (dropped == 1 || dropped % 100 == 0)
+                log.Warn($"Dropped {dropped} Discord notification messages because the delivery queue is full.");
+
+            return false;
+        }
+
+        private static Task<bool> TryQueueDirectMessage(string discordUserId, string message)
+        {
+            TaskCompletionSource<bool> completion = new(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            Channel<DiscordNotificationWorkItem> notificationQueue = Volatile.Read(ref _notificationQueue);
+            if (notificationQueue != null && notificationQueue.Writer.TryWrite(
+                    DiscordNotificationWorkItem.ForDirectMessage(discordUserId, message, completion)))
+                return completion.Task;
+
+            long dropped = Interlocked.Increment(ref _droppedNotificationMessages);
+            if (dropped == 1 || dropped % 100 == 0)
+                log.Warn($"Dropped {dropped} Discord messages because the delivery queue is full.");
+
+            completion.TrySetResult(false);
+            return completion.Task;
+        }
+
+        private static Channel<DiscordNotificationWorkItem> CreateNotificationQueue()
+        {
+            return Channel.CreateBounded<DiscordNotificationWorkItem>(
+                new BoundedChannelOptions(MaxPendingNotificationMessages)
+                {
+                    SingleReader = true,
+                    SingleWriter = false,
+                    FullMode = BoundedChannelFullMode.Wait,
+                    AllowSynchronousContinuations = false
+                });
+        }
+
+        private static async Task ProcessNotificationQueueAsync(
+            ChannelReader<DiscordNotificationWorkItem> reader,
+            DiscordSocketClient client,
+            CancellationToken cancellationToken)
         {
             try
             {
-                if (!DiscordRuntimeSettings.NotificationsEnabled || !_isInitialized || _client == null)
-                    return;
-
-                if (!Properties.DISCORD_ACTIVITY_CHANNEL_ENABLED)
-                    return;
-
-                string channelID = Properties.DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
-
-                if (string.IsNullOrEmpty(channelID.ToString()))
+                await foreach (DiscordNotificationWorkItem workItem in reader.ReadAllAsync(cancellationToken).ConfigureAwait(false))
                 {
-                    log.Error("Discord activity channel ID not configured");
-                    return;
-                }
-                if (!ulong.TryParse(channelID, out ulong channelIdUlong))
-                {
-                    log.Error("Discord activity channel ID is not a valid ulong: " + channelID);
-                    return;
-                }
+                    if (workItem.IsDirectMessage)
+                    {
+                        bool sent = await SendDirectMessageCoreAsync(
+                            client,
+                            workItem.DiscordUserId,
+                            workItem.DirectMessage,
+                            cancellationToken).ConfigureAwait(false);
+                        workItem.Completion.TrySetResult(sent);
+                        continue;
+                    }
 
-                var channel = _client.GetChannel(channelIdUlong) as SocketTextChannel;
-                if (channel != null)
-                {
-                    var embed = new EmbedBuilder()
-                            .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
-                            .AddField("\u200B", text, false)
-                            .Build();
-
-                    await channel.SendMessageAsync(embed: embed);
+                    await SendEmbedToChannelsAsync(
+                        client,
+                        workItem.ChannelIds,
+                        workItem.Embed,
+                        workItem.NotificationGroup,
+                        cancellationToken).ConfigureAwait(false);
                 }
             }
-            catch (Exception ex)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                // SendMessage is intentionally called without awaiting from corpse interaction
-                // code. Observe failures here so timed-out Discord requests cannot become
-                // unobserved task exceptions.
-                log.Warn($"Discord activity message failed: {ex.Message}");
             }
+            catch (Exception exception)
+            {
+                log.Error("Discord notification delivery worker stopped unexpectedly.", exception);
+            }
+            finally
+            {
+                while (reader.TryRead(out DiscordNotificationWorkItem pending))
+                    pending.Completion?.TrySetResult(false);
+            }
+        }
+
+        private static async Task SendEmbedToChannelsAsync(
+            DiscordSocketClient client,
+            IReadOnlyList<string> channelIds,
+            Discord.Embed embed,
+            string notificationGroup,
+            CancellationToken cancellationToken)
+        {
+            for (int i = 0; i < channelIds.Count; i++)
+            {
+                if (cancellationToken.IsCancellationRequested)
+                    return;
+
+                string channelId = channelIds[i];
+                try
+                {
+                    if (!ulong.TryParse(channelId, out ulong channelIdUlong))
+                    {
+                        LogDiscordWarning($"Discord {notificationGroup} channel ID is invalid: {channelId}");
+                        continue;
+                    }
+
+                    if (client.GetChannel(channelIdUlong) is not SocketTextChannel channel)
+                    {
+                        LogDiscordWarning($"Discord {notificationGroup} channel not found: {channelId}");
+                        continue;
+                    }
+
+                    await channel.SendMessageAsync(embed: embed).ConfigureAwait(false);
+                }
+                catch (Exception exception)
+                {
+                    LogDiscordWarning($"Discord {notificationGroup} message failed for channel {channelId}: {exception.Message}");
+                }
+            }
+        }
+
+        private static async Task<bool> SendDirectMessageCoreAsync(
+            DiscordSocketClient client,
+            string discordUserId,
+            string message,
+            CancellationToken cancellationToken)
+        {
+            if (cancellationToken.IsCancellationRequested)
+                return false;
+
+            try
+            {
+                if (!ulong.TryParse(discordUserId, out ulong userId))
+                {
+                    LogDiscordWarning($"Discord user ID is invalid: {discordUserId}");
+                    return false;
+                }
+
+                var user = client.GetUser(userId);
+                if (user == null)
+                {
+                    LogDiscordWarning($"Could not find Discord user with ID {discordUserId}");
+                    return false;
+                }
+
+                await user.SendMessageAsync(message).ConfigureAwait(false);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                LogDiscordWarning($"Discord direct message failed for user {discordUserId}: {exception.Message}");
+                return false;
+            }
+        }
+
+        private static void LogDiscordWarning(string message)
+        {
+            long now = Environment.TickCount64;
+            long last = Interlocked.Read(ref _lastDiscordWarningTick);
+            if (last != 0 && now - last < TimeSpan.TicksPerMinute / TimeSpan.TicksPerMillisecond)
+                return;
+
+            if (Interlocked.CompareExchange(ref _lastDiscordWarningTick, now, last) == last)
+                log.Warn(message);
         }
 
         [OnPlayerAction(EPlayerAction.KillMob)]
@@ -203,52 +449,40 @@ namespace DOL.GS
         /// </summary>
         /// <param name="dragon">The dragon that was killed</param>
         /// <param name="killer">The player who killed the dragon</param>
-        public static async Task NotifyDragonKill(GameEpicBoss dragon, GamePlayer killer)
+        public static Task NotifyDragonKill(GameEpicBoss dragon, GamePlayer killer)
         {
-            if (!DiscordRuntimeSettings.NotificationsEnabled || !_isInitialized || _client == null)
-                return;
+            if (!DiscordRuntimeSettings.NotificationsEnabled ||
+                Volatile.Read(ref _isInitialized) == 0 ||
+                Volatile.Read(ref _client) == null)
+                return Task.CompletedTask;
 
-            if (!Properties.DISCORD_ACTIVITY_CHANNEL_ENABLED)
-                return;
+            IReadOnlyList<string> channelIds = DiscordNotificationRoutingService.GetChannelIds(
+                DiscordNotificationRoutingService.PveGroup,
+                killer.Realm);
+            if (channelIds.Count == 0)
+                return Task.CompletedTask;
+            var (realmName, realmColor) = GetRealmNameAndColor((int)killer.Realm);
+            int numPlayers = dragon.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE).Count;
+            var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-            string channelID = Properties.DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
-            if (string.IsNullOrEmpty(channelID.ToString()))
+            string thumbnailUrl = realmName switch
             {
-                log.Error("Discord activity channel ID not configured");
-                return;
-            }
-            if (!ulong.TryParse(channelID, out ulong channelIdUlong))
-            {
-                log.Error("Discord activity channel ID is not a valid ulong: " + channelID);
-                return;
-            }
+                "Hibernia" => "https://media.discordapp.net/attachments/1375210791082655804/1377746775615737959/hibernia_tree.webp?ex=683a162c&is=6838c4ac&hm=5056607faedf1cf714cdf3780fd890b0c764be8d4c2cab5940dc10889eb6cda6&=&format=webp",
+                "Albion" => "https://media.discordapp.net/attachments/1375210791082655804/1377746776202678403/albion_cup.webp?ex=683a162c&is=6838c4ac&hm=c36ad7c6133326068f1ff06ff45ebbdc66b0d88c44772c331570867c517878a0&=&format=webp",
+                "Midgard" => "https://media.discordapp.net/attachments/1375210791082655804/1377746775976444035/midgard_hammer.webp?ex=683a162c&is=6838c4ac&hm=4ff08b8f475e6b454e83ca07c9e8ce571138864e572dfa868eb8fecadfb09a0f&=&format=webp",
+                _ => "https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png"
+            };
 
-            var channel = _client.GetChannel(channelIdUlong) as SocketTextChannel;
-            if (channel != null)
-            {
-                var (realmName, realmColor) = GetRealmNameAndColor((int)killer.Realm);
-                
-                int numPlayers = dragon.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE).Count;
-                var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            var embed = new EmbedBuilder()
+                .WithTitle($":dragon: Epic Dragon Slain :dragon:")
+                .WithThumbnailUrl(thumbnailUrl)
+                .WithColor(realmColor)
+                .AddField("\u200B", $"**{dragon.Name}** has been slain by a force of **{numPlayers} warriors** from {realmName}!\n" +
+                        $"\n<t:{timestamp}:F>", false)
+                .Build();
 
-                string thumbnailUrl = realmName switch
-                {
-                    "Hibernia" => "https://media.discordapp.net/attachments/1375210791082655804/1377746775615737959/hibernia_tree.webp?ex=683a162c&is=6838c4ac&hm=5056607faedf1cf714cdf3780fd890b0c764be8d4c2cab5940dc10889eb6cda6&=&format=webp",
-                    "Albion" => "https://media.discordapp.net/attachments/1375210791082655804/1377746776202678403/albion_cup.webp?ex=683a162c&is=6838c4ac&hm=c36ad7c6133326068f1ff06ff45ebbdc66b0d88c44772c331570867c517878a0&=&format=webp",
-                    "Midgard" => "https://media.discordapp.net/attachments/1375210791082655804/1377746775976444035/midgard_hammer.webp?ex=683a162c&is=6838c4ac&hm=4ff08b8f475e6b454e83ca07c9e8ce571138864e572dfa868eb8fecadfb09a0f&=&format=webp",
-                    _ => "https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png"
-                };
-
-                var embed = new EmbedBuilder()
-                    .WithTitle($":dragon: Epic Dragon Slain :dragon:")
-                    .WithThumbnailUrl(thumbnailUrl)
-                    .WithColor(realmColor)
-                    .AddField("\u200B", $"**{dragon.Name}** has been slain by a force of **{numPlayers} warriors** from {realmName}!\n"+
-                            $"\n<t:{timestamp}:F>", false)
-                    .Build();
-
-                await channel.SendMessageAsync(embed: embed);
-            }
+            TryQueueEmbed(channelIds, embed, "pve");
+            return Task.CompletedTask;
         }
 
         private static async void OnCapturedKeepsChanged(DOLEvent e, object sender, EventArgs args)
@@ -285,18 +519,23 @@ namespace DOL.GS
         /// <summary>
         /// Notifies Discord about players captured a keep
         /// </summary>
-        public static async Task NotifyCapturedKeep(KeepEventArgs e, GamePlayer player)
+        public static Task NotifyCapturedKeep(KeepEventArgs e, GamePlayer player)
         {
             log.Info("NotifyCapturedKeep called");
             var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
             // Check if the Discord service is initialized and the player is valid
-            if (!DiscordRuntimeSettings.NotificationsEnabled || !_isInitialized || _client == null || player == null)
-                return;
+            if (!DiscordRuntimeSettings.NotificationsEnabled ||
+                Volatile.Read(ref _isInitialized) == 0 ||
+                Volatile.Read(ref _client) == null ||
+                player == null)
+                return Task.CompletedTask;
 
             // Check if the Discord service is initialized and the player is valid
-            if (!Properties.DISCORD_ACTIVITY_CHANNEL_ENABLED)
-                return;
+            IReadOnlyList<string> channelIds = DiscordNotificationRoutingService.GetChannelIds(
+                DiscordNotificationRoutingService.RvrGroup);
+            if (channelIds.Count == 0)
+                return Task.CompletedTask;
 
             var keep = e.Keep;
             var keepName = keep?.Name ?? "unknown keep";
@@ -314,7 +553,7 @@ namespace DOL.GS
                         if (pair.Key is GamePlayer gp)
                             players.Add(gp);
                     }
-                    playerCount = lord.XPGainers.Keys.OfType<GamePlayer>().Count();
+                    playerCount = players.Count;
                 }
             }
 
@@ -331,55 +570,67 @@ namespace DOL.GS
             }
 
             // Fallback to the last killer's name or "Unknown"
-            string lastKillerName = players.LastOrDefault()?.Name;
+            string lastKillerName = players.Count == 0 ? null : players[players.Count - 1].Name;
             string displayName = bgLeaderName ?? lastKillerName ?? "Unknown";
 
-            // Get the Discord channel ID from properties
-            string channelID = Properties.DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
-            if (string.IsNullOrEmpty(channelID))
-            {
-                log.Error("Discord activity channel ID not configured");
-                return;
-            }
-            if (!ulong.TryParse(channelID, out ulong channelIdUlong))
-            {
-                log.Error("Discord activity channel ID is not a valid ulong: " + channelID);
-                return;
-            }
+            // Get the realm name and color for the embed
+            var (realmName, realmColor) = GetRealmNameAndColor(keep != null ? (int)keep.Realm : 0);
 
-            var channel = _client.GetChannel(channelIdUlong) as SocketTextChannel;
-            if (channel != null)
-            {
-                // Get the realm name and color for the embed
-                var (realmName, realmColor) = GetRealmNameAndColor(keep != null ? (int)keep.Realm : 0);
+            // Select a thumbnail image based on the realm
+            string thumbnailUrl = GetKeepCaptureThumbnailUrl(keep?.Realm ?? eRealm.None);
 
-                // Select a thumbnail image based on the realm
-                string thumbnailUrl = realmName switch
+            // Build the player text depending on the number of players
+            string playerText = playerCount == 1
+                ? $"by **{displayName}** of the realm **{realmName}**."
+                : $"by **{displayName}** and {playerCount} players of the realm **{realmName}**.";
+
+            var embed = new EmbedBuilder()
+                .WithTitle($"<a:Big_Castle:1378782812190015568>  Keep Captured  <a:Big_Castle:1378782812190015568>")
+                .WithDescription($"**{keepName}** was captured {playerText}")
+                .WithThumbnailUrl(thumbnailUrl)
+                .WithColor(realmColor)
+                .AddField("\u200B", $"<t:{timestamp}:F>", true)
+                .Build();
+            TryQueueEmbed(channelIds, embed, "rvr");
+            return Task.CompletedTask;
+        }
+
+        private static string GetKeepCaptureThumbnailUrl(eRealm realm) => realm switch
+        {
+            eRealm.Albion => "https://blackthorn-daoc.com/keep_alb.png",
+            eRealm.Hibernia => "https://blackthorn-daoc.com/keep_hib.png",
+            eRealm.Midgard => "https://blackthorn-daoc.com/keep_mid.png",
+            _ => null
+        };
+
+        private static async Task StopNotificationDeliveryAsync()
+        {
+            Channel<DiscordNotificationWorkItem> notificationQueue =
+                Interlocked.Exchange(ref _notificationQueue, null);
+            CancellationTokenSource cancellation =
+                Interlocked.Exchange(ref _cancellationTokenSource, null);
+            Task worker = Interlocked.Exchange(ref _notificationWorker, null);
+
+            notificationQueue?.Writer.TryComplete();
+            cancellation?.Cancel();
+
+            if (worker != null)
+            {
+                try
                 {
-                    "Hibernia" => "https://media.discordapp.net/attachments/1375210791082655804/1377746775615737959/hibernia_tree.webp?ex=683a162c&is=6838c4ac&hm=5056607faedf1cf714cdf3780fd890b0c764be8d4c2cab5940dc10889eb6cda6&=&format=webp",
-                    "Albion" => "https://media.discordapp.net/attachments/1375210791082655804/1377746776202678403/albion_cup.webp?ex=683a162c&is=6838c4ac&hm=c36ad7c6133326068f1ff06ff45ebbdc66b0d88c44772c331570867c517878a0&=&format=webp",
-                    "Midgard" => "https://media.discordapp.net/attachments/1375210791082655804/1377746775976444035/midgard_hammer.webp?ex=683a162c&is=6838c4ac&hm=4ff08b8f475e6b454e83ca07c9e8ce571138864e572dfa868eb8fecadfb09a0f&=&format=webp",
-                    _ => "https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png"
-                };
-
-                // Build the player text depending on the number of players
-                string playerText = playerCount == 1
-                    ? $"by **{displayName}** of the realm **{realmName}**."
-                    : $"by **{displayName}** and {playerCount} players of the realm **{realmName}**.";
-
-                var embed = new EmbedBuilder()
-                    .WithTitle($"<a:Big_Castle:1378782812190015568>  Keep Captured  <a:Big_Castle:1378782812190015568>")
-                    .WithDescription($"**{keepName}** was captured {playerText}")
-                    .WithThumbnailUrl(thumbnailUrl)
-                    .WithColor(realmColor)
-                    .AddField("\u200B", $"<t:{timestamp}:F>", true)
-                    .Build();
-                await channel.SendMessageAsync(embed: embed);
+                    await worker.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+                }
+                catch (TimeoutException)
+                {
+                    log.Warn("Discord notification delivery worker did not stop within 5 seconds.");
+                }
+                catch (Exception exception)
+                {
+                    log.Warn($"Discord notification delivery worker stopped with an error: {exception.Message}");
+                }
             }
-            else
-            {
-                log.Error("Discord channel not found: " + channelID);
-            }
+
+            cancellation?.Dispose();
         }
 
         /// <summary>
@@ -387,23 +638,45 @@ namespace DOL.GS
         /// </summary>
         public static async Task Shutdown()
         {
-            if (!_isInitialized || _client == null)
-                return;
-
+            await LifecycleGate.WaitAsync().ConfigureAwait(false);
             try
             {
-                _cancellationTokenSource.Cancel();
-                await _client.StopAsync();
-                await _client.LogoutAsync();
-                _client.Dispose();
-                _isInitialized = false;
-                log.Info("Discord Gateway service shut down successfully");
+                if (Volatile.Read(ref _isInitialized) == 0 && Volatile.Read(ref _client) == null)
+                    return;
+
+                Volatile.Write(ref _isInitialized, 0);
+                DiscordSocketClient client = Interlocked.Exchange(ref _client, null);
+                await StopNotificationDeliveryAsync().ConfigureAwait(false);
 
                 GameEventMgr.RemoveHandler(KeepEvent.KeepTaken, new DOLEventHandler(OnCapturedKeepsChanged));
+
+                if (client != null)
+                {
+                    try
+                    {
+                        await client.StopAsync().ConfigureAwait(false);
+                        await client.LogoutAsync().ConfigureAwait(false);
+                    }
+                    catch (Exception exception)
+                    {
+                        log.Warn($"Error stopping Discord Gateway client: {exception.Message}");
+                    }
+                    finally
+                    {
+                        client.Dispose();
+                    }
+                }
+
+                Interlocked.Exchange(ref _startupNotificationSent, 0);
+                log.Info("Discord Gateway service shut down successfully");
             }
             catch (Exception ex)
             {
                 log.Error($"Error shutting down Discord Gateway service: {ex.Message}", ex);
+            }
+            finally
+            {
+                LifecycleGate.Release();
             }
         }
 
@@ -436,10 +709,16 @@ namespace DOL.GS
         /// <summary>
         /// Handles Discord ready event
         /// </summary>
-        private static Task ReadyAsync()
+        private static async Task ReadyAsync()
         {
-            log.Info($"Discord Gateway connected as {_client.CurrentUser.Username}#{_client.CurrentUser.Discriminator}");
-            return DiscordGroupPlanner.RegisterAsync(_client);
+            DiscordSocketClient client = Volatile.Read(ref _client);
+            if (client == null)
+                return;
+
+            log.Info($"Discord Gateway connected as {client.CurrentUser.Username}#{client.CurrentUser.Discriminator}");
+            await Task.WhenAll(
+                DiscordGroupPlanner.RegisterAsync(client),
+                DiscordNotificationCommands.RegisterAsync(client));
         }
 
         /// <summary>
@@ -809,8 +1088,12 @@ namespace DOL.GS
         {
             try
             {
+                DiscordSocketClient discordClient = Volatile.Read(ref _client);
+                if (discordClient == null)
+                    return;
+
                 // Get the link channel
-                var linkChannel = _client.GetChannel(ulong.Parse(Properties.DISCORD_LINK_CHANNEL_ID))
+                var linkChannel = discordClient.GetChannel(ulong.Parse(Properties.DISCORD_LINK_CHANNEL_ID))
                     as IMessageChannel;
                 if (linkChannel == null)
                 {
@@ -881,12 +1164,10 @@ namespace DOL.GS
                 BTCache.Remove($"discord_link_{content}");
                 BTCache.Remove($"discord_link_expiry_{content}");
 
-                // Send a confirmation DM to the user
-                var linkedUser = _client.GetUser(ulong.Parse(userId));
-                if (linkedUser != null)
-                {
-                    await linkedUser.SendMessageAsync("Your Discord account has been successfully linked to your game account!");
-                }
+                // Send a confirmation DM to the user through the bounded Discord queue.
+                await SendDirectMessage(
+                    userId,
+                    "Your Discord account has been successfully linked to your game account!").ConfigureAwait(false);
 
                 log.Info($"Discord account {userId} ({username}) linked to account {matchedAccount}");
             }
@@ -902,39 +1183,29 @@ namespace DOL.GS
         /// <param name="discordUserId">The Discord user ID to send the message to</param>
         /// <param name="message">The message to send</param>
         /// <returns>True if the message was sent successfully, false otherwise</returns>
-        public static async Task<bool> SendDirectMessage(string discordUserId, string message)
+        public static Task<bool> SendDirectMessage(string discordUserId, string message)
         {
-            if (!DiscordRuntimeSettings.NotificationsEnabled || !_isInitialized || _client == null)
+            if (!DiscordRuntimeSettings.NotificationsEnabled ||
+                Volatile.Read(ref _isInitialized) == 0 ||
+                Volatile.Read(ref _client) == null)
             {
                 log.Error("Discord Gateway service not initialized");
-                return false;
+                return Task.FromResult(false);
             }
 
-            try
+            if (string.IsNullOrEmpty(discordUserId) || string.IsNullOrEmpty(message))
             {
-                if (string.IsNullOrEmpty(discordUserId) || string.IsNullOrEmpty(message))
-                {
-                    log.Error("Discord user ID or message is empty");
-                    return false;
-                }
-
-                // Get the Discord user
-                var user = _client.GetUser(ulong.Parse(discordUserId));
-                if (user == null)
-                {
-                    log.Error($"Could not find Discord user with ID {discordUserId}");
-                    return false;
-                }
-
-                // Send the message
-                await user.SendMessageAsync(message);
-                return true;
+                log.Error("Discord user ID or message is empty");
+                return Task.FromResult(false);
             }
-            catch (Exception ex)
+
+            if (!ulong.TryParse(discordUserId, out _))
             {
-                log.Error($"Error sending direct message to Discord user {discordUserId}: {ex.Message}", ex);
-                return false;
+                LogDiscordWarning($"Discord user ID is invalid: {discordUserId}");
+                return Task.FromResult(false);
             }
+
+            return TryQueueDirectMessage(discordUserId, message);
         }
     }
 }

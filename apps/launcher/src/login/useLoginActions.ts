@@ -20,6 +20,18 @@ import { isLinuxLauncher } from "../platform";
 import { getBTToken } from "../auth/token";
 import { loginStep } from "./loginStep";
 import {
+  applyFriendGraphUpdate,
+  applyFriendPresenceUpdate,
+  normalizeFriendGraphUpdate,
+  normalizeFriendPresenceUpdate,
+  type LauncherAccountHome,
+  type LauncherFriendActivity,
+  type LauncherFriendRequest,
+  type LauncherFriendStatus,
+  type LauncherFriendSummary,
+  type LauncherPrivilegeInfo,
+} from "./friendRealtime";
+import {
   stripLauncherDevSuffix,
   validateLauncherUsername,
 } from "./usernameValidation";
@@ -34,67 +46,14 @@ export type LoginState =
   | "game settings"
   | "patchingold";
 
-export interface LauncherFriendSummary {
-  friendId?: string;
-  accountName: string;
-  displayName: string;
-  isFavorite: boolean;
-  isOnline: boolean;
-  privacyMode: boolean;
-  characterName: string;
-  zoneName: string;
-  className: string;
-  classId: number;
-  level: number;
-  cardSubtitle: string;
-  status: LauncherFriendStatus;
-}
-
-export interface LauncherFriendStatus {
-  text: string;
-  updatedAt: string;
-}
-
-export interface LauncherFriendRequest {
-  requestId?: string;
-  requesterAccountName: string;
-  requesterDisplayName: string;
-  requesterCharacterName: string;
-  createdAt: string;
-}
-
-export interface LauncherFriendActivity {
-  friendAccountName: string;
-  friendDisplayName: string;
-  eventType: string;
-  message: string;
-  privacyMode: boolean;
-  characterName: string;
-  zoneName: string;
-  className: string;
-  createdAt: string;
-}
-
-export interface LauncherAccountHome {
-  accountName: string;
-  displayName: string;
-  requiresDisplayName: boolean;
-  requiresEmailVerification: boolean;
-  maskedEmail?: string;
-  privacyMode: boolean;
-  status: LauncherFriendStatus;
-  friends: LauncherFriendSummary[];
-  recommendedFriends: LauncherFriendSummary[];
-  pendingFriendRequests: LauncherFriendRequest[];
-  activityFeed: LauncherFriendActivity[];
-  characterPage?: number;
-}
-
-export interface LauncherPrivilegeInfo {
-  privLevel?: number;
-  isGm?: boolean;
-  bypassStaffLogin?: boolean;
-}
+export type {
+  LauncherAccountHome,
+  LauncherFriendActivity,
+  LauncherFriendRequest,
+  LauncherFriendStatus,
+  LauncherFriendSummary,
+  LauncherPrivilegeInfo,
+} from "./friendRealtime";
 
 const decodeAccessTokenClaims = (
   token: unknown,
@@ -1333,6 +1292,31 @@ export function useLoginActions({
   }, []);
 
   useListen("accounthomeupdate", () => refreshAccountHome(true));
+  useListen("friendpresenceupdated", (event: any) => {
+    const update = normalizeFriendPresenceUpdate(event?.payload ?? event);
+    if (!update) {
+      console.warn(
+        "[Friends] Ignoring malformed friend presence update",
+        event,
+      );
+      return;
+    }
+
+    setAccountHome((current) =>
+      current ? applyFriendPresenceUpdate(current, update) : current,
+    );
+  });
+  useListen("friendgraphupdated", (event: any) => {
+    const update = normalizeFriendGraphUpdate(event?.payload ?? event);
+    if (!update) {
+      console.warn("[Friends] Ignoring malformed friend graph update", event);
+      return;
+    }
+
+    setAccountHome((current) =>
+      current ? applyFriendGraphUpdate(current, update) : current,
+    );
+  });
   useListen("queuestateupdate", (event: any) => {
     const snapshot = normalizeQueueSnapshot(event.payload);
     if (!snapshot) {

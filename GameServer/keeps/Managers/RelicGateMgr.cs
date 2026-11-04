@@ -22,6 +22,7 @@ using System.Collections.Generic;
 using System.Threading;
 using DOL.Events;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 
 namespace DOL.GS.Keeps
 {
@@ -421,6 +422,12 @@ namespace DOL.GS.Keeps
 				player.Out.SendMessage(message, eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
 				player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 			}
+
+			DiscordGatewayService.TrySendNotificationMessage(
+				DiscordNotificationRoutingService.RvrGroup,
+				message,
+				eRealm.None,
+				"Relic Gates");
 		}
 	}
 }

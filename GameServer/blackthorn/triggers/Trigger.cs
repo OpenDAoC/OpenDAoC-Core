@@ -811,7 +811,7 @@ namespace DOL.GS
                             }
                             catch (Exception)
                             {
-                                WebhookMessage.LogChatMessage(
+                                log.Error(
                                     $"Something went wrong giving item {triggerResult.DBTriggerResult.Data}"
                                 );
                             }

@@ -478,12 +478,6 @@ namespace DOL.GS.ServerProperties
 		public static bool DISCORD_ACTIVE;
 
 		/// <summary>
-		/// Webhook ID
-		/// </summary>
-		[ServerProperty("server", "Discord_Webhook_ID", "The id of the webhook", "")]
-		public static string DISCORD_WEBHOOK_ID;
-
-		/// <summary>
 		/// Server-owned webhook used for anti-macro alerts.
 		/// </summary>
 		[ServerProperty(
@@ -508,12 +502,6 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("blackthorn", "ticket_notifications_webhook_url", "Discord webhook URL for the ticket-notifications channel.", "")]
 		public static string TICKET_NOTIFICATIONS_WEBHOOK_URL;
 		
-		/// <summary>
-		/// RvRWebhook ID
-		/// </summary>
-		[ServerProperty("atlas", "Discord_RVR_Webhook_ID", "The id of the webhook for RvR updates", "")]
-		public static string DISCORD_RVR_WEBHOOK_ID;
-
 		/// <summary>
 		/// RvRWebhook ID
 		/// </summary>
@@ -3703,14 +3691,6 @@ namespace DOL.GS.ServerProperties
 		// Server property for Discord link channel ID
 		[ServerProperty("blackthorn", "discord_link_channel_id", "Discord channel ID for account linking", "")]
 		public static string DISCORD_LINK_CHANNEL_ID;
-
-        // Server property for Discord Server acitivity channel ID
-        [ServerProperty("blackthorn", "discord_server_activity_channel_id", "Discord channel ID for Server Activity Information", "1377735771351548004")]
-        public static string DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
-
-        // Server property for Enabling or Disabling the Server Activity Channel
-        [ServerProperty("blackthorn", "discord_activity_channel_enabled", "Enable or Disable the Server Activity Channel", false)]
-        public static bool DISCORD_ACTIVITY_CHANNEL_ENABLED;
 
         // Server property for Enabling or Disabling the Discord Commands
         [ServerProperty("blackthorn", "discord_commands_enabled", "Enable or Disable the Discord Commands", false)]

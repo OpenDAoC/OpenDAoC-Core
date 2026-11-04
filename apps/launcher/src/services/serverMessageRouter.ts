@@ -449,6 +449,12 @@ export function handleServerMessage(
     case MessageType.AccountHomeUpdate:
       emit("accounthomeupdate", {});
       break;
+    case "FriendPresenceUpdated":
+      emit("friendpresenceupdated", message.Data);
+      break;
+    case "FriendGraphUpdated":
+      emit("friendgraphupdated", message.Data);
+      break;
     case "AccountVaultUpdated":
       emit("accountvaultupdated", message.Data);
       break;

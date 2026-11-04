@@ -4,17 +4,16 @@ using DOL.Database;
 using DOL.GS;
 using DOL.GS.API;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 using DOL.Language;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Text;
-using System.Threading.Tasks;
 using DOL.GS.Commands;
 using DOL.GS.Keeps;
 using DOL.Events;
-using JNogueira.Discord.WebhookClient;
 
 namespace Blackthorn.GS
 {
@@ -77,12 +76,21 @@ namespace Blackthorn.GS
             DarknessFallOwner = newOwner;
             BTCache.Remove(DFOwnerCacheKey);
 
-            BroadcastMessage(GetDarknessFallsOwnershipMessage(PreviousOwner, DarknessFallOwner), eRealm.None);
+            BroadcastMessage(
+                GetDarknessFallsOwnershipMessage(PreviousOwner, DarknessFallOwner),
+                eRealm.None,
+                DarknessFallOwner);
 
             if (previousOwner != eRealm.None)
-                BroadcastMessage(string.Format("{0} will lose access to Darkness Falls in 15 minutes!", GlobalConstants.RealmToName(previousOwner)), eRealm.None);
+                BroadcastMessage(
+                    string.Format("{0} will lose access to Darkness Falls in 15 minutes!", GlobalConstants.RealmToName(previousOwner)),
+                    eRealm.None,
+                    previousOwner);
 
-            BroadcastMessage(string.Format("The forces of {0} have gained access to Darkness Falls!", GlobalConstants.RealmToName(newOwner)), eRealm.None);
+            BroadcastMessage(
+                string.Format("The forces of {0} have gained access to Darkness Falls!", GlobalConstants.RealmToName(newOwner)),
+                eRealm.None,
+                newOwner);
         }
 
         private static string GetDarknessFallsOwnershipMessage(eRealm previousOwner, eRealm newOwner)
@@ -96,31 +104,16 @@ namespace Blackthorn.GS
             return $"A shudder rolls through the earth as the wards of Darkness Falls break from {previousOwnerName}'s grasp and bend to {newOwnerName}.";
         }
 
-        public static void BroadcastMessage(string message, eRealm realm)
+        public static void BroadcastMessage(string message, eRealm realm, eRealm notificationRealm = eRealm.None)
         {
             foreach (GamePlayer player in ClientService.Instance.GetPlayersOfRealm(realm))
                 player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
-            if (DiscordClientManager.TryGetClient(WebhookType.RvR, out var discordClient))
-            {
-                // Create your DiscordMessage with all parameters of your message.
-                var discordMessage = new DiscordMessage(
-                    "",
-                    username: "RvR",
-                    avatarUrl: "",
-                    tts: false,
-                    embeds: new[]
-                    {
-                        new DiscordMessageEmbed(
-                            author: new DiscordMessageEmbedAuthor("Darkness Falls"),
-                            color: 0,
-                            description: message
-                        )
-                    }
-                );
-
-                discordClient.SendToDiscordAsync(discordMessage);
-            }
+            DiscordGatewayService.TrySendNotificationMessage(
+                DiscordNotificationRoutingService.PveGroup,
+                message,
+                notificationRealm == eRealm.None ? realm : notificationRealm,
+                "Darkness Falls");
         }
 
         public static void SetDFOwner(GamePlayer p, eRealm NewDFOwner)
@@ -138,7 +131,10 @@ namespace Blackthorn.GS
                 }
 
                 DarknessFallOwner = NewDFOwner;
-                BroadcastMessage(GetDarknessFallsOwnershipMessage(previousOwner, DarknessFallOwner), eRealm.None);
+                BroadcastMessage(
+                    GetDarknessFallsOwnershipMessage(previousOwner, DarknessFallOwner),
+                    eRealm.None,
+                    DarknessFallOwner);
                 p.Out.SendMessage(string.Format("New DF Owner set to {0}", GlobalConstants.RealmToName(NewDFOwner)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
             else

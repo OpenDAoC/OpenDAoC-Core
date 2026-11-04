@@ -34,7 +34,6 @@ using DOL.Logging;
 using DOL.Mail;
 using DOL.Network;
 using DOL.Timing;
-using JNogueira.Discord.WebhookClient;
 using Type = System.Type;
 
 namespace DOL.GS
@@ -652,26 +651,6 @@ namespace DOL.GS
                     log.Info("Discord Gateway service initialization started");
                 }
 
-                // Send server startup notification via Discord Webhook (independent of bot)
-                if (DiscordClientManager.TryGetClient(WebhookType.Default, out var discordClient) && File.Exists("discord_webhooks"))
-                {
-                    log.Info($"Trying to send GameServer.Start discord message");
-                    var message = new DiscordMessage(
-                        "",
-                        username: "Game Server",
-                        avatarUrl: "https://media.discordapp.net/attachments/1133097157528932402/1140744350150692954/Round_background_Tree.png",
-                        tts: false,
-                        embeds: new[]
-                        {
-                            new DiscordMessageEmbed(
-                                color: 3066993,
-                                description: "Server open for connections!"
-                            )
-                        }
-                    );
-
-                    discordClient.SendToDiscordAsync(message);
-                }
                 System.Diagnostics.Debug.WriteLine($"Auto start path {ServerProperties.Properties.AUTO_START_GAME_PATH}");
 
                 if (!string.IsNullOrEmpty(ServerProperties.Properties.AUTO_START_GAME_PATH))
@@ -1416,12 +1395,15 @@ namespace DOL.GS
 			// Shutdown Discord Gateway service
 			if (!string.IsNullOrEmpty(Properties.DISCORD_BOT_TOKEN))
 			{
-				Task.Run(async () => await DOL.GS.Services.DiscordService.Shutdown())
-					.ContinueWith(t => {
-						if (t.IsFaulted)
-							log.Error($"Failed to shutdown Discord Gateway service: {t.Exception?.InnerException?.Message}", t.Exception);
-					});
-				log.Info("Discord Gateway service shutdown initiated");
+				try
+				{
+					Task.Run(DOL.GS.Services.DiscordService.Shutdown).GetAwaiter().GetResult();
+					log.Info("Discord Gateway service shut down");
+				}
+				catch (Exception exception)
+				{
+					log.Error($"Failed to shutdown Discord Gateway service: {exception.Message}", exception);
+				}
 			}
 
 			GameLoop.Exit();

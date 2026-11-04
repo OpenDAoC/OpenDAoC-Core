@@ -23,14 +23,6 @@ namespace DOL.GS.Scripts.discord
             discordClient.SendToDiscordAsync(msg);
         }
 
-        public static void LogChatMessage(string message)
-        {
-            string formattedMessage =   message;
-            if (DiscordClientManager.TryGetClient(WebhookType.Default, out var discordClient))
-                SendMessage(discordClient, formattedMessage);
-             
-        }
-
         public static void LogChatMessage(GamePlayer player, eChatType chatType, string message)
         {
             string formattedMessage;

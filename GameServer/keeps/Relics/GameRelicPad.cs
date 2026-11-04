@@ -5,9 +5,9 @@ using DOL.Database;
 using DOL.Events;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 using DOL.Language;
 using DOL.Logging;
-using JNogueira.Discord.WebhookClient;
 
 namespace DOL.GS
 {
@@ -267,54 +267,6 @@ namespace DOL.GS
             return MountedRelics.Contains(relic);
         }
 
-        public static void BroadcastDiscordRelic(string message, eRealm realm, string keepName)
-        {
-            int color;
-            string avatarUrl;
-
-            switch (realm)
-            {
-                case eRealm._FirstPlayerRealm:
-                {
-                    color = 16711680;
-                    avatarUrl = string.Empty;
-                    break;
-                }
-                case eRealm._LastPlayerRealm:
-                {
-                    color = 32768;
-                    avatarUrl = string.Empty;
-                    break;
-                }
-                default:
-                {
-                    color = 255;
-                    avatarUrl = string.Empty;
-                    break;
-                }
-            }
-
-            if (DiscordClientManager.TryGetClient(WebhookType.RvR, out var client))
-            {
-                DiscordMessage discordMessage = new(
-                    "",
-                    username: "RvR",
-                    avatarUrl: avatarUrl,
-                    tts: false,
-                    embeds:
-                    [
-                        new(
-                            author: new(keepName),
-                            color: color,
-                            description: message
-                        )
-                    ]
-                );
-
-                client.SendToDiscordAsync(discordMessage);
-            }
-        }
-
         public bool MountRelic(GameRelic relic, bool returning)
         {
             if (MountedRelics.Count >= 1)
@@ -345,8 +297,12 @@ namespace DOL.GS
 
                 NewsMgr.CreateNews(message, relic.CurrentCarrier.Realm, eNewsType.RvRGlobal, false);
 
-                if (ServerProperties.Properties.DISCORD_ACTIVE && !string.IsNullOrEmpty(ServerProperties.Properties.DISCORD_RVR_WEBHOOK_ID))
-                    BroadcastDiscordRelic(message, relic.CurrentCarrier.Realm, relic.Name);
+                DiscordGatewayService.TrySendNotificationMessage(
+                    DiscordNotificationRoutingService.RvrGroup,
+                    message,
+                    relic.CurrentCarrier.Realm,
+                    relic.Name,
+                    GetRelicOriginalRealmThumbnailUrl(relic.OriginalRealm));
 
                 // Winning back a relic of our own is a different deed from taking an enemy's, and the
                 // two are worth different standing. This branch is never reached by the automatic
@@ -415,8 +371,12 @@ namespace DOL.GS
 
                 NewsMgr.CreateNews(message, relic.CurrentCarrier.Realm, eNewsType.RvRGlobal, false);
 
-                if (ServerProperties.Properties.DISCORD_ACTIVE && !string.IsNullOrEmpty(ServerProperties.Properties.DISCORD_RVR_WEBHOOK_ID))
-                    BroadcastDiscordRelic(message, relic.CurrentCarrier.Realm, relic.Name);
+                DiscordGatewayService.TrySendNotificationMessage(
+                    DiscordNotificationRoutingService.RvrGroup,
+                    message,
+                    relic.CurrentCarrier.Realm,
+                    relic.Name,
+                    GetRelicOriginalRealmThumbnailUrl(relic.OriginalRealm));
 
                 Notify(RelicPadEvent.RelicStolen, this, new RelicPadEventArgs(relic.CurrentCarrier, relic));
             }
@@ -444,6 +404,14 @@ namespace DOL.GS
         {
             MountedRelics.Clear();
         }
+
+        private static string GetRelicOriginalRealmThumbnailUrl(eRealm realm) => realm switch
+        {
+            eRealm.Albion => "https://blackthorn-daoc.com/albion_relic_temple.png",
+            eRealm.Hibernia => "https://blackthorn-daoc.com/hibernia_relic_temple.png",
+            eRealm.Midgard => "https://blackthorn-daoc.com/midgard_relic_temple.png",
+            _ => null
+        };
 
         private void UpdateRelicPositions(bool persist = false)
         {
