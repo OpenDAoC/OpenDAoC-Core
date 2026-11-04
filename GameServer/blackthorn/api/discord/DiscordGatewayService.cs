@@ -137,8 +137,7 @@ namespace DOL.GS
                 _client.Log += LogAsync;
                 _client.Ready += ReadyAsync;
                 _client.MessageReceived += MessageReceivedAsync;
-                _client.SlashCommandExecuted += DiscordGroupPlanner.HandleSlashAsync;
-                _client.SlashCommandExecuted += DiscordNotificationCommands.HandleSlashAsync;
+                _client.InteractionCreated += InteractionCreatedAsync;
                 _client.JoinedGuild += DiscordNotificationCommands.RegisterGuildAsync;
                 _client.ButtonExecuted += DiscordGroupPlanner.HandleComponentAsync;
                 _client.SelectMenuExecuted += DiscordGroupPlanner.HandleComponentAsync;
@@ -704,6 +703,28 @@ namespace DOL.GS
             }
 
             return Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// Dispatches slash commands from the single interaction event. This keeps
+        /// command routing deterministic alongside the existing component handlers.
+        /// </summary>
+        private static async Task InteractionCreatedAsync(SocketInteraction interaction)
+        {
+            if (interaction is not SocketSlashCommand command)
+                return;
+
+            string commandName = command.Data.Name;
+            log.Info($"Discord slash command received: /{commandName} guild={command.GuildId} channel={command.Channel?.Id}");
+
+            if (string.Equals(commandName, "btgrp", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(commandName, "grp", StringComparison.OrdinalIgnoreCase))
+            {
+                await DiscordGroupPlanner.HandleSlashAsync(command).ConfigureAwait(false);
+                return;
+            }
+
+            await DiscordNotificationCommands.HandleSlashAsync(command).ConfigureAwait(false);
         }
 
         /// <summary>

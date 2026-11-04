@@ -163,9 +163,13 @@ namespace DOL.GS
                 !string.Equals(commandName, "pve", StringComparison.OrdinalIgnoreCase))
                 return;
 
+            // Acknowledge immediately. Route loading and database writes can take
+            // longer than Discord's three-second interaction deadline.
+            await command.DeferAsync(ephemeral: true).ConfigureAwait(false);
+
             if (command.GuildId == null || command.Channel is not SocketTextChannel textChannel)
             {
-                await command.RespondAsync("This command must be used in a server text channel.", ephemeral: true);
+                await UpdateResponseAsync(command, "This command must be used in a server text channel.");
                 return;
             }
 
@@ -175,13 +179,13 @@ namespace DOL.GS
                  !guildUser.GuildPermissions.ManageGuild &&
                  !guildUser.GuildPermissions.ManageChannels))
             {
-                await command.RespondAsync("You need Administrator, Manage Server, or Manage Channels permission.", ephemeral: true);
+                await UpdateResponseAsync(command, "You need Administrator, Manage Server, or Manage Channels permission.");
                 return;
             }
 
             if (string.Equals(commandName, "status", StringComparison.OrdinalIgnoreCase))
             {
-                await command.RespondAsync(BuildStatus(textChannel), ephemeral: true);
+                await UpdateResponseAsync(command, BuildStatus(textChannel));
                 return;
             }
 
@@ -223,7 +227,7 @@ namespace DOL.GS
 
             if (!toggled)
             {
-                await command.RespondAsync($"Could not toggle the route: {error}", ephemeral: true);
+                await UpdateResponseAsync(command, $"Could not toggle the route: {error}");
                 return;
             }
 
@@ -239,15 +243,21 @@ namespace DOL.GS
                     textChannel.Guild.Id.ToString(),
                     group,
                     textChannel.Id.ToString());
-                await command.RespondAsync(
-                    $"{label} notifications are now **{action}** for {FormatRealmDescription(activeRealmFilter)} in this channel. Existing channels remain configured.",
-                    ephemeral: true);
+                await UpdateResponseAsync(
+                    command,
+                    $"{label} notifications are now **{action}** for {FormatRealmDescription(activeRealmFilter)} in this channel. Existing channels remain configured.");
                 return;
             }
 
-            await command.RespondAsync(
-                $"{label} notifications are now **{action}** in this channel. Existing channels remain configured.",
-                ephemeral: true);
+            await UpdateResponseAsync(
+                command,
+                $"{label} notifications are now **{action}** in this channel. Existing channels remain configured.");
+        }
+
+        private static async Task UpdateResponseAsync(SocketSlashCommand command, string message)
+        {
+            await command.ModifyOriginalResponseAsync(properties => properties.Content = message)
+                .ConfigureAwait(false);
         }
 
         private static string BuildStatus(SocketTextChannel textChannel)
