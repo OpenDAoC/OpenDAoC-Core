@@ -105,7 +105,7 @@ public sealed class BotZoneNavigationTests
         region.Zones.Add(new Zone(region, 3, "far east", 131072, 0, 65536, 65536, 3, false, 0, false, 0, 0, 0, 0, 0, true));
         var pathing = new FakePathing { FastComponents = true };
         Assert.True(BotZoneNavigation.TryFindCrossing(region.Zones[0], new(65000, 65000, 0), new(132000, 65000, 0), pathing, out _));
-        Assert.Equal(0, pathing.PathCalls);
+        Assert.True(pathing.PathCalls > 0); // The bot's initial approach is verified.
     }
 
     [Fact]
@@ -115,7 +115,15 @@ public sealed class BotZoneNavigationTests
         var pathing = new FakePathing { FastComponents = true, DisconnectedEntranceZone = 2, BlockedBeyondX = 1200 };
         Assert.True(BotZoneNavigation.TryFindCrossing(region.Zones[0], new(500, 50, 0), new(1500, 50, 0), pathing, out var portal));
         Assert.True(portal.Entry.Y >= 500);
-        Assert.Equal(0, pathing.PathCalls);
+        Assert.True(pathing.PathCalls > 0);
+    }
+
+    [Fact]
+    public void SharedComponentDoesNotMakeAOneNodePartialApproachReachable()
+    {
+        Region region = CreateWorld();
+        var pathing = new FakePathing { FastComponents = true, StalledApproach = true };
+        Assert.False(BotZoneNavigation.TryFindCrossing(region.Zones[0], new(500, 50, 0), new(1500, 50, 0), pathing, out _));
     }
 
     [Fact]
@@ -241,7 +249,7 @@ public sealed class BotZoneNavigationTests
         internal int Revision;
         internal ushort DisconnectedEntranceZone;
         internal float BlockedBeyondX;
-        internal bool FastComponents, DirectedBridge;
+        internal bool FastComponents, DirectedBridge, StalledApproach;
         internal System.Threading.ManualResetEventSlim SearchEntered;
         internal System.Threading.ManualResetEventSlim ReleaseSearch;
         public override bool IsAvailable => true;
@@ -260,6 +268,11 @@ public sealed class BotZoneNavigationTests
         public override PathfindingResult GetPathStraight(Zone zone, Vector3 start, Vector3 end, EDtPolyFlags[] filters, Span<WrappedPathfindingNode> nodes)
         {
             PathCalls++;
+            if (StalledApproach && zone.ID == 1)
+            {
+                nodes[0] = new(start, EDtPolyFlags.Walk);
+                return new(PathfindingStatus.PartialPathFound, 1);
+            }
             if (!DirectedBridge && zone.ID == DisconnectedEntranceZone
                 && ((start.X < BlockedBeyondX && start.Y < 500) != (end.X < BlockedBeyondX && end.Y < 500)))
             {

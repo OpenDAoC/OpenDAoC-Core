@@ -21,6 +21,8 @@ namespace DOL.GS.Bots
         private bool _reachedRealmRally;
         internal bool HasVisitedRealmRally { get; private set; }
         private BotObjectiveAvoidance _objectiveAvoidance;
+        private readonly BotZoneCrossingPlans _objectiveCrossings = new();
+        private long _nextStalledObjectiveRouteCheck;
 
         internal void SetRealmObjective(AutoBotObjective objective)
         {
@@ -29,6 +31,8 @@ namespace DOL.GS.Bots
             bool clearing = _realmObjective != null && objective == null;
             _realmObjective = objective;
             _objectiveAvoidance = objective == null ? null : new BotObjectiveAvoidance(_bot);
+            _objectiveCrossings.Clear();
+            _nextStalledObjectiveRouteCheck = 0;
             _reachedRealmRally = false;
             HasVisitedRealmRally = false;
             _objectiveRouted = false;
@@ -260,14 +264,25 @@ namespace DOL.GS.Bots
                 && fromComplete && toComplete && from != to;
             if (zone != null && (!zone.IsPointInZone(goal) || separated))
             {
-                if (Party == null || !Party.TryZoneCrossing(zone, here.Position, goal, out Vector3 exit, out Vector3 entry))
+                // A party can be split by a keep wall while its members report the same
+                // mesh component. Plan the approach from this bot's own position.
+                if (now >= _nextStalledObjectiveRouteCheck && _progressObserved
+                    && now - _lastMovementProgressAt > 10000 && _hasMoveRequest
+                    && now - _lastMoveAttemptAt < 2000 && _pathNote == null
+                    && _pathResult.Status == PathfindingStatus.PartialPathFound && _path.Count == 0)
+                {
+                    _objectiveCrossings.Clear();
+                    _nextStalledObjectiveRouteCheck = now + 10000;
+                }
+                if (!_objectiveCrossings.TryGet(zone, here.Position, goal, pathing, now, BotWrites.InBackground, out BotZoneNavigation.Portal crossing))
                 {
                     Halt();
-                    LastTactic = Party?.IsZoneRoutePending(zone) == true
+                    LastTactic = _objectiveCrossings.IsPending(zone)
                         ? "realm objective: finding a route through the zone openings"
                         : "realm objective: waiting for a verified route; retrying";
                     return;
                 }
+                Vector3 exit = crossing.Exit, entry = crossing.Entry;
                 bool localPassage = zone.IsPointInZone(entry);
                 if (Vector3.Distance(here.Position, exit) <= (localPassage ? 4 : 48))
                     WalkStraightTo(entry, localPassage ? 0 : 4, elapsed);
