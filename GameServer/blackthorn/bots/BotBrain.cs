@@ -9,6 +9,7 @@ using DOL.Events;
 using DOL.GS.PacketHandler.Client.v168;
 using DOL.GS.Styles;
 using DOL.GS.SkillHandler;
+using DOL.GS.Keeps;
 
 namespace DOL.GS.Bots
 {
@@ -80,6 +81,8 @@ namespace DOL.GS.Bots
         private Vector3 _pathFailedGoal;
         private long _pathFailedAt = long.MinValue / 2;
         private bool _moving;
+        private long _nextDoorCheck;
+        private readonly List<GameDoorBase> _nearbyDoors = new();
         private Vector3 _stuckCheckPosition;
         private long _stuckCheckTime;
 
@@ -2072,6 +2075,8 @@ namespace DOL.GS.Bots
             Vector3 next = position;
             bool blocked = false;
             IPathfindingMgr pathing = PathfindingProvider.Instance;
+            if (TryUseDoor(now, position, _path[0]))
+                return; // A keep door may have teleported the bot and cleared its path.
             while (step > 0 && _path.Count > 0)
             {
                 if (_portalPassage == null && _links.Count > 0 && TryStartClimb(next, now))
@@ -2126,6 +2131,53 @@ namespace DOL.GS.Bots
             _bot.CurrentSpeed = blocked ? (short) 0 : (short) _speed;
             _bot.OnPositionUpdateFromPacket(next);
             _bot.OnHeadingPacketReceived();
+        }
+
+        private bool TryUseDoor(long now, Vector3 position, Vector3 waypoint)
+        {
+            if (now < _nextDoorCheck || _bot.CurrentRegion == null)
+                return false;
+            _nextDoorCheck = now + 1000;
+            _nearbyDoors.Clear();
+            _bot.CurrentRegion.GetInRadius(new Point3D(position.X, position.Y, position.Z), eGameObjectType.DOOR, 200, _nearbyDoors);
+            foreach (GameDoorBase door in _nearbyDoors)
+            {
+                if (door.State != eDoorState.Closed || !door.IsWithinRadius(_bot, door.InteractDistance)
+                    || !DoorAhead(position, waypoint, new Vector3(door.X, door.Y, door.Z)))
+                    continue;
+                // Ordinary doors use the door request's realm and lock rules. The generic
+                // attack rules can classify neutral door fixtures as hostile.
+                if (door is GameDoor)
+                {
+                    if (door.CanBeOpenedViaInteraction && (door.Realm == _bot.Realm || door.Realm == eRealm.Door))
+                        door.Open(_bot);
+                    continue;
+                }
+                if (GameServer.ServerRules.IsAllowedToAttack(_bot, door, true))
+                    continue;
+                // Posterns can be unattackable even when they belong to an enemy.
+                if (door is GameKeepDoor keep && GameServer.KeepManager.IsEnemy(keep, _bot))
+                    continue;
+                if (door is GameRelicDoor && !GameServer.ServerRules.IsSameRealm(_bot, door, true))
+                    continue;
+                if (door.CanBeOpenedViaInteraction)
+                    door.Open(_bot);
+                else
+                    door.Interact(_bot);
+                return _bot.movementComponent.PacketPosition != position;
+            }
+            return false;
+        }
+
+        internal static bool DoorAhead(Vector3 position, Vector3 waypoint, Vector3 door)
+        {
+            Vector2 direction = new(waypoint.X - position.X, waypoint.Y - position.Y);
+            Vector2 offset = new(door.X - position.X, door.Y - position.Y);
+            if (direction.LengthSquared() < 1 || Math.Abs(door.Z - position.Z) > 100)
+                return false;
+            direction = Vector2.Normalize(direction);
+            float forward = Vector2.Dot(offset, direction);
+            return forward > 0 && Math.Abs(offset.X * direction.Y - offset.Y * direction.X) <= 80;
         }
 
         /// <summary>The spells this bot found, for /bot debug.</summary>
@@ -2343,6 +2395,18 @@ namespace DOL.GS.Bots
             Vector3 rawGoal = goal;
             WrappedPathfindingNode[] nodes = _nodeBuffer ??= new WrappedPathfindingNode[512]; // Same size the NPC pathfinder uses.
             PathfindingResult result = pathing.GetPathStraight(zone, start, goal, pathing.BlockingDoorAvoidanceFilters, nodes);
+
+            // A friendly closed gate needs interaction; its polygon is blocking until then.
+            // Use the ordinary route only when avoidance cannot reach the destination. Each
+            // movement step still enforces blocking doors, including hostile ones.
+            if (result.Status != PathfindingStatus.PathFound)
+            {
+                PathfindingResult throughDoors = pathing.GetPathStraight(zone, start, goal, pathing.DefaultFilters, nodes);
+                if (throughDoors.Status == PathfindingStatus.PathFound)
+                    result = throughDoors;
+                else
+                    result = pathing.GetPathStraight(zone, start, goal, pathing.BlockingDoorAvoidanceFilters, nodes);
+            }
 
             // A target standing just off the mesh (e.g. against a wall): retry with it nudged onto the mesh nearby.
             if (result.Status is not (PathfindingStatus.PathFound or PathfindingStatus.PartialPathFound)

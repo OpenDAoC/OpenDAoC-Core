@@ -10,6 +10,16 @@ namespace Blackthorn.Bots.Tests;
 public sealed class BotMovementSafetyTests
 {
     [Fact]
+    public void DoorMustBeAheadOnTheSameFloorAndNearTheRoute()
+    {
+        Vector3 position = new(100, 100, 0), waypoint = new(200, 100, 0);
+        Assert.True(BotBrain.DoorAhead(position, waypoint, new(150, 110, 0)));
+        Assert.False(BotBrain.DoorAhead(position, waypoint, new(50, 100, 0)));
+        Assert.False(BotBrain.DoorAhead(position, waypoint, new(150, 190, 0)));
+        Assert.False(BotBrain.DoorAhead(position, waypoint, new(150, 100, 101)));
+    }
+
+    [Fact]
     public void ClosedBlockingDoorStopsMovementAndOpenDoorAllowsIt()
     {
         Region region = RegionWithZones((0, 100));
