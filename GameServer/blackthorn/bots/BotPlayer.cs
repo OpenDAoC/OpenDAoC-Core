@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -288,14 +289,52 @@ namespace DOL.GS.Bots
             if (!IsCombatMessage(type) || ObjectState != eObjectState.Active || CurrentRegion == null)
                 return;
 
-            foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            // Only the few GMs online are looked at, not everyone around: this runs for every message every bot
+            // gets ("X casts a spell" reaches every bot nearby), and a radius search per message made casts
+            // queue on the zone locks, halving the server's tick rate with 19,000 bots.
+            GamePlayer[] gms = OnlineGms();
+            for (int i = 0; i < gms.Length; i++)
             {
-                if (player is FakePlayer || player.TargetObject != this || player.Client?.Account == null
-                    || player.Client.Account.PrivLevel < (uint) ePrivLevel.GM)
+                GamePlayer player = gms[i];
+                if (player.TargetObject != this || player.ObjectState != eObjectState.Active
+                    || !ReferenceEquals(player.CurrentRegion, CurrentRegion) || !player.IsWithinRadius(this, WorldMgr.VISIBILITY_DISTANCE))
                     continue;
                 player.Out.SendMessage($"[{Name}] {msg}", type, loc);
             }
         }
+
+        private static GamePlayer[] _onlineGms = Array.Empty<GamePlayer>();
+        private static long _onlineGmsAt = NeverRefreshed;
+        private const long NeverRefreshed = long.MinValue / 2;
+        private static int _refreshingGms;
+        private const int OnlineGmsRefreshMilliseconds = 1000;
+
+        /// <summary>GMs with a real client, refreshed at most once a second by whichever thread asks first.</summary>
+        internal static GamePlayer[] OnlineGms()
+        {
+            long now = GameLoop.GameLoopTime;
+            if (now - Volatile.Read(ref _onlineGmsAt) >= OnlineGmsRefreshMilliseconds && Interlocked.Exchange(ref _refreshingGms, 1) == 0)
+            {
+                try
+                {
+                    List<GamePlayer> gms = new();
+                    foreach (GamePlayer player in ClientService.Instance.GetPlayers<object>(static (player, _) =>
+                        player is not FakePlayer && player.Client is not FakeClient
+                        && player.Client?.Account?.PrivLevel >= (uint) ePrivLevel.GM))
+                        gms.Add(player);
+                    Volatile.Write(ref _onlineGms, gms.ToArray());
+                    Volatile.Write(ref _onlineGmsAt, now);
+                }
+                finally
+                {
+                    Volatile.Write(ref _refreshingGms, 0);
+                }
+            }
+            return Volatile.Read(ref _onlineGms);
+        }
+
+        /// <summary>For tests: forget the cached GM list.</summary>
+        internal static void ForgetOnlineGms() => Volatile.Write(ref _onlineGmsAt, NeverRefreshed);
 
         private static bool IsCombatMessage(eChatType type)
         {
