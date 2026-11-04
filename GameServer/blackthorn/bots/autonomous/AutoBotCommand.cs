@@ -25,6 +25,7 @@ namespace DOL.GS.Commands
         "/autobot diag [name|party id] [page] - movement diagnostics; defaults to your selected autobot",
         "/autobot goto <name> - go to a bot",
         "/autobot summon <name> - bring a party to you",
+        "/autobot come - your targeted autobot walks to you along the navmesh, then waits beside you for a minute",
         "/autobot attack - every bot within 3000 that can attack your target kills it first",
         "/autobot do <name> <hunt|quest|town|trial|idle> - make a party do something now",
         "/autobot objective set <realm> <dragon|npc|keep> - selected target; your position is the safe rally point, level 40+ bots gather then attack at 90%",
@@ -220,6 +221,27 @@ namespace DOL.GS.Commands
                             bot.MoveTo(player.CurrentRegionID, player.X, player.Y, player.Z, player.Heading);
                         summoned.SetActivity(BotActivity.Idle, "summoned by a GM");
                     }
+                    break;
+
+                case "come":
+                    if (player.TargetObject is not BotPlayer { Party: not null } comer)
+                    {
+                        Message(player, "Target an autonomous bot first.");
+                        break;
+                    }
+                    if (comer.CurrentRegion != player.CurrentRegion)
+                    {
+                        Message(player, $"{comer.Name} is in another region; use /autobot summon instead.");
+                        break;
+                    }
+                    if (!comer.IsAlive)
+                    {
+                        Message(player, $"{comer.Name} is dead.");
+                        break;
+                    }
+                    comer.Brain.OrderedTarget = null;
+                    comer.Brain.ComeTo = player;
+                    Message(player, $"{comer.Name} is coming to you ({(int) comer.GetDistanceTo(player)} away).");
                     break;
 
                 case "do":

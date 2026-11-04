@@ -304,6 +304,14 @@ namespace DOL.GS.Bots
                 return;
             }
 
+            // A GM's come order beats fights and party plans until the bot has stood beside them a while.
+            if (OrderedTarget == null && ThinkCome(now, elapsed))
+            {
+                _lastDecision = "coming to a GM";
+                _target = null;
+                return;
+            }
+
             long targetStarted = ECS.Debug.Diagnostics.BeginPerfCounter();
             GameLiving selected = PickTarget(owner);
             if (selected is GamePlayer && selected != _target && Party != null && _bot.attackComponent.AttackState)
@@ -449,6 +457,67 @@ namespace DOL.GS.Bots
 
         /// <summary>Set by /autobot attack: kill this before anything else while it lives.</summary>
         internal GameLiving OrderedTarget { get; set; }
+
+        /// <summary>Set by /autobot come: walk the navmesh to this GM, then wait beside them for a while.</summary>
+        internal GamePlayer ComeTo
+        {
+            get => _comeTo;
+            set
+            {
+                _comeTo = value;
+                _comeArrivedAt = 0;
+            }
+        }
+
+        private GamePlayer _comeTo;
+        private long _comeArrivedAt;
+        private const int ComeStopDistance = 120;
+        private const int ComeHoldMilliseconds = 60_000;
+
+        /// <summary>Comes to the GM who called; true while that order is being carried out.</summary>
+        private bool ThinkCome(long now, long elapsed)
+        {
+            GamePlayer caller = _comeTo;
+            if (caller == null)
+                return false;
+            if (caller.ObjectState != GameObject.eObjectState.Active || caller.CurrentRegion != _bot.CurrentRegion)
+            {
+                ComeTo = null;
+                LastTactic = "come order dropped: the caller left the region";
+                return false;
+            }
+
+            if (_bot.attackComponent.AttackState)
+                _bot.attackComponent.StopAttack();
+
+            Vector3 goal = new(caller.X, caller.Y, caller.Z);
+            float distance = Vector2.Distance(new(_bot.X, _bot.Y), new(goal.X, goal.Y));
+            if (distance <= ComeStopDistance + (_moving ? 0 : FollowSlack))
+            {
+                if (_comeArrivedAt == 0)
+                {
+                    _comeArrivedAt = now;
+                    StopMoving("arrived at the caller");
+                    Face(caller);
+                    LastTactic = $"came to {caller.Name}";
+                }
+                else if (now - _comeArrivedAt >= ComeHoldMilliseconds)
+                {
+                    ComeTo = null;
+                    return false;
+                }
+                return true;
+            }
+
+            // The caller walked off after we got there: go after them and start the wait again.
+            _comeArrivedAt = 0;
+            bool sprint = distance > 1500 && _bot.EndurancePercent > 15;
+            if (sprint != _bot.IsSprinting)
+                _bot.Sprint(sprint);
+            LastTactic = $"coming to {caller.Name} ({(int) distance} away)";
+            MoveTowards(goal, ComeStopDistance, elapsed);
+            return true;
+        }
 
         private bool CanKillOrderedTarget(GameLiving target)
         {
