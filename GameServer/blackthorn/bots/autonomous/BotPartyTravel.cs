@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using DOL.Database;
+using Blackthorn.GS;
 using DOL.GS.Scripts;
 
 namespace DOL.GS.Bots
@@ -65,6 +66,7 @@ namespace DOL.GS.Bots
             TravelLegKind.Teleport => $"teleporter to {leg.Option}",
             TravelLegKind.Horse => $"horse ({leg.Landing.Name})",
             TravelLegKind.Recall => "recall stone",
+            TravelLegKind.ZonePoint => $"the way into {leg.Landing.Name ?? "the next region"}",
             _ => "foot"
         }));
 
@@ -99,14 +101,15 @@ namespace DOL.GS.Bots
                 return true;
             }
 
-            if (leg.Kind != TravelLegKind.Recall && (here.Region != leg.Board.Region || here.DistanceTo(leg.Board) > BoardRadius))
+            if (leg.Kind != TravelLegKind.Recall && (here.Region != leg.Board.Region || here.DistanceTo(leg.Board) > BoardReach(leg)))
             {
                 if (here.Region != leg.Board.Region)
                 {
                     _routed = false;
                     return true;
                 }
-                return Walk(brain, leader, leg.Board.Position, BoardRadius / 2, elapsed, now);
+                // A dungeon door moves whoever steps in: gather short of it, then everyone goes through together.
+                return Walk(brain, leader, leg.Board.Position, leg.Kind == TravelLegKind.ZonePoint ? BotDungeons.GatherDistance : BoardRadius / 2, elapsed, now);
             }
 
             brain.Halt();
@@ -139,6 +142,13 @@ namespace DOL.GS.Bots
         /// <summary>The recall is the same link wherever the party stands.</summary>
         private static (TravelLegKind, string, WorldPoint) LinkKey(TravelLegKind kind, string option, WorldPoint board)
             => (kind, option, kind == TravelLegKind.Recall ? default : board);
+
+        private static int BoardReach(TravelLeg leg) => leg.Kind == TravelLegKind.ZonePoint ? BotDungeons.BoardReach : BoardRadius;
+
+        /// <summary>The door named <paramref name="name"/> nearest <paramref name="bot"/>, if one is close.</summary>
+        private static NPCArea_ZonePoint DoorNear(GamePlayer bot, string name)
+            => bot.GetNPCsInRadius(BotDungeons.BoardReach + 300).OfType<NPCArea_ZonePoint>()
+                .Where(point => point.Name == name).OrderBy(point => bot.GetDistanceTo(point)).FirstOrDefault();
 
         private static long LegTimeout(TravelLeg leg) => leg.Kind switch
         {
@@ -206,6 +216,18 @@ namespace DOL.GS.Bots
                     }
                     return true;
                 }
+                case TravelLegKind.ZonePoint:
+                {
+                    NPCArea_ZonePoint door = DoorNear(leader, leg.Option);
+                    if (door == null) { why = "no door here"; return false; }
+                    leader.Brain.Say($"In we go: {leg.Landing.Name}.");
+                    foreach (BotPlayer member in boarding)
+                    {
+                        member.attackComponent.StopAttack();
+                        door.OnEnterArea(member);
+                    }
+                    return true;
+                }
                 case TravelLegKind.Recall:
                 {
                     leader.Brain.Say("Recalling to our bind stone.");
@@ -246,6 +268,13 @@ namespace DOL.GS.Bots
                     if (row?.DbMerchantItem == null) { why = master == null ? "no stable master here" : "ticket not sold here"; return false; }
                     bot.TargetObject = master;
                     master.OnPlayerBuy(bot, row.DbMerchantItem.PageNumber * MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS + row.DbMerchantItem.SlotPosition, 1);
+                    return true;
+                }
+                case TravelLegKind.ZonePoint:
+                {
+                    NPCArea_ZonePoint door = DoorNear(bot, leg.Option);
+                    if (door == null) { why = "no door here"; return false; }
+                    door.OnEnterArea(bot);
                     return true;
                 }
                 case TravelLegKind.Recall:

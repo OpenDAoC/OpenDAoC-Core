@@ -52,6 +52,25 @@ public sealed class BotTravelNetworkTests
     }
 
     [Fact]
+    public void WalksIntoADungeonThroughItsDoorAndOutAgain()
+    {
+        // Teleport near the entrance, walk in, hunt; back out through the exit door.
+        List<TravelLink> links = new()
+        {
+            new(TravelLegKind.Teleport, At(200, 0), At(60_000, 0, name: "Village"), "Village", BotTravelNetwork.TeleportOverhead),
+            new(TravelLegKind.ZonePoint, At(62_000, 0, name: "CaveEntrance"), At(30_000, 30_000, region: 23, name: "Cave"), "CaveEntrance", 500),
+            new(TravelLegKind.ZonePoint, At(29_800, 30_000, region: 23, name: "CaveExit"), At(61_800, 0, name: "Field"), "CaveExit", 500)
+        };
+
+        List<TravelLeg> inward = BotTravelNetwork.Plan(At(0, 0), At(34_000, 30_000, region: 23), links);
+        List<TravelLeg> outward = BotTravelNetwork.Plan(At(34_000, 30_000, region: 23), At(61_000, 0), links);
+
+        Assert.Equal(new[] { TravelLegKind.Teleport, TravelLegKind.ZonePoint, TravelLegKind.Walk }, inward.ConvertAll(leg => leg.Kind));
+        Assert.Equal("CaveEntrance", inward[1].Option);
+        Assert.Equal(new[] { TravelLegKind.ZonePoint, TravelLegKind.Walk }, outward.ConvertAll(leg => leg.Kind));
+    }
+
+    [Fact]
     public void ReachesAnotherRegionOnlyThroughALink()
     {
         Assert.Null(BotTravelNetwork.Plan(At(0, 0), At(1000, 0, region: 101), new List<TravelLink>()));

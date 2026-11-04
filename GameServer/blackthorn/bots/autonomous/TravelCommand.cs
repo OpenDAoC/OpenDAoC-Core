@@ -52,7 +52,7 @@ namespace DOL.GS.Commands
             lines.Add($"Route to {npc.Name}{(string.IsNullOrEmpty(npc.GuildName) ? "" : $" <{npc.GuildName}>")} in {where}{(guessed ? $" (closest match to \"{wanted}\")" : "")}:");
             if (legs == null)
             {
-                lines.Add("No way there you can take from here: no teleporter, horse route or recall stone of yours leads to that region.");
+                lines.Add("No way there you can take from here: no teleporter, horse route, dungeon door or recall stone of yours leads to that region.");
                 return lines;
             }
 
@@ -73,6 +73,7 @@ namespace DOL.GS.Commands
                     TravelLegKind.Teleport => $"Ask {leg.Board.Name} for [{leg.Option}]{Cost(player, leg.Option)}.",
                     TravelLegKind.Horse => $"Buy \"{leg.Landing.Name}\" from {leg.Board.Name} and ride it{Zone(leg.Landing)}.",
                     TravelLegKind.Recall => $"Use your Personal Bind Recall Stone (bound{Zone(leg.Landing)}).",
+                    TravelLegKind.ZonePoint => $"Go through into {leg.Landing.Name ?? "the next region"}.",
                     _ => $"Walk {Units(at.DistanceTo(leg.Landing))} {Heading(at, leg.Landing)} to {npc.Name}."
                 });
                 at = leg.Landing;
@@ -105,7 +106,7 @@ namespace DOL.GS.Commands
             WorldPoint at = from;
             foreach (TravelLeg leg in legs)
             {
-                if (leg.Kind is TravelLegKind.Teleport or TravelLegKind.Horse)
+                if (leg.Kind is TravelLegKind.Teleport or TravelLegKind.Horse or TravelLegKind.ZonePoint)
                     total += BotTravelNetwork.WalkCost(at, leg.Board);
                 total += leg.Kind == TravelLegKind.Walk ? BotTravelNetwork.WalkCost(at, leg.Landing) : leg.Cost;
                 at = leg.Landing;

@@ -12,7 +12,9 @@ namespace DOL.GS.Bots
         /// <summary>Stand at a stable master and ride the horse route whose ticket is <see cref="TravelLeg.Option"/>.</summary>
         Horse,
         /// <summary>Use the Personal Bind Recall Stone where the party stands.</summary>
-        Recall
+        Recall,
+        /// <summary>Walk into a dungeon entrance or exit (<see cref="TravelLeg.Board"/>, named <see cref="TravelLeg.Option"/>).</summary>
+        ZonePoint
     }
 
     /// <summary>One hop of a journey. Walk legs have no board; the others start at <see cref="Board"/> and end at <see cref="Landing"/>.</summary>
