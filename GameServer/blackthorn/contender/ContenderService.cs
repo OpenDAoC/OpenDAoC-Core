@@ -16,6 +16,8 @@ namespace DOL.GS
         private static long lastMatchTick = 0;
         private static long lastResetTick = 0;
         private static long lastBoundsCheck = 0;
+        private static long lastCooldownCleanup = 0;
+        private const long CooldownCleanupInterval = 5 * 60 * 1000L;
 
         public static ContenderService Instance { get; }
 
@@ -35,6 +37,12 @@ namespace DOL.GS
         public override void Tick()
         {
             long currentTime = GameLoop.GameLoopTime;
+
+            if (lastCooldownCleanup + CooldownCleanupInterval <= currentTime)
+            {
+                ContenderHuntState.CleanupExpiredCooldowns(currentTime);
+                lastCooldownCleanup = currentTime;
+            }
 
             if (HandleTaskmasterInactive())
                 return;

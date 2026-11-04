@@ -25,12 +25,16 @@ namespace DOL.GS
             return true;
         }
 
+        public virtual void UnregisterDoor(GameDoorBase door) { }
+
         public virtual bool UpdateDoorFlags(GameDoorBase door)
         {
             return true;
         }
 
         public virtual bool RegisterKeepWall(GameKeepComponent component) => true;
+
+        public virtual void UnregisterKeepWall(GameKeepComponent component) { }
 
         public virtual bool UpdateKeepWallFlags(GameKeepComponent component) => true;
 

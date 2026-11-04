@@ -265,6 +265,7 @@ namespace DOL.GS
 
         public void Delete()
         {
+            Bots.BotZoneNavigation.Invalidate(this);
             _subZones = null;
             ZoneRegion = null;
             Events.GameEventMgr.RemoveAllHandlersForObject(this);

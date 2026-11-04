@@ -10,8 +10,10 @@ namespace DOL.GS
         bool Init();
         void Stop();
         bool RegisterDoor(GameDoorBase door);
+        void UnregisterDoor(GameDoorBase door);
         bool UpdateDoorFlags(GameDoorBase door);
         bool RegisterKeepWall(GameKeepComponent component);
+        void UnregisterKeepWall(GameKeepComponent component);
         bool UpdateKeepWallFlags(GameKeepComponent component);
         bool UpdateKeepAppearance(AbstractGameKeep keep);
         long GetNavigationRevision(Zone zone);

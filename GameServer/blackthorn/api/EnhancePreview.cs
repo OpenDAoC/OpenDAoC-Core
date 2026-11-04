@@ -34,6 +34,15 @@ namespace DOL.GS
                 return;
             }
             EnhancePreviewDto dto = JsonConvert.DeserializeObject<EnhancePreviewDto>(body);
+            if (dto == null)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "invalid request"
+                });
+                return;
+            }
 
             BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
             if (player == null)
@@ -70,7 +79,7 @@ namespace DOL.GS
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = false,
-                    error = $"Item or player not found {playerToEnhance.Name}"
+                    error = $"Item or player not found {dto.player}"
                 });
                 return;
             }

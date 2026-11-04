@@ -407,6 +407,15 @@ namespace DOL.GS
                 // Only add the item to our items awaiting deletion list if it was actually added to the database.
                 if (canPersist && item.IsPersisted)
                     _itemsAwaitingDeletion.Add(item);
+
+                // Unique items have generated Id_nb values. Do not retain a cooldown
+                // property for an item that has permanently left this inventory.
+                if (item.Id_nb != null &&
+                    (item.Id_nb.StartsWith("Unique_", StringComparison.Ordinal) ||
+                     item.Id_nb.IndexOf(DbItemUnique.UNIQUE_SEPARATOR, StringComparison.Ordinal) >= 0))
+                {
+                    m_player.TempProperties.RemoveProperty(GamePlayer.ITEM_REUSE_DELAY_PREFIX + item.Id_nb);
+                }
             }
 
             m_player.TradeWindow?.RemoveItemToTrade(item);

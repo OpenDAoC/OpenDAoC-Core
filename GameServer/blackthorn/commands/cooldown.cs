@@ -49,7 +49,7 @@ namespace DOL.GS.Commands
                     continue;
 
                 // Reuse timers are tracked per item template, not per item instance.
-                long itemDelay = player.TempProperties.GetProperty<long>("ITEMREUSEDELAY" + item.Id_nb);
+                long itemDelay = player.TempProperties.GetProperty<long>(GamePlayer.ITEM_REUSE_DELAY_PREFIX + item.Id_nb);
                 if (itemDelay == 0)
                     continue;
 

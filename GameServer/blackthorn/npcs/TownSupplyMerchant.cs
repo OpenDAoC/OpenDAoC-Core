@@ -29,6 +29,9 @@ namespace Blackthorn.GS
     public class TownSupplyMerchant : GameMerchant
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private const string DynamicMerchantItemsProperty = "dynamic_merchant_items";
+        private const string DynamicMerchantOriginalItemsProperty = "dynamic_merchant_original_items";
+        private const string DynamicMerchantLevelProperty = "dynamic_merchant_level";
 
         static List<(DbCraftedItem craftedItem, DbItemTemplate item)> allCraftedItems = null;
         [ScriptLoadedEvent]
@@ -46,12 +49,6 @@ namespace Blackthorn.GS
             }
 
         } 
-        /// <summary>
-        /// Player's current filter state (wearable only vs all items)
-        /// </summary>
-        private readonly Dictionary<string, bool> _playerFilterStates = new Dictionary<string, bool>();
-
-
         public StockTrackingMerchantTradeItems StockTradeItems
         {
             get
@@ -120,8 +117,6 @@ namespace Blackthorn.GS
 
         public void Reset(GamePlayer player)
         {
-            string cacheKey = $"dynamic_merchant_items_{InternalID}";
-            player.TempProperties.RemoveProperty(cacheKey);
             TradeItems = null;
             string id = this.InternalID + "_townsupply2";
             GameServer.Database.ExecuteNonQuery($"delete from merchantitem where ItemListID = '{GameServer.Database.Escape(id)}'");
@@ -384,14 +379,6 @@ namespace Blackthorn.GS
                 CreateDynamicMerchantList();
             } 
 
-            // Initialize filter state if not set
-            // Autonomous bots do not use the merchant chat filter. Do not retain every
-            // bot name in this merchant instance's long-lived state dictionary.
-            if (player is not DOL.GS.Bots.BotPlayer && !_playerFilterStates.ContainsKey(player.Name))
-            {
-                _playerFilterStates[player.Name] = true; // Default to wearable only
-            }
-
             var playerQuests = GetItemQuestsApplicableForPlayer(player);
             if (playerQuests.Count > 0)
             {
@@ -437,8 +424,6 @@ namespace Blackthorn.GS
 
                 if (lowerText.Contains("view wearable"))
                 {
-                    if (player is not DOL.GS.Bots.BotPlayer)
-                        _playerFilterStates[player.Name] = true;
                     player.Out.SendMessage("Now showing only items you can wear.", eChatType.CT_Merchant, eChatLoc.CL_ChatWindow);
                     ShowDynamicMerchantList(player);
                     return true;
@@ -727,9 +712,12 @@ namespace Blackthorn.GS
                         eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
                     return;
                 }
-                string cacheKey = $"dynamic_merchant_items_{InternalID}_{player.Level}";
-                StockTrackingMerchantTradeItems tempTradeItems = player.TempProperties.GetProperty<StockTrackingMerchantTradeItems>(cacheKey);
-                if (tempTradeItems == null || tempTradeItems.GetAllMerchantData().Count == 0)
+                StockTrackingMerchantTradeItems tempTradeItems = player.TempProperties.GetProperty<StockTrackingMerchantTradeItems>(DynamicMerchantItemsProperty);
+                int cachedLevel = player.TempProperties.GetProperty<int>(DynamicMerchantLevelProperty);
+                if (tempTradeItems == null
+                    || !ReferenceEquals(tempTradeItems.ParentList, StockTradeItems)
+                    || cachedLevel != player.Level
+                    || tempTradeItems.GetAllMerchantData().Count == 0)
                 {
 
                     // Build new MerchantTradeItems for this player
@@ -854,15 +842,12 @@ namespace Blackthorn.GS
                         }
                     }
 
-                    if (added > 0)
-                    {
-                        player.TempProperties.SetProperty(cacheKey, tempTradeItems);
-                    }
+                    player.TempProperties.SetProperty(DynamicMerchantLevelProperty, player.Level);
                 }
                 
                 // Store the temporary trade items and original items in player's temp properties
-                player.TempProperties.SetProperty("dynamic_merchant_items", tempTradeItems);
-                player.TempProperties.SetProperty("dynamic_merchant_original_items", StockTradeItems);
+                player.TempProperties.SetProperty(DynamicMerchantItemsProperty, tempTradeItems);
+                player.TempProperties.SetProperty(DynamicMerchantOriginalItemsProperty, StockTradeItems);
                 player.TempProperties.SetProperty("sending_dynamic_trade_items_merchant", true);
                 // Send the merchant window with the temporary trade items
                 player.Out.SendMerchantWindow(tempTradeItems, eMerchantWindowType.Normal);

@@ -33,6 +33,9 @@ public class PvEMeterProvider : IMeterProvider
 
             static bool IsPlayerInPvEZone(GamePlayer player, object unused)
             {
+                if (player?.Client?.Account == null || player.CurrentRegion == null || player.CurrentZone == null)
+                    return false;
+
                 return player.Client.ClientState is GameClient.eClientState.Playing &&
                     (ePrivLevel) player.Client.Account.PrivLevel is ePrivLevel.Player &&
                     !player.CurrentRegion.IsRvR &&

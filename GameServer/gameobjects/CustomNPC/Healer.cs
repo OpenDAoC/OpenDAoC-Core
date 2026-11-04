@@ -88,6 +88,11 @@ namespace DOL.GS
 
 		protected void HealerDialogResponse(GamePlayer player, byte response)
         {
+	        if (player?.Client?.Account == null ||
+	            ObjectState != GameObject.eObjectState.Active ||
+	            player.ObjectState != GameObject.eObjectState.Active)
+	            return;
+
 	        // Prevent dialog trigger if player is not within range
             if (!IsWithinRadius(player, WorldMgr.INTERACT_DISTANCE))
             {

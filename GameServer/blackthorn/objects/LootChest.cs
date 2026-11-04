@@ -52,6 +52,7 @@ namespace DOL.GS
 
         public DbItemTemplate keyItem = null;
         public LootChestController controller = null;
+        private LootChestController _temporaryController;
         public string KeyItemId
         {
             get
@@ -1051,6 +1052,8 @@ namespace DOL.GS
                 if (npc is LootChestController lootChestController)
                 {
                     controller = lootChestController;
+                    if (!ReferenceEquals(controller, _temporaryController))
+                        _temporaryController = null;
                     break;
                 }
             }
@@ -1067,6 +1070,7 @@ namespace DOL.GS
                     Name = "Chest Controller",
                     Size = 1
                 };
+                _temporaryController = controller;
                 controller.SaveIntoDatabase();
                 controller.AddToWorld();
             }
@@ -1134,6 +1138,18 @@ namespace DOL.GS
         {
             StopEmptyAreaTimer();
             RemoveHiddenChest(this);
+
+            // Hidden chests create a temporary controller when no persisted controller is nearby.
+            // The controller is a world object and points back to this chest; clear that edge and
+            // remove the temporary controller when the chest expires so neither object is retained.
+            LootChestController chestController = controller;
+            if (chestController != null && ReferenceEquals(chestController, _temporaryController) && ReferenceEquals(chestController.chest, this))
+            {
+                chestController.chest = null;
+                chestController.Delete();
+            }
+            _temporaryController = null;
+            controller = null;
 
             lock (_playerLootChoicesLock)
                 _playerLootChoices.Clear();

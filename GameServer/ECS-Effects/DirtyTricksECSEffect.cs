@@ -94,6 +94,9 @@ namespace DOL.GS
 
         public override void OnStartEffect()
         {
+            if (Owner == null)
+                return;
+
             Owner.DebuffCategory[eProperty.FumbleChance] += VALUE;
 
             // Message: "{0} flings a cloud of dirt in your eyes!"
@@ -105,6 +108,9 @@ namespace DOL.GS
 
         public override void OnStopEffect()
         {
+            if (Owner == null)
+                return;
+
             Owner.DebuffCategory[eProperty.FumbleChance] -= VALUE;
 
             // Message: "You can see clearly again."

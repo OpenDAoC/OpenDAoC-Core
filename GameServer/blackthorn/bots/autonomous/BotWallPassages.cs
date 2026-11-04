@@ -23,6 +23,16 @@ namespace DOL.GS.Bots
         private static readonly ConcurrentDictionary<(IPathfindingMgr Pathing, Zone Zone), Cached> Cache = new();
         private static readonly ConditionalWeakTable<IPathfindingMgr, FilterSet> Filters = new();
 
+        internal static void Invalidate(Zone zone)
+        {
+            if (zone == null)
+                return;
+
+            foreach (var key in Cache.Keys)
+                if (ReferenceEquals(key.Zone, zone))
+                    Cache.TryRemove(key, out _);
+        }
+
         internal static BotZoneNavigation.Portal[] For(Zone zone, IPathfindingMgr pathing)
         {
             long revision = pathing.GetNavigationRevision(zone);
@@ -30,7 +40,8 @@ namespace DOL.GS.Bots
             if (Cache.TryGetValue(key, out Cached cached) && cached.Revision == revision)
                 return cached.Passages;
             var result = BuildAll(zone, pathing, ClientZoneBoundaries.CachedSegments(zone), revision);
-            Cache[key] = result;
+            if (zone.ZoneRegion != null)
+                Cache[key] = result;
             return result.Passages;
         }
 

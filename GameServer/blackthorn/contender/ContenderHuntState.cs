@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
@@ -14,7 +16,7 @@ namespace DOL.GS
         private static readonly List<GamePlayer> _queuedPlayers = new(); // Unified queue - all classes join here
         private static readonly List<ContenderBounty> _bounties = new(); // Unified bounties - includes all classes
 
-        private static readonly Dictionary<string, long> _playersOnCooldown = new(); // Key: Character InternalID (database ID - persists across sessions)
+        private static readonly ConcurrentDictionary<string, long> _playersOnCooldown = new(); // Key: Character InternalID (database ID - persists across sessions)
         private static readonly Dictionary<GamePlayer, long> _hunterMessagingCooldowns = new();
         private static readonly Dictionary<GamePlayer, long> _outOfBoundsMessagingCooldowns = new();
 
@@ -291,12 +293,32 @@ namespace DOL.GS
 
         public static void ClearCooldown(string internalId)
         {
-            _playersOnCooldown.Remove(internalId);
+            _playersOnCooldown.TryRemove(internalId, out _);
         }
 
         public static void ClearAllCooldowns()
         {
             _playersOnCooldown.Clear();
+        }
+
+        internal static void CleanupExpiredCooldowns(long currentTime)
+        {
+            long cooldownDuration = Properties.CONTENDER_DISQUALIFICATION_COOLDOWN * 60000L;
+            List<string> expired = null;
+
+            foreach (KeyValuePair<string, long> entry in _playersOnCooldown)
+            {
+                if (entry.Value + cooldownDuration >= currentTime)
+                    continue;
+
+                (expired ??= new List<string>()).Add(entry.Key);
+            }
+
+            if (expired == null)
+                return;
+
+            foreach (string internalId in expired)
+                _playersOnCooldown.TryRemove(internalId, out _);
         }
 
         internal static bool IsHunterMessagingOnCooldown(GamePlayer player, out long until)

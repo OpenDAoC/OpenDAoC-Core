@@ -54,14 +54,21 @@ namespace DOL.GS
                             DB.Column("HelperAccountId").IsEqualTo(entry.AccountId)
                             .And(DB.Column("Realm").IsEqualTo(entry.Realm)));
 
-                        var existingHelped = existing?.ToDictionary(x => x.HelpedAccountId, x => x);
-                        var currentHelped = assistedAccounts.ToHashSet();
+                        // The database can contain duplicate legacy rows.  A set is all we
+                        // need here and avoids turning that data inconsistency into a
+                        // repeated exception/retry cycle.
+                        var existingHelped = existing?
+                            .Select(x => x.HelpedAccountId)
+                            .Where(x => !string.IsNullOrEmpty(x))
+                            .ToHashSet(StringComparer.Ordinal)
+                            ?? new HashSet<string>(StringComparer.Ordinal);
+                        var currentHelped = assistedAccounts.ToHashSet(StringComparer.Ordinal);
 
                         if (existing != null)
                         {
                             foreach (var helpedId in currentHelped)
                             {
-                                if (existingHelped.ContainsKey(helpedId))
+                                if (existingHelped.Contains(helpedId))
                                     continue; // Skip if already exists
 
                                 // Add new records

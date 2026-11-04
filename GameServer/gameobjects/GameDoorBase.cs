@@ -124,6 +124,12 @@ namespace DOL.GS
         public virtual void Close(GameLiving closer = null) { }
         public virtual void Open(GameLiving opener = null) { }
 
+        public override void Delete()
+        {
+            PathfindingProvider.Instance.UnregisterDoor(this);
+            base.Delete();
+        }
+
         public override void LoadFromDatabase(DataObject obj)
         {
             base.LoadFromDatabase(obj);

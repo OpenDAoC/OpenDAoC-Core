@@ -18,7 +18,6 @@
  */
 
 using System;
-using System.Linq;
 using DOL.AI.Brain;
 using DOL.GS.PacketHandler;
 
@@ -205,5 +204,6 @@ namespace DOL.GS.Commands
                 client.Out.SendMessage($"Error cleaning up reward data: {ex.Message}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
         }
+
     }
-} 
+}

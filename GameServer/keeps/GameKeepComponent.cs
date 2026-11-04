@@ -699,6 +699,7 @@ namespace DOL.GS.Keeps
 			StopHealthRegeneration();
 			HookPoints.Clear();
 			Positions.Clear();
+			PathfindingProvider.Instance.UnregisterKeepWall(this);
 			Keep = null;
 			base.Delete();
 			CurrentRegion = null;

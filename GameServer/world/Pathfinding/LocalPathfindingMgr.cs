@@ -304,6 +304,15 @@ namespace DOL.GS
             return true;
         }
 
+        public override void UnregisterDoor(GameDoorBase door)
+        {
+            if (door == null)
+                return;
+
+            lock (_doorPolyRefsLock)
+                _doorPolyRefs.Remove(door);
+        }
+
         public override bool UpdateDoorFlags(GameDoorBase door)
         {
             Zone zone = door.CurrentZone;
@@ -373,6 +382,15 @@ namespace DOL.GS
                     $"(State: {(component.Health > 0 ? "intact" : "breached")})");
 
             return UpdateKeepWallFlags(component);
+        }
+
+        public override void UnregisterKeepWall(GameKeepComponent component)
+        {
+            if (component == null)
+                return;
+
+            lock (_keepWallPolyRefsLock)
+                _keepWallPolyRefs.Remove(component);
         }
 
         public override bool UpdateKeepWallFlags(GameKeepComponent component)

@@ -155,10 +155,14 @@ namespace DOL.GS
         /// </summary>
         public bool HasUniqueItem => _predeterminedUniqueItem != null;
 
-        // Static tracking to prevent duplicate rewards
-        private static readonly Dictionary<string, HashSet<string>> _playerRewardsToday = new();
-        private static readonly object _rewardTrackingLock = new();
-        
+        // Reward-per-mob gating is currently disabled. Keep the public helper for scripts and
+        // commands that still call it without retaining per-player tracking state.
+        public static bool HasPlayerReceivedRewardToday(GamePlayer player, string mobName) => false;
+
+        public static void CleanupOldRewardData()
+        {
+        }
+
         public ExplorationChest() : base()
         {
             Model = 3474; // Updated chest model
@@ -295,60 +299,6 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Check if this player has already received rewards from this mob today
-        /// </summary>
-        public static bool HasPlayerReceivedRewardToday(GamePlayer player, string mobName)
-        {
-            //For now, return false here; as we don't wanna gate this (for now) - empty oct 9th
-            return false;
-
-            lock (_rewardTrackingLock)
-            {
-                string today = DateTime.Now.ToString("yyyy-MM-dd");
-                string playerKey = $"{player.InternalID}_{today}";
-                
-                if (!_playerRewardsToday.ContainsKey(playerKey))
-                    _playerRewardsToday[playerKey] = new HashSet<string>();
-                    
-                return _playerRewardsToday[playerKey].Contains(mobName.ToLower());
-            }
-        }
-
-        /// <summary>
-        /// Mark this player as having received a reward from this mob today
-        /// </summary>
-        private void MarkPlayerRewardReceived(GamePlayer player, string mobName)
-        {
-            lock (_rewardTrackingLock)
-            {
-                string today = DateTime.Now.ToString("yyyy-MM-dd");
-                string playerKey = $"{player.InternalID}_{today}";
-                
-                if (!_playerRewardsToday.ContainsKey(playerKey))
-                    _playerRewardsToday[playerKey] = new HashSet<string>();
-                    
-                _playerRewardsToday[playerKey].Add(mobName.ToLower());
-            }
-        }
-
-        /// <summary>
-        /// Clean up old reward tracking data (call periodically)
-        /// </summary>
-        public static void CleanupOldRewardData()
-        {
-            lock (_rewardTrackingLock)
-            {
-                string today = DateTime.Now.ToString("yyyy-MM-dd");
-                var keysToRemove = _playerRewardsToday.Keys.Where(key => !key.EndsWith(today)).ToList();
-                
-                foreach (string key in keysToRemove)
-                {
-                    _playerRewardsToday.Remove(key);
-                }
-            }
-        }
-
-        /// <summary>
         /// Override visibility - only the intended player can see this chest
         /// </summary>
         public override bool IsVisibleTo(GameObject player)
@@ -457,12 +407,6 @@ namespace DOL.GS
                 VeilDustLootGen.GiveChestReward(player, _sourceMob?.Level ?? 0);
                 _hasBeenLooted = true;
 
-                // Mark that this player received rewards from this mob ONLY if they got a unique item
-                // (not for consolation prizes, so they can still win a unique item on next kill)
-                if (_sourceMob != null && _predeterminedUniqueItem != null)
-                {
-                    MarkPlayerRewardReceived(player, _sourceMob.Name);
-                }
             }
 
             return true;
@@ -557,10 +501,6 @@ namespace DOL.GS
                 else
                 {
                     list.Add("This chest contains treasures from your recent victory.");
-                    if (HasPlayerReceivedRewardToday(player, _sourceMob?.Name ?? "unknown"))
-                    {
-                        list.Add("You have already received full rewards from this creature today.");
-                    }
                 }
             }
 

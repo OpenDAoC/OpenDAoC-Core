@@ -1179,7 +1179,10 @@ namespace ECS.Debug
                 name = string.IsNullOrWhiteSpace(name) ? "<unknown>" : name;
                 context = string.IsNullOrWhiteSpace(context) ? null : context;
                 elapsedMs = Math.Max(elapsedMs, 0);
-                string key = kind + "\n" + name + "\n" + context;
+                // The context identifies a caller instance (often a player/session). It is
+                // useful for the slowest sample, but must not define the aggregation key:
+                // otherwise a long-running diagnostic session retains one entry per caller.
+                string key = kind + "\n" + name;
 
                 lock (_lock)
                 {
@@ -1229,7 +1232,11 @@ namespace ECS.Debug
 
                 stats.Count++;
                 stats.TotalMs += elapsedMs;
-                stats.MaxMs = Math.Max(stats.MaxMs, elapsedMs);
+                if (elapsedMs >= stats.MaxMs)
+                {
+                    stats.MaxMs = elapsedMs;
+                    stats.Context = context;
+                }
             }
 
             private static LongOperationPerfReport CreateReport(IEnumerable<LongOperationPerfStats> stats)
@@ -1259,7 +1266,7 @@ namespace ECS.Debug
         {
             public readonly string Kind;
             public readonly string Name;
-            public readonly string Context;
+            public string Context;
             public long Count;
             public double TotalMs;
             public double MaxMs;

@@ -1564,10 +1564,9 @@ namespace DOL.GS.ServerRules
             if (!anyPurple)
                 return;
 
-            // Filter to only players who haven't received a chest from this mob today
-            List<GamePlayer> eligiblePlayers = playerConMap.Keys
-                .Where(p => !ExplorationChest.HasPlayerReceivedRewardToday(p, killedNpc.Name))
-                .ToList();
+            // Duplicate-reward tracking is intentionally disabled; keep the current behavior
+            // without allocating a predicate/iterator for every eligible player.
+            List<GamePlayer> eligiblePlayers = playerConMap.Keys.ToList();
 
             if (eligiblePlayers.Count == 0)
                 return;

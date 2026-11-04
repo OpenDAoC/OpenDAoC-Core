@@ -7525,6 +7525,7 @@ namespace DOL.GS
         /// </summary>
         public const string LAST_CHARGED_ITEM_USE_TICK = "LastChargedItemUsedTick";
         public const string ITEM_USE_DELAY = "ItemUseDelay";
+        public const string ITEM_REUSE_DELAY_PREFIX = "ITEMREUSEDELAY";
         public const string NEXT_POTION_AVAIL_TIME = "LastPotionItemUsedTick";
         public const string NEXT_SPELL_AVAIL_TIME_BECAUSE_USE_POTION = "SpellAvailableTime";
 
@@ -8282,7 +8283,7 @@ namespace DOL.GS
                                 long lastChargedItemUseTick = TempProperties.GetProperty<long>(LAST_CHARGED_ITEM_USE_TICK);
                                 long changeTime = CurrentRegion.Time - lastChargedItemUseTick;
                                 long delay = TempProperties.GetProperty<long>(ITEM_USE_DELAY);
-                                long itemDelay = TempProperties.GetProperty<long>("ITEMREUSEDELAY" + useItem.Id_nb);
+                                long itemDelay = TempProperties.GetProperty<long>(ITEM_REUSE_DELAY_PREFIX + useItem.Id_nb);
                                 long itemReuse = (long)useItem.CanUseEvery * 1000;
 
                                 if (itemDelay == 0)
@@ -8682,7 +8683,7 @@ namespace DOL.GS
                         {
                             TempProperties.SetProperty(LAST_CHARGED_ITEM_USE_TICK, CurrentRegion.Time);
                             TempProperties.SetProperty(ITEM_USE_DELAY, (long)(60000 * 2));
-                            TempProperties.SetProperty("ITEMREUSEDELAY" + useItem.Id_nb, CurrentRegion.Time);
+                            TempProperties.SetProperty(ITEM_REUSE_DELAY_PREFIX + useItem.Id_nb, CurrentRegion.Time);
                         }
                     }
                 }
@@ -10824,7 +10825,7 @@ namespace DOL.GS
             if ((ePrivLevel) Client.Account.PrivLevel == ePrivLevel.Player && Client.Player != null && Client.Player.ObjectState == eObjectState.Active)
             {
                 if (item.SpellID > 0 || item.SpellID1 > 0)
-                    TempProperties.SetProperty("ITEMREUSEDELAY" + item.Id_nb, CurrentRegion.Time);
+                    TempProperties.SetProperty(ITEM_REUSE_DELAY_PREFIX + item.Id_nb, CurrentRegion.Time);
             }
 
             // [BT] Recalculate bolster bonuses when equipment changes to prevent naked bolster exploit

@@ -3,9 +3,12 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 using Blackthorn.GS;
 using DOL.Database;
+using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.GS.RealmAbilities;
@@ -26,7 +29,7 @@ namespace DOL.GS.Services
 
 		private class RealmAbilityLog
 		{
-			public readonly List<(string AbilityName, long Timestamp)> Entries = new();
+			public readonly Queue<(string AbilityName, long Timestamp)> Entries = new();
 			public readonly object Lock = new();
 		}
 
@@ -66,7 +69,7 @@ namespace DOL.GS.Services
 			public int CrowdControlCount { get; set; }
 			public int PeelCount { get; set; }
 			public int InterruptCount { get; set; }
-			public List<(string AbilityName, long RelativeTimestampMs)> RealmAbilitiesUsed { get; set; } = new();
+			public Queue<(string AbilityName, long RelativeTimestampMs)> RealmAbilitiesUsed { get; set; } = new();
 			public bool IsDead { get; set; }
 			public long DeathTime { get; set; }
 			public long RezTime { get; set; }
@@ -94,6 +97,32 @@ namespace DOL.GS.Services
 
 		private const int FIGHT_TIMEOUT_MS = 35000;
 		private const int CLEANUP_INTERVAL_MS = 5000;
+		// Fight metrics are optional telemetry. Keep a rolling per-player history so a fight that
+		// remains active for hours cannot turn an event log into an unbounded server root.
+		private const int MAX_REALM_ABILITY_ENTRIES = 256;
+		private const int MAX_PENDING_PERSISTENCE_BATCHES = 1024;
+
+		private sealed class PersistenceBatch
+		{
+			public DbPlayerFightMetrics PlayerFight { get; init; }
+			public DbGroupFight GroupFight { get; init; }
+			public List<DbGroupFightParticipant> GroupParticipants { get; init; }
+			public int Side1Count { get; init; }
+			public int Side2Count { get; init; }
+			public int DurationMs { get; init; }
+			public bool AgainstOdds { get; init; }
+		}
+
+		private static readonly Channel<PersistenceBatch> _persistenceQueue = Channel.CreateBounded<PersistenceBatch>(
+			new BoundedChannelOptions(MAX_PENDING_PERSISTENCE_BATCHES)
+			{
+				SingleReader = true,
+				SingleWriter = false,
+				FullMode = BoundedChannelFullMode.Wait
+			});
+		private static CancellationTokenSource _persistenceCancellation;
+		private static Task _persistenceWorker;
+		private static long _droppedPersistenceBatches;
 		private static long _lastCleanupTick = 0;
 		private static bool _isInitialized = false;
 
@@ -119,7 +148,11 @@ namespace DOL.GS.Services
 			}
 
 			if (_isInitialized)
+			{
+				_persistenceCancellation ??= new CancellationTokenSource();
+				_persistenceWorker ??= Task.Run(() => PersistQueuedMetricsAsync(_persistenceCancellation.Token));
 				log.Info("PvPFightTrackingService initialized");
+			}
 			else
 				log.Info("PvPFightTrackingService is disabled via server properties");
 
@@ -163,7 +196,8 @@ namespace DOL.GS.Services
 
 						lock (kvp.Value.Lock)
 						{
-							kvp.Value.Entries.RemoveAll(entry => entry.Timestamp < cutoff);
+							while (kvp.Value.Entries.Count > 0 && kvp.Value.Entries.Peek().Timestamp < cutoff)
+								kvp.Value.Entries.Dequeue();
 							isEmpty = kvp.Value.Entries.Count == 0;
 						}
 
@@ -225,7 +259,10 @@ namespace DOL.GS.Services
 
 			lock (abilityLog.Lock)
 			{
-				abilityLog.Entries.Add((abilityKeyName, currentTime));
+				if (abilityLog.Entries.Count >= MAX_REALM_ABILITY_ENTRIES)
+					abilityLog.Entries.Dequeue();
+
+				abilityLog.Entries.Enqueue((abilityKeyName, currentTime));
 			}
 
 			foreach (var kvp in _activeFights)
@@ -243,7 +280,10 @@ namespace DOL.GS.Services
 					if (!groupContext.IsFinalized && groupContext.Players.TryGetValue(playerKey, out var playerData))
 					{
 						long relativeTime = currentTime - groupContext.FightStartTime;
-						playerData.RealmAbilitiesUsed.Add((abilityKeyName, relativeTime));
+						if (playerData.RealmAbilitiesUsed.Count >= MAX_REALM_ABILITY_ENTRIES)
+							playerData.RealmAbilitiesUsed.Dequeue();
+
+						playerData.RealmAbilitiesUsed.Enqueue((abilityKeyName, relativeTime));
 						groupContext.LastCombatActivity = currentTime;
 					}
 				}
@@ -323,18 +363,7 @@ namespace DOL.GS.Services
 					LoserTemplateScore = TemplateScoreCalculator.CalculateTemplateScore(loser)
 				};
 
-				Task.Run(() =>
-				{
-					try
-					{
-						GameServer.Database.AddObject(record);
-						log.Debug($"[PvPFightTracking] Recorded 1v1: {winner.Name} ({winner.CharacterClass.Name}) defeated {loser.Name} ({loser.CharacterClass.Name}) - {durationMs}ms");
-					}
-					catch (Exception ex)
-					{
-						log.Error($"[PvPFightTracking] Failed to save fight record: {ex.Message}", ex);
-					}
-				});
+				QueuePersistence(new PersistenceBatch { PlayerFight = record });
 
 				_activeFights.TryRemove(pairKey, out _);
 				_realmAbilityUsage.TryRemove(loserKey, out _);
@@ -813,21 +842,14 @@ namespace DOL.GS.Services
 					});
 				}
 
-				Task.Run(() =>
+				QueuePersistence(new PersistenceBatch
 				{
-					try
-					{
-						GameServer.Database.AddObject(fightRecord);
-
-						foreach (var participant in participantRecords)
-							GameServer.Database.AddObject(participant);
-
-						log.Debug($"[PvPFightTracking] Recorded group fight {context.FightGuid}: {side1Count}v{side2Count} - {durationMs}ms - againstOdds:{isAgainstOddsVictory}");
-					}
-					catch (Exception ex)
-					{
-						log.Error($"[PvPFightTracking] Failed to save group fight record: {ex.Message}", ex);
-					}
+					GroupFight = fightRecord,
+					GroupParticipants = participantRecords,
+					Side1Count = side1Count,
+					Side2Count = side2Count,
+					DurationMs = durationMs,
+					AgainstOdds = isAgainstOddsVictory
 				});
 
 				if (isAgainstOddsVictory)
@@ -845,15 +867,17 @@ namespace DOL.GS.Services
 					}
 				}
 
-				// Cleanup
-				foreach (var playerName in context.Players.Keys)
-					_playerToGroupFight.TryRemove(playerName, out _);
-
-				_activeGroupFights.TryRemove(context.FightGuid, out _);
 			}
 			catch (Exception ex)
 			{
 				log.Error($"[PvPFightTracking] Error finalizing group fight: {ex.Message}", ex);
+			}
+			finally
+			{
+				foreach (var playerName in context.Players.Keys)
+					_playerToGroupFight.TryRemove(playerName, out _);
+
+				_activeGroupFights.TryRemove(context.FightGuid, out _);
 			}
 		}
 
@@ -873,6 +897,84 @@ namespace DOL.GS.Services
 		#endregion
 
 		#region Shared Utilities
+
+		private static bool QueuePersistence(PersistenceBatch batch)
+		{
+			if (_persistenceQueue.Writer.TryWrite(batch))
+				return true;
+
+			long dropped = Interlocked.Increment(ref _droppedPersistenceBatches);
+			if (dropped == 1 || dropped % 100 == 0)
+				log.Warn($"Dropped {dropped} PvP fight metric batches because the database queue is full.");
+
+			return false;
+		}
+
+		private static async Task PersistQueuedMetricsAsync(CancellationToken cancellationToken)
+		{
+			try
+			{
+				await foreach (PersistenceBatch batch in _persistenceQueue.Reader.ReadAllAsync(cancellationToken))
+				{
+					try
+					{
+						if (batch.PlayerFight != null)
+						{
+							GameServer.Database.AddObject(batch.PlayerFight);
+							log.Debug($"[PvPFightTracking] Recorded 1v1: {batch.PlayerFight.WinnerName} defeated {batch.PlayerFight.LoserName} - {batch.PlayerFight.FightDurationMs}ms");
+						}
+						else if (batch.GroupFight != null)
+						{
+							GameServer.Database.AddObject(batch.GroupFight);
+							foreach (DbGroupFightParticipant participant in batch.GroupParticipants)
+								GameServer.Database.AddObject(participant);
+
+							log.Debug($"[PvPFightTracking] Recorded group fight {batch.GroupFight.FightGuid}: {batch.Side1Count}v{batch.Side2Count} - {batch.DurationMs}ms - againstOdds:{batch.AgainstOdds}");
+						}
+					}
+					catch (Exception ex)
+					{
+						log.Error("[PvPFightTracking] Failed to save fight record", ex);
+					}
+				}
+			}
+			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+			{
+			}
+			catch (Exception ex)
+			{
+				log.Error("[PvPFightTracking] Metrics persistence worker stopped", ex);
+			}
+		}
+
+		public static void Shutdown()
+		{
+			CancellationTokenSource cancellation = Interlocked.Exchange(ref _persistenceCancellation, null);
+			Task worker = Interlocked.Exchange(ref _persistenceWorker, null);
+			if (cancellation == null || worker == null)
+				return;
+
+			_persistenceQueue.Writer.TryComplete();
+			try
+			{
+				if (!worker.Wait(TimeSpan.FromSeconds(30)))
+				{
+					cancellation.Cancel();
+					log.Warn("PvP metrics persistence worker did not stop within 30 seconds; queued metrics were discarded.");
+				}
+			}
+			catch (Exception ex)
+			{
+				log.Error("[PvPFightTracking] Error stopping metrics persistence worker", ex);
+			}
+			finally
+			{
+				cancellation.Dispose();
+			}
+		}
+
+		[GameServerStoppedEvent]
+		public static void OnServerStopped(DOLEvent e, object sender, EventArgs args) => Shutdown();
 
 		private static (string, string) GetPairKey(string firstName, string secondName)
 		{
@@ -916,9 +1018,9 @@ namespace DOL.GS.Services
 			return GetRealmAbilitiesString(abilities);
 		}
 
-		private static string GetRealmAbilitiesString(List<(string AbilityName, long RelativeTimestampMs)> abilities)
+		private static string GetRealmAbilitiesString(IEnumerable<(string AbilityName, long RelativeTimestampMs)> abilities)
 		{
-			if (abilities == null || abilities.Count == 0)
+			if (abilities == null)
 				return string.Empty;
 
 			return string.Join(",", abilities

@@ -699,12 +699,17 @@ namespace DOL.GS
 
             // Collect active player names with ongoing tasks
             var activePlayerNames = new HashSet<string>();
+            var activeFrontierTaskNames = new HashSet<string>();
             foreach (var player in ClientService.Instance.GetPlayers())
             {
                 var task = GetPlayerTask(player);
-                if (task != null && task.CurrentTaskPoints < TaskmasterQuest.MAX_TASK_POINTS)
+                if (task != null)
                 {
-                    activePlayerNames.Add(player.Name);
+                    if (task.CurrentTaskPoints < TaskmasterQuest.MAX_TASK_POINTS)
+                        activePlayerNames.Add(player.Name);
+
+                    if (player.CurrentRegionID is >= 239 and <= 241)
+                        activeFrontierTaskNames.Add(player.Name);
                 }
             }
 
@@ -721,22 +726,7 @@ namespace DOL.GS
             // Clean up stealth warning timestamps for offline or non-frontier players
             foreach (var playerName in _lastStealthWarningTimestamp.Keys.ToList())
             {
-                bool shouldRemove = true;
-                foreach (var player in ClientService.Instance.GetPlayers())
-                {
-                    if (player.Name == playerName && 
-                        player.CurrentRegionID is >= 239 and <= 241)
-                    {
-                        var task = GetPlayerTask(player);
-                        if (task != null)
-                        {
-                            shouldRemove = false;
-                            break;
-                        }
-                    }
-                }
-                
-                if (shouldRemove)
+                if (!activeFrontierTaskNames.Contains(playerName))
                 {
                     _lastStealthWarningTimestamp.TryRemove(playerName, out _);
                     removedPlayers++;

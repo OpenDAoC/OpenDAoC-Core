@@ -21,6 +21,22 @@ namespace DOL.GS.Bots
         [ThreadStatic] private static WrappedPathfindingNode[] _nodes;
         private const float PathEndpointTolerance = 32;
 
+        internal static void Invalidate(Zone zone)
+        {
+            if (zone == null)
+                return;
+
+            foreach (var key in Portals.Keys)
+                if (ReferenceEquals(key.From, zone) || ReferenceEquals(key.To, zone))
+                    Portals.TryRemove(key, out _);
+
+            foreach (var key in Legs.Keys)
+                if (ReferenceEquals(key.Zone, zone))
+                    Legs.TryRemove(key, out _);
+
+            BotWallPassages.Invalidate(zone);
+        }
+
         internal static Task<CrossingResult> FindCrossingInBackground(Zone source, Vector3 position, Vector3 goal, IPathfindingMgr pathing)
             => FindCrossingRequest(source, position, goal, pathing, CancellationToken.None);
 
@@ -186,7 +202,8 @@ namespace DOL.GS.Bots
             bool reachable = FullPathCost(pathing, zone, start, end, out cost);
             if (Legs.Count >= 131072)
                 Legs.Clear();
-            Legs[key] = new VerifiedLeg(revision, reachable, cost);
+            if (zone.ZoneRegion != null)
+                Legs[key] = new VerifiedLeg(revision, reachable, cost);
             return reachable;
         }
 
@@ -246,7 +263,8 @@ namespace DOL.GS.Bots
                     Math.Max(from.XOffset, to.XOffset), Math.Min(from.XOffset + from.Width, to.XOffset + to.Width),
                     from.YOffset < to.YOffset ? 1 : -1);
             Portal[] result = points.ToArray();
-            Portals[(from, to)] = new PortalSet(fromRevision, toRevision, result);
+            if (from.ZoneRegion != null && to.ZoneRegion != null)
+                Portals[(from, to)] = new PortalSet(fromRevision, toRevision, result);
             return result;
 
             void AddEdge(bool alongY, int edge, int low, int high, int direction)

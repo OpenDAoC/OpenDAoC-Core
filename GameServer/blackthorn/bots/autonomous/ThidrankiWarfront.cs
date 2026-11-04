@@ -146,14 +146,18 @@ namespace DOL.GS.Bots
             return best;
         }
 
-        internal static void QueueOrbHandIn(BotPlayer bot, GameNPC npc, DbInventoryItem orb) => OrbHandIns.Enqueue((bot, npc, orb));
+        internal static void QueueOrbHandIn(BotPlayer bot, GameNPC npc, DbInventoryItem orb)
+        {
+            if (bot != null && npc != null && orb != null)
+                OrbHandIns.Enqueue((bot, npc, orb));
+        }
 
         internal static bool IsOrb(DbInventoryItem item) => item?.Id_nb is "ethereal_orb_jewelry" or "rare_ethereal_orb_jewelry"
             or "ethereal_orb_armor" or "rare_ethereal_orb_armor" or "ethereal_orb_weaponry" or "rare_ethereal_orb_weaponry";
 
         internal static void Tick(long now)
         {
-            while (OrbHandIns.TryDequeue(out var handIn))
+            while (OrbHandIns.TryDequeue(out (BotPlayer Bot, GameNPC Npc, DbInventoryItem Orb) handIn))
                 HandInOrb(handIn.Bot, handIn.Npc, handIn.Orb);
 
             // Idle (and never touch the keep manager) until some autobot is actually in the zone.

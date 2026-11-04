@@ -78,7 +78,12 @@ namespace DOL.GS
                 }
             }
 
-            losChecker.Out.SendLosCheckRequest(_npcOwner, target, this);
+            // Fake clients cannot answer a client-side LoS packet. Complete that case through
+            // the shared handler, but preserve the original packet path for real players.
+            if (losChecker is Commands.FakePlayer)
+                LosCheckHandler.Request(_npcOwner, target, this, losChecker);
+            else
+                losChecker.Out.SendLosCheckRequest(_npcOwner, target, this);
 
             // Consider the NPC is casting until we know it doesn't have LoS against this target.
             // This prevents it from moving while waiting for a LoS check.

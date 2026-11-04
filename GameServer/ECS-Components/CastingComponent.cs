@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -22,10 +23,11 @@ namespace DOL.GS
         private const int NO_QUEUE_INPUT_BUFFER = 250; // 250ms is roughly equivalent to the delay between inputs imposed by the client.
         private const int CHARM_INPUT_BUFFER = 250; // Minimum delay between two pulsing charm inputs, matching the delay between inputs imposed by the client.
 
-        private readonly Queue<StartSkillRequest> _startSkillRequests = new(); // This isn't the actual spell queue. Also contains abilities.
-        private readonly Queue<CastSpellRequest> _castSpellRequestPool = new();
-        private readonly Queue<UseAbilityRequest> _useAbilityRequestPool = new();
-        private readonly Lock _startSkillRequestsLock = new();
+        private readonly ConcurrentQueue<StartSkillRequest> _startSkillRequests = new(); // This isn't the actual spell queue. Also contains abilities.
+        private readonly ConcurrentQueue<CastSpellRequest> _castSpellRequestPool = new();
+        private readonly ConcurrentQueue<UseAbilityRequest> _useAbilityRequestPool = new();
+        private int _castSpellRequestPoolCount;
+        private int _useAbilityRequestPoolCount;
         private readonly DuringCastLosCheckListener _duringCastLosCheckListener;
 
         public GameLiving Owner { get; }
@@ -82,7 +84,7 @@ namespace DOL.GS
                     StartDuringCastLosCheck();
             }
 
-            if (SpellHandler == null && QueuedSpellHandler == null && _startSkillRequests.Count == 0)
+            if (SpellHandler == null && QueuedSpellHandler == null && _startSkillRequests.IsEmpty)
                 Stop();
         }
 
@@ -222,14 +224,13 @@ namespace DOL.GS
                 }
             }
 
-            lock (_startSkillRequestsLock)
-            {
-                if (!_castSpellRequestPool.TryDequeue(out CastSpellRequest request))
-                    request = new();
+            if (!_castSpellRequestPool.TryDequeue(out CastSpellRequest request))
+                request = new();
+            else
+                Interlocked.Decrement(ref _castSpellRequestPoolCount);
 
-                request.Init(this, spell, spellLine, spellCastingAbilityHandler, target, losChecker, checkLos);
-                _startSkillRequests.Enqueue(request);
-            }
+            request.Init(this, spell, spellLine, spellCastingAbilityHandler, target, losChecker, checkLos);
+            _startSkillRequests.Enqueue(request);
 
             ServiceObjectStore.Add(this);
             return true;
@@ -410,14 +411,13 @@ namespace DOL.GS
         public void RequestUseAbility(Ability ability)
         {
             // Always allowed. The handler will check if the ability can be used or not.
-            lock (_startSkillRequestsLock)
-            {
-                if (!_useAbilityRequestPool.TryDequeue(out UseAbilityRequest startUseAbilityRequest))
-                    startUseAbilityRequest = new();
+            if (!_useAbilityRequestPool.TryDequeue(out UseAbilityRequest startUseAbilityRequest))
+                startUseAbilityRequest = new();
+            else
+                Interlocked.Decrement(ref _useAbilityRequestPoolCount);
 
-                startUseAbilityRequest.Init(this, ability);
-                _startSkillRequests.Enqueue(startUseAbilityRequest);
-            }
+            startUseAbilityRequest.Init(this, ability);
+            _startSkillRequests.Enqueue(startUseAbilityRequest);
 
             ServiceObjectStore.Add(this);
         }
@@ -705,38 +705,35 @@ namespace DOL.GS
             // A removed owner may never receive another casting tick. Release any
             // requests that were waiting for that tick so they cannot retain spells,
             // targets or LOS checkers through the service object.
-            if (_startSkillRequests.Count != 0)
+            if (!_startSkillRequests.IsEmpty)
                 ClearPendingRequests();
         }
 
         internal void ClearPendingRequests()
         {
-            lock (_startSkillRequestsLock)
-            {
-                int pendingCount = _startSkillRequests.Count;
-                while (_startSkillRequests.TryDequeue(out StartSkillRequest request))
-                    request.ResetAndReturn();
-
-                // Do not keep a temporarily oversized backing array after a failed
-                // or interrupted cast burst. Normal empty queues do not allocate here.
-                if (pendingCount > 64)
-                    _startSkillRequests.TrimExcess();
-            }
+            while (_startSkillRequests.TryDequeue(out StartSkillRequest request))
+                request.ResetAndReturn();
         }
 
         public void ReturnToPool(CastSpellRequest request)
         {
             // A few classes can cast many instant spells simultaneously.
-            if (_castSpellRequestPool.Count > 10)
+            if (Interlocked.Increment(ref _castSpellRequestPoolCount) > 10)
+            {
+                Interlocked.Decrement(ref _castSpellRequestPoolCount);
                 return;
+            }
 
             _castSpellRequestPool.Enqueue(request);
         }
 
         public void ReturnToPool(UseAbilityRequest request)
         {
-            if (_useAbilityRequestPool.Count > 2)
+            if (Interlocked.Increment(ref _useAbilityRequestPoolCount) > 2)
+            {
+                Interlocked.Decrement(ref _useAbilityRequestPoolCount);
                 return;
+            }
 
             _useAbilityRequestPool.Enqueue(request);
         }
@@ -907,14 +904,15 @@ namespace DOL.GS
 
             public override void ResetAndReturn()
             {
+                CastingComponent castingComponent = CastingComponent;
                 _spell = null;
                 _spellLine = null;
                 _spellCastingAbilityHandler = null;
                 _target = null;
                 _losChecker = null;
                 _checkLos = true;
-                CastingComponent.ReturnToPool(this);
                 base.ResetAndReturn();
+                castingComponent?.ReturnToPool(this);
             }
 
             public override void StartSkill()
@@ -1077,9 +1075,10 @@ namespace DOL.GS
 
             public override void ResetAndReturn()
             {
+                CastingComponent castingComponent = CastingComponent;
                 Ability = null;
-                CastingComponent.ReturnToPool(this);
                 base.ResetAndReturn();
+                castingComponent?.ReturnToPool(this);
             }
 
             public override void StartSkill()
