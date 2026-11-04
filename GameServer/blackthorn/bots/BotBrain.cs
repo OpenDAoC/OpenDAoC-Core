@@ -24,6 +24,8 @@ namespace DOL.GS.Bots
 
         private const int FollowDistance = 180;
         private const int FollowSlack = 120;
+        private const int StrandedFollowDistance = 3000;
+        private const long StrandedFollowMilliseconds = 60_000;
         private const int TeleportToOwnerDistance = 3500;
         private const int AssistRadius = 2500;
         private const int ThreatScanRadius = 1500;
@@ -1808,6 +1810,17 @@ namespace DOL.GS.Bots
                 return true;
             }
 
+            // Stranded where the navmesh has no way to the anchor at all (an island of mesh): walking
+            // will never work, so rejoin the party instead of standing there for hours.
+            if (Party != null && distance > StrandedFollowDistance
+                && _pathResult.Status is not (PathfindingStatus.PathFound or PathfindingStatus.PartialPathFound)
+                && GameLoop.GameLoopTime - _lastMovementProgressAt > StrandedFollowMilliseconds)
+            {
+                LastTactic = $"no path to {owner.Name}: rejoined the party";
+                TeleportToOwner(owner);
+                return true;
+            }
+
             // Keep running behind a leader on the move instead of stopping and starting every think,
             // which clients show as a figure sliding without its run animation.
             bool keepPace = _moving && owner.IsMoving && distance > FollowStopDistance(owner);
@@ -1820,15 +1833,51 @@ namespace DOL.GS.Bots
                 _bot.Sprint(sprint);
 
             // On the road, walk where the leader walked: it went round what would attack.
+            // A path only ever covers one zone: a leader (or footstep) over a zone border, or on mesh this
+            // zone can't reach, needs the walk to the border crossing and over it, as the leader did.
             if (Party?.NextFootstep(_bot) is Vector3 footstep && distance > FollowDistance * 2)
             {
-                MoveTowards(footstep, 40, elapsed);
+                if (!FollowAcrossZones(footstep, owner.Name, elapsed))
+                    MoveTowards(footstep, 40, elapsed);
                 return true;
             }
+            if (Party != null && FollowAcrossZones(new Vector3(owner.X, owner.Y, owner.Z), owner.Name, elapsed))
+                return true;
 
             // Path to the owner, not to a spot beside them: in tunnels a side spot lies inside rock and
             // snaps onto the wrong corridor. Each bot stops a little further back so they don't stack.
             MoveTowards(new Vector3(owner.X, owner.Y, owner.Z), FollowStopDistance(owner), elapsed);
+            return true;
+        }
+
+        private readonly BotZoneCrossingPlans _followCrossings = new();
+
+        /// <summary>Walks towards a goal past a zone border or disconnected mesh; false when a plain path will do.</summary>
+        private bool FollowAcrossZones(Vector3 goal, string towards, long elapsed)
+        {
+            Zone zone = _bot.CurrentZone;
+            if (zone == null)
+                return false;
+            IPathfindingMgr pathing = PathfindingProvider.Instance;
+            Vector3 here = _bot.movementComponent.PacketPosition;
+            bool separated = zone.IsPointInZone(goal)
+                && pathing.TryGetConnectivityComponent(zone, here, out ulong from, out bool fromComplete)
+                && pathing.TryGetConnectivityComponent(zone, goal, out ulong to, out bool toComplete)
+                && fromComplete && toComplete && from != to;
+            if (zone.IsPointInZone(goal) && !separated)
+                return false;
+
+            if (!_followCrossings.TryGet(zone, here, goal, pathing, GameLoop.GameLoopTime, BotWrites.InBackground, out BotZoneNavigation.Portal crossing))
+            {
+                // Still searching, or there is no crossing: the stranded check rejoins the party if it lasts.
+                StopMoving($"no zone crossing towards {towards} (yet)");
+                return true;
+            }
+            bool localPassage = zone.IsPointInZone(crossing.Entry);
+            if (Vector3.Distance(here, crossing.Exit) <= (localPassage ? 4 : 48))
+                WalkStraightTo(crossing.Entry, localPassage ? 0 : 4, elapsed);
+            else
+                WalkTo(crossing.Exit, localPassage ? 0 : 24, elapsed);
             return true;
         }
 
