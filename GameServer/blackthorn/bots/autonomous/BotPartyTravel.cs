@@ -21,6 +21,7 @@ namespace DOL.GS.Bots
         private const int BoardRadius = 200;
         private const int BoardGatherRadius = 350;
         private const long BoardGatherMilliseconds = 45_000;
+        private const int HorseBoardStaggerMilliseconds = 200;
         private const int LandedRadius = 1500;
         private const long FailedLinkMilliseconds = 10 * 60_000;
         private const long UnlockCheckMilliseconds = 5000;
@@ -208,11 +209,26 @@ namespace DOL.GS.Bots
                     if (row?.DbMerchantItem == null) { why = master == null ? "no stable master here" : "ticket not sold here"; return false; }
                     int slot = row.DbMerchantItem.PageNumber * MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS + row.DbMerchantItem.SlotPosition;
                     leader.Brain.Say($"Riding to {leg.Landing.Name}.");
-                    foreach (BotPlayer member in boarding)
+                    // One after another, as a group of players would, not all on the same tick.
+                    int delay = 0;
+                    foreach (BotPlayer member in boarding.OrderBy(member => member == leader ? 0 : 1))
                     {
                         member.attackComponent.StopAttack();
                         member.TargetObject = master;
-                        master.OnPlayerBuy(member, slot, 1);
+                        if (delay == 0)
+                            master.OnPlayerBuy(member, slot, 1);
+                        else
+                        {
+                            BotPlayer rider = member;
+                            new ECSGameTimer(rider, _ =>
+                            {
+                                if (rider.IsAlive && rider.ObjectState == GameObject.eObjectState.Active && !rider.IsRiding
+                                    && rider.CurrentRegion == master.CurrentRegion && rider.IsWithinRadius(master, BoardRadius * 3))
+                                    master.OnPlayerBuy(rider, slot, 1);
+                                return 0;
+                            }, delay);
+                        }
+                        delay += HorseBoardStaggerMilliseconds;
                     }
                     return true;
                 }
