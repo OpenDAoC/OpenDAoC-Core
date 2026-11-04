@@ -113,6 +113,7 @@ namespace DOL.GS.Bots
             _reachedRealmRally = false;
             _suspendedWallPassage = null;
             _needsGroundSnap = true;
+            CancelClimb();
             ClearPath();
             _stuckCheckTime = 0;
         }
@@ -124,6 +125,8 @@ namespace DOL.GS.Bots
             Interlocked.Increment(ref _pathGeneration);
             Interlocked.Exchange(ref _replotted, null);
             _path.Clear();
+            _links.Clear();
+            _climb = null;
             _target = null;
             _anchor = null;
             _groupThisThink = null;
@@ -151,6 +154,7 @@ namespace DOL.GS.Bots
             _diedAt = GameLoop.GameLoopTime;
             ReturningFromFrontierRespawn = false;
             _target = null;
+            CancelClimb();
             ClearPath();
         }
 
@@ -185,6 +189,16 @@ namespace DOL.GS.Bots
                 Vector3 ground = SnapToGround(here);
                 if (ground != here)
                     _bot.OnPositionUpdateFromPacket(ground);
+            }
+
+            // On a ladder: finish it before anything else, as NPCs do (a climbing player cannot fight either).
+            if (_climb != null)
+            {
+                if (_bot.IsAlive)
+                    ClimbStep(now);
+                else
+                    CancelClimb();
+                return;
             }
 
             // Clients forget a player they get no position updates from; real clients send them even when idle.
@@ -1956,6 +1970,9 @@ namespace DOL.GS.Bots
 
         private void MoveTowards(Vector3 goal, int stopDistance, long elapsed)
         {
+            // Committed to a ladder: the brain asks again once the bot is off it.
+            if (_climb != null)
+                return;
             if (_portalPassage is BotMovementSafety.PortalPassage passage && passage.End != goal)
             {
                 SuspendWallPassage();
@@ -2025,7 +2042,7 @@ namespace DOL.GS.Bots
         /// <summary>One game tick of walking along the path. Stops when the brain no longer asks to move.</summary>
         private void Step(long now)
         {
-            if (!_moving)
+            if (!_moving || _climb != null)
                 return;
 
             // The brain asks again every think while it wants to keep walking.
@@ -2057,6 +2074,8 @@ namespace DOL.GS.Bots
             IPathfindingMgr pathing = PathfindingProvider.Instance;
             while (step > 0 && _path.Count > 0)
             {
+                if (_portalPassage == null && _links.Count > 0 && TryStartClimb(next, now))
+                    break;
                 Vector3 waypoint = _path[0];
                 // Ground movement spends its budget in XY and gets its height from the checked surface
                 // query below. Measuring a corner in 3D can spend every tick approaching a height which
@@ -2085,6 +2104,13 @@ namespace DOL.GS.Bots
                     continue;
                 }
                 step = 0;
+            }
+
+            if (_climb != null)
+            {
+                if (next != position)
+                    _bot.OnPositionUpdateFromPacket(next);
+                return;
             }
 
             if (blocked)
@@ -2155,6 +2181,7 @@ namespace DOL.GS.Bots
             {
                 _pathGeneration++;
                 _path.Clear();
+                _links.Clear();
                 _pathGoal = goal;
                 _pathPlottedAt = GameLoop.GameLoopTime;
                 NotePath($"goal {Fmt(goal)} is off the map: not going");
@@ -2176,6 +2203,7 @@ namespace DOL.GS.Bots
 
             _pathGeneration++;
             _path.Clear();
+            _links.Clear();
             _pathGoal = goal;
             _pathPlottedAt = GameLoop.GameLoopTime;
 
@@ -2199,10 +2227,14 @@ namespace DOL.GS.Bots
                 return;
             }
 
-            List<Vector3> found = FindPath(pathing, zone, start, goal, out PathInfo info);
+            List<Vector3> found = FindPath(pathing, zone, start, goal, out PathInfo info, out List<OffMeshLink> links);
             NotePath(info);
             if (found != null) // Never cut through walls; the stuck check teleports the bot if this lasts.
+            {
                 _path.AddRange(found);
+                if (links != null)
+                    _links.AddRange(links);
+            }
             else
                 NotePathFailed(goal);
         }
@@ -2232,14 +2264,14 @@ namespace DOL.GS.Bots
                         if (!brainReference.TryGetTarget(out BotBrain brain) || brain._stopped)
                             return;
 
-                        List<Vector3> found = FindPath(pathing, zone, start, goal, out PathInfo info);
+                        List<Vector3> found = FindPath(pathing, zone, start, goal, out PathInfo info, out List<OffMeshLink> links);
                         if (brainReference.TryGetTarget(out brain) && !brain._stopped)
-                            brain._replotted = new Replot(generation, found, info, null);
+                            brain._replotted = new Replot(generation, found, links, info, null);
                     }
                     catch (Exception e)
                     {
                         if (brainReference.TryGetTarget(out BotBrain brain) && !brain._stopped)
-                            brain._replotted = new Replot(generation, null, default, $"replot failed: {e.Message}");
+                            brain._replotted = new Replot(generation, null, null, default, $"replot failed: {e.Message}");
                     }
                     finally
                     {
@@ -2257,7 +2289,7 @@ namespace DOL.GS.Bots
             }
         }
 
-        private sealed record Replot(int Generation, List<Vector3> Path, PathInfo Info, string Failure);
+        private sealed record Replot(int Generation, List<Vector3> Path, List<OffMeshLink> Links, PathInfo Info, string Failure);
         private volatile Replot _replotted;
         private volatile bool _replotting;
         private volatile bool _stopped;
@@ -2286,6 +2318,9 @@ namespace DOL.GS.Bots
 
             _path.Clear();
             _path.AddRange(replot.Path);
+            _links.Clear();
+            if (replot.Links != null)
+                _links.AddRange(replot.Links);
 
             // An asynchronous result starts at an older position. Distance to a later corner cannot
             // prove the earlier corner was passed: a wall may separate them. Keep every unvisited turn.
@@ -2298,8 +2333,10 @@ namespace DOL.GS.Bots
         [ThreadStatic]
         private static WrappedPathfindingNode[] _nodeBuffer;
 
-        private static List<Vector3> FindPath(IPathfindingMgr pathing, Zone zone, Vector3 start, Vector3 goal, out PathInfo info)
+        private static List<Vector3> FindPath(IPathfindingMgr pathing, Zone zone, Vector3 start, Vector3 goal, out PathInfo info,
+            out List<OffMeshLink> links)
         {
+            links = null;
             // Pass the real positions, as NPCs do: Detour finds the polygon under each with its own small
             // search box. Snapping with a big range first can pick a tunnel above or below in a layered
             // dungeon, and the bot then walks through rock to reach it.
@@ -2321,6 +2358,7 @@ namespace DOL.GS.Bots
             List<Vector3> path = new(Math.Max(0, count - 1));
             for (int i = 1; i < count; i++) // Node 0 is the start.
                 path.Add(nodes[i].Position);
+            links = FindLinks(nodes, count);
             if (path.Count > 0)
                 info = info with { Next = path[0] };
             return path;
@@ -2367,6 +2405,7 @@ namespace DOL.GS.Bots
             _portalPassage = null;
             _pathGeneration++;
             _path.Clear();
+            _links.Clear();
             _pathPlottedAt = 0;
         }
 
@@ -2484,12 +2523,15 @@ namespace DOL.GS.Bots
 
         internal void WalkStraightTo(Vector3 goal, int stopDistance, long elapsed)
         {
+            if (_climb != null)
+                return;
             if (_portalPassage == null && (BotMovementSafety.TryCreatePortalPassage(_bot.CurrentRegion, PathfindingProvider.Instance,
                 _bot.movementComponent.PacketPosition, goal, out BotMovementSafety.PortalPassage passage)
                 || BotWallPassages.TryCreate(_bot.CurrentRegion, PathfindingProvider.Instance, _bot.movementComponent.PacketPosition, goal, out passage)))
                 _portalPassage = passage;
             _pathGeneration++;
             _path.Clear();
+            _links.Clear();
             if (_portalPassage is BotMovementSafety.PortalPassage verified)
                 BotMovementSafety.AppendPassagePath(_path, verified, _bot.movementComponent.PacketPosition);
             else
