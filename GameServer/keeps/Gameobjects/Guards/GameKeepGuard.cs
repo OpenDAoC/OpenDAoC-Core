@@ -1135,6 +1135,7 @@ namespace DOL.GS.Keeps
 			SetAggression();
 			ClothingMgr.EquipGuard(this);
 			ClothingMgr.SetEmblem(this);
+			BroadcastLivingEquipmentUpdate();
 		}
 
         protected virtual void SetName()

@@ -1423,7 +1423,10 @@ namespace DOL.GS.Keeps
 			//we reset the guards
 			foreach (GameKeepGuard guard in Guards.Values)
 			{
-                guard.StopRespawn();
+				// Lords and hasteners own their keep-capture respawn lifecycle; cancelling
+				// their timers can leave the keep without a special guard after capture.
+                if (guard is not GuardLord && guard is not FrontierHastener)
+                    guard.StopRespawn();
                 
 				if ((guard is GuardLord || guard is FrontierHastener) && guard.IsAlive)
 				{

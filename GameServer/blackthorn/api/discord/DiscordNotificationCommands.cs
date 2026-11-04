@@ -163,9 +163,12 @@ namespace DOL.GS
                 !string.Equals(commandName, "pve", StringComparison.OrdinalIgnoreCase))
                 return;
 
-            // Acknowledge immediately. Route loading and database writes can take
-            // longer than Discord's three-second interaction deadline.
-            await command.DeferAsync(ephemeral: true).ConfigureAwait(false);
+            try
+            {
+                // Reply before any route loading or database work. Discord requires
+                // an interaction response within three seconds.
+                await command.RespondAsync("Processing notification settings...", ephemeral: true)
+                    .ConfigureAwait(false);
 
             if (command.GuildId == null || command.Channel is not SocketTextChannel textChannel)
             {
@@ -249,9 +252,25 @@ namespace DOL.GS
                 return;
             }
 
-            await UpdateResponseAsync(
-                command,
-                $"{label} notifications are now **{action}** in this channel. Existing channels remain configured.");
+                await UpdateResponseAsync(
+                    command,
+                    $"{label} notifications are now **{action}** in this channel. Existing channels remain configured.");
+            }
+            catch (Exception exception)
+            {
+                Log.Error($"Discord notification command /{commandName} failed.", exception);
+                try
+                {
+                    if (command.HasResponded)
+                        await UpdateResponseAsync(command, "The notification command failed. Check the server log.");
+                    else
+                        await command.RespondAsync("The notification command failed. Check the server log.", ephemeral: true);
+                }
+                catch (Exception responseException)
+                {
+                    Log.Error($"Could not send the error response for Discord notification command /{commandName}.", responseException);
+                }
+            }
         }
 
         private static async Task UpdateResponseAsync(SocketSlashCommand command, string message)
