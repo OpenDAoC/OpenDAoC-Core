@@ -427,6 +427,7 @@ namespace DOL.GS.Bots
                 BotPlayer bot = new(client, character, profile, owner);
                 client.Player = bot;
                 ((DummyPacketLib)client.Out).AutoResponsePlayer = bot;
+                ((DummyPacketLib)client.Out).MessageSent = bot.RelayCombatMessage;
                 bot.LoadFromDatabase(character);
                 bot.X = character.Xpos;
                 bot.Y = character.Ypos;

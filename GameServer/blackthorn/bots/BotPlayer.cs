@@ -5,6 +5,7 @@ using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.Commands;
+using DOL.GS.PacketHandler;
 using DOL.GS.PacketHandler.Client.v168;
 using StateFlags = DOL.GS.PacketHandler.Client.v168.PlayerPositionUpdateHandler.StateFlags;
 
@@ -276,6 +277,33 @@ namespace DOL.GS.Bots
             if (player.Client.Account.PrivLevel < (uint) ePrivLevel.GM)
                 list.Add(ExperienceExamineLine());
             return list;
+        }
+
+        /// <summary>
+        /// Pass the bot's combat messages (its hits, misses, spells, failed casts, damage taken) on to GMs who
+        /// have it targeted, so a GM watching a bot sees its fight the way its own client would.
+        /// </summary>
+        internal void RelayCombatMessage(string msg, eChatType type, eChatLoc loc)
+        {
+            if (!IsCombatMessage(type) || ObjectState != eObjectState.Active || CurrentRegion == null)
+                return;
+
+            foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                if (player is FakePlayer || player.TargetObject != this || player.Client?.Account == null
+                    || player.Client.Account.PrivLevel < (uint) ePrivLevel.GM)
+                    continue;
+                player.Out.SendMessage($"[{Name}] {msg}", type, loc);
+            }
+        }
+
+        private static bool IsCombatMessage(eChatType type)
+        {
+            return type is eChatType.CT_Spell or eChatType.CT_YouHit or eChatType.CT_YourDeath
+                or eChatType.CT_OthersDeath or eChatType.CT_OthersCombat or eChatType.CT_SpellExpires
+                or eChatType.CT_SpellResisted or eChatType.CT_Important or eChatType.CT_Damaged
+                or eChatType.CT_SpellPulse or eChatType.CT_ResistsChanged
+                or eChatType.CT_KilledByAlb or eChatType.CT_KilledByMid or eChatType.CT_KilledByHib;
         }
 
         protected override System.Collections.Generic.IEnumerable<string> GetDetailedExamineLines()

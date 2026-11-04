@@ -61,6 +61,9 @@ namespace DOL.GS
         /// </summary>
         public bool Capture { get; set; } = true;
 
+        /// <summary>Called for every chat message sent to this client (bots relay their combat to watching GMs).</summary>
+        public Action<string, eChatType, eChatLoc> MessageSent { get; set; }
+
         private const int RecentMessageCount = 10;
         private readonly Queue<string> _recentMessages = new();
 
@@ -81,6 +84,7 @@ namespace DOL.GS
             }
             if (Capture)
                 Messages.Add(new DummyPacketMessage(msg ?? string.Empty, type, loc));
+            MessageSent?.Invoke(msg ?? string.Empty, type, loc);
             // if (log.IsDebugEnabled)
             //     log.Debug(string.Format("({0}, {1}): {2}", type, loc, msg));
         }
