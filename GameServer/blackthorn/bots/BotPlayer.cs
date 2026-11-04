@@ -60,6 +60,9 @@ namespace DOL.GS.Bots
 
         public bool IsAutonomous => Party != null;
 
+        // The battleground cap handler must not replace an autobot's release destination with its bind.
+        internal bool ReleasingToThidrankiKeep { get; set; }
+
         internal BotQuestClient QuestClient { get; } = new();
         public BotEconomy Economy { get; }
 

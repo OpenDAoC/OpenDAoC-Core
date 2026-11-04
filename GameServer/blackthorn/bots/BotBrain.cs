@@ -1727,8 +1727,16 @@ namespace DOL.GS.Bots
                 if (now - _diedAt >= ThidrankiReleaseMilliseconds)
                 {
                     // The keep's own spot, as players release there: a random offset could land inside a wall.
-                    if (RespawnAt(ThidrankiWarfront.BorderKeepSpot(_bot.Realm), frontier: false))
-                        LastTactic = "released to the border keep";
+                    _bot.ReleasingToThidrankiKeep = true;
+                    try
+                    {
+                        if (RespawnAt(ThidrankiWarfront.BorderKeepSpot(_bot.Realm), frontier: false))
+                            LastTactic = "released to the border keep";
+                    }
+                    finally
+                    {
+                        _bot.ReleasingToThidrankiKeep = false;
+                    }
                 }
                 return;
             }

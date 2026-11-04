@@ -2937,7 +2937,8 @@ namespace DOL.GS
                 NeverWasteADropPolicy.Restore(this, potionBuffs);
             }
 
-            if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
+            if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player
+                && this is not Bots.BotPlayer { ReleasingToThidrankiKeep: true })
             {
                 DbBattleground thidrankiBattleground = GetThidrankiBattleground();
                 if (IsOverThidrankiCap(thidrankiBattleground))
