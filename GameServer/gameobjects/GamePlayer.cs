@@ -35,7 +35,6 @@ using DOL.GS.Styles;
 using DOL.Language;
 using DOL.Logging;
 using ECS.Debug;
-using JNogueira.Discord.WebhookClient;
 using Newtonsoft.Json;
 using JsonException = System.Text.Json.JsonException;
 
@@ -6850,50 +6849,6 @@ namespace DOL.GS
             set { m_lastDeathRealmPoints = value; }
         }
 
-        /// <summary>
-        /// Method to broadcast Player to Discord
-        /// </summary>
-        /// <param name="message">The message</param>
-        /// <param name="realm">The realm</param>
-        public static void BroadcastDeathOnDiscord(string message, string name, string lastname, string playerClass, int level, long playedTime)
-        {
-            int color = 0;
-            TimeSpan timeLived = TimeSpan.FromSeconds(playedTime);
-            string timeLivedString = timeLived.Days + "d " + timeLived.Hours + "h " + timeLived.Minutes + "m ";
-
-            string playerName = string.Empty;
-            if (lastname != string.Empty)
-                playerName = name + " " + lastname;
-            else
-                playerName = name;
-
-            if (DiscordClientManager.TryGetClient(WebhookType.Default, out var discordClient))
-            {
-                var discordMessage = new DiscordMessage(
-                    "",
-                    username: "Obituary",
-                    avatarUrl: "",
-                    tts: false,
-                    embeds: new[]
-                    {
-                        new DiscordMessageEmbed(
-                            author: new DiscordMessageEmbedAuthor(playerName),
-                            color: color,
-                            description: message,
-                            fields: new[]
-                            {
-                                new DiscordMessageEmbedField("Level", level.ToString()),
-                                new DiscordMessageEmbedField("Class", playerClass),
-                                new DiscordMessageEmbedField("Time alive", timeLivedString)
-                            }
-                        )
-                    }
-                );
-
-                discordClient.SendToDiscordAsync(discordMessage);
-            }
-        }
-
         public override void AddXPGainer(GameLiving xpGainer, double damageAmount)
         {
             // In case a player is attacked by a player of the same realm (e.g. in a duel, due to a confusion spell, a bug, etc.).
@@ -7016,11 +6971,6 @@ namespace DOL.GS
                 string deathMode = HCFlag ? "HC" : "PD";
                 playerMessage = "[" + deathMode + " Lv" + Level + "] " + playerMessage;
                 publicMessage = "[" + deathMode + " Lv" + Level + "] " + publicMessage;
-
-                if (Properties.DISCORD_ACTIVE && !string.IsNullOrEmpty(Properties.DISCORD_WEBHOOK_ID))
-                {
-                    BroadcastDeathOnDiscord(publicMessage, Name, LastName, CharacterClass.Name, Level, PlayedTime);
-                }
             }
 
             Duel?.Stop();

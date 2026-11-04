@@ -1579,8 +1579,6 @@ namespace DOL.GS
 				string crafterName = EnhancementManager.GetCrafterName(eSkill);
 				playerWithItemBeingEnhanced.Out.SendMessage($"{enhancerPlayer.Name}, {crafterName}, enhances your {weapon.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
-			DiscordGatewayService.SendMessage($"{enhancerPlayer.Name} enhanced {playerWithItemBeingEnhanced.Name}'s {weapon.Name}"); 
-
 			return CompleteEnhancementInstantly(enhancerPlayer, playerWithItemBeingEnhanced, weapon, secondarySkills, preview, materialsNeeded, requiresMaterials ? salvageReturn.ID : null, usesDarknessFallsSeals);
         }
 
