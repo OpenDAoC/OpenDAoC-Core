@@ -698,7 +698,9 @@ namespace DOL.GS
                 return 0;
             }
 
-            Vector3 targetPos = new(FollowTarget.X, FollowTarget.Y, FollowTarget.Z);
+            Vector3 followTargetPos = new(FollowTarget.X, FollowTarget.Y, FollowTarget.Z);
+            Vector3 targetPos = followTargetPos;
+            bool inFormation = false;
 
             if (Owner.Brain is StandardMobBrain brain && FollowTarget.Realm == Owner.Realm)
             {
@@ -711,6 +713,7 @@ namespace DOL.GS
                 {
                     targetPos = new(tx, ty, tz);
                     MinFollowDistance = 0;
+                    inFormation = true;
                 }
             }
 
@@ -734,7 +737,20 @@ namespace DOL.GS
 
             if (zone.IsPathfindingEnabled)
             {
-                if (!TrySnapFollowDestination(zone, ref targetPos))
+                const float MAX_FORMATION_FLOOR_DELTA = 64f;
+
+                bool snapped = TrySnapFollowDestination(zone, ref targetPos);
+
+                // A formation slot can snap to a different floor than its follow target,
+                // leaving subpets on the upper landing while their commander descends.
+                if (inFormation && (!snapped || MathF.Abs(targetPos.Z - followTargetPos.Z) > MAX_FORMATION_FLOOR_DELTA))
+                {
+                    targetPos = followTargetPos;
+                    zone = Owner.CurrentRegion.GetZone((int) targetPos.X, (int) targetPos.Y);
+                    snapped = zone != null && (!zone.IsPathfindingEnabled || TrySnapFollowDestination(zone, ref targetPos));
+                }
+
+                if (!snapped)
                 {
                     HandleUnreachableDestination(targetPos);
                     return Properties.GAMENPC_FOLLOWCHECK_TIME;

@@ -112,16 +112,18 @@ namespace DOL.GS
 			string account = GuildFinderInternalApi.GetAccount(request);
 
 			TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+			List<DbGuildFinderListing> rows = StartDbCache.GetGuildFinderListings();
+			Dictionary<string, List<DbCoreCharacter>> members = GuildFinderApi.LoadMembers(rows);
 			GameLoopService.Instance.Post(static state =>
 			{
-				var (account, completionSource) = state;
-				var listings = StartDbCache.GetGuildFinderListings()
-					.Select(l => GuildFinderApi.ToDto(l, account))
+				var (account, rows, members, completionSource) = state;
+				var listings = rows
+					.Select(l => GuildFinderApi.ToDto(l, account, members.GetValueOrDefault(l.GuildId ?? string.Empty)))
 					.OrderBy(l => l.name)
 					.ToList();
 
 				completionSource.SetResult(new { success = true, guilds = listings, count = listings.Count });
-			}, (account, completionSource));
+			}, (account, rows, members, completionSource));
 
 			await c.Response.WriteAsJsonAsync(await completionSource.Task);
 		}

@@ -141,8 +141,19 @@ namespace DOL.GS.Keeps
 
 		private static void SendWarmapUpdateToPlayers()
 		{
+			// The keep list depends only on the map page, and building it walks every keep: once per page, not
+			// per player. Bots have no client to draw a warmap. Both together held a tick for 116 ms with 19,000
+			// players online.
+			Dictionary<int, ICollection<IGameKeep>> keepsByPage = new();
 			foreach (GamePlayer player in ClientService.Instance.GetPlayers())
-				player.Out.SendWarmapUpdate(GameServer.KeepManager.GetKeepsByRealmMap(player.WarMapPage));
+			{
+				if (player.Client is Commands.FakeClient)
+					continue;
+
+				if (!keepsByPage.TryGetValue(player.WarMapPage, out ICollection<IGameKeep> keeps))
+					keepsByPage[player.WarMapPage] = keeps = GameServer.KeepManager.GetKeepsByRealmMap(player.WarMapPage);
+				player.Out.SendWarmapUpdate(keeps);
+			}
 		}
 
 		private void ScheduleMapMarkerCombatClearUpdate()

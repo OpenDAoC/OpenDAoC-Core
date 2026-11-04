@@ -40,6 +40,11 @@ namespace DOL.GS
             _regions.Clear();
             foreach (GamePlayer player in ClientService.Instance.GetPlayers())
             {
+                // Bots, fake players and dummies have no client to read the notice: with 19,000 autobots this
+                // walk was 6 ms on one tick every second, nearly all of it for them.
+                if (player.Client is Commands.FakeClient)
+                    continue;
+
                 if (player.ObjectState != GameObject.eObjectState.Active || player.CurrentRegion == null)
                 {
                     if (_players.TryGetValue(player, out PlayerAreas inactiveAreas))

@@ -49,7 +49,11 @@ namespace DOL.GS
                     Interlocked.Increment(ref Instance.EntityCount);
 
                 TickMonitor monitor = new();
+                // Per kind of death: the service ran 8-10 ms every second or two with no single death long enough
+                // to be reported, so show which deaths cost what (count, total, max).
+                long started = Diagnostics.BeginPerfCounter();
                 livingBeingKilled.Killed.ProcessDeath(livingBeingKilled.Killer);
+                Diagnostics.EndPerfCounter(livingBeingKilled.Killed is GamePlayer ? "Reaper.PlayerDeath" : "Reaper.NpcDeath", started);
 
                 if (monitor.IsLongTick(out long elapsedMs))
                 {

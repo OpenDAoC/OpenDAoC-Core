@@ -23,12 +23,35 @@ namespace DOL.GS
 		internal static readonly string[] Timezones = { "NA", "EU", "Asia" };
 		internal static readonly string[] Archetypes = { "Tank", "Support", "Caster", "Stealther", "All" };
 
-		internal static GuildFinderListingDto ToDto(DbGuildFinderListing listing, string accountName)
+		/// <summary>
+		/// Every listed guild's members in one query, for <see cref="ToDto"/>. Read on the API thread before the
+		/// listing is built on the game loop: a query per guild there, and a scan of every online client for each
+		/// leader, held one tick for 108 ms on a full server.
+		/// </summary>
+		internal static Dictionary<string, List<DbCoreCharacter>> LoadMembers(IReadOnlyCollection<DbGuildFinderListing> listings)
+		{
+			Dictionary<string, List<DbCoreCharacter>> members = new(StringComparer.OrdinalIgnoreCase);
+			List<string> guildIds = listings.Select(l => l.GuildId).Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList();
+			foreach (string guildId in guildIds)
+				members[guildId] = new List<DbCoreCharacter>();
+			if (guildIds.Count == 0)
+				return members;
+
+			foreach (DbCoreCharacter character in DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("GuildID").IsIn(guildIds)))
+				if (character.GuildID != null && members.TryGetValue(character.GuildID, out List<DbCoreCharacter> guildMembers))
+					guildMembers.Add(character);
+			return members;
+		}
+
+		internal static GuildFinderListingDto ToDto(DbGuildFinderListing listing, string accountName,
+			IReadOnlyList<DbCoreCharacter> members = null)
 		{
 			var guild = GuildMgr.GetGuildByGuildID(listing.GuildId);
-			var members = DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("GuildID").IsEqualTo(listing.GuildId));
+			members ??= DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("GuildID").IsEqualTo(listing.GuildId));
 			var pendingApplications = StartDbCache.GetPendingGuildFinderApplications(listing.GuildId);
-			var leaderCharacter = BTUtils.GetPlayer(listing.LeaderCharacterId);
+			// The leader is nearly always one of the members just read; only look further when not.
+			var leaderCharacter = members.FirstOrDefault(m => m.ObjectId == listing.LeaderCharacterId)
+				?? BTUtils.GetPlayer(listing.LeaderCharacterId);
 			var isOwnGuild = leaderCharacter?.AccountName == accountName;
 			var hasApplied = pendingApplications.Any(a => a.AccountName == accountName);
 
@@ -254,12 +277,14 @@ namespace DOL.GS
 			if (c.Response.HasStarted) return;
 
 			TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+			List<DbGuildFinderListing> rows = StartDbCache.GetGuildFinderListings();
+			Dictionary<string, List<DbCoreCharacter>> members = GuildFinderApi.LoadMembers(rows);
 
 			GameLoopService.Instance.Post(static state =>
 			{
-				var (accountName, completionSource) = state;
-				var listings = StartDbCache.GetGuildFinderListings()
-					.Select(l => GuildFinderApi.ToDto(l, accountName))
+				var (accountName, rows, members, completionSource) = state;
+				var listings = rows
+					.Select(l => GuildFinderApi.ToDto(l, accountName, members.GetValueOrDefault(l.GuildId ?? string.Empty)))
 					.OrderBy(l => l.name)
 					.ToList();
 
@@ -269,7 +294,7 @@ namespace DOL.GS
 					guilds = listings,
 					count = listings.Count
 				});
-			}, (AccountName, completionSource));
+			}, (AccountName, rows, members, completionSource));
 
 			await c.Response.WriteAsJsonAsync(await completionSource.Task);
 			taskCompletionSource.SetResult();
