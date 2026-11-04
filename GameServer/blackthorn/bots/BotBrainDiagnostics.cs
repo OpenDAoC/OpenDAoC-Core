@@ -67,7 +67,9 @@ namespace DOL.GS.Bots
                 lines.Add($"Last requested goal {Fmt(_moveGoal)}; XY distance {Vector2.Distance(new(here.X, here.Y), new(_moveGoal.X, _moveGoal.Y)):0}; Z difference {_moveGoal.Z - here.Z:0}; stop radius {_moveStop}; attempt age {Math.Max(0, now - _lastMoveAttemptAt)}ms");
             else
                 lines.Add("No movement requested yet.");
-            lines.Add($"Path: {_path.Count} waypoints; replot pending {_replotting}; result ready {_replotted != null}");
+            lines.Add($"Path: {_path.Count} waypoints, {_links.Count} ladders/links; replot pending {_replotting}; result ready {_replotted != null}");
+            if (_climb is OffMeshLink climb)
+                lines.Add($"Climbing {(climb.IsLadder ? "a ladder" : "an off-mesh link")} {Fmt(climb.From)} -> {Fmt(climb.To)}");
             if (_path.Count > 0)
                 lines.Add($"Next waypoint {Fmt(_path[0])}; distance {Vector3.Distance(here, _path[0]):0}");
             lines.Add($"Last path result: {LastPathInfo}");

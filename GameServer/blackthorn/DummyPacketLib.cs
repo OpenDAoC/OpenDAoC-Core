@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.Housing;
@@ -61,26 +62,33 @@ namespace DOL.GS
         /// </summary>
         public bool Capture { get; set; } = true;
 
+        /// <summary>Called for every chat message sent to this client (bots relay their combat to watching GMs).</summary>
+        public Action<string, eChatType, eChatLoc> MessageSent { get; set; }
+
         private const int RecentMessageCount = 10;
-        private readonly Queue<string> _recentMessages = new();
+        // A ring written without a lock: area messages ("X casts a spell") reach a bot from every worker
+        // thread at once, and a lock per bot made casts and effects queue on bots in busy camps.
+        private readonly string[] _recentMessages = new string[RecentMessageCount];
+        private long _recentMessagesWritten;
 
         /// <summary>The last few chat messages, newest last (also when not capturing).</summary>
         public string[] RecentMessages()
         {
-            lock (_recentMessages)
-                return _recentMessages.ToArray();
+            long written = Interlocked.Read(ref _recentMessagesWritten);
+            int count = (int) Math.Min(written, RecentMessageCount);
+            string[] messages = new string[count];
+            for (int i = 0; i < count; i++)
+                messages[i] = Volatile.Read(ref _recentMessages[(written - count + i) % RecentMessageCount]) ?? string.Empty;
+            return messages;
         }
 
         public void SendMessage(string msg, eChatType type, eChatLoc loc)
         {
-            lock (_recentMessages)
-            {
-                _recentMessages.Enqueue(msg ?? string.Empty);
-                if (_recentMessages.Count > RecentMessageCount)
-                    _recentMessages.Dequeue();
-            }
+            long slot = Interlocked.Increment(ref _recentMessagesWritten) - 1;
+            Volatile.Write(ref _recentMessages[slot % RecentMessageCount], msg ?? string.Empty);
             if (Capture)
                 Messages.Add(new DummyPacketMessage(msg ?? string.Empty, type, loc));
+            MessageSent?.Invoke(msg ?? string.Empty, type, loc);
             // if (log.IsDebugEnabled)
             //     log.Debug(string.Format("({0}, {1}): {2}", type, loc, msg));
         }

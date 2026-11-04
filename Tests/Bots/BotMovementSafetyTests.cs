@@ -9,6 +9,29 @@ namespace Blackthorn.Bots.Tests;
 
 public sealed class BotMovementSafetyTests
 {
+    [Fact]
+    public void DoorMustBeAheadOnTheSameFloorAndNearTheRoute()
+    {
+        Vector3 position = new(100, 100, 0), waypoint = new(200, 100, 0);
+        Assert.True(BotBrain.DoorAhead(position, waypoint, new(150, 110, 0)));
+        Assert.False(BotBrain.DoorAhead(position, waypoint, new(50, 100, 0)));
+        Assert.False(BotBrain.DoorAhead(position, waypoint, new(150, 190, 0)));
+        Assert.False(BotBrain.DoorAhead(position, waypoint, new(150, 100, 101)));
+    }
+
+    [Fact]
+    public void ClosedBlockingDoorStopsMovementAndOpenDoorAllowsIt()
+    {
+        Region region = RegionWithZones((0, 100));
+        FakePathing pathing = new() { ClosedDoor = true };
+        Vector3 start = new(40, 50, 0), end = new(60, 50, 0);
+
+        Assert.False(BotMovementSafety.TryConstrainStep(region, pathing, start, end, true, out _));
+        pathing.ClosedDoor = false;
+        Assert.True(BotMovementSafety.TryConstrainStep(region, pathing, start, end, true, out Vector3 accepted));
+        Assert.Equal(end, accepted);
+    }
+
     private static Region RegionWithZones(params (int X, int Width)[] bounds)
     {
         Region region = new(new RegionData { Id = 42, Name = "movement-safety", Description = "movement-safety" });
@@ -237,6 +260,7 @@ public sealed class BotMovementSafetyTests
     {
         internal bool MeshAvailable = true;
         internal bool Visible = true;
+        internal bool ClosedDoor;
         internal Func<Vector3, Vector3, bool> Ray;
         internal ushort MissingZone;
         internal Func<Zone, Vector3, Vector3, Vector3> Move;
@@ -248,6 +272,8 @@ public sealed class BotMovementSafetyTests
         public override Vector3? GetClosestPoint(Zone zone, Vector3 position, float xRange, float yRange, float zRange, EDtPolyFlags[] filters)
             => Closest == null ? position : Closest(zone, position);
         public override Vector3? GetMoveAlongSurface(Zone zone, Vector3 start, Vector3 end, EDtPolyFlags[] filters) => Move == null ? end : Move(zone, start, end);
-        public override bool HasLineOfSight(Zone zone, Vector3 position, Vector3 target, EDtPolyFlags[] filters) => Ray?.Invoke(position, target) ?? Visible;
+        public override bool HasLineOfSight(Zone zone, Vector3 position, Vector3 target, EDtPolyFlags[] filters)
+            => !(ClosedDoor && (filters[1] & EDtPolyFlags.BlockingDoor) != 0 && (position.X - 50) * (target.X - 50) < 0)
+                && (Ray?.Invoke(position, target) ?? Visible);
     }
 }

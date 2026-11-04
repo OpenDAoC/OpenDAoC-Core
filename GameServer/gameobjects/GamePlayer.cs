@@ -6898,6 +6898,8 @@ namespace DOL.GS
         /// Called when the player dies
         /// </summary>
         /// <param name="killer">the killer</param>
+        private static bool HasRealClient(GamePlayer player, object _) => player.Client is not Commands.FakeClient;
+
         public override void ProcessDeath(GameObject killer, PerformanceMeasurer performanceMeasurer)
         {
             // Ambient trigger upon killing player
@@ -7024,15 +7026,18 @@ namespace DOL.GS
             bool frontierKillSpam = messageDistance == 0 && KillSpamSettingsService.IsFrontierKill(this, killer);
             List<GamePlayer> players;
 
+            // Wide death notices go to players with a real client only. With 19,000 autobots each death built a
+            // list of every player (a 150 KB array, 25 deaths a second) and queued the notice for thousands of
+            // bots that cannot read it, pushing NPC dialogue they do read out of their recent messages.
             if (frontierKillSpam)
-                players = ClientService.Instance.GetPlayers();
+                players = ClientService.Instance.GetPlayers<object>(HasRealClient);
             else if (messageDistance == 0)
             {
                 // Old Thidranki (region 238) is not included in GetPlayersInOldFrontiers, so handle it separately
                 if (CurrentRegionID == 238)
-                    players = ClientService.Instance.GetPlayersOfRegion(CurrentRegion);
+                    players = ClientService.Instance.GetPlayersOfRegion<object>(CurrentRegion, HasRealClient);
                 else
-                    players = ClientService.Instance.GetPlayersInOldFrontiers(eRealm.None);
+                    players = ClientService.Instance.GetPlayersInOldFrontiers<object>((eRealm.None, HasRealClient, null));
             }
             else
                 players = GetPlayersInRadius(messageDistance);

@@ -273,11 +273,37 @@ namespace DOL.GS
             OwnerPlayer.Out.SendUpdatePlayerSkills(true);
         }
 
+        // What the last spell map was built from. Equipping or unequipping recalculates the bonuses, but the
+        // map depends only on the spell lines and levels: bots switching weapons rebuilt the same map (every
+        // spell of every line, through LINQ) twice per switch.
+        private readonly List<(string KeyName, int Level, bool IsBaseLine)> _spellMapLines = new();
+        private int _spellMapLevel = -1, _spellMapBolsterLevel = -1;
+        private ConcurrentDictionary<int, Spell> _spellMap;
+
+        private bool SpellMapIsCurrent(List<SpellLine> lines)
+        {
+            if (_spellMap == null || !ReferenceEquals(OwnerPlayer.BolsterSpellMap, _spellMap)
+                || _spellMapLevel != OwnerPlayer.Level || _spellMapBolsterLevel != OwnerPlayer.BolsterLevel
+                || _spellMapLines.Count != lines.Count)
+                return false;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                (string keyName, int level, bool isBaseLine) = _spellMapLines[i];
+                if (keyName != lines[i].KeyName || level != lines[i].Level || isBaseLine != lines[i].IsBaseLine)
+                    return false;
+            }
+            return true;
+        }
+
         private void RebuildSpellMap()
         {
+            List<SpellLine> lines = OwnerPlayer.GetSpellLines();
+            if (SpellMapIsCurrent(lines))
+                return;
+
             ConcurrentDictionary<int, Spell> spellMapping = new ConcurrentDictionary<int, Spell>();
 
-            foreach (var spellLine in OwnerPlayer.GetSpellLines())
+            foreach (var spellLine in lines)
             {
                 double mult = spellLine.IsBaseLine
                     ? 1
@@ -320,6 +346,12 @@ namespace DOL.GS
             }
 
             OwnerPlayer.BolsterSpellMap = spellMapping;
+            _spellMap = spellMapping;
+            _spellMapLevel = OwnerPlayer.Level;
+            _spellMapBolsterLevel = OwnerPlayer.BolsterLevel;
+            _spellMapLines.Clear();
+            foreach (SpellLine line in lines)
+                _spellMapLines.Add((line.KeyName, line.Level, line.IsBaseLine));
         }
 
         public static bool IsSpeccedSpellFreeForBolster(Spell spell)

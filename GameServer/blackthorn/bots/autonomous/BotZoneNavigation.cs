@@ -178,6 +178,10 @@ namespace DOL.GS.Bots
 
         private static bool LegCost(IPathfindingMgr pathing, Zone zone, Vector3 start, Vector3 end, bool sharedPortal, out float cost)
         {
+            // A bot can be beside a wall or outside the usable mesh even when the
+            // nearest polygons share a component. Verify the actual first leg.
+            if (!sharedPortal)
+                return FullPathCost(pathing, zone, start, end, out cost);
             if (pathing.TryGetConnectivityComponent(zone, start, out ulong from, out bool fromComplete)
                 && pathing.TryGetConnectivityComponent(zone, end, out ulong to, out bool toComplete))
             {
@@ -190,8 +194,6 @@ namespace DOL.GS.Bots
                     return false;
             }
             // Entry portals are shared by many parties. Arbitrary bot positions are not retained.
-            if (!sharedPortal)
-                return FullPathCost(pathing, zone, start, end, out cost);
             long revision = pathing.GetNavigationRevision(zone);
             var key = (pathing, zone, start, end);
             if (Legs.TryGetValue(key, out VerifiedLeg cached) && cached.Revision == revision)

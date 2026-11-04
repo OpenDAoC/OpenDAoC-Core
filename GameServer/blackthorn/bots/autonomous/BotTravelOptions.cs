@@ -44,6 +44,8 @@ namespace DOL.GS.Bots
                 AddTeleports(living, network, staff || ignoreLimits, links);
                 AddHorseRoutes(living, network, staff || ignoreLimits, links);
             }
+            // Dungeon doors: the way in and out of every dungeon the party may enter.
+            links.AddRange(BotDungeons.Links(living, realm));
             return links;
         }
 

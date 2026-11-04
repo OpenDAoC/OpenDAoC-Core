@@ -928,7 +928,7 @@ namespace DOL.GS.Bots
                 PreyToStay = Math.Max(2, HuntingSpots.MinimumPrey(_members.Length) / 3),
                 ArrivedAtSpot = _arrivedAtSpot,
                 ArrivedInTown = _arrivedInTown,
-                TownErrandsDone = _townStep >= TownSteps,
+                TownErrandsDone = _townStep >= TownSteps && now >= _lingerUntil,
                 TownVisitDeferred = now < _townRetryAt,
                 EconomyVisitWanted = WantsEconomyVisit(now),
                 InTrialRegion = leader?.CurrentRegion is TimeTrialInstance,
@@ -1076,6 +1076,8 @@ namespace DOL.GS.Bots
             }
             else
                 _restSpot = null;
+            if (before == BotActivity.InTown)
+                EndTownLinger();
             if (before == BotActivity.Resting && spent > LongRestMilliseconds)
                 BotLearning.Record(IncidentKind.LongRest, this, leader, null, $"rested {spent / 1000} s; at the start: {_restReason}");
             switch (Planner.Activity)
@@ -1189,6 +1191,18 @@ namespace DOL.GS.Bots
                 Vector3 from = regionId == leader.CurrentRegionID ? here : Town.Region == regionId ? Town.Position : here;
                 scans.Add((regionId, from, HuntingSpots.Scan(region, leader)));
             }
+
+            // Dungeons whose monsters suit the party, with an entrance in a region it hunts: scored from
+            // where the entrance lands, after the walk to the entrance.
+            Dictionary<ushort, float> dungeonApproach = new();
+            HashSet<ushort> doorRegions = new(regions) { Town.Region };
+            foreach (BotDungeons.Candidate dungeon in BotDungeons.Candidates(members, Realm, level, size, doorRegions, new WorldPoint(leader.CurrentRegionID, here), Town))
+            {
+                if (regions.Contains(dungeon.Landing.Region) || WorldMgr.GetRegion(dungeon.Landing.Region) is not Region region)
+                    continue;
+                dungeonApproach[dungeon.Landing.Region] = dungeon.Approach;
+                scans.Add((dungeon.Landing.Region, dungeon.Landing.Position, HuntingSpots.Scan(region, leader)));
+            }
             ECS.Debug.Diagnostics.EndPerfCounter("Bots.Camp.Scan", phaseStarted);
 
             // A camp of its own first: full-sized in the party's colours, else a smaller one, else a colour
@@ -1203,22 +1217,19 @@ namespace DOL.GS.Bots
 
             // Danger in the regions scanned (known killers, purple aggressive), to keep camps clear of.
             phaseStarted = ECS.Debug.Diagnostics.BeginPerfCounter();
-            CampDangerIndex dangerHere = null, dangerElsewhere = null;
+            Dictionary<ushort, CampDangerIndex> danger = new();
             foreach ((ushort regionId, _, List<SpotMob> mobs) in scans)
-            {
-                if (dangerHere == null) dangerHere = DangerIn(regionId, mobs, level, size);
-                else dangerElsewhere = DangerIn(regionId, mobs, level, size);
-            }
+                danger[regionId] = DangerIn(regionId, mobs, level, size);
             ECS.Debug.Diagnostics.EndPerfCounter("Bots.Camp.Danger", phaseStarted);
-            bool Safe(HuntingSpot spot) => (dangerHere?.IsSafe(spot.Region, spot.Center) ?? true)
-                && (dangerElsewhere?.IsSafe(spot.Region, spot.Center) ?? true);
+            bool Safe(HuntingSpot spot) => !danger.TryGetValue(spot.Region, out CampDangerIndex index) || index.IsSafe(spot.Region, spot.Center);
 
             bool Near(HuntingSpot spot)
             {
                 foreach ((ushort regionId, Vector3 from, _) in scans)
                 {
                     if (regionId == spot.Region)
-                        return Vector2.Distance(new(from.X, from.Y), new(spot.Center.X, spot.Center.Y)) <= Policy.NearCamp;
+                        return Vector2.Distance(new(from.X, from.Y), new(spot.Center.X, spot.Center.Y))
+                            + dungeonApproach.GetValueOrDefault(regionId) <= Policy.NearCamp;
                 }
                 return false;
             }
@@ -1231,7 +1242,13 @@ namespace DOL.GS.Bots
                 List<HuntingSpot> tier = new();
                 phaseStarted = ECS.Debug.Diagnostics.BeginPerfCounter();
                 foreach ((ushort regionId, Vector3 from, List<SpotMob> mobs) in scans)
-                    tier.AddRange(HuntingSpots.RankShared(regionId, mobs, level, size, from, () => Util.RandomDouble(), slack, scale));
+                {
+                    List<HuntingSpot> ranked = HuntingSpots.RankShared(regionId, mobs, level, size, from, () => Util.RandomDouble(), slack, scale);
+                    if (dungeonApproach.TryGetValue(regionId, out float approach))
+                        foreach (HuntingSpot spot in ranked)
+                            spot.Score += DungeonCampBonus - approach / HuntingSpots.DistancePerPoint;
+                    tier.AddRange(ranked);
+                }
                 // Exclude failed destinations from every fallback, including the shared-camp tier.
                 for (int i = tier.Count - 1; i >= 0; i--)
                     if (CampDeferred(tier[i], now))
@@ -1280,6 +1297,12 @@ namespace DOL.GS.Bots
                 if (Safe(spot)) safe.Add(spot);
             Spot = HuntingSpots.Choose(safe.Count > 0 ? safe : spots, occupied);
         }
+
+        /// <summary>
+        /// Score a dungeon camp gets over an open-field one: packed monsters, no adds wandering in from
+        /// the side, as players go below once they find one that suits them. About 10 good prey.
+        /// </summary>
+        internal const double DungeonCampBonus = 10;
 
         /// <summary>How far a party walks for a camp of its own before it shares one nearer (about 100 seconds).</summary>
         private const float NearCampDistance = 25_000;
@@ -2831,6 +2854,13 @@ namespace DOL.GS.Bots
         private long _townApproachAt;
         private long _townProgressAt;
         private float _townBestDistance;
+        private long _lingerUntil;
+
+        /// <summary>Errands done, the party is staying on in town a while before it heads out.</summary>
+        internal bool Lingering => Planner.Activity == BotActivity.InTown && _townStep >= TownSteps && GameLoop.GameLoopTime < _lingerUntil;
+
+        /// <summary>Players someone in the party greeted lately, so the whole party doesn't wave at once.</summary>
+        internal Dictionary<string, long> GreetedPlayers { get; } = new();
 
         /// <summary>Trainer, then merchant (new gear if it can be afforded), then done.</summary>
         private bool DoTownErrands(BotBrain brain, BotPlayer leader, long elapsed, long now)
@@ -2925,9 +2955,27 @@ namespace DOL.GS.Bots
             {
                 Row.LevelAtLastTown = Level;
                 AutoBotManager.Save(this);
+                StartTownLinger(GameLoop.GameLoopTime);
             }
             _townStep++;
             _townNpc = null;
+        }
+
+        /// <summary>Players don't always leave the moment they're done: sometimes the party hangs about a minute or two.</summary>
+        private void StartTownLinger(long now)
+        {
+            if (!BotHabits.Enabled || !Util.Chance(BotHabits.TownLingerPercent))
+                return;
+            _lingerUntil = now + Util.Random(45_000, 150_000);
+            foreach (BotPlayer member in _members)
+                member.Habits.StartLinger(now, _lingerUntil);
+        }
+
+        private void EndTownLinger()
+        {
+            _lingerUntil = 0;
+            foreach (BotPlayer member in _members)
+                member.Habits.EndLinger();
         }
 
         #region Loot

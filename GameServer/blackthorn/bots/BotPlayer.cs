@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.Commands;
+using DOL.GS.PacketHandler;
 using DOL.GS.PacketHandler.Client.v168;
 using StateFlags = DOL.GS.PacketHandler.Client.v168.PlayerPositionUpdateHandler.StateFlags;
 
@@ -43,6 +46,7 @@ namespace DOL.GS.Bots
             Role = Enum.TryParse(profile.Role, true, out BotRole role) ? role : BotRoles.DefaultRole((eCharacterClass) profile.ClassId);
             Brain = new BotBrain(this);
             Economy = new BotEconomy(this);
+            Habits = new BotHabits(this);
         }
 
         public DBBotProfile Profile { get; }
@@ -59,8 +63,20 @@ namespace DOL.GS.Bots
 
         public bool IsAutonomous => Party != null;
 
+        // The battleground cap handler must not replace an autobot's release destination with its bind.
+        internal bool ReleasingToThidrankiKeep { get; set; }
+
         internal BotQuestClient QuestClient { get; } = new();
         public BotEconomy Economy { get; }
+        public BotHabits Habits { get; }
+
+        public override bool PrivateMessageReceive(GamePlayer source, string str)
+        {
+            bool received = base.PrivateMessageReceive(source, str);
+            if (received && source is not BotPlayer)
+                Habits.OnWhisper(source, str);
+            return received;
+        }
 
         public override void OnAttackedByEnemy(AttackData attack)
         {
@@ -105,6 +121,8 @@ namespace DOL.GS.Bots
             RefreshSpecDependantSkills(false);
             Brain.ForgetSpells();
             Party?.OnMemberLevelled(this, previouslevel);
+            if (Level > previouslevel)
+                Habits.OnLevelUp(GameLoop.GameLoopTime);
         }
 
         private void RaiseSpecsToLevel()
@@ -172,13 +190,48 @@ namespace DOL.GS.Bots
 
         public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)
         {
-            if (AutoBot != null && enemy is GameNPC)
+            if (AutoBot != null)
             {
-                AutoBot.Kills++;
-                if (Party?.Kills.Note(enemy, GameLoop.GameLoopTime) == true)
-                    Party.OnKill((GameNPC) enemy);
+                if (enemy is GameNPC)
+                {
+                    AutoBot.Kills++;
+                    if (Party?.Kills.Note(enemy, GameLoop.GameLoopTime) == true)
+                        Party.OnKill((GameNPC) enemy);
+                }
+                CountForStats(enemy);
             }
             base.EnemyKilled(enemy, measure);
+        }
+
+        // Every attacker and group member hears of a death one after another on the thread that
+        // handles it; the first autobot told takes it for /autobot stats, so a kill counts once.
+        [ThreadStatic] private static GameLiving _lastStatsDeath;
+        [ThreadStatic] private static long _lastStatsDeathAt;
+
+        private void CountForStats(GameLiving enemy)
+        {
+            long now = GameLoop.GameLoopTime;
+            if (ReferenceEquals(enemy, _lastStatsDeath) && now - _lastStatsDeathAt < 1000)
+                return;
+            _lastStatsDeath = enemy;
+            _lastStatsDeathAt = now;
+
+            if (enemy is GamePlayer victim)
+            {
+                if (victim.Realm != Realm)
+                    AutoBot.PvpKills++;
+            }
+            else if (enemy is GameNPC npc && npc.Brain is not IControlledBrain)
+                AutoBot.MobKills++;
+        }
+
+        public override bool MountSteed(GameNPC steed, bool forced)
+        {
+            if (!base.MountSteed(steed, forced))
+                return false;
+            if (AutoBot != null && steed is GameTaxi)
+                AutoBot.HorseRides++;
+            return true;
         }
 
         /// <summary>
@@ -227,6 +280,71 @@ namespace DOL.GS.Bots
             return list;
         }
 
+        /// <summary>
+        /// Pass the bot's combat messages (its hits, misses, spells, failed casts, damage taken) on to GMs who
+        /// have it targeted, so a GM watching a bot sees its fight the way its own client would.
+        /// </summary>
+        internal void RelayCombatMessage(string msg, eChatType type, eChatLoc loc)
+        {
+            if (!IsCombatMessage(type) || ObjectState != eObjectState.Active || CurrentRegion == null)
+                return;
+
+            // Only the few GMs online are looked at, not everyone around: this runs for every message every bot
+            // gets ("X casts a spell" reaches every bot nearby), and a radius search per message made casts
+            // queue on the zone locks, halving the server's tick rate with 19,000 bots.
+            GamePlayer[] gms = OnlineGms();
+            for (int i = 0; i < gms.Length; i++)
+            {
+                GamePlayer player = gms[i];
+                if (player.TargetObject != this || player.ObjectState != eObjectState.Active
+                    || !ReferenceEquals(player.CurrentRegion, CurrentRegion) || !player.IsWithinRadius(this, WorldMgr.VISIBILITY_DISTANCE))
+                    continue;
+                player.Out.SendMessage($"[{Name}] {msg}", type, loc);
+            }
+        }
+
+        private static GamePlayer[] _onlineGms = Array.Empty<GamePlayer>();
+        private static long _onlineGmsAt = NeverRefreshed;
+        private const long NeverRefreshed = long.MinValue / 2;
+        private static int _refreshingGms;
+        private const int OnlineGmsRefreshMilliseconds = 1000;
+
+        /// <summary>GMs with a real client, refreshed at most once a second by whichever thread asks first.</summary>
+        internal static GamePlayer[] OnlineGms()
+        {
+            long now = GameLoop.GameLoopTime;
+            if (now - Volatile.Read(ref _onlineGmsAt) >= OnlineGmsRefreshMilliseconds && Interlocked.Exchange(ref _refreshingGms, 1) == 0)
+            {
+                try
+                {
+                    List<GamePlayer> gms = new();
+                    foreach (GamePlayer player in ClientService.Instance.GetPlayers<object>(static (player, _) =>
+                        player is not FakePlayer && player.Client is not FakeClient
+                        && player.Client?.Account?.PrivLevel >= (uint) ePrivLevel.GM))
+                        gms.Add(player);
+                    Volatile.Write(ref _onlineGms, gms.ToArray());
+                    Volatile.Write(ref _onlineGmsAt, now);
+                }
+                finally
+                {
+                    Volatile.Write(ref _refreshingGms, 0);
+                }
+            }
+            return Volatile.Read(ref _onlineGms);
+        }
+
+        /// <summary>For tests: forget the cached GM list.</summary>
+        internal static void ForgetOnlineGms() => Volatile.Write(ref _onlineGmsAt, NeverRefreshed);
+
+        private static bool IsCombatMessage(eChatType type)
+        {
+            return type is eChatType.CT_Spell or eChatType.CT_YouHit or eChatType.CT_YourDeath
+                or eChatType.CT_OthersDeath or eChatType.CT_OthersCombat or eChatType.CT_SpellExpires
+                or eChatType.CT_SpellResisted or eChatType.CT_Important or eChatType.CT_Damaged
+                or eChatType.CT_SpellPulse or eChatType.CT_ResistsChanged
+                or eChatType.CT_KilledByAlb or eChatType.CT_KilledByMid or eChatType.CT_KilledByHib;
+        }
+
         protected override System.Collections.Generic.IEnumerable<string> GetDetailedExamineLines()
         {
             foreach (string line in base.GetDetailedExamineLines())
@@ -239,6 +357,8 @@ namespace DOL.GS.Bots
                 yield return $"Pull: {Party.PullInfo}";
             }
             yield return $"Spells: {Brain.SpellSummary}. Heal: {Brain.LastHealInfo}.";
+            if (Habits.Last.Length > 0)
+                yield return $"Last habit: {Habits.Last}.";
             // What the server last told the bot, e.g. why a spell failed (its client shows nobody).
             if (Client?.Out is DummyPacketLib packets)
                 yield return $"Heard: {string.Join(" | ", packets.RecentMessages().TakeLast(4))}";

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DOL.Database;
 using DOL.GS.Bots;
 using DOL.GS.PacketHandler;
 
@@ -20,11 +21,13 @@ namespace DOL.GS.Commands
         "/autobot leaderboard time [count] - where groups' time goes, all groups and the top ones by kills a minute",
         "/autobot leaderboard economy [count] - overview of the economy boards",
         "/autobot leaderboard buyers|listers|enhancers|enhanced|crafters|orders|wealth [count] - top individual bots",
+        "/autobot stats - monsters killed, horse rides, deaths and PvP kills, all autobots together (saved ones too)",
         "/autobot report [hours] - write a report on how the bots are doing and what goes wrong (Markdown + JSON, logs/autobot-reports)",
         "/autobot info <name> - one party in detail",
         "/autobot diag [name|party id] [page] - movement diagnostics; defaults to your selected autobot",
         "/autobot goto <name> - go to a bot",
         "/autobot summon <name> - bring a party to you",
+        "/autobot come - your targeted autobot walks to you along the navmesh, then waits beside you for a minute",
         "/autobot attack - every bot within 3000 that can attack your target kills it first",
         "/autobot do <name> <hunt|quest|town|trial|idle> - make a party do something now",
         "/autobot objective set <realm> <dragon|npc|keep> - selected target; your position is the safe rally point, level 40+ bots gather then attack at 90%",
@@ -123,6 +126,38 @@ namespace DOL.GS.Commands
             }
         }
 
+        private void Stats(GamePlayer player)
+        {
+            // Live bots' rows hold counts not yet written; the database has the despawned ones.
+            Dictionary<string, DBAutoBot> rows = new();
+            try
+            {
+                foreach (DBAutoBot saved in GameServer.Database.SelectAllObjects<DBAutoBot>())
+                    rows[saved.AutoBotId] = saved;
+            }
+            catch (Exception e)
+            {
+                Message(player, $"Reading saved autobots failed ({e.Message}); live bots only.");
+            }
+            foreach (BotPlayer bot in AutoBotManager.AllBots)
+                if (bot.AutoBot is DBAutoBot live)
+                    rows[live.AutoBotId] = live;
+
+            long mobs = 0, horses = 0, deaths = 0, pvp = 0;
+            foreach (DBAutoBot row in rows.Values)
+            {
+                mobs += row.MobKills;
+                horses += row.HorseRides;
+                deaths += row.Deaths;
+                pvp += row.PvpKills;
+            }
+            Message(player, $"Autobot stats ({rows.Count} bots, {AutoBotManager.BotCount} in the world):");
+            Message(player, $"Monsters killed: {mobs:N0}");
+            Message(player, $"Horses taken: {horses:N0}");
+            Message(player, $"Bot deaths: {deaths:N0}");
+            Message(player, $"PvP kills: {pvp:N0}");
+        }
+
         private void EconomyBoard(GamePlayer player, IReadOnlyList<BotParty> parties, BotEconomyBoard board, int count)
         {
             List<BotEconomyStanding> ranked = BotEconomyLeaderboard.Snapshot(parties, board, count);
@@ -169,6 +204,10 @@ namespace DOL.GS.Commands
 
                 case "leaderboard":
                     Leaderboard(player, name, Arg(args, 3));
+                    break;
+
+                case "stats":
+                    Stats(player);
                     break;
 
                 case "list":
@@ -220,6 +259,27 @@ namespace DOL.GS.Commands
                             bot.MoveTo(player.CurrentRegionID, player.X, player.Y, player.Z, player.Heading);
                         summoned.SetActivity(BotActivity.Idle, "summoned by a GM");
                     }
+                    break;
+
+                case "come":
+                    if (player.TargetObject is not BotPlayer { Party: not null } comer)
+                    {
+                        Message(player, "Target an autonomous bot first.");
+                        break;
+                    }
+                    if (comer.CurrentRegion != player.CurrentRegion)
+                    {
+                        Message(player, $"{comer.Name} is in another region; use /autobot summon instead.");
+                        break;
+                    }
+                    if (!comer.IsAlive)
+                    {
+                        Message(player, $"{comer.Name} is dead.");
+                        break;
+                    }
+                    comer.Brain.OrderedTarget = null;
+                    comer.Brain.ComeTo = player;
+                    Message(player, $"{comer.Name} is coming to you ({(int) comer.GetDistanceTo(player)} away).");
                     break;
 
                 case "do":

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Numerics;
 using DOL.GS.Keeps;
 
@@ -232,10 +233,12 @@ namespace DOL.GS.Bots
                 return;
             _hadObjectives = active;
             // Synchronize participation every tick, including clear, replacement, spawns and level ups.
+            // Indexed: a foreach over each party's IReadOnlyList boxed an enumerator per party per tick.
             foreach (BotParty party in AutoBotManager.LiveParties)
             {
-                foreach (BotPlayer bot in party.Members)
-                    bot.Brain.SetRealmObjective(For(bot));
+                IReadOnlyList<BotPlayer> members = party.Members;
+                for (int i = 0; i < members.Count; i++)
+                    members[i].Brain.SetRealmObjective(For(members[i]));
             }
             if (now < _nextCount)
                 return;
@@ -247,8 +250,10 @@ namespace DOL.GS.Bots
                 objective.Participants = objective.Arrived = 0;
                 foreach (BotParty party in AutoBotManager.LiveParties)
                 {
-                    foreach (BotPlayer bot in party.Members)
+                    IReadOnlyList<BotPlayer> members = party.Members;
+                    for (int i = 0; i < members.Count; i++)
                     {
+                        BotPlayer bot = members[i];
                         if (For(bot) != objective)
                             continue;
                         objective.Participants++;

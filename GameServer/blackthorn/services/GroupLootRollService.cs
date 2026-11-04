@@ -1276,6 +1276,16 @@ namespace DOL.GS
             }
         }
 
+        /// <summary>The item an unresolved roll is for, as the roll window shows it; null once it is over.</summary>
+        internal static DbInventoryItem FindRollItem(string rollId)
+        {
+            if (string.IsNullOrEmpty(rollId))
+                return null;
+
+            lock (Sync)
+                return Sessions.TryGetValue(rollId, out LootRollSession session) && !session.Resolved ? session.WorldItem?.Item : null;
+        }
+
         public static void SetPityBonus(BTPlayer player, int pityBonus)
         {
             SetPityBonus(player, "Admin Test Loot Roll 75", pityBonus);
