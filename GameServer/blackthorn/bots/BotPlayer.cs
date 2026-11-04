@@ -44,6 +44,7 @@ namespace DOL.GS.Bots
             Role = Enum.TryParse(profile.Role, true, out BotRole role) ? role : BotRoles.DefaultRole((eCharacterClass) profile.ClassId);
             Brain = new BotBrain(this);
             Economy = new BotEconomy(this);
+            Habits = new BotHabits(this);
         }
 
         public DBBotProfile Profile { get; }
@@ -65,6 +66,15 @@ namespace DOL.GS.Bots
 
         internal BotQuestClient QuestClient { get; } = new();
         public BotEconomy Economy { get; }
+        public BotHabits Habits { get; }
+
+        public override bool PrivateMessageReceive(GamePlayer source, string str)
+        {
+            bool received = base.PrivateMessageReceive(source, str);
+            if (received && source is not BotPlayer)
+                Habits.OnWhisper(source, str);
+            return received;
+        }
 
         public override void OnAttackedByEnemy(AttackData attack)
         {
@@ -109,6 +119,8 @@ namespace DOL.GS.Bots
             RefreshSpecDependantSkills(false);
             Brain.ForgetSpells();
             Party?.OnMemberLevelled(this, previouslevel);
+            if (Level > previouslevel)
+                Habits.OnLevelUp(GameLoop.GameLoopTime);
         }
 
         private void RaiseSpecsToLevel()
@@ -278,6 +290,8 @@ namespace DOL.GS.Bots
                 yield return $"Pull: {Party.PullInfo}";
             }
             yield return $"Spells: {Brain.SpellSummary}. Heal: {Brain.LastHealInfo}.";
+            if (Habits.Last.Length > 0)
+                yield return $"Last habit: {Habits.Last}.";
             // What the server last told the bot, e.g. why a spell failed (its client shows nobody).
             if (Client?.Out is DummyPacketLib packets)
                 yield return $"Heard: {string.Join(" | ", packets.RecentMessages().TakeLast(4))}";

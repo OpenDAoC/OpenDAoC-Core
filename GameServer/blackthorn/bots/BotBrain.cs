@@ -201,6 +201,8 @@ namespace DOL.GS.Bots
                 ECS.Debug.Diagnostics.EndPerfCounter("Bots.Step", stepStarted);
             }
 
+            _bot.Habits.Tick(now);
+
             if (now < _nextThink)
                 return;
 
@@ -1474,7 +1476,9 @@ namespace DOL.GS.Bots
             if (Party != null)
             {
                 // The whole group sits together while it rests, as players do, and gets up when it moves on.
-                bool rest = Party.Planner.Activity == BotActivity.Resting && !Fighting && !_bot.IsMoving;
+                // So does it through a long town stay, if this member is one to sit down.
+                bool rest = (Party.Planner.Activity == BotActivity.Resting || (Party.Lingering && _bot.Habits.SitsWhileLingering))
+                    && !Fighting && !_bot.IsMoving;
                 if (rest != _bot.IsSitting)
                     _bot.Sit(rest);
                 return;
@@ -2507,6 +2511,19 @@ namespace DOL.GS.Bots
         {
             LastSaid = text;
             Owner?.Out.SendMessage($"{_bot.Name} says to the group, \"{text}\"", PacketHandler.eChatType.CT_Group, PacketHandler.eChatLoc.CL_ChatWindow);
+            // Players grouped with an autonomous party read it in group chat, as from any player.
+            if (Owner == null && Party != null && _bot.Group is Group group && HasPlayerIn(group))
+                group.SendMessageToGroupMembers(_bot, text, PacketHandler.eChatType.CT_Group, PacketHandler.eChatLoc.CL_ChatWindow);
+        }
+
+        private static bool HasPlayerIn(Group group)
+        {
+            foreach (GamePlayer player in group.GetPlayersInTheGroup())
+            {
+                if (player is not BotPlayer)
+                    return true;
+            }
+            return false;
         }
 
         #endregion

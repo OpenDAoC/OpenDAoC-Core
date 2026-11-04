@@ -928,7 +928,7 @@ namespace DOL.GS.Bots
                 PreyToStay = Math.Max(2, HuntingSpots.MinimumPrey(_members.Length) / 3),
                 ArrivedAtSpot = _arrivedAtSpot,
                 ArrivedInTown = _arrivedInTown,
-                TownErrandsDone = _townStep >= TownSteps,
+                TownErrandsDone = _townStep >= TownSteps && now >= _lingerUntil,
                 TownVisitDeferred = now < _townRetryAt,
                 EconomyVisitWanted = WantsEconomyVisit(now),
                 InTrialRegion = leader?.CurrentRegion is TimeTrialInstance,
@@ -1076,6 +1076,8 @@ namespace DOL.GS.Bots
             }
             else
                 _restSpot = null;
+            if (before == BotActivity.InTown)
+                EndTownLinger();
             if (before == BotActivity.Resting && spent > LongRestMilliseconds)
                 BotLearning.Record(IncidentKind.LongRest, this, leader, null, $"rested {spent / 1000} s; at the start: {_restReason}");
             switch (Planner.Activity)
@@ -2852,6 +2854,13 @@ namespace DOL.GS.Bots
         private long _townApproachAt;
         private long _townProgressAt;
         private float _townBestDistance;
+        private long _lingerUntil;
+
+        /// <summary>Errands done, the party is staying on in town a while before it heads out.</summary>
+        internal bool Lingering => Planner.Activity == BotActivity.InTown && _townStep >= TownSteps && GameLoop.GameLoopTime < _lingerUntil;
+
+        /// <summary>Players someone in the party greeted lately, so the whole party doesn't wave at once.</summary>
+        internal Dictionary<string, long> GreetedPlayers { get; } = new();
 
         /// <summary>Trainer, then merchant (new gear if it can be afforded), then done.</summary>
         private bool DoTownErrands(BotBrain brain, BotPlayer leader, long elapsed, long now)
@@ -2946,9 +2955,27 @@ namespace DOL.GS.Bots
             {
                 Row.LevelAtLastTown = Level;
                 AutoBotManager.Save(this);
+                StartTownLinger(GameLoop.GameLoopTime);
             }
             _townStep++;
             _townNpc = null;
+        }
+
+        /// <summary>Players don't always leave the moment they're done: sometimes the party hangs about a minute or two.</summary>
+        private void StartTownLinger(long now)
+        {
+            if (!BotHabits.Enabled || !Util.Chance(BotHabits.TownLingerPercent))
+                return;
+            _lingerUntil = now + Util.Random(45_000, 150_000);
+            foreach (BotPlayer member in _members)
+                member.Habits.StartLinger(now, _lingerUntil);
+        }
+
+        private void EndTownLinger()
+        {
+            _lingerUntil = 0;
+            foreach (BotPlayer member in _members)
+                member.Habits.EndLinger();
         }
 
         #region Loot
