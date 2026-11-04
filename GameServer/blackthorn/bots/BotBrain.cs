@@ -796,14 +796,26 @@ namespace DOL.GS.Bots
         /// melee instead (something is on top of it, or it has no bow or arrows).
         /// </summary>
         /// <summary>What the archery code last did, for /bot debug.</summary>
-        public string LastShotInfo { get; private set; } = "no shot attempted";
+        /// <remarks>
+        /// Described when read (/bot): building this text on every shot was one of the larger allocations of
+        /// archer bots. It shows the bot's archery state now, with the outcome of the last shot.
+        /// </remarks>
+        public string LastShotInfo => _lastShotTarget == null ? "no shot attempted"
+            : $"old archery {ServerProperties.Properties.ALLOW_OLD_ARCHERY}, hybrid {ServerProperties.Properties.ENABLE_HYBRID_ARCHERY}, "
+                + $"bow {_bot.Inventory.GetItem(eInventorySlot.DistanceWeapon)?.Name ?? "none"}, quiver {_bot.Inventory.GetItem(eInventorySlot.FirstQuiver)?.Name ?? "empty"} x{_bot.Inventory.GetItem(eInventorySlot.FirstQuiver)?.Count ?? 0}, "
+                + $"slot {_bot.ActiveWeaponSlot}, range {_bot.attackComponent.AttackRange}, dist {(int) _bot.GetDistanceTo(_lastShotTarget)}, "
+                + $"attacking {_bot.attackComponent.AttackState}, ranged state {_bot.rangeAttackComponent.RangedAttackState}, end {_bot.Endurance}"
+                + (_lastShot == null ? (_lastShotWaiting ? "; no shot ready" : string.Empty)
+                    : $"; cast {_lastShot.Name} ({_lastShot.SpellType}): {(_lastShotCasting ? "casting" : "refused")}");
+        private GameLiving _lastShotTarget;
+        private Spell _lastShot;
+        private bool _lastShotCasting, _lastShotWaiting;
 
         private bool TryShoot(GameLiving target, long elapsed)
         {
-            LastShotInfo = $"old archery {ServerProperties.Properties.ALLOW_OLD_ARCHERY}, hybrid {ServerProperties.Properties.ENABLE_HYBRID_ARCHERY}, "
-                + $"bow {_bot.Inventory.GetItem(eInventorySlot.DistanceWeapon)?.Name ?? "none"}, quiver {_bot.Inventory.GetItem(eInventorySlot.FirstQuiver)?.Name ?? "empty"} x{_bot.Inventory.GetItem(eInventorySlot.FirstQuiver)?.Count ?? 0}, "
-                + $"slot {_bot.ActiveWeaponSlot}, range {_bot.attackComponent.AttackRange}, dist {(int) _bot.GetDistanceTo(target)}, "
-                + $"attacking {_bot.attackComponent.AttackState}, ranged state {_bot.rangeAttackComponent.RangedAttackState}, end {_bot.Endurance}";
+            _lastShotTarget = target;
+            _lastShot = null;
+            _lastShotWaiting = false;
             DbInventoryItem bow = _bot.Inventory.GetItem(eInventorySlot.DistanceWeapon);
             // Archers fire classic archery shots; with none (and no quiver auto-fire allowed) the bow is useless.
             bool noShots = _shots.Count == 0 && !ServerProperties.Properties.ALLOW_OLD_ARCHERY;
@@ -855,10 +867,11 @@ namespace DOL.GS.Bots
                     if (shot.SpellType == eSpellType.ArcheryDoT && HasEffectOf(target, shot))
                         continue;
                     Cast(shot, line, target);
-                    LastShotInfo += $"; cast {shot.Name} ({shot.SpellType}): {(_bot.IsCasting ? "casting" : "refused")}";
+                    _lastShot = shot;
+                    _lastShotCasting = _bot.IsCasting;
                     return true;
                 }
-                LastShotInfo += "; no shot ready";
+                _lastShotWaiting = true;
                 return true; // Waiting on cooldowns or endurance; keep the bow out.
             }
 
@@ -2091,6 +2104,7 @@ namespace DOL.GS.Bots
         }
 
         private void NotePath(string note) => _pathNote = note;
+        private Zone _noMeshNoteZone;
 
         private void NotePath(PathInfo result)
         {
@@ -2129,6 +2143,7 @@ namespace DOL.GS.Bots
                 _pathGoal = goal;
                 _pathPlottedAt = GameLoop.GameLoopTime;
                 NotePath($"goal {Fmt(goal)} is off the map: not going");
+                NotePathFailed(goal);
                 return;
             }
 
@@ -2153,7 +2168,14 @@ namespace DOL.GS.Bots
             {
                 if (_bot.IsAutonomous && BotWrites.InBackground)
                 {
-                    NotePath($"zone {zone?.ID} (skin {zone?.ZoneSkinID}) has no navmesh: not walking blindly");
+                    // Not asked again every think (as a failed search is not), and the note is only rebuilt for
+                    // a new zone: bots standing in a zone without a mesh did both four times a second.
+                    if (_noMeshNoteZone != zone || _pathNote == null)
+                    {
+                        _noMeshNoteZone = zone;
+                        NotePath($"zone {zone?.ID} (skin {zone?.ZoneSkinID}) has no navmesh: not walking blindly");
+                    }
+                    NotePathFailed(goal);
                     return;
                 }
                 // Companions and the explicit no-mesh test world retain their fallback.
