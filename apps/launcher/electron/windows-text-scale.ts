@@ -14,8 +14,20 @@ const MAX_WINDOWS_TEXT_SCALE = 2.25;
  * coordinate system. BTUI only needs the accessibility text scale that the
  * old WebView2/Tauri host compensated with page zoom.
  */
+const TEXT_SCALE_CACHE_MS = 10_000;
+let cachedTextScale: { value: number; at: number } | undefined;
+
 export function getWindowsTextScaleFactor(): number {
   if (process.platform !== "win32") return 1;
+  const now = Date.now();
+  if (cachedTextScale && now - cachedTextScale.at < TEXT_SCALE_CACHE_MS)
+    return cachedTextScale.value;
+  const value = readWindowsTextScaleFactor();
+  cachedTextScale = { value, at: now };
+  return value;
+}
+
+function readWindowsTextScaleFactor(): number {
 
   try {
     const result = spawnSync(

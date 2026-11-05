@@ -520,8 +520,13 @@ const SCGEM_TYPES_BY_REALM: Record<number, Set<number>> = {
   2: new Set(),
   3: new Set(),
 };
+const SCGEMS_BY_BONUS = new Map<string, (typeof scgems)[number][]>();
 for (const _gem of scgems) {
   SCGEM_TYPES_BY_REALM[_gem.Realm]?.add(_gem.Bonus1Type);
+  const _key = `${_gem.Bonus1Type}_${_gem.Bonus1}`;
+  const _list = SCGEMS_BY_BONUS.get(_key);
+  if (_list) _list.push(_gem);
+  else SCGEMS_BY_BONUS.set(_key, [_gem]);
 }
 
 /** The SC gems that grant `bonusType`, limited to the realm when known. */
@@ -544,9 +549,7 @@ export const findScGem = (
   bonusValue: number,
   realm: number,
 ) => {
-  const candidates = scgems.filter(
-    (g) => g.Bonus1Type === bonusType && g.Bonus1 === bonusValue,
-  );
+  const candidates = SCGEMS_BY_BONUS.get(`${bonusType}_${bonusValue}`) ?? [];
   return realm > 0
     ? (candidates.find((g) => g.Realm === realm) ?? candidates[0])
     : candidates[0];

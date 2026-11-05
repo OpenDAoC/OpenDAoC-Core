@@ -37,16 +37,13 @@ export function resolveWindowsPowerShellPath(): string {
 
 function isElevated(): boolean {
   try {
+    // `net session` exits 0 only from an elevated token. It starts in tens of
+    // milliseconds, where a cold powershell.exe blocked startup for ~1s.
+    const systemRoot = process.env.SystemRoot ?? process.env.windir;
     const result = spawnSync(
-      resolveWindowsPowerShellPath(),
-      [
-        "-NoLogo",
-        "-NoProfile",
-        "-NonInteractive",
-        "-Command",
-        "$p = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent()); if ($p.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { exit 0 }; exit 1",
-      ],
-      { windowsHide: true, timeout: 5_000 },
+      systemRoot ? path.join(systemRoot, "System32", "net.exe") : "net.exe",
+      ["session"],
+      { windowsHide: true, timeout: 5_000, stdio: "ignore" },
     );
     return result.status === 0;
   } catch {

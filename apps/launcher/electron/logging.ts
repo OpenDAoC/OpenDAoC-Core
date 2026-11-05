@@ -1,6 +1,6 @@
 import { app, dialog } from "electron";
 import {
-  appendFileSync,
+  createWriteStream,
   mkdirSync,
   renameSync,
   statSync,
@@ -10,6 +10,7 @@ import path from "node:path";
 import { inspect } from "node:util";
 
 let logFile = "";
+let logStream: ReturnType<typeof createWriteStream> | undefined;
 
 function format(value: unknown): string {
   if (value instanceof Error) return value.stack ?? value.message;
@@ -17,12 +18,11 @@ function format(value: unknown): string {
 }
 
 function write(level: string, values: unknown[]): void {
-  if (!logFile) return;
+  if (!logStream) return;
   try {
-    appendFileSync(
-      logFile,
+    // Buffered append: a sync write per console call blocked the main thread.
+    logStream.write(
       `${new Date().toISOString()} [${level}] ${values.map(format).join(" ")}\n`,
-      "utf8",
     );
   } catch {
     // Logging must never take down the launcher.
@@ -43,6 +43,10 @@ export function initializeLogging(): string {
       renameSync(logFile, previousLog);
     }
   } catch {}
+  logStream = createWriteStream(logFile, { flags: "a", encoding: "utf8" });
+  logStream.on("error", () => {
+    logStream = undefined;
+  });
 
   for (const level of ["log", "info", "warn", "error"] as const) {
     const original = console[level].bind(console);

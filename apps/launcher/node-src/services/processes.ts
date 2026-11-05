@@ -121,8 +121,17 @@ export function createSystemProcessAdapter(
   platform: Platform = process.platform,
   environment: Environment = process.env,
 ): ProcessAdapter {
-  return {
-    async list() {
+  // Several pollers (activity monitor, launch wait, CEF lifecycle, position
+  // attach) list processes at overlapping times. Callers that arrive while a
+  // listing is running share it instead of spawning another tasklist.
+  let inFlight: Promise<ProcessRecord[]> | undefined;
+  const listShared = (): Promise<ProcessRecord[]> => {
+    inFlight ??= listUncached().finally(() => {
+      inFlight = undefined;
+    });
+    return inFlight.then((records) => [...records]);
+  };
+  async function listUncached(): Promise<ProcessRecord[]> {
       if (platform === "win32") {
         const { stdout } = await execFileAsync(
           resolveWindowsTasklistPath(environment),
@@ -141,7 +150,9 @@ export function createSystemProcessAdapter(
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
         return listProcfs();
       }
-    },
+  }
+  return {
+    list: listShared,
     async commandExists(command) {
       const accessMode = platform === "win32" ? constants.F_OK : constants.X_OK;
       if (path.isAbsolute(command))

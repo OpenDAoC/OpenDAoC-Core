@@ -1,4 +1,12 @@
-import { createContext, useContext, useState, useEffect, useRef } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { PlayerInfo } from "../api/player";
 import {
   fetchSharedPlayerInfo,
@@ -242,10 +250,18 @@ export const PlayerInfoProvider = ({
     }
   }
 
+  // A stable refetch and memoised value keep every usePlayerInfo consumer from
+  // re-rendering whenever this provider renders for unrelated reasons.
+  const refetchRef = useRef(refetch);
+  refetchRef.current = refetch;
+  const stableRefetch = useCallback(() => refetchRef.current(), []);
+  const value = useMemo(
+    () => ({ playerInfo, setPlayerInfo, refetch: stableRefetch, authStatus }),
+    [playerInfo, stableRefetch, authStatus],
+  );
+
   return (
-    <PlayerInfoContext.Provider
-      value={{ playerInfo, setPlayerInfo, refetch, authStatus }}
-    >
+    <PlayerInfoContext.Provider value={value}>
       {children}
     </PlayerInfoContext.Provider>
   );

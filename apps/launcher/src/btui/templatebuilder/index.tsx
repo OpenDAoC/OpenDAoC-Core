@@ -235,6 +235,7 @@ import {
   getGemImbuePoints,
   getImbueByEffectId,
   getMinCraftQuality,
+  findScGem,
   getScGemsForRealm,
   getUsedBonusTypes,
   getValueOptions,
@@ -2153,13 +2154,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
 
         // Find matching SC gem — prefer the builder class's realm
         const realm = getRealmForClass(builderClassId);
-        const matchingGems = scgems.filter(
-          (gem) => gem.Bonus1Type === bonusType && gem.Bonus1 === bonusValue,
-        );
-        const gem =
-          realm > 0
-            ? (matchingGems.find((g) => g.Realm === realm) ?? matchingGems[0])
-            : matchingGems[0];
+        const gem = findScGem(bonusType, bonusValue, realm);
 
         if (gem) {
           const key = `${gem.Bonus1Type}_${gem.Bonus1}`;
@@ -7006,17 +7001,11 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                                         `bonus${_i}`
                                       ] as number | undefined;
                                       if (!_bt || !_bv) continue;
-                                      const _cands = scgems.filter(
-                                        (g) =>
-                                          g.Bonus1Type === _bt &&
-                                          g.Bonus1 === _bv,
+                                      const _gem = findScGem(
+                                        _bt,
+                                        _bv,
+                                        _realm,
                                       );
-                                      const _gem =
-                                        _realm > 0
-                                          ? (_cands.find(
-                                              (g) => g.Realm === _realm,
-                                            ) ?? _cands[0])
-                                          : _cands[0];
                                       if (_gem) _sel.add(_gem.Id_nb);
                                     }
                                     const _rec = getBestCraftRecipeForSelection(
