@@ -122,6 +122,8 @@ namespace DOL.GS.Bots
         }
 
         /// <summary>Stops background navigation from publishing results for a removed bot.</summary>
+        private bool _frozen;
+
         internal void Stop()
         {
             _stopped = true;
@@ -167,6 +169,24 @@ namespace DOL.GS.Bots
                 return;
 
             long now = GameLoop.GameLoopTime;
+
+            if (AutoBotManager.AllFrozen && Party != null)
+            {
+                // /autobot stopall: stay in the world, but stand still and do nothing.
+                _bot.LastPositionUpdatePacketReceivedTime = now;
+                if (!_frozen)
+                {
+                    _frozen = true;
+                    _target = null;
+                    if (_bot.attackComponent.AttackState)
+                        _bot.attackComponent.StopAttack();
+                    if (_bot.IsCasting)
+                        _bot.StopCurrentSpellcast();
+                    StopMoving("all autobots stopped");
+                }
+                return;
+            }
+            _frozen = false;
 
             // The movement component treats a silent client as link dead after a few seconds.
             _bot.LastPositionUpdatePacketReceivedTime = now;

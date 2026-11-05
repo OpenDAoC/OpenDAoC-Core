@@ -35,6 +35,7 @@ namespace DOL.GS.Commands
         "/autobot objective force <realm> - stop waiting for the rally and attack now",
         "/autobot quests <name|all> <on|off> - toggle one party or persist the global quest switch",
         "/autobot economy <name> <on|off|crafter|adventurer> - economy activity and roles",
+        "/autobot stopall|startall - freeze every autobot in place (no thinking, moving or fighting), or let them all carry on",
         "/autobot pause|resume <name> - stop or restart a party's plans (they still fight back)",
         "/autobot trials <name> <on|off> - may a group start Time Trials by itself",
         "/autobot despawn <name|all> - take out of the world, keep saved (not respawned at startup)",
@@ -285,6 +286,14 @@ namespace DOL.GS.Commands
                 case "do":
                     if (TryFind(player, name, out BotParty doParty))
                         Do(player, doParty, Arg(args, 3));
+                    break;
+
+                case "stopall":
+                case "startall":
+                    AutoBotManager.AllFrozen = args[1].Equals("stopall", StringComparison.OrdinalIgnoreCase);
+                    Message(player, AutoBotManager.AllFrozen
+                        ? "Every autobot is now stopped: they stay in the world and stand still. /autobot startall lets them carry on."
+                        : "Every autobot is thinking again.");
                     break;
 
                 case "pause":
