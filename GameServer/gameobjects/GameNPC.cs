@@ -4827,7 +4827,7 @@ namespace DOL.GS
 			{
 				if (m_respawnTimer == null)
 				{
-					m_respawnTimer = new ECSGameTimer(this);
+					m_respawnTimer = new ECSGameTimer(this) { RunsWhileOwnerDeleted = true };
 					m_respawnTimer.Callback = new ECSGameTimer.ECSTimerCallback(RespawnTimerCallback);
 				}
 
@@ -4853,7 +4853,7 @@ namespace DOL.GS
 			{
 				if (m_respawnTimer == null)
 				{
-					m_respawnTimer = new ECSGameTimer(this);
+					m_respawnTimer = new ECSGameTimer(this) { RunsWhileOwnerDeleted = true };
 					m_respawnTimer.Callback = new ECSGameTimer.ECSTimerCallback(RespawnTimerCallback);
 				}
 				else if (m_respawnTimer.IsAlive)

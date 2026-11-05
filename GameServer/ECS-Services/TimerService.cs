@@ -51,7 +51,8 @@ namespace DOL.GS
                 // A timer callback commonly closes over its owner. Delete the owner before
                 // the next timer tick so the callback cannot keep a disconnected player (or
                 // bot) rooted until its normal interval/expiry.
-                if (timer.Owner?.ObjectState is GameObject.eObjectState.Deleted)
+                // Respawn timers opt out: a dead NPC stays Deleted while it waits to respawn.
+                if (!timer.RunsWhileOwnerDeleted && timer.Owner?.ObjectState is GameObject.eObjectState.Deleted)
                 {
                     timer.Stop();
                     return;
@@ -88,6 +89,8 @@ namespace DOL.GS
         public int Interval { get; set; }
         public long NextTick { get; protected set; }
         public bool IsAlive { get; private set; }
+        /// <summary>Keep ticking while the owner is Deleted (respawn timers of dead objects).</summary>
+        public bool RunsWhileOwnerDeleted { get; init; }
         public ServiceObjectId ServiceObjectId { get; } = new(ServiceObjectType.Timer);
         public int TimeUntilElapsed => (int) (NextTick - GameLoop.GameLoopTime);
         public MethodInfo CallbackInfo => Callback?.GetMethodInfo();
