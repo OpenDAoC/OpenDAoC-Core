@@ -121,7 +121,6 @@ namespace DOL.GS
                 client.Log += LogAsync;
                 client.Ready += ReadyAsync;
                 client.InteractionCreated += InteractionCreatedAsync;
-                client.JoinedGuild += DiscordNotificationCommands.RegisterGuildAsync;
 
                 await client.LoginAsync(TokenType.Bot, Properties.DISCORD_NOTIFICATION_BOT_TOKEN)
                     .ConfigureAwait(false);

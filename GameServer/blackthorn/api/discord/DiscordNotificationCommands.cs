@@ -30,8 +30,11 @@ namespace DOL.GS
             await RegistrationGate.WaitAsync().ConfigureAwait(false);
             try
             {
+                if (!await RegisterGlobalCoreAsync(client).ConfigureAwait(false))
+                    return;
+
                 foreach (SocketGuild guild in client.Guilds)
-                    await RegisterGuildCoreAsync(guild).ConfigureAwait(false);
+                    await RemoveGuildNotificationCommandsAsync(guild).ConfigureAwait(false);
             }
             finally
             {
@@ -39,24 +42,8 @@ namespace DOL.GS
             }
         }
 
-        public static async Task RegisterGuildAsync(SocketGuild guild)
+        private static async Task<bool> RegisterGlobalCoreAsync(DiscordSocketClient client)
         {
-            await RegistrationGate.WaitAsync().ConfigureAwait(false);
-            try
-            {
-                await RegisterGuildCoreAsync(guild).ConfigureAwait(false);
-            }
-            finally
-            {
-                RegistrationGate.Release();
-            }
-        }
-
-        private static async Task RegisterGuildCoreAsync(SocketGuild guild)
-        {
-            if (guild == null)
-                return;
-
             SlashCommandBuilder[] commands =
             {
                 new SlashCommandBuilder()
@@ -86,7 +73,7 @@ namespace DOL.GS
             try
             {
                 IReadOnlyCollection<SocketApplicationCommand> registeredCommands =
-                    await guild.GetApplicationCommandsAsync();
+                    await client.GetGlobalApplicationCommandsAsync();
 
                 foreach (SocketApplicationCommand registeredCommand in registeredCommands)
                 {
@@ -110,7 +97,8 @@ namespace DOL.GS
             }
             catch (Exception exception)
             {
-                Log.Error($"Could not inspect Discord notification commands in guild {guild.Id}", exception);
+                Log.Error("Could not inspect global Discord notification commands.", exception);
+                return false;
             }
 
             foreach (SlashCommandBuilder command in commands)
@@ -122,13 +110,40 @@ namespace DOL.GS
 
                 try
                 {
-                    await guild.CreateApplicationCommandAsync(commandProperties);
+                    await client.CreateGlobalApplicationCommandAsync(commandProperties);
                     registeredNames.Add(commandName);
                 }
                 catch (Exception exception)
                 {
-                    Log.Error($"Could not register Discord notification command in guild {guild.Id}", exception);
+                    Log.Error($"Could not register global Discord notification command /{commandName}.", exception);
+                    return false;
                 }
+            }
+
+            return true;
+        }
+
+        private static async Task RemoveGuildNotificationCommandsAsync(SocketGuild guild)
+        {
+            if (guild == null)
+                return;
+
+            try
+            {
+                IReadOnlyCollection<SocketApplicationCommand> registeredCommands =
+                    await guild.GetApplicationCommandsAsync();
+
+                foreach (SocketApplicationCommand registeredCommand in registeredCommands)
+                {
+                    if (!IsNotificationCommand(registeredCommand.Name))
+                        continue;
+
+                    await registeredCommand.DeleteAsync().ConfigureAwait(false);
+                }
+            }
+            catch (Exception exception)
+            {
+                Log.Error($"Could not remove guild-scoped Discord notification commands from guild {guild.Id}.", exception);
             }
         }
 
