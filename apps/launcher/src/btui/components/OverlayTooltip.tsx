@@ -9,7 +9,7 @@ import {
 } from "react";
 import Tooltip from "rc-tooltip";
 import { emit, getCurrentWebviewWindow, invoke } from "../../runtime";
-import { isCefInGame } from "../../http/http";
+import { isCefInGame, isCompanionWindow } from "../../http/http";
 import {
   getCefSurfaceGeometry,
   getGameScreenProjection,
@@ -267,9 +267,20 @@ export default function OverlayTooltip({
   }, [useOverlay]);
 
   if (!useOverlay) {
+    // A companion panel such as the Mini Menu is a native window sized exactly
+    // to its icons, so an in-window hint is clipped to a dark box drawn over
+    // the very icons it describes. The OS tooltip is drawn outside the window.
+    if (isCompanionWindow && content.kind === "text") {
+      return cloneElement(children as ReactElement<any>, {
+        title: content.text,
+      });
+    }
     return (
       <Tooltip
-        overlayClassName="pop-in"
+        // The tooltip only describes; it must never take the pointer. Otherwise
+        // a tooltip placed over neighbouring rows (item database, template
+        // builder) keeps itself open and blocks hovering those rows.
+        overlayClassName="pop-in pointer-events-none"
         destroyTooltipOnHide={true}
         placement={placement}
         align={{

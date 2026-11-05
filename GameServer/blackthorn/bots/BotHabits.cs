@@ -360,7 +360,8 @@ namespace DOL.GS.Bots
         /// </summary>
         private void TakeWhispers(long now)
         {
-            if (IsAfk)
+            // Nearly always empty: look before taking the lock, which every bot did every tick. A racy read only delays a whisper by a tick.
+            if (IsAfk || _whispers.Count == 0)
                 return;
             while (true)
             {

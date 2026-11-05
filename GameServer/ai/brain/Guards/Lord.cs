@@ -40,7 +40,11 @@ namespace DOL.AI.Brain
 			GameLiving target;
 			while ((target = base.CalculateNextAttackTarget()) != null)
 			{
-				if (target.CurrentRegionID == Body.CurrentRegionID && target.IsWithinRadius(Body.SpawnPoint, Body.TetherRange))
+				if (target.CurrentRegionID == Body.CurrentRegionID &&
+					(target.IsWithinRadius(Body.SpawnPoint, Body.TetherRange) ||
+					 // Anyone close enough to damage the lord must stay a target, even past the tether
+					 // (keep lords are vulnerable out to 400 but tethered at 300).
+					 (Body is GuardLord lord && target.IsWithinRadius(lord, lord.VulnerableRange))))
 					return target;
 
 				RemoveFromAggroList(target);

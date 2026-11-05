@@ -3285,7 +3285,10 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         item.object_type === eObjectType.Shield &&
         builderClassId &&
         !(
-          getClassShieldSizes(builderClassId)?.has(item.type_damage ?? 0) ??
+          getClassShieldSizes(builderClassId)?.has(
+            // Item DB rows carry the shield size in damage_type
+            item.type_damage || item.damage_type || 0,
+          ) ??
           true
         )
       )

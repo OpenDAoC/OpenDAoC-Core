@@ -226,6 +226,11 @@ namespace DOL.GS
 				player.Out.SendMessage("You can't take control of a siege weapon while it is moving.", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
 				return;
 			}
+			if (IsBusyFighting(player))
+			{
+				player.Out.SendMessage("You can't operate siege equipment while fighting or casting.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
 
 			if (Realm == 0) Realm = player.Realm;
 			Owner = player;
@@ -581,6 +586,18 @@ namespace DOL.GS
 			return delay;
 		}
 
+		/// <summary>
+		/// Siege equipment can't be operated while in melee attack mode or casting.
+		/// Ranged attack mode is allowed, as before.
+		/// </summary>
+		public static bool IsBusyFighting(GamePlayer player)
+		{
+			if (player.IsCasting)
+				return true;
+
+			return player.attackComponent.AttackState && player.ActiveWeaponSlot is not eActiveWeaponSlot.Distance;
+		}
+
 		public Boolean CanUse()
 		{
 			if (Owner == null)
@@ -589,6 +606,12 @@ namespace DOL.GS
 			if (Owner.IsIncapacitated)
 			{
 				this.Owner.Out.SendMessage("You can't use this siegeweapon now!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
+				return false;
+			}
+			if (IsBusyFighting(Owner))
+			{
+				Owner.Out.SendMessage("You can't operate siege equipment while fighting or casting.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				ReleaseControl();
 				return false;
 			}
 			if (Health <= DecayedHp)

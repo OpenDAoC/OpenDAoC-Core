@@ -8,6 +8,9 @@
 export const CEF_NATIVE_COMMANDS: ReadonlySet<string> = new Set([
   // The native chat tooltip in Companion mode opens only a typed Wiki/Map link.
   "open_companion_chat_link",
+  // A Blackthorn keybind (Craft, BTMap) pressed in game while BTUI uses the
+  // Companion display. Accepts only those two fixed window keys.
+  "toggle_companion_window",
   "runtime_fs_read_text",
   "runtime_fs_write_text",
   "get_config",

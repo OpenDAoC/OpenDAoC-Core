@@ -342,6 +342,18 @@ const descriptors: Record<string, WindowDescriptor> = {
   },
 };
 
+// Window keys the game bridge publishes for its /keyboard bindings.
+const companionKeybindWindows: Readonly<Record<string, string>> = {
+  craft: "Craft",
+  map: "Map",
+};
+
+export function companionKeybindWindowName(key: unknown): string | undefined {
+  return typeof key === "string" && Object.hasOwn(companionKeybindWindows, key)
+    ? companionKeybindWindows[key]
+    : undefined;
+}
+
 const toggleNames = new Set([
   "Map",
   "Craft",
@@ -1506,6 +1518,13 @@ export function registerCompatibilityCommands(): void {
   registerCommand("open_companion_chat_link", (args) =>
     openWebview(companionChatLinkDestination(args.link)),
   );
+  // Blackthorn keybinds are evaluated by the game bridge. In Companion mode the
+  // CEF overlay forwards them here; the window name toggles like a menu click.
+  registerCommand("toggle_companion_window", (args) => {
+    const name = companionKeybindWindowName(args.key);
+    if (!name) throw new Error("Unknown companion keybind window.");
+    return openWebview({ dto: { WindowName: name } });
+  });
   // The floating UI's position is chosen by dragging a stand-in window around
   // the desktop, so it has to be a real launcher window. Opening it through the
   // ordinary window path made it an in-game surface whenever the game was up,

@@ -40,18 +40,24 @@ namespace DOL.GS.Bots
         internal static Task<CrossingResult> FindCrossingInBackground(Zone source, Vector3 position, Vector3 goal, IPathfindingMgr pathing)
             => FindCrossingRequest(source, position, goal, pathing, CancellationToken.None);
 
+        /// <remarks>
+        /// A superseded request ends with "not found" rather than throwing: cancellations are routine (the plan
+        /// that asked moved on), and an exception for each was thrown twice, over a thousand a second.
+        /// </remarks>
         internal static async Task<CrossingResult> FindCrossingRequest(Zone source, Vector3 position, Vector3 goal, IPathfindingMgr pathing, CancellationToken cancellation)
         {
-            await RouteWorkers.WaitAsync(cancellation).ConfigureAwait(false);
+            await RouteWorkers.WaitAsync().ConfigureAwait(false);
             try
             {
+                if (cancellation.IsCancellationRequested)
+                    return default;
                 return await Task.Run(() =>
                 {
-                    cancellation.ThrowIfCancellationRequested();
+                    if (cancellation.IsCancellationRequested)
+                        return default;
                     bool found = TryFindCrossing(source, position, goal, pathing, out Portal crossing);
-                    cancellation.ThrowIfCancellationRequested();
                     return new CrossingResult(found, crossing);
-                }, cancellation).ConfigureAwait(false);
+                }).ConfigureAwait(false);
             }
             finally
             {

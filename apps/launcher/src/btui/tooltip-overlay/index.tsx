@@ -13,6 +13,7 @@ import {
 import "../shared.css";
 import "../components/tooltip.css";
 import { useNativeChatItemTooltip } from "./useNativeChatItemTooltip";
+import { useCompanionKeybindToggle } from "./useCompanionKeybindToggle";
 
 const EDGE_MARGIN = 8;
 const ANCHOR_GAP = 6;
@@ -29,6 +30,7 @@ const ANCHOR_GAP = 6;
 export default function TooltipOverlayWindow() {
   const [request, setRequest] = useState<TooltipShowPayload | null>(null);
   useNativeChatItemTooltip(setRequest);
+  useCompanionKeybindToggle();
   // This window's own screen origin, to map screen coords into client coords.
   const originRef = useRef({ x: 0, y: 0 });
   const [originVersion, setOriginVersion] = useState(0);

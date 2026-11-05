@@ -10,6 +10,7 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Threading;
 using System.Linq;
 
 namespace DOL.GS
@@ -495,7 +496,10 @@ namespace DOL.GS
 		// (a DbSpell, its Spell and their strings) each time was most of TimerService's garbage. An item's
 		// spell depends only on the key, so it is built once and shared, always lasting until removed.
 		private static readonly ConcurrentDictionary<EquippedEnhancementSpellKey, Spell> EquippedEnhancementSpells = new();
-		private const int EquippedEnhancementSpellLimit = 4096;
+		// Sized for every bot's gear (19,000 bots overflowed 4,096 and cleared it again and again). Counted here:
+		// ConcurrentDictionary.Count takes every lock in the table, and was asked on each miss.
+		private const int EquippedEnhancementSpellLimit = 200_000;
+		private static int _equippedEnhancementSpellCount;
 
 		private static Spell GetEquippedSpellcraftEnhancementSpell(DbInventoryItem item)
 		{
@@ -516,9 +520,17 @@ namespace DOL.GS
 			if (spell != null)
 				spell.Duration = ushort.MaxValue * 1000;
 
-			if (EquippedEnhancementSpells.Count >= EquippedEnhancementSpellLimit)
+			if (Volatile.Read(ref _equippedEnhancementSpellCount) >= EquippedEnhancementSpellLimit)
+			{
 				EquippedEnhancementSpells.Clear();
-			return EquippedEnhancementSpells.GetOrAdd(key, spell);
+				Volatile.Write(ref _equippedEnhancementSpellCount, 0);
+			}
+			if (EquippedEnhancementSpells.TryAdd(key, spell))
+			{
+				Interlocked.Increment(ref _equippedEnhancementSpellCount);
+				return spell;
+			}
+			return EquippedEnhancementSpells.TryGetValue(key, out Spell existing) ? existing : spell;
 		}
 
 		public static void HandleZoneChanged(GamePlayer player, Zone oldZone, Zone newZone)

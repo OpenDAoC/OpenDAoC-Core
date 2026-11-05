@@ -153,6 +153,10 @@ namespace DOL.GS.Bots
         private static readonly ConcurrentQueue<Action> Commands = new();
         private static long _nextCount;
         private static bool _hadObjectives;
+        private static bool _hadWarfront;
+        private static AutoBotObjective[] _lastObjectives = new AutoBotObjective[3];
+        private static int _syncSlice;
+        private const int SyncSlices = 8;
 
         internal static AutoBotObjective For(BotPlayer bot) => ThidrankiWarfront.For(bot) ?? GmObjective(bot);
 
@@ -224,18 +228,35 @@ namespace DOL.GS.Bots
 
         internal static void Tick()
         {
+            bool changed = false;
             while (Commands.TryDequeue(out Action command))
+            {
                 command();
+                changed = true;
+            }
             long now = GameLoop.GameLoopTime;
             ThidrankiWarfront.Tick(now);
             bool active = Objectives[1] != null || Objectives[2] != null || Objectives[3] != null || ThidrankiWarfront.Active;
             if (!active && !_hadObjectives)
                 return;
+            AutoBotObjective[] current = { Objectives[1], Objectives[2], Objectives[3] };
+            // A set, cleared or replaced objective (or the warfront starting or ending) reaches every bot at once.
+            changed |= active != _hadObjectives || ThidrankiWarfront.Active != _hadWarfront;
+            for (int realm = 0; realm < current.Length; realm++)
+                changed |= current[realm] != _lastObjectives[realm];
             _hadObjectives = active;
-            // Synchronize participation every tick, including clear, replacement, spawns and level ups.
+            _hadWarfront = ThidrankiWarfront.Active;
+            _lastObjectives = current;
+            // Spawns, level ups and bots entering or leaving the warfront are picked up a slice of parties per
+            // tick: every bot every tick was 5% of the game loop with 19,000 bots, for answers that rarely change.
             // Indexed: a foreach over each party's IReadOnlyList boxed an enumerator per party per tick.
+            int slice = changed ? -1 : _syncSlice;
+            _syncSlice = (_syncSlice + 1) % SyncSlices;
+            int index = 0;
             foreach (BotParty party in AutoBotManager.LiveParties)
             {
+                if (slice >= 0 && index++ % SyncSlices != slice)
+                    continue;
                 IReadOnlyList<BotPlayer> members = party.Members;
                 for (int i = 0; i < members.Count; i++)
                     members[i].Brain.SetRealmObjective(For(members[i]));
