@@ -58,7 +58,10 @@ import { computeUtility } from "../components/ItemTooltip";
 import ItemDBSearchResultsPanel from "./ItemDBSearchResultsPanel";
 import { BTSearchField, BTSelect, BTTextButton } from "../design-system";
 import DAoCCheckbox from "../components/DAoCCheckbox";
-import { useTooltipCompareItems } from "../hooks/useTooltipCompareItems";
+import {
+  getEquipCompareSlots,
+  useTooltipCompareItems,
+} from "../hooks/useTooltipCompareItems";
 import zoneCatalog from "../../data/zone_data.json";
 import TomesTab from "./TomesTab";
 import { getAvailableZones, type ItemDbZone } from "./zoneAccess";
@@ -677,7 +680,9 @@ function ItemDatabase({
       // Only preview items that actually fit the opened slot
       if (
         effectiveItemTypeToFind != null &&
-        item.item_type !== effectiveItemTypeToFind
+        item.item_type !== effectiveItemTypeToFind &&
+        // Left/right bracers and rings share one search slot
+        !getEquipCompareSlots(item).includes(effectiveItemTypeToFind)
       )
         return;
       if (
