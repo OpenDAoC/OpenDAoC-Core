@@ -17,7 +17,7 @@ namespace DOL.GS.Keeps
 
             if (m_respawnTimer == null)
             {
-                m_respawnTimer = new(this, new ECSGameTimer.ECSTimerCallback(RespawnTimerCallback));
+                m_respawnTimer = new(this, new ECSGameTimer.ECSTimerCallback(RespawnTimerCallback)) { RunsWhileOwnerDeleted = true };
                 m_respawnTimer.Start(RESPAWN_INTERVAL);
             }
 

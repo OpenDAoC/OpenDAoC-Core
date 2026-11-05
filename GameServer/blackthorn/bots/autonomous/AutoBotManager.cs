@@ -1098,6 +1098,9 @@ namespace DOL.GS.Bots
         #region Ticking and server lifetime
 
         /// <summary>Called from <see cref="BotService"/> every game loop tick.</summary>
+        /// <summary>Set by /autobot stopall: every autonomous bot stays in the world but stops thinking.</summary>
+        public static volatile bool AllFrozen;
+
         internal static void Tick()
         {
             long now = GameLoop.GameLoopTime;

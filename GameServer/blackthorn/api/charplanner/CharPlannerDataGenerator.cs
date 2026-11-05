@@ -31,6 +31,7 @@ namespace DOL.GS
         private readonly List<DbStyle> _allStyles;
         private readonly List<DbStyleXSpell> _allStyleSpells;
         private readonly List<DbSpell> _allSpells;
+        private readonly List<DbNpcTemplate> _allNpcTemplates;
         private readonly List<DbClassXRealmAbility> _allClassRealmAbilities;
 
         private CharPlannerDataGenerator()
@@ -53,6 +54,7 @@ namespace DOL.GS
                 .ToList();
             _allStyleSpells = GameServer.Database.SelectAllObjects<DbStyleXSpell>().ToList();
             _allSpells = GameServer.Database.SelectAllObjects<DbSpell>().ToList();
+            _allNpcTemplates = GameServer.Database.SelectAllObjects<DbNpcTemplate>().ToList();
             _allClassRealmAbilities = GameServer.Database.SelectAllObjects<DbClassXRealmAbility>().ToList();
         }
 
@@ -324,6 +326,32 @@ namespace DOL.GS
                     result.value = subSpell.Value;
                     result.duration = subSpell.Duration;
                 }
+            }
+
+            if (classId == (int)eCharacterClass.Animist &&
+                (spell.Type == "SummonAnimistFnF" || spell.Type == "SummonAnimistPet"))
+            {
+                // Turrets cast the first valid template spell; FnF turrets use
+                // the summon subspell only when the template has no spells.
+                List<DbNpcTemplate> templates = _allNpcTemplates.Where(candidate => candidate.TemplateId == spell.LifeDrainReturn && candidate.TemplateId > 0).ToList();
+                // The server chooses randomly when a template ID has multiple rows.
+                // Do not present one variant as though it were guaranteed.
+                DbNpcTemplate template = templates.Count == 1 ? templates[0] : null;
+                DbSpell petSpell = null;
+                if (!string.IsNullOrEmpty(template?.Spells))
+                {
+                    foreach (string token in template.Spells.Split(';'))
+                    {
+                        if (int.TryParse(token, out int id))
+                            petSpell = _allSpells.FirstOrDefault(candidate => candidate.SpellID == id);
+                        if (petSpell != null)
+                            break;
+                    }
+                }
+                if (template != null && petSpell == null && spell.Type == "SummonAnimistFnF")
+                    petSpell = _allSpells.FirstOrDefault(candidate => candidate.SpellID == spell.SubSpellID && candidate.SpellID > 0);
+                if (petSpell != null)
+                    result.petSpell = new CharPlannerPetSpellData { name = petSpell.Name, type = petSpell.Type, duration = petSpell.Duration, damage = petSpell.Damage, damageType = petSpell.DamageType, value = petSpell.Value, range = petSpell.Range, castTime = petSpell.CastTime };
             }
 
             return result;
@@ -1074,6 +1102,8 @@ namespace DOL.GS
 
     internal sealed class CharPlannerSpellData
     {
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public CharPlannerPetSpellData petSpell { get; set; }
         public string name { get; set; }
         public double value { get; set; }
         public int spellId { get; set; }
@@ -1100,6 +1130,18 @@ namespace DOL.GS
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public CharPlannerSpellIconData icon { get; set; }
+    }
+
+    internal sealed class CharPlannerPetSpellData
+    {
+        public string name { get; set; }
+        public string type { get; set; }
+        public int duration { get; set; }
+        public double damage { get; set; }
+        public int damageType { get; set; }
+        public double value { get; set; }
+        public int range { get; set; }
+        public double castTime { get; set; }
     }
 
     internal sealed class CharPlannerStyleData

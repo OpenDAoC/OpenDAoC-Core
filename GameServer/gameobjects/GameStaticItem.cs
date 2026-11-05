@@ -211,9 +211,9 @@ namespace DOL.GS
             lock (_respawnTimerLock)
             {
                 if (_respawnTimer == null)
-                    _respawnTimer = new(this, RespawnTimerCallback, respawnSeconds * 1000);
-                else
-                    _respawnTimer.Start(respawnSeconds * 1000);
+                    _respawnTimer = new(this, RespawnTimerCallback) { RunsWhileOwnerDeleted = true };
+
+                _respawnTimer.Start(respawnSeconds * 1000);
             }
         }
 
