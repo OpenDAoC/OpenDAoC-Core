@@ -34,6 +34,14 @@ namespace DOL.GS
         }
 
         public override int RespawnInterval { get => (3600 * 1000); set => base.RespawnInterval = value; }
+
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
+        {
+            // Notify before GameNPC.ProcessDeath clears XP gainers and removes the boss
+            // from its zone. The notification service filters unsupported epic bosses.
+            DiscordNotificationBotService.NotifyEpicBossKill(this, killer);
+            base.ProcessDeath(killer, measure);
+        }
     }
 }
 

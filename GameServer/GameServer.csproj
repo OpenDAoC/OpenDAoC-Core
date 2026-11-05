@@ -53,7 +53,7 @@
         <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
             <_Parameter1>Bots.Tests</_Parameter1>
         </AssemblyAttribute>
-        <PackageReference Include="Discord.Net" Version="3.17.4" />
+        <PackageReference Include="Discord.Net" Version="3.18.0" />
         <PackageReference Include="JWT" Version="11.0.0" />
         <PackageReference Include="Microsoft.AspNetCore.SignalR.Protocols.MessagePack" Version="10.0.7" />
         <PackageReference Include="Microsoft.CodeAnalysis.Common" Version="5.6.0" />

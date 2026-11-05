@@ -641,7 +641,9 @@ namespace DOL.GS
 				StartupTime = DateTime.Now;
 
                 // Initialize Discord Gateway Service (for bot commands like !online)
-                if (DiscordRuntimeSettings.NotificationsEnabled && !string.IsNullOrEmpty(Properties.DISCORD_BOT_TOKEN))
+                if (DiscordRuntimeSettings.NotificationsEnabled &&
+                    (!string.IsNullOrEmpty(Properties.DISCORD_BOT_TOKEN) ||
+                     !string.IsNullOrEmpty(Properties.DISCORD_NOTIFICATION_BOT_TOKEN)))
                 {
                     Task.Run(DiscordService.Initialize).ContinueWith(t =>
                     {
@@ -1393,7 +1395,8 @@ namespace DOL.GS
 			_patchNotesShutdownTokenSource.Cancel();
 
 			// Shutdown Discord Gateway service
-			if (!string.IsNullOrEmpty(Properties.DISCORD_BOT_TOKEN))
+            if (!string.IsNullOrEmpty(Properties.DISCORD_BOT_TOKEN) ||
+                !string.IsNullOrEmpty(Properties.DISCORD_NOTIFICATION_BOT_TOKEN))
 			{
 				try
 				{

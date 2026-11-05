@@ -146,6 +146,53 @@ namespace DOL.GS.Services
             }
         }
 
+        /// <summary>
+        /// Removes every notification route for a channel that Discord reports as
+        /// deleted. Database ownership stays inside the routing service so the
+        /// notification delivery path never accesses the database directly.
+        /// </summary>
+        public static bool RemoveChannelRoutes(string channelId)
+        {
+            if (string.IsNullOrWhiteSpace(channelId))
+                return false;
+
+            try
+            {
+                EnsureLoaded();
+                lock (Sync)
+                {
+                    string cleanChannelId = channelId.Trim();
+                    List<string> keysToRemove = null;
+                    foreach (KeyValuePair<string, DBDiscordNotificationRoute> pair in RoutesByKey)
+                    {
+                        if (pair.Value == null ||
+                            !string.Equals(pair.Value.ChannelId?.Trim(), cleanChannelId, StringComparison.Ordinal))
+                            continue;
+
+                        (keysToRemove ??= new List<string>()).Add(pair.Key);
+                    }
+
+                    if (keysToRemove == null)
+                        return false;
+
+                    foreach (string key in keysToRemove)
+                    {
+                        if (RoutesByKey.TryGetValue(key, out DBDiscordNotificationRoute route))
+                            GameServer.Database.DeleteObject(route);
+                        RoutesByKey.Remove(key);
+                    }
+
+                    RebuildSnapshotsLocked();
+                    return true;
+                }
+            }
+            catch (Exception exception)
+            {
+                Log.Error($"Could not remove Discord notification routes for channel {channelId}", exception);
+                return false;
+            }
+        }
+
         public static bool ToggleChannel(
             string guildId,
             string notificationGroup,

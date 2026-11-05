@@ -454,7 +454,7 @@ namespace DOL.GS.Commands
 
 			DiscordGatewayService.TrySendNotificationMessage(
 				DiscordNotificationRoutingService.ServerGroup,
-				$"A server restart has been scheduled for {date:HH:mm \"GMT\" zzz} (system shutdown)",
+				$"A server restart has been scheduled <t:{new DateTimeOffset(date).ToUnixTimeSeconds()}:R>",
 				eRealm.None,
 				"Server");
 
@@ -559,6 +559,12 @@ namespace DOL.GS.Commands
 						}
 						else if (log.IsInfoEnabled)
 							log.Info("Shutdown aborted. Server still accepting incoming connections!");
+
+						DiscordGatewayService.TrySendNotificationMessage(
+							DiscordNotificationRoutingService.ServerGroup,
+							$"The scheduled server restart has been canceled by {user.Name}. The server will remain online.",
+							eRealm.None,
+							"Server");
 
 					}
 					// If no countdown is detected

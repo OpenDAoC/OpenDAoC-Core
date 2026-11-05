@@ -3707,6 +3707,19 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "discord_bot_token", "Discord bot token for API access", "")]
         public static string DISCORD_BOT_TOKEN;
 
+        // Server property for the separate Discord notification bot token
+        [ServerProperty("blackthorn", "discord_notification_bot_token", "Discord bot token for notification delivery and notification slash commands", "")]
+        public static string DISCORD_NOTIFICATION_BOT_TOKEN;
+
+        [ServerProperty("blackthorn", "discord_notification_emoji_albion_id", "Discord application emoji ID for albioncup", "1567830388758286437")]
+        public static string DISCORD_NOTIFICATION_EMOJI_ALBION_ID;
+
+        [ServerProperty("blackthorn", "discord_notification_emoji_hibernia_id", "Discord application emoji ID for hiberniatree", "1567830390712832000")]
+        public static string DISCORD_NOTIFICATION_EMOJI_HIBERNIA_ID;
+
+        [ServerProperty("blackthorn", "discord_notification_emoji_midgard_id", "Discord application emoji ID for midgardhammer", "1567830392084369599")]
+        public static string DISCORD_NOTIFICATION_EMOJI_MIDGARD_ID;
+
         [ServerProperty("blackthorn", "discord_appeals_channel_id", "Discord channel ID for new in-game appeal notifications", "1400862796597690541")]
         public static string DISCORD_APPEALS_CHANNEL_ID;
 
@@ -3772,9 +3785,8 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "blackthorn_port_loadtest_wizzies", "Should we teleport the load test wizzies around?", false)]
         public static bool BLACKTHORN_PORT_LOADTEST_WIZZIES;
 
-        // Legacy !-prefix command channel restriction. Slash notification commands
-        // are available in every guild text channel and use Discord permissions.
-        [ServerProperty("blackthorn", "discord_commands_channel_id", "Legacy ! command channel restriction (empty = allow in all channels)", "")]
+        // Server property for Discord Commands Channel ID - restrict commands to specific channel
+        [ServerProperty("blackthorn", "discord_commands_channel_id", "Discord channel ID where commands are allowed (empty = allow in all channels)", "")]
         public static string DISCORD_COMMANDS_CHANNEL_ID;
 
         [ServerProperty("discord", "DISCORD_APPEAL_SUMMARY_INTERVAL", "Interval in minutes for Discord appeal summaries.", 30)]

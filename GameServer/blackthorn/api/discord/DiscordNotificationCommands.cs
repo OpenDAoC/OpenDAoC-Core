@@ -12,29 +12,18 @@ namespace DOL.GS
     /// </summary>
     public static class DiscordNotificationCommands
     {
-        private const string ServerEmoji = "<:server:1053545649431379999>";
-        private const string RvrEmoji = "<:rvr:1055333446693683230>";
-        private const string PveEmoji = "<:pve:1055333444571373688>";
-        private const string AlbionEmoji = "<:alb:1008927912709345400>";
-        private const string HiberniaEmoji = "<:hib:1008927938051325982>";
-        private const string MidgardEmoji = "<:mid:1008927954392334456>";
+        private const string EnabledEmoji = "✅";
+        private const string DisabledEmoji = "❌";
+        private const string ServerEmoji = "<:logo:1567891373879722004>";
+        private const string RvrEmoji = "<:icon_rvr:1567922051887665162>";
+        private const string PveEmoji = "<:icon_pve:1567922050272723014>";
+        private const string AlbionEmoji = "<:albioncup:1567830388758286437>";
+        private const string HiberniaEmoji = "<:hiberniatree:1567830390712832000>";
+        private const string MidgardEmoji = "<:midgardhammer:1567830392084369599>";
 
         private static readonly Logging.Logger Log = Logging.LoggerManager.Create(
             typeof(DiscordNotificationCommands));
         private static readonly System.Threading.SemaphoreSlim RegistrationGate = new(1, 1);
-        private static readonly GuildPermission NotificationCommandPermissions =
-            GuildPermission.Administrator | GuildPermission.ManageGuild | GuildPermission.ManageChannels;
-
-        /// <summary>
-        /// Returns whether a slash command belongs to the GameServer notification bot.
-        /// Keep this list separate from the AI agent commands so channel restrictions
-        /// for the AI path cannot accidentally affect notification administration.
-        /// </summary>
-        public static bool IsNotificationCommand(string commandName) =>
-            string.Equals(commandName, "status", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(commandName, "rvr", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(commandName, "server", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(commandName, "pve", StringComparison.OrdinalIgnoreCase);
 
         public static async Task RegisterAsync(DiscordSocketClient client)
         {
@@ -72,20 +61,16 @@ namespace DOL.GS
             {
                 new SlashCommandBuilder()
                     .WithName("status")
-                    .WithDescription("Show the current Discord notification routing")
-                    .WithDefaultMemberPermissions(NotificationCommandPermissions),
+                    .WithDescription("Show the current Discord notification routing"),
                 new SlashCommandBuilder()
                     .WithName("rvr")
-                    .WithDescription("Toggle all RvR notifications in this channel")
-                    .WithDefaultMemberPermissions(NotificationCommandPermissions),
+                    .WithDescription("Toggle all RvR notifications in this channel"),
                 new SlashCommandBuilder()
                     .WithName("server")
-                    .WithDescription("Toggle all server notifications in this channel")
-                    .WithDefaultMemberPermissions(NotificationCommandPermissions),
+                    .WithDescription("Toggle all server notifications in this channel"),
                 new SlashCommandBuilder()
                     .WithName("pve")
                     .WithDescription("Toggle PvE notifications in this channel")
-                    .WithDefaultMemberPermissions(NotificationCommandPermissions)
                     .AddOption(new SlashCommandOptionBuilder()
                         .WithName("realm")
                         .WithDescription("Select all realms or one realm")
@@ -106,7 +91,7 @@ namespace DOL.GS
                 foreach (SocketApplicationCommand registeredCommand in registeredCommands)
                 {
                     string registeredCommandName = registeredCommand.Name;
-                    if (!IsManagedNotificationCommand(registeredCommandName))
+                    if (!IsNotificationCommand(registeredCommandName))
                         continue;
 
                     bool needsPveOptionMigration =
@@ -118,15 +103,6 @@ namespace DOL.GS
                     {
                         await registeredCommand.DeleteAsync();
                         continue;
-                    }
-
-                    if (registeredCommand.DefaultMemberPermissions.RawValue !=
-                        (ulong)NotificationCommandPermissions)
-                    {
-                        await registeredCommand.ModifyAsync(properties =>
-                        {
-                            properties.DefaultMemberPermissions = NotificationCommandPermissions;
-                        });
                     }
 
                     registeredNames.Add(registeredCommandName);
@@ -156,13 +132,17 @@ namespace DOL.GS
             }
         }
 
+        private static bool IsNotificationCommand(string commandName) =>
+            string.Equals(commandName, "status", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(commandName, "rvr", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(commandName, "server", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(commandName, "pve", StringComparison.OrdinalIgnoreCase) ||
+            IsRemovedCommand(commandName);
+
         private static bool IsRemovedCommand(string commandName) =>
             string.Equals(commandName, "rvr-off", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(commandName, "server-off", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(commandName, "pve-off", StringComparison.OrdinalIgnoreCase);
-
-        private static bool IsManagedNotificationCommand(string commandName) =>
-            IsNotificationCommand(commandName) || IsRemovedCommand(commandName);
 
         private static bool HasRealmOption(SocketApplicationCommand command)
         {
@@ -179,7 +159,10 @@ namespace DOL.GS
         public static async Task HandleSlashAsync(SocketSlashCommand command)
         {
             string commandName = command.Data.Name;
-            if (!IsNotificationCommand(commandName))
+            if (!string.Equals(commandName, "status", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(commandName, "rvr", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(commandName, "server", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(commandName, "pve", StringComparison.OrdinalIgnoreCase))
                 return;
 
             try
@@ -195,17 +178,9 @@ namespace DOL.GS
                 return;
             }
 
-            IGuildUser guildUser = textChannel.Guild.GetUser(command.User.Id);
-            if (guildUser == null)
-            {
-                // Guild member caches can be incomplete in newly joined or large
-                // guilds. This is an administrative command path, so a REST
-                // fallback is preferable to denying a valid server administrator.
-                guildUser = await ((IGuild)textChannel.Guild).GetUserAsync(
-                    command.User.Id,
-                    CacheMode.AllowDownload).ConfigureAwait(false);
-            }
-
+            IGuildUser guildUser = command.User as IGuildUser ??
+                await ((IGuild)textChannel.Guild).GetUserAsync(command.User.Id, CacheMode.AllowDownload)
+                    .ConfigureAwait(false);
             if (guildUser == null ||
                 (!guildUser.GuildPermissions.Administrator &&
                  !guildUser.GuildPermissions.ManageGuild &&
@@ -259,7 +234,7 @@ namespace DOL.GS
 
             if (!toggled)
             {
-                await UpdateResponseAsync(command, $"Could not toggle the route: {error}");
+                await UpdateResponseAsync(command, $"{DisabledEmoji} Could not toggle the route: {error}");
                 return;
             }
 
@@ -269,6 +244,7 @@ namespace DOL.GS
                     ? "RvR"
                     : "PvE";
             string action = enabled ? "enabled" : "disabled";
+            string actionEmoji = enabled ? EnabledEmoji : DisabledEmoji;
             if (group == DiscordNotificationRoutingService.PveGroup && enabled)
             {
                 string activeRealmFilter = DiscordNotificationRoutingService.GetChannelRealmFilter(
@@ -277,13 +253,13 @@ namespace DOL.GS
                     textChannel.Id.ToString());
                 await UpdateResponseAsync(
                     command,
-                    $"{label} notifications are now **{action}** for {FormatRealmDescription(activeRealmFilter)} in this channel. Existing channels remain configured.");
+                    $"{actionEmoji} {label} notifications are now **{action}** for {FormatRealmDescription(activeRealmFilter)} in this channel.");
                 return;
             }
 
                 await UpdateResponseAsync(
                     command,
-                    $"{label} notifications are now **{action}** in this channel. Existing channels remain configured.");
+                $"{actionEmoji} {label} notifications are now **{action}** in this channel.");
             }
             catch (Exception exception)
             {
@@ -321,9 +297,7 @@ namespace DOL.GS
                 channelId);
             bool pveEnabled = pveRealmFilter != null;
 
-            status.AppendLine($"### {textChannel.Guild.Name}");
-            status.AppendLine();
-            status.AppendLine("✅ This channel has the following notification settings:");
+            status.AppendLine("This channel has the following notification settings:");
             status.AppendLine(
                 $"{ServerEmoji} **Server** notifications are **{GetStatusLabel(serverEnabled)}**.");
             status.AppendLine(
@@ -333,7 +307,38 @@ namespace DOL.GS
                     ? $"{PveEmoji} **PvE** notifications are **Enabled** for {FormatRealmDescription(pveRealmFilter)}."
                     : $"{PveEmoji} **PvE** notifications are **Disabled**.");
 
+            string permissionWarning = BuildBotPermissionWarning(textChannel);
+            if (!string.IsNullOrEmpty(permissionWarning))
+            {
+                status.AppendLine();
+                status.AppendLine(permissionWarning);
+            }
+
             return status.ToString();
+        }
+
+        private static string BuildBotPermissionWarning(SocketTextChannel textChannel)
+        {
+            IGuildUser botUser = textChannel.Guild.CurrentUser;
+            ChannelPermissions? permissions = botUser?.GetPermissions(textChannel);
+            List<string> missingPermissions = new();
+
+            if (permissions?.ViewChannel != true)
+                missingPermissions.Add("View Channel");
+            if (permissions?.SendMessages != true)
+                missingPermissions.Add("Send Messages");
+            if (permissions?.EmbedLinks != true)
+                missingPermissions.Add("Embed Links");
+            if (permissions?.UseExternalEmojis != true)
+                missingPermissions.Add("Use External Emojis");
+            if (permissions?.UseApplicationCommands != true)
+                missingPermissions.Add("Use Application Commands");
+
+            if (missingPermissions.Count == 0)
+                return null;
+
+            return $"{DisabledEmoji} The bot cannot fully use this channel. " +
+                $"Missing permissions: **{string.Join(", ", missingPermissions)}**.";
         }
 
         private static string GetStatusLabel(bool enabled) => enabled ? "Enabled" : "Disabled";

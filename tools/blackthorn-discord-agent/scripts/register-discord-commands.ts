@@ -12,17 +12,13 @@ const managed = [
   { name: "agent-context", description: "Show whether Markjacobs remembers context for you here", type: 1, options: [] },
   { name: "agent-forget", description: "Forget your Markjacobs conversation context in this channel", type: 1, options: [] },
 ];
-// These names belong to the GameServer notification bot. Keep them out of the
-// AI application's command set so Discord cannot present two competing /status
-// (or notification) commands to users.
-const reservedByGameServer = new Set(["status", "server", "pve", "rvr"]);
 const headers = { Authorization: `Bot ${token}`, "Content-Type": "application/json" };
 for (const guildId of guilds) {
   const url = `https://discord.com/api/v10/applications/${applicationId}/guilds/${guildId}/commands`;
   const currentResponse = await fetch(url, { headers });
   if (!currentResponse.ok) throw new Error(`Could not read Discord commands for guild ${guildId} (HTTP ${currentResponse.status}).`);
   const current = await currentResponse.json() as Array<Record<string, unknown>>;
-  const managedNames = new Set([...managed.map((command) => command.name), ...reservedByGameServer]);
+  const managedNames = new Set(managed.map((command) => command.name));
   const preserved = current.filter((command) => typeof command.name === "string" && !managedNames.has(command.name)).map(({ id: _id, application_id: _application, guild_id: _guild, version: _version, ...command }) => command);
   const update = await fetch(url, { method: "PUT", headers, body: JSON.stringify([...preserved, ...managed]) });
   if (!update.ok) throw new Error(`Could not register Discord commands for guild ${guildId} (HTTP ${update.status}): ${await update.text()}`);

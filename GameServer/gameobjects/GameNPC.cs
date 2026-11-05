@@ -2618,7 +2618,9 @@ namespace DOL.GS
 			if (newBrain.IsActive)
 				throw new ArgumentException("The new brain is already active.", nameof(newBrain));
 
-			Brain.Pause();
+			// Deleted/reused NPCs can have no own or temporary brain. In that
+			// state there is nothing to pause before installing the new brain.
+			Brain?.Pause();
 
 			ArrayList brains = new(m_brains)
 			{

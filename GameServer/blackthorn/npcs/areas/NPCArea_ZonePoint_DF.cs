@@ -76,21 +76,31 @@ namespace Blackthorn.GS
             DarknessFallOwner = newOwner;
             BTCache.Remove(DFOwnerCacheKey);
 
-            BroadcastMessage(
-                GetDarknessFallsOwnershipMessage(PreviousOwner, DarknessFallOwner),
-                eRealm.None,
-                DarknessFallOwner);
+            string ownershipMessage = GetDarknessFallsOwnershipMessage(PreviousOwner, DarknessFallOwner);
+            BroadcastGameMessage(ownershipMessage, eRealm.None);
+
+            var discordMessage = new StringBuilder(ownershipMessage);
 
             if (previousOwner != eRealm.None)
-                BroadcastMessage(
-                    string.Format("{0} will lose access to Darkness Falls in 15 minutes!", GlobalConstants.RealmToName(previousOwner)),
-                    eRealm.None,
-                    previousOwner);
+            {
+                string previousOwnerMessage = string.Format(
+                    "{0} will lose access to Darkness Falls in 15 minutes!",
+                    GlobalConstants.RealmToName(previousOwner));
+                BroadcastGameMessage(previousOwnerMessage, eRealm.None);
+                discordMessage.AppendLine().AppendLine(previousOwnerMessage);
+            }
 
-            BroadcastMessage(
-                string.Format("The forces of {0} have gained access to Darkness Falls!", GlobalConstants.RealmToName(newOwner)),
+            string newOwnerMessage = string.Format(
+                "The forces of {0} have gained access to Darkness Falls!",
+                GlobalConstants.RealmToName(newOwner));
+            BroadcastGameMessage(newOwnerMessage, eRealm.None);
+            discordMessage.AppendLine().AppendLine(newOwnerMessage);
+
+            DiscordGatewayService.TrySendNotificationMessage(
+                DiscordNotificationRoutingService.PveGroup,
+                discordMessage.ToString(),
                 eRealm.None,
-                newOwner);
+                "Darkness Falls");
         }
 
         private static string GetDarknessFallsOwnershipMessage(eRealm previousOwner, eRealm newOwner)
@@ -106,14 +116,19 @@ namespace Blackthorn.GS
 
         public static void BroadcastMessage(string message, eRealm realm, eRealm notificationRealm = eRealm.None)
         {
-            foreach (GamePlayer player in ClientService.Instance.GetPlayersOfRealm(realm))
-                player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            BroadcastGameMessage(message, realm);
 
             DiscordGatewayService.TrySendNotificationMessage(
                 DiscordNotificationRoutingService.PveGroup,
                 message,
                 notificationRealm == eRealm.None ? realm : notificationRealm,
                 "Darkness Falls");
+        }
+
+        private static void BroadcastGameMessage(string message, eRealm realm)
+        {
+            foreach (GamePlayer player in ClientService.Instance.GetPlayersOfRealm(realm))
+                player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
 
         public static void SetDFOwner(GamePlayer p, eRealm NewDFOwner)

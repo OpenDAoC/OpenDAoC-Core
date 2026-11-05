@@ -2,11 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using DOL.Database;
 using DOL.GS.ServerProperties;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using DOL.GS.Scripts.discord;
 namespace DOL.GS.Services
 {
@@ -17,28 +20,52 @@ namespace DOL.GS.Services
         );
 
         private static readonly HttpClient httpClient = new HttpClient();
+        private static readonly SemaphoreSlim LifecycleGate = new(1, 1);
+        private static string botUserId;
 
         // Discord API endpoints
         private const string DiscordApiBaseUrl = "https://discord.com/api/v10";
+
+        private static HttpRequestMessage CreateRequest(
+            HttpMethod method,
+            string url,
+            HttpContent content = null)
+        {
+            var request = new HttpRequestMessage(method, url)
+            {
+                Content = content
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue(
+                "Bot",
+                ServerProperties.Properties.DISCORD_BOT_TOKEN);
+            return request;
+        }
 
         /// <summary>
         /// Initializes the Discord service
         /// </summary>
         public static async Task Initialize()
         {
+            await LifecycleGate.WaitAsync().ConfigureAwait(false);
             try
             {
                 if (!DiscordRuntimeSettings.NotificationsEnabled)
                     return;
 
-                // Initialize the Discord Gateway service
+                // The legacy Discord bot and the dedicated notification bot are
+                // separate clients with separate tokens.
                 await DiscordGatewayService.Initialize();
+                await DiscordNotificationBotService.Initialize();
 
                 log.Info("Discord service initialized successfully");
             }
             catch (Exception ex)
             {
                 log.Error($"Error initializing Discord service: {ex.Message}", ex);
+            }
+            finally
+            {
+                LifecycleGate.Release();
             }
         }
 
@@ -47,15 +74,21 @@ namespace DOL.GS.Services
         /// </summary>
         public static async Task Shutdown()
         {
+            await LifecycleGate.WaitAsync().ConfigureAwait(false);
             try
             {
-                // Shutdown the Discord Gateway service
+                // Shut down both Discord clients.
+                await DiscordNotificationBotService.Shutdown();
                 await DiscordGatewayService.Shutdown();
                 log.Info("Discord service shut down successfully");
             }
             catch (Exception ex)
             {
                 log.Error($"Error shutting down Discord service: {ex.Message}", ex);
+            }
+            finally
+            {
+                LifecycleGate.Release();
             }
         }
 
@@ -82,7 +115,6 @@ namespace DOL.GS.Services
                 var createThreadUrl = $"{DiscordApiBaseUrl}/channels/{ServerProperties.Properties.DISCORD_BUG_REPORTS_CHANNEL_ID}/threads";
 
                 log.Info($"createThreadUrl {createThreadUrl}");
-                log.Info($"ServerProperties.Properties.DISCORD_BOT_TOKEN {ServerProperties.Properties.DISCORD_BOT_TOKEN}");
                 var threadRequest = new
                 {
                     name = $"{ticket.Title}",
@@ -90,16 +122,13 @@ namespace DOL.GS.Services
                     auto_archive_duration = 10080 // 1 week in minutes
                 };
 
-                var content = new StringContent(
+                using var content = new StringContent(
                     JsonConvert.SerializeObject(threadRequest),
                     Encoding.UTF8,
                     "application/json"
                 );
-
-                httpClient.DefaultRequestHeaders.Clear();
-                httpClient.DefaultRequestHeaders.Add("Authorization", $"Bot {ServerProperties.Properties.DISCORD_BOT_TOKEN}");
-
-                var response = await httpClient.PostAsync(createThreadUrl, content);
+                using var request = CreateRequest(HttpMethod.Post, createThreadUrl, content);
+                using var response = await httpClient.SendAsync(request);
                 var responseBody = await response.Content.ReadAsStringAsync();
 
                 if (!response.IsSuccessStatusCode)
@@ -153,16 +182,13 @@ namespace DOL.GS.Services
                     content = message
                 };
 
-                var content = new StringContent(
+                using var content = new StringContent(
                     JsonConvert.SerializeObject(messageRequest),
                     Encoding.UTF8,
                     "application/json"
                 );
-
-                httpClient.DefaultRequestHeaders.Clear();
-                httpClient.DefaultRequestHeaders.Add("Authorization", $"Bot {ServerProperties.Properties.DISCORD_BOT_TOKEN}");
-
-                var response = await httpClient.PostAsync(sendMessageUrl, content);
+                using var request = CreateRequest(HttpMethod.Post, sendMessageUrl, content);
+                using var response = await httpClient.SendAsync(request);
                 var responseBody = await response.Content.ReadAsStringAsync();
 
                 if (!response.IsSuccessStatusCode)
@@ -198,16 +224,13 @@ namespace DOL.GS.Services
 
                 var sendMessageUrl = $"{DiscordApiBaseUrl}/channels/{channelId}/messages";
                 var messageRequest = new { embeds = new[] { embed }, allowed_mentions = new { parse = Array.Empty<string>() } };
-                var content = new StringContent(
+                using var content = new StringContent(
                     JsonConvert.SerializeObject(messageRequest),
                     Encoding.UTF8,
                     "application/json"
                 );
-
-                httpClient.DefaultRequestHeaders.Clear();
-                httpClient.DefaultRequestHeaders.Add("Authorization", $"Bot {ServerProperties.Properties.DISCORD_BOT_TOKEN}");
-
-                var response = await httpClient.PostAsync(sendMessageUrl, content);
+                using var request = CreateRequest(HttpMethod.Post, sendMessageUrl, content);
+                using var response = await httpClient.SendAsync(request);
                 var responseBody = await response.Content.ReadAsStringAsync();
                 if (!response.IsSuccessStatusCode)
                 {
@@ -343,10 +366,8 @@ namespace DOL.GS.Services
                 // Get the first message in the thread (which contains the bug description)
                 var getMessagesUrl = $"{DiscordApiBaseUrl}/channels/{ticket.DiscordThreadID}/messages?limit=1";
 
-                httpClient.DefaultRequestHeaders.Clear();
-                httpClient.DefaultRequestHeaders.Add("Authorization", $"Bot {ServerProperties.Properties.DISCORD_BOT_TOKEN}");
-
-                var response = await httpClient.GetAsync(getMessagesUrl);
+                using var request = CreateRequest(HttpMethod.Get, getMessagesUrl);
+                using var response = await httpClient.SendAsync(request);
                 var responseBody = await response.Content.ReadAsStringAsync();
 
                 if (!response.IsSuccessStatusCode)
@@ -356,7 +377,7 @@ namespace DOL.GS.Services
                 }
 
                 // Parse the response to get the first message ID
-                var messages = JsonConvert.DeserializeObject<List<Dictionary<string, object>>>(responseBody);
+                var messages = JsonConvert.DeserializeObject<List<JObject>>(responseBody);
                 if (messages == null || messages.Count == 0)
                 {
                     // No messages found, send a new message with the updated information
@@ -364,8 +385,10 @@ namespace DOL.GS.Services
                 }
 
                 var firstMessage = messages[0];
-                var messageId = firstMessage["id"].ToString();
-                var authorId = firstMessage["author"]?.ToString();
+                var messageId = firstMessage["id"]?.ToString();
+                var authorId = firstMessage["author"]?["id"]?.ToString();
+                if (string.IsNullOrEmpty(messageId))
+                    return false;
 
                 // Check if the first message was sent by our bot
                 var botId = await GetBotUserId();
@@ -379,16 +402,16 @@ namespace DOL.GS.Services
                         content = FormatTicketDescription(ticket, true)
                     };
 
-                    var content = new StringContent(
+                    using var content = new StringContent(
                         JsonConvert.SerializeObject(messageRequest),
                         Encoding.UTF8,
                         "application/json"
                     );
-
-                    httpClient.DefaultRequestHeaders.Clear();
-                    httpClient.DefaultRequestHeaders.Add("Authorization", $"Bot {ServerProperties.Properties.DISCORD_BOT_TOKEN}");
-
-                    var updateResponse = await httpClient.PatchAsync(updateMessageUrl, content);
+                    using var updateRequest = CreateRequest(
+                        new HttpMethod("PATCH"),
+                        updateMessageUrl,
+                        content);
+                    using var updateResponse = await httpClient.SendAsync(updateRequest);
                     var updateResponseBody = await updateResponse.Content.ReadAsStringAsync();
 
                     if (!updateResponse.IsSuccessStatusCode)
@@ -422,6 +445,10 @@ namespace DOL.GS.Services
         {
             try
             {
+                string cachedBotUserId = Volatile.Read(ref botUserId);
+                if (!string.IsNullOrEmpty(cachedBotUserId))
+                    return cachedBotUserId;
+
                 if (!DiscordRuntimeSettings.NotificationsEnabled)
                     return null;
 
@@ -432,10 +459,8 @@ namespace DOL.GS.Services
 
                 var getMeUrl = $"{DiscordApiBaseUrl}/users/@me";
 
-                httpClient.DefaultRequestHeaders.Clear();
-                httpClient.DefaultRequestHeaders.Add("Authorization", $"Bot {ServerProperties.Properties.DISCORD_BOT_TOKEN}");
-
-                var response = await httpClient.GetAsync(getMeUrl);
+                using var request = CreateRequest(HttpMethod.Get, getMeUrl);
+                using var response = await httpClient.SendAsync(request);
                 var responseBody = await response.Content.ReadAsStringAsync();
 
                 if (!response.IsSuccessStatusCode)
@@ -444,8 +469,12 @@ namespace DOL.GS.Services
                     return null;
                 }
 
-                var meResponse = JsonConvert.DeserializeObject<Dictionary<string, object>>(responseBody);
-                return meResponse["id"].ToString();
+                var meResponse = JsonConvert.DeserializeObject<JObject>(responseBody);
+                string resolvedBotUserId = meResponse?["id"]?.ToString();
+                if (!string.IsNullOrEmpty(resolvedBotUserId))
+                    Interlocked.CompareExchange(ref botUserId, resolvedBotUserId, null);
+
+                return resolvedBotUserId;
             }
             catch (Exception ex)
             {

@@ -260,6 +260,7 @@ namespace DOL.GS
 		public virtual long LastAttackTickPvP { get; set; }
 		public virtual long LastAttackedByEnemyTickPvE { get; set; }
 		public virtual long LastAttackedByEnemyTickPvP { get; set; }
+		public virtual long CombatStartTickPvE { get; protected set; }
 
 		public long LastAttackTick => Math.Max(LastAttackTickPvE, LastAttackTickPvP);
 		public long LastAttackedByEnemyTick => Math.Max(LastAttackedByEnemyTickPvE, LastAttackedByEnemyTickPvP);
@@ -1623,7 +1624,7 @@ namespace DOL.GS
 
 			if (ad.Target != this)
 			{
-				if (ad.Target.Realm is eRealm.None || Realm is eRealm.None)
+				if (this is GameNPC || ad.Target is GameNPC || ad.Target.Realm is eRealm.None || Realm is eRealm.None)
 					LastAttackTickPvE = GameLoop.GameLoopTime;
 				else
 					LastAttackTickPvP = GameLoop.GameLoopTime;
@@ -1670,8 +1671,13 @@ namespace DOL.GS
 
 			if (ad.Attacker != this)
 			{
-				if (ad.Attacker.Realm is eRealm.None || Realm is eRealm.None)
+				if (this is GameNPC || ad.Attacker is GameNPC || ad.Attacker.Realm is eRealm.None || Realm is eRealm.None)
+				{
+					if (CombatStartTickPvE <= 0 || !InCombatPvE)
+						CombatStartTickPvE = GameLoop.GameLoopTime;
+
 					LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;
+				}
 				else
 					LastAttackedByEnemyTickPvP = GameLoop.GameLoopTime;
 			}
@@ -2151,6 +2157,9 @@ namespace DOL.GS
 		/// </summary>
 		public void ClearXPGainers()
 		{
+			if (this is GameNPC)
+				CombatStartTickPvE = 0;
+
 			List<GamePlayer> players = null;
 			lock (XpGainersLock)
 			{

@@ -297,13 +297,6 @@ namespace DOL.GS
 
                 NewsMgr.CreateNews(message, relic.CurrentCarrier.Realm, eNewsType.RvRGlobal, false);
 
-                DiscordGatewayService.TrySendNotificationMessage(
-                    DiscordNotificationRoutingService.RvrGroup,
-                    message,
-                    relic.CurrentCarrier.Realm,
-                    relic.Name,
-                    GetRelicOriginalRealmThumbnailUrl(relic.OriginalRealm));
-
                 // Winning back a relic of our own is a different deed from taking an enemy's, and the
                 // two are worth different standing. This branch is never reached by the automatic
                 // return: that path mounts with returning set, and skips this block entirely.
@@ -371,13 +364,6 @@ namespace DOL.GS
 
                 NewsMgr.CreateNews(message, relic.CurrentCarrier.Realm, eNewsType.RvRGlobal, false);
 
-                DiscordGatewayService.TrySendNotificationMessage(
-                    DiscordNotificationRoutingService.RvrGroup,
-                    message,
-                    relic.CurrentCarrier.Realm,
-                    relic.Name,
-                    GetRelicOriginalRealmThumbnailUrl(relic.OriginalRealm));
-
                 Notify(RelicPadEvent.RelicStolen, this, new RelicPadEventArgs(relic.CurrentCarrier, relic));
             }
 
@@ -404,14 +390,6 @@ namespace DOL.GS
         {
             MountedRelics.Clear();
         }
-
-        private static string GetRelicOriginalRealmThumbnailUrl(eRealm realm) => realm switch
-        {
-            eRealm.Albion => "https://blackthorn-daoc.com/albion_relic_temple.png",
-            eRealm.Hibernia => "https://blackthorn-daoc.com/hibernia_relic_temple.png",
-            eRealm.Midgard => "https://blackthorn-daoc.com/midgard_relic_temple.png",
-            _ => null
-        };
 
         private void UpdateRelicPositions(bool persist = false)
         {

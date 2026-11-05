@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Discord;
 using Discord.WebSocket;
@@ -14,6 +15,7 @@ public static class DiscordGroupPlanner
 {
     private static readonly Logging.Logger Log = Logging.LoggerManager.Create(typeof(DiscordGroupPlanner));
     private static readonly ConcurrentDictionary<string, Session> Sessions = new();
+    private static readonly SemaphoreSlim RegistrationGate = new(1, 1);
     private sealed class Session
     {
         public ulong UserId;
@@ -34,15 +36,31 @@ public static class DiscordGroupPlanner
         if (!Properties.DISCORD_GROUP_PLANNER_ENABLED || !ulong.TryParse(Properties.DISCORD_GUILD_ID, out var guildId)) return;
         var guild = client.GetGuild(guildId);
         if (guild == null) return;
+        await RegistrationGate.WaitAsync().ConfigureAwait(false);
         try
         {
-            // Upsert only our commands; never bulk-overwrite other bot commands.
-            await guild.CreateApplicationCommandAsync(new SlashCommandBuilder()
-                .WithName("btgrp").WithDescription("Plan a Blackthorn group, apply or manage your reservations").Build());
-            await guild.CreateApplicationCommandAsync(new SlashCommandBuilder()
-                .WithName("grp").WithDescription("Plan a Blackthorn group, apply or manage your reservations").Build());
+            bool hasBtgrp = false;
+            bool hasGrp = false;
+            foreach (SocketApplicationCommand command in await guild.GetApplicationCommandsAsync().ConfigureAwait(false))
+            {
+                if (command.Name == "btgrp")
+                    hasBtgrp = true;
+                else if (command.Name == "grp")
+                    hasGrp = true;
+            }
+
+            if (!hasBtgrp)
+                await guild.CreateApplicationCommandAsync(new SlashCommandBuilder()
+                    .WithName("btgrp").WithDescription("Plan a Blackthorn group, apply or manage your reservations").Build());
+            if (!hasGrp)
+                await guild.CreateApplicationCommandAsync(new SlashCommandBuilder()
+                    .WithName("grp").WithDescription("Plan a Blackthorn group, apply or manage your reservations").Build());
         }
         catch (Exception exception) { Log.Error("Could not register Discord group planner commands", exception); }
+        finally
+        {
+            RegistrationGate.Release();
+        }
     }
 
     public static async Task HandleSlashAsync(SocketSlashCommand command)

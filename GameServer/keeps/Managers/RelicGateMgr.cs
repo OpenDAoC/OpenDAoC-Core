@@ -143,7 +143,7 @@ namespace DOL.GS.Keeps
 			lock (GateStateLock)
 			{
 				if (TryGetTempleGateConfig(lord.TemplePad.StaticRealm, lord.TemplePad.PadType, out int[] doorIds))
-					OpenDoors(doorIds, GetGateMessage(lord.TemplePad.StaticRealm, lord.TemplePad.PadType, true));
+					OpenDoors(doorIds, GetGateMessage(lord.TemplePad.StaticRealm, lord.TemplePad.PadType, true), lord.TemplePad.StaticRealm, lord.TemplePad.PadType);
 			}
 		}
 
@@ -161,7 +161,7 @@ namespace DOL.GS.Keeps
 					return;
 
 				if (!AreAllKeepsTakenByEnemy(lord.TemplePad.StaticRealm, lord.TemplePad.PadType))
-					CloseDoors(doorIds, GetGateMessage(lord.TemplePad.StaticRealm, lord.TemplePad.PadType, false));
+					CloseDoors(doorIds, GetGateMessage(lord.TemplePad.StaticRealm, lord.TemplePad.PadType, false), lord.TemplePad.StaticRealm, lord.TemplePad.PadType);
 			}
 		}
 
@@ -290,7 +290,7 @@ namespace DOL.GS.Keeps
 		{
 			if (IsTempleLordDead(templeRealm, relicType))
 			{
-				OpenDoors(doorIds, GetGateMessage(templeRealm, relicType, true));
+				OpenDoors(doorIds, GetGateMessage(templeRealm, relicType, true), templeRealm, relicType);
 				return;
 			}
 
@@ -298,11 +298,11 @@ namespace DOL.GS.Keeps
 
 			if (allKeepsTakenByEnemy)
 			{
-				OpenDoors(doorIds, GetGateMessage(templeRealm, relicType, true));
+				OpenDoors(doorIds, GetGateMessage(templeRealm, relicType, true), templeRealm, relicType);
 			}
 			else
 			{
-				CloseDoors(doorIds, GetGateMessage(templeRealm, relicType, false));
+				CloseDoors(doorIds, GetGateMessage(templeRealm, relicType, false), templeRealm, relicType);
 			}
 		}
 
@@ -379,7 +379,7 @@ namespace DOL.GS.Keeps
 			return $"The gates of {realmName}'s {relicName} Relic Temple have been {state}!";
 		}
 
-		private static void OpenDoors(int[] doorIds, string message)
+		private static void OpenDoors(int[] doorIds, string message, eRealm templeRealm, eRelicType relicType)
 		{
 			bool anyOpened = false;
 
@@ -394,10 +394,10 @@ namespace DOL.GS.Keeps
 			}
 
 			if (anyOpened)
-				BroadcastDoorMessage(message);
+				BroadcastDoorMessage(message, templeRealm, relicType, true);
 		}
 
-		private static void CloseDoors(int[] doorIds, string message)
+		private static void CloseDoors(int[] doorIds, string message, eRealm templeRealm, eRelicType relicType)
 		{
 			bool anyClosed = false;
 
@@ -412,10 +412,10 @@ namespace DOL.GS.Keeps
 			}
 
 			if (anyClosed)
-				BroadcastDoorMessage(message);
+				BroadcastDoorMessage(message, templeRealm, relicType, false);
 		}
 
-		private static void BroadcastDoorMessage(string message)
+		private static void BroadcastDoorMessage(string message, eRealm templeRealm, eRelicType relicType, bool opened)
 		{
 			foreach (GamePlayer player in ClientService.Instance.GetPlayers())
 			{
@@ -423,11 +423,7 @@ namespace DOL.GS.Keeps
 				player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 			}
 
-			DiscordGatewayService.TrySendNotificationMessage(
-				DiscordNotificationRoutingService.RvrGroup,
-				message,
-				eRealm.None,
-				"Relic Gates");
+			DiscordGatewayService.TrySendRelicGateNotification(templeRealm, relicType, opened, message);
 		}
 	}
 }
