@@ -612,11 +612,39 @@ namespace DOL.GS
                     delve = string.Join("\n", instance.DelveInfo),
                     costs = costs,
                     values = values,
-                    isActive = instance is TimedRealmAbility
+                    isActive = instance is TimedRealmAbility,
+                    prerequisites = GetRealmAbilityPrerequisites(instance, ability.Name, classData.classId)
                 });
             }
 
             classData.realmAbilities.Sort((left, right) => LocaleCompare(left.name, right.name));
+        }
+
+        private List<CharPlannerRealmAbilityPrerequisite> GetRealmAbilityPrerequisites(RealmAbility ability, string abilityName, int classId)
+        {
+            if (ability is AtlasOF_Volley)
+            {
+                DbAbility required = _allAbilities.FirstOrDefault(candidate => candidate.KeyName == AtlasOF_Volley.RequiredAbilityKey)
+                    ?? throw new InvalidOperationException("Volley prerequisite ability is missing from the database.");
+                return new() { new() { abilityName = required.Name, requiredRank = AtlasOF_Volley.RequiredAbilityLevel, minimumRank = 1 } };
+            }
+
+            string stat = abilityName switch
+            {
+                "Dodger" => "Augmented Quickness",
+                "Wild Minion" when classId == (int)eCharacterClass.Hunter => "Augmented Dexterity",
+                "Wild Power" or "Wild Arcana" or "Wild Healing" or "Wild Minion" or
+                "Mastery of the Art" or "Mastery of Magery" or "Mastery of Healing" or "Mastery of the Arcane" => "Augmented Acuity",
+                "Mastery of Pain" or "Mastery of Blocking" or "Mastery of Parrying" or "Dualist's Reflexes" or
+                "Mastery of Archery" or "Falcon's Eye" => "Augmented Dexterity",
+                "Mastery of Arms" => "Augmented Strength",
+                _ => null
+            };
+            return stat == null ? new() : new()
+            {
+                new() { abilityName = stat, requiredRank = 2, minimumRank = 6 },
+                new() { abilityName = stat, requiredRank = 3, minimumRank = 8 }
+            };
         }
 
         private List<CharPlannerSpecGroupData> BuildSpecGroups(List<CharPlannerSpecData> specs)
@@ -1151,6 +1179,14 @@ namespace DOL.GS
         public List<int> costs { get; set; }
         public List<int> values { get; set; }
         public bool isActive { get; set; }
+        public List<CharPlannerRealmAbilityPrerequisite> prerequisites { get; set; }
+    }
+
+    internal sealed class CharPlannerRealmAbilityPrerequisite
+    {
+        public string abilityName { get; set; }
+        public int requiredRank { get; set; }
+        public int minimumRank { get; set; }
     }
 
     internal sealed class CharPlannerSpecGroupData

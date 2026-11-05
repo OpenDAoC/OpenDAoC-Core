@@ -53,7 +53,10 @@ namespace DOL.GS.RealmAbilities
             return 15;
         }
 
-        public override bool CheckRequirement(GamePlayer player) { return player.Level >= 40 && player.GetAbility<AtlasOF_Longshot>()?.Level >= 1; }
+        public const string RequiredAbilityKey = "AtlasOF_Longshot";
+        public const int RequiredAbilityLevel = 1;
+
+        public override bool CheckRequirement(GamePlayer player) { return player.Level >= 40 && player.GetAbility<AtlasOF_Longshot>()?.Level >= RequiredAbilityLevel; }
 
         public override void Execute(GameLiving living)
         {
