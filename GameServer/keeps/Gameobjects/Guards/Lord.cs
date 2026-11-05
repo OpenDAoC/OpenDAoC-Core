@@ -494,6 +494,12 @@ namespace DOL.GS.Keeps
         }
 
         /// <summary>
+        /// Attackers (and pet owners) must be within this distance of the lord to damage it.
+        /// The lord brain keeps anyone inside it as a valid target so it always fights back.
+        /// </summary>
+        public int VulnerableRange => Component?.Keep is GameKeep ? 400 : 300;
+
+        /// <summary>
         /// From a great distance, damage does not harm lord
         /// </summary>
         /// <param name="source">The source of the damage</param>
@@ -502,11 +508,7 @@ namespace DOL.GS.Keeps
         /// <param name="criticalAmount">The critical hit amount of damage</param>
         public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
         {
-            int distance;
-            if (Component != null && Component.Keep != null && Component.Keep is GameKeep)
-                distance = 400;
-            else
-                distance = 300;
+            int distance = VulnerableRange;
 
             // check to make sure pets and pet casters are in range
             GamePlayer attacker = null;
