@@ -72,13 +72,18 @@ Fill in `.env.local`, then create these Discord application commands:
 - `/agent-logs` with an optional integer option named `limit`; access is still enforced from `DISCORD_ADMIN_ROLE_IDS` inside the tool.
 - `/agent-context` to show context metadata, and `/agent-forget` to erase the caller's saved channel context.
 
+The GameServer notification bot owns `/status`, `/server`, `/pve`, and `/rvr`.
+The AI application deliberately does not register those names. Running
+`npm run discord:register` also removes stale copies of those four commands from
+the AI application's guild command set.
+
 Set the application's Interactions Endpoint URL to:
 
 ```text
 https://YOUR_AGENT_HOST/eve/v1/discord
 ```
 
-Register or update the three guild commands without removing unrelated commands:
+Register or update the AI guild commands without removing unrelated commands:
 
 ```powershell
 npm run discord:register

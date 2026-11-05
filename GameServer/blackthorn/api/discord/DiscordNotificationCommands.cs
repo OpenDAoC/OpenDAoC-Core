@@ -22,6 +22,19 @@ namespace DOL.GS
         private static readonly Logging.Logger Log = Logging.LoggerManager.Create(
             typeof(DiscordNotificationCommands));
         private static readonly System.Threading.SemaphoreSlim RegistrationGate = new(1, 1);
+        private static readonly GuildPermission NotificationCommandPermissions =
+            GuildPermission.Administrator | GuildPermission.ManageGuild | GuildPermission.ManageChannels;
+
+        /// <summary>
+        /// Returns whether a slash command belongs to the GameServer notification bot.
+        /// Keep this list separate from the AI agent commands so channel restrictions
+        /// for the AI path cannot accidentally affect notification administration.
+        /// </summary>
+        public static bool IsNotificationCommand(string commandName) =>
+            string.Equals(commandName, "status", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(commandName, "rvr", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(commandName, "server", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(commandName, "pve", StringComparison.OrdinalIgnoreCase);
 
         public static async Task RegisterAsync(DiscordSocketClient client)
         {
@@ -59,16 +72,20 @@ namespace DOL.GS
             {
                 new SlashCommandBuilder()
                     .WithName("status")
-                    .WithDescription("Show the current Discord notification routing"),
+                    .WithDescription("Show the current Discord notification routing")
+                    .WithDefaultMemberPermissions(NotificationCommandPermissions),
                 new SlashCommandBuilder()
                     .WithName("rvr")
-                    .WithDescription("Toggle all RvR notifications in this channel"),
+                    .WithDescription("Toggle all RvR notifications in this channel")
+                    .WithDefaultMemberPermissions(NotificationCommandPermissions),
                 new SlashCommandBuilder()
                     .WithName("server")
-                    .WithDescription("Toggle all server notifications in this channel"),
+                    .WithDescription("Toggle all server notifications in this channel")
+                    .WithDefaultMemberPermissions(NotificationCommandPermissions),
                 new SlashCommandBuilder()
                     .WithName("pve")
                     .WithDescription("Toggle PvE notifications in this channel")
+                    .WithDefaultMemberPermissions(NotificationCommandPermissions)
                     .AddOption(new SlashCommandOptionBuilder()
                         .WithName("realm")
                         .WithDescription("Select all realms or one realm")
@@ -89,7 +106,7 @@ namespace DOL.GS
                 foreach (SocketApplicationCommand registeredCommand in registeredCommands)
                 {
                     string registeredCommandName = registeredCommand.Name;
-                    if (!IsNotificationCommand(registeredCommandName))
+                    if (!IsManagedNotificationCommand(registeredCommandName))
                         continue;
 
                     bool needsPveOptionMigration =
@@ -101,6 +118,15 @@ namespace DOL.GS
                     {
                         await registeredCommand.DeleteAsync();
                         continue;
+                    }
+
+                    if (registeredCommand.DefaultMemberPermissions.RawValue !=
+                        (ulong)NotificationCommandPermissions)
+                    {
+                        await registeredCommand.ModifyAsync(properties =>
+                        {
+                            properties.DefaultMemberPermissions = NotificationCommandPermissions;
+                        });
                     }
 
                     registeredNames.Add(registeredCommandName);
@@ -130,17 +156,13 @@ namespace DOL.GS
             }
         }
 
-        private static bool IsNotificationCommand(string commandName) =>
-            string.Equals(commandName, "status", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(commandName, "rvr", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(commandName, "server", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(commandName, "pve", StringComparison.OrdinalIgnoreCase) ||
-            IsRemovedCommand(commandName);
-
         private static bool IsRemovedCommand(string commandName) =>
             string.Equals(commandName, "rvr-off", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(commandName, "server-off", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(commandName, "pve-off", StringComparison.OrdinalIgnoreCase);
+
+        private static bool IsManagedNotificationCommand(string commandName) =>
+            IsNotificationCommand(commandName) || IsRemovedCommand(commandName);
 
         private static bool HasRealmOption(SocketApplicationCommand command)
         {
@@ -157,10 +179,7 @@ namespace DOL.GS
         public static async Task HandleSlashAsync(SocketSlashCommand command)
         {
             string commandName = command.Data.Name;
-            if (!string.Equals(commandName, "status", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(commandName, "rvr", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(commandName, "server", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(commandName, "pve", StringComparison.OrdinalIgnoreCase))
+            if (!IsNotificationCommand(commandName))
                 return;
 
             try
@@ -176,7 +195,17 @@ namespace DOL.GS
                 return;
             }
 
-            SocketGuildUser guildUser = textChannel.Guild.GetUser(command.User.Id);
+            IGuildUser guildUser = textChannel.Guild.GetUser(command.User.Id);
+            if (guildUser == null)
+            {
+                // Guild member caches can be incomplete in newly joined or large
+                // guilds. This is an administrative command path, so a REST
+                // fallback is preferable to denying a valid server administrator.
+                guildUser = await ((IGuild)textChannel.Guild).GetUserAsync(
+                    command.User.Id,
+                    CacheMode.AllowDownload).ConfigureAwait(false);
+            }
+
             if (guildUser == null ||
                 (!guildUser.GuildPermissions.Administrator &&
                  !guildUser.GuildPermissions.ManageGuild &&

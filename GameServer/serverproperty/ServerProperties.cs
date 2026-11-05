@@ -3772,8 +3772,9 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "blackthorn_port_loadtest_wizzies", "Should we teleport the load test wizzies around?", false)]
         public static bool BLACKTHORN_PORT_LOADTEST_WIZZIES;
 
-        // Server property for Discord Commands Channel ID - restrict commands to specific channel
-        [ServerProperty("blackthorn", "discord_commands_channel_id", "Discord channel ID where commands are allowed (empty = allow in all channels)", "")]
+        // Legacy !-prefix command channel restriction. Slash notification commands
+        // are available in every guild text channel and use Discord permissions.
+        [ServerProperty("blackthorn", "discord_commands_channel_id", "Legacy ! command channel restriction (empty = allow in all channels)", "")]
         public static string DISCORD_COMMANDS_CHANNEL_ID;
 
         [ServerProperty("discord", "DISCORD_APPEAL_SUMMARY_INTERVAL", "Interval in minutes for Discord appeal summaries.", 30)]

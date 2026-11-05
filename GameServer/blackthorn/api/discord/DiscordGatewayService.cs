@@ -717,6 +717,12 @@ namespace DOL.GS
             string commandName = command.Data.Name;
             log.Info($"Discord slash command received: /{commandName} guild={command.GuildId} channel={command.Channel?.Id}");
 
+            if (DiscordNotificationCommands.IsNotificationCommand(commandName))
+            {
+                await DiscordNotificationCommands.HandleSlashAsync(command).ConfigureAwait(false);
+                return;
+            }
+
             if (string.Equals(commandName, "btgrp", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(commandName, "grp", StringComparison.OrdinalIgnoreCase))
             {
@@ -724,7 +730,9 @@ namespace DOL.GS
                 return;
             }
 
-            await DiscordNotificationCommands.HandleSlashAsync(command).ConfigureAwait(false);
+            // This gateway owns the GameServer commands only. AI-agent commands are
+            // handled by the separate AI application and retain its channel allowlist.
+            log.Debug($"Ignoring unhandled GameServer slash command /{commandName}.");
         }
 
         /// <summary>
