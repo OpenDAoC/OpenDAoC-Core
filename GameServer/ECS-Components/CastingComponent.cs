@@ -193,6 +193,9 @@ namespace DOL.GS
             // [BT] Stuff
             if (Owner is GamePlayer player)
             {
+                // Casting releases siege equipment, the same as entering melee.
+                player.SiegeWeapon?.ReleaseControl();
+
                 var spellMap = player.BolsterSpellMap;
                 if (player.Bolstered && spellMap != null && spellMap.TryGetValue(spell.ID, out Spell bolsteredSpell))
                 {
