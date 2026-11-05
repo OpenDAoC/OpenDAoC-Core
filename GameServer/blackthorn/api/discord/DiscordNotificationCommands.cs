@@ -331,8 +331,6 @@ namespace DOL.GS
                 missingPermissions.Add("Embed Links");
             if (permissions?.UseExternalEmojis != true)
                 missingPermissions.Add("Use External Emojis");
-            if (permissions?.UseApplicationCommands != true)
-                missingPermissions.Add("Use Application Commands");
 
             if (missingPermissions.Count == 0)
                 return null;

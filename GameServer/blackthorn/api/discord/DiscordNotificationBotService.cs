@@ -819,7 +819,13 @@ namespace DOL.GS
         private static bool IsSupportedEpicBoss(GameEpicBoss boss)
         {
             return boss is AlbGolestandt or HibCuuldurach or MidGjalpinulva or
-                Legion or HighLordBaelerdoth or HighLordBaln or HighLordOro or HighLordSaeor;
+                Legion or HighLordBaelerdoth or HighLordBaln or HighLordOro or HighLordSaeor or
+                Beliathan or Behemoth or PrinceAbdin or PrinceAsmoien or PrinceBaalorien or
+                PrincessNahemah or AidonTheArchwizard or CaptainAtwell or CaptainBardalph or
+                CaptainHeathyr or LadyDarra or LordGildas or AncientBlackOak or Avartack or
+                BlackLady or BlueLady or ChieftainCaimheul or RedLady or ArosTheSpiritmaster or
+                Gudlaugr or Hamar or JarlOrmarr or MistressOfRunes or ThaneDyggve or
+                GrandSummonerGovannon or SummonerCunovinda or SummonerLossren or SummonerRoesia;
         }
 
         private static List<GamePlayer> GetEpicBossParticipants(GameEpicBoss boss, GamePlayer killer)
@@ -875,6 +881,34 @@ namespace DOL.GS
             HighLordBaln => "https://blackthorn-daoc.com/HighLordBaln.webp",
             HighLordOro => "https://blackthorn-daoc.com/HighLordOro.webp",
             HighLordSaeor => "https://blackthorn-daoc.com/HighLordSaeor.webp",
+            Beliathan => "https://blackthorn-daoc.com/Beliathan.webp",
+            Behemoth => "https://blackthorn-daoc.com/Behemoth.webp",
+            PrinceAbdin => "https://blackthorn-daoc.com/PrinceAbdin.webp",
+            PrinceAsmoien => "https://blackthorn-daoc.com/PrinceAsmoien.webp",
+            PrinceBaalorien => "https://blackthorn-daoc.com/PrinceBaalorien.webp",
+            PrincessNahemah => "https://blackthorn-daoc.com/PrincessNahemah.webp",
+            AidonTheArchwizard => "https://blackthorn-daoc.com/AidonTheArchwizard.webp",
+            CaptainAtwell => "https://blackthorn-daoc.com/CaptainAtwell.webp",
+            CaptainBardalph => "https://blackthorn-daoc.com/CaptainBardalph.webp",
+            CaptainHeathyr => "https://blackthorn-daoc.com/CaptainHeathyr.webp",
+            LadyDarra => "https://blackthorn-daoc.com/LadyDarra.webp",
+            LordGildas => "https://blackthorn-daoc.com/LordGildas.webp",
+            AncientBlackOak => "https://blackthorn-daoc.com/AncientBlackOak.webp",
+            Avartack => "https://blackthorn-daoc.com/Avartack.webp",
+            BlackLady => "https://blackthorn-daoc.com/BlackLady.webp",
+            BlueLady => "https://blackthorn-daoc.com/BlueLady.webp",
+            ChieftainCaimheul => "https://blackthorn-daoc.com/ChieftainCaimheul.webp",
+            RedLady => "https://blackthorn-daoc.com/RedLady.webp",
+            ArosTheSpiritmaster => "https://blackthorn-daoc.com/ArosTheSpiritmaster.webp",
+            Gudlaugr => "https://blackthorn-daoc.com/Gudlaugr.webp",
+            Hamar => "https://blackthorn-daoc.com/Hamar.webp",
+            JarlOrmarr => "https://blackthorn-daoc.com/JarlOrmarr.webp",
+            MistressOfRunes => "https://blackthorn-daoc.com/MistressOfRunes.webp",
+            ThaneDyggve => "https://blackthorn-daoc.com/ThaneDyggve.webp",
+            GrandSummonerGovannon => "https://blackthorn-daoc.com/GrandSummonerGovannon.webp",
+            SummonerCunovinda => "https://blackthorn-daoc.com/SummonerCunovinda.webp",
+            SummonerLossren => "https://blackthorn-daoc.com/SummonerLossren.webp",
+            SummonerRoesia => "https://blackthorn-daoc.com/SummonerRoesia.webp",
             _ => null
         };
 
