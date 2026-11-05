@@ -10,7 +10,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using System.Text;
 using DOL.GS.Commands;
 using DOL.GS.Keeps;
 using DOL.Events;
@@ -79,28 +78,20 @@ namespace Blackthorn.GS
             string ownershipMessage = GetDarknessFallsOwnershipMessage(PreviousOwner, DarknessFallOwner);
             BroadcastGameMessage(ownershipMessage, eRealm.None);
 
-            var discordMessage = new StringBuilder(ownershipMessage);
-
             if (previousOwner != eRealm.None)
             {
                 string previousOwnerMessage = string.Format(
                     "{0} will lose access to Darkness Falls in 15 minutes!",
                     GlobalConstants.RealmToName(previousOwner));
                 BroadcastGameMessage(previousOwnerMessage, eRealm.None);
-                discordMessage.AppendLine().AppendLine(previousOwnerMessage);
             }
 
             string newOwnerMessage = string.Format(
                 "The forces of {0} have gained access to Darkness Falls!",
                 GlobalConstants.RealmToName(newOwner));
             BroadcastGameMessage(newOwnerMessage, eRealm.None);
-            discordMessage.AppendLine().AppendLine(newOwnerMessage);
 
-            DiscordGatewayService.TrySendNotificationMessage(
-                DiscordNotificationRoutingService.PveGroup,
-                discordMessage.ToString(),
-                eRealm.None,
-                "Darkness Falls");
+            DiscordGatewayService.TrySendDarknessFallsNotification(previousOwner, newOwner);
         }
 
         private static string GetDarknessFallsOwnershipMessage(eRealm previousOwner, eRealm newOwner)
@@ -146,10 +137,10 @@ namespace Blackthorn.GS
                 }
 
                 DarknessFallOwner = NewDFOwner;
-                BroadcastMessage(
+                BroadcastGameMessage(
                     GetDarknessFallsOwnershipMessage(previousOwner, DarknessFallOwner),
-                    eRealm.None,
-                    DarknessFallOwner);
+                    eRealm.None);
+                DiscordGatewayService.TrySendDarknessFallsNotification(previousOwner, DarknessFallOwner);
                 p.Out.SendMessage(string.Format("New DF Owner set to {0}", GlobalConstants.RealmToName(NewDFOwner)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
             else

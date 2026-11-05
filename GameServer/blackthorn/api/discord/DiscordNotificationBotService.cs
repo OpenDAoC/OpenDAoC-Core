@@ -36,6 +36,7 @@ namespace DOL.GS
         private const string PvEHeraldUrl = "https://herald.blackthorn-daoc.com/pve";
         private const string PlayerHeraldUrl = "https://herald.blackthorn-daoc.com/stats/player/";
         private const string ServerNotificationThumbnailUrl = "https://blackthorn-daoc.com/logobt.png";
+        private const string DarknessFallsThumbnailUrl = "https://blackthorn-daoc.com/darknessfalls.webp";
         private static readonly Color ServerNotificationColor = new(255, 193, 7);
 
         private static DiscordSocketClient _client;
@@ -241,6 +242,43 @@ namespace DOL.GS
                 channelIds,
                 payload,
                 DiscordNotificationRoutingService.RvrGroup);
+        }
+
+        public static bool TrySendDarknessFallsNotification(
+            eRealm previousOwner,
+            eRealm newOwner)
+        {
+            if (!DiscordRuntimeSettings.NotificationsEnabled || !IsInitialized)
+                return false;
+
+            IReadOnlyList<string> channelIds = DiscordNotificationRoutingService.GetChannelIds(
+                DiscordNotificationRoutingService.PveGroup,
+                eRealm.None);
+            if (channelIds.Count == 0)
+                return false;
+
+            string newOwnerName = GetRealmNameAndColor((int)newOwner).Name;
+            StringBuilder description = new();
+            description.Append($"The forces of {newOwnerName} have gained access to Darkness Falls!");
+
+            if (previousOwner != eRealm.None)
+            {
+                string previousOwnerName = GetRealmNameAndColor((int)previousOwner).Name;
+                description.AppendLine();
+                description.Append($"{previousOwnerName} will lose access to Darkness Falls in 15 minutes!");
+            }
+
+            EmbedBuilder embedBuilder = new EmbedBuilder()
+                .WithAuthor("Darkness Falls")
+                .WithColor(GetKeepCaptureRealmColor(newOwner))
+                .WithDescription(description.ToString())
+                .WithThumbnailUrl(DarknessFallsThumbnailUrl)
+                .AddField("When", $"<t:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}:R>", false);
+
+            return TryQueueEmbed(
+                channelIds,
+                embedBuilder.Build(),
+                DiscordNotificationRoutingService.PveGroup);
         }
 
         public static Task NotifyDragonKill(GameEpicBoss dragon, GamePlayer killer) =>

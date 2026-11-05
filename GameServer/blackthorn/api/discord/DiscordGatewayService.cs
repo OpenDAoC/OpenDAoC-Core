@@ -195,6 +195,13 @@ namespace DOL.GS
                 opened,
                 message);
 
+        public static bool TrySendDarknessFallsNotification(
+            eRealm previousOwner,
+            eRealm newOwner) =>
+            DiscordNotificationBotService.TrySendDarknessFallsNotification(
+                previousOwner,
+                newOwner);
+
         private static Task<bool> TryQueueDirectMessage(string discordUserId, string message)
         {
             TaskCompletionSource<bool> completion = new(
