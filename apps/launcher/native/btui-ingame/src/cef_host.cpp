@@ -2366,6 +2366,23 @@ private:
                         });
                     if (created != clients_.end()) (*created)->SetVisible(true);
                 }
+                else if (const auto overlay = std::find_if(
+                        clients_.begin(), clients_.end(), [](const auto& client) {
+                            return client->Key() == "overlay-tooltip";
+                        });
+                    overlay != clients_.end() && !(*overlay)->IsClosing())
+                {
+                    // Companion mode runs only the chat tooltip overlay here;
+                    // its panels are launcher windows. Hand a Blackthorn
+                    // keybind to the overlay, which asks the launcher.
+                    auto value = CefValue::Create();
+                    auto payload = CefDictionaryValue::Create();
+                    payload->SetString("toggleWindow", command.key);
+                    payload->SetInt("sequence", static_cast<int>(command.sequence));
+                    value->SetDictionary(payload);
+                    (*overlay)->SetExtraData(
+                        CefWriteJSON(value, JSON_WRITER_DEFAULT).ToString());
+                }
                 continue;
             }
             if (command.type != static_cast<std::uint32_t>(
