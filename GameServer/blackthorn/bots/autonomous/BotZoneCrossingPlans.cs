@@ -21,6 +21,7 @@ namespace DOL.GS.Bots
             internal bool HasResult;
             internal BotZoneNavigation.CrossingResult Result;
             internal long RetryAt;
+            internal long ResultAt;
             internal Task<BotZoneNavigation.CrossingResult> Task;
             internal CancellationTokenSource Cancellation;
 
@@ -60,7 +61,12 @@ namespace DOL.GS.Bots
             long revision = pathing.GetNavigationRevision(zone);
             pathing.TryGetConnectivityComponent(zone, position, out ulong component, out _);
             var key = (zone, component);
-            if (!_plans.TryGetValue(key, out Plan plan) || plan.Goal != goal || plan.Revision != revision)
+            // A new search only for a goal that really moved, or a navmesh change older than the last answer's
+            // grace. Following a walking leader moved the goal a little every think, and bots opening doors
+            // bumped the revision all the time: each restarted (and cancelled) the search, 1,400 exceptions a
+            // second, and the searches seldom finished.
+            if (!_plans.TryGetValue(key, out Plan plan) || GoalMoved(plan.Goal, goal, position)
+                || (plan.Revision != revision && plan.Task == null && now - plan.ResultAt >= RevisionGraceMilliseconds))
             {
                 plan?.Cancel();
                 plan = new Plan { Goal = goal, Revision = revision, LastUsed = now };
@@ -83,6 +89,7 @@ namespace DOL.GS.Bots
                 plan.Cancellation?.Dispose();
                 plan.Cancellation = null;
                 plan.HasResult = true;
+                plan.ResultAt = now;
                 plan.RetryAt = now + 5000;
             }
             if (plan.HasResult && (plan.Result.Found || now < plan.RetryAt))
@@ -100,8 +107,22 @@ namespace DOL.GS.Bots
             bool found = BotZoneNavigation.TryFindCrossing(zone, position, goal, pathing, out crossing);
             plan.Result = new BotZoneNavigation.CrossingResult(found, crossing);
             plan.HasResult = true;
+            plan.ResultAt = now;
             plan.RetryAt = now + 5000;
             return found;
+        }
+
+        /// <summary>How long an answer stands after the zone's navmesh changed (a door opened or closed).</summary>
+        internal const long RevisionGraceMilliseconds = 5000;
+
+        /// <summary>
+        /// A goal moved by more than a quarter of the way still to go (the drift a path replot allows) needs a
+        /// new crossing; a leader walking a little does not.
+        /// </summary>
+        private static bool GoalMoved(Vector3 planned, Vector3 goal, Vector3 position)
+        {
+            float allowed = MathF.Max(32, Vector2.Distance(new(position.X, position.Y), new(planned.X, planned.Y)) / 4);
+            return Vector2.DistanceSquared(new(planned.X, planned.Y), new(goal.X, goal.Y)) > allowed * allowed;
         }
 
         private void TrimCompletedPlans((Zone Zone, ulong Component) currentKey)
