@@ -37,6 +37,7 @@ def work(entry):
    for container in ['csv','dat']:
     archive=client/folder/'zones'/f'zone{zone:03}'/f'{container}{zone:03}.mpk'
     if not archive.exists():continue
+    if container=='csv' and archive.stat().st_size==0:continue
     files=extract(archive,out/f'zone{zone:03}'/f'sector-{folder or "base"}-{container}',[])
     if 'sector.dat' in files:
      selected['sector.dat']=files['sector.dat'];sector_archive={'path':str(archive),'sha256':hashlib.sha256(archive.read_bytes()).hexdigest()};found=True;break

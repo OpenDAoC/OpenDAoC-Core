@@ -17,6 +17,11 @@ CSV-first resolution. `--routing-self-test` checks this split. The independent
 `audit_terrain_payloads.py` compares all installed outdoor grounding cells with
 canonical tiny-mpk extracted DAT payloads.
 
+Zero-byte `csvNNN.mpk` override placeholders supply no members, so lookup
+continues to DAT (Gotar uses this layout). Nonempty corrupt archives and empty
+DAT archives remain errors. Run `--empty-csv-self-test <tiny-mpk.dll>` to check
+fallback, missing-payload handling and canonical archive rejection.
+
 ## Output
 
 - `zoneNNN.obj`: static geometry in region `(X,Z,Y) / 32` coordinates.
