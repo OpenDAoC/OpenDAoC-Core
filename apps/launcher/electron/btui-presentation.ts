@@ -1,6 +1,7 @@
 import {
   app,
   type BrowserWindow,
+  powerMonitor,
   screen,
   type Display,
   type Rectangle,
@@ -349,15 +350,66 @@ export function rehomeOrphanedCompanionWindows(): void {
   }
 }
 
+// Windows drops secondary monitors while asleep and can reset the GPU on
+// wake. Transparent frameless companion windows then keep a stale DWM surface
+// and never repaint (BTUI looks frozen until restarted). After wake, re-home
+// the windows, force a new compositor frame and nudge the native bounds so
+// DWM rebuilds the surface. Repeat once later because monitors often come
+// back a few seconds after the resume event.
+const WAKE_RECOVERY_DELAYS_MS = [750, 4000];
+
+export function recoverCompanionWindowsAfterWake(): void {
+  rehomeOrphanedCompanionWindows();
+  for (const { window } of companionWindows.values()) {
+    if (window.isDestroyed()) continue;
+    const contents = window.webContents;
+    if (contents.isDestroyed()) continue;
+    if (contents.isCrashed()) {
+      console.warn("Reloading crashed companion window after wake");
+      contents.reload();
+      continue;
+    }
+    if (!window.isVisible()) continue;
+    const bounds = window.getBounds();
+    window.setBounds({ ...bounds, width: bounds.width + 1 }, false);
+    window.setBounds(bounds, false);
+    contents.invalidate();
+  }
+}
+
 export function installCompanionDisplayListeners(): () => void {
   const listener = () => rehomeOrphanedCompanionWindows();
+  const timers = new Set<NodeJS.Timeout>();
+  const wake = () => {
+    for (const delay of WAKE_RECOVERY_DELAYS_MS) {
+      const timer = setTimeout(() => {
+        timers.delete(timer);
+        recoverCompanionWindowsAfterWake();
+      }, delay);
+      timers.add(timer);
+    }
+  };
+  const gpuGone = (
+    _event: unknown,
+    details: { type: string; reason: string },
+  ) => {
+    if (details.type === "GPU") wake();
+  };
   screen.on("display-added", listener);
   screen.on("display-removed", listener);
   screen.on("display-metrics-changed", listener);
+  powerMonitor.on("resume", wake);
+  powerMonitor.on("unlock-screen", wake);
+  app.on("child-process-gone", gpuGone);
   return () => {
     screen.off("display-added", listener);
     screen.off("display-removed", listener);
     screen.off("display-metrics-changed", listener);
+    powerMonitor.off("resume", wake);
+    powerMonitor.off("unlock-screen", wake);
+    app.off("child-process-gone", gpuGone);
+    for (const timer of timers) clearTimeout(timer);
+    timers.clear();
   };
 }
 
