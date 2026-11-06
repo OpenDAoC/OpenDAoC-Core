@@ -80,36 +80,38 @@ namespace DOL.GS
         }
     }
 
-    public class ECSGameTimer : IServiceObject
+    public class ECSGameTimer : IShardedServiceObject
     {
         public delegate int ECSTimerCallback(ECSGameTimer timer);
 
         public GameObject Owner { get; }
+        public ServiceObjectId ServiceObjectId { get; }
         public ECSTimerCallback Callback { private get; set; }
         public int Interval { get; set; }
-        public long NextTick { get; protected set; }
+        public long NextTick
+        {
+            get => ServiceObjectId.NextTickMs;
+            private set => ServiceObjectId.NextTickMs = value;
+        }
         public bool IsAlive { get; private set; }
         /// <summary>Keep ticking while the owner is Deleted (respawn timers of dead objects).</summary>
         public bool RunsWhileOwnerDeleted { get; init; }
-        public ServiceObjectId ServiceObjectId { get; } = new(ServiceObjectType.Timer);
         public int TimeUntilElapsed => (int) (NextTick - GameLoop.GameLoopTime);
         public MethodInfo CallbackInfo => Callback?.GetMethodInfo();
 
         public ECSGameTimer(GameObject timerOwner)
         {
             Owner = timerOwner;
+            ServiceObjectId = new(this, ServiceObjectType.Timer);
         }
 
-        public ECSGameTimer(GameObject timerOwner, ECSTimerCallback callback)
+        public ECSGameTimer(GameObject timerOwner, ECSTimerCallback callback) : this(timerOwner)
         {
-            Owner = timerOwner;
             Callback = callback;
         }
 
-        public ECSGameTimer(GameObject timerOwner, ECSTimerCallback callback, int interval)
+        public ECSGameTimer(GameObject timerOwner, ECSTimerCallback callback, int interval) : this(timerOwner, callback)
         {
-            Owner = timerOwner;
-            Callback = callback;
             Interval = interval;
             Start(interval);
         }
