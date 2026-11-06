@@ -1532,7 +1532,6 @@ namespace DOL.GS.Keeps
 		{
 			foreach (GameKeepDoor door in Doors.Values)
 			{
-				door.Health = door.MaxHealth;
 				door.Reset(realm);
 			}
 		}
