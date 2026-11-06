@@ -235,10 +235,10 @@ namespace DOL.GS
             new(eProcType.MeleeHealthBuffer, eDamageType.Natural, eProcTier.B, true, 136, 311041),
             new(eProcType.MeleeHealthBuffer, eDamageType.Natural, eProcTier.A, true, 143, 311048),
 
-            new(eProcType.Heal, eDamageType.Natural, eProcTier.D, false, 87, 390866),
-            new(eProcType.Heal, eDamageType.Natural, eProcTier.C, false, 89, 390868),
-            new(eProcType.Heal, eDamageType.Natural, eProcTier.B, false, 91, 390870),
-            new(eProcType.Heal, eDamageType.Natural, eProcTier.A, false, 93, 390872),
+            new(eProcType.Heal, eDamageType.Natural, eProcTier.D, false, 87, 33201),
+            new(eProcType.Heal, eDamageType.Natural, eProcTier.C, false, 89, 33203),
+            new(eProcType.Heal, eDamageType.Natural, eProcTier.B, false, 91, 33205),
+            new(eProcType.Heal, eDamageType.Natural, eProcTier.A, false, 93, 33207),
             new(eProcType.Heal, eDamageType.Natural, eProcTier.D, true, 105, 311420),
             new(eProcType.Heal, eDamageType.Natural, eProcTier.C, true, 110, 311421),
             new(eProcType.Heal, eDamageType.Natural, eProcTier.B, true, 115, 311422),
@@ -254,10 +254,10 @@ namespace DOL.GS
             new(eProcType.Power, eDamageType.Natural, eProcTier.B, false, 96, 0),
             new(eProcType.Power, eDamageType.Natural, eProcTier.A, false, 102, 0),
 
-            new(eProcType.Haste, eDamageType.Natural, eProcTier.D, false, 21, 24272),
-            new(eProcType.Haste, eDamageType.Natural, eProcTier.C, false, 22, 24273),
-            new(eProcType.Haste, eDamageType.Natural, eProcTier.B, false, 23, 24274),
-            new(eProcType.Haste, eDamageType.Natural, eProcTier.A, false, 24, 24275),
+            new(eProcType.Haste, eDamageType.Natural, eProcTier.D, false, 21, 1940),
+            new(eProcType.Haste, eDamageType.Natural, eProcTier.C, false, 22, 1941),
+            new(eProcType.Haste, eDamageType.Natural, eProcTier.B, false, 23, 1942),
+            new(eProcType.Haste, eDamageType.Natural, eProcTier.A, false, 24, 1943),
 
             new(eProcType.HealthRegen, eDamageType.Natural, eProcTier.D, false, 53, 0),
             new(eProcType.HealthRegen, eDamageType.Natural, eProcTier.C, false, 55, 0),
@@ -328,9 +328,9 @@ namespace DOL.GS
                     < 115 => 311433 + value - 111,
                     _ => 311437 + value - 116
                 },
-                eProcType.Heal => 390866 + value - 87,
+                eProcType.Heal => 33201 + value - 87,
                 eProcType.DexQuiDebuff => 312100 + value - 57,
-                eProcType.Haste => 24272 + value - 21,
+                eProcType.Haste => 1940 + value - 21,
                 _ => 0
             };
         }
