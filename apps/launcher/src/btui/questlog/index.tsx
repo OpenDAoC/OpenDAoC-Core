@@ -1,5 +1,11 @@
 import "./../shared.css";
-import { useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import BTUIWindow from "../components/BTUIWindow";
 import { MessageType } from "../../websockets/MessageType";
 import { Quest, QuestStep } from "../../models/Quest";
@@ -197,6 +203,15 @@ function QuestLog() {
     settings.maxQuests,
     currentZoneId,
   ]);
+
+  // Nothing listed can also mean a fetch lost a race at login; this window has
+  // no refresh button, so keep asking quietly until quests show up.
+  const isEmpty = isFetched && activeQuests.length === 0;
+  useEffect(() => {
+    if (!isEmpty) return;
+    const timer = window.setInterval(() => void refetchQuests(), 15000);
+    return () => window.clearInterval(timer);
+  }, [isEmpty, refetchQuests]);
 
   const onWebsocketMessage = (message: any) => {
     const payload = message?.payload ?? message;

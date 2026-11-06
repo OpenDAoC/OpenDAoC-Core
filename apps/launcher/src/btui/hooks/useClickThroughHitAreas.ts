@@ -29,9 +29,12 @@ export function useClickThroughHitAreas(
   containerRef: RefObject<HTMLElement | null>,
 ) {
   useEffect(() => {
+    // Packaged windows sit behind the launcher route with the BTUI URL
+    // (and its btuiHost) encoded in `redirect`, so look there too.
+    const search = new URLSearchParams(window.location.search);
     const isCompanionWindow =
-      new URLSearchParams(window.location.search).get("btuiHost") ===
-      "companion";
+      search.get("btuiHost") === "companion" ||
+      (search.get("redirect") ?? "").includes("btuiHost=companion");
     if (!isInExecutable() || isCompanionWindow) return;
 
     const publishHitAreas = () => {

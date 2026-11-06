@@ -1882,6 +1882,12 @@ export function registerCompatibilityCommands(): void {
     "set_current_window_clickthrough_hit_areas",
     (args, context) => {
       const window = senderWindow(context.senderId);
+      // Companion panels own their mouse/focus state through the native
+      // no-activate protocol (restoreCompanionMouseInput). Toggling
+      // setIgnoreMouseEvents under it leaves the panel unclickable and
+      // undraggable and breaks keybinds. The renderer's own companion check
+      // misses packaged windows, whose btuiHost sits inside `redirect`.
+      if (isCompanionWindow(window)) return false;
       const rects = Array.isArray(args?.rects) ? args.rects : [];
       const cursor = screen.getCursorScreenPoint();
       const bounds = window.getContentBounds();
