@@ -1245,9 +1245,6 @@ namespace DOL.GS.Bots
 
         private void Cast(Spell spell, SpellLine line, GameLiving target)
         {
-            // A cast the server would refuse for line of sight: go find a spot that sees the target instead.
-            if (SeekLineOfSight(spell, target))
-                return;
             StandUp();
             // A spell with a cast time is interrupted by the bot's own swings: stop meleeing to cast it,
             // as players do. Instants weave between swings.
