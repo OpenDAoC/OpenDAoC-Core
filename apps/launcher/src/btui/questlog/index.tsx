@@ -1,39 +1,102 @@
 import "./../shared.css";
-import { invoke } from "../../runtime";
-import { getCurrentWebviewWindow } from "../../runtime";
-import { useEffect, useMemo } from "react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
 import BTUIWindow from "../components/BTUIWindow";
 import { MessageType } from "../../websockets/MessageType";
 import { Quest, QuestStep } from "../../models/Quest";
+import type { QuestLogWindowSettings } from "../../models/config";
 import { WindowType } from "../../util";
-import { isTauri } from "../../http/http";
+import { isCefInGame, isTauri } from "../../http/http";
 import { useGetQuests } from "../../hooks/useGetQuests";
 import { useListen } from "../../hooks/useListen";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import { groupQuestSteps, QuestStepGroup } from "../questState";
+import {
+  HIT_AREA_ATTRIBUTE,
+  useClickThroughHitAreas,
+} from "../hooks/useClickThroughHitAreas";
+import { useEdgeHitMask } from "../hooks/useEdgeHitMask";
+import { useWindowSettings } from "../hooks/useWindowSettings";
+import { usePlayerInfo } from "../components/PlayerInfoProvider";
+import { hideCurrentBTUIWindow } from "../runtime/windowControl";
+
+/**
+ * The /questsview objective tracker: a WoW-style list of tracked quests drawn
+ * straight over the game.
+ *
+ * Only the header, the quest names and the settings panel take the mouse.
+ * Everything else - objective text, progress bars, the empty space below - is
+ * click-through, so the tracker can sit over the play area without eating
+ * clicks meant for the world. A quest name opens that quest in BTMap.
+ */
 
 const SIZE = {
-  Width: 275,
-  Height: 310,
+  Width: 300,
+  Height: 520,
 };
 
-const MAX_VISIBLE_QUESTS = 4;
-const MAX_VISIBLE_GROUPS = 1;
-const TITLE_HEIGHT = 27;
+const HEADER_HEIGHT = 24;
+
+/** A quest belongs to a zone by its own zone or any of its map markers. */
+function isQuestInZone(quest: Quest, zoneId: number) {
+  return (
+    quest.zoneId === zoneId ||
+    (quest.markers ?? []).some((marker) => marker.zoneId === zoneId)
+  );
+}
+
+type QuestLogColorKey = "questColor" | "objectiveColor" | "zoneColor";
+
+const TEXT_COLORS = [
+  "#ffffff",
+  "#e5e5e5",
+  "#a3a3a3",
+  "#dad4cc",
+  "#ffd200",
+  "#fef08a",
+  "#86efac",
+  "#7dd3fc",
+  "#c4b5fd",
+  "#fca5a5",
+  "#525252",
+  "#262626",
+  "#000000",
+  "#78716c",
+  "#b45309",
+  "#a16207",
+  "#15803d",
+  "#1d4ed8",
+  "#6d28d9",
+  "#b91c1c",
+];
+
+const DEFAULT_SETTINGS: Required<QuestLogWindowSettings> = {
+  maxQuests: 5,
+  showAllObjectives: true,
+  showProgressBars: true,
+  showCompleted: true,
+  currentZoneOnly: false,
+  questColor: "#e5e5e5",
+  objectiveColor: "#a3a3a3",
+  zoneColor: "#a3a3a3",
+  backgroundOpacity: 35,
+  fontSize: "normal",
+  locked: false,
+};
+
+const FONT_SCALE: Record<
+  NonNullable<QuestLogWindowSettings["fontSize"]>,
+  number
+> = { small: 0.9, normal: 1, large: 1.18 };
+
+const hitArea = { [HIT_AREA_ATTRIBUTE]: "" };
 
 const cleanQuestText = (text: string) =>
   text.replace("Introduction to ", "").replace("Quest Goal: ", "").trim();
 
 const getStepProgress = (step: QuestStep) => {
-  if (!step.max || step.max <= 0) {
-    return null;
-  }
-
-  const current = Math.max(0, step.current ?? 0);
-  const max = Math.max(1, step.max);
-  const percent = Math.min(100, Math.round((current / max) * 100));
-
-  return { current, max, percent };
+  if (!step.max || step.max <= 1) return null;
+  const current = Math.min(Math.max(0, step.current ?? 0), step.max);
+  return { current, max: step.max };
 };
 
 // An OR group is one objective, so it contributes its best alternative rather
@@ -48,9 +111,7 @@ const getQuestProgress = (quest: Quest) => {
   const measurableGroups = groupQuestSteps(quest.steps)
     .map((group) => ({ group, step: getGroupProgressStep(group) }))
     .filter(({ step }) => step.max > 0);
-  if (measurableGroups.length === 0) {
-    return null;
-  }
+  if (measurableGroups.length === 0) return null;
 
   const current = measurableGroups.reduce(
     (total, { group, step }) =>
@@ -59,47 +120,61 @@ const getQuestProgress = (quest: Quest) => {
     0,
   );
   const max = measurableGroups.reduce((total, { step }) => total + step.max, 0);
+  return max > 0 ? Math.min(100, Math.round((current / max) * 100)) : null;
+};
 
-  if (max <= 0) {
-    return null;
+const openQuestInMap = async (questId?: number) => {
+  const extraData = questId ? { sharedQuestId: questId } : undefined;
+  // In-game CEF has no popups: window.open would navigate this very surface to
+  // the map. Every hosted BTUI goes through the window manager instead.
+  if (isTauri || isCefInGame) {
+    await openWindow({ WindowName: "Map" }, extraData, { forceShow: true });
+    return;
   }
-
-  return Math.min(100, Math.round((current / max) * 100));
+  window.open(
+    questId ? `/btui/map?sharedQuestId=${questId}` : "/btui/map",
+    "btui-map",
+  );
 };
 
 function QuestLog() {
   const { quests, refetchQuests, updateQuestProgress, isFetching, isFetched } =
     useGetQuests();
-  const isCompanionWindow =
-    new URLSearchParams(window.location.search).get("btuiHost") === "companion";
+  const [settings, updateSettings] = useWindowSettings(
+    "questLogSettings",
+    DEFAULT_SETTINGS,
+  );
+  const [showSettings, setShowSettings] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [collapsedQuestIds, setCollapsedQuestIds] = useState<Set<number>>(
+    () => new Set(),
+  );
+  const rootRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
-    // Companion windows are ordinary desktop surfaces. The title-region
-    // click-through poll is only needed for the in-game overlay and would
-    // fight BTUIWindow's native mouse policy every 50 ms here.
-    if (isCompanionWindow) return;
+  // Companion/Electron windows toggle click-through from hit rects; in game
+  // the bridge reads the same hit areas as an edge mask painted into the frame.
+  useClickThroughHitAreas(rootRef);
+  useEdgeHitMask(rootRef);
 
-    const updateClickThrough = () => {
-      invoke("set_current_window_clickthrough_title_region", {
-        titleHeight: TITLE_HEIGHT,
-      }).catch(() => {});
-    };
+  const activeQuests = useMemo(
+    () =>
+      (quests ?? []).filter(
+        (quest) => quest.playerHas && !quest.isFinished && !quest.isLocked,
+      ),
+    [quests],
+  );
 
-    updateClickThrough();
-    const interval = window.setInterval(updateClickThrough, 50);
-
-    return () => {
-      window.clearInterval(interval);
-      getCurrentWebviewWindow()
-        .setIgnoreCursorEvents(false)
-        .catch(() => {});
-    };
-  }, [isCompanionWindow]);
+  const { playerInfo } = usePlayerInfo();
+  const currentZoneId = playerInfo?.zoneId;
 
   const trackedQuests = useMemo(() => {
-    return (quests ?? [])
+    return activeQuests
+      .filter((quest) => settings.showCompleted || !quest.isComplete)
       .filter(
-        (quest) => quest.playerHas && !quest.isFinished && !quest.isLocked,
+        (quest) =>
+          !settings.currentZoneOnly ||
+          currentZoneId == null ||
+          isQuestInZone(quest, currentZoneId),
       )
       .map((quest) => ({
         ...quest,
@@ -110,16 +185,18 @@ function QuestLog() {
         })),
       }))
       .sort((a, b) => {
-        if (!!a.isTimeTrial !== !!b.isTimeTrial) {
-          return a.isTimeTrial ? -1 : 1;
-        }
-        if (a.isComplete !== b.isComplete) {
-          return a.isComplete ? -1 : 1;
-        }
+        if (!!a.isTimeTrial !== !!b.isTimeTrial) return a.isTimeTrial ? -1 : 1;
+        if (a.isComplete !== b.isComplete) return a.isComplete ? -1 : 1;
         return (a.position ?? 0) - (b.position ?? 0);
       })
-      .slice(0, MAX_VISIBLE_QUESTS);
-  }, [quests]);
+      .slice(0, Math.max(1, settings.maxQuests));
+  }, [
+    activeQuests,
+    settings.showCompleted,
+    settings.currentZoneOnly,
+    settings.maxQuests,
+    currentZoneId,
+  ]);
 
   const onWebsocketMessage = (message: any) => {
     const payload = message?.payload ?? message;
@@ -133,116 +210,325 @@ function QuestLog() {
 
   useListen("btwebsocketmessage", onWebsocketMessage);
 
-  const openMap = async () => {
-    if (isTauri) {
-      await openWindow({ WindowName: "Map" });
-      return;
-    }
+  const toggleQuestCollapsed = (questId: number) =>
+    setCollapsedQuestIds((current) => {
+      const next = new Set(current);
+      if (next.has(questId)) next.delete(questId);
+      else next.add(questId);
+      return next;
+    });
 
-    window.open("/btui/map", "btui-map");
-  };
+  const fontScale = FONT_SCALE[settings.fontSize] ?? 1;
+  const backing = Math.min(100, Math.max(0, settings.backgroundOpacity)) / 100;
 
   return (
     <BTUIWindow
       width={SIZE.Width}
       height={SIZE.Height}
       type={WindowType.QuestLog}
-      containerClassName={`w-[${SIZE.Width}px] h-[${SIZE.Height}px] bg-transparent`}
+      showDragHandle={false}
+      showDefaultCloseButton={false}
+      showResizeHandle={false}
+      containerClassName="bg-transparent"
       onWebsocketMessage={onWebsocketMessage}
     >
-      <section className="quest-log-overlay h-full w-full select-none overflow-hidden px-[10px] py-[8px] text-left ysabeau">
-        <div
-          className="quest-log-header"
-          style={{ height: TITLE_HEIGHT }}
-          data-tauri-drag-region
+      <section
+        ref={rootRef}
+        className="quest-log-overlay relative select-none overflow-hidden text-left ysabeau"
+        style={
+          {
+            width: SIZE.Width,
+            height: SIZE.Height,
+            "--ql-font": fontScale,
+            "--ql-backing": backing,
+            "--ql-quest": settings.questColor,
+            "--ql-objective": settings.objectiveColor,
+            "--ql-zone": settings.zoneColor,
+          } as CSSProperties
+        }
+      >
+        <header
+          className={`quest-log-header ${settings.locked ? "is-locked" : ""}`}
+          style={{ height: HEADER_HEIGHT }}
+          {...hitArea}
+          {...(settings.locked ? {} : { "data-tauri-drag-region": true })}
         >
           <button
-            className="quest-log-title"
+            className="quest-log-icon-button"
             type="button"
+            title={collapsed ? "Expand" : "Collapse"}
             onMouseDown={(event) => event.stopPropagation()}
-            onClick={openMap}
+            onClick={() => setCollapsed((value) => !value)}
           >
-            Objectives
+            {collapsed ? "+" : "−"}
           </button>
-          <div className="quest-log-count">
-            {isFetching ? "..." : trackedQuests.length}
-          </div>
-        </div>
+          <button
+            className="quest-log-title ysabeauBold text-btgold"
+            type="button"
+            title="Open the quest journal"
+            onMouseDown={(event) => event.stopPropagation()}
+            onClick={() => void openQuestInMap()}
+          >
+            Quests
+          </button>
+          <span className="quest-log-count">
+            {isFetching && !isFetched
+              ? "..."
+              : `${trackedQuests.length}/${activeQuests.length}`}
+          </span>
+          <button
+            className={`quest-log-icon-button ${showSettings ? "is-active" : ""}`}
+            type="button"
+            title="Settings"
+            aria-label="Quest tracker settings"
+            onMouseDown={(event) => event.stopPropagation()}
+            onClick={() => setShowSettings((value) => !value)}
+          >
+            {"⚙"}
+          </button>
+          <button
+            className="quest-log-icon-button"
+            type="button"
+            title="Close"
+            aria-label="Close quest tracker"
+            onMouseDown={(event) => event.stopPropagation()}
+            onClick={() => void hideCurrentBTUIWindow()}
+          >
+            {"×"}
+          </button>
+        </header>
 
-        <div className="quest-log-list mt-[5px] h-[270px] overflow-hidden">
-          {trackedQuests.length === 0 && isFetched && (
-            <div className="quest-log-empty">No tracked quests</div>
-          )}
+        {showSettings && (
+          <QuestLogSettingsPanel
+            settings={settings}
+            onChange={updateSettings}
+            onClose={() => setShowSettings(false)}
+          />
+        )}
 
-          {trackedQuests.map((quest) => {
-            const stepGroups = groupQuestSteps(quest.steps);
-            const visibleGroups = stepGroups
-              .filter((group) => !group.isComplete)
-              .slice(0, MAX_VISIBLE_GROUPS);
-            const groupsToRender =
-              visibleGroups.length > 0
-                ? visibleGroups
-                : stepGroups.slice(0, MAX_VISIBLE_GROUPS);
-            const questProgress = getQuestProgress(quest);
+        {!collapsed && !showSettings && (
+          <div className="quest-log-list">
+            {trackedQuests.length === 0 && isFetched && (
+              <div className="quest-log-empty">No tracked quests</div>
+            )}
 
-            return (
-              <div
-                key={quest.id}
-                className={`quest-log-entry ${
-                  quest.isComplete ? "is-complete" : ""
-                }`}
-              >
-                <div className="quest-log-entry-title-row">
-                  <div
-                    className={`quest-log-entry-title ${quest.nameColor ?? ""}`}
-                  >
-                    {quest.name}
+            {trackedQuests.map((quest) => {
+              const stepGroups = groupQuestSteps(quest.steps);
+              const openGroups = stepGroups.filter(
+                (group) => !group.isComplete,
+              );
+              const groupsToRender = settings.showAllObjectives
+                ? openGroups
+                : openGroups.slice(0, 1);
+              const questProgress = getQuestProgress(quest);
+              const isQuestCollapsed = collapsedQuestIds.has(quest.id);
+
+              return (
+                <div
+                  key={quest.id}
+                  className={`quest-log-entry ${quest.isComplete ? "is-complete" : ""}`}
+                >
+                  {quest.zone && (
+                    <div className="quest-log-zone">
+                      <span>{quest.zone}</span>
+                      <span className="quest-log-zone-rule" />
+                    </div>
+                  )}
+                  <div className="quest-log-entry-title-row">
+                    <button
+                      type="button"
+                      className="quest-log-entry-title"
+                      title={`${quest.name} - open in BTMap (right-click to fold)`}
+                      onClick={() => void openQuestInMap(quest.id)}
+                      onContextMenu={(event) => {
+                        event.preventDefault();
+                        toggleQuestCollapsed(quest.id);
+                      }}
+                      {...hitArea}
+                    >
+                      {quest.name}
+                      {quest.recommendedLevel ? (
+                        <span
+                          className={`quest-log-level ${quest.nameColor ?? ""}`}
+                        >
+                          {" "}
+                          (Lvl. {quest.recommendedLevel})
+                        </span>
+                      ) : null}
+                    </button>
                   </div>
-                  {quest.isComplete && <div className="quest-log-ready">!</div>}
-                </div>
 
-                {questProgress !== null && (
-                  <div className="quest-log-progress">
-                    <div style={{ width: `${questProgress}%` }} />
-                  </div>
-                )}
-
-                <div className="quest-log-steps">
-                  {groupsToRender.map((group) =>
-                    group.steps.map((step, index) => {
-                      const stepProgress = getStepProgress(step);
-
-                      return (
-                        <div key={step.id}>
-                          {index > 0 && (
-                            <div className="quest-log-step-or">or</div>
-                          )}
-                          <div
-                            className={`quest-log-step ${
-                              group.isComplete ? "is-complete" : ""
-                            }`}
-                          >
-                            <span className="quest-log-bullet" />
-                            <span className="quest-log-step-text">
-                              {step.description}
-                            </span>
-                            {stepProgress && (
-                              <span className="quest-log-step-count">
-                                {stepProgress.current}/{stepProgress.max}
-                              </span>
-                            )}
-                          </div>
+                  {!isQuestCollapsed && (
+                    <>
+                      {quest.isComplete ? (
+                        <div className="quest-log-step is-ready">
+                          <span className="quest-log-bullet" />
+                          <span className="quest-log-step-text">
+                            Ready to turn in
+                          </span>
                         </div>
-                      );
-                    }),
+                      ) : (
+                        groupsToRender.map((group) =>
+                          group.steps.map((step, index) => {
+                            const stepProgress = getStepProgress(step);
+                            return (
+                              <div key={step.id}>
+                                {index > 0 && (
+                                  <div className="quest-log-step-or">or</div>
+                                )}
+                                <div className="quest-log-step">
+                                  <span className="quest-log-bullet" />
+                                  <span className="quest-log-step-text">
+                                    {stepProgress && (
+                                      <span className="quest-log-step-count">
+                                        {stepProgress.current}/
+                                        {stepProgress.max}{" "}
+                                      </span>
+                                    )}
+                                    {step.description}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          }),
+                        )
+                      )}
+
+                      {settings.showProgressBars &&
+                        !quest.isComplete &&
+                        questProgress !== null && (
+                          <div className="quest-log-progress">
+                            <div style={{ width: `${questProgress}%` }} />
+                          </div>
+                        )}
+                    </>
                   )}
                 </div>
+              );
+            })}
+
+            {activeQuests.length > trackedQuests.length && (
+              <div className="quest-log-more">
+                +{activeQuests.length - trackedQuests.length} more in the
+                journal
               </div>
-            );
-          })}
-        </div>
+            )}
+          </div>
+        )}
       </section>
     </BTUIWindow>
+  );
+}
+
+function QuestLogSettingsPanel({
+  settings,
+  onChange,
+  onClose,
+}: {
+  settings: Required<QuestLogWindowSettings>;
+  onChange: (patch: Partial<QuestLogWindowSettings>) => void;
+  onClose: () => void;
+}) {
+  // Swatches, not <input type="color">: the in-game CEF surface has no popup
+  // widgets, so the native picker would never open.
+  const colorRow = (key: QuestLogColorKey, label: string) => (
+    <div className="quest-log-setting is-range">
+      <span>{label}</span>
+      <div className="quest-log-swatches">
+        {TEXT_COLORS.map((color) => (
+          <button
+            key={color}
+            type="button"
+            title={color}
+            aria-label={`${label}: ${color}`}
+            className={`quest-log-swatch ${
+              settings[key].toLowerCase() === color ? "is-active" : ""
+            }`}
+            style={{ background: color }}
+            onClick={() => onChange({ [key]: color })}
+          />
+        ))}
+      </div>
+    </div>
+  );
+
+  const toggle = (key: keyof QuestLogWindowSettings, label: string) => (
+    <label className="quest-log-setting">
+      <input
+        type="checkbox"
+        checked={!!settings[key]}
+        onChange={(event) => onChange({ [key]: event.target.checked })}
+      />
+      <span>{label}</span>
+    </label>
+  );
+
+  return (
+    <div className="quest-log-settings" {...hitArea}>
+      <label className="quest-log-setting is-range">
+        <span>Quests shown</span>
+        <input
+          type="range"
+          min={1}
+          max={10}
+          value={settings.maxQuests}
+          onChange={(event) =>
+            onChange({ maxQuests: Number(event.target.value) })
+          }
+        />
+        <span className="quest-log-setting-value">{settings.maxQuests}</span>
+      </label>
+      <label className="quest-log-setting is-range">
+        <span>Background</span>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={settings.backgroundOpacity}
+          onChange={(event) =>
+            onChange({ backgroundOpacity: Number(event.target.value) })
+          }
+        />
+        <span className="quest-log-setting-value">
+          {settings.backgroundOpacity === 0
+            ? "None"
+            : `${settings.backgroundOpacity}%`}
+        </span>
+      </label>
+      {colorRow("questColor", "Quest names")}
+      {colorRow("objectiveColor", "Objectives")}
+      {colorRow("zoneColor", "Zone headings")}
+      <label className="quest-log-setting is-range">
+        <span>Text size</span>
+        <select
+          value={settings.fontSize}
+          onChange={(event) =>
+            onChange({
+              fontSize: event.target
+                .value as QuestLogWindowSettings["fontSize"],
+            })
+          }
+        >
+          <option value="small">Small</option>
+          <option value="normal">Normal</option>
+          <option value="large">Large</option>
+        </select>
+      </label>
+      {toggle("showAllObjectives", "Show every objective")}
+      {toggle("showProgressBars", "Show progress bars")}
+      {toggle("showCompleted", "Show quests ready to turn in")}
+      {toggle("currentZoneOnly", "Only quests in my current zone")}
+      {toggle("locked", "Lock position")}
+      <div className="quest-log-settings-footer">
+        <button type="button" onClick={() => onChange(DEFAULT_SETTINGS)}>
+          Reset
+        </button>
+        <button type="button" onClick={onClose}>
+          Done
+        </button>
+      </div>
+    </div>
   );
 }
 

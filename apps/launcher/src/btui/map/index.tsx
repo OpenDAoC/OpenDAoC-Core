@@ -794,6 +794,11 @@ function Map() {
       return;
     }
     setSharedQuestError("");
+    // Whatever the panel was showing gives way to the requested quest (the
+    // /questsview overlay and chat links both land here).
+    setCustomRightSide("");
+    setNpcQuestMarker(null);
+    setFocusedMarkerId(null);
     onSelectQuest(quest);
   }, [sharedQuestRequest, quests, isFetched, onSelectQuest, updateMapSettings]);
 

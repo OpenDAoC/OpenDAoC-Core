@@ -5403,175 +5403,282 @@ button.guild-stat.is-active {
 }
 
 .quest-log-overlay {
-  color: rgba(255, 255, 255, 0.94);
-  font-size: 11px;
-  line-height: 1.12;
+  --ql-font: 1;
+  --ql-backing: 0.35;
+  color: #e5e5e5;
+  font-size: calc(13px * var(--ql-font));
+  line-height: 1.25;
+  /* Only [data-bt-hit-area] elements take the mouse; the native side makes the
+     rest of the window click-through. */
   pointer-events: none;
-  text-shadow:
-    1px 1px 1px rgba(0, 0, 0, 0.95),
-    0 0 5px rgba(0, 0, 0, 0.9);
+  text-shadow: 1px 1px 0 #000;
 }
 
+/* Matches the BTMap tab bar: black strip, neutral-800 rule, taupe underline. */
 .quest-log-header {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 4px;
+  height: 30px;
   pointer-events: auto;
   cursor: move;
-  border-bottom: 1px solid rgba(255, 220, 102, 0.38);
-  background: linear-gradient(
-    90deg,
-    rgba(20, 16, 4, 0.64) 0%,
-    rgba(30, 24, 5, 0.34) 72%,
-    transparent 100%
-  );
-  box-shadow: 0 1px 0 rgba(255, 242, 190, 0.08);
-  padding: 0 7px;
+  padding: 0 4px 0 6px;
+  /* 0.035 is invisible but above the bridge's alpha 8 cut-off, so a fully
+     transparent header can still be grabbed between its letters. */
+  background: rgba(0, 0, 0, max(calc(var(--ql-backing) + 0.45), 0.035));
+  border: 1px solid rgba(38, 38, 38, calc(var(--ql-backing) * 3));
+}
+
+.quest-log-header.is-locked {
+  cursor: default;
 }
 
 .quest-log-title {
   appearance: none;
+  flex: 1;
   border: 0;
-  background: transparent;
+  /* no background here: text-btgold paints the text with a clipped gradient */
   padding: 0;
-  color: #ffd84f;
+  text-align: left;
   cursor: pointer;
-  font-family:
-    Ysabeau Office,
-    serif;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-  pointer-events: auto;
+  font-size: calc(14px * var(--ql-font));
+  text-shadow: none;
+}
+
+.quest-log-title:hover {
+  filter: brightness(1.25);
 }
 
 .quest-log-count {
-  color: rgba(255, 244, 210, 0.78);
-  font-size: 10px;
-}
-
-.quest-log-list {
+  color: #a3a3a3;
+  font-size: calc(12px * var(--ql-font));
   padding-right: 4px;
 }
 
-.quest-log-entry {
-  margin-bottom: 6px;
-  padding: 5px 7px;
-  background: linear-gradient(
-    90deg,
-    rgba(0, 0, 0, 0.5) 0%,
-    rgba(0, 0, 0, 0.28) 58%,
-    rgba(0, 0, 0, 0.04) 100%
-  );
-  border-left: 2px solid rgba(255, 216, 79, 0.68);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 2px 6px rgba(0, 0, 0, 0.22);
+/* Same as BTMap's small bordered buttons (Info, abandon). */
+.quest-log-icon-button {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #404040;
+  background: #000;
+  color: #a3a3a3;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  text-shadow: none;
 }
 
-.quest-log-entry.is-complete {
-  border-left-color: rgba(255, 237, 138, 0.92);
+.quest-log-icon-button:hover,
+.quest-log-icon-button.is-active {
+  color: #e5e5e5;
+  border-color: #ac9f93;
+  background: #171717;
+}
+
+.quest-log-list {
+  border: 1px solid rgba(38, 38, 38, calc(var(--ql-backing) * 3));
+  border-top: 0;
+  background: rgba(10, 10, 10, calc(var(--ql-backing) * 1.6));
+}
+
+.quest-log-entry {
+  padding: 0 0 6px;
+  border-bottom: 1px solid rgba(23, 23, 23, calc(var(--ql-backing) * 3));
+}
+
+.quest-log-entry:last-child {
+  border-bottom: 0;
+}
+
+/* BTMap's zone divider: tiny tracked caps with a hairline after them. */
+.quest-log-zone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 16px;
+  padding: 0 10px;
+  background: rgba(0, 0, 0, calc(var(--ql-backing) * 2));
+  color: var(--ql-zone, #a3a3a3);
+  font-size: calc(10px * var(--ql-font));
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.quest-log-zone-rule {
+  flex: 1;
+  height: 1px;
+  background: rgba(38, 38, 38, max(calc(var(--ql-backing) * 3), 0.6));
 }
 
 .quest-log-entry-title-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 13px;
-  gap: 4px;
-  align-items: start;
+  display: flex;
+  min-width: 0;
+  padding: 4px 10px 1px;
 }
 
+/* The one interactive part of a quest: sized to its text so the empty row
+   beside it stays click-through. */
 .quest-log-entry-title {
-  min-width: 0;
+  appearance: none;
+  max-width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: rgba(255, 255, 255, 0.96);
-  font-size: 11px;
-  font-weight: 700;
+  text-align: left;
+  color: var(--ql-quest, #e5e5e5);
+  cursor: pointer;
+  font-size: calc(14px * var(--ql-font));
+  pointer-events: auto;
 }
 
-.quest-log-ready {
-  color: #ffd84f;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 12px;
-  text-align: right;
+.quest-log-entry-title:hover {
+  filter: brightness(1.25);
 }
 
-.quest-log-progress {
-  width: 100%;
-  height: 3px;
-  margin-top: 4px;
-  overflow: hidden;
-  background: rgba(0, 0, 0, 0.48);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+.quest-log-entry.is-complete .quest-log-entry-title {
+  color: #fef08a;
 }
 
-.quest-log-progress > div {
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 216, 79, 0.78) 0%,
-    rgba(255, 255, 255, 0.9) 100%
-  );
-}
-
-.quest-log-steps {
-  margin-top: 3px;
+.quest-log-level {
+  font-weight: 400;
 }
 
 .quest-log-step {
   display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) auto;
-  gap: 3px;
+  grid-template-columns: 9px minmax(0, 1fr);
+  gap: 2px;
   align-items: start;
-  min-height: 14px;
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 10px;
+  margin-top: 2px;
+  padding: 0 10px 0 14px;
+  color: var(--ql-objective, #a3a3a3);
+  font-size: calc(12px * var(--ql-font));
 }
 
-.quest-log-step.is-complete {
-  color: rgba(255, 255, 255, 0.68);
+.quest-log-step.is-ready {
+  color: #fef08a;
 }
 
 .quest-log-step-or {
-  padding-left: 11px;
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 9px;
+  padding-left: 15px;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: calc(9px * var(--ql-font));
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 .quest-log-bullet {
-  width: 4px;
-  height: 4px;
-  margin-top: 5px;
-  background: #ffd84f;
-  box-shadow: 0 0 4px rgba(255, 216, 79, 0.56);
+  width: 3px;
+  height: 3px;
+  margin-top: 0.5em;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .quest-log-step-text {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .quest-log-step-count {
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 10px;
-  padding-left: 3px;
+  color: var(--ql-objective, #e5e5e5);
+  filter: brightness(1.3);
+  font-weight: 700;
 }
 
-.quest-log-empty {
+.quest-log-progress {
+  height: 3px;
+  margin: 4px 10px 0 25px;
+  overflow: hidden;
+  background: #262626;
+}
+
+.quest-log-progress > div {
+  height: 100%;
+  background: #ac9f93;
+}
+
+.quest-log-empty,
+.quest-log-more {
+  padding: 4px 6px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: calc(11px * var(--ql-font));
+  font-style: italic;
+}
+
+.quest-log-settings {
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 1px solid #262626;
+  border-top: 0;
+  background: rgba(10, 10, 10, 0.95);
+  pointer-events: auto;
+  text-shadow: none;
+  font-size: 12px;
+}
+
+.quest-log-setting {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  cursor: pointer;
+}
+
+.quest-log-setting.is-range > span:first-child {
+  width: 88px;
+  flex-shrink: 0;
+}
+
+.quest-log-setting input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: #ac9f93;
+}
+
+.quest-log-setting input[type="checkbox"] {
+  accent-color: #ac9f93;
+}
+
+.quest-log-setting select {
+  flex: 1;
+  background: #000;
+  color: #e5e5e5;
+  border: 1px solid #404040;
+  border-radius: 0;
+  padding: 1px 4px;
+}
+
+.quest-log-setting-value {
+  width: 34px;
+  text-align: right;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.quest-log-settings-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
   margin-top: 8px;
-  padding: 7px;
-  color: rgba(255, 255, 255, 0.76);
-  background: linear-gradient(
-    90deg,
-    rgba(0, 0, 0, 0.42) 0%,
-    rgba(0, 0, 0, 0.08) 100%
-  );
+}
+
+.quest-log-settings-footer button {
+  padding: 2px 10px;
+  border: 1px solid #404040;
+  border-radius: 0;
+  background: #000;
+  color: #d4d4d4;
+  cursor: pointer;
+}
+
+.quest-log-settings-footer button:hover {
+  background: rgba(255, 210, 0, 0.2);
 }
 /* Medieval Progress Bar Animations */
 @keyframes medievalGlow {
@@ -6049,4 +6156,24 @@ filter: brightness(0) saturate(100%) invert(17%) sepia(100%) saturate(7500%) hue
 .btui-tabs-n-companion .btui-tabs-n-tab[aria-disabled="true"] {
   border-color: rgba(30, 30, 30, 0.96);
   background: rgba(4, 4, 4, 0.94);
+}
+
+.quest-log-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  flex: 1;
+}
+
+.quest-log-swatch {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 1px solid #404040;
+  cursor: pointer;
+}
+
+.quest-log-swatch.is-active {
+  outline: 1px solid #fff;
+  outline-offset: 1px;
 }

@@ -158,6 +158,28 @@ export interface MapWindowSettings {
   showQuestsPanel?: boolean;
 }
 
+/** The /questsview objectives overlay. */
+export interface QuestLogWindowSettings {
+  /** Most quests the overlay lists at once. */
+  maxQuests?: number;
+  /** Every open objective per quest rather than just the next one. */
+  showAllObjectives?: boolean;
+  showProgressBars?: boolean;
+  /** List quests that are ready to hand in. */
+  showCompleted?: boolean;
+  /** Only list quests in the zone the player is standing in. */
+  currentZoneOnly?: boolean;
+  /** CSS colours for quest names, objective lines and zone headings. */
+  questColor?: string;
+  objectiveColor?: string;
+  zoneColor?: string;
+  /** 0-100: how dark the backing behind each quest is. */
+  backgroundOpacity?: number;
+  fontSize?: "small" | "normal" | "large";
+  /** A locked overlay cannot be dragged by its header. */
+  locked?: boolean;
+}
+
 export interface InventoryWindowSettings {
   showWeaponsTab?: boolean;
   /** Compare a hovered item against the equipped one in its slot. */
@@ -187,6 +209,7 @@ export interface MovingOpacitySettings {
 export interface BtuiRendererOptions {
   mapSettings?: MapWindowSettings;
   inventorySettings?: InventoryWindowSettings;
+  questLogSettings?: QuestLogWindowSettings;
   /** Per-window opacity, keyed by `WindowType` name. Position and scale are the
    *  native bridge's to keep, in %LOCALAPPDATA%\Blackthorn\btui-cef-layout;
    *  opacity is drawn by the renderer alone, so it is kept here. */

@@ -190,8 +190,8 @@ const descriptors: Record<string, WindowDescriptor> = {
   QuestLog: {
     route: "/btui/questlog",
     label: "questlog",
-    width: 275,
-    height: 310,
+    width: 300,
+    height: 520,
   },
   Form: { route: "/btui/form", label: "form", width: 520, height: 430 },
   BTForm: { route: "/btui/form", label: "form", width: 520, height: 430 },
@@ -1874,6 +1874,37 @@ export function registerCompatibilityCommands(): void {
       const ignore = within && cursor.y > bounds.y + titleHeight;
       window.setIgnoreMouseEvents(ignore, { forward: true });
       return ignore;
+    },
+  );
+  // The rectangles (page CSS pixels) a mostly click-through window takes the
+  // mouse in; everywhere else in the window passes to the game behind it.
+  registerCommand(
+    "set_current_window_clickthrough_hit_areas",
+    (args, context) => {
+      const window = senderWindow(context.senderId);
+      const rects = Array.isArray(args?.rects) ? args.rects : [];
+      const cursor = screen.getCursorScreenPoint();
+      const bounds = window.getContentBounds();
+      const zoom = window.webContents.getZoomFactor() || 1;
+      const x = (cursor.x - bounds.x) / zoom;
+      const y = (cursor.y - bounds.y) / zoom;
+      const inside = rects.some((rect: unknown) => {
+        if (!rect || typeof rect !== "object") return false;
+        const r = rect as Record<string, unknown>;
+        const left = Number(r.x);
+        const top = Number(r.y);
+        const width = Number(r.width);
+        const height = Number(r.height);
+        return (
+          [left, top, width, height].every(Number.isFinite) &&
+          x >= left &&
+          x <= left + width &&
+          y >= top &&
+          y <= top + height
+        );
+      });
+      window.setIgnoreMouseEvents(!inside, { forward: true });
+      return !inside;
     },
   );
   registerCommand("set_mouse_enabled", (args, context) => {

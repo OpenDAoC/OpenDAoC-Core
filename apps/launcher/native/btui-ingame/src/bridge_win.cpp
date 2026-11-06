@@ -1,3 +1,4 @@
+#include "btui/edge_hit_mask.h"
 #include "btui/spec_swap.h"
 #include "btui/shared_surface.h"
 #include "btui/clipboard_paste_policy.h"
@@ -2789,7 +2790,11 @@ std::optional<HitResult> HitTest(POINT client)
             const std::size_t alpha = static_cast<std::size_t>(hit.relative.y) *
                 frame.stride +
                 static_cast<std::size_t>(hit.relative.x) * 4U + 3U;
-            if (frame.pixels[alpha] < 8U && !is_resize_grip)
+            const bool masked_out = btui::UsesEdgeHitMask(window->descriptor.key) &&
+                !btui::EdgeHitMaskAllows(frame.pixels, frame.stride, frame.width,
+                    frame.height, static_cast<std::uint32_t>(hit.relative.x),
+                    static_cast<std::uint32_t>(hit.relative.y));
+            if ((frame.pixels[alpha] < 8U || masked_out) && !is_resize_grip)
             {
                 window->surface.ReleaseLatest(frame);
                 continue;
