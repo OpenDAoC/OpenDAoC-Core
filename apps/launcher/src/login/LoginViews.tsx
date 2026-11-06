@@ -5,7 +5,6 @@ import {
 } from "./useCheckForClientUpdates";
 import DAoCButton from "../btui/components/DAoCButton";
 import WebHamburgerMenu from "../btui/components/WebHamburgerMenu";
-import WebHamburgerMenuOptions from "../btui/components/WebHamburgerMenuOptions";
 import { Config } from "../models/config";
 import { CONFIG } from "../config";
 import { isTauri } from "../http/http";
@@ -21,6 +20,8 @@ import {
   RecoveryActionResponse,
 } from "./useLoginActions";
 import FriendProfileModal from "./components/FriendProfileModal.tsx";
+import LauncherLfgListings from "./components/LauncherLfgListings";
+import LauncherRecruitProgress from "./components/LauncherRecruitProgress";
 import RecruitModal from "./components/RecruitModal";
 import { FriendClassSprite } from "./classSprites";
 import {
@@ -197,6 +198,306 @@ function ProgressAction({ label, percent }: ProgressActionProps) {
       <span className="li-patch-bar-label">
         {label} {clampedPercent}%
       </span>
+    </div>
+  );
+}
+
+const ENTRY_PREVIEW_OPTIONS = [
+  { value: "live", label: "Live" },
+  { value: "ready", label: "Enter" },
+  { value: "verifying", label: "Verify" },
+  { value: "scanning", label: "Scan" },
+  { value: "patching", label: "Patch" },
+  { value: "repairing", label: "Repair" },
+  { value: "installing", label: "Install" },
+  { value: "retry", label: "Retry" },
+  { value: "queued", label: "Queue" },
+  { value: "joining", label: "Join" },
+  { value: "playing", label: "Playing" },
+  { value: "set-directory", label: "Set Path" },
+] as const;
+
+type EntryPreviewMode = (typeof ENTRY_PREVIEW_OPTIONS)[number]["value"];
+
+interface RealmEntryControlsProps {
+  hasGamePath: boolean;
+  configLoaded: boolean;
+  gameRunning: boolean;
+  activeUpdateProgress: ClientUpdateState | null;
+  verificationInProgress: boolean;
+  verificationPercent: number;
+  clientPreflightError: string;
+  clientRepairNeeded: boolean;
+  liveClientPreflight: LiveClientPreflightState;
+  serverConnectionError: string;
+  queueState: LauncherQueueState;
+  queueStatusMessage: string;
+  showQueueReadyButton: boolean;
+  staffOnlyEntryDisabled: boolean;
+  launcherFeedback: string;
+  showWindowsLaunchHelp: boolean;
+  entryPreview: EntryPreviewMode;
+  onPlayNow: () => void | Promise<void>;
+  onLeaveQueue: () => void;
+  onOpenSetGamePath: () => void;
+  onRetryClientCheck: () => void;
+  onInstallGame: () => void;
+  onPatchClient: () => void;
+  onOpenSettings: () => void;
+}
+
+function RealmEntryControls({
+  hasGamePath,
+  configLoaded,
+  gameRunning,
+  activeUpdateProgress,
+  verificationInProgress,
+  verificationPercent,
+  clientPreflightError,
+  clientRepairNeeded,
+  liveClientPreflight,
+  serverConnectionError,
+  queueState,
+  queueStatusMessage,
+  showQueueReadyButton,
+  staffOnlyEntryDisabled,
+  launcherFeedback,
+  showWindowsLaunchHelp,
+  entryPreview,
+  onPlayNow,
+  onLeaveQueue,
+  onOpenSetGamePath,
+  onRetryClientCheck,
+  onInstallGame,
+  onPatchClient,
+  onOpenSettings,
+}: RealmEntryControlsProps) {
+  if (entryPreview !== "live") {
+    return (
+      <div className="li-realm-entry">
+        <div className="li-realm-entry-control" aria-live="polite">
+          {entryPreview === "verifying" && (
+            <ProgressAction label="Verifying" percent={48} />
+          )}
+          {entryPreview === "scanning" && (
+            <ProgressAction label="Scanning" percent={34} />
+          )}
+          {entryPreview === "patching" && (
+            <ProgressAction label="Patching" percent={67} />
+          )}
+          {entryPreview === "repairing" && (
+            <ProgressAction label="Repairing" percent={52} />
+          )}
+          {entryPreview === "installing" && (
+            <ProgressAction label="Installing" percent={26} />
+          )}
+          {entryPreview === "set-directory" && (
+            <button type="button" className="li-action-btn li-rail-action">
+              Set Game Directory
+            </button>
+          )}
+          {entryPreview === "retry" && (
+            <button type="button" className="li-action-btn li-rail-action">
+              Retry
+            </button>
+          )}
+          {entryPreview === "queued" && (
+            <div className="flex w-full flex-col items-center gap-3">
+              <button type="button" className="li-action-btn li-rail-action">
+                Leave Queue
+              </button>
+            </div>
+          )}
+          {entryPreview === "ready" && (
+            <button
+              type="button"
+              className="li-action-btn li-action-btn--queue-ready li-rail-action"
+            >
+              Enter
+            </button>
+          )}
+          {entryPreview === "joining" && (
+            <button
+              type="button"
+              disabled
+              className="li-action-btn li-action-btn--checking li-rail-action"
+            >
+              <span>Joining realm...</span>
+            </button>
+          )}
+          {entryPreview === "playing" && (
+            <div className="li-action-btn li-action-btn--checking li-rail-action text-center [text-indent:0] pointer-events-none cursor-default opacity-[0.82]">
+              <span>Playing...</span>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="li-realm-entry">
+      <div className="li-realm-entry-control" aria-live="polite">
+        {!configLoaded ? (
+          <ProgressAction
+            key="rail-startup-verification-progress"
+            label="Verifying"
+            percent={verificationPercent}
+          />
+        ) : !hasGamePath ? (
+          <button
+            className="li-action-btn li-rail-action"
+            onClick={onOpenSetGamePath}
+          >
+            Set Game Directory
+          </button>
+        ) : gameRunning ? (
+          <div className="li-action-btn li-action-btn--checking li-rail-action text-center [text-indent:0] pointer-events-none cursor-default opacity-[0.82]">
+            <span>Playing...</span>
+          </div>
+        ) : activeUpdateProgress ? (
+          <ProgressAction
+            key="rail-patching-progress"
+            label={
+              activeUpdateProgress.stage === "Scanning Files"
+                ? "Scanning"
+                : activeUpdateProgress.stage === "Preparing" ||
+                    activeUpdateProgress.stage === "Verifying Files"
+                  ? "Verifying"
+                  : activeUpdateProgress.operation === "repairing" ||
+                      (activeUpdateProgress.operation === "entering-realm" &&
+                        activeUpdateProgress.stage === "Installing")
+                    ? "Repairing"
+                    : activeUpdateProgress.stage === "Installing"
+                      ? "Installing"
+                      : "Patching"
+            }
+            percent={
+              isNaN(activeUpdateProgress.percent)
+                ? 0
+                : activeUpdateProgress.percent
+            }
+          />
+        ) : verificationInProgress ? (
+          <ProgressAction
+            key="rail-verification-progress"
+            label="Verifying"
+            percent={verificationPercent}
+          />
+        ) : clientPreflightError ? (
+          <div className="flex w-full flex-col items-center gap-3">
+            <textarea
+              className="li-verification-error w-full"
+              aria-label="Client verification error details"
+              value={clientPreflightError}
+              readOnly
+              spellCheck={false}
+            />
+            <button
+              className="li-action-btn li-rail-action"
+              onClick={onRetryClientCheck}
+            >
+              Retry
+            </button>
+          </div>
+        ) : clientRepairNeeded ? (
+          <button
+            className="li-action-btn li-rail-action"
+            onClick={
+              liveClientPreflight.presentFiles > 0
+                ? onPatchClient
+                : onInstallGame
+            }
+          >
+            {liveClientPreflight.presentFiles > 0
+              ? "Repair Game Files"
+              : "Install Game"}
+          </button>
+        ) : serverConnectionError ? (
+          <div className="li-inline-feedback li-rail-feedback" role="alert">
+            {serverConnectionError}
+          </div>
+        ) : queueState.flowState === "queued" ? (
+          <div className="flex w-full flex-col items-center gap-3">
+            <button
+              className="li-action-btn li-rail-action"
+              onClick={onLeaveQueue}
+            >
+              Leave Queue
+            </button>
+          </div>
+        ) : showQueueReadyButton ? (
+          <button
+            type="button"
+            disabled={staffOnlyEntryDisabled}
+            className={`li-action-btn li-rail-action ${
+              staffOnlyEntryDisabled
+                ? "cursor-not-allowed opacity-45"
+                : "li-action-btn--queue-ready"
+            }`}
+            title={
+              staffOnlyEntryDisabled
+                ? "The realm is currently restricted to staff."
+                : undefined
+            }
+            onClick={onPlayNow}
+          >
+            Enter
+          </button>
+        ) : queueState.flowState === "requesting_queue" ||
+          queueState.flowState === "launching" ? (
+          <button
+            type="button"
+            disabled
+            className="li-action-btn li-action-btn--checking li-rail-action"
+          >
+            <span>{queueStatusMessage}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={`li-action-btn li-rail-action ${
+              staffOnlyEntryDisabled ? "cursor-not-allowed opacity-45" : ""
+            }`}
+            disabled={staffOnlyEntryDisabled}
+            title={
+              staffOnlyEntryDisabled
+                ? "The realm is currently restricted to staff."
+                : undefined
+            }
+            onClick={onPlayNow}
+          >
+            Enter
+          </button>
+        )}
+      </div>
+
+      {launcherFeedback && (
+        <div
+          className="li-inline-feedback li-rail-feedback"
+          role="alert"
+          style={{ color: queueState.error ? "#fca5a5" : undefined }}
+        >
+          {launcherFeedback}
+        </div>
+      )}
+
+      {showWindowsLaunchHelp && (
+        <div className="li-inline-feedback li-rail-feedback" role="status">
+          <strong>Still preparing the game?</strong>
+          <div>
+            Older Windows laptops may take several minutes to prepare the
+            in-game UI. Check Settings for the troubleshooting options.
+          </div>
+          <button
+            type="button"
+            className="li-action-btn li-rail-action mt-3"
+            onClick={onOpenSettings}
+          >
+            Open Settings
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -624,7 +925,7 @@ export function LauncherWelcomeLayout({
   const isStaffOnly = serverStats.accessState === "staff_only";
 
   return (
-    <div className="launcher-login-shell relative flex h-full w-full flex-col overflow-hidden rounded-[22px] text-white">
+    <div className="launcher-login-shell relative flex h-full w-full flex-col overflow-hidden text-white">
       <div className="launcher-login-background" />
       <div className="launcher-login-overlay" />
 
@@ -651,7 +952,6 @@ export function LauncherWelcomeLayout({
             <div className="launcher-login-stage-shade" />
 
             <div className="relative z-10 flex w-full max-w-[480px] flex-col items-center text-center">
-              <div className="launcher-hero-badge">Beta</div>
               <img
                 src="/blackthorn_banner_final.webp"
                 alt="Blackthorn"
@@ -1237,10 +1537,13 @@ export function LoggedInView({
     React.useState(false);
   const [recommendedRequestBusy, setRecommendedRequestBusy] =
     React.useState<string>("");
+  const [entryPreview, setEntryPreview] =
+    React.useState<EntryPreviewMode>("live");
   const [showWindowsLaunchHelp, setShowWindowsLaunchHelp] =
     React.useState(false);
   const [selectedFriend, setSelectedFriend] =
     React.useState<LauncherFriendSummary | null>(null);
+  const friendOverlayOpen = isAddFriendModalOpen || selectedFriend !== null;
   const activeUpdateState = clientUpdateState;
   const activeUpdateProgress =
     activeUpdateState?.status === "checking" ||
@@ -1391,7 +1694,9 @@ export function LoggedInView({
     "";
 
   return (
-    <div className="li-layout">
+    <div
+      className={`li-layout${friendOverlayOpen ? " li-layout-friend-overlay-open" : ""}`}
+    >
       {isRecruitOpen && (
         <RecruitModal onClose={() => setIsRecruitOpen(false)} />
       )}
@@ -1403,12 +1708,6 @@ export function LoggedInView({
             onClick={() => setIsAccountMenuOpen((v) => !v)}
             aria-label="Account menu"
           >
-            <img
-              src="/icon.png"
-              className="li-avatar"
-              alt=""
-              draggable={false}
-            />
             <span className="li-account-name">
               {previewHome.displayName ? (
                 <>
@@ -1441,25 +1740,6 @@ export function LoggedInView({
               <path d="m6 9 6 6 6-6" />
             </svg>
           </button>
-          <button
-            className="li-topbar-settings"
-            onClick={onOpenSettings}
-            aria-label="Settings"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.5}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
-            Settings
-          </button>
           {isAccountMenuOpen && (
             <>
               <div
@@ -1467,29 +1747,6 @@ export function LoggedInView({
                 onClick={() => setIsAccountMenuOpen(false)}
               />
               <div className="li-account-menu">
-                <button
-                  className="li-account-menu-item"
-                  onClick={() => {
-                    setIsAccountMenuOpen(false);
-                    setIsRecruitOpen(true);
-                  }}
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={1.5}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                    <circle cx="9" cy="7" r="4" />
-                    <line x1="19" y1="8" x2="19" y2="14" />
-                    <line x1="22" y1="11" x2="16" y2="11" />
-                  </svg>
-                  Recruit a Friend
-                </button>
                 <button
                   className="li-account-menu-item li-account-menu-item-danger"
                   onClick={() => {
@@ -1515,33 +1772,28 @@ export function LoggedInView({
               </div>
             </>
           )}
-        </div>
-        <div data-tauri-drag-region className="li-topbar-drag" />
-        <div className="li-topbar-right">
           <button
-            className={`li-wbtn${hasGamePath && !clientUpdateInProgress ? "" : " opacity-45"}`}
-            onClick={
-              hasGamePath && !clientUpdateInProgress ? onPatchClient : undefined
-            }
-            aria-label="Patch Client"
-            title="Patch Client"
-            disabled={!hasGamePath || clientUpdateInProgress}
+            className="li-topbar-settings"
+            onClick={onOpenSettings}
+            aria-label="Settings"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              fill="none"
               viewBox="0 0 24 24"
-              strokeWidth={1.5}
+              fill="none"
               stroke="currentColor"
-              className="w-3.5 h-3.5"
+              strokeWidth={1.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M14.25 6.75a4.5 4.5 0 0 0-6 6L3 18l3 3 5.25-5.25a4.5 4.5 0 0 0 6-6l-2.25 2.25-3-3 2.25-2.25Z"
-              />
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+              <circle cx="12" cy="12" r="3" />
             </svg>
+            Settings
           </button>
+        </div>
+        <div data-tauri-drag-region className="li-topbar-drag" />
+        <div className="li-topbar-right">
           <button
             className="li-wbtn"
             onClick={onMinimize}
@@ -1583,6 +1835,180 @@ export function LoggedInView({
 
       {/* ── Body: center + friends rail ── */}
       <div className="li-body">
+        <aside className="li-launcher-rail" aria-label="Launcher navigation">
+          <div className="li-launcher-brand">
+            <img
+              src="/blackthorn_banner_final.webp"
+              className="li-logo"
+              alt="Blackthorn"
+              draggable={false}
+            />
+          </div>
+
+          <nav className="li-launcher-nav" aria-label="Blackthorn links">
+            <button
+              type="button"
+              className="li-launcher-nav-link"
+              onClick={() =>
+                void openShell("https://blackthorn-daoc.com/forum")
+              }
+            >
+              <span className="li-launcher-nav-icon" aria-hidden="true">
+                ◆
+              </span>
+              Forum
+            </button>
+            <button
+              type="button"
+              className="li-launcher-nav-link"
+              onClick={() =>
+                void openShell("https://herald.blackthorn-daoc.com/keeps")
+              }
+            >
+              <span className="li-launcher-nav-icon" aria-hidden="true">
+                ◇
+              </span>
+              WarMap
+            </button>
+            <button
+              type="button"
+              className="li-launcher-nav-link"
+              onClick={() =>
+                void openShell("https://blackthorn-daoc.com/forum?forum=102")
+              }
+            >
+              <span className="li-launcher-nav-icon" aria-hidden="true">
+                +
+              </span>
+              Help
+            </button>
+          </nav>
+
+          {import.meta.env.DEV && (
+            <div className="li-entry-preview-tools">
+              <div className="li-entry-preview-heading">
+                <span>Enter preview</span>
+                {entryPreview !== "live" && (
+                  <button type="button" onClick={() => setEntryPreview("live")}>
+                    Reset
+                  </button>
+                )}
+              </div>
+              <div className="li-entry-preview-grid">
+                {ENTRY_PREVIEW_OPTIONS.map((option) => (
+                  <button
+                    type="button"
+                    key={option.value}
+                    className={
+                      entryPreview === option.value
+                        ? "li-entry-preview-option is-active"
+                        : "li-entry-preview-option"
+                    }
+                    aria-pressed={entryPreview === option.value}
+                    onClick={() => setEntryPreview(option.value)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="li-launcher-rail-spacer" />
+
+          <div className="li-queue-status-slot" aria-live="polite">
+            {(queueState.flowState === "queued" ||
+              entryPreview === "queued") && (
+              <div className="li-queue-status li-queue-status-above-controls">
+                {entryPreview === "queued"
+                  ? "Waiting in Queue #3"
+                  : queueStatusMessage}
+              </div>
+            )}
+          </div>
+
+          <div className="li-realm-controls-group">
+            <div className="li-rail-status-row">
+              <div className="li-rail-status li-rail-status-before-entry">
+                <span
+                  className={`li-status-dot ${isOffline ? "li-status-dot-offline" : isStaffOnly ? "li-status-dot-staff" : "li-status-dot-online"}`}
+                />
+                <span>
+                  {isOffline
+                    ? "Realm offline"
+                    : isStaffOnly
+                      ? "Staff only"
+                      : "Realm online"}
+                </span>
+              </div>
+              <button
+                className={`li-rail-patch-btn${hasGamePath && !clientUpdateInProgress ? "" : " opacity-45"}`}
+                onClick={
+                  hasGamePath && !clientUpdateInProgress
+                    ? onPatchClient
+                    : undefined
+                }
+                aria-label="Patch Client"
+                title="Patch Client"
+                disabled={!hasGamePath || clientUpdateInProgress}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M14.25 6.75a4.5 4.5 0 0 0-6 6L3 18l3 3 5.25-5.25a4.5 4.5 0 0 0 6-6l-2.25 2.25-3-3 2.25-2.25Z"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            {!hasWebShellContent &&
+              !previewHome.requiresDisplayName &&
+              !(
+                isEmailRecoveryUiEnabled &&
+                previewHome.requiresEmailVerification
+              ) &&
+              isTauri && (
+                <RealmEntryControls
+                  hasGamePath={hasGamePath}
+                  configLoaded={configLoaded}
+                  gameRunning={gameRunning}
+                  activeUpdateProgress={activeUpdateProgress}
+                  verificationInProgress={verificationInProgress}
+                  verificationPercent={verificationPercent}
+                  clientPreflightError={clientPreflightError}
+                  clientRepairNeeded={clientRepairNeeded}
+                  liveClientPreflight={liveClientPreflight}
+                  serverConnectionError={serverConnectionError}
+                  queueState={queueState}
+                  queueStatusMessage={queueStatusMessage}
+                  showQueueReadyButton={showQueueReadyButton}
+                  staffOnlyEntryDisabled={staffOnlyEntryDisabled}
+                  launcherFeedback={launcherFeedback}
+                  showWindowsLaunchHelp={showWindowsLaunchHelp}
+                  entryPreview={entryPreview}
+                  onPlayNow={onPlayNow}
+                  onLeaveQueue={onLeaveQueue}
+                  onOpenSetGamePath={onOpenSetGamePath}
+                  onRetryClientCheck={onRetryClientCheck}
+                  onInstallGame={onInstallGame}
+                  onPatchClient={onPatchClient}
+                  onOpenSettings={onOpenSettings}
+                />
+              )}
+          </div>
+
+          <div className="li-launcher-rail-footer">
+            <span className="li-rail-version">Launcher v{version}</span>
+          </div>
+        </aside>
+
         {/* Center content */}
         <div className="li-center">
           {hasWebShellContent ? (
@@ -1594,13 +2020,6 @@ export function LoggedInView({
             </>
           ) : (
             <>
-              <div className="li-beta-badge">Beta</div>
-              <img
-                src="/blackthorn_banner_final.webp"
-                className="li-logo"
-                alt="Blackthorn"
-                draggable={false}
-              />
               {previewHome.requiresDisplayName ? (
                 <div className="li-onboarding-overlay">
                   <DisplayNameEditor
@@ -1614,214 +2033,15 @@ export function LoggedInView({
                 </div>
               ) : isEmailRecoveryUiEnabled &&
                 previewHome.requiresEmailVerification ? (
-                <div className="li-onboarding-overlay">
-                  <EmailVerificationEditor
-                    maskedEmail={previewHome.maskedEmail}
-                    onStartVerification={onStartEmailVerification}
-                    onConfirmVerification={onConfirmEmailVerification}
-                  />
-                </div>
-              ) : isTauri && !configLoaded ? (
-                <ProgressAction
-                  key="startup-verification-progress"
-                  label="Verifying Files"
-                  percent={verificationPercent}
-                />
-              ) : isTauri && !hasGamePath ? (
                 <>
-                  <button className="li-action-btn" onClick={onOpenSetGamePath}>
-                    Set Game Directory
-                  </button>
-                </>
-              ) : isTauri ? (
-                <>
-                  <div
-                    className="flex flex-col items-center justify-center"
-                    style={{
-                      height: "72px",
-                      overflow:
-                        showQueueReadyButton ||
-                        queueState.flowState === "queued" ||
-                        !!clientPreflightError ||
-                        !!serverConnectionError
-                          ? "visible"
-                          : "hidden",
-                    }}
-                  >
-                    {gameRunning ? (
-                      <div
-                        className="li-action-btn li-action-btn--checking mx-auto text-center [text-indent:0] pointer-events-none cursor-default opacity-[0.82]"
-                        aria-live="polite"
-                      >
-                        <span>Playing...</span>
-                      </div>
-                    ) : activeUpdateProgress ? (
-                      <ProgressAction
-                        key="patching-progress"
-                        label={
-                          activeUpdateProgress.stage === "Scanning Files"
-                            ? "Scanning Files"
-                            : activeUpdateProgress.stage === "Preparing" ||
-                                activeUpdateProgress.stage === "Verifying Files"
-                              ? "Verifying Files"
-                              : activeUpdateProgress.operation ===
-                                    "repairing" ||
-                                  (activeUpdateProgress.operation ===
-                                    "entering-realm" &&
-                                    activeUpdateProgress.stage === "Installing")
-                                ? "Repairing"
-                                : activeUpdateProgress.stage === "Installing"
-                                  ? "Installing"
-                                  : "Patching"
-                        }
-                        percent={
-                          isNaN(activeUpdateProgress.percent)
-                            ? 0
-                            : activeUpdateProgress.percent
-                        }
-                      />
-                    ) : verificationInProgress ? (
-                      <ProgressAction
-                        key="verification-progress"
-                        label="Verifying Files"
-                        percent={verificationPercent}
-                      />
-                    ) : clientPreflightError ? (
-                      <div
-                        className="flex w-full max-w-[440px] flex-col items-center gap-3"
-                        role="alert"
-                      >
-                        <textarea
-                          className="li-verification-error"
-                          aria-label="Client verification error details"
-                          value={clientPreflightError}
-                          readOnly
-                          spellCheck={false}
-                        />
-                        <button
-                          className="li-action-btn"
-                          onClick={onRetryClientCheck}
-                        >
-                          Retry Verification
-                        </button>
-                      </div>
-                    ) : clientRepairNeeded ? (
-                      <button
-                        className="li-action-btn"
-                        onClick={
-                          liveClientPreflight.presentFiles > 0
-                            ? onPatchClient
-                            : onInstallGame
-                        }
-                      >
-                        {liveClientPreflight.presentFiles > 0
-                          ? "Repair Game Files"
-                          : "Install Game"}
-                      </button>
-                    ) : serverConnectionError ? (
-                      <div
-                        className="li-inline-feedback"
-                        role="alert"
-                        style={{
-                          maxWidth: "440px",
-                          margin: 0,
-                          textAlign: "center",
-                          color: "#fca5a5",
-                        }}
-                      >
-                        {serverConnectionError}
-                      </div>
-                    ) : queueState.flowState === "queued" ? (
-                      <div className="flex w-full max-w-[420px] flex-col items-center gap-3">
-                        <div className="w-full rounded-md border border-white/10 bg-black/40 px-4 py-3 text-center text-sm tracking-[0.12em] text-neutral-200">
-                          {queueStatusMessage}
-                        </div>
-                        <button
-                          className="li-action-btn"
-                          onClick={onLeaveQueue}
-                        >
-                          Leave Queue
-                        </button>
-                      </div>
-                    ) : showQueueReadyButton ? (
-                      <button
-                        type="button"
-                        disabled={staffOnlyEntryDisabled}
-                        className={`li-action-btn ${
-                          staffOnlyEntryDisabled
-                            ? "cursor-not-allowed opacity-45"
-                            : "li-action-btn--queue-ready"
-                        }`}
-                        title={
-                          staffOnlyEntryDisabled
-                            ? "The realm is currently restricted to staff."
-                            : undefined
-                        }
-                        onClick={onPlayNow}
-                      >
-                        Enter the Realm
-                      </button>
-                    ) : queueState.flowState === "requesting_queue" ||
-                      queueState.flowState === "launching" ? (
-                      <button
-                        type="button"
-                        disabled
-                        className="li-action-btn li-action-btn--checking"
-                      >
-                        <span>{queueStatusMessage}</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className={`li-action-btn ${
-                          staffOnlyEntryDisabled
-                            ? "cursor-not-allowed opacity-45"
-                            : ""
-                        }`}
-                        disabled={staffOnlyEntryDisabled}
-                        title={
-                          staffOnlyEntryDisabled
-                            ? "The realm is currently restricted to staff."
-                            : undefined
-                        }
-                        onClick={onPlayNow}
-                      >
-                        Enter the Realm
-                      </button>
-                    )}
+                  <div className="li-onboarding-overlay">
+                    <EmailVerificationEditor
+                      maskedEmail={previewHome.maskedEmail}
+                      onStartVerification={onStartEmailVerification}
+                      onConfirmVerification={onConfirmEmailVerification}
+                    />
                   </div>
-                  {launcherFeedback && (
-                    <div
-                      className="li-inline-feedback"
-                      style={{
-                        maxWidth: "440px",
-                        margin: "0.85rem auto 0",
-                        textAlign: "center",
-                        color: queueState.error ? "#fca5a5" : undefined,
-                      }}
-                    >
-                      {launcherFeedback}
-                    </div>
-                  )}
-                  {showWindowsLaunchHelp && (
-                    <div
-                      className="li-inline-feedback"
-                      role="status"
-                      aria-live="polite"
-                      style={{
-                        maxWidth: "520px",
-                        margin: "0.85rem auto 0",
-                        textAlign: "center",
-                      }}
-                    >
-                      <strong>Still preparing the game?</strong>
-                      <div>
-                        On older Windows laptops, graphics drivers or antivirus
-                        scanning can make the in-game UI take several minutes.
-                        Try excluding
-                        {" %LOCALAPPDATA%\\Blackthorn\\btui-cef "}
-                        and
-                        {" %TEMP%\\blackthorn-btui-cef-cache "}
+                  {/*
                         from Defender, or switch Settings → Display → BTUI
                         location to Companion display and launch again.
                       </div>
@@ -1840,8 +2060,17 @@ export function LoggedInView({
                     </div>
                   )}
                 </>
+                  */}
+                </>
               ) : (
-                <WebHamburgerMenuOptions />
+                <>
+                  <div className="li-home-stage li-home-stage-lfg">
+                    <section className="li-lfg-home-panel">
+                      <LauncherLfgListings />
+                    </section>
+                    <LauncherRecruitProgress />
+                  </div>
+                </>
               )}
             </>
           )}
@@ -2044,21 +2273,6 @@ export function LoggedInView({
       </div>
 
       {/* ── Bottom bar ── */}
-      <div className="li-bottom-bar">
-        <div className="flex items-center gap-2">
-          <span
-            className={`li-status-dot ${isOffline ? "li-status-dot-offline" : isStaffOnly ? "li-status-dot-staff" : "li-status-dot-online"}`}
-          />
-          <span>
-            {isOffline
-              ? "Blackthorn is offline"
-              : isStaffOnly
-                ? "Staff Only"
-                : "Blackthorn is Online"}
-          </span>
-        </div>
-        <span>BT Launcher v{version}</span>
-      </div>
 
       {/* ── Add Friend Modal ── */}
       {isAddFriendModalOpen && (
