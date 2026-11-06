@@ -49,7 +49,8 @@ namespace DOL.GS.Spells
 			foreach (string toRemove in SpellTypesToRemove)
 			{
 				//GameSpellEffect effect = target.FindEffectOnTarget(toRemove);
-				eEffect.TryParse(toRemove, out eEffect effectType);
+				if (!eEffect.TryParse(toRemove, out eEffect effectType) && toRemove != "Mesmerize")
+					continue;
 				ECSGameEffect effect = EffectListService.GetEffectOnTarget(target, effectType);
 				if (toRemove == "Mesmerize")
 					effect = EffectListService.GetEffectOnTarget(target, eEffect.Mez);
