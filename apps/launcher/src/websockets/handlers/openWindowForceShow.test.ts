@@ -99,4 +99,18 @@ describe("opening a CEF window that is also a toggle", () => {
       extraData: { forceShow: true },
     });
   });
+
+  it("keeps the saved scout report size while passing through the report", async () => {
+    invoke.mockImplementation(async (command: string) =>
+      command === "get_btui_window_backend" ? "companion" : undefined,
+    );
+    const report = { Sightings: [{ PostName: "Outpost" }] };
+
+    await openWindow({ WindowName: "ScoutReport" }, { ...report, scale: 100 });
+
+    expect(invoke).toHaveBeenLastCalledWith("open_webview_window", {
+      dto: { WindowName: "ScoutReport" },
+      extraData: { payload: report, forceShow: undefined },
+    });
+  });
 });
