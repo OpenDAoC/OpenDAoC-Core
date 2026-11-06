@@ -5,7 +5,7 @@ using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Commands;
 
-[Cmd("&directorquest", ePrivLevel.Player, "Show or abandon your active Quest Director quests.", "/directorquest", "/directorquest <quest id>", "/directorquest abandon <quest id>")]
+[Cmd("&directorquest", ePrivLevel.Player, "Show or abandon your active quests.", "/directorquest", "/directorquest <quest id>", "/directorquest abandon <quest id>")]
 public sealed class DirectorQuestCommandHandler : AbstractCommandHandler, ICommandHandler
 {
     public void OnCommand(GameClient client, string[] args)
@@ -20,7 +20,7 @@ public sealed class DirectorQuestCommandHandler : AbstractCommandHandler, IComma
                 if (runtimes[i].Status is QuestDirectorRuntimeStatus.Active or QuestDirectorRuntimeStatus.AwaitingRewardChoice or QuestDirectorRuntimeStatus.RewardsPending)
                     active.Add($"{runtimes[i].QuestId} — {runtimes[i].BoundDefinition.Name}");
             player.Out.SendMessage(
-                active.Count == 0 ? "You have no active Quest Director quests." : "Active Quest Director quests:\n" + string.Join("\n", active) + "\nUse /directorquest <quest id> for details.",
+                active.Count == 0 ? "You have no active quests to show." : "Active quests:\n" + string.Join("\n", active) + "\nUse /directorquest <quest id> for details.",
                 eChatType.CT_System,
                 eChatLoc.CL_PopupWindow);
             return;
