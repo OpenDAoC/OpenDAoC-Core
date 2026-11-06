@@ -158,7 +158,7 @@ namespace DOL.GS.Bots
         private static int _syncSlice;
         private const int SyncSlices = 8;
 
-        internal static AutoBotObjective For(BotPlayer bot) => ThidrankiWarfront.For(bot) ?? GmObjective(bot);
+        internal static AutoBotObjective For(BotPlayer bot) => ThidrankiWarfront.For(bot) ?? GmObjective(bot) ?? bot.Party?.KeepAssault;
 
         private static AutoBotObjective GmObjective(BotPlayer bot) => bot.IsAutonomous && bot.Level >= 40
             && bot.Realm is eRealm.Albion or eRealm.Midgard or eRealm.Hibernia ? Objectives[(int) bot.Realm] : null;
@@ -236,7 +236,8 @@ namespace DOL.GS.Bots
             }
             long now = GameLoop.GameLoopTime;
             ThidrankiWarfront.Tick(now);
-            bool active = Objectives[1] != null || Objectives[2] != null || Objectives[3] != null || ThidrankiWarfront.Active;
+            changed |= BotKeepAssault.Tick(now);
+            bool active = Objectives[1] != null || Objectives[2] != null || Objectives[3] != null || ThidrankiWarfront.Active || BotKeepAssault.Any;
             if (!active && !_hadObjectives)
                 return;
             AutoBotObjective[] current = { Objectives[1], Objectives[2], Objectives[3] };

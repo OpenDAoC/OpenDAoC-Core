@@ -24,6 +24,8 @@ namespace DOL.GS.Bots
         private readonly BotZoneCrossingPlans _objectiveCrossings = new();
         private long _nextStalledObjectiveRouteCheck;
 
+        internal bool HasRealmObjective => _realmObjective != null;
+
         internal void SetRealmObjective(AutoBotObjective objective)
         {
             if (_realmObjective == objective)
