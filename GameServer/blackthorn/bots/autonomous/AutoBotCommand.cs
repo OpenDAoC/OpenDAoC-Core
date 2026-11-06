@@ -27,7 +27,8 @@ namespace DOL.GS.Commands
         "/autobot diag [name|party id] [page] - movement diagnostics; defaults to your selected autobot",
         "/autobot goto <name> - go to a bot",
         "/autobot summon <name> - bring a party to you",
-        "/autobot come - your targeted autobot walks to you along the navmesh, then waits beside you for a minute",
+        "/autobot portall <realm> - teleport every autobot of that realm in your region to you",
+        "/autobot come -your targeted autobot walks to you along the navmesh, then waits beside you for a minute",
         "/autobot attack - every bot within 3000 that can attack your target kills it first",
         "/autobot do <name> <hunt|quest|town|trial|idle> - make a party do something now",
         "/autobot objective set <realm> <dragon|npc|keep> - selected target; your position is the safe rally point, level 40+ bots gather then attack at 90%",
@@ -260,6 +261,28 @@ namespace DOL.GS.Commands
                             bot.MoveTo(player.CurrentRegionID, player.X, player.Y, player.Z, player.Heading);
                         summoned.SetActivity(BotActivity.Idle, "summoned by a GM");
                     }
+                    break;
+
+                case "portall":
+                    if (name == null || !TryParseRealm(name, out eRealm portRealm))
+                    {
+                        Message(player, "/autobot portall <alb|mid|hib>");
+                        break;
+                    }
+                    int ported = 0;
+                    HashSet<BotParty> portedParties = new();
+                    foreach (BotPlayer bot in AutoBotManager.AllBots.ToList())
+                    {
+                        if (bot.Realm != portRealm || bot.CurrentRegion != player.CurrentRegion)
+                            continue;
+                        bot.MoveTo(player.CurrentRegionID, player.X, player.Y, player.Z, player.Heading);
+                        if (bot.Party != null)
+                            portedParties.Add(bot.Party);
+                        ported++;
+                    }
+                    foreach (BotParty party in portedParties)
+                        party.SetActivity(BotActivity.Idle, "ported by a GM");
+                    Message(player, $"Ported {ported} {portRealm} autobots ({portedParties.Count} parties) in this region to you.");
                     break;
 
                 case "come":
