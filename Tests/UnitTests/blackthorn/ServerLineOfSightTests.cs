@@ -218,6 +218,57 @@ public sealed class ServerLineOfSightTests : IDisposable
     }
 
     [Fact]
+    public void TargetDoorDoesNotOccludeItselfButStillBlocksOtherTargetsAndRawRays()
+    {
+        Region region = ThreeZones();
+        WriteManifest(1); WriteManifest(3);
+        var manifest = Manifest(2);
+        manifest.Doors = [Door()];
+        Write(manifest);
+        ServerLineOfSight.LoadDirectory(_directory);
+        var source = new GameNPC { CurrentRegion = region, X = 16, Y = 16, Z = -32, ObjectState = GameObject.eObjectState.Active };
+        var target = new InteractiveDoor { DoorId = DoorId, CurrentRegion = region, X = 160, Y = 16, Z = -32, ObjectState = GameObject.eObjectState.Active };
+        DoorMgr.RegisterDoor(target);
+        try
+        {
+            Assert.True(ServerLineOfSight.HasLineOfSight(source, target));
+            var behind = new GameNPC { CurrentRegion = region, X = target.X, Y = target.Y, Z = target.Z, ObjectState = GameObject.eObjectState.Active };
+            Assert.False(ServerLineOfSight.HasLineOfSight(source, behind));
+            Assert.False(ServerLineOfSight.HasLineOfSight(region, ServerLineOfSight.EyePosition(source), ServerLineOfSight.EyePosition(target)));
+            var impostor = new InteractiveDoor { DoorId = DoorId, CurrentRegion = region, X = target.X, Y = target.Y, Z = target.Z, ObjectState = GameObject.eObjectState.Active };
+            Assert.False(ServerLineOfSight.HasLineOfSight(source, impostor));
+            manifest.StaticMesh = "wall.obj";
+            Write(manifest);
+            ServerLineOfSight.LoadDirectory(_directory);
+            Assert.False(ServerLineOfSight.HasLineOfSight(source, target));
+        }
+        finally { DoorMgr.UnregisterDoor(DoorId); }
+    }
+
+    [Fact]
+    public void AnotherClosedDoorStillOccludesTheSelectedDoor()
+    {
+        Region region = ThreeZones();
+        WriteManifest(1); WriteManifest(3);
+        File.WriteAllText(Path.Combine(_directory, "near-wall.obj"), WallMesh.Replace("4.5", "3"));
+        var manifest = Manifest(2);
+        manifest.Doors = [Door(), new() { Id = DoorId + 1, ClosedMesh = "near-wall.obj" }];
+        Write(manifest);
+        ServerLineOfSight.LoadDirectory(_directory);
+        var source = new GameNPC { CurrentRegion = region, X = 16, Y = 16, Z = -32, ObjectState = GameObject.eObjectState.Active };
+        var target = new InteractiveDoor { DoorId = DoorId, CurrentRegion = region, X = 160, Y = 16, Z = -32, ObjectState = GameObject.eObjectState.Active };
+        var nearer = new InteractiveDoor { DoorId = DoorId + 1, CurrentRegion = region, X = 96, Y = 16, Z = -32, ObjectState = GameObject.eObjectState.Active };
+        DoorMgr.RegisterDoor(target); DoorMgr.RegisterDoor(nearer);
+        try
+        {
+            Assert.False(ServerLineOfSight.HasLineOfSight(source, target));
+            nearer.State = eDoorState.Open;
+            Assert.True(ServerLineOfSight.HasLineOfSight(source, target));
+        }
+        finally { DoorMgr.UnregisterDoor(DoorId); DoorMgr.UnregisterDoor(DoorId + 1); }
+    }
+
+    [Fact]
     public void OpenDoorCannotEraseStaticWallOrItsOwnOpenMesh()
     {
         Region region = ThreeZones();

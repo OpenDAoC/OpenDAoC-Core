@@ -121,8 +121,8 @@ namespace DOL.GS
             if (ReferenceEquals(source, target))
                 return true;
             AssetSnapshot snapshot = Volatile.Read(ref _assets);
-            // A keep door or component aimed at is the thing being hit, so its own panel or piece doesn't block.
-            GameObject ownGeometry = target is Keeps.GameKeepDoor or Keeps.GameKeepComponent ? target : null;
+            // A selected door or keep component is the surface being hit, so its own geometry doesn't block.
+            GameObject ownGeometry = target is GameDoorBase or Keeps.GameKeepComponent ? target : null;
             return HasLineOfSight(source.CurrentRegion, EyePosition(source, snapshot), EyePosition(target, snapshot), snapshot, ownGeometry);
         }
 
@@ -242,7 +242,7 @@ namespace DOL.GS
                 found = true;
                 fullCoverage |= enter == 0 && exit == 1;
                 if (!snapshot.TryGetValue(zone.ID, out ZoneGeometry geometry) ||
-                    geometry.Intersects(region, start, end))
+                    geometry.Intersects(region, start, end, ownGeometry as GameDoorBase))
                     return false;
             }
             if (!found)
@@ -303,7 +303,7 @@ namespace DOL.GS
 
         private sealed record ZoneGeometry(LosCollisionMesh StaticMesh, DoorGeometry[] Doors, ServerLosGrounding Grounding)
         {
-            public bool Intersects(Region region, Vector3 start, Vector3 end)
+            public bool Intersects(Region region, Vector3 start, Vector3 end, GameDoorBase targetDoor)
             {
                 // The provider has already checked finite world endpoints and
                 // direction. Reuse their mesh-space direction for every door.
@@ -317,6 +317,10 @@ namespace DOL.GS
                     if (!shape.ClosedMesh.MayIntersect(start, end) && (shape.OpenMesh == null || !shape.OpenMesh.MayIntersect(start, end)))
                         continue;
                     GameDoorBase door = DoorMgr.GetDoorByID(shape.Id);
+                    // The selected door is the surface being attacked. Other panels
+                    // and the surrounding static geometry still occlude the ray.
+                    if (targetDoor != null && ReferenceEquals(door, targetDoor))
+                        continue;
                     // A missing or wrong-instance runtime door cannot prove an opening.
                     bool open = door != null && ReferenceEquals(door.CurrentRegion, region) &&
                         door.ObjectState == GameObject.eObjectState.Active && door.State == eDoorState.Open;
