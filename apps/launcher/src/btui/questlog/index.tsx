@@ -243,7 +243,7 @@ function QuestLog() {
       type={WindowType.QuestLog}
       showDragHandle={false}
       showDefaultCloseButton={false}
-      showResizeHandle={false}
+      showResizeHandle={true}
       containerClassName="bg-transparent"
       onWebsocketMessage={onWebsocketMessage}
     >
@@ -430,6 +430,15 @@ function QuestLog() {
             )}
           </div>
         )}
+        {/* Marks BTUIWindow's bottom-right resize handle (which sits above
+            this) as a hit area, and shows the usual corner icon. */}
+        <img
+          src="/client/ui/ScaleCorner50.webp"
+          alt=""
+          draggable={false}
+          className="quest-log-resize-grip"
+          {...hitArea}
+        />
       </section>
     </BTUIWindow>
   );
@@ -514,22 +523,27 @@ function QuestLogSettingsPanel({
       {colorRow("questColor", "Quest names")}
       {colorRow("objectiveColor", "Objectives")}
       {colorRow("zoneColor", "Zone headings")}
-      <label className="quest-log-setting is-range">
+      {/* Buttons, not <select>: the in-game CEF surface has no popup widgets,
+          so a native dropdown never opens. */}
+      <div className="quest-log-setting is-range">
         <span>Text size</span>
-        <select
-          value={settings.fontSize}
-          onChange={(event) =>
-            onChange({
-              fontSize: event.target
-                .value as QuestLogWindowSettings["fontSize"],
-            })
-          }
-        >
-          <option value="small">Small</option>
-          <option value="normal">Normal</option>
-          <option value="large">Large</option>
-        </select>
-      </label>
+        <div className="quest-log-segmented">
+          {(["small", "normal", "large"] as const).map((size) => (
+            <button
+              key={size}
+              type="button"
+              className={settings.fontSize === size ? "is-active" : ""}
+              onClick={() => onChange({ fontSize: size })}
+            >
+              {size === "small"
+                ? "Small"
+                : size === "normal"
+                  ? "Normal"
+                  : "Large"}
+            </button>
+          ))}
+        </div>
+      </div>
       {toggle("showAllObjectives", "Show every objective")}
       {toggle("showProgressBars", "Show progress bars")}
       {toggle("showCompleted", "Show quests ready to turn in")}

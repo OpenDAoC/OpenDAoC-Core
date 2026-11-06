@@ -1,7 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { installLauncherMocks } from "./support";
 
-const quest = (id: number, name: string, extra: Record<string, unknown> = {}) => ({
+const quest = (
+  id: number,
+  name: string,
+  extra: Record<string, unknown> = {},
+) => ({
   id,
   name,
   description: "",
@@ -18,8 +22,20 @@ const quest = (id: number, name: string, extra: Record<string, unknown> = {}) =>
   optionalRewards: [],
   finalRewards: [],
   steps: [
-    { id: id * 10 + 1, description: "Slay forest wolves", current: 3, max: 8, isComplete: false },
-    { id: id * 10 + 2, description: "Return to Elvar Ironhand", current: 0, max: 1, isComplete: false },
+    {
+      id: id * 10 + 1,
+      description: "Slay forest wolves",
+      current: 3,
+      max: 8,
+      isComplete: false,
+    },
+    {
+      id: id * 10 + 2,
+      description: "Return to Elvar Ironhand",
+      current: 0,
+      max: 1,
+      isComplete: false,
+    },
   ],
   ...extra,
 });
@@ -56,10 +72,9 @@ test("/questsview tracker lists quests, opens one in BTMap and has settings", as
   await expect(page.getByText("Ready to turn in")).toBeVisible();
   await expect(page.getByText("Slay forest wolves").first()).toBeVisible();
 
-
-  // Only the header, quest names and settings are hit areas.
+  // Only the header, quest names, settings and the resize corner are hit areas.
   const hitAreas = await page.locator("[data-bt-hit-area]").count();
-  expect(hitAreas).toBe(4);
+  expect(hitAreas).toBe(5);
 
   // The name opens BTMap on that quest.
   const [mapPage] = await Promise.all([

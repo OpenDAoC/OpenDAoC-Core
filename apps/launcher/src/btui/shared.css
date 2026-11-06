@@ -5403,6 +5403,8 @@ button.guild-stat.is-active {
 }
 
 .quest-log-overlay {
+  display: flex;
+  flex-direction: column;
   --ql-font: 1;
   --ql-backing: 0.35;
   color: #e5e5e5;
@@ -5480,6 +5482,10 @@ button.guild-stat.is-active {
 }
 
 .quest-log-list {
+  /* Fill the window so the resize corner sits at the panel's own corner. */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
   border: 1px solid rgba(38, 38, 38, calc(var(--ql-backing) * 3));
   border-top: 0;
   background: rgba(10, 10, 10, calc(var(--ql-backing) * 1.6));
@@ -6176,4 +6182,37 @@ filter: brightness(0) saturate(100%) invert(17%) sepia(100%) saturate(7500%) hue
 .quest-log-swatch.is-active {
   outline: 1px solid #fff;
   outline-offset: 1px;
+}
+
+.quest-log-resize-grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+  opacity: 0.8;
+}
+
+.quest-log-segmented {
+  display: flex;
+  flex: 1;
+}
+
+.quest-log-segmented button {
+  flex: 1;
+  padding: 2px 4px;
+  border: 1px solid #404040;
+  margin-left: -1px;
+  background: #000;
+  color: #a3a3a3;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.quest-log-segmented button.is-active {
+  color: #e5e5e5;
+  border-color: #ac9f93;
+  background: #171717;
+  position: relative;
 }
