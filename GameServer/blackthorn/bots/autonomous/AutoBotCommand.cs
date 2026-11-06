@@ -28,6 +28,7 @@ namespace DOL.GS.Commands
         "/autobot goto <name> - go to a bot",
         "/autobot summon <name> - bring a party to you",
         "/autobot portall <realm> - teleport every autobot of that realm in your region to you",
+        "/autobot comehere <realm> - every live autobot of that realm in your region walks to you along the navmesh",
         "/autobot come -your targeted autobot walks to you along the navmesh, then waits beside you for a minute",
         "/autobot attack - every bot within 3000 that can attack your target kills it first",
         "/autobot do <name> <hunt|quest|town|trial|idle> - make a party do something now",
@@ -283,6 +284,24 @@ namespace DOL.GS.Commands
                     foreach (BotParty party in portedParties)
                         party.SetActivity(BotActivity.Idle, "ported by a GM");
                     Message(player, $"Ported {ported} {portRealm} autobots ({portedParties.Count} parties) in this region to you.");
+                    break;
+
+                case "comehere":
+                    if (name == null || !TryParseRealm(name, out eRealm comeRealm))
+                    {
+                        Message(player, "/autobot comehere <alb|mid|hib>");
+                        break;
+                    }
+                    int coming = 0;
+                    foreach (BotPlayer bot in AutoBotManager.AllBots.ToList())
+                    {
+                        if (bot.Realm != comeRealm || !bot.IsAlive || bot.CurrentRegion != player.CurrentRegion)
+                            continue;
+                        bot.Brain.OrderedTarget = null;
+                        bot.Brain.ComeTo = player;
+                        coming++;
+                    }
+                    Message(player, $"{coming} {comeRealm} autobots in this region are walking to you.");
                     break;
 
                 case "come":
