@@ -1935,10 +1935,10 @@ export function LoggedInView({
                 />
                 <span>
                   {isOffline
-                    ? "Realm offline"
+                    ? "Offline"
                     : isStaffOnly
                       ? "Staff only"
-                      : "Realm online"}
+                      : "Online"}
                 </span>
               </div>
               <button
