@@ -37,7 +37,9 @@ namespace DOL.GS.Bots
         /// <summary>Gathering, paying and the portal spell, counted as this much walking.</summary>
         public const float TeleportOverhead = 2500;
         /// <summary>Buying tickets, mounting and dismounting.</summary>
-        public const float HorseOverhead = 2000;
+        // Was 2000: rides then won for almost any trip (27k rides to 59k kills). Waiting for the ticket,
+        // mount and the slow road count for about 40 seconds of walking.
+        public const float HorseOverhead = 9000;
         /// <summary>Standing still through the recall cast.</summary>
         public const float RecallOverhead = 3000;
         /// <summary>Bots walk (and sprint) at roughly this speed; rides are costed against it.</summary>
