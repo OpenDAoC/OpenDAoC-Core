@@ -410,7 +410,19 @@ interface CompanionStartupState {
   nativeReady: boolean;
   rendererReady: boolean;
   fallbackTimer?: NodeJS.Timeout;
+  /** Created ahead of time; stays hidden until a real open request. */
+  prewarm?: boolean;
 }
+
+/**
+ * Heavy companion windows the game opens by chat command (/craft, /btmap) or
+ * keybind. Creating one means a new Chromium renderer plus the whole BTUI
+ * bundle, which took 1-3 s, so these are created hidden when a game session
+ * starts and are hidden (not destroyed) when the player closes them. Reopening
+ * a live window takes a few ms; force_show refreshes its content.
+ */
+export const PREWARMED_COMPANION_WINDOWS = ["Craft", "Map"] as const;
+const keepAliveCompanionLabels = new Set<string>();
 
 const companionStartupStates = new Map<number, CompanionStartupState>();
 const nativeWindowControl =
@@ -1250,6 +1262,7 @@ async function showCompanionWindowWhenReady(
   const state = companionStartupStates.get(windowId);
   if (
     !state ||
+    state.prewarm ||
     !state.nativeReady ||
     !state.rendererReady ||
     window.isDestroyed() ||
@@ -1312,6 +1325,7 @@ async function openWebview(args: Args): Promise<void> {
         ? dto.windowName
         : "";
   if (requestedName === "None") return;
+  const prewarm = args.prewarm === true;
   const descriptor = descriptorFor(requestedName);
   const extra =
     args.extraData && typeof args.extraData === "object"
@@ -1323,6 +1337,7 @@ async function openWebview(args: Args): Promise<void> {
       : undefined;
   const scaleValue = requestedScale ?? 1;
   const existing = getWindow(descriptor.label);
+  if (existing && prewarm) return;
   if (existing) {
     if (toggleNames.has(requestedName) && !extra && existing.isVisible()) {
       hideCompanionWindow(existing);
@@ -1349,6 +1364,12 @@ async function openWebview(args: Args): Promise<void> {
     if (descriptor.clickThrough) registerPermanentClickThrough(existing);
     sendWindowData(existing, descriptor, requestedName, extra);
     const startupState = companionStartupStates.get(existing.id);
+    if (startupState?.prewarm) {
+      // Still loading from a prewarm: reveal as soon as it is ready.
+      startupState.prewarm = false;
+      void showCompanionWindowWhenReady(existing);
+      return;
+    }
     if (startupState) {
       // A duplicate OpenWindow can arrive before Chromium has painted. Keep
       // the single pending show attached to ready-to-show.
@@ -1446,6 +1467,7 @@ async function openWebview(args: Args): Promise<void> {
     // their final manifest dimensions, so do not make their visibility depend
     // on the renderer acknowledgement either.
     rendererReady: descriptor.transparentSurface === true,
+    prewarm,
   };
   companionStartupStates.set(window.id, startupState);
   const windowId = window.id;
@@ -1475,6 +1497,10 @@ async function openWebview(args: Args): Promise<void> {
   // skip that event, and otherwise a missed event leaves the window hidden
   // forever. This is why toggling the setting later appeared to fix Buffs and
   // Debuffs — that path reuses an already-created window and skips startup.
+  if (
+    (PREWARMED_COMPANION_WINDOWS as readonly string[]).includes(requestedName)
+  )
+    keepAliveCompanionLabels.add(descriptor.label);
   startupState.fallbackTimer = setTimeout(() => {
     if (!companionStartupStates.has(windowId)) return;
     startupState.nativeReady = true;
@@ -1489,6 +1515,17 @@ async function openWebview(args: Args): Promise<void> {
   window.webContents.once("did-finish-load", () =>
     sendWindowData(window, descriptor, requestedName, extra),
   );
+}
+
+/** Create the heavy companion windows hidden so the first open is instant. */
+export async function prewarmCompanionWindows(): Promise<void> {
+  for (const name of PREWARMED_COMPANION_WINDOWS) {
+    try {
+      await openWebview({ dto: { WindowName: name }, prewarm: true });
+    } catch (error) {
+      console.warn(`[BTUI] could not prewarm ${name}`, error);
+    }
+  }
 }
 
 export function dispatchProgressChannel(
@@ -1511,10 +1548,16 @@ export function registerCompatibilityCommands(): void {
   });
   registerCommand("window_close", (_args, context) => {
     const window = senderWindow(context.senderId);
-    if (isCompanionWindow(window)) closeCompanionWindow(window);
-    else window.close();
+    if (isCompanionWindow(window)) {
+      const label = getWindowLabel(window);
+      if (label && keepAliveCompanionLabels.has(label)) {
+        hideCompanionWindow(window);
+        sendRuntimeEvent("btui-window-hidden", { label }, label);
+      } else closeCompanionWindow(window);
+    } else window.close();
   });
   registerCommand("open_webview_window", openWebview);
+  registerCommand("prewarm_companion_windows", () => prewarmCompanionWindows());
   registerCommand("open_companion_chat_link", (args) =>
     openWebview(companionChatLinkDestination(args.link)),
   );
