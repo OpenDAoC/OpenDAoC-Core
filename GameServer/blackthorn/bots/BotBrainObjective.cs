@@ -135,6 +135,11 @@ namespace DOL.GS.Bots
             {
                 _reachedRealmRally = true;
                 HasVisitedRealmRally = true;
+                if (TrySpreadOut(null, 0, elapsed))
+                {
+                    StandUp();
+                    return;
+                }
                 StopMoving();
                 if (_bot.IsSprinting)
                     _bot.Sprint(false);

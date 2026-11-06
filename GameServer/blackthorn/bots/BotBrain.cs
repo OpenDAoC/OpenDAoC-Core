@@ -753,6 +753,9 @@ namespace DOL.GS.Bots
                 return;
             }
 
+            if (SpreadsOut && TrySpreadOutInCombat(target, elapsed))
+                return;
+
             if (TryCombatAbility(target, GameLoop.GameLoopTime))
                 return;
 
