@@ -29,6 +29,8 @@ namespace DOL.AI.Brain
         internal bool _roamDoneToday;
         internal int _breathIndex;
         private short _speedBeforeRoam;
+        private bool _returningToLair;
+        internal bool ReturningToLair => _returningToLair;
 
         public DragonBrain(DragonConfig config)
         {
@@ -70,6 +72,28 @@ namespace DOL.AI.Brain
 
         public override void Think()
         {
+            if (!_isRoaming && Body.IsAlive && (_returningToLair || Body.IsOutOfTetherRange))
+            {
+                if (!_returningToLair)
+                {
+                    _returningToLair = true;
+                    Body.StopAttack();
+                    Body.movementComponent.StopFollowing();
+                    Message.MessageToArea(Body, $"{Body.Name} will only fight within its lair and returns to its spawn point!", eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);
+                    Body.movementComponent.PathTo(new(Body.SpawnPoint.X, Body.SpawnPoint.Y, Body.SpawnPoint.Z), Body.MaxSpeed);
+                }
+
+                if (!Body.IsWithinRadius(Body.SpawnPoint, 100))
+                {
+                    if (!Body.IsMoving)
+                        Body.movementComponent.PathTo(new(Body.SpawnPoint.X, Body.SpawnPoint.Y, Body.SpawnPoint.Z), Body.MaxSpeed);
+                    return;
+                }
+
+                _returningToLair = false;
+                Body.movementComponent.StopMoving();
+            }
+
             if (!_isRoaming)
             {
                 if (ShouldStartRoam())
@@ -77,7 +101,6 @@ namespace DOL.AI.Brain
                 else if (HasAggro && Body.TargetObject != null)
                 {
                     _encounterStarted = true;
-                    TryLeashReset();
                     CheckBreathPhase();
 
                     foreach (TimedAbility ability in _abilities)
@@ -103,6 +126,7 @@ namespace DOL.AI.Brain
 
         public override bool Stop()
         {
+            _returningToLair = false;
             if (_isRoaming)
                 EndRoam();
 
