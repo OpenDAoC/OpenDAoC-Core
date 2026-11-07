@@ -83,7 +83,7 @@ namespace DOL.AI.Brain
                     foreach (TimedAbility ability in _abilities)
                         TickAbility(ability);
                 }
-                else if (_encounterStarted)
+                else if (_encounterStarted && !HasAggro && Body.TargetObject == null)
                     ResetEncounter();
             }
 
