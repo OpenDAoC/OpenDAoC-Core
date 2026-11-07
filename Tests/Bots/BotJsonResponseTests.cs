@@ -171,6 +171,8 @@ public sealed class BotJsonResponseTests
     [InlineData("quests")]
     [InlineData("craft/recipes")]
     [InlineData("market/buy")]
+    [InlineData("searchmarket")]
+    [InlineData("craft/order/list")]
     public void ReadersRejectTrailingJson(string path)
     {
         using MemoryStream reader = new(Encoding.UTF8.GetBytes("{\"success\":true} {\"success\":false}"));
@@ -189,6 +191,44 @@ public sealed class BotJsonResponseTests
         Assert.Null(reply.Catalog);
         Assert.True(reply.Success);
         Assert.True(JToken.DeepEquals(JObject.Parse(json), reply.Json));
+    }
+
+    [Fact]
+    public void MarketSearchReplyKeepsOnlyOfferIdsAndScalars()
+    {
+        const string json = "{\"success\":true,\"total\":2,\"meta\":{\"page\":1},\"items\":[{\"objectId\":\"a1\",\"name\":\"Ring\",\"bonuses\":[1,2]},{\"objectId\":\"b2\",\"price\":5}]}";
+        using MemoryStream reader = new(Encoding.UTF8.GetBytes(json));
+        BotQuestClient.ActionResponse reply = BotQuestClient.ReadActionResponse("searchmarket", reader);
+        Assert.True(reply.Success);
+        Assert.True(JToken.DeepEquals(JObject.Parse("{\"success\":true,\"total\":2,\"items\":[{\"objectId\":\"a1\"},{\"objectId\":\"b2\"}]}"), reply.Json));
+    }
+
+    [Fact]
+    public void FailedMarketSearchReplyStillReadsAsRejected()
+    {
+        using MemoryStream reader = new(Encoding.UTF8.GetBytes("{\"success\":false,\"error\":\"nope\",\"items\":[]}"));
+        BotQuestClient.ActionResponse reply = BotQuestClient.ReadActionResponse("searchmarket", reader);
+        Assert.False(reply.Success);
+        Assert.Equal("nope", (string)reply.Json["error"]);
+        Assert.Empty((JArray)reply.Json["items"]!);
+    }
+
+    [Fact]
+    public void OpenOrderListReplyKeepsWhatBiddingReads()
+    {
+        const string json = "{\"success\":true,\"players\":[{\"playerName\":\"Ann\",\"orderCount\":1,\"orders\":[{\"id\":\"o1\",\"itemIdNb\":\"sword\",\"itemName\":\"Sword\",\"itemStats\":{\"quality\":99,\"bonus\":[{\"t\":1}]},\"quantity\":1,\"createdAt\":\"2026-11-07T10:00:00Z\"}]}]}";
+        using MemoryStream reader = new(Encoding.UTF8.GetBytes(json));
+        JObject reply = BotQuestClient.ReadActionResponse("craft/order/list", reader).Json;
+        JToken player = Assert.Single((JArray)reply["players"]!);
+        Assert.Equal("Ann", (string)player["playerName"]);
+        Assert.Null(player["orderCount"]);
+        JToken order = Assert.Single((JArray)player["orders"]!);
+        Assert.Equal("o1", (string)order["id"]);
+        Assert.Equal("sword", (string)order["itemIdNb"]);
+        Assert.Null(order["itemName"]);
+        JToken original = JObject.Parse(json)["players"]![0]!["orders"]![0]!["itemStats"]!;
+        // CraftOrderHelper.ItemMatchesOrderStats reads itemStats?.ToString(): it must be the same JSON.
+        Assert.Equal(original.ToString(), order["itemStats"]!.ToString());
     }
 
     private static JObject ReadRecipeProjection(Stream stream)

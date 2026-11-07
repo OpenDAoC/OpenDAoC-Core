@@ -5512,6 +5512,18 @@ namespace DOL.GS
 			protected set => m_abilities = value;
 		}
 
+		/// <summary>How many abilities this NPC has, without the copy <see cref="Abilities"/> makes.</summary>
+		public int AbilityCount
+		{
+			get
+			{
+				lock (_abilitiesLock)
+				{
+					return m_abilities?.Count ?? 0;
+				}
+			}
+		}
+
 		#endregion
 
 		#region Notify

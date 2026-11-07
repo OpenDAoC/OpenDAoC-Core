@@ -25,6 +25,11 @@ namespace DOL.GS
         private const int CacheMilliseconds = 5000;
         private sealed record CachedList(string Json, long ExpiresAt);
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<(int Realm, eCraftingSkill? Skill), CachedList> _cachedLists = new();
+        // Every craft skill's list is a filter of the same open orders of a realm. Loading them once per realm,
+        // rather than once per (realm, skill), cut the repeated whole-realm selects that made this route 9% of
+        // a server 10 GC trace (2026-11-07). The rows are only read here.
+        private sealed record CachedRows(IList<DbCraftOrder> Orders, long ExpiresAt);
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, CachedRows> _cachedRows = new();
 
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
@@ -76,11 +81,16 @@ namespace DOL.GS
 
             try
             {
-                var orders = GameServer.Database.SelectObjects<DbCraftOrder>(
-                    DB.Column("RealmId").IsEqualTo(effectiveRealm)
-                    // Bid-locked orders are deliberately hidden: no further bids are accepted.
-                    .And(DB.Column("Status").IsEqualTo(CraftOrderHelper.StatusOpen))
-                );
+                if (!_cachedRows.TryGetValue(effectiveRealm, out CachedRows rows) || now >= rows.ExpiresAt)
+                {
+                    rows = new CachedRows(GameServer.Database.SelectObjects<DbCraftOrder>(
+                        DB.Column("RealmId").IsEqualTo(effectiveRealm)
+                        // Bid-locked orders are deliberately hidden: no further bids are accepted.
+                        .And(DB.Column("Status").IsEqualTo(CraftOrderHelper.StatusOpen))
+                    ), now + CacheMilliseconds);
+                    _cachedRows[effectiveRealm] = rows;
+                }
+                var orders = rows.Orders;
 
                 // Cap at 500.
                 var capped = orders
@@ -108,7 +118,8 @@ namespace DOL.GS
                     .ToList();
 
                 string json = JsonConvert.SerializeObject(new { success = true, players = grouped });
-                _cachedLists[cacheKey] = new CachedList(json, now + CacheMilliseconds);
+                // Expire with the rows it was built from, so a list is never older than one cache period.
+                _cachedLists[cacheKey] = new CachedList(json, rows.ExpiresAt);
                 c.Response.ContentType = "application/json";
                 await c.Response.WriteAsync(json);
             }

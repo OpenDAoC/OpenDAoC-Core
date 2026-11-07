@@ -377,12 +377,85 @@ namespace DOL.GS.Bots
                 // dominated the remaining recipe-response allocations.
                 return new ActionResponse(reply);
             }
+            // Big replies of which the bot reads a few fields: a server 10 GC trace (2026-11-07) had full JObject
+            // trees of these (searchmarket ~68 KB at 6/s, the open craft order list ~66 KB) as 22% of all the
+            // server's allocation, and _openOrders kept its tree alive for the whole workshop visit.
+            if (path == "searchmarket")
+                return new ActionResponse(ReadSlimReply(stream, "items", static offer => Pick(offer, "objectId")));
+            if (path == "craft/order/list")
+                return new ActionResponse(ReadSlimReply(stream, "players", static player =>
+                {
+                    JObject slim = Pick(player, "playerName");
+                    if (player.TryGetProperty("orders", out System.Text.Json.JsonElement orders) && orders.ValueKind == System.Text.Json.JsonValueKind.Array)
+                    {
+                        JArray kept = new();
+                        foreach (System.Text.Json.JsonElement order in orders.EnumerateArray())
+                            kept.Add(order.ValueKind == System.Text.Json.JsonValueKind.Object ? Pick(order, "id", "itemIdNb", "itemStats") : Copy(order));
+                        slim["orders"] = kept;
+                    }
+                    return slim;
+                }));
             using StreamReader text = new(stream, Encoding.UTF8);
             using JsonTextReader reader = new(text) { ArrayPool = JsonCharPool.Shared };
             JObject result = JObject.Load(reader, new JsonLoadSettings { LineInfoHandling = LineInfoHandling.Ignore });
             while (reader.Read()) { } // Reject trailing JSON just as JObject.Parse does.
             return new ActionResponse(result);
         }
+
+        /// <summary>
+        /// The reply's top-level scalars (success, error, ...) and, of its <paramref name="arrayName"/> array, only
+        /// what <paramref name="item"/> keeps of each object. The UTF-8 is parsed into pooled buffers, not a JToken tree.
+        /// </summary>
+        internal static JObject ReadSlimReply(Stream stream, string arrayName, Func<System.Text.Json.JsonElement, JToken> item)
+        {
+            try
+            {
+                using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(stream);
+                System.Text.Json.JsonElement root = document.RootElement;
+                if (root.ValueKind != System.Text.Json.JsonValueKind.Object)
+                    throw new JsonSerializationException("Expected a JSON object reply");
+                JObject result = new();
+                foreach (System.Text.Json.JsonProperty property in root.EnumerateObject())
+                {
+                    System.Text.Json.JsonValueKind kind = property.Value.ValueKind;
+                    if (property.NameEquals(arrayName) && kind == System.Text.Json.JsonValueKind.Array)
+                    {
+                        JArray items = new();
+                        foreach (System.Text.Json.JsonElement element in property.Value.EnumerateArray())
+                            items.Add(element.ValueKind == System.Text.Json.JsonValueKind.Object ? item(element) : Copy(element));
+                        result[property.Name] = items;
+                    }
+                    else if (kind is not (System.Text.Json.JsonValueKind.Object or System.Text.Json.JsonValueKind.Array))
+                        result[property.Name] = Copy(property.Value);
+                }
+                return result;
+            }
+            catch (System.Text.Json.JsonException ex)
+            {
+                // Keep the transport's existing failure accounting/recovery contract.
+                throw new JsonSerializationException("Invalid action response", ex);
+            }
+        }
+
+        private static JObject Pick(System.Text.Json.JsonElement source, params string[] names)
+        {
+            JObject picked = new();
+            foreach (string name in names)
+                if (source.TryGetProperty(name, out System.Text.Json.JsonElement value))
+                    picked[name] = Copy(value);
+            return picked;
+        }
+
+        private static JToken Copy(System.Text.Json.JsonElement value) => value.ValueKind switch
+        {
+            System.Text.Json.JsonValueKind.String => new JValue(value.GetString()),
+            System.Text.Json.JsonValueKind.True => new JValue(true),
+            System.Text.Json.JsonValueKind.False => new JValue(false),
+            System.Text.Json.JsonValueKind.Null => JValue.CreateNull(),
+            System.Text.Json.JsonValueKind.Number when value.TryGetInt64(out long whole) => new JValue(whole),
+            System.Text.Json.JsonValueKind.Number => new JValue(value.GetDouble()),
+            _ => JToken.Parse(value.GetRawText())
+        };
 
         internal sealed class RecipeReply
         {

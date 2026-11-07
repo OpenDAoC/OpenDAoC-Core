@@ -127,8 +127,15 @@ namespace DOL.GS
                 if (smallestSet.Count == 0)
                     return [];
 
+                // A copy is still needed (callers enumerate outside the lock), but a realm-only search (the
+                // autobot market check) copied the whole realm's listings into a HashSet grown from empty:
+                // 2.2 MB/s of resized entry arrays in a server 10 GC trace. One set needs no intersection, so
+                // an exact-size list will do; otherwise the HashSet copy constructor clones without resizing.
+                if (resultSets.Count == 1)
+                    return new List<DbInventoryItem>(smallestSet);
+
                 // Intersect all other sets with the smallest set.
-                HashSet<DbInventoryItem> finalResult = [.. smallestSet];
+                HashSet<DbInventoryItem> finalResult = new(smallestSet, smallestSet.Comparer);
 
                 for (int i = 0; i < resultSets.Count; i++)
                 {

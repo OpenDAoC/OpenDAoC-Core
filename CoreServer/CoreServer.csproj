@@ -19,6 +19,10 @@
         <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
         <ServerGarbageCollection>true</ServerGarbageCollection>
         <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+        <!-- .NET 9+ turns on DATAS (dynamic heap count) for Server GC. A /diag trace gc on server 10 (2026-11-07)
+             showed it had cut the 24-core server to 2 GC heaps: two threads marking a 10 GB heap made every
+             gen0 pause ~32 ms and every gen1 ~44 ms, so each collection overran the 33 ms tick. -->
+        <GarbageCollectionAdaptationMode>0</GarbageCollectionAdaptationMode>
         <InvariantGlobalization>false</InvariantGlobalization>
         <RegisterForComInterop>false</RegisterForComInterop>
         <AssemblyTitle>OpenDAoC - CoreServer</AssemblyTitle>

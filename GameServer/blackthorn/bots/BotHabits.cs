@@ -300,16 +300,7 @@ namespace DOL.GS.Bots
                 if (!Util.Chance(GreetPercent))
                     continue;
 
-                GamePlayer passerby = player;
-                if (Util.Chance(60))
-                    Later(now + Util.Random(500, 2500), bot => bot.Habits.Emote(GreetEmotes[Util.Random(GreetEmotes.Length - 1)], passerby));
-                else
-                    Later(now + Util.Random(1000, 4000), bot =>
-                    {
-                        string hello = string.Format(Greetings[Util.Random(Greetings.Length - 1)], passerby.Name);
-                        if (bot.Say(hello))
-                            bot.Habits.Last = $"said \"{hello}\" to {passerby.Name}";
-                    });
+                QueueGreeting(player, now);
                 return;
             }
 
@@ -324,6 +315,21 @@ namespace DOL.GS.Bots
                 foreach (string key in stale)
                     greeted.Remove(key);
             }
+        }
+
+        // Its own method so the lambdas' captured state is allocated only for a greeting: captured in the loop
+        // above, it was allocated for every player in range, mostly other bots (1.3 MB/s in a server 10 GC trace).
+        private void QueueGreeting(GamePlayer passerby, long now)
+        {
+            if (Util.Chance(60))
+                Later(now + Util.Random(500, 2500), bot => bot.Habits.Emote(GreetEmotes[Util.Random(GreetEmotes.Length - 1)], passerby));
+            else
+                Later(now + Util.Random(1000, 4000), bot =>
+                {
+                    string hello = string.Format(Greetings[Util.Random(Greetings.Length - 1)], passerby.Name);
+                    if (bot.Say(hello))
+                        bot.Habits.Last = $"said \"{hello}\" to {passerby.Name}";
+                });
         }
 
         /// <summary>A level: cheer, and the rest of the party says grats in group chat.</summary>
