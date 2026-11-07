@@ -168,6 +168,18 @@ function getPendingApplications(posting: LfgPosting): LfgPendingApplication[] {
   return applications;
 }
 
+function getPendingApplicationCount(posting: LfgPosting): number {
+  let requestCount = 0;
+
+  for (const role of posting.neededRoles || []) {
+    for (const request of role.joinRequests || []) {
+      if (request.isPending && !request.isAccepted) requestCount += 1;
+    }
+  }
+
+  return Math.max(0, posting.pendingRequestCount || 0, requestCount);
+}
+
 function getEligibleCharacters(
   posting: LfgPosting,
   characters: LfgCharacter[],
@@ -235,6 +247,20 @@ export default function LauncherLfgListings() {
   const pendingApplications = selectedPosting
     ? getPendingApplications(selectedPosting)
     : [];
+  const prioritizedPostings = React.useMemo(() => {
+    const attentionPostings: LfgPosting[] = [];
+    const regularPostings: LfgPosting[] = [];
+
+    for (const posting of postings) {
+      const hasNewApplication =
+        posting.isOwnPosting === true &&
+        getPendingApplicationCount(posting) > 0;
+
+      (hasNewApplication ? attentionPostings : regularPostings).push(posting);
+    }
+
+    return [...attentionPostings, ...regularPostings];
+  }, [postings]);
 
   React.useEffect(() => {
     if (!selectedPosting) return;
@@ -392,16 +418,23 @@ export default function LauncherLfgListings() {
             No active group listings right now.
           </div>
         ) : (
-          postings.map((posting) => {
+          prioritizedPostings.map((posting) => {
             const realmIconPath = getRealmIconPath(posting.realm);
+            const pendingApplicationCount = getPendingApplicationCount(posting);
+            const hasNewApplication =
+              posting.isOwnPosting === true && pendingApplicationCount > 0;
+            const applicationLabel =
+              pendingApplicationCount === 1
+                ? "New application"
+                : `${pendingApplicationCount} new applications`;
 
             return (
               <div className="li-lfg-listing-shell" key={posting.postingId}>
                 <article
-                  className="li-lfg-listing"
+                  className={`li-lfg-listing${hasNewApplication ? " li-lfg-listing--needs-attention" : ""}`}
                   role="button"
                   tabIndex={0}
-                  aria-label={`View ${posting.objective || "group"} details`}
+                  aria-label={`View ${posting.objective || "group"} details${hasNewApplication ? `. ${applicationLabel}` : ""}`}
                   onClick={() => openDetails(posting)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter" || event.key === " ") {
@@ -426,6 +459,15 @@ export default function LauncherLfgListings() {
                     )}
                   </div>
                   <div className="li-lfg-listing-main">
+                    {hasNewApplication && (
+                      <span className="li-lfg-listing-alert">
+                        <span
+                          className="li-lfg-listing-alert-dot"
+                          aria-hidden="true"
+                        />
+                        {applicationLabel}
+                      </span>
+                    )}
                     <div className="li-lfg-listing-details">
                       <span className="li-lfg-listing-leader">
                         {posting.creatorName}

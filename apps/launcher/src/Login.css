@@ -1896,8 +1896,53 @@
   outline: none;
 }
 
+.li-lfg-listing--needs-attention {
+  border-color: rgba(220, 195, 140, 0.52);
+  animation: li-lfg-listing-attention 2.8s ease-in-out infinite;
+}
+
+.li-lfg-listing--needs-attention:hover,
+.li-lfg-listing--needs-attention:focus-visible {
+  border-color: rgba(246, 228, 185, 0.78);
+}
+
+@keyframes li-lfg-listing-attention {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(220, 195, 140, 0.12),
+      0 0 10px rgba(195, 157, 72, 0.08);
+  }
+
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(220, 195, 140, 0.38),
+      0 0 22px rgba(195, 157, 72, 0.2);
+  }
+}
+
 .li-lfg-listing-main {
   min-width: 0;
+}
+
+.li-lfg-listing-alert {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.25rem;
+  color: rgba(246, 228, 185, 0.9);
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.li-lfg-listing-alert-dot {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: rgba(246, 228, 185, 0.95);
+  box-shadow: 0 0 9px rgba(220, 195, 140, 0.75);
 }
 
 .li-lfg-listing-realm {
@@ -2042,6 +2087,12 @@
   font-size: 0.7rem;
   letter-spacing: 0.13em;
   text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .li-lfg-listing--needs-attention {
+    animation: none;
+  }
 }
 
 .li-lfg-modal-overlay {
