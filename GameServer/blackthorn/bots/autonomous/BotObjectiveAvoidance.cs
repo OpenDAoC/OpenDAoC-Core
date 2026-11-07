@@ -15,6 +15,9 @@ namespace DOL.GS.Bots
         private long _nextScan;
         private long _revision;
 
+        /// <summary>The aggressive monster on this bot's line to the rally when no detour around it exists.</summary>
+        internal GameNPC Blocker { get; private set; }
+
         internal BotObjectiveAvoidance(BotPlayer bot) => _bot = bot;
 
         internal void Reset()
@@ -23,6 +26,7 @@ namespace DOL.GS.Bots
             _detour = null;
             _nextScan = 0;
             _nearby.Clear();
+            Blocker = null;
         }
 
         internal bool TryGet(Zone zone, Vector3 goal, long now, out Vector3 detour)
@@ -62,6 +66,7 @@ namespace DOL.GS.Bots
                     _nearby.RemoveRange(kept, _nearby.Count - kept);
                 if (_detour.HasValue && (!SafePoint(_detour.Value) || !ClearSegment(here, new(_detour.Value.X, _detour.Value.Y))))
                     _detour = null;
+                Blocker = null;
                 if (!_detour.HasValue)
                     _detour = FindDetour(zone, here, goal);
             }
@@ -95,6 +100,7 @@ namespace DOL.GS.Bots
             }
             if (danger == null)
                 return null;
+            Blocker = danger;
             Vector2 center = new(danger.X, danger.Y), side = new(-direction.Y, direction.X);
             if (Vector2.Dot(center - here, side) > 0)
                 side = -side;
@@ -105,7 +111,10 @@ namespace DOL.GS.Bots
                     Vector3? point = BotParty.SnapToMesh(_bot, new(guess.X, guess.Y, danger.Z));
                     if (point.HasValue && zone.IsPointInZone(point.Value) && SafePoint(point.Value)
                         && ClearSegment(here, new(point.Value.X, point.Value.Y)))
+                    {
+                        Blocker = null;
                         return point;
+                    }
                 }
             return null;
         }
