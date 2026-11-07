@@ -59,6 +59,11 @@ interface LfgResponse {
   error?: string;
 }
 
+interface LfgPendingApplication {
+  request: LfgJoinRequest;
+  role: LfgRole;
+}
+
 const REALM_NAMES: Record<number, string> = {
   1: "Albion",
   2: "Midgard",
@@ -149,6 +154,20 @@ function getMyRequest(posting: LfgPosting): LfgJoinRequest | undefined {
   return undefined;
 }
 
+function getPendingApplications(posting: LfgPosting): LfgPendingApplication[] {
+  const applications: LfgPendingApplication[] = [];
+
+  for (const role of posting.neededRoles || []) {
+    for (const request of role.joinRequests || []) {
+      if (request.isPending && !request.isAccepted) {
+        applications.push({ request, role });
+      }
+    }
+  }
+
+  return applications;
+}
+
 function getEligibleCharacters(
   posting: LfgPosting,
   characters: LfgCharacter[],
@@ -169,6 +188,9 @@ export default function LauncherLfgListings() {
   const [isJoining, setIsJoining] = React.useState(false);
   const [joinError, setJoinError] = React.useState("");
   const [joinNotice, setJoinNotice] = React.useState("");
+  const [managingRequestId, setManagingRequestId] = React.useState("");
+  const [manageError, setManageError] = React.useState("");
+  const [manageNotice, setManageNotice] = React.useState("");
   const mountedRef = React.useRef(false);
 
   const loadPostings = React.useCallback(async () => {
@@ -210,6 +232,9 @@ export default function LauncherLfgListings() {
     ? getEligibleCharacters(selectedPosting, accountCharacters)
     : [];
   const myRequest = selectedPosting ? getMyRequest(selectedPosting) : undefined;
+  const pendingApplications = selectedPosting
+    ? getPendingApplications(selectedPosting)
+    : [];
 
   React.useEffect(() => {
     if (!selectedPosting) return;
@@ -261,6 +286,8 @@ export default function LauncherLfgListings() {
     setSelectedCharacterId(postingCharacters[0]?.id || "");
     setJoinError("");
     setJoinNotice("");
+    setManageError("");
+    setManageNotice("");
   };
 
   const closeDetails = () => {
@@ -268,6 +295,8 @@ export default function LauncherLfgListings() {
     setJoinFormOpen(false);
     setJoinError("");
     setJoinNotice("");
+    setManageError("");
+    setManageNotice("");
   };
 
   const handleJoin = async () => {
@@ -295,6 +324,41 @@ export default function LauncherLfgListings() {
       setJoinError("Unable to reach the LFG service. Try again in a moment.");
     } finally {
       setIsJoining(false);
+    }
+  };
+
+  const handleManageRequest = async (
+    requestId: string,
+    action: "accept" | "reject",
+  ) => {
+    if (!selectedPosting?.isOwnPosting || managingRequestId) return;
+
+    setManagingRequestId(requestId);
+    setManageError("");
+    setManageNotice("");
+
+    try {
+      const response = (await httpPost("lfg/manage-request", {
+        postingId: selectedPosting.postingId,
+        requestId,
+        action,
+      })) as { success?: boolean; message?: string; error?: string };
+
+      if (response.success) {
+        setManageNotice(
+          response.message ||
+            (action === "accept"
+              ? "Applicant accepted."
+              : "Application denied."),
+        );
+        await loadPostings();
+      } else {
+        setManageError(response.error || "Unable to update this application.");
+      }
+    } catch {
+      setManageError("Unable to reach the LFG service. Try again in a moment.");
+    } finally {
+      setManagingRequestId("");
     }
   };
 
@@ -523,6 +587,105 @@ export default function LauncherLfgListings() {
                 </section>
               </div>
 
+              {selectedPosting.isOwnPosting && (
+                <section className="li-lfg-applications">
+                  <div className="li-lfg-applications-header">
+                    <div>
+                      <span className="li-lfg-section-eyebrow">
+                        Applications
+                      </span>
+                      <h3>Pending applicants</h3>
+                    </div>
+                    <span className="li-lfg-application-count">
+                      {pendingApplications.length}
+                    </span>
+                  </div>
+
+                  {pendingApplications.length > 0 ? (
+                    <div className="li-lfg-application-list">
+                      {pendingApplications.map(({ request, role }) => {
+                        const applicant = request.character;
+                        const isManaging = managingRequestId === request.id;
+
+                        return (
+                          <div className="li-lfg-application" key={request.id}>
+                            <div className="li-lfg-application-copy">
+                              <strong>
+                                {applicant?.name || "Unknown character"}
+                              </strong>
+                              <span>
+                                {applicant
+                                  ? `Level ${applicant.level} · ${getClassName(applicant.classId)}`
+                                  : "Character details unavailable"}
+                                {` · ${formatLabel(role.dbRole.role, "Any role")}`}
+                              </span>
+                            </div>
+                            <div className="li-lfg-application-actions">
+                              <button
+                                type="button"
+                                className="li-lfg-application-action li-lfg-application-accept"
+                                disabled={Boolean(managingRequestId)}
+                                aria-label="Accept application"
+                                title="Accept application"
+                                aria-busy={isManaging}
+                                onClick={() =>
+                                  void handleManageRequest(request.id, "accept")
+                                }
+                              >
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  aria-hidden="true"
+                                  focusable="false"
+                                >
+                                  <path d="m5 12 4 4L19 6" />
+                                </svg>
+                              </button>
+                              <button
+                                type="button"
+                                className="li-lfg-application-action li-lfg-application-deny"
+                                disabled={Boolean(managingRequestId)}
+                                aria-label="Deny application"
+                                title="Deny application"
+                                aria-busy={isManaging}
+                                onClick={() =>
+                                  void handleManageRequest(request.id, "reject")
+                                }
+                              >
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  aria-hidden="true"
+                                  focusable="false"
+                                >
+                                  <path d="M6 6 18 18M18 6 6 18" />
+                                </svg>
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="li-lfg-detail-muted">
+                      No pending applications.
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {manageError && (
+                <div
+                  className="li-lfg-feedback li-lfg-feedback-error"
+                  role="alert"
+                >
+                  {manageError}
+                </div>
+              )}
+              {manageNotice && (
+                <div className="li-lfg-feedback" role="status">
+                  {manageNotice}
+                </div>
+              )}
+
               {joinFormOpen && !myRequest && (
                 <div className="li-lfg-join-form">
                   <div>
@@ -574,9 +737,9 @@ export default function LauncherLfgListings() {
               )}
             </div>
 
-            <footer className="li-lfg-modal-footer">
-              <div className="li-lfg-modal-actions">
-                {!selectedPosting.isOwnPosting && (
+            {!selectedPosting.isOwnPosting && (
+              <footer className="li-lfg-modal-footer">
+                <div className="li-lfg-modal-actions">
                   <button
                     type="button"
                     className="li-lfg-primary-btn"
@@ -612,9 +775,9 @@ export default function LauncherLfgListings() {
                                 ? "Send join request"
                                 : "Join"}
                   </button>
-                )}
-              </div>
-            </footer>
+                </div>
+              </footer>
+            )}
           </div>
         </div>
       )}
