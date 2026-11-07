@@ -192,6 +192,8 @@ const descriptors: Record<string, WindowDescriptor> = {
     label: "questlog",
     width: 300,
     height: 520,
+    // The tracker draws its own backing at the opacity the player picks.
+    transparentSurface: true,
   },
   Form: { route: "/btui/form", label: "form", width: 520, height: 430 },
   BTForm: { route: "/btui/form", label: "form", width: 520, height: 430 },
