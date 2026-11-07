@@ -33,6 +33,7 @@ import {
   type CefSessionPaths,
   type CefWindowManifest,
   type CommandSpec,
+  type ProfileIniOperation,
 } from "./cef-coordinator.ts";
 import { downloadFile, extractZipSecurely, sha256File } from "./files.ts";
 import { findDaocProcess } from "./processes.ts";
@@ -1014,7 +1015,7 @@ export class CefLifecycle {
   private profileIniQueue: Promise<void> = Promise.resolve();
 
   requestProfileIni(
-    operation: "save" | "reload" | "save-spec" | "reload-spec" | "restore-spec",
+    operation: ProfileIniOperation,
     characterName: string,
   ): Promise<void> {
     const result = this.profileIniQueue
@@ -1025,7 +1026,7 @@ export class CefLifecycle {
   }
 
   private async applyProfileIni(
-    operation: "save" | "reload" | "save-spec" | "reload-spec" | "restore-spec",
+    operation: ProfileIniOperation,
     characterName: string,
   ): Promise<void> {
     if (!this.runtime || !this.session)

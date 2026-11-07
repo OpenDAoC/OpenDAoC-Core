@@ -1216,6 +1216,10 @@ async function registerServiceCommands(): Promise<void> {
       typeof args.snapshotName === "string" ? args.snapshotName : "",
     ),
   );
+  registerCommand("get_game_keyboard", () => handlers.readGameKeyboard());
+  registerCommand("set_game_keyboard", (args) =>
+    handlers.writeGameKeyboard(args.keyboard),
+  );
   registerCommand("list_character_ini_sections", (args) =>
     handlers.listCharacterIniSections(
       typeof args.characterName === "string" ? args.characterName : "",

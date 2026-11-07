@@ -108,6 +108,10 @@ constexpr std::uintptr_t kNameplateReturnVa = 0x00488ec0U;
 constexpr std::uintptr_t kUiSingletonVa = 0x0104c2bcU;
 constexpr std::uintptr_t kSaveCharacterIniVa = 0x004c1844U;
 constexpr std::uintptr_t kReloadCharacterIniVa = 0x0047e632U;
+// user.dat [keyboard] writer and reader for the 90 binding slots
+// (key%02d/shift%02d, arrays 0xf93cb0/0xf93f80, both void __cdecl(void)).
+constexpr std::uintptr_t kSaveKeyboardVa = 0x0040f4b6U;
+constexpr std::uintptr_t kLoadKeyboardVa = 0x0040f1e5U;
 constexpr std::uintptr_t kApplyChatLayoutVa = 0x004d1ab1U;
 constexpr std::uintptr_t kChatWindowVtableVa = 0x00952430U;
 constexpr std::uintptr_t kChatWindowDestructorVa = 0x00775882U;
@@ -1009,8 +1013,30 @@ bool ApplySpecProfile(const PendingProfileIniRequest& request,
     return true;
 }
 
+bool ApplyKeyboardRequest(btui::protocol::ProfileIniOperation operation)
+{
+    const bool save = operation == btui::protocol::ProfileIniOperation::SaveKeyboard;
+    const std::uintptr_t address =
+        GameAddress(save ? kSaveKeyboardVa : kLoadKeyboardVa);
+    if (address == 0U) return false;
+    // Both are `push ebp; mov ebp,esp; sub esp,imm8` followed by the same
+    // push of "user.dat". Refuse to call them on a different client build.
+    const auto* prefix = reinterpret_cast<const std::uint8_t*>(address);
+    const std::uint8_t frame = save ? 0x30U : 0x44U;
+    if (prefix[0] != 0x55U || prefix[1] != 0x8bU || prefix[2] != 0xecU ||
+        prefix[3] != 0x83U || prefix[4] != 0xecU || prefix[5] != frame)
+        return false;
+    using KeyboardFn = void(__cdecl*)();
+    reinterpret_cast<KeyboardFn>(address)();
+    return true;
+}
+
 bool ApplyProfileIniRequest(const PendingProfileIniRequest& request)
 {
+    if (request.operation == btui::protocol::ProfileIniOperation::SaveKeyboard ||
+        request.operation == btui::protocol::ProfileIniOperation::LoadKeyboard)
+        return ApplyKeyboardRequest(request.operation);
+
     const std::uintptr_t save_address = GameAddress(kSaveCharacterIniVa);
     const std::uintptr_t reload_address = GameAddress(kReloadCharacterIniVa);
     const std::uintptr_t apply_chat_address = GameAddress(kApplyChatLayoutVa);

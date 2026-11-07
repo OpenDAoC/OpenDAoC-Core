@@ -1,0 +1,153 @@
+.keybind-window {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.keybind-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px 8px;
+}
+
+.keybind-toolbar .btui-button {
+  --btui-button-min-width: 84px;
+}
+
+.keybind-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 12px;
+  padding: 0 4px 8px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(74, 69, 64, 0.45);
+}
+
+.keybind-group {
+  padding-top: 8px;
+}
+
+.keybind-group .bt-section-label {
+  padding: 4px 8px;
+}
+
+.keybind-note {
+  padding: 10px 8px 0;
+  color: #a3a3a3;
+}
+
+.keybind-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px 56px;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 2px 8px;
+  border-bottom: 1px solid rgba(38, 38, 38, 0.7);
+}
+
+.keybind-row:hover {
+  background: rgba(23, 23, 23, 0.8);
+}
+
+.keybind-row-name {
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  color: #d4d4d4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.keybind-row-warning {
+  color: #f59e0b;
+}
+
+.keybind-capture {
+  box-sizing: border-box;
+  width: 100%;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid #3f3a35;
+  background: #0d0d0d;
+  color: #f4e5b1;
+  font-size: 13px;
+  text-align: center;
+  cursor: pointer;
+  outline: none;
+  caret-color: transparent;
+  user-select: none;
+}
+
+.keybind-capture:hover {
+  border-color: #7a674e;
+}
+
+.keybind-capture-empty {
+  color: #5c5c5c;
+}
+
+.keybind-capture-conflict {
+  border-color: #b45309;
+}
+
+.keybind-capture-listening {
+  border-color: #e2bf81;
+  background: #1c170f;
+  color: #fff0dc;
+  animation: keybind-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes keybind-pulse {
+  50% {
+    border-color: #7a674e;
+  }
+}
+
+.keybind-row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.keybind-icon-button {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: transparent;
+  color: #a3a3a3;
+  font-size: 14px;
+  line-height: 24px;
+  cursor: pointer;
+}
+
+.keybind-icon-button:hover:not(:disabled) {
+  color: #fff0dc;
+}
+
+.keybind-icon-button:disabled {
+  opacity: 0.2;
+  cursor: default;
+}
+
+.keybind-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 16px;
+  padding: 6px 8px;
+}
+
+.keybind-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #d4d4d4;
+  cursor: pointer;
+}
+
+.keybind-footer {
+  padding: 6px 16px 10px;
+  min-height: 30px;
+}

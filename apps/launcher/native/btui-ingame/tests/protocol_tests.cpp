@@ -496,6 +496,18 @@ int main()
         passed &= Check(!writer.RequestProfileIni(
                 btui::protocol::ProfileIniOperation::Reload, std::string(64, 'x')),
             "oversized profile character is rejected");
+        const std::uint32_t keyboard_sequence = writer.RequestProfileIni(
+            btui::protocol::ProfileIniOperation::LoadKeyboard, "keyboard");
+        passed &= Check(keyboard_sequence != 0U &&
+                reader.GetProfileIniRequest().operation ==
+                    btui::protocol::ProfileIniOperation::LoadKeyboard,
+            "keyboard reload request round-trips");
+        passed &= Check(writer.RequestProfileIni(
+                btui::protocol::ProfileIniOperation::SaveKeyboard, "keyboard") != 0U,
+            "keyboard save request is accepted");
+        passed &= Check(!writer.RequestProfileIni(
+                static_cast<btui::protocol::ProfileIniOperation>(8U), "keyboard"),
+            "unknown profile operation is rejected");
 
         const std::filesystem::path map_path =
             std::filesystem::temp_directory_path() / "btui-map.surface";

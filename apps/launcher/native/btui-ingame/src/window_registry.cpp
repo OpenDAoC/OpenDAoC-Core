@@ -363,7 +363,9 @@ std::uint32_t SharedWindowRegistry::RequestProfileIni(
             operation != protocol::ProfileIniOperation::Reload &&
             operation != protocol::ProfileIniOperation::SaveSpec &&
             operation != protocol::ProfileIniOperation::ReloadSpec &&
-            operation != protocol::ProfileIniOperation::RestoreSpec))
+            operation != protocol::ProfileIniOperation::RestoreSpec &&
+            operation != protocol::ProfileIniOperation::SaveKeyboard &&
+            operation != protocol::ProfileIniOperation::LoadKeyboard))
         return 0U;
     auto& header = *static_cast<WindowRegistryHeader*>(mapping_);
     std::memset(header.profile_ini_character, 0,

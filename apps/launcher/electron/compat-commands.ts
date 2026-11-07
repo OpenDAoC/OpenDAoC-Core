@@ -306,6 +306,12 @@ const descriptors: Record<string, WindowDescriptor> = {
     width: 600,
     height: 700,
   },
+  Keybindings: {
+    route: "/btui/keybindings",
+    label: "keybindings",
+    width: 720,
+    height: 620,
+  },
   InGameSettings: {
     route: "/btui/ingamesettings",
     label: "ingamesettings",
@@ -378,6 +384,7 @@ const toggleNames = new Set([
   "GmNpc",
   "Chat",
   "InGameSettings",
+  "Keybindings",
   "KeepReforge",
   "Customise",
   "CharacterPage",

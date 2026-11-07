@@ -515,11 +515,20 @@ export function buildCefNameplateCommand(options: {
   };
 }
 
+export type ProfileIniOperation =
+  | "save"
+  | "reload"
+  | "save-spec"
+  | "reload-spec"
+  | "restore-spec"
+  | "save-keyboard"
+  | "load-keyboard";
+
 export function buildCefProfileIniCommand(options: {
   runtime: string;
   target: CefRuntimeTarget;
   session: CefSessionPaths;
-  operation: "save" | "reload" | "save-spec" | "reload-spec" | "restore-spec";
+  operation: ProfileIniOperation;
   characterName: string;
 }): CommandSpec {
   if (!/^[\x20-\x7e]{1,63}$/u.test(options.characterName))
