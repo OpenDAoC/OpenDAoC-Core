@@ -35,6 +35,7 @@ namespace DOL.GS.Commands
         "/autobot objective set <realm> <dragon|npc|keep> - selected target; your position is the safe rally point, level 40+ bots gather then attack at 90%",
         "/autobot objective status|force|clear <realm> - inspect or clear that realm's objective",
         "/autobot objective force <realm> - stop waiting for the rally and attack now",
+        "/autobot objective port [realm] - teleport every live autobot heading to an objective (all realms if none given) to its rally point",
         "/autobot quests <name|all> <on|off> - toggle one party or persist the global quest switch",
         "/autobot economy <name> <on|off|crafter|adventurer> - economy activity and roles",
         "/autobot stopall|startall - freeze every autobot in place (no thinking, moving or fighting), or let them all carry on",
@@ -462,6 +463,17 @@ namespace DOL.GS.Commands
         {
             string action = Arg(args, 2)?.ToLowerInvariant();
             string realmArg = Arg(args, 3);
+            if (action == "port")
+            {
+                if (realmArg != null && !TryParseRealm(realmArg, out _))
+                {
+                    Message(player, "/autobot objective port [alb|mid|hib]");
+                    return;
+                }
+                eRealm? only = realmArg != null && TryParseRealm(realmArg, out eRealm r) ? r : null;
+                Message(player, AutoBotObjectives.PortToRally(only));
+                return;
+            }
             if (realmArg == null || !TryParseRealm(realmArg, out eRealm realm))
             {
                 Message(player, "/autobot objective set <alb|mid|hib> <dragon|npc|keep>, or /autobot objective status|force|clear <alb|mid|hib>");
