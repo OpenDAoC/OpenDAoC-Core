@@ -30,10 +30,11 @@ namespace DOL.GS
             eInventorySlot.RightHandWeapon,
             eInventorySlot.LeftHandWeapon,
             eInventorySlot.TwoHandWeapon,
-            eInventorySlot.DistanceWeapon
+            eInventorySlot.DistanceWeapon,
+            eInventorySlot.Mythical
         };
 
-        private const int MaxIncludedSlotCount = 18;
+        private const int MaxIncludedSlotCount = 19;
 
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {

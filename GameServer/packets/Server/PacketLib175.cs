@@ -190,6 +190,10 @@ namespace DOL.GS.PacketHandler
 			if (m_gameClient.Player == null)
 				return;
 
+			// The BTUI Character window shows the same numbers; it gets them on the same changes.
+			if (m_gameClient.Player is BTPlayer sheetPlayer)
+				sheetPlayer.WebSocket?.SendCharacterSheet();
+
 			Span<int> baseStats = stackalloc int[_updateStats.Length];
 			Span<int> itemCaps = stackalloc int[_updateStats.Length];
 
@@ -332,6 +336,10 @@ namespace DOL.GS.PacketHandler
 		{
 			if (m_gameClient.Player == null)
 				return;
+
+			// The BTUI Character window shows the same numbers; it gets them on the same changes.
+			if (m_gameClient.Player is BTPlayer sheetPlayer)
+				sheetPlayer.WebSocket?.SendCharacterSheet();
 
 			eResist[] updateResists =
 			{

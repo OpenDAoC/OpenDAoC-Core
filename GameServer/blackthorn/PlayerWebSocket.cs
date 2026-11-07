@@ -72,6 +72,12 @@ namespace DOL.GS
 
             StampRevision(message, InventoryContainerKey.CharacterInventory);
             QueueInventorySend(token => LauncherSignalRNotifier.NotifyPartialInventoryUpdatedAsync(token, message));
+
+            // The Character window's doll figure dresses from the sheet; a worn item that changes no stat (a plain
+            // cloak, a dye) sends no stats packet and would otherwise never reach it. Only a change to what the figure
+            // wears counts: condition loss in combat updates worn slots too, and changes nothing the doll shows.
+            if (IsCharacterSheetWatched() && FigureChanged(slots))
+                SendCharacterSheetImmediately();
         }
 
         public void SendAccountVaultUpdate(AccountVault vault, ICollection<int> dbSlots)
@@ -158,7 +164,7 @@ namespace DOL.GS
         }
 
         private readonly object _inventorySendLock = new object();
-        private readonly Queue<Func<string, Task>> _inventorySendQueue = new Queue<Func<string, Task>>();
+        private readonly Queue<(Func<string, Task> send, long queuedAt)> _inventorySendQueue = new();
         private Task _inventorySendWorker;
 
         /// <summary>
@@ -175,7 +181,7 @@ namespace DOL.GS
 
             lock (_inventorySendLock)
             {
-                _inventorySendQueue.Enqueue(send);
+                _inventorySendQueue.Enqueue((send, System.Diagnostics.Stopwatch.GetTimestamp()));
                 if (_inventorySendWorker == null)
                     _inventorySendWorker = Task.Run(DrainInventorySendQueueAsync);
             }
@@ -188,6 +194,7 @@ namespace DOL.GS
             while (true)
             {
                 Func<string, Task> send;
+                long queuedAt;
                 lock (_inventorySendLock)
                 {
                     if (_inventorySendQueue.Count == 0)
@@ -196,8 +203,9 @@ namespace DOL.GS
                         return;
                     }
 
-                    send = _inventorySendQueue.Dequeue();
+                    (send, queuedAt) = _inventorySendQueue.Dequeue();
                 }
+                long startedAt = System.Diagnostics.Stopwatch.GetTimestamp();
 
                 try
                 {
@@ -206,6 +214,12 @@ namespace DOL.GS
                         continue;
 
                     await send(token).ConfigureAwait(false);
+
+                    // A push that reaches the launcher late shows as a BTUI slot that fills in late.
+                    double waitedMs = System.Diagnostics.Stopwatch.GetElapsedTime(queuedAt, startedAt).TotalMilliseconds;
+                    double sentMs = System.Diagnostics.Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds;
+                    if (waitedMs + sentMs > 300 && log.IsWarnEnabled)
+                        log.Warn($"Slow inventory push for {player?.Name}: queued {waitedMs:0} ms, sent in {sentMs:0} ms");
                 }
                 catch (Exception ex)
                 {
@@ -471,6 +485,142 @@ namespace DOL.GS
             QueueSend(player.GetBTPlayerInfo(), static (token, data) => SendServerMessageAsync(token, BTWebSocketMessageType.PlayerInfo, data),
                 "WebSocket update failed");
         }
+        // The stats and resists packets go out in bursts (equip, buff, level), several per tick. Collapse them
+        // into one trailing character sheet push, like the player info push above.
+        private const int CharacterSheetMinIntervalMs = 250;
+        private readonly object _characterSheetLock = new object();
+        private long _nextCharacterSheetTick;
+        private ECSGameTimer _characterSheetTimer;
+
+        // The sheet is pushed only while a Character window reads it: the window asks for it (GET /character-sheet)
+        // when it shows and again every 15 s while it stays shown, and each ask holds the pushes on for this long.
+        // A player without the window open costs nothing when their stats, resists or armour change.
+        private const int CharacterSheetWatchLeaseMs = 40_000;
+        private long _characterSheetWatchedUntil;
+
+        // What the figure wore in the last sheet built, by slot, so a worn-slot update can tell whether the doll
+        // needs a new one.
+        private readonly Dictionary<int, CharacterSheet.FigureKey> _builtFigure = new();
+
+        private bool IsCharacterSheetWatched() =>
+            GameLoop.GameLoopTime < System.Threading.Volatile.Read(ref _characterSheetWatchedUntil);
+
+        /// <summary>
+        /// The sheet for GET /character-sheet, which (re)starts the window's watch. Call on the game loop.
+        /// </summary>
+        public CharacterSheetDto BuildCharacterSheetForWindow()
+        {
+            System.Threading.Volatile.Write(ref _characterSheetWatchedUntil, GameLoop.GameLoopTime + CharacterSheetWatchLeaseMs);
+            return BuildCharacterSheet();
+        }
+
+        private CharacterSheetDto BuildCharacterSheet()
+        {
+            CharacterSheetDto sheet = CharacterSheet.Build(player);
+
+            lock (_characterSheetLock)
+            {
+                _builtFigure.Clear();
+                foreach (CharacterSheetFigureItemDto item in sheet.figure.items)
+                    _builtFigure[item.slot] = new CharacterSheet.FigureKey(item.model, item.color, item.extension, item.emblem);
+            }
+
+            return sheet;
+        }
+
+        private bool FigureChanged(ICollection<eInventorySlot> slots)
+        {
+            lock (_characterSheetLock)
+            {
+                foreach (eInventorySlot slot in slots)
+                {
+                    if (!CharacterSheet.IsFigureSlot((int) slot))
+                        continue;
+
+                    DbInventoryItem item = player.Inventory.GetItem(slot);
+                    bool built = _builtFigure.TryGetValue((int) slot, out CharacterSheet.FigureKey before);
+
+                    if (item == null ? built : !built || before != CharacterSheet.FigureKeyOf(item))
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
+        public void SendCharacterSheet()
+        {
+            if (!IsCharacterSheetWatched() || !HasLauncherConnection())
+                return;
+
+            long now = GameLoop.GameLoopTime;
+
+            lock (_characterSheetLock)
+            {
+                if (now < _nextCharacterSheetTick)
+                {
+                    _characterSheetTimer ??= new ECSGameTimer(player, SendDeferredCharacterSheet);
+                    if (!_characterSheetTimer.IsAlive)
+                        _characterSheetTimer.Start((int)Math.Max(1, _nextCharacterSheetTick - now));
+
+                    return;
+                }
+
+                _nextCharacterSheetTick = now + CharacterSheetMinIntervalMs;
+            }
+
+            SendCharacterSheetNow();
+        }
+
+        private int SendDeferredCharacterSheet(ECSGameTimer timer)
+        {
+            lock (_characterSheetLock)
+                _nextCharacterSheetTick = GameLoop.GameLoopTime + CharacterSheetMinIntervalMs;
+
+            if (IsCharacterSheetWatched() && HasLauncherConnection())
+                SendCharacterSheetNow();
+
+            return 0;
+        }
+
+        /// <summary>
+        /// Pushes the sheet now, outside the throttle, for a change the window should show at once (what the figure
+        /// wears, the helm / cloak / hood switches). Call on the game loop.
+        /// </summary>
+        public void SendCharacterSheetImmediately()
+        {
+            if (!IsCharacterSheetWatched() || !HasLauncherConnection())
+                return;
+
+            lock (_characterSheetLock)
+            {
+                _nextCharacterSheetTick = GameLoop.GameLoopTime + CharacterSheetMinIntervalMs;
+
+                // This push carries whatever the pending trailing one would have.
+                if (_characterSheetTimer is { IsAlive: true })
+                    _characterSheetTimer.Stop();
+            }
+
+            SendCharacterSheetNow();
+        }
+
+        private void SendCharacterSheetNow()
+        {
+            CharacterSheetDto sheet;
+            try
+            {
+                sheet = BuildCharacterSheet();
+            }
+            catch (Exception ex)
+            {
+                log.Error("Character sheet build failed", ex);
+                return;
+            }
+
+            QueueSend(sheet, static (token, data) => SendServerMessageAsync(token, BTWebSocketMessageType.CharacterSheet, data),
+                "WebSocket character sheet update failed");
+        }
+
         public void SendPlayerMoneyWeight()
         {
             if (!HasLauncherConnection())

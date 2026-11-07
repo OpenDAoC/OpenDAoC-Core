@@ -25,6 +25,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <cstdint>
+#include <deque>
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
@@ -126,6 +127,7 @@ constexpr std::size_t kMaximumLiveChatTabs = 32U;
 constexpr UINT kProfileIniMessage = WM_APP + 0x42U;
 constexpr UINT kChatLinkInsertMessage = WM_APP + 0x43U;
 std::mutex g_chat_link_mutex;
+std::deque<std::string> g_btui_requests;
 std::string g_chat_link_insert;
 bool g_chat_link_open_draft{};
 std::atomic<std::uint32_t> g_chat_link_request{};
@@ -321,13 +323,14 @@ struct BridgeKeyboardAction
 // Ten IDs inside the stock label switch are unused, and the fixed binding
 // arrays contain three additional tail slots (87-89). We relocate and extend
 // the label switch table to expose two tail slots without enlarging any game
-// globals. That leaves twelve bridge-owned actions: two now and ten reserved.
+// globals. That leaves twelve bridge-owned actions: three now and nine reserved.
 constexpr std::array<std::uint32_t, 12> kBridgeKeyboardSlots = {
     73U, 74U, 75U, 76U, 77U, 56U, 55U, 17U, 16U, 15U, 87U, 88U,
 };
-constexpr std::array<BridgeKeyboardAction, 2> kBridgeKeyboardActions = {{
+constexpr std::array<BridgeKeyboardAction, 3> kBridgeKeyboardActions = {{
     {73U, "Craft", "craft"},
     {74U, "BTMap", "map"},
+    {75U, "Character", "characterbags"},
 }};
 // Native group labels are stored with three leading spaces so their text is
 // aligned with the stock headings in the keyboard window.
@@ -336,17 +339,21 @@ constexpr std::size_t kBridgeKeyboardDisplayFirstRow = 76U;
 constexpr std::size_t kBlackthornKeyboardGroupRow = 91U;
 // game1127.dll allocates 92 stock display rows. Preserve every stock spacer,
 // keep Misc at its native row 77, and extend the table with a spacer, the
-// Blackthorn heading, and the two bridge actions.
-constexpr std::array<std::int32_t, 94> kBridgeKeyboardDisplayOrder = {
+// Blackthorn heading, and the three bridge actions.
+constexpr std::array<std::int32_t, 95> kBridgeKeyboardDisplayOrder = {
     -2, 0, 20, 1, 33, 2, 3, 6, 8, 9, 4, 5, 57, 7, 42, 83,
     66, 62, 63, 64, -1, -2, 68, 69, 70, 27, -1, -2, 43, 72,
     26, 24, 25, 35, 44, 45, 46, 47, 48, 49, 50, 51, 52, -1,
     -2, 11, 38, 34, 71, 65, 21, 29, -1, -2, 14, 61, 86, 18,
     39, 78, 12, 13, -1, -2, 53, 54, 36, 37, -1, -2, 31, 30,
     32, 28, 40, 41, -1, -2, 22, 19, 10, 58, 59, 60, 67, 79,
-    81, 82, 80, 85, -1, -2, 73, 74,
+    81, 82, 80, 85, -1, -2, 73, 74, 75,
 };
-static_assert(kBridgeKeyboardDisplayOrder.size() == 94U);
+static_assert(kBridgeKeyboardDisplayOrder.size() == 95U);
+// The /keyboard list's row count: every display row (stock 92 plus the three
+// rows added above). Written over the stock 0x5c row limits.
+constexpr std::uint8_t kBridgeKeyboardRowCount =
+    static_cast<std::uint8_t>(kBridgeKeyboardDisplayOrder.size());
 static_assert(kBridgeKeyboardDisplayOrder[kBlackthornKeyboardGroupRow] == -2);
 std::array<bool, kBridgeKeyboardActions.size()> g_bridge_action_down{};
 bool g_keyboard_display_installed{};
@@ -1638,7 +1645,7 @@ bool EnsureBridgeKeyboardListCapacity()
     const auto resize = reinterpret_cast<KeyboardListResizeFn>(resize_address);
     const auto initialize = reinterpret_cast<KeyboardListInitializeFn>(
         initialize_address);
-    resize(list + kKeyboardListStateOffset, 0x5e);
+    resize(list + kKeyboardListStateOffset, kBridgeKeyboardRowCount);
     initialize(list);
     g_keyboard_list_capacity_installed = true;
     DebugMessage(L"Blackthorn /keyboard list capacity extended.");
@@ -1674,9 +1681,12 @@ bool InstallBridgeKeyboardLabels()
 
     constexpr std::size_t kStockActionCount = 87U;
     constexpr std::size_t kExtendedActionCount = 90U;
-    constexpr std::size_t kDisplayInitializerStubBytes = 192U;
-    static_assert(kBridgeKeyboardActions.size() == 2U,
-        "the bridge /keyboard extension has exactly two actions");
+    // One 10-byte `mov [row], id` per row from the first bridge row, then
+    // `pop edi; ret`, rounded up.
+    constexpr std::size_t kDisplayInitializerStubBytes = 224U;
+    static_assert((kBridgeKeyboardDisplayOrder.size() -
+        kBridgeKeyboardDisplayFirstRow) * 10U + 2U <= kDisplayInitializerStubBytes,
+        "the display initializer stub must hold every bridge row");
     const auto* stock_table = reinterpret_cast<const std::uint32_t*>(table_address);
     constexpr std::array<std::uint8_t, 10> kExpectedDisplayInitTail = {
         0xc7, 0x05, 0xdc, 0x2d, 0xf8, 0x00, 0x55, 0x00, 0x00, 0x00,
@@ -1830,7 +1840,7 @@ bool InstallBridgeKeyboardLabels()
             return false;
         }
     }
-    constexpr std::uint8_t kExtendedDisplayRowLimit = 0x5eU;
+    constexpr std::uint8_t kExtendedDisplayRowLimit = kBridgeKeyboardRowCount;
     if (!WriteGameMemory(reinterpret_cast<void*>(
             GameAddress(kKeyboardGroupLabelRowLimitVa)),
             &kExtendedDisplayRowLimit, sizeof(kExtendedDisplayRowLimit)) ||
@@ -1844,7 +1854,7 @@ bool InstallBridgeKeyboardLabels()
         g_keyboard_label_stubs = allocation;
         return false;
     }
-    constexpr std::uint8_t kExtendedKeyboardListRowLimit = 0x5eU;
+    constexpr std::uint8_t kExtendedKeyboardListRowLimit = kBridgeKeyboardRowCount;
     if (!WriteGameMemory(reinterpret_cast<void*>(
             list_constructor_row_count_address),
             &kExtendedKeyboardListRowLimit,
@@ -3171,8 +3181,236 @@ btui::protocol::MouseButton ButtonForMessage(UINT message)
     }
 }
 
+// ---- The game's item cursor, driven from BTUI item wells -----------------
+// A BTUI page asks through the chat-link insert channel (the only page-to-bridge
+// request the installed CEF host forwards) with a reserved text that is never a
+// chat link: "[btui:cursor <server slot>]" picks that item up on the game's own
+// cursor, as clicking it in the native inventory does; "[btui:cursor -1]" puts
+// it down again; "[btui:drop <server slot>]" places the item the game's cursor
+// holds into that slot, as clicking a native slot does.
+//
+// game1127: the UI manager [0x104c2bc] keeps the cursor icon object at +0x168
+// (+0x80 kind, +0x84 slot, +0x88 flag, +0x34 shown, +0x4 icon). 0x4c3bad(ui,
+// kind, slot, flag, x, y), stdcall, is what the inventory's own press calls
+// (0x4c47ec, around 0x4c4ebd): kind 9 with flag 1, after writing {9, slot, 1} to
+// the inventory selection [[ui+0x104]+0x14], for a slot whose record holds an
+// icon (>= 0): [ui+0x104] + slot * 0xfc + 0x4cc64 (slots 0-9), + 0x4c970
+// (10-39), + 0x4bda0 (40+). Slots are the inventory window's (weapons 0-3 =
+// server 10-13, worn 10-27 = server 21-38, backpack 40-79 = itself); the
+// release handler 0x40818f moves a held kind 9 item (source type 5 by
+// 0x47f6a8) to the slot released over. 0x42aa21(to, from, count) sends
+// PlayerMoveItem (0xDD).
+constexpr std::uintptr_t kUiManagerVa = 0x0104c2bcU;
+constexpr std::uintptr_t kPutOnCursorVa = 0x004c3badU;
+constexpr std::uintptr_t kSendMoveItemVa = 0x0042aa21U;
+constexpr int kCursorKindInventory = 9;
+
+int* NativeInventoryRecord(std::uint8_t* inventory, int slot)
+{
+    const std::size_t base = slot < 10 ? 0x4cc64U : slot < 40 ? 0x4c970U : 0x4bda0U;
+    return reinterpret_cast<int*>(inventory + base + static_cast<std::size_t>(slot) * 0xfc);
+}
+using PutOnCursorFn = void(__stdcall*)(void* ui, int kind, int slot, int flag, int x, int y);
+using SendMoveItemFn = void(__cdecl*)(int to_slot, int from_slot, int count);
+// The cursor is an icon widget (vtable 0x946b24): +0x4 is its icon (-1 none), +0x35 asks for a redraw
+// (0x4b8d98). The inventory's own pick-up leaves the icon to its icon grid, so an item picked up from
+// anywhere else shows "?" unless given its icon, as widget swaps do (0x4d6e55 copies +0x4):
+// objects table 0x106a7f0 + model * 0xc4, short[1].
+constexpr std::uintptr_t kObjectsTableVa = 0x0106a7f0U;
+
+int CursorSlotForServerSlot(int server_slot)
+{
+    if (server_slot >= 10 && server_slot <= 13) return server_slot - 10;
+    if (server_slot >= 21 && server_slot <= 38) return server_slot - 11;
+    if (server_slot >= 40 && server_slot <= 79) return server_slot;
+    return -1;
+}
+
+int ServerSlotForCursorSlot(int cursor_slot)
+{
+    if (cursor_slot >= 0 && cursor_slot <= 3) return cursor_slot + 10;
+    if (cursor_slot >= 10 && cursor_slot <= 27) return cursor_slot + 11;
+    if (cursor_slot >= 40 && cursor_slot <= 79) return cursor_slot;
+    return -1;
+}
+
+bool CheckedPrologue(std::uintptr_t va, std::initializer_list<std::uint8_t> bytes)
+{
+    const auto* code = reinterpret_cast<const std::uint8_t*>(GameAddress(va));
+    if (code == nullptr) return false;
+    std::size_t i = 0;
+    for (std::uint8_t b : bytes) if (code[i++] != b) return false;
+    return true;
+}
+
+// The functions this calls, as this client build has them (push ebp; mov ebp,esp; fld [...] and
+// push ebp; mov ebp,esp; push ecx; push ecx); another build leaves the cursor alone.
+bool NativeCursorSupported()
+{
+    static const bool supported =
+        CheckedPrologue(kPutOnCursorVa, {0x55, 0x8b, 0xec, 0xd9, 0x05}) &&
+        CheckedPrologue(kSendMoveItemVa, {0x55, 0x8b, 0xec, 0x51, 0x51});
+    return supported;
+}
+
+bool PutItemOnNativeCursor(HWND window, int server_slot, int model)
+{
+    if (!NativeCursorSupported()) return false;
+    __try
+    {
+        auto* ui = *reinterpret_cast<std::uint8_t**>(GameAddress(kUiManagerVa));
+        if (!ui) return false;
+        auto* cursor = *reinterpret_cast<std::uint8_t**>(ui + 0x168);
+        auto* inventory = *reinterpret_cast<std::uint8_t**>(ui + 0x104);
+        if (!cursor || !inventory) return false;
+        POINT point{};
+        GetCursorPos(&point);
+        ScreenToClient(window, &point);
+        point = NormalizeGameClientPoint(point);
+        const auto put = reinterpret_cast<PutOnCursorFn>(GameAddress(kPutOnCursorVa));
+        if (server_slot < 0)
+        {
+            if (*reinterpret_cast<int*>(cursor + 0x80) == kCursorKindInventory)
+                put(ui, kCursorKindInventory, -1, 0, point.x, point.y);
+            return true;
+        }
+        const int slot = CursorSlotForServerSlot(server_slot);
+        if (slot < 0) return false;
+        // The inventory's own record of the slot: its icon, or -1 when empty.
+        const int icon = *NativeInventoryRecord(inventory, slot);
+        if (icon < 0) return false;
+        // Something already on the game's cursor stays there, as with a native press.
+        if (*reinterpret_cast<int*>(cursor + 0x88) != 0 && *reinterpret_cast<std::uint8_t*>(cursor + 0x34) != 0)
+            return false;
+        // Only the cursor: the inventory selection [[ui+0x104]+0x14] is the click the game acts on next
+        // (0x40818f), and with an item held it reads as "put it here" - set to this slot it puts it straight back.
+        put(ui, kCursorKindInventory, slot, 1, point.x, point.y);
+        // The press draws the icon from the inventory's icon grid; picked up from here it is given directly.
+        int shown_icon = icon;
+        if (shown_icon == 0 && model > 0 && model < 0x2000)
+            shown_icon = *reinterpret_cast<const std::int16_t*>(
+                GameAddress(kObjectsTableVa) + static_cast<std::uintptr_t>(model) * 0xc4 + 2);
+        if (*reinterpret_cast<int*>(cursor + 0x4) != shown_icon && shown_icon > 0)
+        {
+            *reinterpret_cast<int*>(cursor + 0x4) = shown_icon;
+            *reinterpret_cast<std::uint8_t*>(cursor + 0x35) = 1;
+        }
+        return true;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        return false;
+    }
+}
+
+bool DropNativeCursorItem(HWND window, int server_slot)
+{
+    if (!NativeCursorSupported()) return false;
+    __try
+    {
+        auto* ui = *reinterpret_cast<std::uint8_t**>(GameAddress(kUiManagerVa));
+        if (!ui) return false;
+        auto* cursor = *reinterpret_cast<std::uint8_t**>(ui + 0x168);
+        if (!cursor || *reinterpret_cast<std::uint8_t*>(cursor + 0x34) == 0) return false;
+        if (*reinterpret_cast<int*>(cursor + 0x80) != kCursorKindInventory) return false;
+        const int from = ServerSlotForCursorSlot(*reinterpret_cast<int*>(cursor + 0x84));
+        if (from < 0) return false;
+        // A slot the game's inventory has: hand the game the same click a native press makes there - the
+        // selection {9, slot, 1} - and its own handler (0x40818f) moves or swaps the item and clears the cursor.
+        const int target = CursorSlotForServerSlot(server_slot);
+        auto* inventory = *reinterpret_cast<std::uint8_t**>(ui + 0x104);
+        int* selection = inventory ? *reinterpret_cast<int**>(inventory + 0x14) : nullptr;
+        if (target >= 0 && selection != nullptr)
+        {
+            selection[0] = kCursorKindInventory;
+            selection[1] = target;
+            selection[2] = 1;
+            return true;
+        }
+        // Elsewhere (vault pages, saddlebags) the game has no slot to click, so the move is sent directly.
+        POINT point{};
+        GetCursorPos(&point);
+        ScreenToClient(window, &point);
+        point = NormalizeGameClientPoint(point);
+        // Put it down first, as the native drop does before sending the move.
+        reinterpret_cast<PutOnCursorFn>(GameAddress(kPutOnCursorVa))(
+            ui, kCursorKindInventory, -1, 0, point.x, point.y);
+        if (from != server_slot)
+            reinterpret_cast<SendMoveItemFn>(GameAddress(kSendMoveItemVa))(server_slot, from, 0);
+        return true;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        return false;
+    }
+}
+
+bool NativeCursorHoldsInventoryItem()
+{
+    __try
+    {
+        auto* ui = *reinterpret_cast<std::uint8_t**>(GameAddress(kUiManagerVa));
+        auto* cursor = ui ? *reinterpret_cast<std::uint8_t**>(ui + 0x168) : nullptr;
+        return cursor && *reinterpret_cast<std::uint8_t*>(cursor + 0x34) != 0 &&
+            *reinterpret_cast<int*>(cursor + 0x80) == kCursorKindInventory &&
+            *reinterpret_cast<int*>(cursor + 0x84) >= 0;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        return false;
+    }
+}
+
+// "[btui:click 45 <model>]": a click on a BTUI item well, answered as the native inventory answers one -
+// the item the game's cursor holds is put into that slot, or else the slot's item is picked up.
+// "[btui:cursor 45]" / "[btui:drop 45]": the two halves on their own. Never typed into chat.
+bool HandleNativeCursorRequest(HWND window, const std::string& text)
+{
+    int slot = 0;
+    int model = 0;
+    char trailing = 0;
+    if (std::sscanf(text.c_str(), "[btui:click %d %d%c", &slot, &model, &trailing) == 3 && trailing == ']')
+    {
+        const bool holding = NativeCursorHoldsInventoryItem();
+        const bool done = holding ? DropNativeCursorItem(window, slot) : PutItemOnNativeCursor(window, slot, model);
+        std::wstringstream message;
+        message << L"BTUI click slot=" << slot << (holding ? L" drop" : L" pick-up") << L" applied=" << (done ? 1 : 0);
+        DebugMessage(message.str().c_str());
+        return true;
+    }
+    if (std::sscanf(text.c_str(), "[btui:cursor %d %d%c", &slot, &model, &trailing) == 3 && trailing == ']')
+    {
+        const bool done = PutItemOnNativeCursor(window, slot, model);
+        std::wstringstream message;
+        message << L"BTUI cursor request slot=" << slot << L" model=" << model << L" applied=" << (done ? 1 : 0);
+        DebugMessage(message.str().c_str());
+        return true;
+    }
+    if (std::sscanf(text.c_str(), "[btui:cursor %d%c", &slot, &trailing) == 2 && trailing == ']')
+    {
+        const bool done = PutItemOnNativeCursor(window, slot, 0);
+        std::wstringstream message;
+        message << L"BTUI cursor request slot=" << slot << L" applied=" << (done ? 1 : 0);
+        DebugMessage(message.str().c_str());
+        return true;
+    }
+    if (std::sscanf(text.c_str(), "[btui:drop %d%c", &slot, &trailing) == 2 && trailing == ']')
+    {
+        const bool done = DropNativeCursorItem(window, slot);
+        std::wstringstream message;
+        message << L"BTUI drop request slot=" << slot << L" applied=" << (done ? 1 : 0);
+        DebugMessage(message.str().c_str());
+        return true;
+    }
+    return text.rfind("[btui:", 0) == 0; // a reserved request this bridge does not know: never chat
+}
+
 bool TryLinkNativeInventoryItem(HWND window, POINT point);
 bool TryOpenNativeChatLink(bool forward);
+
+bool NativeUiWindowAt(POINT point);
+std::optional<HitResult> PointerHitTest(POINT client);
+SHORT RealAsyncKeyState(int key);
 
 LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARAM l_param)
 {
@@ -3181,6 +3419,12 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
         ++g_chat_link_request;
     if (message == kChatLinkInsertMessage)
     {
+        std::deque<std::string> requests;
+        {
+            std::scoped_lock lock(g_chat_link_mutex);
+            requests.swap(g_btui_requests);
+        }
+        for (const auto& request : requests) HandleNativeCursorRequest(window, request);
         std::string text;
         bool open_draft{};
         std::uint32_t request{};
@@ -3190,6 +3434,7 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
             open_draft = g_chat_link_open_draft;
             request = g_chat_link_insert_request;
         }
+        if (HandleNativeCursorRequest(window, text)) return 0;
         if (request != 0 && request != g_chat_link_request.load()) return 0;
         if (text.empty() || !g_original_window_proc || !GameIsForeground()) return 0;
         if (!NativeChatInputIsOpen() && !open_draft) return 0;
@@ -3289,13 +3534,13 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
         // DAoC can occasionally steal/replace Win32 mouse capture while the
         // button is released. If WM_LBUTTONUP is lost, do not leave the native
         // gesture latched and consume every future click forever.
-        if (WindowGestureActive() && (GetAsyncKeyState(VK_LBUTTON) & 0x8000) == 0)
+        if (WindowGestureActive() && (RealAsyncKeyState(VK_LBUTTON) & 0x8000) == 0)
         {
             CancelWindowGesture(window);
         }
         const std::uint32_t captured = g_pointer_window.load(std::memory_order_acquire);
         if (!WindowGestureActive() && captured != 0U &&
-            (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0 &&
+            (RealAsyncKeyState(VK_LBUTTON) & 0x8000) != 0 &&
             BeginRequestedWindowDrag(captured))
         {
             const std::uint32_t previous_hover =
@@ -3312,7 +3557,7 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
 
         const std::optional<HitResult> hit = captured != 0U
             ? RelativePoint(captured, client)
-            : HitTest(client);
+            : PointerHitTest(client);
         const std::uint32_t next_hover = hit ? hit->window_id : 0U;
         const std::uint32_t previous_hover =
             g_hover_window.exchange(next_hover, std::memory_order_acq_rel);
@@ -3341,6 +3586,10 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
             event.x = hit->input_relative.x;
             event.y = hit->input_relative.y;
             PushInput(hit->window_id, event);
+            // An item on the game's own cursor follows the pointer across BTUI windows too: the game
+            // moves it in its mouse-move handling (UI manager 0x4c0832), so let it see the move.
+            if (g_original_window_proc && NativeCursorHoldsInventoryItem())
+                CallWindowProcW(g_original_window_proc, window, message, w_param, l_param);
             return 0;
         }
         // Restore the cursor DAoC had selected before entering BTUI chrome.
@@ -3355,7 +3604,7 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
         const std::uint32_t captured = g_pointer_window.load(std::memory_order_acquire);
         const std::optional<HitResult> hit = captured != 0U
             ? RelativePoint(captured, client)
-            : HitTest(client);
+            : PointerHitTest(client);
         // Shift+left is not a window drag the bridge can decide on its own. The
         // page uses that chord for its own gestures too — splitting an item
         // stack in the inventory, for one — and only the page knows which
@@ -3457,7 +3706,7 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
         POINT client{GET_X_LPARAM(l_param), GET_Y_LPARAM(l_param)};
         ScreenToClient(window, &client);
         client = NormalizeGameClientPoint(client);
-        const std::optional<HitResult> hit = HitTest(client);
+        const std::optional<HitResult> hit = PointerHitTest(client);
         if (hit)
         {
             btui::protocol::InputEvent event{};
@@ -4435,6 +4684,47 @@ bool ReadNativeInventoryLink(POINT point, wchar_t* name, int capacity, int& slot
     __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 }
 
+// The game draws its own windows over BTUI (DrawSurfaces runs before its UI scene), so where one of them is
+// under the pointer the mouse is the game's: a native dialog over a BTUI window must take its clicks. The
+// query is the client's own side-effect-free "topmost visible window at this point" (0x4cc3f3, the same
+// list walk its click handling does) on the pointer in configured UI pixels, as ReadNativeInventoryLink does.
+bool NativeUiWindowAt(POINT point)
+{
+    __try
+    {
+        if (!g_native_inventory_link_supported || g_game_window == nullptr) return false;
+        auto* ui = *reinterpret_cast<void**>(GameAddress(0x0104c2bcU));
+        if (!ui) return false;
+        RECT client{};
+        if (!GetClientRect(g_game_window, &client) || client.right <= 0 || client.bottom <= 0) return false;
+        const auto width = *reinterpret_cast<const std::uint32_t*>(GameAddress(0x0167be74U));
+        const auto height = *reinterpret_cast<const std::uint32_t*>(GameAddress(0x0167be78U));
+        if (!width || !height) return false;
+        const int x = ScaleCoordinate(point.x, width, client.right);
+        const int y = ScaleCoordinate(point.y, height, client.bottom);
+        const auto topmost = GameAddress(0x004cc3f3U);
+        void* under_pointer{};
+        __asm
+        {
+            push 0
+            push y
+            mov ebx, x
+            mov eax, ui
+            call topmost
+            mov under_pointer, eax
+        }
+        return under_pointer != nullptr;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+
+// BTUI's hit test for pointer input: nothing where a native window covers the point.
+std::optional<HitResult> PointerHitTest(POINT client)
+{
+    if (NativeUiWindowAt(client)) return std::nullopt;
+    return HitTest(client);
+}
+
 bool InsertNativeChatItemLink(HWND window, const wchar_t* name, int slot)
 {
     if (btui::MakeChatItemLink(name).empty() || !g_registry) return false;
@@ -4781,7 +5071,17 @@ void PublishNativeChatHover()
         btui::protocol::WindowCommand result{};
         while (g_registry->ConsumeCommand(result, true))
         {
-            if (result.type == static_cast<std::uint32_t>(btui::protocol::WindowCommandType::ChatLinkInsert))
+            if (result.type == static_cast<std::uint32_t>(btui::protocol::WindowCommandType::ChatLinkInsert) &&
+                std::string_view(result.url).rfind("[btui:", 0) == 0)
+            {
+                // Item well clicks: every one is answered, in order (one pending chat link would drop all but the last).
+                {
+                    std::scoped_lock lock(g_chat_link_mutex);
+                    g_btui_requests.emplace_back(result.url);
+                }
+                PostMessageW(g_game_window, kChatLinkInsertMessage, 0, 0);
+            }
+            else if (result.type == static_cast<std::uint32_t>(btui::protocol::WindowCommandType::ChatLinkInsert))
             {
                 {
                     std::scoped_lock lock(g_chat_link_mutex);
@@ -4819,15 +5119,166 @@ void PublishNativeChatHover()
     }
 }
 
+// The draw recorder (below) marks where BTUI was drawn in its frame.
+bool g_draw_dump_recording{};
+std::vector<std::string> g_draw_dump;
+
+// BTUI is drawn between the game's 3D world and its own UI, so native windows and the item on the
+// game's cursor stay on top of it. In the world a frame is: off-screen scenes (shadows), the world
+// scene, then a second scene with every native window and the cursor icon - each ending in EndScene on
+// the back buffer (draw dump, 2026-11-05). BTUI is drawn at the first of those two. The UI manager's
+// per-frame update (0x4b9624, thiscall, ret 4; it runs before the world scene) marks a new frame;
+// while it is not running (loading screens, character select) BTUI is drawn at every EndScene.
+using UiDrawFn = void(__fastcall*)(void* ui, void* edx, std::uint32_t param);
+constexpr std::uintptr_t kUiDrawVa = 0x004b9624U;
+UiDrawFn g_ui_draw_original{};
+int g_primary_scenes_this_frame{};
+ULONGLONG g_ui_frame_tick{};
+
+void __fastcall UiDrawHook(void* ui, void* edx, std::uint32_t param)
+{
+    g_primary_scenes_this_frame = 0;
+    g_ui_frame_tick = GetTickCount64();
+    g_ui_draw_original(ui, edx, param);
+}
+
+// ---- One-frame draw-call recorder (diagnostics) --------------------------
+// Create "btui-drawdump.flag" in the game folder: the next frame's draw calls are written to
+// btui-drawdump.txt (method, FVF, primitives, texture size, game1127 return addresses), then the flag
+// is removed. Used to find where the game starts drawing its UI, which is where BTUI belongs.
+using DrawPrimitiveFn = HRESULT(STDMETHODCALLTYPE*)(IDirect3DDevice9*, D3DPRIMITIVETYPE, UINT, UINT);
+using DrawIndexedPrimitiveFn = HRESULT(STDMETHODCALLTYPE*)(IDirect3DDevice9*, D3DPRIMITIVETYPE, INT, UINT, UINT, UINT, UINT);
+using DrawPrimitiveUpFn = HRESULT(STDMETHODCALLTYPE*)(IDirect3DDevice9*, D3DPRIMITIVETYPE, UINT, const void*, UINT);
+using DrawIndexedPrimitiveUpFn = HRESULT(STDMETHODCALLTYPE*)(IDirect3DDevice9*, D3DPRIMITIVETYPE, UINT, UINT, UINT, const void*, D3DFORMAT, const void*, UINT);
+DrawPrimitiveFn g_draw_primitive_original{};
+DrawIndexedPrimitiveFn g_draw_indexed_primitive_original{};
+DrawPrimitiveUpFn g_draw_primitive_up_original{};
+DrawIndexedPrimitiveUpFn g_draw_indexed_primitive_up_original{};
+bool g_draw_hooks_installed{};
+ULONGLONG g_draw_dump_next_check{};
+
+std::filesystem::path GameFolderPath(const wchar_t* name)
+{
+    wchar_t path[MAX_PATH]{};
+    if (GetModuleFileNameW(GetModuleHandleW(kGameModuleName), path, MAX_PATH) == 0) return {};
+    return std::filesystem::path(path).parent_path() / name;
+}
+
+void RecordDraw(IDirect3DDevice9* device, const char* method, UINT count)
+{
+    if (!g_draw_dump_recording || g_draw_dump.size() >= 6000) return;
+    void* frames[12]{};
+    const USHORT n = CaptureStackBackTrace(1, 12, frames, nullptr);
+    const auto game = reinterpret_cast<std::uintptr_t>(GetModuleHandleW(kGameModuleName));
+    std::ostringstream line;
+    DWORD fvf = 0;
+    device->GetFVF(&fvf);
+    IDirect3DBaseTexture9* texture = nullptr;
+    device->GetTexture(0, &texture);
+    std::uint32_t tex_w = 0, tex_h = 0;
+    if (texture && texture->GetType() == D3DRTYPE_TEXTURE)
+    {
+        D3DSURFACE_DESC desc{};
+        if (SUCCEEDED(static_cast<IDirect3DTexture9*>(texture)->GetLevelDesc(0, &desc)))
+        {
+            tex_w = desc.Width;
+            tex_h = desc.Height;
+        }
+    }
+    if (texture) texture->Release();
+    line << method << " n=" << count << " fvf=0x" << std::hex << fvf << std::dec << " tex=" << tex_w << "x" << tex_h << " at";
+    int written = 0;
+    for (USHORT i = 0; i < n && written < 4; ++i)
+    {
+        const auto address = reinterpret_cast<std::uintptr_t>(frames[i]);
+        if (game != 0 && address >= game && address < game + 0x2000000)
+        {
+            line << " 0x" << std::hex << (address - game + kGameImageBase) << std::dec;
+            ++written;
+        }
+    }
+    g_draw_dump.push_back(line.str());
+}
+
+HRESULT STDMETHODCALLTYPE DrawPrimitiveHook(IDirect3DDevice9* d, D3DPRIMITIVETYPE t, UINT start, UINT count)
+{
+    RecordDraw(d, "DP", count);
+    return g_draw_primitive_original(d, t, start, count);
+}
+HRESULT STDMETHODCALLTYPE DrawIndexedPrimitiveHook(IDirect3DDevice9* d, D3DPRIMITIVETYPE t, INT base, UINT min, UINT vertices, UINT start, UINT count)
+{
+    RecordDraw(d, "DIP", count);
+    return g_draw_indexed_primitive_original(d, t, base, min, vertices, start, count);
+}
+HRESULT STDMETHODCALLTYPE DrawPrimitiveUpHook(IDirect3DDevice9* d, D3DPRIMITIVETYPE t, UINT count, const void* data, UINT stride)
+{
+    RecordDraw(d, "DPUP", count);
+    return g_draw_primitive_up_original(d, t, count, data, stride);
+}
+HRESULT STDMETHODCALLTYPE DrawIndexedPrimitiveUpHook(IDirect3DDevice9* d, D3DPRIMITIVETYPE t, UINT min, UINT vertices, UINT count, const void* indices, D3DFORMAT format, const void* data, UINT stride)
+{
+    RecordDraw(d, "DIPUP", count);
+    return g_draw_indexed_primitive_up_original(d, t, min, vertices, count, indices, format, data, stride);
+}
+
+void InstallDrawRecorder(IDirect3DDevice9* device)
+{
+    if (g_draw_hooks_installed) return;
+    g_draw_hooks_installed = true;
+    void** vtable = *reinterpret_cast<void***>(device);
+    const bool ok =
+        MH_CreateHook(vtable[81], reinterpret_cast<void*>(&DrawPrimitiveHook), reinterpret_cast<void**>(&g_draw_primitive_original)) == MH_OK &&
+        MH_CreateHook(vtable[82], reinterpret_cast<void*>(&DrawIndexedPrimitiveHook), reinterpret_cast<void**>(&g_draw_indexed_primitive_original)) == MH_OK &&
+        MH_CreateHook(vtable[83], reinterpret_cast<void*>(&DrawPrimitiveUpHook), reinterpret_cast<void**>(&g_draw_primitive_up_original)) == MH_OK &&
+        MH_CreateHook(vtable[84], reinterpret_cast<void*>(&DrawIndexedPrimitiveUpHook), reinterpret_cast<void**>(&g_draw_indexed_primitive_up_original)) == MH_OK &&
+        MH_EnableHook(vtable[81]) == MH_OK && MH_EnableHook(vtable[82]) == MH_OK &&
+        MH_EnableHook(vtable[83]) == MH_OK && MH_EnableHook(vtable[84]) == MH_OK;
+    DebugMessage(ok ? L"Draw recorder hooks installed." : L"Draw recorder hooks unavailable.");
+}
+
+int g_draw_dump_scenes{};
+void DrawRecorderFrame(IDirect3DDevice9* device)
+{
+    if (g_draw_dump_recording && ++g_draw_dump_scenes < 4) return;
+    if (g_draw_dump_recording)
+    {
+        g_draw_dump_scenes = 0;
+        g_draw_dump_recording = false;
+        std::ofstream out(GameFolderPath(L"btui-drawdump.txt"), std::ios::trunc);
+        for (const auto& line : g_draw_dump) out << line << '\n';
+        g_draw_dump.clear();
+        std::error_code error;
+        std::filesystem::remove(GameFolderPath(L"btui-drawdump.flag"), error);
+        DebugMessage(L"Draw dump written.");
+        return;
+    }
+    const ULONGLONG now = GetTickCount64();
+    if (now < g_draw_dump_next_check) return;
+    g_draw_dump_next_check = now + 1000;
+    std::error_code error;
+    if (!std::filesystem::exists(GameFolderPath(L"btui-drawdump.flag"), error)) return;
+    InstallDrawRecorder(device);
+    g_draw_dump.clear();
+    g_draw_dump_recording = true;
+}
+
 HRESULT WINAPI EndSceneHook(IDirect3DDevice9* device)
 {
     EnsureWindowHook(device);
+    if (g_draw_dump_recording && !IsPrimaryBackBuffer(device)) g_draw_dump.push_back("---- EndScene (other target) ----");
     if (IsPrimaryBackBuffer(device))
     {
 #ifdef BTUI_CHAT_PROFILE
         btui::chat_profile::Frame();
 #endif
-        DrawSurfaces(device);
+        const bool in_world = g_ui_frame_tick != 0 && GetTickCount64() - g_ui_frame_tick < 250;
+        if (!in_world || g_primary_scenes_this_frame++ == 0)
+        {
+            if (g_draw_dump_recording) g_draw_dump.push_back("---- BTUI ----");
+            DrawSurfaces(device);
+        }
+        if (g_draw_dump_recording) g_draw_dump.push_back("---- EndScene ----");
+        DrawRecorderFrame(device);
         PublishNativeChatHover();
     }
     return g_end_scene_original(device);
@@ -4884,15 +5335,28 @@ bool IsMouseVirtualKey(int key)
     return key >= VK_LBUTTON && key <= VK_XBUTTON2;
 }
 
+// A mouse button pressed on a BTUI window is BTUI's. DAoC also polls the buttons itself (its UI
+// mouse handler 0x4c3d0b reads GetAsyncKeyState), and a press it sees there is a click on whatever
+// lies behind the window: with an item on the game's cursor that drops it into the world - over
+// your own figure it is equipped (slot 600) - and the BTUI click then finds the cursor empty. So
+// while the pointer is over a BTUI window, or a press began on one, the game sees the buttons up.
+bool MouseOwnedByBtui()
+{
+    return g_hover_window.load(std::memory_order_acquire) != 0U ||
+        g_pointer_window.load(std::memory_order_acquire) != 0U;
+}
+
 SHORT WINAPI GetAsyncKeyStateHook(int key)
 {
     if (KeyboardCaptureActive() && !IsMouseVirtualKey(key)) return 0;
+    if (IsMouseVirtualKey(key) && MouseOwnedByBtui()) return 0;
     return g_get_async_key_state_original(key);
 }
 
 SHORT WINAPI GetKeyStateHook(int key)
 {
     if (KeyboardCaptureActive() && !IsMouseVirtualKey(key)) return 0;
+    if (IsMouseVirtualKey(key) && MouseOwnedByBtui()) return 0;
     return g_get_key_state_original(key);
 }
 
@@ -4905,7 +5369,18 @@ BOOL WINAPI GetKeyboardStateHook(PBYTE state)
         // despite sharing the virtual-key table with keyboard keys.
         std::memset(state + VK_BACK, 0, 256U - VK_BACK);
     }
+    if (result != FALSE && state != nullptr && MouseOwnedByBtui())
+    {
+        for (int key = VK_LBUTTON; key <= VK_XBUTTON2; ++key)
+            if (key != VK_CANCEL) state[key] = 0;
+    }
     return result;
+}
+
+// The bridge's own reads of the real buttons (window drags), past the hooks above.
+SHORT RealAsyncKeyState(int key)
+{
+    return g_get_async_key_state_original ? g_get_async_key_state_original(key) : GetAsyncKeyState(key);
 }
 
 bool IsKeyboardDevice(IDirectInputDevice7A* device)
@@ -5208,6 +5683,17 @@ bool InstallHooks()
     }
     else
         DebugMessage(L"Native DAoC chat item hover unavailable: unsupported client instructions.");
+    const auto ui_draw = GameAddress(kUiDrawVa);
+    constexpr std::array<std::uint8_t, 10> kUiDrawSignature{
+        0x55, 0x8b, 0xec, 0x51, 0x51, 0x53, 0x56, 0x57, 0x8b, 0xd9};
+    if (ui_draw != 0 &&
+        std::memcmp(reinterpret_cast<void*>(ui_draw), kUiDrawSignature.data(), kUiDrawSignature.size()) == 0 &&
+        MH_CreateHook(reinterpret_cast<void*>(ui_draw), reinterpret_cast<void*>(&UiDrawHook),
+            reinterpret_cast<void**>(&g_ui_draw_original)) == MH_OK &&
+        MH_EnableHook(reinterpret_cast<void*>(ui_draw)) == MH_OK)
+        DebugMessage(L"BTUI drawn under the native UI.");
+    else
+        DebugMessage(L"Native UI draw hook unavailable: BTUI drawn over the native UI.");
     if (MH_CreateHook(
             g_reset_target,
             reinterpret_cast<void*>(&ResetHook),

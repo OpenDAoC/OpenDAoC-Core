@@ -106,7 +106,7 @@ namespace DOL.GS
         // Pours every partially filled backpack stack into the lowest partial stack of the same item,
         // which is what the inventory does when one stack is dropped onto another. Only one open stack
         // per item name can survive, so tracking that one slot is enough to keep this a single pass.
-        private static void MergePartialStacks(GamePlayer player, ICollection<object> merges)
+        internal static void MergePartialStacks(GamePlayer player, ICollection<object> merges)
         {
             Dictionary<string, eInventorySlot> openStacks = new();
 

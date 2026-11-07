@@ -31,7 +31,9 @@ export interface InventoryResyncEvent {
 export const INVENTORY_RESYNC_EVENT = "inventoryresync";
 
 export const vaultContainerKey = (vaultType: string): string =>
-  vaultType === "personal"
+  // The personal vault and the saddlebags are slots of the character's own
+  // inventory, so they share its revision.
+  vaultType === "personal" || vaultType === "saddlebags"
     ? CHARACTER_INVENTORY_CONTAINER
     : `vault:${vaultType}`;
 

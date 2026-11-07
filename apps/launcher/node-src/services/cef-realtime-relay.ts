@@ -265,6 +265,7 @@ export class CefRealtimeRelay {
       clients: this.clientCount,
       recipients,
       type: rawType,
+      at: new Date().toISOString().slice(11, 23),
     });
   }
 

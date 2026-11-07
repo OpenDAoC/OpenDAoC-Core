@@ -989,6 +989,12 @@ namespace DOL.GS.API
             get;
             set;
         }
+        // How the item looks worn (InventoryUpdate): the dye or colour, the guild emblem and the Catacombs cut.
+        // The Character window's doll figure dresses from these as soon as an equip slot changes.
+        public int color { get; set; }
+        public int emblem { get; set; }
+        public int extension { get; set; }
+
         public int quality
         {
             get;
@@ -1168,6 +1174,9 @@ namespace DOL.GS.API
             this.maxCondition = item.MaxCondition;
             this.conditionPercent = item.ConditionPercent;
             this.quality = item.Quality;
+            this.color = item.Color;
+            this.emblem = item.Emblem;
+            this.extension = item.Extension;
 
             // Listed market items carry the seller's ask in SellPrice; show that as the pre-tax price
             // (sellPrice below is the same ask plus the market fee). Unlisted inventory items have no

@@ -75,6 +75,69 @@
       "aliases": [{ "windowName": "Inventory", "toggle": true }]
     },
     {
+      "key": "characterbags",
+      "path": "/btui/characterbags",
+      "width": 980,
+      "height": 612,
+      "x": 120,
+      "y": 90,
+      "aliases": [{ "windowName": "CharacterBags", "toggle": true }]
+    },
+    {
+      "key": "characterequipment",
+      "path": "/btui/character/equipment",
+      "width": 360,
+      "height": 580,
+      "x": 140,
+      "y": 100,
+      "aliases": [{ "windowName": "CharacterEquipment", "toggle": true }]
+    },
+    {
+      "key": "characterbonuses",
+      "path": "/btui/character/bonuses",
+      "width": 920,
+      "height": 560,
+      "x": 160,
+      "y": 120,
+      "aliases": [{ "windowName": "CharacterBonuses", "toggle": true }]
+    },
+    {
+      "key": "characterstorage",
+      "path": "/btui/character/bags",
+      "width": 380,
+      "height": 456,
+      "x": 180,
+      "y": 140,
+      "aliases": [{ "windowName": "CharacterStorage", "toggle": true }]
+    },
+    {
+      "key": "characterskills",
+      "path": "/btui/character/skills",
+      "width": 900,
+      "height": 580,
+      "x": 200,
+      "y": 160,
+      "aliases": [{ "windowName": "CharacterSkills", "toggle": true }]
+    },
+    {
+      "key": "charactertitles",
+      "path": "/btui/character/titles",
+      "width": 600,
+      "height": 520,
+      "x": 220,
+      "y": 180,
+      "aliases": [{ "windowName": "CharacterTitles", "toggle": true }]
+    },
+    {
+      "key": "charactervault",
+      "path": "/btui/character/vault",
+      "width": 840,
+      "height": 556,
+      "x": 240,
+      "y": 200,
+      "aliases": [{ "windowName": "CharacterVault", "toggle": true }]
+    },
+    {
       "key": "group",
       "path": "/btui/group",
       "width": 700,
