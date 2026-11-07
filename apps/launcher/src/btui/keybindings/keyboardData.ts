@@ -156,6 +156,18 @@ export const BLACKTHORN_GROUPS: KeyGroup[] = [
       { id: 74, name: "BTMap" },
     ],
   },
+  {
+    name: "Character",
+    actions: [
+      { id: 75, name: "Character & Bags" },
+      { id: 76, name: "Equipment" },
+      { id: 77, name: "Bonuses" },
+      { id: 17, name: "Bags" },
+      { id: 16, name: "Vault" },
+      { id: 15, name: "Skills" },
+      { id: 87, name: "Titles" },
+    ],
+  },
 ];
 
 export const ALL_ACTIONS: KeyAction[] = [

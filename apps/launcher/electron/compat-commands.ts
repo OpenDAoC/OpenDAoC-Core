@@ -397,6 +397,12 @@ const companionKeybindWindows: Readonly<Record<string, string>> = {
   craft: "Craft",
   map: "Map",
   characterbags: "CharacterBags",
+  characterequipment: "CharacterEquipment",
+  characterbonuses: "CharacterBonuses",
+  characterstorage: "CharacterStorage",
+  charactervault: "CharacterVault",
+  characterskills: "CharacterSkills",
+  charactertitles: "CharacterTitles",
 };
 
 export function companionKeybindWindowName(key: unknown): string | undefined {

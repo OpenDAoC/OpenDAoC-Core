@@ -323,14 +323,23 @@ struct BridgeKeyboardAction
 // Ten IDs inside the stock label switch are unused, and the fixed binding
 // arrays contain three additional tail slots (87-89). We relocate and extend
 // the label switch table to expose two tail slots without enlarging any game
-// globals. That leaves twelve bridge-owned actions: three now and nine reserved.
+// globals. That leaves twelve bridge-owned actions: nine now and three reserved.
+// 55 and 56 have keyboard.dat default keys (Shift+Numpad 9/3), which the
+// loader would refill into an empty slot, so they stay unused.
 constexpr std::array<std::uint32_t, 12> kBridgeKeyboardSlots = {
     73U, 74U, 75U, 76U, 77U, 56U, 55U, 17U, 16U, 15U, 87U, 88U,
 };
-constexpr std::array<BridgeKeyboardAction, 3> kBridgeKeyboardActions = {{
+constexpr std::array<BridgeKeyboardAction, 9> kBridgeKeyboardActions = {{
     {73U, "Craft", "craft"},
     {74U, "BTMap", "map"},
     {75U, "Character", "characterbags"},
+    // The /character <part> windows.
+    {76U, "Equipment", "characterequipment"},
+    {77U, "Bonuses", "characterbonuses"},
+    {17U, "Bags", "characterstorage"},
+    {16U, "Vault", "charactervault"},
+    {15U, "Skills", "characterskills"},
+    {87U, "Titles", "charactertitles"},
 }};
 // Native group labels are stored with three leading spaces so their text is
 // aligned with the stock headings in the keyboard window.
@@ -339,18 +348,19 @@ constexpr std::size_t kBridgeKeyboardDisplayFirstRow = 76U;
 constexpr std::size_t kBlackthornKeyboardGroupRow = 91U;
 // game1127.dll allocates 92 stock display rows. Preserve every stock spacer,
 // keep Misc at its native row 77, and extend the table with a spacer, the
-// Blackthorn heading, and the three bridge actions.
-constexpr std::array<std::int32_t, 95> kBridgeKeyboardDisplayOrder = {
+// Blackthorn heading, and the nine bridge actions.
+constexpr std::array<std::int32_t, 101> kBridgeKeyboardDisplayOrder = {
     -2, 0, 20, 1, 33, 2, 3, 6, 8, 9, 4, 5, 57, 7, 42, 83,
     66, 62, 63, 64, -1, -2, 68, 69, 70, 27, -1, -2, 43, 72,
     26, 24, 25, 35, 44, 45, 46, 47, 48, 49, 50, 51, 52, -1,
     -2, 11, 38, 34, 71, 65, 21, 29, -1, -2, 14, 61, 86, 18,
     39, 78, 12, 13, -1, -2, 53, 54, 36, 37, -1, -2, 31, 30,
     32, 28, 40, 41, -1, -2, 22, 19, 10, 58, 59, 60, 67, 79,
-    81, 82, 80, 85, -1, -2, 73, 74, 75,
+    81, 82, 80, 85, -1, -2, 73, 74, 75, 76, 77, 17,
+    16, 15, 87,
 };
-static_assert(kBridgeKeyboardDisplayOrder.size() == 95U);
-// The /keyboard list's row count: every display row (stock 92 plus the three
+static_assert(kBridgeKeyboardDisplayOrder.size() == 101U);
+// The /keyboard list's row count: every display row (stock 92 plus the nine
 // rows added above). Written over the stock 0x5c row limits.
 constexpr std::uint8_t kBridgeKeyboardRowCount =
     static_cast<std::uint8_t>(kBridgeKeyboardDisplayOrder.size());
@@ -1683,7 +1693,7 @@ bool InstallBridgeKeyboardLabels()
     constexpr std::size_t kExtendedActionCount = 90U;
     // One 10-byte `mov [row], id` per row from the first bridge row, then
     // `pop edi; ret`, rounded up.
-    constexpr std::size_t kDisplayInitializerStubBytes = 224U;
+    constexpr std::size_t kDisplayInitializerStubBytes = 256U;
     static_assert((kBridgeKeyboardDisplayOrder.size() -
         kBridgeKeyboardDisplayFirstRow) * 10U + 2U <= kDisplayInitializerStubBytes,
         "the display initializer stub must hold every bridge row");
