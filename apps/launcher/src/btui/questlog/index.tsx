@@ -86,6 +86,8 @@ const DEFAULT_SETTINGS: Required<QuestLogWindowSettings> = {
   zoneColor: "#a3a3a3",
   backgroundOpacity: 35,
   fontSize: "normal",
+  titleSize: "normal",
+  boldTitles: false,
   locked: false,
 };
 
@@ -234,6 +236,7 @@ function QuestLog() {
     });
 
   const fontScale = FONT_SCALE[settings.fontSize] ?? 1;
+  const titleScale = FONT_SCALE[settings.titleSize] ?? 1;
   const backing = Math.min(100, Math.max(0, settings.backgroundOpacity)) / 100;
 
   return (
@@ -255,6 +258,8 @@ function QuestLog() {
             width: SIZE.Width,
             height: SIZE.Height,
             "--ql-font": fontScale,
+            "--ql-title-font": titleScale,
+            "--ql-title-weight": settings.boldTitles ? 700 : 400,
             "--ql-backing": backing,
             "--ql-quest": settings.questColor,
             "--ql-objective": settings.objectiveColor,
@@ -476,6 +481,28 @@ function QuestLogSettingsPanel({
     </div>
   );
 
+  const sizeRow = (key: "fontSize" | "titleSize", label: string) => (
+    <div className="quest-log-setting is-range">
+      <span>{label}</span>
+      <div className="quest-log-segmented">
+        {(["small", "normal", "large"] as const).map((size) => (
+          <button
+            key={size}
+            type="button"
+            className={settings[key] === size ? "is-active" : ""}
+            onClick={() => onChange({ [key]: size })}
+          >
+            {size === "small"
+              ? "Small"
+              : size === "normal"
+                ? "Normal"
+                : "Large"}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
   const toggle = (key: keyof QuestLogWindowSettings, label: string) => (
     <label className="quest-log-setting">
       <input
@@ -525,25 +552,9 @@ function QuestLogSettingsPanel({
       {colorRow("zoneColor", "Zone headings")}
       {/* Buttons, not <select>: the in-game CEF surface has no popup widgets,
           so a native dropdown never opens. */}
-      <div className="quest-log-setting is-range">
-        <span>Text size</span>
-        <div className="quest-log-segmented">
-          {(["small", "normal", "large"] as const).map((size) => (
-            <button
-              key={size}
-              type="button"
-              className={settings.fontSize === size ? "is-active" : ""}
-              onClick={() => onChange({ fontSize: size })}
-            >
-              {size === "small"
-                ? "Small"
-                : size === "normal"
-                  ? "Normal"
-                  : "Large"}
-            </button>
-          ))}
-        </div>
-      </div>
+      {sizeRow("fontSize", "Text size")}
+      {sizeRow("titleSize", "Quest name size")}
+      {toggle("boldTitles", "Bold quest names")}
       {toggle("showAllObjectives", "Show every objective")}
       {toggle("showProgressBars", "Show progress bars")}
       {toggle("showCompleted", "Show quests ready to turn in")}
