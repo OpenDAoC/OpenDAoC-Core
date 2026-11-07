@@ -26,6 +26,10 @@ export default function LauncherRecruitProgress() {
   const [status, setStatus] = React.useState<RecruitStatus | null>(null);
   const [error, setError] = React.useState("");
   const [copied, setCopied] = React.useState(false);
+  const [showDebugControls, setShowDebugControls] = React.useState(false);
+  const [debugPreviewCount, setDebugPreviewCount] = React.useState<
+    number | null
+  >(null);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -52,11 +56,10 @@ export default function LauncherRecruitProgress() {
     ? `${getWebsiteOrigin()}/join?ref=${encodeURIComponent(status.code)}`
     : "";
   const highestTier = status?.tiers[status.tiers.length - 1];
-  const nextTier = status?.tiers.find(
-    (tier) => tier.count > (status.qualifiedCount || 0),
-  );
-  const target = highestTier?.count || Math.max(status?.qualifiedCount || 0, 1);
-  const qualifiedCount = status?.qualifiedCount || 0;
+  const actualQualifiedCount = Math.max(status?.qualifiedCount || 0, 0);
+  const qualifiedCount = debugPreviewCount ?? actualQualifiedCount;
+  const nextTier = status?.tiers.find((tier) => tier.count > qualifiedCount);
+  const target = highestTier?.count || Math.max(qualifiedCount, 1);
   const progressPercent = Math.min(100, (qualifiedCount / target) * 100);
 
   const copyInviteLink = async () => {
@@ -73,6 +76,22 @@ export default function LauncherRecruitProgress() {
 
   return (
     <section className="li-recruit-progress" aria-label="Invite a Friend">
+      <span
+        className="li-recruit-progress-corner li-recruit-progress-corner--top-left"
+        aria-hidden="true"
+      />
+      <span
+        className="li-recruit-progress-corner li-recruit-progress-corner--top-right"
+        aria-hidden="true"
+      />
+      <span
+        className="li-recruit-progress-corner li-recruit-progress-corner--bottom-left"
+        aria-hidden="true"
+      />
+      <span
+        className="li-recruit-progress-corner li-recruit-progress-corner--bottom-right"
+        aria-hidden="true"
+      />
       <div className="li-recruit-progress-heading">
         <div>
           <span className="li-home-eyebrow">Recruit a friend</span>
@@ -110,7 +129,14 @@ export default function LauncherRecruitProgress() {
                 }}
                 aria-label={`${tier.title}, ${tier.count} recruits`}
                 data-tooltip={`Stage: ${Math.min(qualifiedCount, tier.count)}/${tier.count} recruits\nReward: ${tier.title}`}
-              />
+              >
+                <img
+                  src="/diamond.png"
+                  alt=""
+                  aria-hidden="true"
+                  draggable={false}
+                />
+              </button>
             ))}
           </div>
           <div className="li-recruit-progress-footer">
@@ -120,6 +146,40 @@ export default function LauncherRecruitProgress() {
                 : "All recruit rewards unlocked"}
             </span>
             <div className="li-recruit-progress-actions">
+              <div className="li-recruit-progress-debug">
+                <button
+                  type="button"
+                  onClick={() => setShowDebugControls((visible) => !visible)}
+                >
+                  {showDebugControls ? "Hide debug" : "Debug"}
+                </button>
+                {showDebugControls && (
+                  <>
+                    <label htmlFor="recruit-debug-count">Recruits</label>
+                    <input
+                      id="recruit-debug-count"
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={debugPreviewCount ?? actualQualifiedCount}
+                      onChange={(event) => {
+                        const parsed = Number.parseInt(event.target.value, 10);
+                        setDebugPreviewCount(
+                          Number.isFinite(parsed) ? Math.max(parsed, 0) : 0,
+                        );
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="li-recruit-progress-debug-reset"
+                      onClick={() => setDebugPreviewCount(null)}
+                      disabled={debugPreviewCount === null}
+                    >
+                      Live
+                    </button>
+                  </>
+                )}
+              </div>
               <button type="button" onClick={copyInviteLink}>
                 {copied ? "Copied" : "Copy invite"}
               </button>

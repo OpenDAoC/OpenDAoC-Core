@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  CLIENT_UPDATE_STAGES,
   ClientUpdateState,
   LiveClientPreflightState,
 } from "./useCheckForClientUpdates";
@@ -202,6 +203,33 @@ function ProgressAction({ label, percent }: ProgressActionProps) {
   );
 }
 
+function getEntryProgressLabel(
+  progress: Pick<ClientUpdateState, "stage" | "operation">,
+): string {
+  const stage = progress.stage;
+
+  if (
+    stage === CLIENT_UPDATE_STAGES.preparing ||
+    stage === CLIENT_UPDATE_STAGES.verifying
+  ) {
+    return CLIENT_UPDATE_STAGES.verifying;
+  }
+  if (stage === CLIENT_UPDATE_STAGES.scanning) {
+    return CLIENT_UPDATE_STAGES.scanning;
+  }
+  if (
+    progress.operation === "repairing" ||
+    (progress.operation === "entering-realm" &&
+      stage === CLIENT_UPDATE_STAGES.installing)
+  ) {
+    return CLIENT_UPDATE_STAGES.repairing;
+  }
+  if (stage === CLIENT_UPDATE_STAGES.installing) {
+    return CLIENT_UPDATE_STAGES.installing;
+  }
+  return CLIENT_UPDATE_STAGES.patching;
+}
+
 const ENTRY_PREVIEW_OPTIONS = [
   { value: "live", label: "Live" },
   { value: "ready", label: "Enter" },
@@ -277,19 +305,34 @@ function RealmEntryControls({
       <div className="li-realm-entry">
         <div className="li-realm-entry-control" aria-live="polite">
           {entryPreview === "verifying" && (
-            <ProgressAction label="Verifying" percent={48} />
+            <ProgressAction
+              label={CLIENT_UPDATE_STAGES.verifying}
+              percent={100}
+            />
           )}
           {entryPreview === "scanning" && (
-            <ProgressAction label="Scanning" percent={34} />
+            <ProgressAction
+              label={CLIENT_UPDATE_STAGES.scanning}
+              percent={100}
+            />
           )}
           {entryPreview === "patching" && (
-            <ProgressAction label="Patching" percent={67} />
+            <ProgressAction
+              label={CLIENT_UPDATE_STAGES.patching}
+              percent={100}
+            />
           )}
           {entryPreview === "repairing" && (
-            <ProgressAction label="Repairing" percent={52} />
+            <ProgressAction
+              label={CLIENT_UPDATE_STAGES.repairing}
+              percent={100}
+            />
           )}
           {entryPreview === "installing" && (
-            <ProgressAction label="Installing" percent={26} />
+            <ProgressAction
+              label={CLIENT_UPDATE_STAGES.installing}
+              percent={100}
+            />
           )}
           {entryPreview === "set-directory" && (
             <button type="button" className="li-action-btn li-rail-action">
@@ -341,7 +384,7 @@ function RealmEntryControls({
         {!configLoaded ? (
           <ProgressAction
             key="rail-startup-verification-progress"
-            label="Verifying"
+            label={CLIENT_UPDATE_STAGES.verifying}
             percent={verificationPercent}
           />
         ) : !hasGamePath ? (
@@ -358,20 +401,7 @@ function RealmEntryControls({
         ) : activeUpdateProgress ? (
           <ProgressAction
             key="rail-patching-progress"
-            label={
-              activeUpdateProgress.stage === "Scanning Files"
-                ? "Scanning"
-                : activeUpdateProgress.stage === "Preparing" ||
-                    activeUpdateProgress.stage === "Verifying Files"
-                  ? "Verifying"
-                  : activeUpdateProgress.operation === "repairing" ||
-                      (activeUpdateProgress.operation === "entering-realm" &&
-                        activeUpdateProgress.stage === "Installing")
-                    ? "Repairing"
-                    : activeUpdateProgress.stage === "Installing"
-                      ? "Installing"
-                      : "Patching"
-            }
+            label={getEntryProgressLabel(activeUpdateProgress)}
             percent={
               isNaN(activeUpdateProgress.percent)
                 ? 0
@@ -381,7 +411,7 @@ function RealmEntryControls({
         ) : verificationInProgress ? (
           <ProgressAction
             key="rail-verification-progress"
-            label="Verifying"
+            label={CLIENT_UPDATE_STAGES.verifying}
             percent={verificationPercent}
           />
         ) : clientPreflightError ? (
