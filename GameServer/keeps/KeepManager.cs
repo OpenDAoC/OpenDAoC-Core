@@ -365,26 +365,33 @@ namespace DOL.GS.Keeps
 			if (!ServerProperties.Properties.LOAD_KEEPS || !ServerProperties.Properties.LOAD_HOOKPOINTS)
 				return;
 
-			string key = GetHookPointDefinitionKey(component.Skin, component.Height);
-			m_hookPointDefinitions.TryGetValue(key, out List<DbKeepHookPoint> definitions);
-
 			List<int> hookpointsToRemove = new();
 			foreach (KeyValuePair<int, GameKeepHookPoint> entry in component.HookPoints)
 			{
-				if (entry.Value.IsFree && entry.Value.RequiredHeight != component.Height)
+				if (entry.Value.IsFree && entry.Value.RequiredHeight > component.Height)
 					hookpointsToRemove.Add(entry.Key);
 			}
 
 			foreach (int hookpointId in hookpointsToRemove)
 				component.HookPoints.Remove(hookpointId);
 
-			if (definitions == null)
-				return;
-
-			foreach (DbKeepHookPoint definition in definitions)
+			for (int height = component.Height; height >= 0; height--)
 			{
-				if (!component.HookPoints.ContainsKey(definition.HookPointID))
+				if (!m_hookPointDefinitions.TryGetValue(GetHookPointDefinitionKey(component.Skin, height), out List<DbKeepHookPoint> definitions))
+					continue;
+
+				foreach (DbKeepHookPoint definition in definitions)
+				{
+					if (component.HookPoints.TryGetValue(definition.HookPointID, out GameKeepHookPoint existingHookPoint))
+					{
+						if (existingHookPoint.RequiredHeight >= definition.Height || !existingHookPoint.IsFree)
+							continue;
+
+						component.HookPoints.Remove(definition.HookPointID);
+					}
+
 					component.HookPoints.Add(definition.HookPointID, new GameKeepHookPoint(definition, component));
+				}
 			}
 		}
 

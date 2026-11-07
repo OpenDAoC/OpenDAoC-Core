@@ -344,6 +344,10 @@ enum class ProfileIniOperation : std::uint32_t
     SaveSpec = 3,
     ReloadSpec = 4,
     RestoreSpec = 5,
+    // Flush the game's live keyboard bindings to user.dat (0x40f4b6).
+    SaveKeyboard = 6,
+    // Reload the keyboard bindings from user.dat into the game (0x40f1e5).
+    LoadKeyboard = 7,
 };
 
 struct WindowRegistryHeader

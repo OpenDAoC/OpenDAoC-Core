@@ -45,4 +45,8 @@ export const CEF_NATIVE_COMMANDS: ReadonlySet<string> = new Set([
   // In-game settings can ask the launcher to update the already running
   // client instead of waiting for the next launch.
   "apply_nameplate_distance_patch",
+  // Keybindings window: user.dat [keyboard] only (90 validated slots and four
+  // flags); the bridge reloads them into the running client.
+  "get_game_keyboard",
+  "set_game_keyboard",
 ]);

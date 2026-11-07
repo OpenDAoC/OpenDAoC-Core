@@ -50,6 +50,8 @@ int main(int argc, char* argv[])
                 : action == "save-spec" ? btui::protocol::ProfileIniOperation::SaveSpec
                 : action == "reload-spec" ? btui::protocol::ProfileIniOperation::ReloadSpec
                 : action == "restore-spec" ? btui::protocol::ProfileIniOperation::RestoreSpec
+                : action == "save-keyboard" ? btui::protocol::ProfileIniOperation::SaveKeyboard
+                : action == "load-keyboard" ? btui::protocol::ProfileIniOperation::LoadKeyboard
                 : static_cast<btui::protocol::ProfileIniOperation>(0U);
         const std::uint32_t sequence = registry.RequestProfileIni(operation, argv[4]);
         if (sequence == 0U)

@@ -92,6 +92,10 @@ export class InventoryItem {
   // Player-set lock guarding the item against selling, dropping, destroying,
   // trading, salvaging and moves into shared (house / consignment) storage.
   isLocked?: boolean;
+  // How a worn item looks (InventoryUpdate): dye / colour, guild emblem, Catacombs cut.
+  color?: number;
+  emblem?: number;
+  extension?: number;
 
   enhancedBy?: string;
   enchancementType?: number;

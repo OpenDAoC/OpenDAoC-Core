@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -710,6 +710,9 @@ namespace ECS.Debug
                 processName = process.ProcessName,
                 environmentProcessorCount = Environment.ProcessorCount,
                 serverGc = System.Runtime.GCSettings.IsServerGC,
+                // HeapCount and the DATAS mode: DATAS (the .NET 9+ default for Server GC) shrinks the heap count
+                // and the gen0 budget, which shows up as frequent ~30 ms gen0 pauses on a big heap.
+                gcConfig = GC.GetConfigurationVariables(),
                 allocationCounterMode = "precise",
                 countersTracked = new[]
                 {
@@ -862,7 +865,8 @@ namespace ECS.Debug
                 heap,
                 committedBytes = any.TotalCommittedBytes,
                 memoryLoadBytes = any.MemoryLoadBytes,
-                highMemoryLoadThresholdBytes = any.HighMemoryLoadThresholdBytes
+                highMemoryLoadThresholdBytes = any.HighMemoryLoadThresholdBytes,
+                heapCount = GC.GetConfigurationVariables().TryGetValue("HeapCount", out object heapCount) ? heapCount : null
             };
         }
 

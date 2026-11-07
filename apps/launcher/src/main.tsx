@@ -41,7 +41,9 @@ const GuildContainer = lazy(() => import("./btui/guild/container"));
 const GuildFinderContainer = lazy(() => import("./btui/guildfinder/container"));
 const TimeTrialsContainer = lazy(() => import("./btui/timetrials/container"));
 const InGameSettings = lazy(() => import("./btui/ingamesettings"));
+const KeybindingsWindow = lazy(() => import("./btui/keybindings"));
 const InventoryWindow = lazy(() => import("./btui/inventory"));
+const CharacterBagsWindow = lazy(() => import("./btui/characterbags"));
 const ItemDatabaseWindow = lazy(() => import("./btui/itemdatabase"));
 const Journal = lazy(() => import("./btui/journal"));
 const LFGContainer = lazy(() => import("./btui/lfg/container"));
@@ -303,8 +305,48 @@ const router = wrapCreateBrowserRouterV7(createBrowserRouter)([
     errorElement: <RouterErrorBoundary />,
   },
   {
+    path: "/btui/characterbags",
+    element: isBTUIRuntime ? <CharacterBagsWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/character/equipment",
+    element: isBTUIRuntime ? <CharacterBagsWindow only="equipment" /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/character/bonuses",
+    element: isBTUIRuntime ? <CharacterBagsWindow only="bonuses" /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/character/bags",
+    element: isBTUIRuntime ? <CharacterBagsWindow only="bags" /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/character/skills",
+    element: isBTUIRuntime ? <CharacterBagsWindow only="skills" /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/character/titles",
+    element: isBTUIRuntime ? <CharacterBagsWindow only="titles" /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/character/vault",
+    element: isBTUIRuntime ? <CharacterBagsWindow only="vault" /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
     path: "/btui/inventory",
     element: isBTUIRuntime ? <InventoryWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/keybindings",
+    element: CAN_OPEN_BTUI_WEB_PREVIEW ? <KeybindingsWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

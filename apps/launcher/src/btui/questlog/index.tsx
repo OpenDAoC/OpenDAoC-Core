@@ -39,6 +39,9 @@ const SIZE = {
   Width: 300,
   Height: 520,
 };
+/** The window follows its content's height, within these bounds. */
+const MIN_HEIGHT = 60;
+const MAX_HEIGHT = 1400;
 
 const HEADER_HEIGHT = 24;
 
@@ -235,6 +238,46 @@ function QuestLog() {
       return next;
     });
 
+  // Grow and shrink the window with what it shows (quest count, objectives,
+  // text size, the settings panel) instead of cutting the list off at a
+  // fixed height: the rest of the frame is click-through anyway, and the
+  // resize corner then stays at the panel's own bottom-right.
+  const [height, setHeight] = useState(SIZE.Height);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const measure = () => {
+      const header = root.querySelector<HTMLElement>(".quest-log-header");
+      const body = root.querySelector<HTMLElement>(
+        "[data-ql-body], .quest-log-settings",
+      );
+      const next = Math.ceil(
+        (header?.offsetHeight ?? 0) + (body ? body.offsetHeight + 6 : 0),
+      );
+      const clamped = Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, next));
+      setHeight((current) =>
+        Math.abs(current - clamped) > 1 ? clamped : current,
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    const mutations = new MutationObserver(() => {
+      root
+        .querySelectorAll<HTMLElement>("[data-ql-body], .quest-log-settings")
+        .forEach((element) => observer.observe(element));
+      measure();
+    });
+    mutations.observe(root, { childList: true, subtree: true });
+    root
+      .querySelectorAll<HTMLElement>("[data-ql-body], .quest-log-settings")
+      .forEach((element) => observer.observe(element));
+    return () => {
+      observer.disconnect();
+      mutations.disconnect();
+    };
+  }, []);
+
   const fontScale = FONT_SCALE[settings.fontSize] ?? 1;
   const titleScale = FONT_SCALE[settings.titleSize] ?? 1;
   const backing = Math.min(100, Math.max(0, settings.backgroundOpacity)) / 100;
@@ -242,7 +285,7 @@ function QuestLog() {
   return (
     <BTUIWindow
       width={SIZE.Width}
-      height={SIZE.Height}
+      height={height}
       type={WindowType.QuestLog}
       showDragHandle={false}
       showDefaultCloseButton={false}
@@ -256,7 +299,7 @@ function QuestLog() {
         style={
           {
             width: SIZE.Width,
-            height: SIZE.Height,
+            height,
             "--ql-font": fontScale,
             "--ql-title-font": titleScale,
             "--ql-title-weight": settings.boldTitles ? 700 : 400,
@@ -328,111 +371,113 @@ function QuestLog() {
 
         {!collapsed && !showSettings && (
           <div className="quest-log-list">
-            {trackedQuests.length === 0 && isFetched && (
-              <div className="quest-log-empty">No tracked quests</div>
-            )}
+            <div data-ql-body="">
+              {trackedQuests.length === 0 && isFetched && (
+                <div className="quest-log-empty">No tracked quests</div>
+              )}
 
-            {trackedQuests.map((quest) => {
-              const stepGroups = groupQuestSteps(quest.steps);
-              const openGroups = stepGroups.filter(
-                (group) => !group.isComplete,
-              );
-              const groupsToRender = settings.showAllObjectives
-                ? openGroups
-                : openGroups.slice(0, 1);
-              const questProgress = getQuestProgress(quest);
-              const isQuestCollapsed = collapsedQuestIds.has(quest.id);
+              {trackedQuests.map((quest) => {
+                const stepGroups = groupQuestSteps(quest.steps);
+                const openGroups = stepGroups.filter(
+                  (group) => !group.isComplete,
+                );
+                const groupsToRender = settings.showAllObjectives
+                  ? openGroups
+                  : openGroups.slice(0, 1);
+                const questProgress = getQuestProgress(quest);
+                const isQuestCollapsed = collapsedQuestIds.has(quest.id);
 
-              return (
-                <div
-                  key={quest.id}
-                  className={`quest-log-entry ${quest.isComplete ? "is-complete" : ""}`}
-                >
-                  {quest.zone && (
-                    <div className="quest-log-zone">
-                      <span>{quest.zone}</span>
-                      <span className="quest-log-zone-rule" />
-                    </div>
-                  )}
-                  <div className="quest-log-entry-title-row">
-                    <button
-                      type="button"
-                      className="quest-log-entry-title"
-                      title={`${quest.name} - open in BTMap (right-click to fold)`}
-                      onClick={() => void openQuestInMap(quest.id)}
-                      onContextMenu={(event) => {
-                        event.preventDefault();
-                        toggleQuestCollapsed(quest.id);
-                      }}
-                      {...hitArea}
-                    >
-                      {quest.name}
-                      {quest.recommendedLevel ? (
-                        <span
-                          className={`quest-log-level ${quest.nameColor ?? ""}`}
-                        >
-                          {" "}
-                          (Lvl. {quest.recommendedLevel})
-                        </span>
-                      ) : null}
-                    </button>
-                  </div>
-
-                  {!isQuestCollapsed && (
-                    <>
-                      {quest.isComplete ? (
-                        <div className="quest-log-step is-ready">
-                          <span className="quest-log-bullet" />
-                          <span className="quest-log-step-text">
-                            Ready to turn in
+                return (
+                  <div
+                    key={quest.id}
+                    className={`quest-log-entry ${quest.isComplete ? "is-complete" : ""}`}
+                  >
+                    {quest.zone && (
+                      <div className="quest-log-zone">
+                        <span>{quest.zone}</span>
+                        <span className="quest-log-zone-rule" />
+                      </div>
+                    )}
+                    <div className="quest-log-entry-title-row">
+                      <button
+                        type="button"
+                        className="quest-log-entry-title"
+                        title={`${quest.name} - open in BTMap (right-click to fold)`}
+                        onClick={() => void openQuestInMap(quest.id)}
+                        onContextMenu={(event) => {
+                          event.preventDefault();
+                          toggleQuestCollapsed(quest.id);
+                        }}
+                        {...hitArea}
+                      >
+                        {quest.name}
+                        {quest.recommendedLevel ? (
+                          <span
+                            className={`quest-log-level ${quest.nameColor ?? ""}`}
+                          >
+                            {" "}
+                            (Lvl. {quest.recommendedLevel})
                           </span>
-                        </div>
-                      ) : (
-                        groupsToRender.map((group) =>
-                          group.steps.map((step, index) => {
-                            const stepProgress = getStepProgress(step);
-                            return (
-                              <div key={step.id}>
-                                {index > 0 && (
-                                  <div className="quest-log-step-or">or</div>
-                                )}
-                                <div className="quest-log-step">
-                                  <span className="quest-log-bullet" />
-                                  <span className="quest-log-step-text">
-                                    {stepProgress && (
-                                      <span className="quest-log-step-count">
-                                        {stepProgress.current}/
-                                        {stepProgress.max}{" "}
-                                      </span>
-                                    )}
-                                    {step.description}
-                                  </span>
-                                </div>
-                              </div>
-                            );
-                          }),
-                        )
-                      )}
+                        ) : null}
+                      </button>
+                    </div>
 
-                      {settings.showProgressBars &&
-                        !quest.isComplete &&
-                        questProgress !== null && (
-                          <div className="quest-log-progress">
-                            <div style={{ width: `${questProgress}%` }} />
+                    {!isQuestCollapsed && (
+                      <>
+                        {quest.isComplete ? (
+                          <div className="quest-log-step is-ready">
+                            <span className="quest-log-bullet" />
+                            <span className="quest-log-step-text">
+                              Ready to turn in
+                            </span>
                           </div>
+                        ) : (
+                          groupsToRender.map((group) =>
+                            group.steps.map((step, index) => {
+                              const stepProgress = getStepProgress(step);
+                              return (
+                                <div key={step.id}>
+                                  {index > 0 && (
+                                    <div className="quest-log-step-or">or</div>
+                                  )}
+                                  <div className="quest-log-step">
+                                    <span className="quest-log-bullet" />
+                                    <span className="quest-log-step-text">
+                                      {stepProgress && (
+                                        <span className="quest-log-step-count">
+                                          {stepProgress.current}/
+                                          {stepProgress.max}{" "}
+                                        </span>
+                                      )}
+                                      {step.description}
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            }),
+                          )
                         )}
-                    </>
-                  )}
-                </div>
-              );
-            })}
 
-            {activeQuests.length > trackedQuests.length && (
-              <div className="quest-log-more">
-                +{activeQuests.length - trackedQuests.length} more in the
-                journal
-              </div>
-            )}
+                        {settings.showProgressBars &&
+                          !quest.isComplete &&
+                          questProgress !== null && (
+                            <div className="quest-log-progress">
+                              <div style={{ width: `${questProgress}%` }} />
+                            </div>
+                          )}
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+
+              {activeQuests.length > trackedQuests.length && (
+                <div className="quest-log-more">
+                  +{activeQuests.length - trackedQuests.length} more in the
+                  journal
+                </div>
+              )}
+            </div>
           </div>
         )}
         {/* Marks BTUIWindow's bottom-right resize handle (which sits above

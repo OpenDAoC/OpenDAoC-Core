@@ -755,6 +755,8 @@ namespace DOL.GS.Keeps
                 Health = MaxHealth;
                 if (State == eDoorState.Open)
                     CloseDoor();
+                else
+                    BroadcastDoorStatus();
                 _oldHealthPercent = HealthPercent;
                 _relicMessage25 = false;
                 _relicMessage50 = false;

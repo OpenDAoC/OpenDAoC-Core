@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -41,6 +42,21 @@ namespace DOL.GS
                 return true;
 
             return base.HasAbility(keyName);
+        }
+
+        public override IList GetExamineMessages(GamePlayer player)
+        {
+            IList messages = base.GetExamineMessages(player);
+
+            if (IsAlive && !this.IsWithinRadius(SpawnPoint, LAIR_RADIUS))
+                messages.Add($"{Name} is immune to damage outside the lair and will return to its spawn point.");
+            else if (Brain is DragonBrain { ReturningToLair: true })
+                messages.Add($"{Name} is returning to its spawn point before resuming the fight.");
+
+            if (movementComponent.HasAntiExploitImmunity)
+                messages.Add($"{Name} is immune to damage and recovering health because it cannot reach its target.");
+
+            return messages;
         }
 
         public override void LoadFromDatabase(DataObject obj)

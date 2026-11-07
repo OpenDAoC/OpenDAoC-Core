@@ -11,6 +11,13 @@ interface ToggleRequest {
 export const COMPANION_KEYBIND_WINDOW_KEYS: ReadonlySet<string> = new Set([
   "craft",
   "map",
+  "characterbags",
+  "characterequipment",
+  "characterbonuses",
+  "characterstorage",
+  "charactervault",
+  "characterskills",
+  "charactertitles",
 ]);
 
 const isCompanionPresentation = () =>

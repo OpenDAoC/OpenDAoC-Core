@@ -345,7 +345,8 @@ namespace DOL.AI.Brain
 		/// </summary>
 		public override void CheckAbilities()
 		{
-			if (Body.Abilities == null || Body.Abilities.Count <= 0)
+			// Abilities copies the dictionary under a lock (it was read three times per pet think): count, then copy once.
+			if (Body.AbilityCount == 0)
 				return;
 
 			foreach (Ability ab in Body.Abilities.Values)
