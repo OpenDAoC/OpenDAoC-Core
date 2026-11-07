@@ -356,6 +356,13 @@ const descriptors: Record<string, WindowDescriptor> = {
     width: 720,
     height: 620,
   },
+  // /keys (/keybindings) on the server opens "KeyBindings".
+  KeyBindings: {
+    route: "/btui/keybindings",
+    label: "keybindings",
+    width: 720,
+    height: 620,
+  },
   InGameSettings: {
     route: "/btui/ingamesettings",
     label: "ingamesettings",
@@ -443,6 +450,7 @@ const toggleNames = new Set([
   "Chat",
   "InGameSettings",
   "Keybindings",
+  "KeyBindings",
   "KeepReforge",
   "Customise",
   "CharacterPage",
