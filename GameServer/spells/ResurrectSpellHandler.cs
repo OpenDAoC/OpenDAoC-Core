@@ -51,6 +51,13 @@ namespace DOL.GS.Spells
 				}
 				GameEventMgr.AddHandler(targetPlayer, GamePlayerEvent.Released, new DOLEventHandler(PlayerReleased));
 
+				// Autobots have no client to answer the prompt: they accept straight away.
+				if (targetPlayer is DOL.GS.Bots.BotPlayer)
+				{
+					ResurrectResponceHandler(targetPlayer, 1);
+					return;
+				}
+
 				//send resurrect dialog
 				targetPlayer.Out.SendCustomDialog("Do you allow " + m_caster.GetName(0, true) + " to resurrected you\n with " + m_spell.ResurrectHealth + " percent hits/power?", new CustomDialogResponse(ResurrectResponceHandler));
 			}
