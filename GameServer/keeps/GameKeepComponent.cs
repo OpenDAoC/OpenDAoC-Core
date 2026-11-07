@@ -357,8 +357,33 @@ namespace DOL.GS.Keeps
 			}
 		}
 
+		internal bool IsPreferredDoorPosition(DbKeepPosition position)
+		{
+			// TemplateType becomes the door index, so two templates with the same
+			// type on this component would create distinct objects with one door ID.
+			double distance = (double)position.XOff * position.XOff + (double)position.YOff * position.YOff + (double)position.ZOff * position.ZOff;
+			foreach (DbKeepPosition[] group in Positions.Values)
+			{
+				for (int height = Height; height >= 0; height--)
+				{
+					DbKeepPosition candidate = group[height];
+					if (candidate == null)
+						continue;
+
+					if (!ReferenceEquals(candidate, position) && candidate.ClassType == position.ClassType && candidate.TemplateType == position.TemplateType)
+					{
+						double candidateDistance = (double)candidate.XOff * candidate.XOff + (double)candidate.YOff * candidate.YOff + (double)candidate.ZOff * candidate.ZOff;
+						if (candidateDistance < distance || (candidateDistance == distance && string.CompareOrdinal(candidate.TemplateID, position.TemplateID) < 0))
+							return false;
+					}
+					break;
+				}
+			}
+			return true;
+		}
+
 		/// <summary>
-		/// Populate GameKeepItems for this component into the keep
+		/// Populate GameKeepItems for this component into the keep.
 		/// </summary>
 		public virtual void FillPositions()
 		{
@@ -368,6 +393,9 @@ namespace DOL.GS.Keeps
 				{
 					if (positionGroup[i] is DbKeepPosition position)
 					{
+						if (position.ClassType == typeof(GameKeepDoor).FullName && !IsPreferredDoorPosition(position))
+							break;
+
 						bool create = false;
 						bool isLordPosition = position.ClassType == GuardLordKey;
 						bool isRelicPadPosition = position.ClassType == RelicPadKey;
