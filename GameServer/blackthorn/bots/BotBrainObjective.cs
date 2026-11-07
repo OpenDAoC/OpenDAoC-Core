@@ -24,6 +24,8 @@ namespace DOL.GS.Bots
         private readonly BotZoneCrossingPlans _objectiveCrossings = new();
         private long _nextStalledObjectiveRouteCheck;
 
+        internal bool HasRealmObjective => _realmObjective != null;
+
         internal void SetRealmObjective(AutoBotObjective objective)
         {
             if (_realmObjective == objective)
@@ -36,6 +38,7 @@ namespace DOL.GS.Bots
             _reachedRealmRally = false;
             HasVisitedRealmRally = false;
             _objectiveRouted = false;
+            PathBlocker = null;
             _target = null;
             _bot.TargetObject = null;
             _bot.attackComponent.StopAttack();
@@ -133,6 +136,11 @@ namespace DOL.GS.Bots
             {
                 _reachedRealmRally = true;
                 HasVisitedRealmRally = true;
+                if (TrySpreadOut(null, 0, elapsed))
+                {
+                    StandUp();
+                    return;
+                }
                 StopMoving();
                 if (_bot.IsSprinting)
                     _bot.Sprint(false);
@@ -300,8 +308,71 @@ namespace DOL.GS.Bots
                 LastTactic = "realm objective: going around an aggressive camp";
                 WalkTo(detour, 60, elapsed);
             }
+            else if (_objectiveAvoidance?.Blocker is GameNPC blocker && TryRallyOnPathBlocker(blocker))
+                LastTactic = $"realm objective: clearing {blocker.Name} off the path";
             else
                 WalkTo(goal, stopDistance, elapsed);
+        }
+
+        /// <summary>Nearby autobots that must be on hand before a raid stops to kill a monster blocking the way.</summary>
+        internal const int PathBlockerHelpers = 7;
+        private const int PathBlockerHelperRange = 2500;
+        private const int PathBlockerReach = 4000;
+        private const int PathBlockerTriggerRange = 1500;
+        private readonly List<GamePlayer> _blockerHelpers = new();
+
+        /// <summary>Kill this monster (blocking a realm objective path) before walking on.</summary>
+        internal GameNPC PathBlocker { get; private set; }
+
+        /// <summary>
+        /// A monster sits on the road with no way around it: when at least <see cref="PathBlockerHelpers"/> other
+        /// autobots heading for a realm objective are close by, they all turn on it and resume afterwards.
+        /// </summary>
+        private bool TryRallyOnPathBlocker(GameNPC blocker)
+        {
+            // Walk on until the monster is close; only then is it really in the way.
+            if (!CanClearPathBlocker(blocker) || !_bot.IsWithinRadius(blocker, PathBlockerTriggerRange))
+                return false;
+            if (PathBlocker == blocker)
+                return true;
+            _blockerHelpers.Clear();
+            _bot.CurrentRegion.GetInRadius(_bot, eGameObjectType.PLAYER, PathBlockerHelperRange, _blockerHelpers);
+            int helpers = 0;
+            foreach (GamePlayer player in _blockerHelpers)
+                if (IsPathBlockerHelper(player))
+                    helpers++;
+            if (helpers < PathBlockerHelpers)
+            {
+                _blockerHelpers.Clear();
+                return false;
+            }
+            PathBlocker = blocker;
+            foreach (GamePlayer player in _blockerHelpers)
+                if (IsPathBlockerHelper(player))
+                    ((BotPlayer) player).Brain.PathBlocker = blocker;
+            _blockerHelpers.Clear();
+            return true;
+        }
+
+        private bool IsPathBlockerHelper(GamePlayer player)
+        {
+            return player != _bot && player is BotPlayer { IsAutonomous: true } other && other.IsAlive
+                && other.Realm == _bot.Realm && other.Brain?._realmObjective != null;
+        }
+
+        private bool CanClearPathBlocker(GameNPC blocker)
+        {
+            return blocker.IsAlive && blocker.ObjectState == GameObject.eObjectState.Active
+                && blocker.CurrentRegion == _bot.CurrentRegion && _bot.IsWithinRadius(blocker, PathBlockerReach)
+                && GameServer.ServerRules.IsAllowedToAttack(_bot, blocker, true);
+        }
+
+        /// <summary>The path blocker while it still needs killing; forgets it once dead, gone or far behind.</summary>
+        private GameNPC CurrentPathBlocker()
+        {
+            if (PathBlocker != null && !CanClearPathBlocker(PathBlocker))
+                PathBlocker = null;
+            return PathBlocker;
         }
     }
 }

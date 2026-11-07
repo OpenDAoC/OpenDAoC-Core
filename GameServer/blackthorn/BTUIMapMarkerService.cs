@@ -992,6 +992,8 @@ namespace DOL.GS
                 regionId = camp.CurrentRegionID,
                 captureRadius = camp.CaptureRadius,
                 lastCaptureTime = camp.LastCaptureTime,
+                currentSupplies = FrontierResourceStore.GetCampTotal(camp),
+                supplyCapacity = FrontierResourceStore.GetCampCapacity(),
                 serviceType = "Supply Camp"
             };
         }
@@ -1155,6 +1157,8 @@ namespace DOL.GS
         public ushort regionId { get; set; }
         public int captureRadius { get; set; }
         public DateTime lastCaptureTime { get; set; }
+        public int currentSupplies { get; set; }
+        public int supplyCapacity { get; set; }
         public string serviceType { get; set; }
     }
 

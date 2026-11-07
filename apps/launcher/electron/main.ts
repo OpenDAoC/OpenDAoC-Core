@@ -69,6 +69,7 @@ import {
 import {
   dispatchProgressChannel,
   closeCompanionWindowsForGameExit,
+  prewarmCompanionWindows,
   closeCompanionWindow,
   destroyCompanionWindow,
   getVisibleCompanionWindowLabels,
@@ -144,6 +145,8 @@ if (process.platform === "win32" && isForcedElevationRequested()) {
 
 const elevatedClientWorkerPath = elevatedClientWorkerJobPath();
 const isElevatedClientWorker = Boolean(elevatedClientWorkerPath);
+
+let companionPrewarmTimer: NodeJS.Timeout | undefined;
 
 function hideCompanionWindowsSafely(): void {
   for (const window of getAllWindows()) {
@@ -2041,8 +2044,18 @@ async function registerServiceCommands(): Promise<void> {
 
   const stopCompanionGameLifecycleListener = onGameActivityChanged(
     (activity) => {
-      if (activity !== "stopped" || getBtuiPresentationMode() !== "companion")
+      if (getBtuiPresentationMode() !== "companion") return;
+      if (activity === "running") {
+        // Build Craft/Map hidden while the player is still logging in, so
+        // /craft and /btmap only have to show an already-loaded window.
+        clearTimeout(companionPrewarmTimer);
+        companionPrewarmTimer = setTimeout(() => {
+          if (getGameActivity() === "running") void prewarmCompanionWindows();
+        }, 3_000);
         return;
+      }
+      if (activity !== "stopped") return;
+      clearTimeout(companionPrewarmTimer);
 
       // Capture the visible labels before destroying the native surfaces. The
       // next authoritative in-world transition recreates only this snapshot.

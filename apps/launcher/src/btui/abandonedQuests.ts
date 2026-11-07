@@ -1,6 +1,8 @@
-import { emit as runtimeEmit, listen } from "../runtime";
-
-import { isTauri } from "../http/http";
+import {
+  getBTStore,
+  setBTStoreState,
+  subscribeBTStore,
+} from "./hooks/useBTStore";
 import { Quest } from "../models/Quest";
 import { abandonQuest } from "./api/player";
 
@@ -16,8 +18,20 @@ const abandonedQuestIds = new Set<number>();
 const listeners = new Set<() => void>();
 let version = 0;
 
-/** Keeps the other BTUI windows (quest log, journal) in step with this one. */
-const BTUI_QUEST_ABANDONED_EVENT = "btuiquestabandoned";
+/**
+ * Keeps the other BTUI windows (BTMap, /questsview, journal) in step with this
+ * one. The shared BT store reaches every window, in game too; the old runtime
+ * event only existed in the desktop launcher, so in-game windows never heard
+ * about an abandon made in another window.
+ */
+const SHARED_ABANDONED_KEY = "abandonedQuestIds";
+
+const readSharedAbandoned = (): number[] => {
+  const value = getBTStore((state) => state[SHARED_ABANDONED_KEY]);
+  return Array.isArray(value)
+    ? value.map(Number).filter((id) => Number.isFinite(id))
+    : [];
+};
 
 const emitChange = () => {
   version += 1;
@@ -27,33 +41,36 @@ const emitChange = () => {
 };
 
 const markQuestAbandoned = (questId: number, shouldBroadcast = true) => {
+  if (shouldBroadcast) {
+    const shared = readSharedAbandoned();
+    if (!shared.includes(questId))
+      setBTStoreState({ [SHARED_ABANDONED_KEY]: [...shared, questId] });
+  }
+
   if (abandonedQuestIds.has(questId)) {
     return;
   }
 
   abandonedQuestIds.add(questId);
   emitChange();
-
-  if (shouldBroadcast && isTauri) {
-    void runtimeEmit(BTUI_QUEST_ABANDONED_EVENT, { questId });
-  }
 };
 
 let isListeningForBroadcasts = false;
 
 const ensureBroadcastListener = () => {
-  if (isListeningForBroadcasts || !isTauri) {
+  if (isListeningForBroadcasts) {
     return;
   }
 
   isListeningForBroadcasts = true;
-  // A window receives its own broadcast too, but marking is idempotent and the
-  // handler never re-broadcasts, so this cannot loop.
-  void listen<{ questId: number }>(BTUI_QUEST_ABANDONED_EVENT, (event) => {
-    const questId = Number(event.payload?.questId);
-    if (Number.isFinite(questId)) {
+  const sync = () => {
+    for (const questId of readSharedAbandoned()) {
       markQuestAbandoned(questId, false);
     }
+  };
+  sync();
+  subscribeBTStore((state, previous) => {
+    if (state[SHARED_ABANDONED_KEY] !== previous[SHARED_ABANDONED_KEY]) sync();
   });
 };
 
@@ -114,6 +131,11 @@ export const reconcileAbandonedQuests = (quests: Quest[]) => {
     const quest = quests.find((item) => item.id === questId);
     if (!quest || !quest.playerHas) {
       abandonedQuestIds.delete(questId);
+      const shared = readSharedAbandoned();
+      if (shared.includes(questId))
+        setBTStoreState({
+          [SHARED_ABANDONED_KEY]: shared.filter((id) => id !== questId),
+        });
       changed = true;
     }
   }

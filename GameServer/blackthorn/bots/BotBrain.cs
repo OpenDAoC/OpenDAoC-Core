@@ -345,6 +345,13 @@ namespace DOL.GS.Bots
                 return;
             }
 
+            if (TryResurrectRaidAlly())
+            {
+                _lastDecision = "resurrecting raid ally";
+                _target = null;
+                return;
+            }
+
             // A GM's come order beats fights and party plans until the bot has stood beside them a while.
             if (OrderedTarget == null && ThinkCome(now, elapsed))
             {
@@ -600,7 +607,7 @@ namespace DOL.GS.Bots
             {
                 // Defend the group while travelling/waiting, but never initiate the raid before quorum.
                 GameLiving raidThreat = FindGroupThreat(_bot);
-                return raidThreat ?? _realmObjective.NextTarget(_bot);
+                return raidThreat ?? CurrentPathBlocker() ?? _realmObjective.NextTarget(_bot);
             }
 
             // Chain pulling: while the group finishes off the last monster, the puller already fetches the
@@ -752,6 +759,9 @@ namespace DOL.GS.Bots
                 LastTactic = $"bringing {target.Name} back to camp";
                 return;
             }
+
+            if (SpreadsOut && TrySpreadOutInCombat(target, elapsed))
+                return;
 
             if (TryCombatAbility(target, GameLoop.GameLoopTime))
                 return;
@@ -1245,8 +1255,8 @@ namespace DOL.GS.Bots
 
         private void Cast(Spell spell, SpellLine line, GameLiving target)
         {
-            // A cast the server would refuse for line of sight: go find a spot that sees the target instead.
-            if (SeekLineOfSight(spell, target))
+            // No line of sight: walk at the target for a second, then try the cast again.
+            if (WalkingForLineOfSight(spell, target))
                 return;
             StandUp();
             // A spell with a cast time is interrupted by the bot's own swings: stop meleeing to cast it,
@@ -1416,6 +1426,70 @@ namespace DOL.GS.Bots
             StopMoving();
             Cast(_resurrect.Value.Spell, _resurrect.Value.Line, dead);
             return true;
+        }
+
+        /// <summary>
+        /// Dragon/NPC objectives: rez any dead same-realm player (bots too) nearby, even mid-fight.
+        /// Bots accept on the spot (see ResurrectSpellHandler).
+        /// </summary>
+        private bool TryResurrectRaidAlly()
+        {
+            if (!SpreadsOut || _resurrect == null || _resurrect.Value.Spell.Power > _bot.Mana
+                || _bot.GetSkillDisabledDuration(_resurrect.Value.Spell) > 0)
+                return false;
+
+            GamePlayer dead = SelectRaidResurrectionTarget(_bot);
+            if (dead == null)
+                return false;
+
+            if (!_bot.IsWithinRadius(dead, Math.Max(200, _resurrect.Value.Spell.Range - 50)))
+            {
+                MoveTowards(new Vector3(dead.X, dead.Y, dead.Z), 150, ThinkInterval);
+                LastTactic = $"walking to resurrect {dead.Name}";
+                return true;
+            }
+
+            StopMoving();
+            if (_bot.attackComponent.AttackState)
+                _bot.attackComponent.StopAttack();
+            LastTactic = $"resurrecting {dead.Name}";
+            Cast(_resurrect.Value.Spell, _resurrect.Value.Line, dead);
+            return true;
+        }
+
+        private readonly List<GamePlayer> _raidDead = new();
+
+        /// <summary>Closest dead realm-mate within 1500 that nobody is already rezzing.</summary>
+        internal GamePlayer SelectRaidResurrectionTarget(BotPlayer bot)
+        {
+            _raidDead.Clear();
+            bot.CurrentRegion.GetInRadius(bot, eGameObjectType.PLAYER, 1500, _raidDead);
+            GamePlayer best = null;
+            float bestDistance = float.MaxValue;
+            foreach (GamePlayer player in _raidDead)
+            {
+                if (player == bot || player.IsAlive || player.Realm != bot.Realm || player.HasPermanentDeathMode
+                    || player.ObjectState != GameObject.eObjectState.Active
+                    || player.TempProperties.GetProperty<GameLiving>("RESURRECT_CASTER") != null
+                    || IsBeingResurrectedByAnotherBot(player, bot))
+                    continue;
+                float distance = Vector3.DistanceSquared(new Vector3(player.X, player.Y, player.Z), new Vector3(bot.X, bot.Y, bot.Z));
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = player;
+                }
+            }
+            _raidDead.Clear();
+            return best;
+        }
+
+        private static bool IsBeingResurrectedByAnotherBot(GamePlayer dead, BotPlayer self)
+        {
+            foreach (GamePlayer other in dead.GetPlayersInRadius(1500))
+                if (other is BotPlayer bot && bot != self && bot.IsAlive && bot.IsCasting && bot.TargetObject == dead)
+                    return true;
+            return false;
         }
 
         internal static GamePlayer SelectResurrectionTarget(BotPlayer bot, List<GameLiving> members)

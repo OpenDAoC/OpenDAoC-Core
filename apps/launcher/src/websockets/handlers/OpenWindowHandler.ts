@@ -472,7 +472,7 @@ export const openWindow = async (
           : undefined
         : "payload" in extraData
           ? { ...extraData, forceShow: options.forceShow }
-          : "scale" in extraData
+          : "scale" in extraData && dto.WindowName !== "ScoutReport"
             ? {
                 scale: extraData.scale,
                 forceShow: options.forceShow,
@@ -480,7 +480,13 @@ export const openWindow = async (
                   Object.entries(extraData).filter(([key]) => key !== "scale"),
                 ),
               }
-            : { payload: extraData, forceShow: options.forceShow };
+            : {
+                payload:
+                  dto.WindowName === "ScoutReport"
+                    ? extractWindowPayload(extraData)
+                    : extraData,
+                forceShow: options.forceShow,
+              };
 
     console.log("[WindowHandler] invoking open_webview_window", {
       dto,

@@ -270,8 +270,8 @@
     {
       "key": "questlog",
       "path": "/btui/questlog",
-      "width": 275,
-      "height": 310,
+      "width": 300,
+      "height": 520,
       "x": 480,
       "y": 120,
       "aliases": [{ "windowName": "QuestLog", "toggle": true }]

@@ -542,7 +542,7 @@ namespace DOL.GS.Bots
         private bool FitsAPack(GameNPC npc)
         {
             int con = HuntingSpots.ConOf(Level, npc.Level);
-            return !npc.IsNamed && con >= HuntingSpots.Blue && con <= HuntingSpots.Orange && !IsTooStrong(npc)
+            return !npc.IsNamed && con >= HuntingSpots.Blue && con <= (HuntingSpots.BlueYellowOnly(Level) ? HuntingSpots.Yellow : HuntingSpots.Orange) && !IsTooStrong(npc)
                 && !(npc.InCombat && !IsFightingUs(npc));
         }
 
@@ -923,7 +923,7 @@ namespace DOL.GS.Bots
                 HasSpot = Spot != null,
                 HasQuest = CanQuest && _questId != 0,
                 SpotLevel = Spot?.AverageLevel ?? 0,
-                SpotOutlevelled = Spot != null && HuntingSpots.ConOf(Level, Spot.AverageLevel) < HuntingSpots.ConBand(_members.Length).Min - Spot.ConSlack,
+                SpotOutlevelled = Spot != null && HuntingSpots.ConOf(Level, Spot.AverageLevel) < HuntingSpots.ConBand(_members.Length, Level).Min - Spot.ConSlack,
                 // Fewer than this left to pull and the camp is spent: a few stragglers don't keep a party busy.
                 PreyToStay = Math.Max(2, HuntingSpots.MinimumPrey(_members.Length) / 3),
                 ArrivedAtSpot = _arrivedAtSpot,
@@ -1195,6 +1195,11 @@ namespace DOL.GS.Bots
             // Dungeons whose monsters suit the party, with an entrance in a region it hunts: scored from
             // where the entrance lands, after the walk to the entrance.
             Dictionary<ushort, float> dungeonApproach = new();
+            // Getting to another open region at all costs this much walking on top of the camp's distance
+            // from its town end: scored from town alone, far-off camps there looked nearer than ones beside
+            // the party, and parties crossed zones (by horse) past closer camps.
+            const float OtherRegionLeadIn = 30_000;
+            float LeadIn(ushort regionId) => regionId == leader.CurrentRegionID || dungeonApproach.ContainsKey(regionId) ? 0 : OtherRegionLeadIn;
             HashSet<ushort> doorRegions = new(regions) { Town.Region };
             foreach (BotDungeons.Candidate dungeon in BotDungeons.Candidates(members, Realm, level, size, doorRegions, new WorldPoint(leader.CurrentRegionID, here), Town))
             {
@@ -1229,7 +1234,7 @@ namespace DOL.GS.Bots
                 {
                     if (regionId == spot.Region)
                         return Vector2.Distance(new(from.X, from.Y), new(spot.Center.X, spot.Center.Y))
-                            + dungeonApproach.GetValueOrDefault(regionId) <= Policy.NearCamp;
+                            + dungeonApproach.GetValueOrDefault(regionId) + LeadIn(regionId) <= Policy.NearCamp;
                 }
                 return false;
             }
@@ -1256,7 +1261,7 @@ namespace DOL.GS.Bots
                 ECS.Debug.Diagnostics.EndPerfCounter("Bots.Camp.Rank", phaseStarted);
                 phaseStarted = ECS.Debug.Diagnostics.BeginPerfCounter();
                 foreach (HuntingSpot spot in tier)
-                    spot.Score += BotLearning.CampScoreAdjustment(spot.Region, spot.Center, level);
+                    spot.Score += BotLearning.CampScoreAdjustment(spot.Region, spot.Center, level) - LeadIn(spot.Region) / HuntingSpots.DistancePerPoint;
                 tier.Sort((a, b) => b.Score.CompareTo(a.Score));
                 ECS.Debug.Diagnostics.EndPerfCounter("Bots.Camp.Adjust", phaseStarted);
                 spots.AddRange(tier);
@@ -1485,6 +1490,7 @@ namespace DOL.GS.Bots
                 if (!npc.IsAlive || npc.Realm != eRealm.None || npc.IsNamed
                     || HuntingSpots.ConOf(Level, npc.Level) < HuntingSpots.Blue || IsTooStrong(npc)
                     || (HuntingSpots.OnlyBlues(Level, _members.Length) && HuntingSpots.ConOf(Level, npc.Level) != HuntingSpots.Blue)
+                    || (HuntingSpots.BlueYellowOnly(Level) && HuntingSpots.ConOf(Level, npc.Level) is not (HuntingSpots.Blue or HuntingSpots.Yellow))
                     || (npc.InCombat && !IsFightingUs(npc))
                     || (_roadsideIgnored.TryGetValue(npc, out long ignoredUntil) && now < ignoredUntil)
                     // The camp it is heading to is hunted once there, not picked off from the road.
@@ -1939,7 +1945,7 @@ namespace DOL.GS.Bots
                 if (puller.GetDistanceTo(npc) - bonusCap >= bestScore)
                     break;
                 float walk = BotTrialMode.WalkingDistance(puller, npc);
-                bool preferred = HuntingSpots.PreyWeight(HuntingSpots.ConOf(Level, npc.Level), _members.Length) >= 10;
+                bool preferred = HuntingSpots.PreyWeight(HuntingSpots.ConOf(Level, npc.Level), _members.Length, Level) >= 10;
                 int pack = 1;
                 if (capacity > 1)
                 {
@@ -2233,7 +2239,7 @@ namespace DOL.GS.Bots
         public bool IsTooStrong(GameNPC npc)
         {
             int con = HuntingSpots.ConOf(Level, npc.Level);
-            int max = HuntingSpots.ConBand(_members.Length).Max;
+            int max = HuntingSpots.ConBand(_members.Length, Level).Max;
             // Con colours climb steeply at low levels (three levels up can already be purple), so a
             // real level gap is needed too, wider the bigger the party.
             int above = npc.Level - Level;
@@ -2252,7 +2258,7 @@ namespace DOL.GS.Bots
         public bool IsOverpowering(GameNPC npc)
         {
             int con = HuntingSpots.ConOf(Level, npc.Level);
-            return con >= HuntingSpots.ConBand(_members.Length).Max + (_members.Length >= 3 ? 1 : 2)
+            return con >= HuntingSpots.ConBand(_members.Length, Level).Max + (_members.Length >= 3 ? 1 : 2)
                 && npc.Level - Level >= OverpoweringLevels;
         }
 

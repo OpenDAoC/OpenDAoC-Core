@@ -2,7 +2,7 @@ using Blackthorn.GS.QuestDirector;
 
 namespace DOL.GS.Commands;
 
-[Cmd("&questreward", ePrivLevel.Player, "Choose a pending Quest Director reward.", "/questreward <quest id> <item id>")]
+[Cmd("&questreward", ePrivLevel.Player, "Choose a pending quest reward.", "/questreward <quest id> <item id>")]
 public sealed class QuestRewardCommandHandler : AbstractCommandHandler, ICommandHandler
 {
     public void OnCommand(GameClient client, string[] args)

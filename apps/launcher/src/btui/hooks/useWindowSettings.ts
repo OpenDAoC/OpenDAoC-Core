@@ -33,6 +33,7 @@ import {
 type WindowSettingsKey =
   | "mapSettings"
   | "inventorySettings"
+  | "questLogSettings"
   | "windowOpacity"
   | "windowAnchors"
   | "movingOpacity";

@@ -1112,12 +1112,21 @@ namespace DOL.GS
                 if (keyItem.Name != keyName || keyItem.Description != keyDescription || keyItem.Price != HiddenChestKeyPrice ||
                     keyItem.ClassType != typeof(TreasureChestKey).FullName)
                 {
-                    keyItem.ClassType = typeof(TreasureChestKey).FullName;
-                    keyItem.Name = keyName;
-                    keyItem.Description = keyDescription;
-                    keyItem.Price = HiddenChestKeyPrice;
-                    keyItem.Dirty = true;
-                    GameServer.Database.SaveObject(keyItem);
+                    bool previousAllowUpdate = keyItem.AllowUpdate;
+                    try
+                    {
+                        keyItem.AllowUpdate = true;
+                        keyItem.ClassType = typeof(TreasureChestKey).FullName;
+                        keyItem.Name = keyName;
+                        keyItem.Description = keyDescription;
+                        keyItem.Price = HiddenChestKeyPrice;
+                        if (!GameServer.Database.SaveObject(keyItem))
+                            throw new InvalidOperationException($"Could not update treasure chest key template {keyIdnb}.");
+                    }
+                    finally
+                    {
+                        keyItem.AllowUpdate = previousAllowUpdate;
+                    }
                 }
             }
 

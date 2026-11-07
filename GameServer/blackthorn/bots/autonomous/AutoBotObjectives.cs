@@ -158,7 +158,7 @@ namespace DOL.GS.Bots
         private static int _syncSlice;
         private const int SyncSlices = 8;
 
-        internal static AutoBotObjective For(BotPlayer bot) => ThidrankiWarfront.For(bot) ?? GmObjective(bot);
+        internal static AutoBotObjective For(BotPlayer bot) => ThidrankiWarfront.For(bot) ?? GmObjective(bot) ?? bot.Party?.KeepAssault;
 
         private static AutoBotObjective GmObjective(BotPlayer bot) => bot.IsAutonomous && bot.Level >= 40
             && bot.Realm is eRealm.Albion or eRealm.Midgard or eRealm.Hibernia ? Objectives[(int) bot.Realm] : null;
@@ -179,6 +179,31 @@ namespace DOL.GS.Bots
                 objective.Phase = BotObjectivePhase.Attacking;
             }
         });
+
+        /// <summary>Teleports every live autobot that is not yet at its objective's rally point onto it (a little spread out).</summary>
+        internal static string PortToRally(eRealm? only)
+        {
+            int ported = 0;
+            HashSet<AutoBotObjective> objectives = new();
+            foreach (BotParty party in System.Linq.Enumerable.ToList(AutoBotManager.LiveParties))
+            {
+                foreach (BotPlayer bot in System.Linq.Enumerable.ToList(party.Members))
+                {
+                    AutoBotObjective objective = For(bot);
+                    if (objective == null || objective.Phase == BotObjectivePhase.Complete || (only != null && objective.Realm != only)
+                        || !bot.IsAlive || objective.AtRally(bot))
+                        continue;
+                    double angle = Util.RandomDouble() * Math.PI * 2;
+                    int radius = Util.Random(50, 200);
+                    Vector3 rally = objective.Rally.Position;
+                    bot.MoveTo(objective.Rally.Region, (int) (rally.X + Math.Cos(angle) * radius), (int) (rally.Y + Math.Sin(angle) * radius), (int) rally.Z, bot.Heading);
+                    objectives.Add(objective);
+                    ported++;
+                }
+            }
+            return ported == 0 ? "No autobots are on their way to an objective."
+                : $"Ported {ported} autobots to the rally point of {objectives.Count} objective(s).";
+        }
 
         internal static void Clear(eRealm realm) => Commands.Enqueue(() => { Objectives[(int) realm] = null; _nextCount = 0; });
 
@@ -236,7 +261,8 @@ namespace DOL.GS.Bots
             }
             long now = GameLoop.GameLoopTime;
             ThidrankiWarfront.Tick(now);
-            bool active = Objectives[1] != null || Objectives[2] != null || Objectives[3] != null || ThidrankiWarfront.Active;
+            changed |= BotKeepAssault.Tick(now);
+            bool active = Objectives[1] != null || Objectives[2] != null || Objectives[3] != null || ThidrankiWarfront.Active || BotKeepAssault.Any;
             if (!active && !_hadObjectives)
                 return;
             AutoBotObjective[] current = { Objectives[1], Objectives[2], Objectives[3] };

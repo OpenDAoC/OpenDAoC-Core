@@ -11,29 +11,24 @@ namespace DOL.AI
     /// <summary>
     /// This class is the base of all artificial intelligence in game objects
     /// </summary>
-    public abstract class ABrain : IServiceObject
+    public abstract class ABrain : IShardedServiceObject
     {
         public FSM FSM { get; set; }
-        public ServiceObjectId ServiceObjectId { get; } = new(ServiceObjectType.Brain);
+        public ServiceObjectId ServiceObjectId { get; }
         public virtual GameNPC Body { get; set; }
         public virtual int ThinkInterval { get; set; } = 2500;
-        public bool IsActive
+        public bool IsActive => Body != null && Body.IsAlive && Body.ObjectState is GameObject.eObjectState.Active && Body.IsVisibleToPlayers;
+        public long NextThinkTick
         {
-            get
-            {
-                if (Body == null || !Body.IsAlive || Body.ObjectState is not GameObject.eObjectState.Active)
-                    return false;
-
-                return NpcBrainRegionOverrides.GetMode(Body) switch
-                {
-                    NpcBrainRegionMode.ForcedOn => true,
-                    NpcBrainRegionMode.ForcedOff => false,
-                    _ => Body.IsVisibleToPlayers
-                };
-            }
+            get => ServiceObjectId.NextTickMs;
+            set => ServiceObjectId.NextTickMs = value;
         }
-        public long NextThinkTick { get; set; }
         protected virtual int ThinkOffsetOnStart => Util.Random(750, 3000);
+
+        public ABrain()
+        {
+            ServiceObjectId = new(this, ServiceObjectType.Brain);
+        }
 
         /// <summary>
         /// Returns the string representation of the ABrain

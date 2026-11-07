@@ -674,14 +674,21 @@ namespace DOL.GS.Keeps
         /// </summary>
         public override void Die(GameObject killer)
         {
-            base.Die(killer);
+            lock (_stateLock)
+            {
+                // A capture can repair the door after lethal damage but before Die runs.
+                if (Health > 0)
+                    return;
 
-            foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.INFO_DISTANCE))
-                player.Out.SendMessage($"The {Name} is broken!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                base.Die(killer);
 
-            State = eDoorState.Open;
-            BroadcastDoorStatus();
-            SaveIntoDatabase();
+                foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.INFO_DISTANCE))
+                    player.Out.SendMessage($"The {Name} is broken!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                State = eDoorState.Open;
+                BroadcastDoorStatus();
+                SaveIntoDatabase();
+            }
         }
 
         /// <summary>
@@ -742,12 +749,18 @@ namespace DOL.GS.Keeps
         /// <param name="realm">new realm of keep taken</param>
         public void Reset(eRealm realm)
         {
-            Realm = realm;
-            _oldHealthPercent = HealthPercent;
-            _relicMessage25 = false;
-            _relicMessage50 = false;
-            _relicMessage75 = false;
-            SaveIntoDatabase();
+            lock (_stateLock)
+            {
+                Realm = realm;
+                Health = MaxHealth;
+                if (State == eDoorState.Open)
+                    CloseDoor();
+                _oldHealthPercent = HealthPercent;
+                _relicMessage25 = false;
+                _relicMessage50 = false;
+                _relicMessage75 = false;
+                SaveIntoDatabase();
+            }
         }
 
         /*

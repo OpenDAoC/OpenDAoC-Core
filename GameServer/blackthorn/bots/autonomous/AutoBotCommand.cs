@@ -27,12 +27,15 @@ namespace DOL.GS.Commands
         "/autobot diag [name|party id] [page] - movement diagnostics; defaults to your selected autobot",
         "/autobot goto <name> - go to a bot",
         "/autobot summon <name> - bring a party to you",
-        "/autobot come - your targeted autobot walks to you along the navmesh, then waits beside you for a minute",
+        "/autobot portall <realm> - teleport every autobot of that realm in your region to you",
+        "/autobot comehere <realm> - every live autobot of that realm in your region walks to you along the navmesh",
+        "/autobot come -your targeted autobot walks to you along the navmesh, then waits beside you for a minute",
         "/autobot attack - every bot within 3000 that can attack your target kills it first",
         "/autobot do <name> <hunt|quest|town|trial|idle> - make a party do something now",
         "/autobot objective set <realm> <dragon|npc|keep> - selected target; your position is the safe rally point, level 40+ bots gather then attack at 90%",
         "/autobot objective status|force|clear <realm> - inspect or clear that realm's objective",
         "/autobot objective force <realm> - stop waiting for the rally and attack now",
+        "/autobot objective port [realm] - teleport every live autobot heading to an objective (all realms if none given) to its rally point",
         "/autobot quests <name|all> <on|off> - toggle one party or persist the global quest switch",
         "/autobot economy <name> <on|off|crafter|adventurer> - economy activity and roles",
         "/autobot stopall|startall - freeze every autobot in place (no thinking, moving or fighting), or let them all carry on",
@@ -262,6 +265,46 @@ namespace DOL.GS.Commands
                     }
                     break;
 
+                case "portall":
+                    if (name == null || !TryParseRealm(name, out eRealm portRealm))
+                    {
+                        Message(player, "/autobot portall <alb|mid|hib>");
+                        break;
+                    }
+                    int ported = 0;
+                    HashSet<BotParty> portedParties = new();
+                    foreach (BotPlayer bot in AutoBotManager.AllBots.ToList())
+                    {
+                        if (bot.Realm != portRealm || bot.CurrentRegion != player.CurrentRegion)
+                            continue;
+                        bot.MoveTo(player.CurrentRegionID, player.X, player.Y, player.Z, player.Heading);
+                        if (bot.Party != null)
+                            portedParties.Add(bot.Party);
+                        ported++;
+                    }
+                    foreach (BotParty party in portedParties)
+                        party.SetActivity(BotActivity.Idle, "ported by a GM");
+                    Message(player, $"Ported {ported} {portRealm} autobots ({portedParties.Count} parties) in this region to you.");
+                    break;
+
+                case "comehere":
+                    if (name == null || !TryParseRealm(name, out eRealm comeRealm))
+                    {
+                        Message(player, "/autobot comehere <alb|mid|hib>");
+                        break;
+                    }
+                    int coming = 0;
+                    foreach (BotPlayer bot in AutoBotManager.AllBots.ToList())
+                    {
+                        if (bot.Realm != comeRealm || !bot.IsAlive || bot.CurrentRegion != player.CurrentRegion)
+                            continue;
+                        bot.Brain.OrderedTarget = null;
+                        bot.Brain.ComeTo = player;
+                        coming++;
+                    }
+                    Message(player, $"{coming} {comeRealm} autobots in this region are walking to you.");
+                    break;
+
                 case "come":
                     if (player.TargetObject is not BotPlayer { Party: not null } comer)
                     {
@@ -420,6 +463,17 @@ namespace DOL.GS.Commands
         {
             string action = Arg(args, 2)?.ToLowerInvariant();
             string realmArg = Arg(args, 3);
+            if (action == "port")
+            {
+                if (realmArg != null && !TryParseRealm(realmArg, out _))
+                {
+                    Message(player, "/autobot objective port [alb|mid|hib]");
+                    return;
+                }
+                eRealm? only = realmArg != null && TryParseRealm(realmArg, out eRealm r) ? r : null;
+                Message(player, AutoBotObjectives.PortToRally(only));
+                return;
+            }
             if (realmArg == null || !TryParseRealm(realmArg, out eRealm realm))
             {
                 Message(player, "/autobot objective set <alb|mid|hib> <dragon|npc|keep>, or /autobot objective status|force|clear <alb|mid|hib>");

@@ -19,6 +19,9 @@ namespace DOL.GS.Bots
         private readonly Dictionary<int, long> _deferredQuests = new();
         private long _nextDeferredQuestPrune;
         private readonly HashSet<BotPlayer> _questParticipants = new();
+        private const long QuestAcceptGiveUpMilliseconds = 45_000;
+        private BotPlayer _acceptingMember;
+        private long _acceptingSince;
         private int _questId;
         private RewardQuestTemplate _questTemplate;
         private long _nextQuestSearch;
@@ -159,6 +162,7 @@ namespace DOL.GS.Bots
             _questId = best.ID;
             _questXpPerMinute = bestRate;
             _questTemplate = bestTemplate;
+            _acceptingMember = null;
             _questParticipants.Clear();
             foreach (BotPlayer member in _members)
                 if (FindQuest(member, _questId) != null || member.HasFinishedRewardQuestAtLimit(bestTemplate, bestTemplate.MaxQuestCount))
@@ -312,6 +316,11 @@ namespace DOL.GS.Bots
             {
                 if (FindQuest(member, id) != null || member.HasFinishedRewardQuestAtLimit(template, template.MaxQuestCount)) continue;
                 if (FindView(member.QuestClient.Catalog, id) == null) return false;
+                // The catalog lists offers by level band; the giver's own check can still refuse.
+                bool qualifies = false;
+                foreach (var giver in template.Givers)
+                    if (template.CheckQuestQualification(giver, member)) { qualifies = true; break; }
+                if (!qualifies) return false;
             }
             return true;
         }
@@ -348,6 +357,7 @@ namespace DOL.GS.Bots
             _questTarget = null;
             _questCombatGoal = null;
             _questCombatProgress = null;
+            _acceptingMember = null;
             _questParticipants.Clear();
             _questStatus = reason;
             _nextQuestSearch = now + 15_000;
@@ -370,6 +380,16 @@ namespace DOL.GS.Bots
                 BTUIQuest offer = FindView(member.QuestClient.Catalog, _questId);
                 BTUIMapMarker marker = NearestMarker(offer, leader, EMapMarkerType.QuestAccept.GetStringValue());
                 if (marker == null) { _questStatus = "waiting for the quest catalog"; return false; }
+                // One member who cannot reach or accept the offer must not hold the whole party
+                // at the giver: after a while they sit this quest out and the rest carry on.
+                if (_acceptingMember != member) { _acceptingMember = member; _acceptingSince = now; }
+                else if (now - _acceptingSince > QuestAcceptGiveUpMilliseconds)
+                {
+                    _questParticipants.Add(member);
+                    _acceptingMember = null;
+                    _questStatus = $"{member.Name} could not accept; continuing without them";
+                    continue;
+                }
                 if (offer.IsAreaQuest && TryQuestPoint(marker, out WorldPoint area))
                 {
                     _questStatus = "entering the quest area";
@@ -537,6 +557,13 @@ namespace DOL.GS.Bots
                     member.Out.SendQuestOfferWindow(npc, member, _questTemplate);
                     member.Notify(GamePlayerEvent.AcceptQuest, member, new QuestEventArgs(npc, member, 1));
                     if (FindQuest(member, _questId) != null) _questParticipants.Add(member);
+                }
+                else
+                {
+                    // This giver refuses the member outright; waiting cannot change that.
+                    _questParticipants.Add(member);
+                    _acceptingMember = null;
+                    _questStatus = $"{member.Name} does not qualify; continuing without them";
                 }
                 return true;
             }

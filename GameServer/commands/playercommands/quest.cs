@@ -25,7 +25,7 @@ namespace DOL.GS.Commands
 {
     [CmdAttribute(
         "&quest",
-        new string[] {"&quests", "&completedquests"},
+        new string[] {"&completedquests"},
         ePrivLevel.Player,
         "Display a list of your ongoing and completed quests",
         "/quest",

@@ -17,6 +17,7 @@ internal static class Program
             if (args.Length == 1 && args[0] == "--keep-self-test") { KeepExporter.SelfTest(); return 0; }
             if (args.Length == 1 && args[0] == "--patch-self-test") { NifScenePatches.SelfTest(); return 0; }
             if (args.Length == 1 && args[0] == "--routing-self-test") { Exporter.RoutingSelfTest(); return 0; }
+            if (args.Length == 2 && args[0] == "--empty-csv-self-test") { Assets.EmptyCsvSelfTest(args[1]); return 0; }
             if (args.Length != 4)
                 throw new ArgumentException("Usage: Blackthorn.ServerLos.Export <client-directory> <zone-id|--keeps> <new-output-directory> <canonical-tiny-mpk.dll>");
             bool keeps = args[1] == "--keeps";
@@ -40,6 +41,43 @@ internal static class Program
 
 internal sealed class Assets
 {
+    internal static void EmptyCsvSelfTest(string tinyMpk)
+    {
+        string root = Path.Combine(Path.GetTempPath(), "los-empty-csv-" + Guid.NewGuid().ToString("N"));
+        string client = Path.Combine(root, "client");
+        Directory.CreateDirectory(client);
+        try
+        {
+            string csv = Path.Combine(client, "csv103.mpk");
+            File.WriteAllBytes(csv, []);
+            File.WriteAllText(Path.Combine(client, "fallback.csv"), "verified fallback");
+            var assets = new Assets(client, tinyMpk, Path.Combine(root, "extracted"));
+            string fallback = assets.Find("csv103.mpk/fixtures.csv", "fallback.csv");
+            if (fallback == null || File.ReadAllText(fallback) != "verified fallback")
+                throw new Exception("Empty CSV archive prevented fallback");
+            if (assets.Find("csv103.mpk/missing.csv") != null)
+                throw new Exception("Missing required payload was fabricated");
+            File.WriteAllText(csv, "invalid archive");
+            bool rejected = false;
+            try { assets.Find("csv103.mpk/fixtures.csv", "fallback.csv"); }
+            catch (InvalidDataException) { rejected = true; }
+            if (!rejected) throw new Exception("Nonempty corrupt CSV archive was skipped");
+            File.WriteAllBytes(Path.Combine(client, "dat103.mpk"), []);
+            rejected = false;
+            try { assets.Find("dat103.mpk/terrain.pcx", "fallback.csv"); }
+            catch (InvalidDataException) { rejected = true; }
+            if (!rejected) throw new Exception("Empty mandatory DAT archive was skipped");
+            Console.WriteLine("Empty CSV self-test: 4 checks passed, including canonical tiny-mpk corruption rejection.");
+        }
+        finally
+        {
+            string temp = Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar);
+            if (!string.Equals(Directory.GetParent(Path.GetFullPath(root))?.FullName, temp, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Self-test directory escaped temporary directory");
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     private readonly string _client, _tinyMpk, _cache;
     private readonly Dictionary<string, string> _archives = new(StringComparer.OrdinalIgnoreCase);
     public readonly Dictionary<string, string> InputHashes = new(StringComparer.OrdinalIgnoreCase);
@@ -66,6 +104,14 @@ internal sealed class Assets
                 string archive = Path.Combine(_client, Path.Combine(segments[..(archiveIndex + 1)]));
                 if (!File.Exists(archive))
                     continue;
+                // Some zone CSV overrides are zero-byte placeholders (e.g. Gotar).
+                // They supply no members; keep looking in DAT. Nonempty archives
+                // and required DAT archives must still pass canonical validation.
+                if (new FileInfo(archive).Length == 0 && Regex.IsMatch(Path.GetFileName(archive), @"^csv[0-9]{3}\.mpk$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+                {
+                    InputHashes[Path.GetRelativePath(_client, archive)] = Convert.ToHexString(SHA256.HashData(Array.Empty<byte>()));
+                    continue;
+                }
                 if (!_archives.TryGetValue(archive, out string extracted))
                 {
                     string hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(archive)));

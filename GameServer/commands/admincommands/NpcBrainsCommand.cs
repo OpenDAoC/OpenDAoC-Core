@@ -141,7 +141,7 @@ namespace DOL.GS.Commands
         private static bool StopIfRegistered(ABrain brain)
         {
             if (brain.ServiceObjectId.IsRegistered ||
-                brain.ServiceObjectId.PeekAction() is ServiceObjectId.PendingAction.Add or ServiceObjectId.PendingAction.Schedule)
+                brain.ServiceObjectId.PeekAction() is ServiceObjectId.PendingAction.Add)
                 return brain.Stop();
 
             return false;

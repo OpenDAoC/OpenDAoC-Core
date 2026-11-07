@@ -47,7 +47,7 @@ namespace DOL.GS.Bots
         public const int TakenRadius = 4000;
 
         /// <summary>Score lost per party or player already at a camp, when every good camp is taken.</summary>
-        public const double CrowdPenalty = 40;
+        public const double CrowdPenalty = 120;
 
         /// <summary>
         /// The camp to go to: the best one nobody is at, or when every one is taken the best allowing for
@@ -118,8 +118,10 @@ namespace DOL.GS.Bots
         /// The con colours a party hunts, as players do: alone blue (green and yellow at a push), in a duo
         /// yellow (blue to orange), in a group orange and red.
         /// </summary>
-        public static (int Min, int BestMin, int BestMax, int Max) ConBand(int partySize) => partySize switch
+        public static (int Min, int BestMin, int BestMax, int Max) ConBand(int partySize, int partyLevel = int.MaxValue) => partySize switch
         {
+            // Under level 4 every party, groups too, hunts blues and yellows only.
+            > 1 when BlueYellowOnly(partyLevel) => (Blue, Blue, Yellow, Yellow),
             1 => (Green, Blue, Blue, Yellow),
             2 => (Blue, Yellow, Yellow, Orange),
             // Full groups hunt orange and red; yellow only when nothing better is about (con slack).
@@ -129,33 +131,40 @@ namespace DOL.GS.Bots
         /// <summary>A bot on its own under level 5 picks blues and nothing else, whatever else is about.</summary>
         public static bool OnlyBlues(int partyLevel, int partySize) => partySize == 1 && partyLevel < 5;
 
+        /// <summary>Parties under level 4 never take on anything but blues and yellows, even in a full group.</summary>
+        public static bool BlueYellowOnly(int partyLevel) => partyLevel < 4;
+
         /// <summary>Monsters that would kill the party if they joined in: aggressive above its band, or named at its top.</summary>
         public static bool IsDangerous(SpotMob mob, int partyLevel, int partySize, int conSlack = 0)
         {
             int con = ConOf(partyLevel, mob.Level);
-            int max = ConBand(partySize).Max + conSlack;
+            int max = ConBand(partySize, partyLevel).Max + conSlack;
             return (mob.Aggressive && con > max) || (mob.Named && con >= max);
         }
 
         /// <param name="conSlack">Colours either side of the band also count, for areas with nothing better.</param>
         public static bool IsPrey(SpotMob mob, int partyLevel, int partySize, int conSlack = 0)
         {
-            (int min, _, _, int max) = ConBand(partySize);
+            (int min, _, _, int max) = ConBand(partySize, partyLevel);
             int con = ConOf(partyLevel, mob.Level);
-            return PreyInBand(mob, con, min - conSlack, max + conSlack, OnlyBlues(partyLevel, partySize));
+            return PreyInBand(mob, con, min - conSlack, max + conSlack, OnlyBlues(partyLevel, partySize), BlueYellowOnly(partyLevel));
         }
 
-        private static bool PreyInBand(SpotMob mob, int con, int min, int max, bool onlyBlues)
+        private static bool PreyInBand(SpotMob mob, int con, int min, int max, bool onlyBlues, bool blueYellowOnly = false)
         {
             if (onlyBlues)
                 return !mob.Named && con == Blue;
+            if (blueYellowOnly)
+                return !mob.Named && con is Blue or Yellow;
             return !mob.Named && con >= min && con <= max && con is > -3 and < 3;
         }
 
         /// <summary>How much a monster is worth hunting: the party's own colours count most, the edges of its band less.</summary>
-        public static int PreyWeight(int con, int partySize)
+        public static int PreyWeight(int con, int partySize, int partyLevel = int.MaxValue)
         {
-            (int min, int bestMin, int bestMax, int max) = ConBand(partySize);
+            if (BlueYellowOnly(partyLevel) && con is not (Blue or Yellow))
+                return 0;
+            (int min, int bestMin, int bestMax, int max) = ConBand(partySize, partyLevel);
             if (con is <= -3 or >= 3)
                 return 0;
             if (con < min || con > max)
@@ -179,9 +188,9 @@ namespace DOL.GS.Bots
 
             int minimum = RequiredPrey(partySize, minimumScale);
             List<HuntingSpot> spots = new();
-            (int baseMin, int bestMin, int bestMax, int baseMax) = ConBand(partySize);
+            (int baseMin, int bestMin, int bestMax, int baseMax) = ConBand(partySize, partyLevel);
             int min = baseMin - conSlack, max = baseMax + conSlack;
-            bool onlyBlues = OnlyBlues(partyLevel, partySize);
+            bool onlyBlues = OnlyBlues(partyLevel, partySize), blueYellowOnly = BlueYellowOnly(partyLevel);
             // Scratch lists reused for every cell: ranking runs for many parties and was a big source of garbage.
             List<SpotMob> cellPrey = _cellPrey ??= new();
             foreach (((int x, int y) key, List<SpotMob> cell) in cells)
@@ -190,7 +199,7 @@ namespace DOL.GS.Bots
                 Vector3 sum = Vector3.Zero;
                 foreach (SpotMob mob in cell)
                 {
-                    if (PreyInBand(mob, ConOf(partyLevel, mob.Level), min, max, onlyBlues))
+                    if (PreyInBand(mob, ConOf(partyLevel, mob.Level), min, max, onlyBlues, blueYellowOnly))
                     {
                         cellPrey.Add(mob);
                         sum += mob.Position;
@@ -230,7 +239,7 @@ namespace DOL.GS.Bots
                             int con = ConOf(partyLevel, mob.Level);
                             if ((mob.Aggressive && con > max) || (mob.Named && con >= max))
                                 danger++;
-                            else if (PreyInBand(mob, con, min, max, onlyBlues))
+                            else if (PreyInBand(mob, con, min, max, onlyBlues, blueYellowOnly))
                             {
                                 preyCount++;
                                 levels += mob.Level;
@@ -300,9 +309,9 @@ namespace DOL.GS.Bots
         /// </summary>
         /// <summary>
         /// Distance that costs a camp one point of score. Travel was over half of all groups' time: a
-        /// camp 20,000 away now costs about a quarter of a good camp's score, not a sixteenth.
+        /// camp 20,000 away costs 100 points, a third of a full group camp, so a nearer camp wins.
         /// </summary>
-        public const double DistancePerPoint = 500;
+        public const double DistancePerPoint = 200;
 
         public static List<HuntingSpot> RankShared(ushort region, List<SpotMob> mobs, int partyLevel, int partySize, Vector3 from, Func<double> random, int conSlack, double minimumScale)
         {

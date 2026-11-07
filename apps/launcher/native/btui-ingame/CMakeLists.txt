@@ -83,6 +83,10 @@ if(BUILD_TESTING)
     add_test(NAME btui_clipboard_paste_policy_tests
         COMMAND btui_clipboard_paste_policy_tests)
 
+    add_executable(btui_edge_hit_mask_tests tests/edge_hit_mask_tests.cpp)
+    target_include_directories(btui_edge_hit_mask_tests PRIVATE include)
+    add_test(NAME btui_edge_hit_mask_tests COMMAND btui_edge_hit_mask_tests)
+
     add_executable(btui_tooltip_placement_tests tests/tooltip_placement_tests.cpp)
     target_include_directories(btui_tooltip_placement_tests PRIVATE include)
     add_test(NAME btui_tooltip_placement_tests COMMAND btui_tooltip_placement_tests)
@@ -93,6 +97,7 @@ if(BUILD_TESTING)
     # test so a newly added test cannot be registered but left unbuilt.
     add_dependencies(btui_protocol_tests
         btui_fixed_pointer_map_tests
+        btui_edge_hit_mask_tests
         btui_keyboard_capture_policy_tests
         btui_input_repair_policy_tests
         btui_clipboard_paste_policy_tests
