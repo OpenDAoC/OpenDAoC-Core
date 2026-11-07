@@ -9,8 +9,8 @@ using System.Threading.Channels;
 using System.Threading.Tasks;
 using Discord;
 using Discord.WebSocket;
+using DOL.AI.Brain;
 using DOL.Events;
-using DOL.GS.Bots;
 using DOL.GS.Commands;
 using DOL.GS.Keeps;
 using DOL.GS.ServerProperties;
@@ -415,14 +415,17 @@ namespace DOL.GS
                 if (args is not KeepEventArgs capturedArgs || capturedArgs.Keep == null)
                     return;
 
-                if (sender is GamePlayer player &&
-                    (player is BotPlayer || player.Client?.Account?.PrivLevel > 1))
+                // AbstractGameKeep.Reset raises a senderless KeepTaken event while the keep
+                // is being reset. GuardLord raises the authoritative event immediately after
+                // that with the resolved player killer; only handle the latter so the
+                // duplicate guard cannot consume the event that contains the leader.
+                if (sender is not GamePlayer player)
                     return;
 
                 if (!TryMarkKeepCapture(capturedArgs.Keep.KeepID))
                     return;
 
-                NotifyCapturedKeep(capturedArgs, sender as GamePlayer);
+                NotifyCapturedKeep(capturedArgs, player);
             }
             catch (Exception exception)
             {
@@ -829,19 +832,35 @@ namespace DOL.GS
 
         private static List<GamePlayer> GetEpicBossParticipants(GameEpicBoss boss, GamePlayer killer)
         {
-            List<GamePlayer> participants;
-            lock (boss.XpGainersLock)
+            List<GamePlayer> participants = new();
+            RaidEncounter encounter = (boss.Brain as StandardMobBrain)?.RaidEncounter;
+
+            // Dragons and other raid-scaled bosses grant kill credit from the encounter
+            // activity roster, not from XPGainers. Read that same roster for the Discord
+            // count so the notification matches the players who actually received credit.
+            if (encounter is { Active: true })
             {
-                participants = new List<GamePlayer>(boss.XPGainers.Count);
-                foreach (GameLiving xpGainer in boss.XPGainers.Keys)
+                foreach (GamePlayer player in encounter.GetParticipants())
                 {
-                    if (xpGainer is not GamePlayer player ||
-                        player is BotPlayer ||
-                        player.Client?.Account?.PrivLevel > 1 ||
-                        player.Realm != killer.Realm)
+                    if (player.Realm != killer.Realm)
                         continue;
 
                     participants.Add(player);
+                }
+            }
+            else
+            {
+                lock (boss.XpGainersLock)
+                {
+                    participants = new List<GamePlayer>(boss.XPGainers.Count);
+                    foreach (GameLiving xpGainer in boss.XPGainers.Keys)
+                    {
+                        if (xpGainer is not GamePlayer player ||
+                            player.Realm != killer.Realm)
+                            continue;
+
+                        participants.Add(player);
+                    }
                 }
             }
 
@@ -855,7 +874,7 @@ namespace DOL.GS
                 }
             }
 
-            if (!killerAlreadyAdded && killer is not BotPlayer && killer.Client?.Account?.PrivLevel <= 1)
+            if (!killerAlreadyAdded)
                 participants.Add(killer);
 
             return participants;
