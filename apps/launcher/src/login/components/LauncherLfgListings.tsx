@@ -1,0 +1,828 @@
+import React from "react";
+import { eCharacterClass } from "../../utils/eCharacterClass";
+import { usePlayerInfo } from "../../btui/components/PlayerInfoProvider";
+import { httpGet, httpPost } from "../../http/http";
+
+interface LfgCharacter {
+  id: string;
+  name: string;
+  level: number | string;
+  classId: number;
+  isMe?: boolean;
+  realm: number;
+}
+
+interface LfgJoinRequest {
+  id: string;
+  isPending: boolean;
+  isAccepted: boolean;
+  character?: LfgCharacter;
+}
+
+interface LfgRole {
+  dbRole: {
+    id: string;
+    role: string;
+    countNeeded: number;
+  };
+  joinRequests?: LfgJoinRequest[];
+}
+
+interface LfgPosting {
+  postingId: string;
+  creatorCharacterId?: string;
+  creatorName: string;
+  activityType: string;
+  groupingMode?: string;
+  groupSize: string;
+  objective: string;
+  neededRoles?: LfgRole[];
+  minLevel: number;
+  maxLevel: number;
+  realm: number;
+  currentSize: number;
+  isFull: boolean;
+  isOnline: boolean;
+  isOwnPosting?: boolean;
+  autosplitCoins?: boolean;
+  autosplitLoot?: boolean;
+  pendingRequestCount?: number;
+  formattedAge?: string;
+  formattedTimeUntil?: string;
+  startTime?: string;
+  groupMembers?: LfgCharacter[];
+}
+
+interface LfgResponse {
+  success: boolean;
+  postings?: LfgPosting[];
+  error?: string;
+}
+
+interface LfgPendingApplication {
+  request: LfgJoinRequest;
+  role: LfgRole;
+}
+
+const REALM_NAMES: Record<number, string> = {
+  1: "Albion",
+  2: "Midgard",
+  3: "Hibernia",
+};
+
+// Replace these paths when the final launcher-specific realm artwork is ready.
+const REALM_ICON_PATHS: Record<number, string> = {
+  1: "/client/realm/albion.webp",
+  2: "/client/realm/midgard.webp",
+  3: "/client/realm/hibernia.webp",
+};
+
+function getRealmName(realm: number): string {
+  return REALM_NAMES[realm] || "Unknown realm";
+}
+
+function getRealmIconPath(realm: number): string | undefined {
+  return REALM_ICON_PATHS[realm];
+}
+
+function formatLabel(value: string | undefined, fallback: string): string {
+  if (!value) return fallback;
+  if (value === "PvELeveling") return "PvE Leveling";
+
+  return value
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .trim();
+}
+
+function formatGroupSize(groupSize: string | undefined): string {
+  return groupSize?.replace(/-Man$/i, "") || "—";
+}
+
+function formatTimeUntilStart(startTime: string | undefined): string {
+  if (!startTime) return "Starting now";
+
+  const trimmedStartTime = startTime.trim();
+  const hasTimezone = /(?:z|[+-]\d{2}:?\d{2})$/i.test(trimmedStartTime);
+  const startDate = new Date(
+    hasTimezone ? trimmedStartTime : `${trimmedStartTime}Z`,
+  );
+
+  if (Number.isNaN(startDate.getTime())) return "Starting now";
+
+  const minutesUntil = Math.max(
+    0,
+    Math.ceil((startDate.getTime() - Date.now()) / 60000),
+  );
+  if (minutesUntil === 0) return "Starting now";
+
+  const hours = Math.floor(minutesUntil / 60);
+  const minutes = minutesUntil % 60;
+
+  if (hours === 0) return `in ${minutes}m`;
+  if (minutes === 0) return `in ${hours}h`;
+  return `in ${hours}h ${minutes}m`;
+}
+
+function getClassName(classId: number): string {
+  return eCharacterClass[classId] || "Unknown class";
+}
+
+function getOpenRoles(posting: LfgPosting) {
+  return (posting.neededRoles || [])
+    .map((role) => {
+      const acceptedCount = (role.joinRequests || []).filter(
+        (request) => request.isAccepted,
+      ).length;
+
+      return {
+        ...role,
+        openSlots: Math.max(0, role.dbRole.countNeeded - acceptedCount),
+      };
+    })
+    .filter((role) => role.openSlots > 0);
+}
+
+function getMyRequest(posting: LfgPosting): LfgJoinRequest | undefined {
+  for (const role of posting.neededRoles || []) {
+    const request = (role.joinRequests || []).find(
+      (candidate) => candidate.character?.isMe,
+    );
+    if (request) return request;
+  }
+
+  return undefined;
+}
+
+function getPendingApplications(posting: LfgPosting): LfgPendingApplication[] {
+  const applications: LfgPendingApplication[] = [];
+
+  for (const role of posting.neededRoles || []) {
+    for (const request of role.joinRequests || []) {
+      if (request.isPending && !request.isAccepted) {
+        applications.push({ request, role });
+      }
+    }
+  }
+
+  return applications;
+}
+
+function getPendingApplicationCount(posting: LfgPosting): number {
+  let requestCount = 0;
+
+  for (const role of posting.neededRoles || []) {
+    for (const request of role.joinRequests || []) {
+      if (request.isPending && !request.isAccepted) requestCount += 1;
+    }
+  }
+
+  return Math.max(0, posting.pendingRequestCount || 0, requestCount);
+}
+
+function getEligibleCharacters(
+  posting: LfgPosting,
+  characters: LfgCharacter[],
+): LfgCharacter[] {
+  if (!posting.realm) return characters;
+  return characters.filter((character) => character.realm === posting.realm);
+}
+
+export default function LauncherLfgListings() {
+  const { playerInfo } = usePlayerInfo();
+  const [postings, setPostings] = React.useState<LfgPosting[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [error, setError] = React.useState("");
+  const [selectedPostingId, setSelectedPostingId] = React.useState("");
+  const [joinFormOpen, setJoinFormOpen] = React.useState(false);
+  const [selectedRoleId, setSelectedRoleId] = React.useState("");
+  const [selectedCharacterId, setSelectedCharacterId] = React.useState("");
+  const [isJoining, setIsJoining] = React.useState(false);
+  const [joinError, setJoinError] = React.useState("");
+  const [joinNotice, setJoinNotice] = React.useState("");
+  const [managingRequestId, setManagingRequestId] = React.useState("");
+  const [manageError, setManageError] = React.useState("");
+  const [manageNotice, setManageNotice] = React.useState("");
+  const mountedRef = React.useRef(false);
+
+  const loadPostings = React.useCallback(async () => {
+    try {
+      const response = (await httpGet("lfg/active-postings")) as LfgResponse;
+      if (!mountedRef.current) return;
+
+      setPostings(response.success ? response.postings || [] : []);
+      setError(
+        response.success ? "" : response.error || "Unable to load listings.",
+      );
+    } catch {
+      if (mountedRef.current) setError("Unable to load listings.");
+    } finally {
+      if (mountedRef.current) setIsLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    mountedRef.current = true;
+    void loadPostings();
+    const refreshTimer = window.setInterval(() => {
+      void loadPostings();
+    }, 30_000);
+
+    return () => {
+      mountedRef.current = false;
+      window.clearInterval(refreshTimer);
+    };
+  }, [loadPostings]);
+
+  const selectedPosting = postings.find(
+    (posting) => posting.postingId === selectedPostingId,
+  );
+  const accountCharacters = (playerInfo?.allCharactersInfo ||
+    []) as LfgCharacter[];
+  const openRoles = selectedPosting ? getOpenRoles(selectedPosting) : [];
+  const eligibleCharacters = selectedPosting
+    ? getEligibleCharacters(selectedPosting, accountCharacters)
+    : [];
+  const myRequest = selectedPosting ? getMyRequest(selectedPosting) : undefined;
+  const pendingApplications = selectedPosting
+    ? getPendingApplications(selectedPosting)
+    : [];
+  const prioritizedPostings = React.useMemo(() => {
+    const attentionPostings: LfgPosting[] = [];
+    const regularPostings: LfgPosting[] = [];
+
+    for (const posting of postings) {
+      const hasNewApplication =
+        posting.isOwnPosting === true &&
+        getPendingApplicationCount(posting) > 0;
+
+      (hasNewApplication ? attentionPostings : regularPostings).push(posting);
+    }
+
+    return [...attentionPostings, ...regularPostings];
+  }, [postings]);
+
+  React.useEffect(() => {
+    if (!selectedPosting) return;
+
+    if (
+      !selectedRoleId ||
+      !openRoles.some((role) => role.dbRole.id === selectedRoleId)
+    ) {
+      setSelectedRoleId(openRoles[0]?.dbRole.id || "");
+    }
+
+    if (
+      !selectedCharacterId ||
+      !eligibleCharacters.some(
+        (character) => character.id === selectedCharacterId,
+      )
+    ) {
+      setSelectedCharacterId(eligibleCharacters[0]?.id || "");
+    }
+  }, [
+    eligibleCharacters,
+    openRoles,
+    selectedCharacterId,
+    selectedPosting,
+    selectedRoleId,
+  ]);
+
+  React.useEffect(() => {
+    if (!selectedPostingId) return;
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSelectedPostingId("");
+        setJoinFormOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [selectedPostingId]);
+
+  const openDetails = (posting: LfgPosting) => {
+    const postingRoles = getOpenRoles(posting);
+    const postingCharacters = getEligibleCharacters(posting, accountCharacters);
+
+    setSelectedPostingId(posting.postingId);
+    setJoinFormOpen(false);
+    setSelectedRoleId(postingRoles[0]?.dbRole.id || "");
+    setSelectedCharacterId(postingCharacters[0]?.id || "");
+    setJoinError("");
+    setJoinNotice("");
+    setManageError("");
+    setManageNotice("");
+  };
+
+  const closeDetails = () => {
+    setSelectedPostingId("");
+    setJoinFormOpen(false);
+    setJoinError("");
+    setJoinNotice("");
+    setManageError("");
+    setManageNotice("");
+  };
+
+  const handleJoin = async () => {
+    if (!selectedPosting || !selectedRoleId || !selectedCharacterId) return;
+
+    setIsJoining(true);
+    setJoinError("");
+    setJoinNotice("");
+
+    try {
+      const response = (await httpPost("lfg/request-to-join-role", {
+        postingId: selectedPosting.postingId,
+        roleId: selectedRoleId,
+        characterId: selectedCharacterId,
+      })) as { success?: boolean; message?: string; error?: string };
+
+      if (response.success) {
+        setJoinFormOpen(false);
+        setJoinNotice(response.message || "Your request to join was sent.");
+        await loadPostings();
+      } else {
+        setJoinError(response.error || "Unable to join this group.");
+      }
+    } catch {
+      setJoinError("Unable to reach the LFG service. Try again in a moment.");
+    } finally {
+      setIsJoining(false);
+    }
+  };
+
+  const handleManageRequest = async (
+    requestId: string,
+    action: "accept" | "reject",
+  ) => {
+    if (!selectedPosting?.isOwnPosting || managingRequestId) return;
+
+    setManagingRequestId(requestId);
+    setManageError("");
+    setManageNotice("");
+
+    try {
+      const response = (await httpPost("lfg/manage-request", {
+        postingId: selectedPosting.postingId,
+        requestId,
+        action,
+      })) as { success?: boolean; message?: string; error?: string };
+
+      if (response.success) {
+        setManageNotice(
+          response.message ||
+            (action === "accept"
+              ? "Applicant accepted."
+              : "Application denied."),
+        );
+        await loadPostings();
+      } else {
+        setManageError(response.error || "Unable to update this application.");
+      }
+    } catch {
+      setManageError("Unable to reach the LFG service. Try again in a moment.");
+    } finally {
+      setManagingRequestId("");
+    }
+  };
+
+  return (
+    <section
+      className="li-lfg-listings"
+      aria-label="Looking For Group listings"
+    >
+      <header className="li-lfg-listings-header">
+        <div>
+          <span className="li-home-eyebrow">Find your next group</span>
+          <h2>Looking For Group</h2>
+        </div>
+        <span className="li-lfg-listings-count">
+          {postings.length} active{" "}
+          {postings.length === 1 ? "listing" : "listings"}
+        </span>
+      </header>
+
+      <div className="li-lfg-listings-body">
+        {isLoading ? (
+          <div className="li-lfg-listings-empty">
+            Loading active listings...
+          </div>
+        ) : error ? (
+          <div className="li-lfg-listings-empty li-lfg-listings-empty-error">
+            {error}
+          </div>
+        ) : postings.length === 0 ? (
+          <div className="li-lfg-listings-empty">
+            No active group listings right now.
+          </div>
+        ) : (
+          prioritizedPostings.map((posting) => {
+            const realmIconPath = getRealmIconPath(posting.realm);
+            const pendingApplicationCount = getPendingApplicationCount(posting);
+            const hasNewApplication =
+              posting.isOwnPosting === true && pendingApplicationCount > 0;
+            const applicationLabel =
+              pendingApplicationCount === 1
+                ? "New application"
+                : `${pendingApplicationCount} new applications`;
+
+            return (
+              <div className="li-lfg-listing-shell" key={posting.postingId}>
+                <article
+                  className={`li-lfg-listing${hasNewApplication ? " li-lfg-listing--needs-attention" : ""}`}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`View ${posting.objective || "group"} details${hasNewApplication ? `. ${applicationLabel}` : ""}`}
+                  onClick={() => openDetails(posting)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      openDetails(posting);
+                    }
+                  }}
+                >
+                  <div
+                    className="li-lfg-listing-realm"
+                    aria-label={getRealmName(posting.realm)}
+                  >
+                    {realmIconPath ? (
+                      <img
+                        src={realmIconPath}
+                        alt=""
+                        className="li-lfg-listing-realm-icon"
+                        draggable={false}
+                      />
+                    ) : (
+                      <span aria-hidden="true">?</span>
+                    )}
+                  </div>
+                  <div className="li-lfg-listing-main">
+                    {hasNewApplication && (
+                      <span className="li-lfg-listing-alert">
+                        <span
+                          className="li-lfg-listing-alert-dot"
+                          aria-hidden="true"
+                        />
+                        {applicationLabel}
+                      </span>
+                    )}
+                    <div className="li-lfg-listing-details">
+                      <span className="li-lfg-listing-leader">
+                        {posting.creatorName}
+                        <span className="li-lfg-listing-leader-label">
+                          (Leader)
+                        </span>
+                      </span>
+                      <span>
+                        <em>Level Range</em>
+                        {posting.minLevel}-{posting.maxLevel}
+                      </span>
+                    </div>
+                    <h3>{posting.objective || "Looking for group"}</h3>
+                  </div>
+                  <div className="li-lfg-listing-meta">
+                    <div className="li-lfg-listing-time">
+                      <small>{formatTimeUntilStart(posting.startTime)}</small>
+                    </div>
+                    <div className="li-lfg-listing-stat">
+                      <span>Slots</span>
+                      <strong>
+                        {posting.currentSize || 0}/
+                        {formatGroupSize(posting.groupSize)}
+                      </strong>
+                    </div>
+                  </div>
+                  <span className="li-lfg-listing-chevron" aria-hidden="true">
+                    ›
+                  </span>
+                </article>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {selectedPosting && (
+        <div
+          className="launcher-modal-overlay li-lfg-modal-overlay fixed inset-0 flex items-center justify-center p-5"
+          onClick={closeDetails}
+        >
+          <div
+            className="li-lfg-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="lfg-detail-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="li-lfg-modal-header">
+              <div className="li-lfg-modal-realm-mark">
+                {getRealmIconPath(selectedPosting.realm) ? (
+                  <img
+                    src={getRealmIconPath(selectedPosting.realm)}
+                    alt={getRealmName(selectedPosting.realm)}
+                    draggable={false}
+                  />
+                ) : (
+                  <span aria-hidden="true">?</span>
+                )}
+              </div>
+              <div className="li-lfg-modal-header-copy">
+                <span className="li-lfg-modal-eyebrow">
+                  {formatLabel(selectedPosting.activityType, "Group")}
+                </span>
+                <h2 id="lfg-detail-title">
+                  {selectedPosting.objective || "Looking for group"}
+                </h2>
+                <div className="li-lfg-modal-leader">
+                  <div className="li-lfg-modal-meta-row">
+                    <div className="li-lfg-modal-meta-item">
+                      <span className="li-lfg-modal-meta-label">
+                        Level range
+                      </span>
+                      <strong className="li-lfg-modal-meta-value">
+                        {selectedPosting.minLevel}-{selectedPosting.maxLevel}
+                      </strong>
+                    </div>
+                    <div className="li-lfg-modal-meta-item">
+                      <span className="li-lfg-modal-meta-label">Slots</span>
+                      <strong className="li-lfg-modal-meta-value">
+                        {selectedPosting.currentSize || 0}/
+                        {formatGroupSize(selectedPosting.groupSize)}
+                      </strong>
+                    </div>
+                  </div>
+                  <div className="li-lfg-modal-meta-row li-lfg-modal-meta-row-secondary">
+                    <div className="li-lfg-modal-meta-item">
+                      <span className="li-lfg-modal-meta-label">
+                        Start Time
+                      </span>
+                      <strong className="li-lfg-modal-meta-value">
+                        {formatTimeUntilStart(selectedPosting.startTime)}
+                      </strong>
+                    </div>
+                    <div className="li-lfg-modal-meta-item">
+                      <span className="li-lfg-modal-meta-label">
+                        Availability
+                      </span>
+                      <strong className="li-lfg-modal-meta-value">
+                        {selectedPosting.isFull ? "Full" : "Open"}
+                      </strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="li-lfg-modal-close"
+                onClick={closeDetails}
+                aria-label="Close group details"
+              >
+                ×
+              </button>
+            </header>
+
+            <div className="li-lfg-modal-body">
+              <div className="li-lfg-detail-grid li-lfg-detail-grid-single">
+                <section className="li-lfg-detail-section">
+                  <div
+                    className="li-lfg-member-list li-lfg-member-table"
+                    role="table"
+                  >
+                    {(selectedPosting.groupMembers || []).length > 0 ? (
+                      <>
+                        <div
+                          className="li-lfg-member-row li-lfg-member-row-header"
+                          role="row"
+                        >
+                          <span>Player</span>
+                          <span>Level</span>
+                          <span>Class</span>
+                        </div>
+                        {(selectedPosting.groupMembers || []).map((member) => (
+                          <div
+                            className="li-lfg-member li-lfg-member-row"
+                            key={member.id}
+                            role="row"
+                          >
+                            <strong>
+                              {member.name}
+                              {member.id ===
+                                selectedPosting.creatorCharacterId && (
+                                <span className="li-lfg-leader-label">
+                                  (Leader)
+                                </span>
+                              )}
+                            </strong>
+                            <span>{member.level}</span>
+                            <span>{getClassName(member.classId)}</span>
+                          </div>
+                        ))}
+                      </>
+                    ) : (
+                      <div className="li-lfg-detail-muted">
+                        No players have joined yet.
+                      </div>
+                    )}
+                  </div>
+                </section>
+              </div>
+
+              {selectedPosting.isOwnPosting && (
+                <section className="li-lfg-applications">
+                  <div className="li-lfg-applications-header">
+                    <div>
+                      <span className="li-lfg-section-eyebrow">
+                        Applications
+                      </span>
+                      <h3>Pending applicants</h3>
+                    </div>
+                    <span className="li-lfg-application-count">
+                      {pendingApplications.length}
+                    </span>
+                  </div>
+
+                  {pendingApplications.length > 0 ? (
+                    <div className="li-lfg-application-list">
+                      {pendingApplications.map(({ request, role }) => {
+                        const applicant = request.character;
+                        const isManaging = managingRequestId === request.id;
+
+                        return (
+                          <div className="li-lfg-application" key={request.id}>
+                            <div className="li-lfg-application-copy">
+                              <strong>
+                                {applicant?.name || "Unknown character"}
+                              </strong>
+                              <span>
+                                {applicant
+                                  ? `Level ${applicant.level} · ${getClassName(applicant.classId)}`
+                                  : "Character details unavailable"}
+                                {` · ${formatLabel(role.dbRole.role, "Any role")}`}
+                              </span>
+                            </div>
+                            <div className="li-lfg-application-actions">
+                              <button
+                                type="button"
+                                className="li-lfg-application-action li-lfg-application-accept"
+                                disabled={Boolean(managingRequestId)}
+                                aria-label="Accept application"
+                                title="Accept application"
+                                aria-busy={isManaging}
+                                onClick={() =>
+                                  void handleManageRequest(request.id, "accept")
+                                }
+                              >
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  aria-hidden="true"
+                                  focusable="false"
+                                >
+                                  <path d="m5 12 4 4L19 6" />
+                                </svg>
+                              </button>
+                              <button
+                                type="button"
+                                className="li-lfg-application-action li-lfg-application-deny"
+                                disabled={Boolean(managingRequestId)}
+                                aria-label="Deny application"
+                                title="Deny application"
+                                aria-busy={isManaging}
+                                onClick={() =>
+                                  void handleManageRequest(request.id, "reject")
+                                }
+                              >
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  aria-hidden="true"
+                                  focusable="false"
+                                >
+                                  <path d="M6 6 18 18M18 6 6 18" />
+                                </svg>
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="li-lfg-detail-muted">
+                      No pending applications.
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {manageError && (
+                <div
+                  className="li-lfg-feedback li-lfg-feedback-error"
+                  role="alert"
+                >
+                  {manageError}
+                </div>
+              )}
+              {manageNotice && (
+                <div className="li-lfg-feedback" role="status">
+                  {manageNotice}
+                </div>
+              )}
+
+              {joinFormOpen && !myRequest && (
+                <div className="li-lfg-join-form">
+                  <div>
+                    <span className="li-lfg-section-eyebrow">
+                      Join this group
+                    </span>
+                    <h3>Choose your character</h3>
+                  </div>
+                  <div className="li-lfg-join-fields">
+                    <label>
+                      Character
+                      <select
+                        value={selectedCharacterId}
+                        onChange={(event) =>
+                          setSelectedCharacterId(event.target.value)
+                        }
+                      >
+                        {eligibleCharacters.length > 0 ? (
+                          eligibleCharacters.map((character) => (
+                            <option key={character.id} value={character.id}>
+                              {character.name}
+                              {" · "}
+                              {getClassName(character.classId)}
+                              {" · L"}
+                              {character.level}
+                            </option>
+                          ))
+                        ) : (
+                          <option value="">No characters for this realm</option>
+                        )}
+                      </select>
+                    </label>
+                  </div>
+                </div>
+              )}
+
+              {joinError && (
+                <div
+                  className="li-lfg-feedback li-lfg-feedback-error"
+                  role="alert"
+                >
+                  {joinError}
+                </div>
+              )}
+              {joinNotice && (
+                <div className="li-lfg-feedback" role="status">
+                  {joinNotice}
+                </div>
+              )}
+            </div>
+
+            {!selectedPosting.isOwnPosting && (
+              <footer className="li-lfg-modal-footer">
+                <div className="li-lfg-modal-actions">
+                  <button
+                    type="button"
+                    className="li-lfg-primary-btn"
+                    disabled={
+                      isJoining ||
+                      selectedPosting.isFull ||
+                      Boolean(myRequest) ||
+                      openRoles.length === 0 ||
+                      (joinFormOpen &&
+                        (!selectedRoleId ||
+                          !selectedCharacterId ||
+                          eligibleCharacters.length === 0))
+                    }
+                    onClick={() => {
+                      if (!joinFormOpen) {
+                        setJoinFormOpen(true);
+                        return;
+                      }
+                      void handleJoin();
+                    }}
+                  >
+                    {isJoining
+                      ? "Sending..."
+                      : myRequest?.isAccepted
+                        ? "Joined"
+                        : myRequest?.isPending
+                          ? "Request pending"
+                          : selectedPosting.isFull
+                            ? "Full"
+                            : openRoles.length === 0
+                              ? "No open roles"
+                              : joinFormOpen
+                                ? "Send join request"
+                                : "Join"}
+                  </button>
+                </div>
+              </footer>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
