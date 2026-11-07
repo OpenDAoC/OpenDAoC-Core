@@ -230,23 +230,6 @@ function getEntryProgressLabel(
   return CLIENT_UPDATE_STAGES.patching;
 }
 
-const ENTRY_PREVIEW_OPTIONS = [
-  { value: "live", label: "Live" },
-  { value: "ready", label: "Enter" },
-  { value: "verifying", label: "Verify" },
-  { value: "scanning", label: "Scan" },
-  { value: "patching", label: "Patch" },
-  { value: "repairing", label: "Repair" },
-  { value: "installing", label: "Install" },
-  { value: "retry", label: "Retry" },
-  { value: "queued", label: "Queue" },
-  { value: "joining", label: "Join" },
-  { value: "playing", label: "Playing" },
-  { value: "set-directory", label: "Set Path" },
-] as const;
-
-type EntryPreviewMode = (typeof ENTRY_PREVIEW_OPTIONS)[number]["value"];
-
 interface RealmEntryControlsProps {
   hasGamePath: boolean;
   configLoaded: boolean;
@@ -264,7 +247,6 @@ interface RealmEntryControlsProps {
   staffOnlyEntryDisabled: boolean;
   launcherFeedback: string;
   showWindowsLaunchHelp: boolean;
-  entryPreview: EntryPreviewMode;
   onPlayNow: () => void | Promise<void>;
   onLeaveQueue: () => void;
   onOpenSetGamePath: () => void;
@@ -291,7 +273,6 @@ function RealmEntryControls({
   staffOnlyEntryDisabled,
   launcherFeedback,
   showWindowsLaunchHelp,
-  entryPreview,
   onPlayNow,
   onLeaveQueue,
   onOpenSetGamePath,
@@ -300,84 +281,6 @@ function RealmEntryControls({
   onPatchClient,
   onOpenSettings,
 }: RealmEntryControlsProps) {
-  if (entryPreview !== "live") {
-    return (
-      <div className="li-realm-entry">
-        <div className="li-realm-entry-control" aria-live="polite">
-          {entryPreview === "verifying" && (
-            <ProgressAction
-              label={CLIENT_UPDATE_STAGES.verifying}
-              percent={100}
-            />
-          )}
-          {entryPreview === "scanning" && (
-            <ProgressAction
-              label={CLIENT_UPDATE_STAGES.scanning}
-              percent={100}
-            />
-          )}
-          {entryPreview === "patching" && (
-            <ProgressAction
-              label={CLIENT_UPDATE_STAGES.patching}
-              percent={100}
-            />
-          )}
-          {entryPreview === "repairing" && (
-            <ProgressAction
-              label={CLIENT_UPDATE_STAGES.repairing}
-              percent={100}
-            />
-          )}
-          {entryPreview === "installing" && (
-            <ProgressAction
-              label={CLIENT_UPDATE_STAGES.installing}
-              percent={100}
-            />
-          )}
-          {entryPreview === "set-directory" && (
-            <button type="button" className="li-action-btn li-rail-action">
-              Set Game Directory
-            </button>
-          )}
-          {entryPreview === "retry" && (
-            <button type="button" className="li-action-btn li-rail-action">
-              Retry
-            </button>
-          )}
-          {entryPreview === "queued" && (
-            <div className="flex w-full flex-col items-center gap-3">
-              <button type="button" className="li-action-btn li-rail-action">
-                Leave Queue
-              </button>
-            </div>
-          )}
-          {entryPreview === "ready" && (
-            <button
-              type="button"
-              className="li-action-btn li-action-btn--queue-ready li-rail-action"
-            >
-              Enter
-            </button>
-          )}
-          {entryPreview === "joining" && (
-            <button
-              type="button"
-              disabled
-              className="li-action-btn li-action-btn--checking li-rail-action"
-            >
-              <span>Joining realm...</span>
-            </button>
-          )}
-          {entryPreview === "playing" && (
-            <div className="li-action-btn li-action-btn--checking li-rail-action text-center [text-indent:0] pointer-events-none cursor-default opacity-[0.82]">
-              <span>Playing...</span>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="li-realm-entry">
       <div className="li-realm-entry-control" aria-live="polite">
@@ -1567,8 +1470,6 @@ export function LoggedInView({
     React.useState(false);
   const [recommendedRequestBusy, setRecommendedRequestBusy] =
     React.useState<string>("");
-  const [entryPreview, setEntryPreview] =
-    React.useState<EntryPreviewMode>("live");
   const [showWindowsLaunchHelp, setShowWindowsLaunchHelp] =
     React.useState(false);
   const [selectedFriend, setSelectedFriend] =
@@ -1914,45 +1815,12 @@ export function LoggedInView({
             </button>
           </nav>
 
-          {import.meta.env.DEV && (
-            <div className="li-entry-preview-tools">
-              <div className="li-entry-preview-heading">
-                <span>Enter preview</span>
-                {entryPreview !== "live" && (
-                  <button type="button" onClick={() => setEntryPreview("live")}>
-                    Reset
-                  </button>
-                )}
-              </div>
-              <div className="li-entry-preview-grid">
-                {ENTRY_PREVIEW_OPTIONS.map((option) => (
-                  <button
-                    type="button"
-                    key={option.value}
-                    className={
-                      entryPreview === option.value
-                        ? "li-entry-preview-option is-active"
-                        : "li-entry-preview-option"
-                    }
-                    aria-pressed={entryPreview === option.value}
-                    onClick={() => setEntryPreview(option.value)}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
           <div className="li-launcher-rail-spacer" />
 
           <div className="li-queue-status-slot" aria-live="polite">
-            {(queueState.flowState === "queued" ||
-              entryPreview === "queued") && (
+            {queueState.flowState === "queued" && (
               <div className="li-queue-status li-queue-status-above-controls">
-                {entryPreview === "queued"
-                  ? "Waiting in Queue #3"
-                  : queueStatusMessage}
+                {queueStatusMessage}
               </div>
             )}
           </div>
@@ -2022,7 +1890,6 @@ export function LoggedInView({
                   staffOnlyEntryDisabled={staffOnlyEntryDisabled}
                   launcherFeedback={launcherFeedback}
                   showWindowsLaunchHelp={showWindowsLaunchHelp}
-                  entryPreview={entryPreview}
                   onPlayNow={onPlayNow}
                   onLeaveQueue={onLeaveQueue}
                   onOpenSetGamePath={onOpenSetGamePath}

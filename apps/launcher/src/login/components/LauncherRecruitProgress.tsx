@@ -26,11 +26,6 @@ export default function LauncherRecruitProgress() {
   const [status, setStatus] = React.useState<RecruitStatus | null>(null);
   const [error, setError] = React.useState("");
   const [copied, setCopied] = React.useState(false);
-  const [showDebugControls, setShowDebugControls] = React.useState(false);
-  const [debugPreviewCount, setDebugPreviewCount] = React.useState<
-    number | null
-  >(null);
-
   React.useEffect(() => {
     let cancelled = false;
 
@@ -57,7 +52,7 @@ export default function LauncherRecruitProgress() {
     : "";
   const highestTier = status?.tiers[status.tiers.length - 1];
   const actualQualifiedCount = Math.max(status?.qualifiedCount || 0, 0);
-  const qualifiedCount = debugPreviewCount ?? actualQualifiedCount;
+  const qualifiedCount = actualQualifiedCount;
   const nextTier = status?.tiers.find((tier) => tier.count > qualifiedCount);
   const target = highestTier?.count || Math.max(qualifiedCount, 1);
   const progressPercent = Math.min(100, (qualifiedCount / target) * 100);
@@ -146,40 +141,6 @@ export default function LauncherRecruitProgress() {
                 : "All recruit rewards unlocked"}
             </span>
             <div className="li-recruit-progress-actions">
-              <div className="li-recruit-progress-debug">
-                <button
-                  type="button"
-                  onClick={() => setShowDebugControls((visible) => !visible)}
-                >
-                  {showDebugControls ? "Hide debug" : "Debug"}
-                </button>
-                {showDebugControls && (
-                  <>
-                    <label htmlFor="recruit-debug-count">Recruits</label>
-                    <input
-                      id="recruit-debug-count"
-                      type="number"
-                      min="0"
-                      step="1"
-                      value={debugPreviewCount ?? actualQualifiedCount}
-                      onChange={(event) => {
-                        const parsed = Number.parseInt(event.target.value, 10);
-                        setDebugPreviewCount(
-                          Number.isFinite(parsed) ? Math.max(parsed, 0) : 0,
-                        );
-                      }}
-                    />
-                    <button
-                      type="button"
-                      className="li-recruit-progress-debug-reset"
-                      onClick={() => setDebugPreviewCount(null)}
-                      disabled={debugPreviewCount === null}
-                    >
-                      Live
-                    </button>
-                  </>
-                )}
-              </div>
               <button type="button" onClick={copyInviteLink}>
                 {copied ? "Copied" : "Copy invite"}
               </button>

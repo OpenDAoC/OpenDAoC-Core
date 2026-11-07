@@ -1589,69 +1589,6 @@
   background: rgba(255, 255, 255, 0.07);
 }
 
-.li-entry-preview-tools {
-  flex: 0 0 auto;
-  margin-top: 0.75rem;
-  padding: 0.55rem 0.25rem 0.65rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.li-entry-preview-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem;
-  margin-bottom: 0.4rem;
-  color: rgba(177, 167, 150, 0.58);
-  font-size: 0.56rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.li-entry-preview-heading button {
-  padding: 0;
-  border: none;
-  color: rgba(195, 157, 72, 0.78);
-  background: none;
-  font-size: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  cursor: pointer;
-}
-
-.li-entry-preview-heading button:hover {
-  color: rgba(220, 195, 140, 0.98);
-}
-
-.li-entry-preview-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.2rem;
-}
-
-.li-entry-preview-option {
-  min-width: 0;
-  padding: 0.26rem 0.15rem;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 3px;
-  color: rgba(177, 167, 150, 0.68);
-  background: rgba(11, 10, 11, 0.5);
-  font-size: 0.57rem;
-  letter-spacing: 0.03em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.li-entry-preview-option:hover,
-.li-entry-preview-option.is-active {
-  border-color: rgba(195, 157, 72, 0.38);
-  color: rgba(240, 233, 221, 0.95);
-  background: rgba(195, 157, 72, 0.12);
-}
-
 .li-launcher-nav-icon {
   width: 1.1rem;
   flex: 0 0 1.1rem;
@@ -2811,38 +2748,6 @@
   display: flex;
   align-items: center;
   gap: 0.45rem;
-}
-
-.li-recruit-progress-debug {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-
-.li-recruit-progress-debug label {
-  color: rgba(177, 167, 150, 0.72);
-  font-size: 0.58rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.li-recruit-progress-debug input {
-  width: 2.7rem;
-  padding: 0.31rem 0.25rem;
-  border: 1px solid rgba(195, 157, 72, 0.42);
-  color: rgba(241, 236, 224, 0.92);
-  background: rgba(11, 10, 11, 0.82);
-  font-size: 0.68rem;
-  text-align: center;
-}
-
-.li-recruit-progress-debug-reset {
-  opacity: 0.72;
-}
-
-.li-recruit-progress-debug-reset:disabled {
-  opacity: 0.38;
-  cursor: default;
 }
 
 .li-recruit-progress-actions button,
