@@ -44,6 +44,8 @@ namespace DOL.GS
         private Path _path = Path.None;
         private AntiExploitImmunityTimer _antiExploitImmunity;
 
+        public bool HasAntiExploitImmunity => _antiExploitImmunity?.IsAlive == true;
+
         // Last follow destination snapped to the navmesh. Reused while the target stays put (or slides along flat ground).
         private Zone _followSnapZone;
         private long _followSnapRevision;

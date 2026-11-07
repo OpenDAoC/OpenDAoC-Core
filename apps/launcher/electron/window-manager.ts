@@ -285,6 +285,9 @@ export function createInitialWindows(
     // The launcher paints every pixel. Keeping this as a layered transparent
     // window on Windows causes intermittent whole-window compositor flashes.
     transparent: false,
+    // Keep the launcher border fully renderer-owned. Without this, Windows
+    // adds a native thick-frame hairline around the otherwise frameless window.
+    thickFrame: process.platform === "win32" ? false : undefined,
     show: false,
     iconPath,
   });

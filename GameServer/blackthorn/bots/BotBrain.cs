@@ -607,7 +607,7 @@ namespace DOL.GS.Bots
             {
                 // Defend the group while travelling/waiting, but never initiate the raid before quorum.
                 GameLiving raidThreat = FindGroupThreat(_bot);
-                return raidThreat ?? _realmObjective.NextTarget(_bot);
+                return raidThreat ?? CurrentPathBlocker() ?? _realmObjective.NextTarget(_bot);
             }
 
             // Chain pulling: while the group finishes off the last monster, the puller already fetches the

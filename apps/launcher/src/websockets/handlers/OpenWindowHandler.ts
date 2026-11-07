@@ -77,6 +77,8 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   "Command Centre": { path: "/btui/commandcenter" },
   Commands: { path: "/btui/commandcenter" },
   InGameSettings: { path: "/btui/ingamesettings" },
+  Keybindings: { path: "/btui/keybindings" },
+  KeyBindings: { path: "/btui/keybindings" },
   Settings: { path: "/btui/ingamesettings" },
   Customise: { path: "/btui/charactercustomiser" },
   CharacterCustomiser: { path: "/btui/charactercustomiser" },

@@ -176,6 +176,9 @@ export interface QuestLogWindowSettings {
   /** 0-100: how dark the backing behind each quest is. */
   backgroundOpacity?: number;
   fontSize?: "small" | "normal" | "large";
+  /** Quest name size, on top of the text size. */
+  titleSize?: "small" | "normal" | "large";
+  boldTitles?: boolean;
   /** A locked overlay cannot be dragged by its header. */
   locked?: boolean;
 }

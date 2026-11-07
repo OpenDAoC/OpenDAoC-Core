@@ -111,6 +111,31 @@ describe("ClientUpdateProgressTracker", () => {
     ).toMatchObject({ stage: "Repairing", percent: 0 });
   });
 
+  it("keeps verification and scan stages aligned with launcher labels", () => {
+    const tracker = new ClientUpdateProgressTracker("patching", false);
+
+    expect(tracker.handle(verification(1, 2))).toMatchObject({
+      stage: "Verifying",
+    });
+    expect(
+      tracker.handle({
+        event: "scanning",
+        data: { file: "client.dat", fileNumber: 1, total: 2 },
+      }),
+    ).toMatchObject({ stage: "Scanning" });
+  });
+
+  it("canonicalizes detailed stages from older progress emitters", () => {
+    const tracker = new ClientUpdateProgressTracker("patching", false);
+
+    expect(tracker.handle(stage("Verifying Files..."))).toMatchObject({
+      stage: "Verifying",
+    });
+    expect(tracker.handle(stage("Scanning Files"))).toMatchObject({
+      stage: "Scanning",
+    });
+  });
+
   it("shows live install downloads and aggregates concurrent files", () => {
     const tracker = new ClientUpdateProgressTracker("patching", false);
     tracker.handle(stage("Installing"));

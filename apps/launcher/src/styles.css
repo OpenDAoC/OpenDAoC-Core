@@ -494,7 +494,8 @@ body,
 }
 
 #root.launcher-window {
-  border-radius: 10px;
+  border: 0.5px solid rgba(255, 255, 255, 0.18);
+  border-radius: 0;
   overflow: hidden;
 }
 

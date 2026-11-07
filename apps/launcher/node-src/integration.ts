@@ -1,4 +1,10 @@
 import {
+  normalizeGameKeyboard,
+  readGameKeyboardFile,
+  writeGameKeyboardFile,
+  type GameKeyboard,
+} from "./services/game-keyboard.ts";
+import {
   handleLiveSpecSwap,
   type LiveSpecSwapRequest,
 } from "./services/live-spec-swap.ts";
@@ -527,6 +533,55 @@ export function createLauncherServiceHandlers(
         snapshotDirectory: resolvePanelSnapshotDirectory(context.config.file),
         snapshotName,
       }),
+    // Keybindings window. user.dat sits next to the character INIs. With the
+    // game running, the bridge flushes the live bindings before a read and
+    // reloads them after a write, so changes apply without a relog.
+    readGameKeyboard: async (): Promise<GameKeyboard & { live: boolean }> => {
+      const config = await context.config.load();
+      const directory = resolveSpecSwapDirectory({
+        platform: context.platform,
+        environment: context.environment,
+        winePrefix: config.uiOptions.linuxWinePrefix,
+      });
+      let live = false;
+      if (options.cefLifecycle?.started) {
+        try {
+          await options.cefLifecycle.requestProfileIni(
+            "save-keyboard",
+            "keyboard",
+          );
+          live = true;
+        } catch {
+          // Not in game or older bridge: user.dat is still the saved layout.
+        }
+      }
+      const keyboard = await readGameKeyboardFile(
+        path.join(directory, "user.dat"),
+      );
+      return { ...keyboard, live };
+    },
+    writeGameKeyboard: async (value: unknown): Promise<{ live: boolean }> => {
+      const keyboard = normalizeGameKeyboard(value);
+      const config = await context.config.load();
+      const directory = resolveSpecSwapDirectory({
+        platform: context.platform,
+        environment: context.environment,
+        winePrefix: config.uiOptions.linuxWinePrefix,
+      });
+      await writeGameKeyboardFile(path.join(directory, "user.dat"), keyboard);
+      if (options.cefLifecycle?.started) {
+        try {
+          await options.cefLifecycle.requestProfileIni(
+            "load-keyboard",
+            "keyboard",
+          );
+          return { live: true };
+        } catch {
+          // Applied on the next login instead.
+        }
+      }
+      return { live: false };
+    },
     listCharacterIniSections: async (characterName: string) => {
       const config = await context.config.load();
       const iniDirectory = resolveSpecSwapDirectory({
@@ -804,6 +859,8 @@ export function createLauncherServiceHandlers(
     listCharacterIniSections: serializeProfileOperation(
       handlers.listCharacterIniSections,
     ),
+    readGameKeyboard: serializeProfileOperation(handlers.readGameKeyboard),
+    writeGameKeyboard: serializeProfileOperation(handlers.writeGameKeyboard),
     snapshotCharacterPanels: serializeProfileOperation(
       handlers.snapshotCharacterPanels,
     ),

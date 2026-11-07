@@ -167,6 +167,41 @@ export type ClientUpdateState = {
   total: number;
 };
 
+export const CLIENT_UPDATE_STAGES = {
+  preparing: "Preparing",
+  verifying: "Verifying",
+  scanning: "Scanning",
+  patching: "Patching",
+  repairing: "Repairing",
+  installing: "Installing",
+} as const;
+
+function canonicalizeClientUpdateStage(stage: string): string {
+  const normalized = stage
+    .trim()
+    .replace(/[.…]+$/u, "")
+    .replace(/\s+files?$/i, "")
+    .trim()
+    .toLowerCase();
+
+  switch (normalized) {
+    case "preparing":
+      return CLIENT_UPDATE_STAGES.preparing;
+    case "verifying":
+      return CLIENT_UPDATE_STAGES.verifying;
+    case "scanning":
+      return CLIENT_UPDATE_STAGES.scanning;
+    case "patching":
+      return CLIENT_UPDATE_STAGES.patching;
+    case "repairing":
+      return CLIENT_UPDATE_STAGES.repairing;
+    case "installing":
+      return CLIENT_UPDATE_STAGES.installing;
+    default:
+      return stage;
+  }
+}
+
 const idleUpdateState = (): ClientUpdateState => ({
   status: "idle",
   operation: "patching",
@@ -234,12 +269,17 @@ export class ClientUpdateProgressTracker {
 
       this.suppressRetryVerification = false;
       this.activeStage =
-        message.data.stage === "Patching" ? "patching" : "installing";
+        message.data.stage === CLIENT_UPDATE_STAGES.patching
+          ? "patching"
+          : "installing";
       this.resetDownloadProgress();
       return this.replaceState({
         // Installing begins with live-file verification. Keep the verification
         // state visible until a real download or Blackthorn scan starts.
-        status: message.data.stage === "Patching" ? "patching" : "checking",
+        status:
+          message.data.stage === CLIENT_UPDATE_STAGES.patching
+            ? "patching"
+            : "checking",
         stage: message.data.stage,
         percent: this.activeStage === "patching" ? 50 : 0,
         currentFile: "",
@@ -268,7 +308,9 @@ export class ClientUpdateProgressTracker {
       return this.replaceState({
         status: "checking",
         stage:
-          message.data.phase === "manifests" ? "Preparing" : "Verifying Files",
+          message.data.phase === "manifests"
+            ? CLIENT_UPDATE_STAGES.preparing
+            : CLIENT_UPDATE_STAGES.verifying,
         percent,
         currentFile:
           message.data.currentFile ||
@@ -290,7 +332,7 @@ export class ClientUpdateProgressTracker {
           : 0;
       return this.replaceState({
         status: "patching",
-        stage: "Scanning Files",
+        stage: CLIENT_UPDATE_STAGES.scanning,
         percent: this.overallPercent(0),
         currentFile: message.data.file,
         fileNumber: message.data.fileNumber,
@@ -315,7 +357,10 @@ export class ClientUpdateProgressTracker {
         if (this.operation === "repairing" || this.activeStage === "patching")
           return this.replaceState({
             status: "patching",
-            stage: this.activeStage === "patching" ? "Patching" : "Repairing",
+            stage:
+              this.activeStage === "patching"
+                ? CLIENT_UPDATE_STAGES.patching
+                : CLIENT_UPDATE_STAGES.repairing,
             percent: 100,
             currentFile: "",
             fileNumber: 0,
@@ -328,10 +373,10 @@ export class ClientUpdateProgressTracker {
         status: "patching",
         stage:
           this.activeStage === "patching"
-            ? "Patching"
+            ? CLIENT_UPDATE_STAGES.patching
             : this.operation === "repairing"
-              ? "Repairing"
-              : "Installing",
+              ? CLIENT_UPDATE_STAGES.repairing
+              : CLIENT_UPDATE_STAGES.installing,
         percent: this.overallPercent(0),
         currentFile: "",
         fileNumber: 0,
@@ -356,10 +401,10 @@ export class ClientUpdateProgressTracker {
       const stage =
         message.data.stage ??
         (this.activeStage === "patching"
-          ? "Patching"
+          ? CLIENT_UPDATE_STAGES.patching
           : this.operation === "repairing"
-            ? "Repairing"
-            : "Installing");
+            ? CLIENT_UPDATE_STAGES.repairing
+            : CLIENT_UPDATE_STAGES.installing);
       return this.replaceState({
         status: "patching",
         stage,
@@ -382,10 +427,10 @@ export class ClientUpdateProgressTracker {
         status: "patching",
         stage:
           this.activeStage === "patching"
-            ? "Patching"
+            ? CLIENT_UPDATE_STAGES.patching
             : this.operation === "repairing"
-              ? "Repairing"
-              : "Installing",
+              ? CLIENT_UPDATE_STAGES.repairing
+              : CLIENT_UPDATE_STAGES.installing,
         percent: this.overallPercent(),
         currentFile: message.data.file,
       });
@@ -463,7 +508,14 @@ export class ClientUpdateProgressTracker {
   }
 
   private replaceState(changes: Partial<ClientUpdateState>): ClientUpdateState {
-    this.state = { ...this.state, operation: this.operation, ...changes };
+    this.state = {
+      ...this.state,
+      operation: this.operation,
+      ...changes,
+      ...(changes.stage !== undefined
+        ? { stage: canonicalizeClientUpdateStage(changes.stage) }
+        : {}),
+    };
     return this.state;
   }
 }
@@ -638,8 +690,8 @@ export function useCheckForClientUpdates() {
     const operation = options.operation ?? "patching";
     // Repair Game Files is already gated by the live-client preflight. Keep
     // its UI in the repair/progress state while the backend prepares and
-    // scans its manifests instead of flashing "Verifying files..." between
-    // the live and Blackthorn stages.
+    // scans its manifests instead of flashing a second verification state
+    // between the live and Blackthorn stages.
     setClientUpdateState({
       ...idleUpdateState(),
       operation,

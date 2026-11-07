@@ -41,6 +41,7 @@ const GuildContainer = lazy(() => import("./btui/guild/container"));
 const GuildFinderContainer = lazy(() => import("./btui/guildfinder/container"));
 const TimeTrialsContainer = lazy(() => import("./btui/timetrials/container"));
 const InGameSettings = lazy(() => import("./btui/ingamesettings"));
+const KeybindingsWindow = lazy(() => import("./btui/keybindings"));
 const InventoryWindow = lazy(() => import("./btui/inventory"));
 const ItemDatabaseWindow = lazy(() => import("./btui/itemdatabase"));
 const Journal = lazy(() => import("./btui/journal"));
@@ -305,6 +306,11 @@ const router = wrapCreateBrowserRouterV7(createBrowserRouter)([
   {
     path: "/btui/inventory",
     element: isBTUIRuntime ? <InventoryWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/keybindings",
+    element: CAN_OPEN_BTUI_WEB_PREVIEW ? <KeybindingsWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

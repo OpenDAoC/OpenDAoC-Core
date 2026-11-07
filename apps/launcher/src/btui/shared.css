@@ -5540,7 +5540,8 @@ button.guild-stat.is-active {
   text-align: left;
   color: var(--ql-quest, #e5e5e5);
   cursor: pointer;
-  font-size: calc(14px * var(--ql-font));
+  font-size: calc(14px * var(--ql-font) * var(--ql-title-font, 1));
+  font-weight: var(--ql-title-weight, 400);
   pointer-events: auto;
 }
 
