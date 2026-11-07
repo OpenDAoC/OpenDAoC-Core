@@ -237,7 +237,7 @@
         <step id="learn-the-hermits-name">
             <title>Handreas Still Keeps His Vow</title>
             <description>Handreas promised that he would be always there in Hibernia's hour of need. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Harper Brac in Innis Carthaig about the always there.</goal>
+            <goal>Speak with Harper Brac in Innis Carthaig about Handreas always being there.</goal>
             <npc-behaviors>
                 <npc npcId="96d93034-1717-4e8b-9997-e5316f4c4a67">
                     <on-interact>
