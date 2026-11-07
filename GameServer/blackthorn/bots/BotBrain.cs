@@ -1255,6 +1255,9 @@ namespace DOL.GS.Bots
 
         private void Cast(Spell spell, SpellLine line, GameLiving target)
         {
+            // No line of sight: walk at the target for a second, then try the cast again.
+            if (WalkingForLineOfSight(spell, target))
+                return;
             StandUp();
             // A spell with a cast time is interrupted by the bot's own swings: stop meleeing to cast it,
             // as players do. Instants weave between swings.
