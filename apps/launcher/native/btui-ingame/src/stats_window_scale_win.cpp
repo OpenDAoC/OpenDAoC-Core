@@ -7,7 +7,6 @@
 #include "btmod/chat.h"
 #include "btmod/inspector.h"
 #include "btmod/inventory.h"
-#include "btmod/quest_tracker.h"
 #include "btmod/quickchat.h"
 #include "btmod/tree_menu.h"
 #include "btmod/ui.h"
@@ -839,7 +838,6 @@ bool Install(LogFunction log, const DeviceMethods& device_methods)
     // Local chat commands (/sort, /find...) and the inventory tools.
     btmod::chat::Install(log);
     btmod::inventory::Install();
-    btmod::quest_tracker::Install();
     btmod::inventory::SetPanelTransformSource([]() -> std::optional<btmod::inventory::PanelTransform> {
         const std::optional<Layout> layout = VisibleLayout();
         if (!layout) return std::nullopt;
@@ -1214,7 +1212,6 @@ void OnInterfaceDrawn()
     // panel's own texture, shader and filter bookkeeping never sees it.
     const btmod::overlay::DeviceCalls calls{
         g_set_texture_original, g_set_pixel_shader_original, g_set_sampler_state_original};
-    btmod::quest_tracker::Frame(g_device, calls);
     btmod::inventory::Frame(g_device, calls);
     btmod::tree_menu::Frame(g_device, calls);
     btmod::quickchat::Frame(g_device, calls);

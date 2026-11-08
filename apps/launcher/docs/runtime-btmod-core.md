@@ -172,43 +172,6 @@ empty = name[0] == 0; stack names arrive as "N name"). The inventory page is
 the native window at manager+0x104: mode +0x5BCE0 (1 = inventory), bag
 +0x529A8 (0-4, 8 slots each), rows at y 278 + 17i, bag buttons x 172-187.
 
-## Quest tracker (`btmod/quest_tracker.h`)
-
-The journal's quests and their objective counts, always on screen at the right
-edge (about a third of the way down), in the style of the tracker in other
-online RPGs:
-
-- The header reads `Quests (n/25)`. Click it to fold the whole tracker.
-- Each quest shows `[level] Name` in gold, then its objectives:
-  `- Forest ettin slain: 3/7`. Done objectives turn grey. A quest with
-  everything done, or only its "go back to the giver" goal left, shows one
-  green line (`Ready to turn in`, or the finish goal's own text).
-- When a count moves, that line flashes; a new quest's title flashes too.
-- Click a title to fold that quest. Shift+click a title to stop tracking it.
-  Drag the header (or any empty part) to move the tracker, and the corner
-  triangle (shown on hover) to resize it: sideways sets the width, up and
-  down the height cap (an outline shows the cap while dragging).
-- The three bars in the header (on hover) open a settings panel beside it:
-  text size, width, max height, background opacity, quest levels on/off,
-  finished objectives on/off, flash on progress, lock position, and "Show
-  all" for untracked quests, plus Reset and Close.
-- `/tracker` toggles it; `/tracker show|hide|settings|all|reset|scale <0.6-2>`.
-  Everything (position, size, options, folds, untracked names) lives in
-  `btmod-quests.txt` next to `game1127.dll`.
-
-Data: no packet hook. The QuestEntry handler (0x41e350) keeps one 16-byte
-entry per journal index at 0x161d6d0: +0 name, +4 older quests' step text
-(`[Step #n]: ...`), +8 goal block, +0xe level (u16). Index 0 is the personal
-task line; 1.73+ servers send quests at 1-25. The goal block (0x41e1c6, 0x1464
-bytes) holds the description at +0, the goal count at +0x100 (u8) and goals
-from +0x104, 0x1f0 bytes each: +0 text length (u16), +4 text, +0x10 goal type
-(u16, `DQRQuestGoal.GoalType`), +0x1a achieved (u8). Reward quests send goal
-text as `Goal: Kill 7 forest ettin in Forest Sauvage. 0/7`;
-`quest_tracker_model.h` turns that into `Forest ettin slain: 0/7` (kill verbs,
-quoted names, a trailing `n/m` or `(n/m)`), and is unit tested
-(`btmod_quest_tracker_tests`). The table is read four times a second; layout is
-rebuilt only when it changes.
-
 ## Rules
 
 - Never hard-code a game VA in feature code: add it to `symbols.tsv`.

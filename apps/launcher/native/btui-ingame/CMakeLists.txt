@@ -95,10 +95,6 @@ if(BUILD_TESTING)
     target_include_directories(btmod_inventory_plan_tests PRIVATE include)
     add_test(NAME btmod_inventory_plan_tests COMMAND btmod_inventory_plan_tests)
 
-    add_executable(btmod_quest_tracker_tests tests/btmod_quest_tracker_tests.cpp)
-    target_include_directories(btmod_quest_tracker_tests PRIVATE include)
-    add_test(NAME btmod_quest_tracker_tests COMMAND btmod_quest_tracker_tests)
-
     add_executable(btui_edge_hit_mask_tests tests/edge_hit_mask_tests.cpp)
     target_include_directories(btui_edge_hit_mask_tests PRIVATE include)
     add_test(NAME btui_edge_hit_mask_tests COMMAND btui_edge_hit_mask_tests)
@@ -120,8 +116,7 @@ if(BUILD_TESTING)
         btui_tooltip_placement_tests
         btmod_patch_registry_tests
         btmod_quickchat_config_tests
-        btmod_inventory_plan_tests
-        btmod_quest_tracker_tests)
+        btmod_inventory_plan_tests)
 endif()
 
 if(WIN32 AND BTUI_BUILD_BRIDGE)
@@ -167,7 +162,6 @@ if(WIN32 AND BTUI_BUILD_BRIDGE)
         src/btmod/inventory_win.cpp
         src/btmod/inventory_overlay_win.cpp
         src/btmod/text_input_win.cpp
-        src/btmod/quest_tracker_win.cpp
         src/btmod/tree_menu_win.cpp
     )
     target_include_directories(btmod_core PUBLIC include)
