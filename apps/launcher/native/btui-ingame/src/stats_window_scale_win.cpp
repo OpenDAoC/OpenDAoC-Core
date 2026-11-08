@@ -2,6 +2,14 @@
 
 #include "stats_window_text_win.h"
 #include "btui/tooltip_placement.h"
+#include "btmod/game1127_symbols.generated.h"
+#include "btmod/patch.h"
+#include "btmod/chat.h"
+#include "btmod/inspector.h"
+#include "btmod/inventory.h"
+#include "btmod/quickchat.h"
+#include "btmod/tree_menu.h"
+#include "btmod/ui.h"
 
 #include <d3d9.h>
 #include <d3dcompiler.h>
@@ -26,10 +34,7 @@ void OnInterfaceDrawn();
 
 namespace
 {
-constexpr wchar_t kGameModuleName[] = L"game1127.dll";
-constexpr std::uintptr_t kGameImageBase = 0x00400000U;
-
-constexpr std::uintptr_t kUiSingletonVa = 0x0104c2bcU;
+constexpr std::uintptr_t kUiSingletonVa = btmod::game1127::sym::UiManager.va;
 // The Stats panel is several windows the UI manager keeps together: the native
 // inventory page (+0x68, a wrapper around the window at +0x104), the XML tab
 // bar across its top (+0xec) and the XML pages the other tabs show. They share
@@ -39,41 +44,15 @@ constexpr std::uintptr_t kTabBarAdapterOffset = 0xecU;
 constexpr std::array<std::uintptr_t, 7> kPanelAdapterOffsets = {
     0x68U, 0xecU, 0xf0U, 0xf4U, 0x370c8U, 0x370ccU, 0x370d0U,
 };
-// The manager draws every window, native and XML alike, from one list in
-// z-order: `mov eax, [edi]; mov ecx, edi; call [eax + 0x20]` with the window's
-// adapter in EDI. Adapters share an interface: +0x10 GetPos(int*, int*),
-// +0x14 width, +0x18 height, +0x20 draw.
-constexpr std::uintptr_t kAdapterDrawCallVa = 0x004cf1d7U;
-constexpr std::uint8_t kAdapterDrawCall[] = {0x8b, 0x07, 0x8b, 0xcf, 0xff, 0x50, 0x20};
-// `call 0x4b8dc4` (manager in ESI = its +0x168): draws the item held on the
-// cursor, last, over every window. Its position comes from the cursor DAoC was
-// handed, which over the panel is the remapped one.
-constexpr std::uintptr_t kHeldItemDrawCallVa = 0x004cf1f2U;
-constexpr std::uintptr_t kHeldItemDrawVa = 0x004b8dc4U;
-// `call 0x4d4262`, right after it: draws the tooltip, which DAoC also places
-// from the remapped cursor.
-constexpr std::uintptr_t kTooltipDrawCallVa = 0x004cf1f7U;
-constexpr std::uintptr_t kTooltipDrawVa = 0x004d4262U;
-// Submits one UI quad batch's NiTriShape to the renderer with the screen-space
-// camera. Batches have no parent and pixel-space vertices, so the renderer
-// draws them through their world transform alone.
-constexpr std::uintptr_t kRenderGeometryVa = 0x00576061U;
-// Draws one quad batch (in EAX): `mov eax, [eax + 0x10]; test eax, eax;
-// je; push eax; call 0x576061; ret`. Taken over whole so the render hook knows
-// which batch, and so which texture, a geometry belongs to.
-constexpr std::uintptr_t kBatchDrawVa = 0x00517b8aU;
-constexpr std::uint8_t kBatchDraw[] = {
-    0x8b, 0x40, 0x10, 0x85, 0xc0, 0x74, 0x06, 0x50, 0xe8, 0xca, 0xe4, 0x05, 0x00, 0xc3};
-// `call [GetCursorPos]` in the mouse event handler 0x42795b, which is the only
-// place DAoC turns the cursor into the UI coordinates its windows hit-test.
-constexpr std::uintptr_t kCursorCallVa = 0x00427975U;
-constexpr std::uintptr_t kGetCursorPosImportVa = 0x0079c388U;
-constexpr std::uintptr_t kGameWindowVa = 0x00aa5a70U;
-constexpr std::uintptr_t kUiWidthVa = 0x0167be74U;
-constexpr std::uintptr_t kUiHeightVa = 0x0167be78U;
+// The window draw loop, held item, tooltip, renderer and cursor sites this
+// panel patches are described in tools/game1127/symbols.tsv. Adapters share an
+// interface: +0x10 GetPos(int*, int*), +0x14 width, +0x18 height, +0x20 draw.
+constexpr std::uintptr_t kGameWindowVa = btmod::game1127::sym::GameWindow.va;
+constexpr std::uintptr_t kUiWidthVa = btmod::game1127::sym::UiWidth.va;
+constexpr std::uintptr_t kUiHeightVa = btmod::game1127::sym::UiHeight.va;
 
 // NiAVObject world transform and the native tooltip background control.
-constexpr std::uintptr_t kTooltipBackgroundVa = 0x00f6c69cU;
+constexpr std::uintptr_t kTooltipBackgroundVa = btmod::game1127::sym::TooltipBackground.va;
 constexpr std::uintptr_t kWorldTranslateOffset = 0x90U;
 constexpr std::uintptr_t kWorldScaleOffset = 0x9cU;
 // Every UI quad lies on this z plane; the transform keeps it there.
@@ -187,9 +166,7 @@ void Log(const wchar_t* message)
 
 std::uintptr_t GameAddress(std::uintptr_t va)
 {
-    const HMODULE game = GetModuleHandleW(kGameModuleName);
-    return game == nullptr ? 0U :
-        reinterpret_cast<std::uintptr_t>(game) + va - kGameImageBase;
+    return btmod::game::Address(va);
 }
 
 bool ReadU32(std::uintptr_t address, std::uint32_t* value)
@@ -818,120 +795,56 @@ BOOL WINAPI GameCursorPos(LPPOINT point)
     return TRUE;
 }
 
-bool PatchBytes(std::uintptr_t address, const void* bytes, std::size_t size)
-{
-    DWORD old_protection{};
-    if (!VirtualProtect(reinterpret_cast<void*>(address), size,
-            PAGE_EXECUTE_READWRITE, &old_protection))
-        return false;
-    std::memcpy(reinterpret_cast<void*>(address), bytes, size);
-    DWORD ignored{};
-    VirtualProtect(reinterpret_cast<void*>(address), size, old_protection, &ignored);
-    FlushInstructionCache(GetCurrentProcess(), reinterpret_cast<void*>(address), size);
-    return true;
-}
 }  // namespace
 
 bool Install(LogFunction log, const DeviceMethods& device_methods)
 {
+    namespace sym = btmod::game1127::sym;
     g_log = log;
     {
         std::scoped_lock lock(g_mutex);
         g_scale = LoadScale();
     }
-
-    const std::uintptr_t draw_call = GameAddress(kAdapterDrawCallVa);
-    const std::uintptr_t render_geometry = GameAddress(kRenderGeometryVa);
-    const std::uintptr_t cursor_call = GameAddress(kCursorCallVa);
-    const std::uintptr_t held_item_call = GameAddress(kHeldItemDrawCallVa);
-    const std::uintptr_t tooltip_call = GameAddress(kTooltipDrawCallVa);
-    const std::uintptr_t batch_draw = GameAddress(kBatchDrawVa);
-    if (held_item_call == 0U || tooltip_call == 0U || batch_draw == 0U || draw_call == 0U ||
-        render_geometry == 0U || cursor_call == 0U ||
-        device_methods.set_sampler_state == nullptr ||
+    if (device_methods.set_sampler_state == nullptr ||
         device_methods.set_texture == nullptr || device_methods.set_pixel_shader == nullptr)
         return false;
 
-    // Refuse anything that is not the build these addresses came from.
-    constexpr std::uint8_t kRenderGeometryPrefix[] = {0x55, 0x8b, 0xec, 0x51, 0x8b, 0x4d, 0x08};
-    const auto* cursor_bytes = reinterpret_cast<const std::uint8_t*>(cursor_call);
-    std::uint32_t cursor_import{};
-    std::memcpy(&cursor_import, cursor_bytes + 2, sizeof(cursor_import));
-    if (std::memcmp(reinterpret_cast<const void*>(draw_call),
-            kAdapterDrawCall, sizeof(kAdapterDrawCall)) != 0 ||
-        std::memcmp(reinterpret_cast<const void*>(batch_draw),
-            kBatchDraw, 8) != 0 ||
-        batch_draw + 13U + *reinterpret_cast<const std::int32_t*>(batch_draw + 9) !=
-            render_geometry ||
-        std::memcmp(reinterpret_cast<const void*>(render_geometry),
-            kRenderGeometryPrefix, sizeof(kRenderGeometryPrefix)) != 0 ||
-        cursor_bytes[0] != 0xffU || cursor_bytes[1] != 0x15U ||
-        cursor_import != GameAddress(kGetCursorPosImportVa) ||
-        *reinterpret_cast<const std::uint8_t*>(held_item_call) != 0xe8U ||
-        held_item_call + 5U + *reinterpret_cast<const std::int32_t*>(held_item_call + 1) !=
-            GameAddress(kHeldItemDrawVa) ||
-        *reinterpret_cast<const std::uint8_t*>(tooltip_call) != 0xe8U ||
-        tooltip_call + 5U + *reinterpret_cast<const std::int32_t*>(tooltip_call + 1) !=
-            GameAddress(kTooltipDrawVa))
-    {
-        Log(L"Stats window scale: unexpected game code; not installed.");
-        return false;
-    }
-
-    if (MH_CreateHook(reinterpret_cast<void*>(render_geometry),
-            reinterpret_cast<void*>(&RenderGeometryHook),
-            reinterpret_cast<void**>(&g_render_geometry_original)) != MH_OK ||
-        MH_CreateHook(device_methods.set_sampler_state,
-            reinterpret_cast<void*>(&SetSamplerStateHook),
-            reinterpret_cast<void**>(&g_set_sampler_state_original)) != MH_OK ||
-        MH_CreateHook(device_methods.set_texture,
-            reinterpret_cast<void*>(&SetTextureHook),
-            reinterpret_cast<void**>(&g_set_texture_original)) != MH_OK ||
-        MH_CreateHook(device_methods.set_pixel_shader,
-            reinterpret_cast<void*>(&SetPixelShaderHook),
-            reinterpret_cast<void**>(&g_set_pixel_shader_original)) != MH_OK ||
-        MH_EnableHook(reinterpret_cast<void*>(render_geometry)) != MH_OK ||
-        MH_EnableHook(device_methods.set_sampler_state) != MH_OK ||
-        MH_EnableHook(device_methods.set_texture) != MH_OK ||
-        MH_EnableHook(device_methods.set_pixel_shader) != MH_OK)
-    {
-        Log(L"Stats window scale: could not create hooks.");
-        return false;
-    }
-
+    // Every patch is checked against the bytes recorded from the client build
+    // (tools/game1127/symbols.tsv) and applied together, or not at all.
+    static btmod::Patcher patcher("stats-panel", log);
+    g_held_item_draw_original = reinterpret_cast<void*>(btmod::game::Address(sym::HeldItemDraw.va));
+    g_tooltip_draw_original = reinterpret_cast<void*>(btmod::game::Address(sym::TooltipDraw.va));
+    g_render_geometry_entry = reinterpret_cast<void*>(btmod::game::Address(sym::RenderGeometry.va));
     g_cursor_pos_slot = &GameCursorPos;
-    const auto slot = static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(&g_cursor_pos_slot));
-    std::uint8_t draw_patch[sizeof(kAdapterDrawCall)] = {0xe8, 0, 0, 0, 0, 0x90, 0x90};
-    const auto delta = static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(&AdapterDrawStub) - (draw_call + 5U));
-    std::memcpy(draw_patch + 1, &delta, sizeof(delta));
-    g_held_item_draw_original = reinterpret_cast<void*>(GameAddress(kHeldItemDrawVa));
-    std::uint8_t held_item_patch[5] = {0xe8};
-    const auto held_item_delta = static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(&HeldItemDrawStub) - (held_item_call + 5U));
-    std::memcpy(held_item_patch + 1, &held_item_delta, sizeof(held_item_delta));
-    g_tooltip_draw_original = reinterpret_cast<void*>(GameAddress(kTooltipDrawVa));
-    std::uint8_t tooltip_patch[5] = {0xe8};
-    const auto tooltip_delta = static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(&TooltipDrawStub) - (tooltip_call + 5U));
-    std::memcpy(tooltip_patch + 1, &tooltip_delta, sizeof(tooltip_delta));
-    g_render_geometry_entry = reinterpret_cast<void*>(render_geometry);
-    std::uint8_t batch_patch[5] = {0xe9};
-    const auto batch_delta = static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(&BatchDrawStub) - (batch_draw + 5U));
-    std::memcpy(batch_patch + 1, &batch_delta, sizeof(batch_delta));
-    if (!PatchBytes(batch_draw, batch_patch, sizeof(batch_patch)) ||
-        !PatchBytes(tooltip_call, tooltip_patch, sizeof(tooltip_patch)) ||
-        !PatchBytes(cursor_call + 2, &slot, sizeof(slot)) ||
-        !PatchBytes(held_item_call, held_item_patch, sizeof(held_item_patch)) ||
-        !PatchBytes(draw_call, draw_patch, sizeof(draw_patch)))
+    patcher.Hook(sym::RenderGeometry, &RenderGeometryHook, &g_render_geometry_original);
+    patcher.HookExternal("IDirect3DDevice9::SetSamplerState", device_methods.set_sampler_state,
+        &SetSamplerStateHook, &g_set_sampler_state_original);
+    patcher.HookExternal("IDirect3DDevice9::SetTexture", device_methods.set_texture,
+        &SetTextureHook, &g_set_texture_original);
+    patcher.HookExternal("IDirect3DDevice9::SetPixelShader", device_methods.set_pixel_shader,
+        &SetPixelShaderHook, &g_set_pixel_shader_original);
+    patcher.JumpFrom(sym::BatchDraw, &BatchDrawStub);
+    patcher.RedirectCall(sym::TooltipDrawCall, &TooltipDrawStub);
+    patcher.RedirectIndirectCall(sym::CursorPosCall, &g_cursor_pos_slot);
+    patcher.RedirectCall(sym::HeldItemDrawCall, &HeldItemDrawStub);
+    patcher.CallFrom(sym::AdapterDrawCall, &AdapterDrawStub);
+    if (!patcher.Commit())
     {
-        Log(L"Stats window scale: could not patch the game.");
+        Log(L"Stats window scale: not installed (see btmod.log).");
         return false;
     }
     CompileSharpShader();
     stats_window_text::Install(log);
+    // Local chat commands (/sort, /find...) and the inventory tools.
+    btmod::chat::Install(log);
+    btmod::inventory::Install();
+    btmod::inventory::SetPanelTransformSource([]() -> std::optional<btmod::inventory::PanelTransform> {
+        const std::optional<Layout> layout = VisibleLayout();
+        if (!layout) return std::nullopt;
+        return btmod::inventory::PanelTransform{static_cast<float>(layout->native.left),
+            static_cast<float>(layout->native.top), static_cast<float>(layout->drawn.left),
+            static_cast<float>(layout->drawn.top), layout->scale};
+    });
     Log(L"Stats window scale hooks installed.");
     return true;
 }
@@ -956,9 +869,25 @@ void EndFrame()
     g_frame_prepared = false;
 }
 
+// The hide-interface key stops every window drawing, which EndFrame cannot
+// tell from a frame DAoC presents without its interface. The adapter can.
+bool PanelHiddenLocked()
+{
+    namespace layout = btmod::ui::layout;
+    for (const DrawnWindow& drawn : g_last_frame_windows)
+    {
+        if (!drawn.panel) continue;
+        const auto adapter = reinterpret_cast<std::uintptr_t>(drawn.adapter);
+        return btmod::ReadOr<std::uint8_t>(adapter + layout::kAdapterHiddenByToggle, 0U) != 0U ||
+            btmod::ReadOr<std::uint8_t>(adapter + layout::kAdapterShown, 1U) == 0U;
+    }
+    return false;
+}
+
 std::optional<Layout> VisibleLayout()
 {
     std::scoped_lock lock(g_mutex);
+    if (PanelHiddenLocked()) return std::nullopt;
     return g_last_layout;
 }
 
@@ -1035,7 +964,7 @@ void SaveScale()
 // takes input itself rather than through the btui bridge.
 namespace
 {
-constexpr std::uintptr_t kGameWindowHandleVa = 0x00aa5a70U;
+constexpr std::uintptr_t kGameWindowHandleVa = btmod::game1127::sym::GameWindow.va;
 constexpr DWORD kGripFvf = D3DFVF_XYZRHW | D3DFVF_DIFFUSE;
 
 struct GripVertex
@@ -1294,5 +1223,14 @@ void OnInterfaceDrawn()
     EndFrame();
     EnsureWindowSubclass();
     if (g_device != nullptr) DrawGrip(g_device);
+    btmod::ui::ServiceDumpRequest();
+    // The overlay sets device state through the unhooked methods so the
+    // panel's own texture, shader and filter bookkeeping never sees it.
+    const btmod::overlay::DeviceCalls calls{
+        g_set_texture_original, g_set_pixel_shader_original, g_set_sampler_state_original};
+    btmod::inventory::Frame(g_device, calls);
+    btmod::tree_menu::Frame(g_device, calls);
+    btmod::quickchat::Frame(g_device, calls);
+    btmod::ui::inspector::Frame(g_device, calls);
 }
 }  // namespace btui::stats_window

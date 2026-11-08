@@ -42,6 +42,7 @@ export enum MessageType {
   LootRollUpdate = 23,
   PlayerMoneyWeight = 25,
   ScoutReportUpdate = 26,
+  CharacterSheet = 27,
   GroupJoinRequest = 50,
   EnhanceRequestUpdate = 51,
 

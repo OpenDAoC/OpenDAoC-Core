@@ -1,6 +1,7 @@
 #include "stats_window_text_win.h"
 
-#include <MinHook.h>
+#include "btmod/game1127_symbols.generated.h"
+#include "btmod/patch.h"
 
 #include <algorithm>
 #include <array>
@@ -18,14 +19,12 @@ namespace
 {
 constexpr wchar_t kGameModuleName[] = L"game1127.dll";
 constexpr std::uintptr_t kGameImageBase = 0x00400000U;
-constexpr std::uintptr_t kUiSingletonVa = 0x0104c2bcU;
+constexpr std::uintptr_t kUiSingletonVa = btmod::game1127::sym::UiManager.va;
 constexpr std::uintptr_t kStatsWindowOffset = 0x104U;
 
 // Bitmap font DrawText(x, y, colour row, text, target, keyed), thiscall. It
 // blits each glyph cell from the font strip into the target's image and returns
 // the width it advanced. Every bitmap font shares it.
-constexpr std::uintptr_t kDrawTextVa = 0x004fe0d4U;
-constexpr std::uint8_t kDrawTextPrefix[] = {0x55, 0x8b, 0xec, 0x51, 0x56, 0x57, 0x33, 0xff};
 
 // Bitmap font: +4 strip image holder, +8 colour rows, +0xc first column of each
 // glyph, +0x40c the column after it, +0x80c row height. A glyph cell's last
@@ -724,19 +723,11 @@ void RefreshTiles(IDirect3DDevice9* device, std::uintptr_t window)
 bool Install(LogFunction log)
 {
     g_log = log;
-    const std::uintptr_t draw_text = GameAddress(kDrawTextVa);
-    if (draw_text == 0U || std::memcmp(reinterpret_cast<const void*>(draw_text),
-            kDrawTextPrefix, sizeof(kDrawTextPrefix)) != 0)
+    static btmod::Patcher patcher("stats-panel-text", log);
+    patcher.Hook(btmod::game1127::sym::BitmapFontDrawText, &DrawTextHook, &g_draw_text_original);
+    if (!patcher.Commit())
     {
-        if (g_log != nullptr) g_log(L"Stats window text: unexpected game code; not installed.");
-        return false;
-    }
-    if (MH_CreateHook(reinterpret_cast<void*>(draw_text),
-            reinterpret_cast<void*>(&DrawTextHook),
-            reinterpret_cast<void**>(&g_draw_text_original)) != MH_OK ||
-        MH_EnableHook(reinterpret_cast<void*>(draw_text)) != MH_OK)
-    {
-        if (g_log != nullptr) g_log(L"Stats window text: could not hook DrawText.");
+        if (g_log != nullptr) g_log(L"Stats window text: not installed (see btmod.log).");
         return false;
     }
     if (g_log != nullptr) g_log(L"Stats window text hook installed.");

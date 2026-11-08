@@ -46,6 +46,7 @@ import {
   CefRealtimeRelay,
   CefRuntimeInstaller,
   CefUiServer,
+  FigureAssetRouter,
   cefCacheRoot,
   cefRuntimeTarget,
   DEFAULT_CEF_MANIFEST_URLS,
@@ -806,6 +807,8 @@ async function registerServiceCommands(): Promise<void> {
       cefUiServer = new CefUiServer(
         path.join(app.getAppPath(), "dist"),
         console,
+        // The paper doll's 3D figure reads the game's own files (figure-assets/router.ts).
+        new FigureAssetRouter(async () => (await handlers.getConfig()).gamePath),
       );
       cefUiOrigin = await cefUiServer.start();
     }
@@ -2119,6 +2122,8 @@ function startGameActivityMonitor(): () => void {
   let stopped = false;
   let timer: NodeJS.Timeout | undefined;
   let polling = false;
+  let missedScans = 0;
+  const MANAGED_GAME_MISSED_SCANS = 4;
   const schedule = () => {
     if (stopped || timer) return;
     // The native process handle is the primary lifecycle signal for a game
@@ -2141,11 +2146,27 @@ function startGameActivityMonitor(): () => void {
       const processes = launcherAutomation.allowOtherClients
         ? all.filter((record) => record.pid === automationGamePid)
         : all;
-      setGameActivity(
-        Boolean(findDaocProcess(processes)) || isCamelotRunning(processes)
-          ? "running"
-          : "stopped",
-      );
+      const seen =
+        Boolean(findDaocProcess(processes)) || isCamelotRunning(processes);
+      // A game this launcher started is watched through its process handle,
+      // which reports the exit itself. A single scan that misses it (tasklist
+      // can return a short list on a busy machine) must not read as an exit:
+      // that shuts the in-game UI down under a game that is still running.
+      // The scan stays the fallback, but only after several misses in a row.
+      missedScans = seen ? 0 : missedScans + 1;
+      if (
+        !seen &&
+        launcherManagedGame &&
+        getGameActivity() === "running" &&
+        missedScans < MANAGED_GAME_MISSED_SCANS
+      ) {
+        console.warn("[Game activity] scan missed the launcher's game", {
+          missedScans,
+          pid: automationGamePid,
+        });
+      } else {
+        setGameActivity(seen ? "running" : "stopped");
+      }
     } catch (error) {
       // Unknown is intentionally fail-safe: the updater cannot install while
       // process inspection is unavailable.

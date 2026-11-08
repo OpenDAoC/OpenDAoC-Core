@@ -369,6 +369,10 @@ namespace DOL.GS.PacketHandler
 			if (m_gameClient.Player == null)
 				return;
 
+			// The BTUI Character window shows the same numbers; it gets them on the same changes.
+			if (m_gameClient.Player is BTPlayer sheetPlayer)
+				sheetPlayer.WebSocket?.SendCharacterSheet();
+
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.VariousUpdate)))
 			{
 				pak.WriteByte(0x05); //subcode

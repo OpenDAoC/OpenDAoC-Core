@@ -18,6 +18,7 @@ export * from "./nameplate.ts";
 export * from "./cef-lifecycle.ts";
 export * from "./cef-realtime-relay.ts";
 export * from "./cef-ui-server.ts";
+export { FigureAssetRouter } from "./figure-assets/router.ts";
 export * from "./client-bootstrap.ts";
 export * from "./blake3.ts";
 export * from "./client-version.ts";

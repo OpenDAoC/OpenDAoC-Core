@@ -143,6 +143,12 @@ export enum WindowType {
   TimeTrials,
   Wiki,
   TrainingDummy,
+  CharacterBags,
+  CharacterEquipment,
+  CharacterBonuses,
+  CharacterStorage,
+  CharacterTitles,
+  CharacterVault,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",

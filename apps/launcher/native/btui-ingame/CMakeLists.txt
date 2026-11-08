@@ -83,6 +83,18 @@ if(BUILD_TESTING)
     add_test(NAME btui_clipboard_paste_policy_tests
         COMMAND btui_clipboard_paste_policy_tests)
 
+    add_executable(btmod_patch_registry_tests tests/btmod_patch_registry_tests.cpp)
+    target_include_directories(btmod_patch_registry_tests PRIVATE include)
+    add_test(NAME btmod_patch_registry_tests COMMAND btmod_patch_registry_tests)
+
+    add_executable(btmod_quickchat_config_tests tests/btmod_quickchat_config_tests.cpp)
+    target_include_directories(btmod_quickchat_config_tests PRIVATE include)
+    add_test(NAME btmod_quickchat_config_tests COMMAND btmod_quickchat_config_tests)
+
+    add_executable(btmod_inventory_plan_tests tests/btmod_inventory_plan_tests.cpp)
+    target_include_directories(btmod_inventory_plan_tests PRIVATE include)
+    add_test(NAME btmod_inventory_plan_tests COMMAND btmod_inventory_plan_tests)
+
     add_executable(btui_edge_hit_mask_tests tests/edge_hit_mask_tests.cpp)
     target_include_directories(btui_edge_hit_mask_tests PRIVATE include)
     add_test(NAME btui_edge_hit_mask_tests COMMAND btui_edge_hit_mask_tests)
@@ -101,7 +113,10 @@ if(BUILD_TESTING)
         btui_keyboard_capture_policy_tests
         btui_input_repair_policy_tests
         btui_clipboard_paste_policy_tests
-        btui_tooltip_placement_tests)
+        btui_tooltip_placement_tests
+        btmod_patch_registry_tests
+        btmod_quickchat_config_tests
+        btmod_inventory_plan_tests)
 endif()
 
 if(WIN32 AND BTUI_BUILD_BRIDGE)
@@ -133,6 +148,28 @@ if(WIN32 AND BTUI_BUILD_BRIDGE)
         btui_shared_surface minhook d3d9 dxguid user32
     )
 
+    # btmod: the shared runtime-modding core feature DLLs patch game1127 through
+    # (symbol table, byte-checked transactional patches, cross-DLL claims).
+    # See docs/runtime-btmod-core.md.
+    add_library(btmod_core STATIC
+        src/btmod/game_win.cpp
+        src/btmod/patch_win.cpp
+        src/btmod/ui_win.cpp
+        src/btmod/inspector_win.cpp
+        src/btmod/overlay_win.cpp
+        src/btmod/quickchat_win.cpp
+        src/btmod/chat_win.cpp
+        src/btmod/inventory_win.cpp
+        src/btmod/inventory_overlay_win.cpp
+        src/btmod/text_input_win.cpp
+        src/btmod/tree_menu_win.cpp
+    )
+    target_include_directories(btmod_core PUBLIC include)
+    target_compile_definitions(btmod_core PRIVATE
+        WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE
+    )
+    target_link_libraries(btmod_core PUBLIC minhook d3d9 user32 gdi32 comctl32)
+
     # The resizable Stats panel. Shipped in the in-game UI runtime and loaded by
     # the launcher's startup patch, not by the client (docs/runtime-stats-panel-scale.md).
     add_library(btui_stats_panel SHARED
@@ -145,7 +182,7 @@ if(WIN32 AND BTUI_BUILD_BRIDGE)
     target_compile_definitions(btui_stats_panel PRIVATE
         WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE
     )
-    target_link_libraries(btui_stats_panel PRIVATE minhook d3d9 user32 gdi32)
+    target_link_libraries(btui_stats_panel PRIVATE btmod_core minhook d3d9 user32 gdi32)
 
     add_executable(btui_bridge_injector src/injector_win.cpp)
     target_compile_definitions(btui_bridge_injector PRIVATE

@@ -191,6 +191,22 @@ export interface InventoryWindowSettings {
   showActions?: InventoryShowActions;
 }
 
+export interface CharacterWindowSettings {
+  /** The tab the Character window last showed. */
+  tab?: string;
+  /** The Vault tab's container (the vault or an account vault page). */
+  bagsView?: string;
+  /** The Bags window: slots as a grid of icons, or as rows with item names. */
+  bagsLayout?: "grid" | "rows";
+  /** Row order in the Bags window (the old Inventory window's Sort By choices). */
+  bagsSort?: "bagSlot" | "orderReceived" | "objectType" | "name" | "price";
+  bagsSortDirection?: "asc" | "desc";
+  /** The Bags window's V: the vault beside the backpack. */
+  bagsVaultOpen?: boolean;
+  /** The Bags window's search field is shown. */
+  bagsSearchOpen?: boolean;
+}
+
 /**
  * Dimming windows while the player is running, so the game behind them stays
  * readable. Opting in is per window; the opacity they dim to is one value for
@@ -212,6 +228,7 @@ export interface MovingOpacitySettings {
 export interface BtuiRendererOptions {
   mapSettings?: MapWindowSettings;
   inventorySettings?: InventoryWindowSettings;
+  characterSettings?: CharacterWindowSettings;
   questLogSettings?: QuestLogWindowSettings;
   /** Per-window opacity, keyed by `WindowType` name. Position and scale are the
    *  native bridge's to keep, in %LOCALAPPDATA%\Blackthorn\btui-cef-layout;

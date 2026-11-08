@@ -97,6 +97,42 @@ const descriptors: Record<string, WindowDescriptor> = {
     height: 123,
   },
   Craft: { route: "/btui/craft", label: "craft", width: 840, height: 572 },
+  CharacterBags: {
+    route: "/btui/characterbags",
+    label: "characterbags",
+    width: 980,
+    height: 612,
+  },
+  CharacterEquipment: {
+    route: "/btui/character/equipment",
+    label: "characterequipment",
+    width: 360,
+    height: 580,
+  },
+  CharacterBonuses: {
+    route: "/btui/character/bonuses",
+    label: "characterbonuses",
+    width: 920,
+    height: 560,
+  },
+  CharacterStorage: {
+    route: "/btui/character/bags",
+    label: "characterstorage",
+    width: 380,
+    height: 456,
+  },
+  CharacterVault: {
+    route: "/btui/character/vault",
+    label: "charactervault",
+    width: 840,
+    height: 556,
+  },
+  CharacterTitles: {
+    route: "/btui/character/titles",
+    label: "charactertitles",
+    width: 600,
+    height: 520,
+  },
   Enhance: { route: "/btui/craft", label: "craft", width: 840, height: 572 },
   Template: { route: "/btui/craft", label: "craft", width: 1000, height: 640 },
   LFG: { route: "/btui/lfg", label: "lfg", width: 850, height: 580 },
@@ -314,6 +350,13 @@ const descriptors: Record<string, WindowDescriptor> = {
     width: 720,
     height: 620,
   },
+  // /keys (/keybindings) on the server opens "KeyBindings".
+  KeyBindings: {
+    route: "/btui/keybindings",
+    label: "keybindings",
+    width: 720,
+    height: 620,
+  },
   InGameSettings: {
     route: "/btui/ingamesettings",
     label: "ingamesettings",
@@ -354,6 +397,12 @@ const descriptors: Record<string, WindowDescriptor> = {
 const companionKeybindWindows: Readonly<Record<string, string>> = {
   craft: "Craft",
   map: "Map",
+  characterbags: "CharacterBags",
+  characterequipment: "CharacterEquipment",
+  characterbonuses: "CharacterBonuses",
+  characterstorage: "CharacterStorage",
+  charactervault: "CharacterVault",
+  charactertitles: "CharacterTitles",
 };
 
 export function companionKeybindWindowName(key: unknown): string | undefined {
@@ -365,6 +414,12 @@ export function companionKeybindWindowName(key: unknown): string | undefined {
 const toggleNames = new Set([
   "Map",
   "Craft",
+  "CharacterBags",
+  "CharacterEquipment",
+  "CharacterBonuses",
+  "CharacterStorage",
+  "CharacterTitles",
+  "CharacterVault",
   "Group",
   "Inventory",
   "Items",
@@ -387,6 +442,7 @@ const toggleNames = new Set([
   "Chat",
   "InGameSettings",
   "Keybindings",
+  "KeyBindings",
   "KeepReforge",
   "Customise",
   "CharacterPage",

@@ -2,6 +2,7 @@ import { createServer, type Server, type ServerResponse } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import type { Logger } from "./types.ts";
+import type { FigureAssetRouter } from "./figure-assets/router.ts";
 
 const CONTENT_TYPES: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
@@ -24,12 +25,14 @@ function send(response: ServerResponse, status: number, body = ""): void {
 export class CefUiServer {
   private readonly root: string;
   private readonly logger?: Logger;
+  private readonly figures?: FigureAssetRouter;
   private server?: Server;
   private origin?: string;
 
-  constructor(root: string, logger?: Logger) {
+  constructor(root: string, logger?: Logger, figures?: FigureAssetRouter) {
     this.root = root;
     this.logger = logger;
+    this.figures = figures;
   }
 
   async start(): Promise<string> {
@@ -72,9 +75,10 @@ export class CefUiServer {
       return;
     }
     try {
-      const pathname = decodeURIComponent(
-        new URL(requestUrl, "http://127.0.0.1").pathname,
-      );
+      const url = new URL(requestUrl, "http://127.0.0.1");
+      // The paper doll's figure reads the game's tables and models through here (figure-assets/router.ts).
+      if (this.figures && (await this.figures.handle(url.pathname, url.search, response))) return;
+      const pathname = decodeURIComponent(url.pathname);
       const relative = pathname.replace(/^\/+/, "");
       const requested = path.resolve(this.root, relative || "index.html");
       if (
@@ -100,7 +104,7 @@ export class CefUiServer {
         // ws://127.0.0.1:* is the realtime relay: the surfaces take the server
         // stream over a loopback WebSocket, which `wss:` alone does not cover.
         "content-security-policy":
-          "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:* https: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+          "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:* https: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
       });
       response.end(method === "HEAD" ? undefined : body);
     } catch (error) {
