@@ -644,10 +644,10 @@ namespace DOL.GS
 			}
 
 			SiegeWeaponTimer.Start(GetActionDelay(SiegeWeaponTimer.CurrentAction));
-			UpdateClientInterface();
+			UpdateClientInterface(broadcastAnimation);
 		}
 
-		private void UpdateClientInterface()
+		private void UpdateClientInterface(bool broadcastAnimation = true)
 		{
 			if (Owner != null)
 			{
@@ -660,7 +660,8 @@ namespace DOL.GS
 				Owner.Out.SendSiegeWeaponInterface(this, actionDelay);
 			}
 
-			BroadcastAnimation();
+			if (broadcastAnimation)
+				BroadcastAnimation();
 		}
 
 		private void StartControlRangeCheck()
