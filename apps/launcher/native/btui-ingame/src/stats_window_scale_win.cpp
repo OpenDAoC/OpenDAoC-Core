@@ -869,9 +869,25 @@ void EndFrame()
     g_frame_prepared = false;
 }
 
+// The hide-interface key stops every window drawing, which EndFrame cannot
+// tell from a frame DAoC presents without its interface. The adapter can.
+bool PanelHiddenLocked()
+{
+    namespace layout = btmod::ui::layout;
+    for (const DrawnWindow& drawn : g_last_frame_windows)
+    {
+        if (!drawn.panel) continue;
+        const auto adapter = reinterpret_cast<std::uintptr_t>(drawn.adapter);
+        return btmod::ReadOr<std::uint8_t>(adapter + layout::kAdapterHiddenByToggle, 0U) != 0U ||
+            btmod::ReadOr<std::uint8_t>(adapter + layout::kAdapterShown, 1U) == 0U;
+    }
+    return false;
+}
+
 std::optional<Layout> VisibleLayout()
 {
     std::scoped_lock lock(g_mutex);
+    if (PanelHiddenLocked()) return std::nullopt;
     return g_last_layout;
 }
 
