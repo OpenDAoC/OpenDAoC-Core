@@ -24,6 +24,37 @@ const IDLE = { dead: false, sitting: false, casting: false, airborne: false, swi
 // above 0 it plays its idle at that many frames a second.
 const IDLE_FPS = 0;
 
+// Not all of a figure has arrived when it is dressed: some skins (gloves, boots, a helm's) are fetched and set on
+// their materials after the avatar is posed, and the renderer skips frames until its WebAssembly core has loaded.
+// So after every change the doll keeps drawing at SETTLE_FPS until its textures have stopped changing for
+// SETTLE_QUIET_MS (never past SETTLE_MAX_MS).
+const SETTLE_FPS = 10;
+const SETTLE_QUIET_MS = 1500;
+const SETTLE_MAX_MS = 20000;
+
+const textureIds = new WeakMap();
+let nextTextureId = 1;
+const textureId = (t) => {
+  let id = textureIds.get(t);
+  if (!id) textureIds.set(t, (id = nextTextureId++));
+  return id;
+};
+// What the figure's materials show: each map, its version, and whether its pixels are on hand.
+function textureSignature(root) {
+  let sig = '';
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (!m) continue;
+      for (const k of ['map', 'detailMap', 'darkMap', 'emissiveMap']) {
+        const t = m[k] ?? m.uniforms?.[k]?.value;
+        sig += t?.isTexture ? `${textureId(t)}.${t.version}${t.userData?.released ? 'r' : ''},` : '-,';
+      }
+    }
+  });
+  return sig;
+}
+
 let sharedLib = null;
 const library = () => (sharedLib ??= new FigureLibrary());
 
@@ -124,6 +155,11 @@ export function createPaperDoll(canvas, { onStatus } = {}) {
   let disposed = false;
   let dirty = true; // something the picture shows changed since it was last drawn
   let scheduled = false; // a frame is already requested
+  let settleStart = 0; // when the doll last changed (performance.now)
+  let settleQuietSince = 0; // when its textures last changed
+  let settleSig = '';
+  let lastSettleDraw = 0;
+  let coreReady = false; // the renderer's WebAssembly core has loaded (frames before that are skipped)
 
   const status = (s) => onStatus?.(s);
 
@@ -204,7 +240,21 @@ export function createPaperDoll(canvas, { onStatus } = {}) {
 
   function redraw() {
     dirty = true;
+    const now = performance.now();
+    settleStart = settleQuietSince = now;
+    settleSig = '';
     schedule();
+  }
+
+  // While settling, a frame every 1 / SETTLE_FPS s, and the settle stretched while the textures keep changing.
+  function settling(now) {
+    if (!settleStart) return false;
+    if (now - settleStart > SETTLE_MAX_MS) { settleStart = 0; return false; }
+    const sig = textureSignature(holder);
+    if (sig !== settleSig) { settleSig = sig; settleQuietSince = now; dirty = true; }
+    if (coreReady && now - settleQuietSince > SETTLE_QUIET_MS) { settleStart = 0; return false; }
+    if (now - lastSettleDraw >= 1000 / SETTLE_FPS) dirty = true;
+    return true;
   }
 
   function draw(now) {
@@ -219,15 +269,21 @@ export function createPaperDoll(canvas, { onStatus } = {}) {
       }
       schedule();
     }
+    if (settling(now)) schedule();
     if (!dirty) return;
     try {
-      renderer ??= new THREE.WebGLRenderer(canvas, { antialias: true, alpha: true });
+      if (!renderer) {
+        renderer = new THREE.WebGLRenderer(canvas, { antialias: true, alpha: true });
+        Promise.resolve(renderer.ready).then(() => { coreReady = true; if (!disposed) redraw(); }, () => {});
+        canvas.addEventListener('webglcontextrestored', () => redraw());
+      }
     } catch (error) {
       running = false;
       status(`error: ${error?.message ?? error}`);
       return;
     }
     dirty = false;
+    lastSettleDraw = now;
     holder.rotation.y = yaw;
     if (!framed) frame();
     renderer.render(scene, camera);

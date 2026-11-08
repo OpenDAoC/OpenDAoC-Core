@@ -111,15 +111,6 @@
       "aliases": [{ "windowName": "CharacterStorage", "toggle": true }]
     },
     {
-      "key": "characterskills",
-      "path": "/btui/character/skills",
-      "width": 900,
-      "height": 580,
-      "x": 200,
-      "y": 160,
-      "aliases": [{ "windowName": "CharacterSkills", "toggle": true }]
-    },
-    {
       "key": "charactertitles",
       "path": "/btui/character/titles",
       "width": 600,

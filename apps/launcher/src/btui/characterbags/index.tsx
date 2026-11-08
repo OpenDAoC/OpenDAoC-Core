@@ -41,6 +41,7 @@ import { useVaultInventory } from "../../hooks/useVaultInventory";
 import { DEFAULT_INVENTORY_SETTINGS } from "../inventory/inventorySettings";
 import { useSelectionActions } from "./useSelectionActions";
 import SelectionActionList from "./SelectionActionList";
+import FormulaTooltip from "./FormulaTooltip";
 import { useWindowSettings } from "../hooks/useWindowSettings";
 import type { CharacterWindowSettings } from "../../models/config";
 import { httpPost } from "../../http/http";
@@ -65,20 +66,18 @@ import {
   type DollSlot,
 } from "./slots";
 import PaperDollFigure from "./PaperDollFigure";
-import SkillsTab from "./SkillsTab";
 import TitlesTab from "./TitlesTab";
 import BonusesTab from "./BonusesTab";
 
-type CharacterTab = "equipment" | "bonuses" | "bags" | "vault" | "skills" | "titles";
-const TABS: CharacterTab[] = ["equipment", "bonuses", "bags", "vault", "skills", "titles"];
+type CharacterTab = "equipment" | "bonuses" | "bags" | "vault" | "titles";
+const TABS: CharacterTab[] = ["equipment", "bonuses", "bags", "vault", "titles"];
 
-/** The containers the Vault tab shows beside the backpack: the vault pages and the horse's saddlebags. */
-type BagsView = "personal" | "account1" | "account2" | "saddlebags";
+/** The containers the Vault tab shows beside the backpack: the vault pages. */
+type BagsView = "personal" | "account1" | "account2";
 const BAGS_VIEWS: { value: BagsView; label: string; first: number; count: number; columns: number }[] = [
   { value: "personal", label: "Vault", first: 110, count: 40, columns: 10 },
   { value: "account1", label: "Account 1", first: 2500, count: 100, columns: 10 },
   { value: "account2", label: "Account 2", first: 2600, count: 100, columns: 10 },
-  { value: "saddlebags", label: "Saddlebags", first: 80, count: 16, columns: 4 },
 ];
 
 const SETTINGS_DEFAULTS: Required<CharacterWindowSettings> = {
@@ -139,7 +138,6 @@ export const CHARACTER_PARTS: Record<CharacterTab, { title: string; width: numbe
   bonuses: { title: "Bonuses", width: 920, height: 560, type: WindowType.CharacterBonuses },
   bags: { title: "Bags", width: 380, height: 456, type: WindowType.CharacterStorage },
   vault: { title: "Vault", width: 840, height: 556, type: WindowType.CharacterVault },
-  skills: { title: "Skills", width: 900, height: 580, type: WindowType.CharacterSkills },
   titles: { title: "Titles", width: 600, height: 520, type: WindowType.CharacterTitles },
 };
 const FRAME_BORDER = 9;
@@ -388,22 +386,31 @@ function ResistPanel({ sheet }: { sheet: CharacterSheet | null }) {
 
 function CombatPanel({ sheet }: { sheet: CharacterSheet | null }) {
   const c = sheet?.combat;
-  const rows: [string, React.ReactNode][] = c
+  // [combat field, label, shown value]; the field also keys the row's formula tooltip.
+  const rows: [string, string, React.ReactNode][] = c
     ? [
-        ["Hit points", c.maxHealth],
-        ["Power", c.maxMana],
-        ["Armour factor", c.armorFactor],
-        ["Weapon skill", c.weaponSkill || "-"],
-        ["Weapon damage", c.weaponDamage ? c.weaponDamage.toFixed(1) : "-"],
-        ["Swing speed", c.meleeSpeed ? `${c.meleeSpeed.toFixed(1)}s` : "-"],
+        ["maxHealth", "Hit points", c.maxHealth],
+        ["maxMana", "Power", c.maxMana],
+        ["armorFactor", "Armour factor", c.armorFactor],
+        ["weaponSkill", "Weapon skill", c.weaponSkill || "-"],
+        ["weaponDamage", "Weapon damage", c.weaponDamage ? c.weaponDamage.toFixed(1) : "-"],
+        ["meleeSpeed", "Swing speed", c.meleeSpeed ? `${c.meleeSpeed.toFixed(1)}s` : "-"],
       ]
     : [];
   return (
     <div className="flex min-h-0 flex-col">
       <SectionHeader>Combat</SectionHeader>
-      {rows.map(([name, value]) => (
-        <StatRow key={name} name={name} value={value} />
-      ))}
+      {rows.map(([key, name, value]) => {
+        const formula = sheet?.combatFormulas?.[key];
+        return (
+          <StatRow
+            key={key}
+            name={name}
+            value={value}
+            tooltip={formula ? <FormulaTooltip name={name} value={value} formula={formula} /> : undefined}
+          />
+        );
+      })}
     </div>
   );
 }
@@ -643,7 +650,7 @@ function CharacterBagsWindow({ only }: { only?: CharacterTab } = {}) {
       if (hasGameCursor()) nativeCursor("cursor -1");
       if (!item) return;
       if (isContainerSlot(slot)) {
-        // Out of the vault or saddlebags, into the backpack.
+        // Out of the vault, into the backpack.
         const free = firstFreeBackpackSlot();
         if (free == null) say("Your backpack is full.");
         else void moveTo(item, slot, free);
@@ -746,6 +753,17 @@ function CharacterBagsWindow({ only }: { only?: CharacterTab } = {}) {
         return;
       }
       if (!item) return;
+      if (event.shiftKey && isBackpackSlot(_slot)) {
+        // Shift+right-click equips, as in the game's own inventory.
+        if (getEquipCompareSlots(item).length === 0) {
+          say(`You can't equip ${item.name}.`);
+          return;
+        }
+        void equipItem(item.objectId).then((response: any) => {
+          if (response?.success === false && response.error) say(response.error);
+        });
+        return;
+      }
       if (selecting && actionsInMenu && isBackpackSlot(_slot)) {
         setActionMenu({ x: event.clientX, y: event.clientY, item });
         return;
@@ -1279,66 +1297,32 @@ function CharacterBagsWindow({ only }: { only?: CharacterTab } = {}) {
     </BTTooltip>
   );
 
-  // The container beside the backpack: the saddlebags (Bags) or the chosen vault page (Vault).
+  // The container beside the backpack: the chosen vault page.
   const renderContainer = () => {
-    const gridWidth = (columns: number) => columns * CELL + (columns - 1) * CELL_GAP;
-    // The saddlebags are two bags side by side, each four slots wide.
-    const width = bagsView === "saddlebags" ? 2 * gridWidth(4) + 24 : gridWidth(bagsConfig.columns);
+    const width = bagsConfig.columns * CELL + (bagsConfig.columns - 1) * CELL_GAP;
     const used = Object.keys(container).length;
-    const cell = (slot: number, locked = false) => {
+    const cell = (slot: number) => {
       const item = container[slot] ?? null;
       const matches = !!item && itemMatches(item, normalizedQuery);
       return (
-        <div key={slot} className={locked ? "opacity-40" : ""}>
-          <ItemCell
-            {...cellProps(slot, item, CELL)}
-            compareItems={item ? compareFor(item, slot) : undefined}
-            dimmed={!!normalizedQuery && !!item && !matches}
-            highlighted={!!normalizedQuery && matches}
-          />
-        </div>
+        <ItemCell
+          key={slot}
+          {...cellProps(slot, item, CELL)}
+          compareItems={item ? compareFor(item, slot) : undefined}
+          dimmed={!!normalizedQuery && !!item && !matches}
+          highlighted={!!normalizedQuery && matches}
+        />
       );
     };
-    let body: React.ReactNode;
-    if (bagsView === "saddlebags") {
-      // Four bags of four; a bag is usable once unlocked and at the champion level it needs (GamePlayer
-      // CanUseHorseInventorySlot), and only while riding.
-      const active = sheet?.activeSaddleBags ?? 0;
-      const cl = sheet?.championLevel ?? 0;
-      const names = ["Left front", "Right front", "Left rear", "Right rear"];
-      body = (
-        <div className="grid gap-x-[24px] gap-y-[12px]" style={{ gridTemplateColumns: `repeat(2, ${gridWidth(4)}px)` }}>
-          {names.map((name, bag) => {
-            const usable = cl >= 5 && active === 0x0f ? true : (active & (1 << bag)) !== 0 && cl >= bag + 2;
-            return (
-              <div key={name}>
-                <div className={`${LABEL_CLASS} mb-[5px] whitespace-nowrap`}>
-                  {name}
-                  {usable ? "" : " (locked)"}
-                </div>
-                <div className="grid" style={{ gridTemplateColumns: `repeat(4, ${CELL}px)`, gap: CELL_GAP }}>
-                  {Array.from({ length: 4 }, (_, i) => cell(80 + bag * 4 + i, !usable))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      );
-    } else {
-      body = (
-        <div className="grid" style={{ gridTemplateColumns: `repeat(${bagsConfig.columns}, ${CELL}px)`, gap: CELL_GAP }}>
-          {Array.from({ length: bagsConfig.count }, (_, i) => cell(bagsConfig.first + i))}
-        </div>
-      );
-    }
+    const body = (
+      <div className="grid" style={{ gridTemplateColumns: `repeat(${bagsConfig.columns}, ${CELL}px)`, gap: CELL_GAP }}>
+        {Array.from({ length: bagsConfig.count }, (_, i) => cell(bagsConfig.first + i))}
+      </div>
+    );
     const note =
-      bagsView === "saddlebags"
-        ? sheet?.hasHorse
-          ? "Moving items in or out needs you to be riding your horse, and a champion level for each bag."
-          : "You have no horse equipped."
-        : bagsView === "personal"
-          ? "Moving items in or out needs a vault keeper nearby."
-          : "Moving items in or out needs an account vault keeper nearby.";
+      bagsView === "personal"
+        ? "Moving items in or out needs a vault keeper nearby."
+        : "Moving items in or out needs an account vault keeper nearby.";
     return (
       <div className="flex min-w-0 flex-1 flex-col">
         <SectionHeader
@@ -1408,7 +1392,6 @@ function CharacterBagsWindow({ only }: { only?: CharacterTab } = {}) {
                 { value: "bonuses", label: "Bonuses", className: "craft-top-tab-narrow" },
                 { value: "bags", label: "Bags", className: "craft-top-tab-narrow" },
                 { value: "vault", label: "Vault", className: "craft-top-tab-narrow" },
-                { value: "skills", label: "Skills", className: "craft-top-tab-narrow" },
                 { value: "titles", label: "Titles", className: "craft-top-tab-narrow" },
               ]}
             />
@@ -1454,11 +1437,6 @@ function CharacterBagsWindow({ only }: { only?: CharacterTab } = {}) {
                 <div className="mt-auto h-[20px] truncate text-[13px] text-yellow-300">{status}</div>
               </div>
               {containerShown && renderContainer()}
-            </div>
-          )}
-          {tab === "skills" && (
-            <div className="mt-[10px] min-h-0 flex-1">
-              <SkillsTab iconVersion={iconVersion} specs={sheet?.specs} />
             </div>
           )}
           {tab === "titles" && (

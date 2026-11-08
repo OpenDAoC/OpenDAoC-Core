@@ -1,5 +1,7 @@
 import { useMemo, type ReactNode } from "react";
-import type { CharacterSheet, CharacterSheetBonus } from "./useCharacterSheet";
+import { BTTooltip } from "../design-system";
+import type { CharacterSheet, CharacterSheetBonus, CharacterSheetFormula } from "./useCharacterSheet";
+import FormulaTooltip from "./FormulaTooltip";
 
 const SECTION_CLASS = "ysabeauBold text-base text-btgold";
 
@@ -22,12 +24,11 @@ function Header({ children, right }: { children: ReactNode; right?: ReactNode })
   );
 }
 
-function Row({ name, value, detail, tone }: { name: string; value: ReactNode; detail?: ReactNode; tone?: string }) {
+function Row({ name, value, tone }: { name: string; value: ReactNode; tone?: string }) {
   return (
-    <div className="grid h-[22px] grid-cols-[minmax(0,1fr)_56px_64px] items-center gap-x-2 px-[2px] text-left text-sm hover:bg-neutral-800/50">
+    <div className="grid h-[22px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 px-[2px] text-left text-sm hover:bg-neutral-800/50">
       <span className="truncate text-neutral-300">{name}</span>
       <span className={`text-right text-[15px] ${tone ?? "text-white"}`}>{value}</span>
-      <span className="truncate text-right text-[13px] text-neutral-500">{detail}</span>
     </div>
   );
 }
@@ -39,31 +40,32 @@ const pct = (v: number | undefined, digits = 0) =>
 function CombatColumn({ sheet }: { sheet: CharacterSheet | null }) {
   const c = sheet?.combat;
   if (!c) return <div className="px-[2px] py-2 text-sm text-neutral-500">Loading...</div>;
-  const rows: [string, ReactNode][] = [
-    ["Hit points", c.maxHealth],
-    ["Power", c.maxMana],
-    ["Endurance", c.maxEndurance],
-    ["Armour factor", c.armorFactor],
-    ["Weapon skill", c.weaponSkill || "-"],
-    ["Weapon damage", c.weaponDamage ? c.weaponDamage.toFixed(1) : "-"],
-    ["Swing speed", c.meleeSpeed ? `${c.meleeSpeed.toFixed(1)}s` : "-"],
-    ["Melee haste", pct(c.meleeHaste, 1)],
-    ["Melee damage", pct(c.meleeDamage)],
-    ["Style damage", pct(c.styleDamage)],
-    ["Melee critical", pct(c.critMelee)],
-    ["Evade (base)", pct(c.evade, 1)],
-    ["Parry (base)", pct(c.parry, 1)],
-    ["Block (base)", pct(c.block, 1)],
-    ["Casting speed", pct(c.castSpeed, 1)],
-    ["Spell damage", pct(c.spellDamage)],
-    ["Spell range", pct(c.spellRange)],
-    ["Spell critical", pct(c.critSpell)],
-    ["Heal critical", pct(c.critHeal)],
+  // [combat field, label, shown value]; the field also keys the row's formula tooltip.
+  const rows: [string, string, ReactNode][] = [
+    ["maxHealth", "Hit points", c.maxHealth],
+    ["maxMana", "Power", c.maxMana],
+    ["maxEndurance", "Endurance", c.maxEndurance],
+    ["armorFactor", "Armour factor", c.armorFactor],
+    ["weaponSkill", "Weapon skill", c.weaponSkill || "-"],
+    ["weaponDamage", "Weapon damage", c.weaponDamage ? c.weaponDamage.toFixed(1) : "-"],
+    ["meleeSpeed", "Swing speed", c.meleeSpeed ? `${c.meleeSpeed.toFixed(1)}s` : "-"],
+    ["meleeHaste", "Melee haste", pct(c.meleeHaste, 1)],
+    ["meleeDamage", "Melee damage", pct(c.meleeDamage)],
+    ["styleDamage", "Style damage", pct(c.styleDamage)],
+    ["critMelee", "Melee critical", pct(c.critMelee)],
+    ["evade", "Evade (base)", pct(c.evade, 1)],
+    ["parry", "Parry (base)", pct(c.parry, 1)],
+    ["block", "Block (base)", pct(c.block, 1)],
+    ["castSpeed", "Casting speed", pct(c.castSpeed, 1)],
+    ["spellDamage", "Spell damage", pct(c.spellDamage)],
+    ["spellRange", "Spell range", pct(c.spellRange)],
+    ["critSpell", "Spell critical", pct(c.critSpell)],
+    ["critHeal", "Heal critical", pct(c.critHeal)],
   ];
   return (
     <>
-      {rows.map(([name, value]) => (
-        <Row key={name} name={name} value={value} />
+      {rows.map(([key, name, value]) => (
+        <FormulaRow key={key} name={name} value={value} formula={sheet?.combatFormulas?.[key]} />
       ))}
       {c.constitutionLost > 0 && (
         <Row name="Constitution lost" value={c.constitutionLost} tone="text-yellow-300" />
@@ -72,16 +74,52 @@ function CombatColumn({ sheet }: { sheet: CharacterSheet | null }) {
   );
 }
 
-function BonusRow({ bonus }: { bonus: CharacterSheetBonus }) {
-  const over = bonus.cap > 0 && bonus.value > bonus.cap;
-  const full = bonus.cap > 0 && bonus.value === bonus.cap;
+const signed = (v: number) => (v > 0 ? `+${v}` : `${v}`);
+
+/** A bonus row: the value alone, its cap and how far over or under it in a tooltip. */
+/** A combat row, with how its number is worked out in a tooltip when the server sent it. */
+function FormulaRow({ name, value, formula }: { name: string; value: ReactNode; formula?: CharacterSheetFormula }) {
+  const row = <Row name={name} value={value} />;
+  if (!formula) return row;
   return (
+    <BTTooltip placement="right" tooltip={<FormulaTooltip name={name} value={value} formula={formula} />}>
+      {row}
+    </BTTooltip>
+  );
+}
+
+function BonusRow({ bonus }: { bonus: CharacterSheetBonus }) {
+  const capped = bonus.cap > 0;
+  const over = capped && bonus.value > bonus.cap;
+  const full = capped && bonus.value === bonus.cap;
+  const row = (
     <Row
       name={bonus.name}
-      value={bonus.value > 0 ? `+${bonus.value}` : bonus.value}
+      value={signed(bonus.value)}
       tone={over ? "text-yellow-300" : full ? "text-btgold" : "text-white"}
-      detail={bonus.cap > 0 ? (over ? `cap ${bonus.cap} (+${bonus.value - bonus.cap})` : `/ ${bonus.cap}`) : ""}
     />
+  );
+  if (!capped) return row;
+  return (
+    <BTTooltip
+      placement="left"
+      tooltip={
+        <div className="text-[13px] leading-5">
+          <div className="ysabeauBold text-white">{bonus.name}</div>
+          <div>Items {signed(bonus.value)}</div>
+          <div>Cap {bonus.cap}</div>
+          {over ? (
+            <div className="text-yellow-300">{bonus.value - bonus.cap} over the cap - the extra does nothing</div>
+          ) : full ? (
+            <div className="text-btgold">At the cap</div>
+          ) : (
+            <div>{bonus.cap - bonus.value} below the cap</div>
+          )}
+        </div>
+      }
+    >
+      {row}
+    </BTTooltip>
   );
 }
 
@@ -155,7 +193,7 @@ export default function BonusesTab({ sheet }: { sheet: CharacterSheet | null }) 
           ))}
         </div>
         <div className="mt-[6px] shrink-0 text-left text-[13px] text-neutral-500">
-          Gold: at the cap. Yellow: over the cap, the extra does nothing.
+          Gold: at the cap. Yellow: over the cap, the extra does nothing. Hover a bonus for its cap.
         </div>
       </div>
     </div>

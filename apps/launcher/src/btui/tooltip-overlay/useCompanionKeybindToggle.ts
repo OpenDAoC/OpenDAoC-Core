@@ -16,7 +16,6 @@ export const COMPANION_KEYBIND_WINDOW_KEYS: ReadonlySet<string> = new Set([
   "characterbonuses",
   "characterstorage",
   "charactervault",
-  "characterskills",
   "charactertitles",
 ]);
 

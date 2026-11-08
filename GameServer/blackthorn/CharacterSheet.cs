@@ -25,14 +25,10 @@ namespace DOL.GS
         public List<CharacterSheetAttributeDto> attributes { get; set; }
         public List<CharacterSheetResistDto> resists { get; set; }
         public CharacterSheetCombatDto combat { get; set; }
+        /// <summary>How each combat number is worked out, keyed like combat's fields (CharacterSheetFormulas).</summary>
+        public Dictionary<string, CharacterSheetFormulaDto> combatFormulas { get; set; }
         public CharacterSheetFigureDto figure { get; set; }
         public List<CharacterSheetBonusDto> bonuses { get; set; }
-        public int championLevel { get; set; }
-        // Saddlebags: a horse item worn and which bags are unlocked (eHorseSaddleBag bits).
-        public bool hasHorse { get; set; }
-        public int activeSaddleBags { get; set; }
-        // Specialisation levels (trained), for the Skills tab's group headers.
-        public List<CharacterSheetSpecDto> specs { get; set; }
         // When it was built (Unix ms; survives a server restart, unlike game loop time): the window keeps the newer of a pushed sheet and one it read.
         public long builtAt { get; set; }
     }
@@ -41,13 +37,6 @@ namespace DOL.GS
     /// One magic bonus summed over the worn items (ItemBonus), with the cap the server's property calculator holds it
     /// to (0 when it has none). Stats and resists are left out: the Attributes and Resistances panels show them.
     /// </summary>
-    public sealed class CharacterSheetSpecDto
-    {
-        public string key { get; set; }
-        public string name { get; set; }
-        public int level { get; set; }
-    }
-
     public sealed class CharacterSheetBonusDto
     {
         public int key { get; set; }
@@ -398,13 +387,6 @@ namespace DOL.GS
             {
                 builtAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
                 bonuses = BuildBonuses(player, bonusCap),
-                championLevel = player.ChampionLevel,
-                hasHorse = player.Inventory.GetItem(eInventorySlot.Horse) != null,
-                activeSaddleBags = player.ActiveSaddleBags,
-                specs = player.GetSpecList()
-                    .Where(spec => spec != null && spec.Trainable)
-                    .Select(spec => new CharacterSheetSpecDto { key = spec.KeyName, name = spec.Name, level = spec.Level })
-                    .ToList(),
                 name = player.Name,
                 level = level,
                 className = characterClass.Name,
@@ -443,6 +425,7 @@ namespace DOL.GS
                     // SpellRangePercentCalculator: 100 + bonus - debuff
                     spellRange = player.GetModified(eProperty.SpellRange) - 100,
                 },
+                combatFormulas = CharacterSheetFormulas.Build(player),
                 figure = figure,
             };
         }

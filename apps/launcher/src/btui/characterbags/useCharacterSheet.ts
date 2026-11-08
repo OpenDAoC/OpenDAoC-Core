@@ -64,6 +64,13 @@ export interface CharacterSheetBonus {
   cap: number;
 }
 
+/** How a combat number is worked out (server CharacterSheetFormulas): the formula, then its parts. */
+export interface CharacterSheetFormula {
+  formula: string;
+  lines: { label: string; value: string }[];
+  note?: string;
+}
+
 export interface CharacterSheet {
   name: string;
   level: number;
@@ -76,15 +83,11 @@ export interface CharacterSheet {
   attributes: CharacterSheetAttribute[];
   resists: CharacterSheetResist[];
   combat: CharacterSheetCombat;
+  /** Keyed like `combat`'s fields. */
+  combatFormulas?: Record<string, CharacterSheetFormula>;
   /** What the doll's 3D figure wears: the race model, face bytes and the worn items' looks. */
   figure?: PaperDollLook;
   bonuses?: CharacterSheetBonus[];
-  championLevel?: number;
-  /** A horse item is worn, and which saddlebags are unlocked (bits 1, 2, 4, 8). */
-  hasHorse?: boolean;
-  activeSaddleBags?: number;
-  /** Trained specialisations and their levels. */
-  specs?: { key: string; name: string; level: number }[];
   /** When the server built it (Unix ms). */
   builtAt?: number;
 }

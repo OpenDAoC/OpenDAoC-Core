@@ -52,7 +52,6 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   CharacterEquipment: { path: "/btui/character/equipment" },
   CharacterBonuses: { path: "/btui/character/bonuses" },
   CharacterStorage: { path: "/btui/character/bags" },
-  CharacterSkills: { path: "/btui/character/skills" },
   CharacterTitles: { path: "/btui/character/titles" },
   CharacterVault: { path: "/btui/character/vault" },
   Pattern: { path: "/btui/patterns" },

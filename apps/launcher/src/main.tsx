@@ -325,11 +325,6 @@ const router = wrapCreateBrowserRouterV7(createBrowserRouter)([
     errorElement: <RouterErrorBoundary />,
   },
   {
-    path: "/btui/character/skills",
-    element: isBTUIRuntime ? <CharacterBagsWindow only="skills" /> : <Login />,
-    errorElement: <RouterErrorBoundary />,
-  },
-  {
     path: "/btui/character/titles",
     element: isBTUIRuntime ? <CharacterBagsWindow only="titles" /> : <Login />,
     errorElement: <RouterErrorBoundary />,

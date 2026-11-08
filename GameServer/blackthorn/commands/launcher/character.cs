@@ -5,11 +5,11 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&character",
-        new[] { "&charsheet", "&btcharacter", "&paperdoll" },
+        new[] { "&char", "&charsheet", "&btcharacter", "&paperdoll" },
         ePrivLevel.Player,
         "Open the BTUI Character & Bags window, or one of its parts in a window of its own.",
-        "/character - every part, in tabs",
-        "/character <equipment|bonuses|bags|vault|skills|titles> - just that part",
+        "/character (or /char) - every part, in tabs",
+        "/character <equipment|bonuses|bags|vault|titles> - just that part",
         "/charsheet",
         "/paperdoll"
         )]
@@ -32,8 +32,7 @@ namespace DOL.GS.Commands
                 "equipment" or "doll" or "paperdoll" => "CharacterEquipment",
                 "bonuses" or "bonus" or "stats" => "CharacterBonuses",
                 "bags" or "backpack" => "CharacterStorage",
-                "vault" or "vaults" or "saddlebags" => "CharacterVault",
-                "skills" or "styles" or "spells" or "abilities" => "CharacterSkills",
+                "vault" or "vaults" => "CharacterVault",
                 "titles" or "title" => "CharacterTitles",
                 _ => null,
             };

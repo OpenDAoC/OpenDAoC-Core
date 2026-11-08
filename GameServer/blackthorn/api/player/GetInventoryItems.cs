@@ -37,7 +37,6 @@ namespace DOL.GS
                     "account2" => InventorySource.AccountVault2,
                     "house" => InventorySource.HouseVault,
                     "consignment" => InventorySource.Consignment,
-                    "saddlebags" => InventorySource.Saddlebags,
                     _ => InventorySource.Backpack
                 };
             }
@@ -66,7 +65,7 @@ namespace DOL.GS
                     // their real contents come from the dedicated house-vault and consignment routes.
                     InventoryContainerKey? containerKey = source switch
                     {
-                        InventorySource.Backpack or InventorySource.PersonalVault or InventorySource.Saddlebags => InventoryContainerKey.CharacterInventory,
+                        InventorySource.Backpack or InventorySource.PersonalVault => InventoryContainerKey.CharacterInventory,
                         InventorySource.AccountVault1 => InventoryContainerKey.ForAccountVault(pageIndex: 0),
                         InventorySource.AccountVault2 => InventoryContainerKey.ForAccountVault(pageIndex: 1),
                         _ => null
@@ -79,8 +78,6 @@ namespace DOL.GS
                     IEnumerable<DbInventoryItem> itemsToProcess = source switch
                     {
                         InventorySource.PersonalVault => player.Inventory.GetItemRange(eInventorySlot.FirstVault, eInventorySlot.LastVault),
-                        // The horse's four saddlebags (80-95); moving into them is checked by GamePlayer.CanUseHorseInventorySlot.
-                        InventorySource.Saddlebags => player.Inventory.GetItemRange(eInventorySlot.FirstBagHorse, eInventorySlot.LastBagHorse),
                         // Account vaults are owned by "{account}_{realm}", not the character, so pull them
                         // through the vault cache. Page 1 is index 0 (slots 2500-2599), page 2 is index 1 (2600-2699).
                         InventorySource.AccountVault1 => player.AccountVault.GetClientInventory(player).Values,
@@ -151,8 +148,7 @@ namespace DOL.GS
             AccountVault1,
             AccountVault2,
             HouseVault,
-            Consignment,
-            Saddlebags
+            Consignment
         }
     }
 }

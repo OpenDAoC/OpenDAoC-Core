@@ -56,28 +56,13 @@ export const EMPTY_VAULT_SELECTION: Record<VaultTab, string[]> = {
   C: [],
 };
 
-/**
- * The horse's saddlebags (four bags of four, slots 80-95). Loaded and kept in
- * step like a vault, but not one of the Inventory window's vault tabs: the
- * Character window's Bags tab shows them.
- */
-export const SADDLEBAG_VAULT: VaultTabConfig = {
-  key: "P",
-  label: "Saddlebags",
-  title: "Saddlebags",
-  type: "saddlebags",
-  slotRange: { first: 80, last: 95 },
-};
-
-const SLOT_RANGED_VAULTS = [...VAULT_TABS, SADDLEBAG_VAULT];
-
 export const vaultSlotRangeForType = (type: string | null) =>
   type
-    ? (SLOT_RANGED_VAULTS.find((tab) => tab.type === type)?.slotRange ?? null)
+    ? (VAULT_TABS.find((tab) => tab.type === type)?.slotRange ?? null)
     : null;
 
 export const vaultTypeForSlot = (slot: number): string | null => {
-  for (const tab of SLOT_RANGED_VAULTS) {
+  for (const tab of VAULT_TABS) {
     if (
       tab.slotRange &&
       slot >= tab.slotRange.first &&

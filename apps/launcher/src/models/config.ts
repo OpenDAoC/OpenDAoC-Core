@@ -194,7 +194,7 @@ export interface InventoryWindowSettings {
 export interface CharacterWindowSettings {
   /** The tab the Character window last showed. */
   tab?: string;
-  /** The Bags tab's container (vault, account vaults, saddlebags). */
+  /** The Vault tab's container (the vault or an account vault page). */
   bagsView?: string;
   /** The Bags window: slots as a grid of icons, or as rows with item names. */
   bagsLayout?: "grid" | "rows";

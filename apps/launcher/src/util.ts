@@ -147,7 +147,6 @@ export enum WindowType {
   CharacterEquipment,
   CharacterBonuses,
   CharacterStorage,
-  CharacterSkills,
   CharacterTitles,
   CharacterVault,
 }

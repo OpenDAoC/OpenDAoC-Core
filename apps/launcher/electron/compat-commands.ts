@@ -121,12 +121,6 @@ const descriptors: Record<string, WindowDescriptor> = {
     width: 380,
     height: 456,
   },
-  CharacterSkills: {
-    route: "/btui/character/skills",
-    label: "characterskills",
-    width: 900,
-    height: 580,
-  },
   CharacterVault: {
     route: "/btui/character/vault",
     label: "charactervault",
@@ -408,7 +402,6 @@ const companionKeybindWindows: Readonly<Record<string, string>> = {
   characterbonuses: "CharacterBonuses",
   characterstorage: "CharacterStorage",
   charactervault: "CharacterVault",
-  characterskills: "CharacterSkills",
   charactertitles: "CharacterTitles",
 };
 
@@ -425,7 +418,6 @@ const toggleNames = new Set([
   "CharacterEquipment",
   "CharacterBonuses",
   "CharacterStorage",
-  "CharacterSkills",
   "CharacterTitles",
   "CharacterVault",
   "Group",
