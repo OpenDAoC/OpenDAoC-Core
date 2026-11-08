@@ -2264,6 +2264,15 @@ namespace DOL.GS.ServerProperties
 		public static int SIEGE_DAMAGE_BALLISTA_DOOR;
 
 		/// <summary>
+		/// Palintone base damage
+		/// </summary>
+		[ServerProperty("siege", "siege_damage_palintone", "Palintone base damage", 150)]
+		public static int SIEGE_DAMAGE_PALINTONE;
+
+		[ServerProperty("siege", "siege_damage_palintone_door", "Palintone door and wall component damage before modifiers and 0-25 random bonus", 25)]
+		public static int SIEGE_DAMAGE_PALINTONE_DOOR;
+
+		/// <summary>
 		/// Catapult base damage
 		/// </summary>
 		[ServerProperty("siege", "siege_damage_catapult", "Catapult base damage", 150)]
@@ -2305,6 +2314,12 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("siege", "siege_health_ballista", "Ballista max health", 10000)]
 		public static int SIEGE_HEALTH_BALLISTA;
+
+		/// <summary>
+		/// Palintone max health
+		/// </summary>
+		[ServerProperty("siege", "siege_health_palintone", "Palintone max health", 10000)]
+		public static int SIEGE_HEALTH_PALINTONE;
 
 		/// <summary>
 		/// Catapult max health
