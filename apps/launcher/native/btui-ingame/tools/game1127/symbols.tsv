@@ -1,0 +1,47 @@
+# game1127.dll symbols for btmod feature DLLs (VAs, image base 0x400000).
+# Regenerate the header after editing:
+#   python tools/game1127/gen_symbols.py --dll "C:\games\btnew\game1127.dll" --functions "C:\games\btnew\re-game1127\export\functions.tsv"
+#
+# kind  fn    function entry; size = bytes recorded and checked (>= 5 to hook); signature = C++ function type
+#       call  `call rel32` (E8) or `call [abs32]` (FF 15) site; target = expected callee / pointer slot VA
+#       code  any instruction range patched in place; size = bytes recorded and checked
+#       data  global, singleton slot or vtable; never checked
+# Columns are tab separated; empty cells are allowed.
+kind	name	va	size	target	signature	note
+# UI manager and draw loop
+data	UiManager	0x0104c2bc				UI manager singleton slot; windows are reached through its adapters
+data	UiWidth	0x0167be74				UI space width (1024x768 pregame, screen size in game)
+data	UiHeight	0x0167be78				UI space height
+data	GameWindow	0x00aa5a70				HWND of the DAoC window
+code	AdapterDrawCall	0x004cf1d7	7			mov eax,[edi]; mov ecx,edi; call [eax+0x20]: draws one window adapter (EDI) in z-order
+call	HeldItemDrawCall	0x004cf1f2	5	0x004b8dc4		draws the item held on the cursor, manager in ESI
+call	TooltipDrawCall	0x004cf1f7	5	0x004d4262		draws the tooltip, after every window
+fn	HeldItemDraw	0x004b8dc4	8			held item draw (ESI = manager +0x168)
+fn	TooltipDraw	0x004d4262	8			tooltip draw
+data	TooltipBackground	0x00f6c69c				native tooltip background control
+# Renderer
+fn	RenderGeometry	0x00576061	7		void __stdcall(void* geometry)	submits one UI quad batch NiTriShape with the screen-space camera
+code	BatchDraw	0x00517b8a	14			draws one quad batch (EAX): mov eax,[eax+0x10]; test; je; push eax; call RenderGeometry; ret
+# Input
+call	CursorPosCall	0x00427975	6	0x0079c388		call [GetCursorPos] in the mouse handler 0x42795b: the only cursor read for UI hit tests
+data	GetCursorPosImport	0x0079c388				IAT slot of user32!GetCursorPos
+# Fonts and text
+fn	BitmapFontDrawText	0x004fe0d4	8		int __thiscall(void* font, int x, int y, unsigned colour_row, const char* text, void* target, int keyed)	bitmap font DrawText; returns the advance
+data	XmlFontVtable	0x00951d90				bitmap (XML) font vtable
+data	TtfFontVtable	0x0094ff58				TrueType font vtable; glyph cache grid 19x12
+data	SourceTextureVtable	0x007b3030				NiSourceTexture vtable
+# XML UI windows and controls (btmod/ui.h). Window/control layouts are in ui.h.
+data	XmlWindowAdapterVtable	0x00949338				adapter of an XML window: +0x1c XmlWindow*, +0x20 adapter id; slots +0x0c SetPos, +0x10 GetPos, +0x34 SetShown
+data	TemplateWindowVtable	0x00952bf0				XML window built from a template (WindowDef* at +0xb8)
+fn	WindowMove	0x0053dfcc	8			EBX window, EAX &{x,y}, push notify; ret 4. Clamps to the screen, moves the controls
+fn	WindowResize	0x0053e07f	8			EBX window, EAX &{w,h}, push force, push notify; ret 8. Clamps, relays out the controls
+fn	WindowFindControl	0x0053e412	8			EAX window, push control id; ret 4 -> Control* or 0
+fn	ControlMove	0x0050d42b	8			ESI control, EDI &{x,y} (window relative); ret
+fn	ControlResize	0x0050d3ce	8			ESI control, EAX &{w,h}, push notify; ret 4
+data	PregameTemplateRegistry	0x0104a81c				window template registry while in pregame
+data	GameTemplateRegistry	0x01494650				window template registry in game
+# Chat input
+fn	ChatSubmitLine	0x004164b4	8			runs one line as if typed: EDX text ("/g hi", "/wave", plain say), push mode (2 as the client's own UI uses); caller cleans
+fn	ChatAddLine	0x0047e8f3	8		void __cdecl(const char* text, int chat_type)	adds a line to the chat windows (chat_type as in the server's eChatType: 0x12 system); what the Message packet handler calls
+# Inventory
+fn	MoveItem	0x0042aa21	8		void __cdecl(int to_slot, int from_slot, int count)	sends PlayerMoveItem (0xdd): session, to, from, count. The server swaps, stacks or splits

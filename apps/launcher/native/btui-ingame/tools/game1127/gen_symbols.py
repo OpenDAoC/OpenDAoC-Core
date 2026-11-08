@@ -1,0 +1,223 @@
+"""Generates include/btmod/game1127_symbols.generated.h from symbols.tsv.
+
+Reads each symbol's bytes out of a real game1127.dll so feature DLLs can refuse
+to patch a client that differs, and (optionally) checks every `fn` against the
+REA/Ghidra function list (re-game1127/export/functions.tsv).
+
+    python tools/game1127/gen_symbols.py --dll C:\\games\\btnew\\game1127.dll \
+        --functions C:\\games\\btnew\\re-game1127\\export\\functions.tsv
+
+--check exits non-zero when the committed header is out of date instead of
+writing it.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import struct
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+DEFAULT_TSV = HERE / "symbols.tsv"
+DEFAULT_OUT = ROOT / "include" / "btmod" / "game1127_symbols.generated.h"
+IMAGE_BASE = 0x400000
+MAX_BYTES = 16
+IDENT = re.compile(r"^[A-Z][A-Za-z0-9]*$")
+SIGNATURE = re.compile(r"^(?P<ret>.+?)\s*(?P<cc>__(?:cdecl|stdcall|thiscall|fastcall))\s*\((?P<args>.*)\)$")
+
+
+@dataclass
+class Symbol:
+    kind: str
+    name: str
+    va: int
+    size: int
+    target: int | None
+    signature: str
+    note: str
+    line: int
+
+
+class Image:
+    def __init__(self, path: Path):
+        self.data = path.read_bytes()
+        pe = struct.unpack_from("<I", self.data, 0x3C)[0]
+        if self.data[pe:pe + 4] != b"PE\0\0":
+            raise SystemExit(f"{path}: not a PE file")
+        self.timestamp = struct.unpack_from("<I", self.data, pe + 8)[0]
+        sections = struct.unpack_from("<H", self.data, pe + 6)[0]
+        optional_size = struct.unpack_from("<H", self.data, pe + 20)[0]
+        optional = pe + 24
+        self.image_base = struct.unpack_from("<I", self.data, optional + 28)[0]
+        self.size_of_image = struct.unpack_from("<I", self.data, optional + 56)[0]
+        self.sections = []
+        for index in range(sections):
+            offset = optional + optional_size + index * 40
+            name = self.data[offset:offset + 8].rstrip(b"\0").decode("ascii", "replace")
+            vsize, vaddr, raw_size, raw_ptr = struct.unpack_from("<IIII", self.data, offset + 8)
+            self.sections.append((name, vaddr, max(vsize, raw_size), raw_size, raw_ptr))
+        if self.image_base != IMAGE_BASE:
+            raise SystemExit(f"{path}: image base {self.image_base:#x}, expected {IMAGE_BASE:#x}")
+
+    def read(self, va: int, size: int) -> bytes:
+        rva = va - self.image_base
+        for name, vaddr, vsize, raw_size, raw_ptr in self.sections:
+            if vaddr <= rva and rva + size <= vaddr + min(vsize, raw_size):
+                start = raw_ptr + rva - vaddr
+                return self.data[start:start + size]
+        raise ValueError(f"{va:#x}+{size} is not in a file-backed section")
+
+
+def parse(path: Path) -> list[Symbol]:
+    symbols: list[Symbol] = []
+    header_seen = False
+    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not raw.strip() or raw.lstrip().startswith("#"):
+            continue
+        cells = raw.split("\t")
+        if not header_seen:
+            header_seen = True
+            if cells[0] == "kind":
+                continue
+        cells += [""] * (7 - len(cells))
+        kind, name, va, size, target, signature, note = (cell.strip() for cell in cells[:7])
+        if kind not in ("fn", "call", "code", "data"):
+            raise SystemExit(f"{path}:{number}: unknown kind {kind!r}")
+        if not IDENT.match(name):
+            raise SystemExit(f"{path}:{number}: name {name!r} must be UpperCamelCase")
+        symbols.append(Symbol(kind, name, int(va, 16), int(size) if size else 0,
+                              int(target, 16) if target else None, signature, note, number))
+    names = [symbol.name for symbol in symbols]
+    duplicates = {name for name in names if names.count(name) > 1}
+    if duplicates:
+        raise SystemExit(f"{path}: duplicate names {sorted(duplicates)}")
+    return symbols
+
+
+def load_functions(path: Path | None) -> set[int] | None:
+    if path is None:
+        return None
+    entries: set[int] = set()
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines()[1:]:
+        cell = line.split("\t", 1)[0]
+        try:
+            entries.add(int(cell, 16))
+        except ValueError:
+            continue
+    return entries
+
+
+def byte_list(data: bytes) -> str:
+    return "{" + ", ".join(f"0x{byte:02x}" for byte in data) + "}"
+
+
+def fn_type(symbol: Symbol, where: str) -> str | None:
+    if not symbol.signature:
+        return None
+    match = SIGNATURE.match(symbol.signature)
+    if not match:
+        raise SystemExit(f"{where}: signature must look like 'int __thiscall(void* self, int x)'")
+    return f"using {symbol.name}Fn = {match['ret']}({match['cc']}*)({match['args']});"
+
+
+def generate(symbols: list[Symbol], image: Image, functions: set[int] | None, tsv: Path) -> str:
+    out = [
+        "// Generated by tools/game1127/gen_symbols.py from tools/game1127/symbols.tsv.",
+        "// Do not edit by hand: edit the TSV and regenerate.",
+        "#pragma once",
+        "",
+        '#include "btmod/symbols.h"',
+        "",
+        "#include <cstdint>",
+        "",
+        "namespace btmod::game1127",
+        "{",
+        f"inline constexpr std::uint32_t kTimeDateStamp = 0x{image.timestamp:08x}U;",
+        f"inline constexpr std::uint32_t kSizeOfImage = 0x{image.size_of_image:08x}U;",
+        "",
+        "namespace sym",
+        "{",
+    ]
+    for symbol in symbols:
+        where = f"{tsv.name}:{symbol.line} ({symbol.name})"
+        if symbol.note:
+            out.append(f"// {symbol.note}")
+        if symbol.kind == "data":
+            out.append(f'inline constexpr DataSymbol {symbol.name}{{"{symbol.name}", 0x{symbol.va:08x}U}};')
+            out.append("")
+            continue
+
+        if symbol.kind == "fn":
+            size = symbol.size or 8
+            if size < 5:
+                raise SystemExit(f"{where}: fn needs at least 5 bytes to hook")
+            if functions is not None and symbol.va not in functions:
+                raise SystemExit(f"{where}: 0x{symbol.va:x} is not a function entry in functions.tsv")
+        elif symbol.kind == "call":
+            size = symbol.size or 5
+        else:
+            size = symbol.size
+            if size <= 0:
+                raise SystemExit(f"{where}: code needs a size")
+        if size > MAX_BYTES:
+            raise SystemExit(f"{where}: at most {MAX_BYTES} bytes can be recorded")
+        data = image.read(symbol.va, size)
+
+        if symbol.kind == "fn":
+            alias = fn_type(symbol, where)
+            if alias:
+                out.append(alias)
+            out.append(f'inline constexpr FunctionSymbol {symbol.name}{{"{symbol.name}", '
+                       f"0x{symbol.va:08x}U, {byte_list(data)}, {size}}};")
+        elif symbol.kind == "call":
+            if data[0] == 0xE8:
+                if size != 5:
+                    raise SystemExit(f"{where}: call rel32 is 5 bytes")
+                target = (symbol.va + 5 + struct.unpack_from("<i", data, 1)[0]) & 0xFFFFFFFF
+            elif data[0] == 0xFF and data[1] == 0x15:
+                if size != 6:
+                    raise SystemExit(f"{where}: call [abs32] is 6 bytes")
+                target = struct.unpack_from("<I", data, 2)[0]
+            else:
+                raise SystemExit(f"{where}: bytes {data.hex()} are not a call")
+            if symbol.target is not None and target != symbol.target:
+                raise SystemExit(f"{where}: calls 0x{target:x}, TSV says 0x{symbol.target:x}")
+            out.append(f'inline constexpr CallSiteSymbol {symbol.name}{{"{symbol.name}", '
+                       f"0x{symbol.va:08x}U, 0x{target:08x}U, {byte_list(data)}, {size}}};")
+        else:
+            out.append(f'inline constexpr CodeSymbol {symbol.name}{{"{symbol.name}", '
+                       f"0x{symbol.va:08x}U, {byte_list(data)}, {size}}};")
+        out.append("")
+    out += ["}  // namespace sym", "}  // namespace btmod::game1127", ""]
+    return "\n".join(out)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--dll", required=True, type=Path, help="a stock or .btui-patched game1127.dll")
+    parser.add_argument("--functions", type=Path, help="re-game1127/export/functions.tsv, to check fn entries")
+    parser.add_argument("--tsv", type=Path, default=DEFAULT_TSV)
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--check", action="store_true", help="fail if --out is out of date")
+    args = parser.parse_args()
+
+    image = Image(args.dll)
+    text = generate(parse(args.tsv), image, load_functions(args.functions), args.tsv)
+    if args.check:
+        current = args.out.read_text(encoding="utf-8") if args.out.exists() else ""
+        if current.replace("\r\n", "\n") != text:
+            print(f"{args.out} is out of date; run gen_symbols.py", file=sys.stderr)
+            return 1
+        print(f"{args.out} is up to date")
+        return 0
+    args.out.write_text(text, encoding="utf-8", newline="\n")
+    print(f"wrote {args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
