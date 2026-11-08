@@ -24,6 +24,7 @@ function Header({ children, right }: { children: ReactNode; right?: ReactNode })
   );
 }
 
+/** Takes no ref or mouse handlers: inside a BTTooltip it needs a wrapping element. */
 function Row({ name, value, tone }: { name: string; value: ReactNode; tone?: string }) {
   return (
     <div className="grid h-[22px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 px-[2px] text-left text-sm hover:bg-neutral-800/50">
@@ -83,7 +84,7 @@ function FormulaRow({ name, value, formula }: { name: string; value: ReactNode; 
   if (!formula) return row;
   return (
     <BTTooltip placement="right" tooltip={<FormulaTooltip name={name} value={value} formula={formula} />}>
-      {row}
+      <div>{row}</div>
     </BTTooltip>
   );
 }
@@ -118,7 +119,7 @@ function BonusRow({ bonus }: { bonus: CharacterSheetBonus }) {
         </div>
       }
     >
-      {row}
+      <div>{row}</div>
     </BTTooltip>
   );
 }
