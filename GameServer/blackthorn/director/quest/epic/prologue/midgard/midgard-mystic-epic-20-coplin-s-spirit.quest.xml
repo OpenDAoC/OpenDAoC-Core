@@ -97,7 +97,7 @@
                 <npc npcId="67468a7a-4770-4d76-a616-272993276678">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Few mortals approach me without steel drawn. Whose pact do you claim?</say-to-player>
+                            <say-to-player target="event-player">Few mortals approach me without steel drawn. Whose pact do you claim, [Coplin]?</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Coplin">
