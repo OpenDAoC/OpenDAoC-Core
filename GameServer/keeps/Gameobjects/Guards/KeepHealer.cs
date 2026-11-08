@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
 using DOL.Language;
@@ -13,6 +14,11 @@ namespace DOL.GS.Keeps
 	{
 		private const string COST_BY_PTS = "cost";
 
+		protected override void SetName()
+		{
+			Name = "Healer Guard";
+		}
+
 		public override bool Interact(GamePlayer player)
 		{
 			if (!base.Interact(player))
@@ -22,6 +28,10 @@ namespace DOL.GS.Keeps
 				return false;
 
 			TurnTo(player, 5000);
+
+			var triggers = GameServer.Instance.NpcManager.AmbientBehaviour[base.Name];
+			if (triggers == null || triggers.Length == 0)
+				ChatUtil.SendSayMessage(player, "GameNPC.Dialogue.Greetings.Healer", GetName(0, true), player.CharacterClass.Name);
 
 			// Clear PvE resurrection sickness
 			ECSGameEffect effect = EffectListService.GetEffectOnTarget(player, eEffect.ResurrectionIllness);
@@ -60,6 +70,25 @@ namespace DOL.GS.Keeps
 			}
 
 			return true;
+		}
+
+		public override IList GetExamineMessages(GamePlayer player)
+		{
+			IList list = base.GetExamineMessages(player);
+			string healerMessage = LanguageMgr.GetTranslation(player.Client.Account.Language,
+				"GameNPC.Examine.YouExamine.Healer",
+				GetName(0, false, player.Client.Account.Language, this),
+				GetPronoun(0, true, player.Client.Account.Language),
+				GetAggroLevelString(player, false));
+
+			if (list.Count > 1)
+				list[1] = healerMessage;
+			else
+				list.Add(healerMessage);
+
+			list.Add(LanguageMgr.GetTranslation(player.Client.Account.Language,
+				"GameNPC.Examine.GiveDonation.Healer"));
+			return list;
 		}
 
 		protected void HealerDialogResponse(GamePlayer player, byte response)
