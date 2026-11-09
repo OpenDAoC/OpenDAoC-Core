@@ -949,7 +949,10 @@ namespace DOL.GS.Bots
             }
 
             if (Planner.Activity == BotActivity.Hunting && leader != null)
+            {
                 s.PreyAtSpot = CountPrey(leader);
+                s.MillisecondsNothingPullable = _noPullSince < 0 ? 0 : now - _noPullSince;
+            }
 
             if (Planner.Activity is BotActivity.Idle or BotActivity.Hunting)
                 s.TrialWanted = WantsTrial();
@@ -1061,6 +1064,7 @@ namespace DOL.GS.Bots
             BotPlayer leader = Leader;
             long spent = now - _activitySince;
             _activitySince = now;
+            _noPullSince = -1;
 
             if (before == BotActivity.TravellingToSpot && Planner.Activity == BotActivity.Hunting && Spot != null)
                 BotLearning.CampArrival(Spot, Level, spent);
@@ -1968,6 +1972,11 @@ namespace DOL.GS.Bots
 
             PackPullTarget = bestPack > 1 ? best : null;
             PackPullSize = bestPack;
+            // Not cleared by fights: pets killing whatever wanders in must not hold the party at a camp it can't pull from.
+            if (best != null)
+                _noPullSince = -1;
+            else if (_noPullSince < 0)
+                _noPullSince = GameLoop.GameLoopTime;
             PullInfo = best == null ? DescribeNoPull(puller) : bestPack > 1 ? $"pulling {best.Name} and {bestPack - 1} more (pack of {bestPack}, can take {capacity})" : $"pulling {best.Name}";
             if (best != null && best != _pullTarget)
                 StartPull(best);
@@ -2003,6 +2012,8 @@ namespace DOL.GS.Bots
             _nearestCandidates.Insert(index, (npc, distance));
             _nearestCandidates.RemoveAt(6);
         }
+
+        private long _noPullSince = -1;
 
         private string DescribeNoPull(BotPlayer puller)
         {

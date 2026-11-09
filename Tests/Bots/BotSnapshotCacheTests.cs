@@ -128,11 +128,11 @@ public sealed class BotSnapshotCacheTests
         {
             for (int i = 0; i < count; i++) mobs.Add(new(new(x + i * 10, 10_000, 0), orange, false, false));
         }
-        Camp(10_000, 24); Camp(30_000, 12); Camp(50_000, 6);
+        Camp(10_000, 40); Camp(30_000, 12); Camp(50_000, 6);
         foreach (double scale in new[] { first, second, first, 0.0 })
         {
             List<HuntingSpot> ranked = HuntingSpots.RankShared(1, mobs, 40, 8, Vector3.Zero, () => 0, 0, scale);
-            int[] expected = scale == 1 ? new[] { 24 } : scale == 0.5 ? new[] { 12, 24 } : new[] { 6, 12, 24 };
+            int[] expected = scale == 1 ? new[] { 40 } : scale == 0.5 ? new[] { 12, 40 } : new[] { 6, 12, 40 };
             Assert.Equal(expected, ranked.Select(spot => spot.Prey).OrderBy(count => count));
         }
     }
