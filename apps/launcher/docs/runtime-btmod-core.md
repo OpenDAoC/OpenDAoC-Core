@@ -139,38 +139,14 @@ open to change page.
 - Drawn with `btmod/overlay.h`: premultiplied-alpha triangles and outlined
   GDI text cached as textures, with every device state saved and restored.
 
-## Inventory tools (`btmod/inventory.h`)
+## Tree menu (`btmod/tree_menu.h`)
 
-A toolbar under the Stats panel's inventory page, plus chat commands that
-never reach the server:
-
-- **Search box**: click it and type; matching backpack rows are outlined, the
-  rest dimmed, and each bag button shows how many matches it holds. Words can
-  be part of a name, a category (`weapon`, `armour`, `jewellery`, `consumable`,
-  `shield`, `ranged`, `material`) or a test (`lvl>40`, `q>=99`). Enter reports
-  the count in chat; Esc or a click elsewhere leaves the box. While the box has
-  focus a low-level keyboard hook keeps the keys from the game; releases always
-  pass, and focus ends after 20 s without typing (`btmod/text_input.h`).
-- **Sort** (mode chip: type, name, level, quality), **Stack** (merges part
-  stacks of the same item), **Tidy** (closes gaps, keeps the order). Sort turns
-  into **Stop** while running.
-- **Middle-click a backpack row** to lock it: sorting, stacking and tidying
-  leave it alone. Locks are kept in `btmod-inventory.txt` next to game1127.dll.
-- Commands: `/sort [type|name|level|quality|stop]`, `/stack`, `/tidy`,
-  `/find <words>` (alone: clear). Local commands go through `btmod/chat.h`,
-  which hooks the client's typed-line function; the wheel's Inventory page
-  uses them too.
-
-Every move is the client's own PlayerMoveItem request (`MoveItem`, 0x42aa21:
-to, from, count), sent one at a time; the next waits for the server's
-InventoryUpdate (or 0.9 s), and the plan is recomputed from what the client
-then shows. The planner (`inventory_plan.h`) is portable and unit tested.
-
-RE: items live in a static table, `0xF96FB0 + slot * 0x1D4` (name at +0x4C,
-level +0x10, object type +0x20 & 0x3F, quality +0x34, count +0x40, 0 = 1;
-empty = name[0] == 0; stack names arrive as "N name"). The inventory page is
-the native window at manager+0x104: mode +0x5BCE0 (1 = inventory), bag
-+0x529A8 (0-4, 8 slots each), rows at y 278 + 17i, bag buttons x 172-187.
+A Blackthorn tree button at the right end of the Stats panel's tab bar that
+drops down a menu of Blackthorn windows. Off by default: add `enabled = on` to
+`btmod-menu.txt` next to game1127.dll and restart the client. The same file can
+list its own `Label = /command` entries. It only appears on a stock-sized
+`stats_index` bar (192 wide, tabs 1000-1005); turning it on moves those tabs
+closer together to make room.
 
 ## Rules
 

@@ -38,6 +38,9 @@ namespace DOL.GS.PropertyCalc
             else if (!living.IsStealthed)
                 speedIncrease = SPEED4;
 
+            if (living is GameNPC { IsNamed: true })
+                return (int) Math.Round(GamePlayer.PLAYER_BASE_SPEED * SPRINT * Math.Min(1.0, speedIncrease));
+
             double maxSpeedBase = living.MaxSpeedBase;
 
             if (living is GamePlayer player)

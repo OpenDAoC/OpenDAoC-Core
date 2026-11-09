@@ -222,6 +222,23 @@ public sealed class ActivityPlannerTests
     }
 
     [Fact]
+    public void CampWithNothingPullableIsLeftDespitePreyCount()
+    {
+        ActivityPlanner planner = HuntingAt(10);
+        PartySnapshot s = Healthy();
+        s.HasSpot = true;
+        s.SpotLevel = 10;
+        s.PreyAtSpot = 20;
+        s.PreyToStay = 6;
+
+        s.MillisecondsNothingPullable = ActivityPlanner.NothingPullableMilliseconds - 1;
+        Assert.Equal(BotActivity.Hunting, planner.Update(s));
+
+        s.MillisecondsNothingPullable = ActivityPlanner.NothingPullableMilliseconds;
+        Assert.Equal(BotActivity.ChoosingSpot, planner.Update(s));
+    }
+
+    [Fact]
     public void OutlevelledCampIsLeft()
     {
         ActivityPlanner planner = HuntingAt(10);
@@ -276,7 +293,7 @@ public sealed class ActivityPlannerTests
         const int level = 30;
         Assert.True(HuntingSpots.PreyWeight(HuntingSpots.Yellow, 5) < HuntingSpots.PreyWeight(HuntingSpots.Orange, 5) / 4);
         // Yellows are only a fallback, picked with con slack and marked as such.
-        List<SpotMob> yellows = Enumerable.Range(0, 16).Select(i => new SpotMob(new Vector3(10_000 + i * 100, 10_000, 0), 30, false, false)).ToList();
+        List<SpotMob> yellows = Enumerable.Range(0, 30).Select(i => new SpotMob(new Vector3(10_000 + i * 50, 10_000, 0), 30, false, false)).ToList();
         Assert.Empty(HuntingSpots.Rank(1, yellows, level, 5, Vector3.Zero));
         Assert.Equal(1, HuntingSpots.Rank(1, yellows, level, 5, Vector3.Zero, conSlack: 1).Single().ConSlack);
     }
@@ -363,10 +380,10 @@ public sealed class HuntingSpotTests
     public void SolosLikeBlueDuosYellowGroupsOrangeAndRed()
     {
         const int level = 30;
-        List<SpotMob> Two() => Cluster(10_000, 10_000, 16, LevelOfCon(level, HuntingSpots.Blue))
-            .Concat(Cluster(10_000, 40_000, 16, LevelOfCon(level, HuntingSpots.Yellow)))
-            .Concat(Cluster(40_000, 10_000, 16, LevelOfCon(level, HuntingSpots.Orange)))
-            .Concat(Cluster(40_000, 40_000, 16, LevelOfCon(level, HuntingSpots.Red))).ToList();
+        List<SpotMob> Two() => Cluster(10_000, 10_000, 30, LevelOfCon(level, HuntingSpots.Blue))
+            .Concat(Cluster(10_000, 40_000, 30, LevelOfCon(level, HuntingSpots.Yellow)))
+            .Concat(Cluster(40_000, 10_000, 30, LevelOfCon(level, HuntingSpots.Orange)))
+            .Concat(Cluster(40_000, 40_000, 30, LevelOfCon(level, HuntingSpots.Red))).ToList();
 
         int Picked(int size) => HuntingSpots.ConOf(level, HuntingSpots.Rank(1, Two(), level, size, new Vector3(25_000, 25_000, 0))[0].AverageLevel);
 
@@ -429,6 +446,17 @@ public sealed class HuntingSpotTests
         List<SpotMob> mobs = Cluster(10_000, 10_000, HuntingSpots.MinimumPrey(1) - 1, 10).ToList();
         mobs.AddRange(Cluster(10_000, 10_500, 3, 10, named: true));
         Assert.Empty(HuntingSpots.Rank(1, mobs, 10, 1, Vector3.Zero));
+    }
+
+    [Fact]
+    public void GroupCampNeedsEnoughMonstersInTheArea()
+    {
+        int level = LevelOfCon(20, HuntingSpots.Red);
+        List<SpotMob> mobs = Cluster(10_000, 10_000, HuntingSpots.MinimumPrey(8), level).ToList();
+        Assert.Empty(HuntingSpots.Rank(1, mobs, 20, 8, Vector3.Zero));
+
+        mobs = mobs.Concat(Cluster(14_000, 10_000, HuntingSpots.MinimumPrey(8), level)).ToList();
+        Assert.NotEmpty(HuntingSpots.Rank(1, mobs, 20, 8, Vector3.Zero));
     }
 
     [Fact]
@@ -506,7 +534,7 @@ public sealed class HuntingSpotTests
     {
         List<SpotMob> mobs = Cluster(10_000, 10_000, HuntingSpots.MinimumPrey(8), LevelOfCon(20, HuntingSpots.Red)).ToList();
         Assert.Empty(HuntingSpots.Rank(1, mobs, 20, 1, Vector3.Zero));
-        Assert.Single(HuntingSpots.Rank(1, mobs, 20, 8, Vector3.Zero));
+        Assert.NotEmpty(HuntingSpots.Rank(1, mobs.Concat(mobs).ToList(), 20, 8, Vector3.Zero));
     }
 }
 

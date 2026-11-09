@@ -45,3 +45,43 @@ fn	ChatSubmitLine	0x004164b4	8			runs one line as if typed: EDX text ("/g hi", "
 fn	ChatAddLine	0x0047e8f3	8		void __cdecl(const char* text, int chat_type)	adds a line to the chat windows (chat_type as in the server's eChatType: 0x12 system); what the Message packet handler calls
 # Inventory
 fn	MoveItem	0x0042aa21	8		void __cdecl(int to_slot, int from_slot, int count)	sends PlayerMoveItem (0xdd): session, to, from, count. The server swaps, stacks or splits
+# Crash guards (btmod/stability.h)
+fn	PacketFrameRead	0x00427f4e	9			TCP receive: takes one frame off the ring into 0x10477b8 and 0x9d9eca; no length check
+fn	PacketRead	0x004281f0	8			cdecl (buffer, opcode*, length*, session*, sequence*): copies a frame to the caller's 2060 byte stack buffer
+fn	UdpFrameRead	0x004280da	9			UDP: EAX datagram, EBX length*, cdecl (offset, size, buffer, opcode*, session*); returns next offset or 0
+fn	HideControls	0x005b5f0f	6			ESI window (not checked); hides its controls at +0xBC and +0xC0
+data	PacketRingWrite	0x01047768				receive ring write index
+data	PacketRingRead	0x0104776c				receive ring read index
+data	PacketRing	0x01007768				receive ring, 0x20000 bytes
+data	PacketBytesConsumed	0x01047790				bytes taken off the ring
+# Frame pacing (btmod/stability.h)
+code	WorldFrameFloor	0x004435a1	3			cmp ecx, 0x28: world loop minimum frame time in 0.1 ms ticks (250 fps)
+call	WorldFrameDivide	0x004435ed	5	0x00777d70		__alldiv(ticks, 10): frame time in whole ms, dropping the remainder
+data	FrameRate	0x00998224				frames per second cap, 125 in the file; every screen paces on it
+data	FrameMs	0x00aa4c38				last frame's time in whole ms: game timers count this down
+# Scene graph math replaced with SSE (btmod/stability.h)
+fn	BoundMerge	0x0067d6e0	8			thiscall (other bound): grows this sphere {x,y,z,r} to hold other
+fn	BoundTransform	0x0067d800	8			thiscall (bound, transform): this = bound moved by transform
+fn	NodeUpdateWorld	0x0067f240	6			thiscall: world transform (+0x6c) = parent's * local (+0x38)
+fn	MatrixMulVector	0x00675f80	8			thiscall (out, vector): returns out
+fn	TransformMul	0x006959d0	8			thiscall (out, other): rotation[9] translation[3] scale; returns out
+data	BoundEpsilon	0x0098bba4				float: below this distance two bounds share a centre
+# Crowd animation LOD (btmod/stability.h)
+call	FigureAdvanceCall	0x004305c7	5	0x00472ff8		object loop: advance one figure's animation (EAX figure index, cdecl float seconds)
+fn	FigureUpdate	0x0046f803	9			thiscall (float time, bool): a figure's scene graph update, virtual slot 0x48
+data	ObjectByIndex	0x00435afa				fastcall (ECX index) -> object
+data	FigureRoots	0x020d6f28				figure root node by figure index; node world translation at +0x90
+data	FrameStamp	0x02477e78				low dword of the last world frame's time: changes once per frame
+data	WorldState	0x0104a7f0				world state pointer; +100 is the local player's object index
+# Deferred bound propagation (btmod/stability.h)
+fn	ObjectLoop	0x0042fcce	8			cdecl (world state): updates every object once per world frame
+fn	NodeUpdateUpward	0x00657520	6			thiscall, virtual slot 0x7c: re-merges this node's children's bounds, then repeats on its parent
+fn	SkinnedDraw	0x00664440	7			thiscall (geometry, data, skin instance, state, bound), ret 0x14: draws one skinned mesh through its shader
+fn	RigidDraw	0x006641e0	8			thiscall (geometry, ...5 more), ret 0x18: draws one unskinned mesh through its shader
+# The client's own figure LOD (btmod/stability.h)
+code	NativeLodThresholds	0x0042d473	7			in FUN_0042d398 after EBX/EAX/ECX hold the distance tiers: cmp byte ptr [edi+0xc46], 0
+code	NativeLodIntervalNear	0x0042d491	2			push 2: the client's update interval for its nearest LOD tier
+code	NativeLodIntervalMid	0x0042d49d	2			push 3: the client's update interval for its middle LOD tier
+code	NativeLodIntervalFar	0x0042d4a5	2			push 4: the client's update interval for its far LOD tier
+fn	PlaceFigure	0x004356c3	6			cdecl (object index, x, y, z, heading, ...): sets a figure's position and orientation
+data	FrameCounter	0x00aa4c54				frames so far this second; the client's LOD staggers on it

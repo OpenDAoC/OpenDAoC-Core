@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -33,6 +34,7 @@ namespace DOL.GS.Bots
         private BotPlayer _questInteractionMember;
         private DQRQuestGoal _questCombatGoal;
         private PlayerRewardQuestProgress _questCombatProgress;
+        private GameNPC _areaQuestStarter;
         private string _questStatus = "looking for quests";
         private long _nextQuestUpdate;
         private readonly BotHuntingExperience _huntingExperience = new();
@@ -381,6 +383,13 @@ namespace DOL.GS.Bots
                 BTUIQuest offer = FindView(member.QuestClient.Catalog, _questId);
                 BTUIMapMarker marker = NearestMarker(offer, leader, EMapMarkerType.QuestAccept.GetStringValue());
                 if (marker == null) { _questStatus = "waiting for the quest catalog"; return false; }
+                // Area quests have no giver: killing one of their targets grants them, and only to
+                // players who earned credit. Hunt until someone has it; the rest join from later kills.
+                if (offer.IsAreaQuest && TryQuestPoint(marker, out WorldPoint area))
+                {
+                    if (_members.Any(other => FindQuest(other, _questId) != null)) continue;
+                    return HuntAreaQuestStarter(brain, leader, area, elapsed, now);
+                }
                 // One member who cannot reach or accept the offer must not hold the whole party
                 // at the giver: after a while they sit this quest out and the rest carry on.
                 if (_acceptingMember != member) { _acceptingMember = member; _acceptingSince = now; }
@@ -390,12 +399,6 @@ namespace DOL.GS.Bots
                     _acceptingMember = null;
                     _questStatus = $"{member.Name} could not accept; continuing without them";
                     continue;
-                }
-                if (offer.IsAreaQuest && TryQuestPoint(marker, out WorldPoint area))
-                {
-                    _questStatus = "entering the quest area";
-                    bool arrived = false;
-                    return Travel(brain, leader, area, 100, elapsed, ref arrived);
                 }
                 return VisitQuestNpc(brain, leader, member, marker, elapsed, now, accepting: true, quest: null);
             }
@@ -509,10 +512,7 @@ namespace DOL.GS.Bots
                 bool arrived = false;
                 return Travel(brain, leader, point, 300, elapsed, ref arrived);
             }
-            if (npc is GameTrainingDummy || npc.Realm != eRealm.None
-                || (npc.Flags & (GameNPC.eFlags.PEACE | GameNPC.eFlags.CANTTARGET)) != 0
-                || npc.Level > Level + (_members.Length == 1 ? 1 : 3)
-                || !GameServer.ServerRules.IsAllowedToAttack(leader, npc, true)) return false;
+            if (!CanHuntQuestNpc(leader, npc)) return false;
             if (!leader.IsWithinRadius(npc, 1800))
             {
                 bool arrived = false;
@@ -522,8 +522,47 @@ namespace DOL.GS.Bots
                 if (!IsReadyToFight(member) || !member.IsWithinRadius(leader, GatherRadius)) return false;
             _questCombatGoal = goal;
             _questCombatProgress = quest;
+            _areaQuestStarter = quest == null ? npc : null;
             _questTarget = npc;
             return false;
+        }
+
+        private bool CanHuntQuestNpc(BotPlayer leader, GameNPC npc)
+        {
+            return npc is not GameTrainingDummy && npc.Realm == eRealm.None
+                && (npc.Flags & (GameNPC.eFlags.PEACE | GameNPC.eFlags.CANTTARGET)) == 0
+                && npc.Level <= Level + (_members.Length == 1 ? 1 : 3)
+                && GameServer.ServerRules.IsAllowedToAttack(leader, npc, true);
+        }
+
+        private bool HuntAreaQuestStarter(BotBrain brain, BotPlayer leader, WorldPoint area, long elapsed, long now)
+        {
+            BTUIMapMarker best = null;
+            float closest = float.MaxValue;
+            foreach (DQRQuestGoal goal in _questTemplate.Goals)
+            {
+                if (goal.Type is not (DQRQuestGoal.GoalType.Kill or DQRQuestGoal.GoalType.KillNamed) || goal.MapMarkers == null) continue;
+                foreach (BTUIMapMarker marker in goal.MapMarkers)
+                {
+                    GameNPC npc = string.IsNullOrEmpty(marker?.objectId) ? null : NpcMgr.GetNPCByInternalID(marker.objectId);
+                    if (npc is not { IsAlive: true } || npc.CurrentRegionID != leader.CurrentRegionID
+                        || !npc.QuestTemplatesTargetingNpc.Contains(_questTemplate)
+                        || !CanHuntQuestNpc(leader, npc)
+                        || !_members.Any(member => _questTemplate.CheckQuestQualification(npc, member))) continue;
+                    float distance = Vector2.DistanceSquared(new(leader.X, leader.Y), new(npc.X, npc.Y));
+                    if (distance < closest) { closest = distance; best = marker; }
+                }
+            }
+            if (best != null)
+                return HuntQuestTarget(brain, leader, null, null, best, elapsed);
+
+            // Nothing killable is known yet: look at the area, then move on instead of waiting there.
+            _questStatus = "entering the quest area";
+            _questTarget = null;
+            bool arrived = false;
+            bool moving = Travel(brain, leader, area, 100, elapsed, ref arrived);
+            if (arrived) DeferQuest(now, "no target in the quest area can start this quest");
+            return moving;
         }
 
         internal GameNPC QuestTarget(BotPlayer bot)
@@ -531,7 +570,8 @@ namespace DOL.GS.Bots
             if (!CanQuest || Paused || bot != Leader || Planner.Activity != BotActivity.Questing
                 || _questTarget is not { IsAlive: true, ObjectState: GameObject.eObjectState.Active }
                 || _questTarget.CurrentRegion != bot.CurrentRegion
-                || _questCombatProgress == null || _questCombatProgress.IsGoalSatisfied(_questCombatGoal)) return null;
+                || (_questTarget != _areaQuestStarter
+                    && (_questCombatProgress == null || _questCombatProgress.IsGoalSatisfied(_questCombatGoal)))) return null;
             return _questTarget;
         }
 

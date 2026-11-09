@@ -1,7 +1,7 @@
 // btmod chat: local slash commands and sending lines as if typed.
 //
 // Install() hooks the client's typed-line function (ChatSubmitLine), so a
-// feature can claim a command such as "/sort": the line is handled in the
+// feature can claim a slash command: the line is handled in the
 // client and never reaches the server. Everything else passes through.
 #pragma once
 

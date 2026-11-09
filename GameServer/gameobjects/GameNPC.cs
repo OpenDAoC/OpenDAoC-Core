@@ -2262,6 +2262,7 @@ namespace DOL.GS
 				LootListID = Name.ToLower() + "_" + CurrentZone.ID;
             }
 
+            AddNamedPursuitSpell();
             Brain?.Start();
 
             if (Brain is IEncounterGateOwner gateOwner)
@@ -5025,6 +5026,57 @@ namespace DOL.GS
 
 		private List<Spell> m_spells = [];
 
+        private static class NamedPursuitSpells
+        {
+            // Keep the slot order stable so mobs retain their assigned spell.
+            public static readonly Spell[] BySlot = Load();
+
+            private static Spell[] Load()
+            {
+                int[] ids = [62840, 62841, 62842, 62843];
+                Spell[] spells = new Spell[ids.Length];
+
+                for (int i = 0; i < ids.Length; i++)
+                {
+                    spells[i] = SkillBase.GetSpellByID(ids[i]);
+
+                    if (spells[i] == null)
+                        log.Warn($"Named mob pursuit spell {ids[i]} is missing. Apply named_mob_pursuit_spells.sql before starting the server.");
+                }
+
+                return spells;
+            }
+        }
+
+        private void AddNamedPursuitSpell()
+        {
+            if (!IsNamed || Brain is IControlledBrain)
+                return;
+
+            // FNV-1a is stable across processes. Use the upper bits to select the spell.
+            uint hash = 2166136261;
+
+            foreach (char character in Name ?? string.Empty)
+                hash = unchecked((hash ^ char.ToUpperInvariant(character)) * 16777619);
+
+            Spell[] pursuitSpells = NamedPursuitSpells.BySlot;
+            Spell pursuitSpell = pursuitSpells[(hash >> 16) % (uint) pursuitSpells.Length];
+
+            if (pursuitSpell == null)
+                return;
+
+            List<Spell> spells = Spells;
+
+            foreach (Spell spell in spells)
+            {
+                if (spell?.ID == pursuitSpell.ID)
+                    return;
+            }
+
+            spells.Add(pursuitSpell);
+            SortSpells();
+        }
+
 		/// <summary>
 		/// property of spell array of NPC
 		/// </summary>
@@ -6059,7 +6111,6 @@ namespace DOL.GS
 			get
 			{
 				if (EchoCamp != null) return (short)(base.MaxSpeedBase * 1.2);
-                if (IsNamed) return (short)(base.MaxSpeedBase * 1.2);
                 return base.MaxSpeedBase;
 			}
 			set

@@ -2,11 +2,12 @@
 
 #include "stats_window_text_win.h"
 #include "btui/tooltip_placement.h"
+#include "btmod/d3d_queue.h"
+#include "btmod/stability.h"
 #include "btmod/game1127_symbols.generated.h"
 #include "btmod/patch.h"
 #include "btmod/chat.h"
 #include "btmod/inspector.h"
-#include "btmod/inventory.h"
 #include "btmod/quickchat.h"
 #include "btmod/tree_menu.h"
 #include "btmod/ui.h"
@@ -24,6 +25,7 @@
 #include <filesystem>
 #include <fstream>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -628,6 +630,14 @@ TooltipTransform MakeTooltipTransform(const RECT& tooltip, const Layout& layout)
 
 void __stdcall RenderGeometryHook(void* geometry)
 {
+    // Nearly every draw is scene geometry, not the panel. These flags are only
+    // written on the game thread, so the common case needs no lock.
+    if (btmod::stability::FastGeometryHook() && !g_held_item_drawing && !g_tooltip_drawing &&
+        g_panel_draw_depth == 0)
+    {
+        g_render_geometry_original(geometry);
+        return;
+    }
     float scale = 1.0f;
     float offset_x = 0.0f;
     float offset_y = 0.0f;
@@ -833,18 +843,14 @@ bool Install(LogFunction log, const DeviceMethods& device_methods)
         Log(L"Stats window scale: not installed (see btmod.log).");
         return false;
     }
+    btmod::d3d_queue::AdoptPanelHooks({reinterpret_cast<void**>(&g_set_sampler_state_original),
+        reinterpret_cast<void**>(&g_set_texture_original), reinterpret_cast<void**>(&g_set_pixel_shader_original),
+        reinterpret_cast<void*>(&SetSamplerStateHook), reinterpret_cast<void*>(&SetTextureHook),
+        reinterpret_cast<void*>(&SetPixelShaderHook)});
     CompileSharpShader();
     stats_window_text::Install(log);
-    // Local chat commands (/sort, /find...) and the inventory tools.
+    // Quick chat and the tree menu run their lines through the typed-line hook.
     btmod::chat::Install(log);
-    btmod::inventory::Install();
-    btmod::inventory::SetPanelTransformSource([]() -> std::optional<btmod::inventory::PanelTransform> {
-        const std::optional<Layout> layout = VisibleLayout();
-        if (!layout) return std::nullopt;
-        return btmod::inventory::PanelTransform{static_cast<float>(layout->native.left),
-            static_cast<float>(layout->native.top), static_cast<float>(layout->drawn.left),
-            static_cast<float>(layout->drawn.top), layout->scale};
-    });
     Log(L"Stats window scale hooks installed.");
     return true;
 }
@@ -1228,8 +1234,13 @@ void OnInterfaceDrawn()
     // panel's own texture, shader and filter bookkeeping never sees it.
     const btmod::overlay::DeviceCalls calls{
         g_set_texture_original, g_set_pixel_shader_original, g_set_sampler_state_original};
-    btmod::inventory::Frame(g_device, calls);
-    btmod::tree_menu::Frame(g_device, calls);
+    std::optional<btmod::tree_menu::PanelPlacement> placement;
+    if (const std::optional<Layout> layout = VisibleLayout())
+    {
+        placement = btmod::tree_menu::PanelPlacement{
+            static_cast<float>(layout->drawn.left), static_cast<float>(layout->drawn.top), layout->scale};
+    }
+    btmod::tree_menu::Frame(g_device, calls, placement);
     btmod::quickchat::Frame(g_device, calls);
     btmod::ui::inspector::Frame(g_device, calls);
 }

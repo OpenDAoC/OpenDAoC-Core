@@ -4,6 +4,7 @@
 
 #include <windows.h>
 
+#include <atomic>
 #include <filesystem>
 #include <fstream>
 #include <mutex>
@@ -34,7 +35,16 @@ namespace game
 {
 std::uintptr_t Base()
 {
-    return reinterpret_cast<std::uintptr_t>(GetModuleHandleW(kGameModuleName));
+    // Called from per-object hooks. GetModuleHandleW takes the loader lock and
+    // was a measurable share of the frame; the base never changes once loaded.
+    static std::atomic<std::uintptr_t> cached{0U};
+    std::uintptr_t base = cached.load(std::memory_order_relaxed);
+    if (base == 0U)
+    {
+        base = reinterpret_cast<std::uintptr_t>(GetModuleHandleW(kGameModuleName));
+        cached.store(base, std::memory_order_relaxed);
+    }
+    return base;
 }
 
 std::uintptr_t Address(std::uintptr_t va)

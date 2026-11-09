@@ -25,6 +25,8 @@ namespace DOL.GS.Bots
         private const int LandedRadius = 1500;
         private const long FailedLinkMilliseconds = 10 * 60_000;
         private const long UnlockCheckMilliseconds = 5000;
+        private const long HorseMountMilliseconds = 15_000;
+        private const int StragglerDistance = LandedRadius * 2;
 
         private List<TravelLeg> _legs;
         private int _legIndex;
@@ -87,6 +89,7 @@ namespace DOL.GS.Bots
             {
                 if (leader.CurrentRegionID == leg.Landing.Region && here.DistanceTo(leg.Landing) <= LandedRadius)
                 {
+                    BringStragglers(leader);
                     _legIndex++;
                     _legBoarded = false;
                     _boardGatherSince = -1;
@@ -96,6 +99,12 @@ namespace DOL.GS.Bots
                 if (now - _legStartedAt > LegTimeout(leg))
                 {
                     FailLeg(leader, leg, now, "never landed");
+                    return true;
+                }
+                // Nobody got on a horse: the sale was refused, so don't stand here for the whole ride.
+                if (leg.Kind == TravelLegKind.Horse && now - _legStartedAt > HorseMountMilliseconds)
+                {
+                    FailLeg(leader, leg, now, "never mounted");
                     return true;
                 }
                 brain.Halt();
@@ -137,6 +146,8 @@ namespace DOL.GS.Bots
             }
             _legBoarded = true;
             _legStartedAt = now;
+            // Those steps lead to where the leader no longer is; anyone left behind would pace them.
+            _trail.Clear();
             return true;
         }
 
@@ -157,6 +168,19 @@ namespace DOL.GS.Bots
             TravelLegKind.Recall => 30_000,
             _ => 20_000
         };
+
+        /// <summary>Members who missed the leg can't walk a horse route's distance: they rejoin at the landing.</summary>
+        private void BringStragglers(BotPlayer leader)
+        {
+            foreach (BotPlayer member in _members)
+            {
+                if (member == leader || !member.IsAlive || member.IsRiding || member.InCombat
+                    || member.ObjectState != GameObject.eObjectState.Active
+                    || member.CurrentRegion == leader.CurrentRegion && member.IsWithinRadius(leader, StragglerDistance))
+                    continue;
+                member.MoveTo(leader.CurrentRegionID, leader.X, leader.Y, leader.Z, leader.Heading);
+            }
+        }
 
         private void FailLeg(BotPlayer leader, TravelLeg leg, long now, string why)
         {

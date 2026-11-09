@@ -107,5 +107,107 @@ inline constexpr FunctionSymbol ChatAddLine{"ChatAddLine", 0x0047e8f3U, {0x83, 0
 using MoveItemFn = void(__cdecl*)(int to_slot, int from_slot, int count);
 inline constexpr FunctionSymbol MoveItem{"MoveItem", 0x0042aa21U, {0x55, 0x8b, 0xec, 0x51, 0x51, 0x83, 0x3d, 0x00}, 8};
 
+// TCP receive: takes one frame off the ring into 0x10477b8 and 0x9d9eca; no length check
+inline constexpr FunctionSymbol PacketFrameRead{"PacketFrameRead", 0x00427f4eU, {0x55, 0x8b, 0xec, 0x81, 0xec, 0x04, 0x01, 0x00, 0x00}, 9};
+
+// cdecl (buffer, opcode*, length*, session*, sequence*): copies a frame to the caller's 2060 byte stack buffer
+inline constexpr FunctionSymbol PacketRead{"PacketRead", 0x004281f0U, {0x55, 0x8b, 0xec, 0xe8, 0x56, 0xfd, 0xff, 0xff}, 8};
+
+// UDP: EAX datagram, EBX length*, cdecl (offset, size, buffer, opcode*, session*); returns next offset or 0
+inline constexpr FunctionSymbol UdpFrameRead{"UdpFrameRead", 0x004280daU, {0x55, 0x8b, 0xec, 0x81, 0xec, 0x04, 0x01, 0x00, 0x00}, 9};
+
+// ESI window (not checked); hides its controls at +0xBC and +0xC0
+inline constexpr FunctionSymbol HideControls{"HideControls", 0x005b5f0fU, {0x8b, 0x8e, 0xbc, 0x00, 0x00, 0x00}, 6};
+
+// receive ring write index
+inline constexpr DataSymbol PacketRingWrite{"PacketRingWrite", 0x01047768U};
+
+// receive ring read index
+inline constexpr DataSymbol PacketRingRead{"PacketRingRead", 0x0104776cU};
+
+// receive ring, 0x20000 bytes
+inline constexpr DataSymbol PacketRing{"PacketRing", 0x01007768U};
+
+// bytes taken off the ring
+inline constexpr DataSymbol PacketBytesConsumed{"PacketBytesConsumed", 0x01047790U};
+
+// cmp ecx, 0x28: world loop minimum frame time in 0.1 ms ticks (250 fps)
+inline constexpr CodeSymbol WorldFrameFloor{"WorldFrameFloor", 0x004435a1U, {0x83, 0xf9, 0x28}, 3};
+
+// __alldiv(ticks, 10): frame time in whole ms, dropping the remainder
+inline constexpr CallSiteSymbol WorldFrameDivide{"WorldFrameDivide", 0x004435edU, 0x00777d70U, {0xe8, 0x7e, 0x47, 0x33, 0x00}, 5};
+
+// frames per second cap, 125 in the file; every screen paces on it
+inline constexpr DataSymbol FrameRate{"FrameRate", 0x00998224U};
+
+// last frame's time in whole ms: game timers count this down
+inline constexpr DataSymbol FrameMs{"FrameMs", 0x00aa4c38U};
+
+// thiscall (other bound): grows this sphere {x,y,z,r} to hold other
+inline constexpr FunctionSymbol BoundMerge{"BoundMerge", 0x0067d6e0U, {0x83, 0xec, 0x1c, 0x8b, 0x54, 0x24, 0x20, 0xd9}, 8};
+
+// thiscall (bound, transform): this = bound moved by transform
+inline constexpr FunctionSymbol BoundTransform{"BoundTransform", 0x0067d800U, {0x83, 0xec, 0x18, 0x53, 0x8b, 0x5c, 0x24, 0x20}, 8};
+
+// thiscall: world transform (+0x6c) = parent's * local (+0x38)
+inline constexpr FunctionSymbol NodeUpdateWorld{"NodeUpdateWorld", 0x0067f240U, {0x56, 0x8b, 0xf1, 0x8b, 0x46, 0x24}, 6};
+
+// thiscall (out, vector): returns out
+inline constexpr FunctionSymbol MatrixMulVector{"MatrixMulVector", 0x00675f80U, {0x8b, 0x44, 0x24, 0x08, 0xd9, 0x41, 0x20, 0xd8}, 8};
+
+// thiscall (out, other): rotation[9] translation[3] scale; returns out
+inline constexpr FunctionSymbol TransformMul{"TransformMul", 0x006959d0U, {0x83, 0xec, 0x34, 0x8b, 0x44, 0x24, 0x3c, 0xd9}, 8};
+
+// float: below this distance two bounds share a centre
+inline constexpr DataSymbol BoundEpsilon{"BoundEpsilon", 0x0098bba4U};
+
+// object loop: advance one figure's animation (EAX figure index, cdecl float seconds)
+inline constexpr CallSiteSymbol FigureAdvanceCall{"FigureAdvanceCall", 0x004305c7U, 0x00472ff8U, {0xe8, 0x2c, 0x2a, 0x04, 0x00}, 5};
+
+// thiscall (float time, bool): a figure's scene graph update, virtual slot 0x48
+inline constexpr FunctionSymbol FigureUpdate{"FigureUpdate", 0x0046f803U, {0x56, 0x8b, 0xf1, 0x8a, 0x86, 0xec, 0x00, 0x00, 0x00}, 9};
+
+// fastcall (ECX index) -> object
+inline constexpr DataSymbol ObjectByIndex{"ObjectByIndex", 0x00435afaU};
+
+// figure root node by figure index; node world translation at +0x90
+inline constexpr DataSymbol FigureRoots{"FigureRoots", 0x020d6f28U};
+
+// low dword of the last world frame's time: changes once per frame
+inline constexpr DataSymbol FrameStamp{"FrameStamp", 0x02477e78U};
+
+// world state pointer; +100 is the local player's object index
+inline constexpr DataSymbol WorldState{"WorldState", 0x0104a7f0U};
+
+// cdecl (world state): updates every object once per world frame
+inline constexpr FunctionSymbol ObjectLoop{"ObjectLoop", 0x0042fcceU, {0x55, 0xb8, 0x90, 0x3f, 0x00, 0x00, 0x8d, 0x6c}, 8};
+
+// thiscall, virtual slot 0x7c: re-merges this node's children's bounds, then repeats on its parent
+inline constexpr FunctionSymbol NodeUpdateUpward{"NodeUpdateUpward", 0x00657520U, {0x8b, 0x01, 0x56, 0x8b, 0x71, 0x24}, 6};
+
+// thiscall (geometry, data, skin instance, state, bound), ret 0x14: draws one skinned mesh through its shader
+inline constexpr FunctionSymbol SkinnedDraw{"SkinnedDraw", 0x00664440U, {0x8b, 0x44, 0x24, 0x0c, 0x83, 0xec, 0x1c}, 7};
+
+// thiscall (geometry, ...5 more), ret 0x18: draws one unskinned mesh through its shader
+inline constexpr FunctionSymbol RigidDraw{"RigidDraw", 0x006641e0U, {0x51, 0x53, 0x55, 0x8b, 0x6c, 0x24, 0x10, 0x85}, 8};
+
+// in FUN_0042d398 after EBX/EAX/ECX hold the distance tiers: cmp byte ptr [edi+0xc46], 0
+inline constexpr CodeSymbol NativeLodThresholds{"NativeLodThresholds", 0x0042d473U, {0x80, 0xbf, 0x46, 0x0c, 0x00, 0x00, 0x00}, 7};
+
+// push 2: the client's update interval for its nearest LOD tier
+inline constexpr CodeSymbol NativeLodIntervalNear{"NativeLodIntervalNear", 0x0042d491U, {0x6a, 0x02}, 2};
+
+// push 3: the client's update interval for its middle LOD tier
+inline constexpr CodeSymbol NativeLodIntervalMid{"NativeLodIntervalMid", 0x0042d49dU, {0x6a, 0x03}, 2};
+
+// push 4: the client's update interval for its far LOD tier
+inline constexpr CodeSymbol NativeLodIntervalFar{"NativeLodIntervalFar", 0x0042d4a5U, {0x6a, 0x04}, 2};
+
+// cdecl (object index, x, y, z, heading, ...): sets a figure's position and orientation
+inline constexpr FunctionSymbol PlaceFigure{"PlaceFigure", 0x004356c3U, {0x55, 0x8b, 0xec, 0x8b, 0x4d, 0x08}, 6};
+
+// frames so far this second; the client's LOD staggers on it
+inline constexpr DataSymbol FrameCounter{"FrameCounter", 0x00aa4c54U};
+
 }  // namespace sym
 }  // namespace btmod::game1127

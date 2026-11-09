@@ -111,7 +111,9 @@ namespace DOL.GS.Services
 				string.IsNullOrWhiteSpace(Properties.RVR_KILL_FEED_SECRET) ||
 				killedPlayer.Realm == eRealm.None ||
 				killerPlayer.Realm == eRealm.None ||
-				killedPlayer.Realm == killerPlayer.Realm)
+				killedPlayer.Realm == killerPlayer.Realm ||
+				IsAutoBot(killedPlayer) ||
+				IsAutoBot(killerPlayer))
 			{
 				return;
 			}
@@ -203,6 +205,7 @@ namespace DOL.GS.Services
 		public static void QueueLevelUpEvent(GamePlayer player)
 		{
 			if (player?.Client?.Account == null ||
+				IsAutoBot(player) ||
 				player.Client.Account.PrivLevel != (uint)ePrivLevel.Player ||
 				player.IsAnonymous ||
 				player.Realm == eRealm.None ||
@@ -231,6 +234,11 @@ namespace DOL.GS.Services
 						: !string.IsNullOrWhiteSpace(player.CurrentRegion?.Description) ? player.CurrentRegion.Description : "Unknown"
 				}
 			});
+		}
+
+		private static bool IsAutoBot(GamePlayer player)
+		{
+			return player is DOL.GS.Bots.BotPlayer bot && (bot.IsAutonomous || bot.AutoBot != null);
 		}
 
 		private static bool TryQueueKillFeedEvent(RvrKillFeedEvent killEvent)

@@ -6,7 +6,6 @@
 #include "btmod/chat.h"
 #include "btmod/game.h"
 #include "btmod/game1127_symbols.generated.h"
-#include "btmod/inventory.h"
 #include "btmod/tree_menu_icon.generated.h"
 #include "btmod/ui.h"
 
@@ -98,6 +97,7 @@ const D3DCOLOR kHeader = Premultiplied(214, 178, 102, 1.0f);
 
 std::vector<Entry> g_entries;
 bool g_loaded{};
+bool g_enabled{};
 bool g_fonts_loaded{};
 overlay::TextCache g_text{64};
 
@@ -132,9 +132,8 @@ std::string Trim(const std::string& text)
     return text.substr(first, last - first + 1);
 }
 
-const char* const kDefaultConfig =
-    "# Blackthorn tree menu (the tree button on the Stats panel's tab bar).\n"
-    "# One entry per line: Label = /command. A line of - draws a divider.\n"
+// Used when btmod-menu.txt lists no entries of its own.
+const char* const kDefaultEntries =
     "Craft = /craft\n"
     "Map = /btmap\n"
     "Items = /items\n"
@@ -143,18 +142,12 @@ const char* const kDefaultConfig =
     "-\n"
     "Wiki = /wiki\n";
 
-void LoadEntries()
+// The button is opt-in: only "enabled = on" in btmod-menu.txt turns it on.
+void LoadConfig()
 {
     if (g_loaded) return;
     g_loaded = true;
-    const std::filesystem::path file = GameDir() / L"btmod-menu.txt";
-    std::error_code error;
-    if (!std::filesystem::exists(file, error))
-    {
-        std::ofstream out(file, std::ios::trunc);
-        out << kDefaultConfig;
-    }
-    std::ifstream in(file);
+    std::ifstream in(GameDir() / L"btmod-menu.txt");
     std::string line;
     std::vector<Entry> entries;
     const auto parse = [&entries](const std::string& raw) {
@@ -169,6 +162,11 @@ void LoadEntries()
         if (equals == std::string::npos) return;
         Entry entry{Trim(text.substr(0, equals)), Trim(text.substr(equals + 1))};
         if (entry.label.empty() || entry.command.empty()) return;
+        if (_stricmp(entry.label.c_str(), "enabled") == 0)
+        {
+            g_enabled = _stricmp(entry.command.c_str(), "on") == 0;
+            return;
+        }
         if (entry.command[0] != '/') entry.command.insert(entry.command.begin(), '/');
         entries.push_back(std::move(entry));
     };
@@ -176,7 +174,7 @@ void LoadEntries()
         while (std::getline(in, line)) parse(line);
     if (entries.empty())
     {
-        std::string defaults = kDefaultConfig;
+        std::string defaults = kDefaultEntries;
         std::size_t start = 0;
         while (start < defaults.size())
         {
@@ -257,16 +255,15 @@ bool ArrangeTabs()
     return true;
 }
 
-std::optional<View> CurrentView(IDirect3DDevice9* device)
+std::optional<View> CurrentView(IDirect3DDevice9* device, const std::optional<PanelPlacement>& panel)
 {
-    const std::optional<inventory::PanelTransform> panel = inventory::StatsPanelTransform();
     if (!panel) return std::nullopt;
     D3DVIEWPORT9 viewport{};
     const ui::Rect screen = ui::Screen();
     if (FAILED(device->GetViewport(&viewport)) || screen.width <= 0 || screen.height <= 0) return std::nullopt;
     View view;
-    view.drawn_x = panel->drawn_left;
-    view.drawn_y = panel->drawn_top;
+    view.drawn_x = panel->left;
+    view.drawn_y = panel->top;
     view.scale = panel->scale > 0.0f ? panel->scale : 1.0f;
     view.vx = static_cast<float>(viewport.X);
     view.vy = static_cast<float>(viewport.Y);
@@ -551,13 +548,14 @@ void Draw(IDirect3DDevice9* device, const overlay::DeviceCalls& calls, const Vie
 }
 }  // namespace
 
-void Frame(IDirect3DDevice9* device, const overlay::DeviceCalls& calls)
+void Frame(IDirect3DDevice9* device, const overlay::DeviceCalls& calls, std::optional<PanelPlacement> panel)
 {
     if (device == nullptr) return;
-    LoadEntries();
+    LoadConfig();
+    if (!g_enabled) return;
     LoadFonts();
     EnsureSubclass();
-    std::optional<View> view = CurrentView(device);
+    std::optional<View> view = CurrentView(device, panel);
     if (view && !ArrangeTabs()) view.reset();
     bool open{};
     {

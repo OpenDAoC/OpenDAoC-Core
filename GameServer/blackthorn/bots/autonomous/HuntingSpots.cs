@@ -18,6 +18,8 @@ namespace DOL.GS.Bots
         public int AverageLevel { get; init; }
         /// <summary>Colours outside the party's band it was chosen with, for want of anything better.</summary>
         public int ConSlack { get; init; }
+        /// <summary>Prey within <see cref="HuntingSpots.AreaRadius"/>, the supply the camp can draw on.</summary>
+        public int AreaPrey { get; init; }
         public double Score { get; set; }
 
         public override string ToString() => $"region {Region} ({Center.X:0},{Center.Y:0}) lvl~{AverageLevel}, {Prey} prey, score {Score:0.0}";
@@ -43,6 +45,8 @@ namespace DOL.GS.Bots
         };
         /// <summary>How far from a spot's centre the party pulls.</summary>
         public const int CampRadius = 1800;
+        /// <summary>How far around a camp counts as its supply of monsters.</summary>
+        public const int AreaRadius = 6000;
         /// <summary>A camp with someone else this close to it is taken.</summary>
         public const int TakenRadius = 4000;
 
@@ -181,6 +185,10 @@ namespace DOL.GS.Bots
         private static int RequiredPrey(int partySize, double minimumScale)
             => Math.Max(MinimumPrey(1) - 2, (int)Math.Ceiling(MinimumPrey(partySize) * minimumScale));
 
+        /// <summary>Prey needed around a camp: groups clear a camp fast, so they need twice their camp minimum in the area.</summary>
+        private static int RequiredAreaPrey(int partySize, double minimumScale)
+            => partySize >= 3 && minimumScale >= 1 ? 2 * MinimumPrey(partySize) : RequiredPrey(partySize, minimumScale); // Sparse areas fall back to the camp minimum.
+
         private static List<HuntingSpot> RankCore(ushort region, IEnumerable<SpotMob> mobs, int partyLevel, int partySize, Vector3 from,
             Func<double> random, int conSlack, double minimumScale, bool scoreDistance, bool sort)
         {
@@ -255,14 +263,32 @@ namespace DOL.GS.Bots
                 if (preyCount < minimum || danger > 0)
                     continue;
 
+                int areaPrey = 0;
+                int areaCells = (int) Math.Ceiling(AreaRadius / (double) CellSize);
+                for (int dx = -areaCells; dx <= areaCells; dx++)
+                {
+                    for (int dy = -areaCells; dy <= areaCells; dy++)
+                    {
+                        if (!cells.TryGetValue((key.x + dx, key.y + dy), out List<SpotMob> near))
+                            continue;
+                        foreach (SpotMob mob in near)
+                            if (Vector2.DistanceSquared(new(mob.Position.X, mob.Position.Y), anchor2) <= AreaRadius * (float) AreaRadius
+                                && PreyInBand(mob, ConOf(partyLevel, mob.Level), min, max, onlyBlues, blueYellowOnly))
+                                areaPrey++;
+                    }
+                }
+                if (areaPrey < RequiredAreaPrey(partySize, minimumScale))
+                    continue;
+
                 int averageLevel = (int) Math.Round(levels / (double) preyCount);
 
                 // The party's own colours count most: a field of blues is no camp for a group.
                 double score = Math.Min(weight, 10 * 2 * MinimumPrey(partySize))
+                    + Math.Min(areaPrey, 4 * MinimumPrey(partySize)) // Bigger areas win, and last longer.
                     - (scoreDistance ? Vector2.Distance(new(from.X, from.Y), new(anchor.X, anchor.Y)) / DistancePerPoint : 0)
                     + (random?.Invoke() ?? 0) * 15;   // Not every party at this level picks the same field.
 
-                spots.Add(new HuntingSpot { Region = region, Center = anchor, Prey = preyCount, Danger = danger, AverageLevel = averageLevel, Score = score, ConSlack = conSlack });
+                spots.Add(new HuntingSpot { Region = region, Center = anchor, Prey = preyCount, Danger = danger, AverageLevel = averageLevel, Score = score, ConSlack = conSlack, AreaPrey = areaPrey });
             }
 
             if (sort) spots.Sort((a, b) => b.Score.CompareTo(a.Score));
@@ -325,9 +351,10 @@ namespace DOL.GS.Bots
                         static input => RankCore(input.Region, input.Mobs, input.Level, input.Size, Vector3.Zero,
                             null, input.Slack, 0, scoreDistance: false, sort: false));
                     int minimum = RequiredPrey(request.Size, request.Scale);
+                    int areaMinimum = RequiredAreaPrey(request.Size, request.Scale);
                     List<HuntingSpot> selected = new();
                     foreach (HuntingSpot spot in geometry)
-                        if (spot.Prey >= minimum) selected.Add(spot);
+                        if (spot.Prey >= minimum && spot.AreaPrey >= areaMinimum) selected.Add(spot);
                     // Filter in original cell order before sorting. Sorting the raw
                     // geometry first would change equal-score ordering and associate
                     // a party's random rolls with different camps.
@@ -337,7 +364,7 @@ namespace DOL.GS.Bots
 
             return spots.Select(spot => new HuntingSpot
             {
-                Region = spot.Region, Center = spot.Center, Prey = spot.Prey, Danger = spot.Danger, AverageLevel = spot.AverageLevel, ConSlack = spot.ConSlack,
+                Region = spot.Region, Center = spot.Center, Prey = spot.Prey, Danger = spot.Danger, AverageLevel = spot.AverageLevel, ConSlack = spot.ConSlack, AreaPrey = spot.AreaPrey,
                 Score = spot.Score - Vector2.Distance(new(from.X, from.Y), new(spot.Center.X, spot.Center.Y)) / DistancePerPoint + (random?.Invoke() ?? 0) * 15
             }).OrderByDescending(spot => spot.Score).ToList();
         }

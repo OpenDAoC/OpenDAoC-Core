@@ -51,6 +51,8 @@ namespace DOL.GS.Bots
         public int PreyAtSpot;
         /// <summary>Fewer monsters than this at the camp and it is running dry.</summary>
         public int PreyToStay;
+        /// <summary>How long the leader's search for a pull has been coming up empty, or 0.</summary>
+        public long MillisecondsNothingPullable;
         public bool ArrivedAtSpot;
         public bool ArrivedInTown;
         public bool TownErrandsDone;
@@ -89,6 +91,8 @@ namespace DOL.GS.Bots
         public const int LevelsBetweenTownVisits = 5;
         /// <summary>Give up on a camp that has had too little to pull for this long.</summary>
         public const long EmptySpotMilliseconds = 30_000;
+        /// <summary>Leave a camp after this long with nothing to pull, however many monsters it still counts.</summary>
+        public const long NothingPullableMilliseconds = 60_000;
         /// <summary>Give up on a journey that takes longer than this.</summary>
         public const long TravelTimeoutMilliseconds = 15 * 60_000;
         /// <summary>Wait this long after finding no spot before looking again.</summary>
@@ -223,7 +227,7 @@ namespace DOL.GS.Bots
                         Set(BotActivity.Wandering, "moving on");
                     else if (s.SpotOutlevelled)
                         Set(BotActivity.ChoosingSpot, "outlevelled the camp");
-                    else if (UpdateEmpty(s))
+                    else if (UpdateEmpty(s) || s.MillisecondsNothingPullable >= NothingPullableMilliseconds)
                         Set(s.Wanders ? BotActivity.Wandering : BotActivity.ChoosingSpot, "camp is empty");
                     break;
 
