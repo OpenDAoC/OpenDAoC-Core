@@ -571,6 +571,78 @@ DLLEXPORT dtStatus FindClosestPointInBox(dtNavMeshQuery *query, float boxCenter[
 	return DT_FAILURE | detailFlags;
 }
 
+class dtHighestPointQuery : public dtPolyQuery
+{
+	const dtNavMeshQuery* m_query;
+	const float* m_referencePos;
+	const float* m_boxMin;
+	const float* m_boxMax;
+	float m_highest[3]{};
+	bool m_found = false;
+
+public:
+	dtHighestPointQuery(const dtNavMeshQuery* query, const float* referencePos, const float* boxMin, const float* boxMax)
+		: m_query(query), m_referencePos(referencePos), m_boxMin(boxMin), m_boxMax(boxMax)
+	{
+	}
+
+	void process(const dtMeshTile* tile, dtPoly** polys, dtPolyRef* refs, int count) override
+	{
+		dtIgnoreUnused(tile);
+		for (int i = 0; i < count; ++i)
+		{
+			if (polys[i]->getType() != DT_POLYTYPE_GROUND)
+				continue;
+
+			float point[3];
+			if (dtStatusFailed(m_query->closestPointOnPoly(refs[i], m_referencePos, point, nullptr)))
+				continue;
+
+			bool isInsideBox = true;
+			for (int axis = 0; axis < 3; ++axis)
+			{
+				constexpr float BOX_TOLERANCE = 1e-4f;
+				if (point[axis] < m_boxMin[axis] - BOX_TOLERANCE || point[axis] > m_boxMax[axis] + BOX_TOLERANCE)
+				{
+					isInsideBox = false;
+					break;
+				}
+			}
+
+			if (isInsideBox && (!m_found || point[1] > m_highest[1]))
+			{
+				dtVcopy(m_highest, point);
+				m_found = true;
+			}
+		}
+	}
+
+	bool found() const { return m_found; }
+	const float* highest() const { return m_highest; }
+};
+
+DLLEXPORT dtStatus FindHighestPointInBox(dtNavMeshQuery *query, float boxCenter[], float boxExtents[], float referencePos[], dtPolyFlags queryFilter[], float *outputVector)
+{
+	if (!query || !boxCenter || !boxExtents || !referencePos || !queryFilter || !outputVector)
+		return DT_FAILURE | DT_INVALID_PARAM;
+
+	dtQueryFilter filter;
+	filter.setIncludeFlags(queryFilter[0]);
+	filter.setExcludeFlags(queryFilter[1]);
+
+	float boxMin[3];
+	float boxMax[3];
+	dtVsub(boxMin, boxCenter, boxExtents);
+	dtVadd(boxMax, boxCenter, boxExtents);
+	dtHighestPointQuery highestQuery(query, referencePos, boxMin, boxMax);
+	dtStatus status = query->queryPolygons(boxCenter, boxExtents, &filter, &highestQuery);
+	if (dtStatusFailed(status) || !highestQuery.found())
+		return DT_FAILURE | (status & DT_STATUS_DETAIL_MASK);
+
+	dtVcopy(outputVector, highestQuery.highest());
+	return DT_SUCCESS | (status & DT_STATUS_DETAIL_MASK);
+}
+
 DLLEXPORT dtStatus HasLineOfSight(dtNavMeshQuery* query, float start[], float end[], float polyPickExt[], dtPolyFlags queryFilter[], bool *hasLos, float *outputVector)
 {
 	dtQueryFilter filter;

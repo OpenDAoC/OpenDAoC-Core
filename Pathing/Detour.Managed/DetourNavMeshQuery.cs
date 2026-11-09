@@ -213,6 +213,28 @@ namespace OpenDAoC.Pathing
             return FindClosestPointInBox(worldCenter, extents, origin, filters);
         }
 
+        public Vector3? FindHighestPointInBox(
+            Vector3 boxCenter,
+            Vector3 boxExtents,
+            Vector3 referencePos,
+            ReadOnlySpan<EDtPolyFlags> filters)
+        {
+            using var lease = Acquire();
+
+            Span<float> centerFloats = stackalloc float[3];
+            Span<float> extents = stackalloc float[3];
+            Span<float> referenceFloats = stackalloc float[3];
+            Span<float> outVec = stackalloc float[3];
+            RecastCoords.FillRecastFloats(boxCenter, centerFloats);
+            RecastCoords.FillRecastFloats(boxExtents, extents);
+            RecastCoords.FillRecastFloats(referencePos, referenceFloats);
+
+            EDtStatus status = DetourNative.FindHighestPointInBox(
+                _query, centerFloats, extents, referenceFloats, filters, outVec);
+
+            return status.Succeeded() ? RecastCoords.FromRecastFloats(outVec) : null;
+        }
+
         public bool HasLineOfSight(Vector3 start, Vector3 end, Vector3 halfExtents, ReadOnlySpan<EDtPolyFlags> filters)
         {
             using var lease = Acquire();

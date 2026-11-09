@@ -759,6 +759,22 @@ namespace DOL.GS
             );
         }
 
+        public override Vector3? GetHighestRoofAbove(Zone zone, Vector3 position, float maxHeight, EDtPolyFlags[] filters)
+        {
+            const float RADIUS = 3f;
+            const float MIN_HEIGHT = 20f;
+            if (maxHeight < MIN_HEIGHT || !TryGetQuery(zone, out DetourNavMeshQuery query))
+                return null;
+
+            float height = maxHeight - MIN_HEIGHT;
+            return query.FindHighestPointInBox(
+                new(position.X, position.Y, position.Z + MIN_HEIGHT + height * 0.5f),
+                new(RADIUS, RADIUS, height * 0.5f),
+                position,
+                filters
+            );
+        }
+
         public override Vector3? GetFloorBeneath(Zone zone, Vector3 position, float maxDepth, EDtPolyFlags[] filters)
         {
             const float RADIUS = 3f;

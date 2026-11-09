@@ -25,6 +25,7 @@ namespace DOL.GS
         Vector3? GetClosestPoint(Zone zone, Vector3 position, float xRange, float yRange, float zRange, EDtPolyFlags[] filters);
         Vector3? GetClosestPointInBounds(Zone zone, Vector3 origin, Vector3 minOffset, Vector3 maxOffset, EDtPolyFlags[] filters);
         Vector3? GetRoofAbove(Zone zone, Vector3 position, float maxHeight, EDtPolyFlags[] filters);
+        Vector3? GetHighestRoofAbove(Zone zone, Vector3 position, float maxHeight, EDtPolyFlags[] filters);
         Vector3? GetFloorBeneath(Zone zone, Vector3 position, float maxDepth, EDtPolyFlags[] filters);
         bool TryGetSurfaceFlags(Zone zone, Vector3 position, out EDtPolyFlags flags);
         bool TrySnapToMesh(Zone zone, ref Vector3 position, float range);

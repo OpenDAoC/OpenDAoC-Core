@@ -78,6 +78,11 @@ namespace DOL.GS
             return position;
         }
 
+        public virtual Vector3? GetHighestRoofAbove(Zone zone, Vector3 position, float maxHeight, EDtPolyFlags[] filters)
+        {
+            return null;
+        }
+
         public virtual Vector3? GetFloorBeneath(Zone zone, Vector3 position, float maxDepth, EDtPolyFlags[] filters)
         {
             return position;

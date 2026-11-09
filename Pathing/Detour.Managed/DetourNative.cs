@@ -99,6 +99,16 @@ namespace OpenDAoC.Pathing
 
         [LibraryImport(LIBRARY_NAME)]
         [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        public static partial EDtStatus FindHighestPointInBox(
+            IntPtr queryPtr,
+            ReadOnlySpan<float> boxCenter,
+            ReadOnlySpan<float> boxExtents,
+            ReadOnlySpan<float> referencePos,
+            ReadOnlySpan<EDtPolyFlags> filter,
+            Span<float> outputVector);
+
+        [LibraryImport(LIBRARY_NAME)]
+        [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial EDtStatus HasLineOfSight(
             IntPtr query,
             ReadOnlySpan<float> start,

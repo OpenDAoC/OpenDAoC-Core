@@ -428,6 +428,25 @@ namespace DOL.GS
 			if (GroundTarget == null)
 				return;
 
+			if (this is GameSiegeCatapult or GameSiegeBallista or GameSiegePalintone or GameSiegeTrebuchet)
+			{
+				Zone targetZone = TargetObject?.CurrentZone ?? CurrentRegion?.GetZone(GroundTarget.X, GroundTarget.Y);
+				if (targetZone?.IsPathfindingEnabled == true)
+				{
+					var roof = PathfindingProvider.Instance.GetHighestRoofAbove(
+						targetZone,
+						new(GroundTarget.X, GroundTarget.Y, GroundTarget.Z),
+						1024f,
+						PathfindingProvider.Instance.DefaultFilters);
+
+					if (roof.HasValue && roof.Value.Z > GroundTarget.Z)
+					{
+						SetGroundTarget((int)roof.Value.X, (int)roof.Value.Y, (int)roof.Value.Z);
+						TargetObject = null;
+					}
+				}
+			}
+
 			//Range Checks
 			if (MinAttackRange != -1 && this.GetDistanceTo(GroundTarget) < MinAttackRange)
 			{
