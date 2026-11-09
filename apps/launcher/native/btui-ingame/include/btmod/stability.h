@@ -1,0 +1,43 @@
+// Crash guards and frame-time telemetry for game1127.dll.
+//
+// Each guard closes one crash seen in the field (see stability_win.cpp).
+// btmod-stability.txt next to game1127.dll turns features on or off, one
+// `<feature> on|off` per line:
+//
+//   packet-guard   drop TCP/UDP frames too long for the client's buffers (on)
+//   esc-guard      survive Esc on a screen whose window never loaded (on)
+//   perf           write frame-time statistics to btmod-perf.log (off)
+//   fps-cap <n>    world frame rate cap; 0 keeps the client's own 125 (1000)
+//   sse-math       SSE versions of the scene graph's hottest math (on)
+//   geometry-fastpath  skip the Stats panel's lock for scene geometry (on)
+//   crowd-lod      update far figures' skeletons less often in crowds (on)
+//   bound-defer    merge a crowd's bounds once per frame instead of per figure (on)
+//   d3d-thread     run Direct3D calls on a second thread (on)
+//   crowd-cap <n>  draw only the nearest n figures; 0 draws them all (0)
+//   impostor-dist <n>  draw figures past n units from the camera as sprites; 0 is off (0)
+//   impostor-refresh <n>  redraw a sprite every n frames (4)
+#pragma once
+
+#include "btmod/game.h"
+
+namespace btmod::stability
+{
+// device_vtable: the IDirect3DDevice9 vtable. May be null, which only disables
+// perf. MinHook must be initialized.
+bool Install(LogFunction log, void** device_vtable);
+
+// Whether figure `index` advanced its skeleton this frame: 1 yes, 0 no, -1 unknown.
+int FigureUpdateState(int index);
+
+// The local player's figure index, 0 until it is known.
+int PlayerFigure();
+
+// True unless btmod-stability.txt turns d3d-thread off.
+bool WantsD3dQueue();
+
+// True when perf is on: the telemetry owns the Present hook.
+bool OwnsPresent();
+
+// False only when btmod-stability.txt turns geometry-fastpath off.
+bool FastGeometryHook();
+}  // namespace btmod::stability

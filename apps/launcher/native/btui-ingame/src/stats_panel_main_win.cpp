@@ -7,11 +7,15 @@
 // in stats_window_scale_win.cpp and the text in stats_window_{text,fonts}_win.cpp.
 #include "stats_window_scale_win.h"
 
+#include "btmod/d3d_queue.h"
+#include "btmod/stability.h"
+
 #include <windows.h>
 
 #include <d3d9.h>
 #include <MinHook.h>
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <filesystem>
@@ -43,7 +47,7 @@ void Log(const wchar_t* message)
 
 // The device methods the panel hooks, read from a throwaway device's vtable:
 // every device of the process shares it.
-bool FindDeviceMethods(btui::stats_window::DeviceMethods* methods)
+bool FindDeviceMethods(btui::stats_window::DeviceMethods* methods, void*** device_vtable)
 {
     const HMODULE d3d9 = GetModuleHandleW(L"d3d9.dll");
     const auto create = d3d9 != nullptr
@@ -83,6 +87,10 @@ bool FindDeviceMethods(btui::stats_window::DeviceMethods* methods)
         void** vtable = *reinterpret_cast<void***>(device);
         *methods = {vtable[kSetSamplerStateVtableIndex], vtable[kSetTextureVtableIndex],
             vtable[kSetPixelShaderVtableIndex]};
+        // A copy: the table does not outlive this throwaway device.
+        static void* vtable_copy[119]{};
+        std::copy_n(vtable, 119, vtable_copy);
+        *device_vtable = vtable_copy;
         found = true;
         device->Release();
     }
@@ -101,13 +109,20 @@ DWORD WINAPI Initialize(void*)
         {
             const MH_STATUS status = MH_Initialize();
             btui::stats_window::DeviceMethods methods;
+            void** device_vtable{};
             if ((status != MH_OK && status != MH_ERROR_ALREADY_INITIALIZED) ||
-                !FindDeviceMethods(&methods))
+                !FindDeviceMethods(&methods, &device_vtable))
             {
                 Log(L"Stats window scale: could not prepare its hooks.");
                 return 1U;
             }
-            btui::stats_window::Install(&Log, methods);
+            btmod::stability::Install(&Log, device_vtable);
+            const bool panel = btui::stats_window::Install(&Log, methods);
+            if (panel && btmod::stability::WantsD3dQueue())
+            {
+                btmod::d3d_queue::Install(&Log, device_vtable, !btmod::stability::OwnsPresent());
+                btmod::d3d_queue::InstallImpostors(&Log);
+            }
             return 0U;
         }
         Sleep(100);

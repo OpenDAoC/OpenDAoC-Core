@@ -163,6 +163,8 @@ if(WIN32 AND BTUI_BUILD_BRIDGE)
         src/btmod/inventory_overlay_win.cpp
         src/btmod/text_input_win.cpp
         src/btmod/tree_menu_win.cpp
+        src/btmod/stability_win.cpp
+        src/btmod/d3d_queue_win.cpp
     )
     target_include_directories(btmod_core PUBLIC include)
     target_compile_definitions(btmod_core PRIVATE

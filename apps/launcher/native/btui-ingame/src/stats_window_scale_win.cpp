@@ -2,6 +2,8 @@
 
 #include "stats_window_text_win.h"
 #include "btui/tooltip_placement.h"
+#include "btmod/d3d_queue.h"
+#include "btmod/stability.h"
 #include "btmod/game1127_symbols.generated.h"
 #include "btmod/patch.h"
 #include "btmod/chat.h"
@@ -628,6 +630,14 @@ TooltipTransform MakeTooltipTransform(const RECT& tooltip, const Layout& layout)
 
 void __stdcall RenderGeometryHook(void* geometry)
 {
+    // Nearly every draw is scene geometry, not the panel. These flags are only
+    // written on the game thread, so the common case needs no lock.
+    if (btmod::stability::FastGeometryHook() && !g_held_item_drawing && !g_tooltip_drawing &&
+        g_panel_draw_depth == 0)
+    {
+        g_render_geometry_original(geometry);
+        return;
+    }
     float scale = 1.0f;
     float offset_x = 0.0f;
     float offset_y = 0.0f;
@@ -833,6 +843,10 @@ bool Install(LogFunction log, const DeviceMethods& device_methods)
         Log(L"Stats window scale: not installed (see btmod.log).");
         return false;
     }
+    btmod::d3d_queue::AdoptPanelHooks({reinterpret_cast<void**>(&g_set_sampler_state_original),
+        reinterpret_cast<void**>(&g_set_texture_original), reinterpret_cast<void**>(&g_set_pixel_shader_original),
+        reinterpret_cast<void*>(&SetSamplerStateHook), reinterpret_cast<void*>(&SetTextureHook),
+        reinterpret_cast<void*>(&SetPixelShaderHook)});
     CompileSharpShader();
     stats_window_text::Install(log);
     // Local chat commands (/sort, /find...) and the inventory tools.
