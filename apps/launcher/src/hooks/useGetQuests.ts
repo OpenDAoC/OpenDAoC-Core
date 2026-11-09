@@ -27,8 +27,9 @@ import { subscribeBTStore } from "../btui/hooks/useBTStore";
 const PLAYER_QUESTS_KEY = "sharedPlayerQuests";
 const QUEST_CATALOG_KEY = "sharedQuestCatalog";
 /** Refetches this close together (several windows answering one
- * RefetchQuests push) share the first one's answer. */
-const SHARED_REFETCH_MS = 3000;
+ * RefetchQuests push) share the first one's answer. Keep it short: a push
+ * means the list changed, so an answer from before it is wrong. */
+const SHARED_REFETCH_MS = 1000;
 
 export function applyQuestProgressUpdate(
   quests: Quest[] | undefined,
@@ -298,7 +299,16 @@ export function useGetQuests() {
       );
       // Every window gets the same push; keep the shared copy current too so
       // a window opened later starts from it, not from a stale list.
-      if (next) writeSharedQuests(PLAYER_QUESTS_KEY, playerInfo.name, next);
+      // Keep the last fetch's time: this patches a list, it doesn't make it a
+      // fresh server answer. Stamping it now made the RefetchQuests that
+      // follows a turn-in reuse this list, which still held the quest.
+      if (next)
+        writeSharedQuests(
+          PLAYER_QUESTS_KEY,
+          playerInfo.name,
+          next,
+          readSharedQuests(PLAYER_QUESTS_KEY, playerInfo.name)?.at ?? 0,
+        );
     },
     [playerInfo?.name, queryClient],
   );

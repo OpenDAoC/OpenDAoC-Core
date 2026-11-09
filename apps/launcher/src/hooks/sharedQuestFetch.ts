@@ -33,9 +33,14 @@ export function readSharedQuests<T>(
   return entry && entry.owner === owner ? entry : null;
 }
 
-export function writeSharedQuests<T>(key: string, owner: string, data: T) {
+export function writeSharedQuests<T>(
+  key: string,
+  owner: string,
+  data: T,
+  at: number = Date.now(),
+) {
   setBTStoreState({
-    [key]: { owner, at: Date.now(), data } as unknown as BTStoreValue,
+    [key]: { owner, at, data } as unknown as BTStoreValue,
   });
 }
 
