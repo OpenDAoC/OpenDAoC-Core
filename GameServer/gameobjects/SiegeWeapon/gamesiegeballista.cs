@@ -27,8 +27,6 @@ namespace DOL.GS
 	/// </summary>
 	public class GameSiegeBallista : GameSiegeWeapon
 	{
-		private FireLosCheckListener _fireLosCheckListener;
-
 		public GameSiegeBallista() : base()
 		{
 			MeleeDamageType = eDamageType.Thrust;
@@ -64,35 +62,6 @@ namespace DOL.GS
 					}
 				}
 			}*/
-			_fireLosCheckListener = new(this);
-		}
-
-		public override void Fire()
-		{
-			if (TargetObject == null)
-				return;
-
-			if (Owner != null && TargetObject != null)
-			{
-				// The client always reports LoS from the ballista itself, so client checks start from the owner.
-				GameObject source = ServerLineOfSight.IsAuthoritative(this, TargetObject) ? this : Owner;
-				LosCheckHandler.Request(source, TargetObject, _fireLosCheckListener, Owner);
-			}
-		}
-
-		public void FireAfterLosCheck(ushort targetId)
-		{
-			// Doesn't handle target changes during LoS checks.
-			if (TargetObject != CurrentRegion.GetObject(targetId))
-				return;
-
-			if (!GameServer.ServerRules.IsAllowedToAttack(Owner, TargetObject as GameLiving, true))
-			{
-				Owner.Out.SendMessage("You cannot attack that!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
-			base.Fire();
 		}
 
 		public override void DoDamage()
@@ -160,24 +129,6 @@ namespace DOL.GS
 		{
 			//todo check if bullet
 			return base.ReceiveItem(source, item);
-		}
-
-		private class FireLosCheckListener : ILosCheckListener
-		{
-			private GameSiegeBallista _owner;
-
-			public FireLosCheckListener(GameSiegeBallista owner)
-			{
-				_owner = owner;
-			}
-
-			public void HandleLosCheckResponse(GamePlayer player, LosCheckResponse response, ushort targetId)
-			{
-				if (response is LosCheckResponse.True)
-					_owner.FireAfterLosCheck(targetId);
-				else if (response is LosCheckResponse.False)
-					_owner.Owner?.Out.SendMessage("Target is not in view!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
-			}
 		}
 	}
 }

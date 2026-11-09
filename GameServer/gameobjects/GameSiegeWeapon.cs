@@ -279,12 +279,6 @@ namespace DOL.GS
 				return;
 			} 
 
-			if (ServerLineOfSight.IsAuthoritative(this, Owner.TargetObject) ? !ServerLineOfSight.HasLineOfSight(this, Owner.TargetObject) : !Owner.TargetInView)
-			{
-				Owner.Out.SendMessage("Target is not in view!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
-				return;
-			} 
-
 			//Range Checks
 			if (MinAttackRange != -1 && this.GetDistanceTo(Owner.TargetObject) < MinAttackRange)
 			{
