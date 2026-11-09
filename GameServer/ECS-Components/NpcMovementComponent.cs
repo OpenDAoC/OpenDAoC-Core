@@ -69,7 +69,7 @@ namespace DOL.GS
         /// path's own limit.
         /// </summary>
         public double PathSpeedMultiplier { get; set; } = 1.0;
-        public override short MaxSpeed => FixedSpeed ? MaxSpeedBase : base.MaxSpeed;
+        public override short MaxSpeed => FixedSpeed && !Owner.IsNamed ? MaxSpeedBase : base.MaxSpeed;
         public bool IsMovingOnPath => IsFlagSet(MovementState.OnPath);
         public bool IsDestinationValid { get; private set; }
         public bool IsAtDestination => !IsDestinationValid || (_destination - _ownerPosition).LengthSquared() < 1.0f;

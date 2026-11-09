@@ -10,12 +10,11 @@ namespace DOL.GS
 
         public StatDebuffECSEffect(in ECSGameEffectInitParams initParams) : base(initParams)
         {
-            // Only unbreakable snares (like roots, crippling poison) should trigger immunity
             if (initParams.SpellHandler.Spell.SpellType is eSpellType.UnbreakableSpeedDecrease)
-            {
                 TriggersImmunity = true;
-                ImmunityDuration = 60000; // 60 second snare immunity
-            }
+
+            if (TriggersImmunity && initParams.SpellHandler.Spell.SnareImmunityDuration is int duration)
+                ImmunityDuration = duration;
         }
 
         public override void OnStartEffect()

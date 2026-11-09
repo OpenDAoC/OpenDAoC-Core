@@ -71,6 +71,9 @@ namespace DOL.GS
 		// params
 		public Dictionary<string, object> CustomParamsDictionary { get; set; }
 
+		/// <summary>Optional snare immunity duration in milliseconds.</summary>
+		public int? SnareImmunityDuration { get; }
+
 		#region member access properties
 		#region warlocks
 		public bool IsPrimary
@@ -418,6 +421,8 @@ namespace DOL.GS
 			this.PrewarmParamValue<ushort>(nameof(InternalIconID));
 			this.PrewarmParamList<int>(nameof(MultipleSubSpells));
 			this.PrewarmParamValue<bool>(nameof(AllowCoexisting));
+			if (CustomParamsExtensions.IsSuccessfulRetrieval(this.TryGetParamSingle(nameof(SnareImmunityDuration), out int immunityDuration)) && immunityDuration > 0)
+				SnareImmunityDuration = immunityDuration;
 		}
 
 		/// <summary>
@@ -469,6 +474,7 @@ namespace DOL.GS
 			m_minotaurspell = spell.m_minotaurspell;
 			// Params
 			CustomParamsDictionary = new(spell.CustomParamsDictionary);
+			SnareImmunityDuration = spell.SnareImmunityDuration;
 		}
 
 		/// <summary>
