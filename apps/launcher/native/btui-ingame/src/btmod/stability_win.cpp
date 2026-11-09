@@ -67,6 +67,7 @@ struct Settings
     bool sse_math{true};
     bool geometry_fastpath{true};
     bool crowd_lod{true};
+    bool lod_visible{false};
     bool bound_defer{true};
     bool d3d_thread{true};
     int crowd_cap{0};
@@ -92,6 +93,7 @@ Settings LoadSettings()
         else if (name == "sse-math") settings.sse_math = on;
         else if (name == "geometry-fastpath") settings.geometry_fastpath = on;
         else if (name == "crowd-lod") settings.crowd_lod = on;
+        else if (name == "lod-visible") settings.lod_visible = on;
         else if (name == "bound-defer") settings.bound_defer = on;
         else if (name == "d3d-thread") settings.d3d_thread = on;
         else if (name == "crowd-cap") settings.crowd_cap = std::atoi(value.c_str());
@@ -450,6 +452,9 @@ bool g_offscreen_lod{true};
 bool g_crowd_lod_active{};
 int g_live_near{};
 int g_rate_factor{1};
+// Skipping updates for figures in view buys frame rate in big crowds, but their
+// animation and movement visibly step, even at a few frames' interval. Off by default.
+bool g_lod_visible{};
 float g_smoothed_frame_ms{16.0f};
 // Distance tiers for the client's own LOD, 0 while there is no crowd.
 int g_native_near{};
@@ -523,10 +528,11 @@ void BeginFigureFrame()
     const int frame_ms = ReadOr<std::int32_t>(game::Address(sym::FrameMs.va), 16);
     g_smoothed_frame_ms += (static_cast<float>(frame_ms) - g_smoothed_frame_ms) * 0.05f;
     g_rate_factor = g_smoothed_frame_ms < 6.5f ? 3 : g_smoothed_frame_ms < 13.0f ? 2 : 1;
-    ApplyNativeIntervals(g_figures_last_frame >= kCrowdLodMinFigures ? g_rate_factor : 1);
+    const bool visible_lod = g_lod_visible && g_figures_last_frame >= kCrowdLodMinFigures;
+    ApplyNativeIntervals(visible_lod ? g_rate_factor : 1);
     ReadPlayer();
     if (g_frame_number % kCrowdCapPeriod == 0) ApplyCrowdCap();
-    if (g_figures_last_frame >= kCrowdLodMinFigures)
+    if (visible_lod)
     {
         const int crowded_near = g_live_near > 0 ? g_live_near : kCrowdedNear;
         g_native_near = g_figures_last_frame > 120 ? crowded_near : 500;
@@ -629,6 +635,8 @@ int FigureInterval(int index, const void* root)
     const float dy = position[1] - g_player_position[1];
     const float dz = position[2] - g_player_position[2];
     const float distance_squared = dx * dx + dy * dy + dz * dz;
+    if (!g_lod_visible)
+        return g_offscreen_lod && distance_squared > kOffscreenMinDistanceSquared && OutOfView(position) ? kOffscreenInterval : 1;
     const float near_distance = static_cast<float>(g_native_near);
     const float near_squared = near_distance * near_distance;
     // Multiples of the client's own 2/3/4, so these frames are a subset of its.
@@ -919,6 +927,7 @@ private:
         {
             if (name == "d3d-thread") d3d_queue::SetEnabled(value == "on");
             else if (name == "lod-near") g_live_near = std::atoi(value.c_str());
+            else if (name == "lod-visible") g_lod_visible = value == "on";
             else if (name == "offscreen-lod") g_offscreen_lod = value == "on";
             else if (name == "crowd-cap") g_crowd_cap = std::atoi(value.c_str());
             else if (name == "impostor-dist") d3d_queue::SetImpostors(std::atoi(value.c_str()), -1);
@@ -1042,6 +1051,7 @@ bool Install(LogFunction log, void** device_vtable)
         ok = patcher.Commit() && ok;
     }
     g_crowd_lod_active = settings.crowd_lod;
+    g_lod_visible = settings.lod_visible;
     if (settings.crowd_lod)
     {
         g_figure_advance = reinterpret_cast<void*>(game::Address(sym::FigureAdvanceCall.target));
