@@ -170,6 +170,7 @@ namespace DOL.GS.Bots
             _questProgressAt = now;
             _questProgress = 0;
             _questStatus = "visiting the quest giver";
+            ResetTurnInDiagnostics();
             ResetTravel();
         }
 
@@ -428,7 +429,10 @@ namespace DOL.GS.Bots
                     if (quest.FinishType == (int)eQuestFinishType.Button)
                     {
                         if (now >= _nextQuestAction && member.QuestClient.Finish(_questId, ChooseRewards(quest), now))
+                        {
                             _nextQuestAction = now + 10_000;
+                            NoteTurnInButton(member, now);
+                        }
                         return false;
                     }
                     BTUIMapMarker finish = NearestMarker(journal, leader, EMapMarkerType.QuestFinish.GetStringValue());
@@ -535,13 +539,22 @@ namespace DOL.GS.Bots
             long elapsed, long now, bool accepting, PlayerRewardQuestProgress quest, DQRQuestGoal goal = null)
         {
             GameNPC npc = NpcMgr.GetNPCByInternalID(marker.objectId);
-            if (npc == null || !npc.IsAlive) { _questStatus = "quest NPC unavailable"; return false; }
+            bool turningIn = !accepting && goal == null;
+            if (npc == null || !npc.IsAlive)
+            {
+                _questStatus = "quest NPC unavailable";
+                if (turningIn) _turnInStep = "finisher NPC missing or dead";
+                return false;
+            }
             bool arrived = false;
+            if (turningIn) _turnInStep = "leader walking to finisher";
             if (!leader.IsWithinRadius(npc, 150))
                 return Travel(brain, leader, new WorldPoint(npc.CurrentRegionID, new(npc.X, npc.Y, npc.Z)), 100, elapsed, ref arrived);
             brain.Halt();
             _questInteractionNpc = npc;
             _questInteractionMember = member;
+            if (turningIn)
+                _turnInStep = !member.IsAlive ? "member dead" : !member.IsWithinRadius(npc, 150) ? "member walking to finisher" : "waiting to retry";
             if (!member.IsAlive || !member.IsWithinRadius(npc, 150) || now < _nextQuestAction) return true;
             _nextQuestAction = now + 2000;
             member.TargetObject = npc;
@@ -594,7 +607,10 @@ namespace DOL.GS.Bots
                 for (int i = 0; i < Math.Min(count, choices.Length); i++) choices[i] = i;
                 member.Notify(GamePlayerEvent.QuestRewardChosen, member,
                     new QuestRewardChosenEventArgs((ushort)npc.ObjectID, 1, (byte)Math.Min(count, choices.Length), choices));
+                NoteTurnInAttempt(member, npc.Name, now);
             }
+            else if (turningIn && quest != null)
+                NoteTurnInRefused(member, npc.Name, now);
             return true;
         }
 

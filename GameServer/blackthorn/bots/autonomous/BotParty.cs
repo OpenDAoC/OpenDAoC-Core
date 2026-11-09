@@ -270,6 +270,8 @@ namespace DOL.GS.Bots
                 lines.Add($"Quest: {QuestInfo}; no progress for {Math.Max(0, now - _questProgressAt) / 1000.0:0.0}s; combat pause: {AnyFighting}");
             else
                 lines.Add($"Pull: {PullInfo}");
+            if (Planner.Activity == BotActivity.Questing)
+                AppendQuestDiagnostics(lines, now);
             Leader?.Brain.AppendLeaderDiagnostics(lines, now);
             if (Paused)
                 lines.Add("Party plans are paused by a GM; bots still defend themselves and heal.");
