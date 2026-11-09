@@ -14,7 +14,7 @@ int main()
     check(defaults.warnings.empty(), "the default file parses without warnings");
     check(defaults.key == kGraveKey, "the default key is the key left of 1");
     check(KeyFromName("oem3") == kGraveKey, "oem3 (older default files) means the same key");
-    check(defaults.pages.size() == 4, "the default file has four pages");
+    check(defaults.pages.size() == 3, "the default file has three pages");
     for (const Page& page : defaults.pages)
         check(page.slots.size() == 8, "each default page fills the wheel");
     check(defaults.pages[0].slots[0].label == "Incoming!" &&

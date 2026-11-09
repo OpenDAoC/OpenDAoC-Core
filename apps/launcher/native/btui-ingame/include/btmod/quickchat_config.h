@@ -221,15 +221,5 @@ Follow me = /g Follow me!
 Rez please = /g Rez please!
 AFK 2 min = /g Back in 2 minutes.
 lol = /g lol
-
-[Inventory]
-Sort by type = /sort type
-Stack = /stack
-Tidy = /tidy
-Find potions = /find potion
-Find armour = /find armour
-Clear search = /find
-Sort by level = /sort level
-Sort by name = /sort name
 )";
 }  // namespace btmod::quickchat

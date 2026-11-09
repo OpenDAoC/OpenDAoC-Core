@@ -8,7 +8,6 @@
 #include "btmod/patch.h"
 #include "btmod/chat.h"
 #include "btmod/inspector.h"
-#include "btmod/inventory.h"
 #include "btmod/quickchat.h"
 #include "btmod/tree_menu.h"
 #include "btmod/ui.h"
@@ -26,6 +25,7 @@
 #include <filesystem>
 #include <fstream>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -849,16 +849,8 @@ bool Install(LogFunction log, const DeviceMethods& device_methods)
         reinterpret_cast<void*>(&SetPixelShaderHook)});
     CompileSharpShader();
     stats_window_text::Install(log);
-    // Local chat commands (/sort, /find...) and the inventory tools.
+    // Quick chat and the tree menu run their lines through the typed-line hook.
     btmod::chat::Install(log);
-    btmod::inventory::Install();
-    btmod::inventory::SetPanelTransformSource([]() -> std::optional<btmod::inventory::PanelTransform> {
-        const std::optional<Layout> layout = VisibleLayout();
-        if (!layout) return std::nullopt;
-        return btmod::inventory::PanelTransform{static_cast<float>(layout->native.left),
-            static_cast<float>(layout->native.top), static_cast<float>(layout->drawn.left),
-            static_cast<float>(layout->drawn.top), layout->scale};
-    });
     Log(L"Stats window scale hooks installed.");
     return true;
 }
@@ -1242,8 +1234,13 @@ void OnInterfaceDrawn()
     // panel's own texture, shader and filter bookkeeping never sees it.
     const btmod::overlay::DeviceCalls calls{
         g_set_texture_original, g_set_pixel_shader_original, g_set_sampler_state_original};
-    btmod::inventory::Frame(g_device, calls);
-    btmod::tree_menu::Frame(g_device, calls);
+    std::optional<btmod::tree_menu::PanelPlacement> placement;
+    if (const std::optional<Layout> layout = VisibleLayout())
+    {
+        placement = btmod::tree_menu::PanelPlacement{
+            static_cast<float>(layout->drawn.left), static_cast<float>(layout->drawn.top), layout->scale};
+    }
+    btmod::tree_menu::Frame(g_device, calls, placement);
     btmod::quickchat::Frame(g_device, calls);
     btmod::ui::inspector::Frame(g_device, calls);
 }

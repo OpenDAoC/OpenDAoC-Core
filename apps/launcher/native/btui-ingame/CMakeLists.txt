@@ -91,10 +91,6 @@ if(BUILD_TESTING)
     target_include_directories(btmod_quickchat_config_tests PRIVATE include)
     add_test(NAME btmod_quickchat_config_tests COMMAND btmod_quickchat_config_tests)
 
-    add_executable(btmod_inventory_plan_tests tests/btmod_inventory_plan_tests.cpp)
-    target_include_directories(btmod_inventory_plan_tests PRIVATE include)
-    add_test(NAME btmod_inventory_plan_tests COMMAND btmod_inventory_plan_tests)
-
     add_executable(btui_edge_hit_mask_tests tests/edge_hit_mask_tests.cpp)
     target_include_directories(btui_edge_hit_mask_tests PRIVATE include)
     add_test(NAME btui_edge_hit_mask_tests COMMAND btui_edge_hit_mask_tests)
@@ -115,8 +111,7 @@ if(BUILD_TESTING)
         btui_clipboard_paste_policy_tests
         btui_tooltip_placement_tests
         btmod_patch_registry_tests
-        btmod_quickchat_config_tests
-        btmod_inventory_plan_tests)
+        btmod_quickchat_config_tests)
 endif()
 
 if(WIN32 AND BTUI_BUILD_BRIDGE)
@@ -159,9 +154,6 @@ if(WIN32 AND BTUI_BUILD_BRIDGE)
         src/btmod/overlay_win.cpp
         src/btmod/quickchat_win.cpp
         src/btmod/chat_win.cpp
-        src/btmod/inventory_win.cpp
-        src/btmod/inventory_overlay_win.cpp
-        src/btmod/text_input_win.cpp
         src/btmod/tree_menu_win.cpp
         src/btmod/stability_win.cpp
         src/btmod/d3d_queue_win.cpp
