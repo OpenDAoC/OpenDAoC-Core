@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="thid-sergeant-hib"
+     version="1"
+     name="Fian-Captain Orla Mac Dairbre"
+     model="315"
+     level="50"
+     size="52"
+     realm="3"
+     speed="200"
+     guild="Muster of the Proving Field"
+     thinkInterval="2000">
+    <spawn regionId="238" x="534940" y="601060" z="5739" heading="3600" />
+    <equipment>
+        <item slot="RightHandWeapon" model="447" color="0" />
+        <item slot="HeadArmor" model="838" color="0" />
+        <item slot="HandsArmor" model="371" color="0" />
+        <item slot="FeetArmor" model="372" color="0" />
+        <item slot="TorsoArmor" model="667" color="0" />
+        <item slot="Cloak" model="678" color="0" />
+        <item slot="LegsArmor" model="369" color="0" />
+        <item slot="ArmsArmor" model="370" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Well met, young one. You've come to Thidranki, the Proving Field. The druids say the ground here remembers every drop spilled on it. Take my charge and I'll see you don't add yours too quickly.</say-to-player>
+        </actions>
+    </on-interact>
+    <cue id="thid-sergeant-hib-bark">
+        <repeat minimum="4m" maximum="8m">
+            <broadcast radius="768">Orla calls out, "Keep your bowstrings dry and your heads low, my hounds!"</broadcast>
+        </repeat>
+    </cue>
+</npc>

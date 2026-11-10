@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="intro-thidranki-albion"
+       version="1"
+       name="Intro to Thidranki: The Proving Field"
+       category="Journal"
+       startNpcId="thid-recruiter-alb"
+       minLevel="10"
+       maxLevel="35"
+       repeatLimit="1">
+    <summary>Crier Jory Penhallow at Castle Sauvage shows you the road to Thidranki, where Sergeant Wilona Thorne teaches newcomers how the battleground works.</summary>
+    <story>Thidranki is a small, endless war. Albion, Midgard and Hibernia send their young here to fight on equal terms for a keep held in the name of Lady Thidranki. Sergeant Wilona Thorne has watched too many recruits run straight at the enemy and straight back to the bindstone, and now teaches every new arrival the ways of the field before letting them loose.</story>
+    <eligibility>
+        <realm value="Albion" />
+    </eligibility>
+    <on-accept>
+        <message>Crier Jory Penhallow beams. "Splendid! Off to the medallion merchant with you."</message>
+    </on-accept>
+    <steps>
+        <step id="merchant">
+            <title>Passage Has a Price</title>
+            <description>Speak with Sall Fadri, the medallion merchant in Castle Sauvage.</description>
+            <objectives>
+                <interact-npc npcId="8bfae1fc-2113-4090-97a3-f16f44fafe35" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-recruiter-alb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">First, you'll need passage. Sall Fadri, the medallion merchant here in Castle Sauvage, sells the Battlegrounds Medallion of Passage. Go and see Sall.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="8bfae1fc-2113-4090-97a3-f16f44fafe35">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A recruit for Thidranki, is it? You want the Battlegrounds Medallion of Passage. Buy one from me, hang it in your Mythical slot, and the portal will know where you belong.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="buy">
+            <title>The Medallion of Passage</title>
+            <description>Buy a Battlegrounds Medallion of Passage from Sall Fadri.</description>
+            <objectives>
+                <collect-item itemId="battlegrounds_necklace" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-recruiter-alb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Buy the Battlegrounds Medallion of Passage from Sall Fadri. No medallion, no passage. The portal masters are terribly strict.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="wear">
+            <title>Wear It Proudly</title>
+            <description>Equip the Battlegrounds Medallion of Passage in your Mythical slot.</description>
+            <objectives>
+                <equip-item itemId="battlegrounds_necklace" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-recruiter-alb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Now wear it. Open your inventory and put the medallion in your Mythical slot. It does nothing in your pack.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="portal">
+            <title>The Portal Ceremony</title>
+            <description>Sit on the portal pad in Castle Sauvage and wait for the teleport ceremony. In Thidranki, report to Sergeant Wilona Thorne in your realm's camp.</description>
+            <objectives>
+                <interact-npc npcId="thid-sergeant-alb" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-recruiter-alb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Good! Now to the portal pad in the courtyard. Sit down on it, /sit if your legs won't bend, and wait for the ceremony. When the light takes you, you'll wake at Albion's camp in Thidranki. Report to Sergeant Wilona Thorne there. Loudly. She likes loud.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="thid-sergeant-alb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Another one from Jory? Hah, that crier could talk a horse into armour. Welcome to Thidranki, recruit. Lessons first, glory after.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="bolster">
+            <title>The Weight of the Field</title>
+            <description>Whisper to Sergeant Wilona Thorne about how the field bolsters its fighters.</description>
+            <objectives>
+                <whisper-npc npcId="thid-sergeant-alb" phrase="bolsters" prompt="You felt it when you stepped off the platform, aye? That prickle? This field [bolsters] everyone to the same weight. Your little cousin and a grizzled veteran swing alike here. Ask me about it." />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-sergeant-alb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You felt it when you stepped off the platform, aye? That prickle? This field [bolsters] everyone to the same weight. Your little cousin and a grizzled veteran swing alike here. Ask me about it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <say npcId="thid-sergeant-alb">Every soul on this field is weighed to the same scale. Below it, you're lifted up, spells and specs and all. Above it, you're held down. Nobody here is too green or too great to die. Check your effects if you doubt me. Now go see James Mick, our conjurer.</say>
+            </on-complete>
+        </step>
+        <step id="conjurer">
+            <title>Orbs of the Fallen</title>
+            <description>Speak with James Mick, the orb conjurer in your realm's camp.</description>
+            <objectives>
+                <interact-npc npcId="175cc712-f8b2-471e-8764-59748848afaa" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-sergeant-alb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Every soul on this field is weighed to the same scale. Below it, you're lifted up, spells and specs and all. Above it, you're held down. Nobody here is too green or too great to die. Check your effects if you doubt me. Now go see James Mick, our conjurer.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="175cc712-f8b2-471e-8764-59748848afaa">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ah, one of Thorne's lambs. Orbs drop from the fallen on this field. Bring 'em to me and I'll conjure them into something your armourer would weep over. Drop an orb onto an item while you're near me. Now off you go. Wilona hates waiting.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="blood">
+            <title>Blood on the Field</title>
+            <description>Leave the camp and defeat 5 foes on Thidranki: beasts, enemy guards, or invaders from Midgard and Hibernia.</description>
+            <objectives>
+                <kill count="5" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-sergeant-alb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Out past the walls. Take five lives: beasts, enemy guards, or better yet, invaders from Midgard and Hibernia. The field counts all of it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="keeper">
+            <title>The Keeper of the Stone</title>
+            <description>Return to Sergeant Wilona Thorne and answer the last question.</description>
+            <objectives>
+                <whisper-npc npcId="thid-sergeant-alb" phrase="Lady Thidranki" prompt="One more thing before I let you loose. At the heart of the field stands a keep, and in that keep stands its keeper. Every realm that holds the stone serves under her name. Who is she? Whisper me [Lady Thidranki], if you were listening." />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-sergeant-alb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">One more thing before I let you loose. At the heart of the field stands a keep, and in that keep stands its keeper. Every realm that holds the stone serves under her name. Who is she? Whisper me [Lady Thidranki], if you were listening.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <say npcId="thid-sergeant-alb">Lady Thidranki. Good. Hold the keep and the field is yours, and so are the spoils. Remember this: every five minutes the field tallies your effort. Kills, repairs, even dying to a real enemy counts. Cowering at the portal does not. Now get out there and make Albion proud, or at least make it loud.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="25000" money="1000" realmPoints="0" bountyPoints="0" />
+</quest>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="veteran-edric-alb"
+     version="1"
+     name="Edric Hale"
+     model="40"
+     level="50"
+     size="52"
+     realm="1"
+     speed="200"
+     guild="Master-at-Arms, Retired"
+     thinkInterval="2000">
+    <spawn regionId="10" x="36457" y="30445" z="7991" heading="2048" />
+    <equipment>
+        <item slot="RightHandWeapon" model="5" color="0" />
+        <item slot="HandsArmor" model="665" color="0" />
+        <item slot="FeetArmor" model="666" color="0" />
+        <item slot="TorsoArmor" model="662" color="0" />
+        <item slot="Cloak" model="57" color="0" />
+        <item slot="LegsArmor" model="663" color="0" />
+        <item slot="ArmsArmor" model="664" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Sit, sit. Edric Hale, Master-at-Arms, retired. Mostly retired. I've a lesson most knights learn too late: a sword that only fights its equals grows dull. Shall I teach you the Old Custom?</say-to-player>
+        </actions>
+    </on-interact>
+    <cue id="veteran-edric-alb-bark">
+        <repeat minimum="4m" maximum="8m">
+            <broadcast radius="768">Edric polishes an old blade and mutters, "Too high to learn, too proud to stoop. The usual."</broadcast>
+        </repeat>
+    </cue>
+</npc>

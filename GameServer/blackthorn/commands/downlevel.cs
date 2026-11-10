@@ -34,6 +34,7 @@ using Newtonsoft.Json;
 using WebSocketSharp.Server;
 using DOL.AI.Brain;
 using Discord;
+using Blackthorn.GS.QuestDirector;
 
 namespace DOL.GS.Commands
 {
@@ -92,14 +93,20 @@ namespace DOL.GS.Commands
                     if (player.Group.LevelSyncEnabled)
                         player.Group.LevelSync.Disable();
                     else
+                    {
                         player.Group.LevelSync.Enable(player);
+                        SignalQuestDirector(player, "downlevel sync");
+                    }
                 }
                 else if (syncArg.Equals("on", StringComparison.OrdinalIgnoreCase))
                 {
                     if (player.Group.LevelSyncEnabled)
                         player.Out.SendMessage("Group level sync is already enabled.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     else
+                    {
                         player.Group.LevelSync.Enable(player);
+                        SignalQuestDirector(player, "downlevel sync");
+                    }
                 }
                 else if (syncArg.Equals("off", StringComparison.OrdinalIgnoreCase))
                 {
@@ -176,6 +183,7 @@ namespace DOL.GS.Commands
 
                 player.DownLevelTo = 0;
                 client.Player.Out.SendMessage("Effect stopped", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                SignalQuestDirector(player, "downlevel stop");
                 return;
             }
 
@@ -267,6 +275,7 @@ namespace DOL.GS.Commands
                 player.PlayerObjectCache.Clear();
 
                 client.Player.Out.SendMessage($"You are now downleveled to {level}{conContext}.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                SignalDownLevelStarted(player, conContext);
                 return;
             }
 
@@ -290,7 +299,20 @@ namespace DOL.GS.Commands
                 player.Out.SendMessage("XP gain is enabled while you are using /downlevel. Your /xp off setting will apply again afterwards.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
 
             client.Player.Out.SendMessage($"Effect started. You are now downleveled to {level}{conContext}.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+            SignalDownLevelStarted(player, conContext);
         }
+
+        // Quest Director tutorials count a downlevel only once it has taken effect; a con colour
+        // downlevel also counts as a plain one.
+        private static void SignalDownLevelStarted(GamePlayer player, string conContext)
+        {
+            SignalQuestDirector(player, "downlevel");
+            if (conContext.Length > 0)
+                SignalQuestDirector(player, "downlevel color");
+        }
+
+        private static void SignalQuestDirector(GamePlayer player, string command) =>
+            QuestDirectorNpcBehaviorService.Progress(player, new QuestDirectorObjectiveSignal("use-command", command));
 
         private static void ResetDamagedPulls(GamePlayer player, List<GameNPC> nearbyNpcs)
         {

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="thid-recruiter-mid"
+     version="1"
+     name="Tove Horn-Blower"
+     model="153"
+     level="50"
+     size="52"
+     realm="2"
+     speed="200"
+     guild="Recruiter for the Proving Field"
+     thinkInterval="2000">
+    <spawn regionId="240" x="766070" y="668720" z="5737" heading="1024" />
+    <equipment>
+        <item slot="HandsArmor" model="298" color="0" />
+        <item slot="FeetArmor" model="299" color="0" />
+        <item slot="TorsoArmor" model="668" color="0" />
+        <item slot="Cloak" model="677" color="0" />
+        <item slot="LegsArmor" model="296" color="0" />
+        <item slot="ArmsArmor" model="297" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Ho, young wolf! The horn sounds for Thidranki, the Proving Field. That's where Midgard's young earn their first scars against the southerners and the elves. Want to know the road?</say-to-player>
+        </actions>
+    </on-interact>
+    <cue id="thid-recruiter-mid-bark">
+        <repeat minimum="4m" maximum="8m">
+            <broadcast radius="768">Tove sounds a short blast on her horn. "Thidranki! Who wants to be in a saga?"</broadcast>
+        </repeat>
+    </cue>
+</npc>

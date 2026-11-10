@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="thid-sergeant-alb"
+     version="1"
+     name="Sergeant Wilona Thorne"
+     model="32"
+     level="50"
+     size="52"
+     realm="1"
+     speed="200"
+     guild="Muster of the Proving Field"
+     thinkInterval="2000">
+    <spawn regionId="238" x="553700" y="633300" z="5256" heading="1700" />
+    <equipment>
+        <item slot="RightHandWeapon" model="5" color="0" />
+        <item slot="HandsArmor" model="665" color="0" />
+        <item slot="FeetArmor" model="666" color="0" />
+        <item slot="TorsoArmor" model="662" color="0" />
+        <item slot="Cloak" model="676" color="0" />
+        <item slot="LegsArmor" model="663" color="0" />
+        <item slot="ArmsArmor" model="664" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Fresh blood! Stand up straight. This is Thidranki, the Proving Field, where Albion lends its young to the old war and gets them back sharper. Or doesn't. Want to learn how not to be the 'doesn't'? Then take my muster.</say-to-player>
+        </actions>
+    </on-interact>
+    <cue id="thid-sergeant-alb-bark">
+        <repeat minimum="4m" maximum="8m">
+            <broadcast radius="768">Wilona bellows, "Dress that line! Thidranki doesn't care how pretty your tabard is!"</broadcast>
+        </repeat>
+    </cue>
+</npc>

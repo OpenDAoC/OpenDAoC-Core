@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="intro-thidranki-midgard"
+       version="1"
+       name="Intro to Thidranki: The Proving Field"
+       category="Journal"
+       startNpcId="thid-recruiter-mid"
+       minLevel="10"
+       maxLevel="35"
+       repeatLimit="1">
+    <summary>Tove Horn-Blower at Svasud Faste shows you the road to Thidranki, where Hersir Ulfrun Spear-Counter teaches newcomers how the battleground works.</summary>
+    <story>Thidranki is a small, endless war. Albion, Midgard and Hibernia send their young here to fight on equal terms for a keep held in the name of Lady Thidranki. Hersir Ulfrun Spear-Counter has watched too many recruits run straight at the enemy and straight back to the bindstone, and now teaches every new arrival the ways of the field before letting them loose.</story>
+    <eligibility>
+        <realm value="Midgard" />
+    </eligibility>
+    <on-accept>
+        <message>Tove Horn-Blower beams. "Splendid! Off to the medallion merchant with you."</message>
+    </on-accept>
+    <steps>
+        <step id="merchant">
+            <title>Passage Has a Price</title>
+            <description>Speak with Gwulla, the medallion merchant in Svasud Faste.</description>
+            <objectives>
+                <interact-npc npcId="6190bec5-eab9-439d-8690-3b99cea7a1e1" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-recruiter-mid">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The road starts with Gwulla, the medallion seller here in Svasud Faste. She sells the Battlegrounds Medallion of Passage. Go to her.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="6190bec5-eab9-439d-8690-3b99cea7a1e1">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Off to Thidranki? Then you need the Battlegrounds Medallion of Passage. Buy it, wear it in your Mythical slot, and the portal will carry you where you need to go.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="buy">
+            <title>The Medallion of Passage</title>
+            <description>Buy a Battlegrounds Medallion of Passage from Gwulla.</description>
+            <objectives>
+                <collect-item itemId="battlegrounds_necklace" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-recruiter-mid">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Buy the Battlegrounds Medallion of Passage from Gwulla. The portal does not carry anyone without one.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="wear">
+            <title>Wear It Proudly</title>
+            <description>Equip the Battlegrounds Medallion of Passage in your Mythical slot.</description>
+            <objectives>
+                <equip-item itemId="battlegrounds_necklace" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-recruiter-mid">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Now wear it. Put the medallion in your Mythical slot. Carried in a pack it is just a pretty rock.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="portal">
+            <title>The Portal Ceremony</title>
+            <description>Sit on the portal pad in Svasud Faste and wait for the teleport ceremony. In Thidranki, report to Hersir Ulfrun Spear-Counter in your realm's camp.</description>
+            <objectives>
+                <interact-npc npcId="thid-sergeant-mid" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-recruiter-mid">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Good. Now to the portal pad. Sit on it, /sit works, and wait for the ceremony. You will wake at Midgard's camp in Thidranki. Report to Hersir Ulfrun Spear-Counter. Try not to die before you meet her; she hates counting those.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="thid-sergeant-mid">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Tove's horn found another one, ja? Welcome to Thidranki, pup. Now listen well.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="bolster">
+            <title>The Weight of the Field</title>
+            <description>Whisper to Hersir Ulfrun Spear-Counter about how the field bolsters its fighters.</description>
+            <objectives>
+                <whisper-npc npcId="thid-sergeant-mid" phrase="bolsters" prompt="You feel heavier, ja? Or lighter? This ground [bolsters] every warrior to the same weight. Whisper me the word and I'll tell you why." />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-sergeant-mid">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You feel heavier, ja? Or lighter? This ground [bolsters] every warrior to the same weight. Whisper me the word and I'll tell you why.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <say npcId="thid-sergeant-mid">On this field, the norns cut every thread to one length. The weak are raised, the mighty are humbled. A giant's son and a fisher's daughter stand as equals. Look at your effects if you don't believe old Ulfrun. Now, go and greet Bjornson Stark, our orb conjurer.</say>
+            </on-complete>
+        </step>
+        <step id="conjurer">
+            <title>Orbs of the Fallen</title>
+            <description>Speak with Bjornson Stark, the orb conjurer in your realm's camp.</description>
+            <objectives>
+                <interact-npc npcId="de80f4d7-b5ca-4b72-b51b-3f0f802b6351" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-sergeant-mid">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">On this field, the norns cut every thread to one length. The weak are raised, the mighty are humbled. A giant's son and a fisher's daughter stand as equals. Look at your effects if you don't believe old Ulfrun. Now, go and greet Bjornson Stark, our orb conjurer.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="de80f4d7-b5ca-4b72-b51b-3f0f802b6351">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ulfrun sent you? Then listen. The dead of this field drop shining orbs. Bring them here, drop one on an item while you stand near me, and I'll wake something new in it. Go on. The Hersir does not like to wait.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="blood">
+            <title>Blood on the Field</title>
+            <description>Leave the camp and defeat 5 foes on Thidranki: beasts, enemy guards, or invaders from Albion and Hibernia.</description>
+            <objectives>
+                <kill count="5" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-sergeant-mid">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Now earn a line in the saga. Five kills on the field: beasts, guards, or southern and western invaders, I am not choosy.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="keeper">
+            <title>The Keeper of the Stone</title>
+            <description>Return to Hersir Ulfrun Spear-Counter and answer the last question.</description>
+            <objectives>
+                <whisper-npc npcId="thid-sergeant-mid" phrase="Lady Thidranki" prompt="Last lesson. In the middle of the field is a keep. Its warden is the reason the realms keep coming back. What do they call her? Whisper [Lady Thidranki] if your ears were open." />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-sergeant-mid">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Last lesson. In the middle of the field is a keep. Its warden is the reason the realms keep coming back. What do they call her? Whisper [Lady Thidranki] if your ears were open.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <say npcId="thid-sergeant-mid">Lady Thidranki, ja. Take her keep and the field sings your realm's name. And mark this: every five minutes the field counts your deeds. Killing, mending walls, even dying well to an enemy. Hiding counts for nothing. Now go. Make the skalds earn their mead.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="25000" money="1000" realmPoints="0" bountyPoints="0" />
+</quest>

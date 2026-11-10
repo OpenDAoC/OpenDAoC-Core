@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="intro-thidranki-hibernia"
+       version="1"
+       name="Intro to Thidranki: The Proving Field"
+       category="Journal"
+       startNpcId="thid-recruiter-hib"
+       minLevel="10"
+       maxLevel="35"
+       repeatLimit="1">
+    <summary>Aoife the Summoner at Druim Ligen shows you the road to Thidranki, where Fian-Captain Orla Mac Dairbre teaches newcomers how the battleground works.</summary>
+    <story>Thidranki is a small, endless war. Albion, Midgard and Hibernia send their young here to fight on equal terms for a keep held in the name of Lady Thidranki. Fian-Captain Orla Mac Dairbre has watched too many recruits run straight at the enemy and straight back to the bindstone, and now teaches every new arrival the ways of the field before letting them loose.</story>
+    <eligibility>
+        <realm value="Hibernia" />
+    </eligibility>
+    <on-accept>
+        <message>Aoife the Summoner beams. "Splendid! Off to the medallion merchant with you."</message>
+    </on-accept>
+    <steps>
+        <step id="merchant">
+            <title>Passage Has a Price</title>
+            <description>Speak with Araisa, the medallion merchant in Druim Ligen.</description>
+            <objectives>
+                <interact-npc npcId="8863b148-e2c0-445a-b569-9221b23bc52d" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-recruiter-hib">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Your path begins with Araisa, the medallion keeper here in Druim Ligen. She sells the Battlegrounds Medallion of Passage. Go to her.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="8863b148-e2c0-445a-b569-9221b23bc52d">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Bound for Thidranki? You'll need the Battlegrounds Medallion of Passage. Buy it, wear it in your Mythical slot, and the portal will know you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="buy">
+            <title>The Medallion of Passage</title>
+            <description>Buy a Battlegrounds Medallion of Passage from Araisa.</description>
+            <objectives>
+                <collect-item itemId="battlegrounds_necklace" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-recruiter-hib">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Buy the Battlegrounds Medallion of Passage from Araisa. The old stones will not open for one without it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="wear">
+            <title>Wear It Proudly</title>
+            <description>Equip the Battlegrounds Medallion of Passage in your Mythical slot.</description>
+            <objectives>
+                <equip-item itemId="battlegrounds_necklace" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-recruiter-hib">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Now wear it. Place the medallion in your Mythical slot. In a pack, it is only silver.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="portal">
+            <title>The Portal Ceremony</title>
+            <description>Sit on the portal pad in Druim Ligen and wait for the teleport ceremony. In Thidranki, report to Fian-Captain Orla Mac Dairbre in your realm's camp.</description>
+            <objectives>
+                <interact-npc npcId="thid-sergeant-hib" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-recruiter-hib">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Good. Now go to the portal pad and sit on it, /sit will do, and wait for the ceremony. You'll wake at Hibernia's camp in Thidranki. Find Fian-Captain Orla Mac Dairbre there and tell her Aoife sent you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="thid-sergeant-hib">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Aoife sent you? She always sends the good ones. Welcome to Thidranki, cub. Lessons first, glory after.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="bolster">
+            <title>The Weight of the Field</title>
+            <description>Whisper to Fian-Captain Orla Mac Dairbre about how the field bolsters its fighters.</description>
+            <objectives>
+                <whisper-npc npcId="thid-sergeant-hib" phrase="bolsters" prompt="There's an old geas on this ground. It [bolsters] all who fight here to one measure. Ask me of it, if you've the wit." />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-sergeant-hib">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">There's an old geas on this ground. It [bolsters] all who fight here to one measure. Ask me of it, if you've the wit.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <say npcId="thid-sergeant-hib">The geas makes every warrior equal. The cub is lifted, the champion is bound. None can hide behind years here. Your effects will tell you true. Now, go to Ljoria Elise. She has a use for what the fallen leave behind.</say>
+            </on-complete>
+        </step>
+        <step id="conjurer">
+            <title>Orbs of the Fallen</title>
+            <description>Speak with Ljoria Elise, the orb conjurer in your realm's camp.</description>
+            <objectives>
+                <interact-npc npcId="0e183b6f-1160-4b74-80d7-48bd805d4970" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-sergeant-hib">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The geas makes every warrior equal. The cub is lifted, the champion is bound. None can hide behind years here. Your effects will tell you true. Now, go to Ljoria Elise. She has a use for what the fallen leave behind.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="0e183b6f-1160-4b74-80d7-48bd805d4970">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Orla's hound, is it? Lovely. The fallen of this field drop orbs, bright as wet stars. Bring them to me and drop one on an item while I'm near. I'll coax new life into it. Off with you, the captain counts every breath you waste.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="blood">
+            <title>Blood on the Field</title>
+            <description>Leave the camp and defeat 5 foes on Thidranki: beasts, enemy guards, or invaders from Albion and Midgard.</description>
+            <objectives>
+                <kill count="5" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-sergeant-hib">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Now go and be tested. Five foes on the field: beast, guard, or invaders from Albion and Midgard. The ground keeps the score.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="keeper">
+            <title>The Keeper of the Stone</title>
+            <description>Return to Fian-Captain Orla Mac Dairbre and answer the last question.</description>
+            <objectives>
+                <whisper-npc npcId="thid-sergeant-hib" phrase="Lady Thidranki" prompt="One riddle before the road. At the field's heart stands a keep, and a woman whose name it bears holds it for whoever is strongest. Name her. Whisper [Lady Thidranki], if the wind carried my words to you." />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-sergeant-hib">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">One riddle before the road. At the field's heart stands a keep, and a woman whose name it bears holds it for whoever is strongest. Name her. Whisper [Lady Thidranki], if the wind carried my words to you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <say npcId="thid-sergeant-hib">Lady Thidranki. Hold her keep and the whole field sings for your realm. Remember: every five minutes the ground tallies what you've done. Fighting, mending walls, even falling to a true foe. Skulking at the portal earns you nothing. Go now, and may the Morrigan look elsewhere.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="25000" money="1000" realmPoints="0" bountyPoints="0" />
+</quest>

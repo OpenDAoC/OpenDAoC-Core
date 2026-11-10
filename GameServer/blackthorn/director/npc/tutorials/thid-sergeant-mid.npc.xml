@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="thid-sergeant-mid"
+     version="1"
+     name="Hersir Ulfrun Spear-Counter"
+     model="153"
+     level="50"
+     size="52"
+     realm="2"
+     speed="200"
+     guild="Muster of the Proving Field"
+     thinkInterval="2000">
+    <spawn regionId="238" x="569130" y="606820" z="5746" heading="400" />
+    <equipment>
+        <item slot="RightHandWeapon" model="311" color="0" />
+        <item slot="LeftHandWeapon" model="1125" color="0" />
+        <item slot="HandsArmor" model="298" color="0" />
+        <item slot="FeetArmor" model="299" color="0" />
+        <item slot="TorsoArmor" model="668" color="0" />
+        <item slot="Cloak" model="677" color="0" />
+        <item slot="LegsArmor" model="296" color="0" />
+        <item slot="ArmsArmor" model="297" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Hah! Another pup sniffing at the war. This is Thidranki, the Proving Field. Here the young of three realms bleed on equal terms, and the skalds remember who stood. Take my count and I'll teach you to be remembered.</say-to-player>
+        </actions>
+    </on-interact>
+    <cue id="thid-sergeant-mid-bark">
+        <repeat minimum="4m" maximum="8m">
+            <broadcast radius="768">Ulfrun counts aloud, "...seventeen, eighteen... who keeps dying? Stop dying!"</broadcast>
+        </repeat>
+    </cue>
+</npc>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="thid-recruiter-hib"
+     version="1"
+     name="Aoife the Summoner"
+     model="315"
+     level="50"
+     size="52"
+     realm="3"
+     speed="200"
+     guild="Recruiter for the Proving Field"
+     thinkInterval="2000">
+    <spawn regionId="241" x="333370" y="420841" z="5184" heading="1024" />
+    <equipment>
+        <item slot="HandsArmor" model="371" color="0" />
+        <item slot="FeetArmor" model="372" color="0" />
+        <item slot="TorsoArmor" model="667" color="0" />
+        <item slot="Cloak" model="678" color="0" />
+        <item slot="LegsArmor" model="369" color="0" />
+        <item slot="ArmsArmor" model="370" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Come here, young one. The Proving Field of Thidranki is calling Hibernia's youngest to test their mettle. I can set your feet on the path, if you want it.</say-to-player>
+        </actions>
+    </on-interact>
+    <cue id="thid-recruiter-hib-bark">
+        <repeat minimum="4m" maximum="8m">
+            <broadcast radius="768">Aoife calls softly across the yard, "Thidranki waits for the brave, and for the foolish. Come, either will do."</broadcast>
+        </repeat>
+    </cue>
+</npc>

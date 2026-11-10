@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="intro-downlevel-midgard"
+       version="1"
+       name="Intro to Downlevel: The Old Custom"
+       category="Journal"
+       startNpcId="veteran-sigrun-mid"
+       minLevel="12"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Sigrun Grey-Braid teaches the Old Custom: how to /downlevel to fight beside younger friends or find a real challenge.</summary>
+    <story>In Jordheim, Sigrun Grey-Braid sits apart from the bustle with an old blade across their knees. They believe a warrior who only fights equals grows dull, and that the strong owe their company to the young. The Old Custom, as they call it, is the art of laying down one's strength at will.</story>
+    <eligibility>
+        <realm value="Midgard" />
+    </eligibility>
+    <on-accept>
+        <message>Sigrun Grey-Braid grins. "Good. First, the why."</message>
+    </on-accept>
+    <steps>
+        <step id="why">
+            <title>The Old Custom</title>
+            <description>Whisper to Sigrun Grey-Braid to hear the reason behind the Custom.</description>
+            <objectives>
+                <whisper-npc npcId="veteran-sigrun-mid" phrase="humility" prompt="When you outgrow the trolls and wolves of your youth, you can set down your strength like a heavy pack and fight beside your younger kin. Whisper me [humility] and I'll show you." />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="veteran-sigrun-mid">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">When you outgrow the trolls and wolves of your youth, you can set down your strength like a heavy pack and fight beside your younger kin. Whisper me [humility] and I'll show you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <say npcId="veteran-sigrun-mid">Type /downlevel and a number, /downlevel 15 for instance, and you fight as you did then. Never below ten, never in a group or mid-fight. Do it now, while I watch.</say>
+            </on-complete>
+        </step>
+        <step id="downlevel">
+            <title>Lay Down Your Strength</title>
+            <description>Type /downlevel followed by a level lower than your own (no lower than 10), for example /downlevel 15. You cannot do this while grouped or in combat.</description>
+            <objectives>
+                <use-command command="downlevel" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="veteran-sigrun-mid">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Type /downlevel and a number, /downlevel 15 for instance, and you fight as you did then. Never below ten, never in a group or mid-fight. Do it now, while I watch.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="color">
+            <title>Choose Your Foe</title>
+            <description>Target a creature and type /downlevel yellow (or orange, or red) to lower yourself until it cons that colour.</description>
+            <objectives>
+                <use-command command="downlevel color" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="veteran-sigrun-mid">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ja, now the clever way. Target a beast and /downlevel to the colour you want it to show you: /downlevel yellow, orange, red. The runes do the counting.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="hunt">
+            <title>Fight Small</title>
+            <description>Leave Jordheim and defeat 3 creatures while downleveled.</description>
+            <objectives>
+                <kill count="3" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="veteran-sigrun-mid">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Now go and bloody your axe. Three kills at your lowered weight, out past the walls. Don't lift the pack halfway. The Allfather sees.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="stop">
+            <title>Take It Back Up</title>
+            <description>Out of combat, type /downlevel stop to return to your true level.</description>
+            <objectives>
+                <use-command command="downlevel stop" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="veteran-sigrun-mid">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Good. Now /downlevel stop and pick your strength back up. Not mid-fight; it won't let you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="sync">
+            <title>Fighting Together</title>
+            <description>Return to Sigrun Grey-Braid in Jordheim and whisper about fighting as a group.</description>
+            <objectives>
+                <whisper-npc npcId="veteran-sigrun-mid" phrase="sync" prompt="Last thing. Whisper me [sync] and I'll tell you how a shieldwall fights together." />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="veteran-sigrun-mid">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Last thing. Whisper me [sync] and I'll tell you how a shieldwall fights together.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <say npcId="veteran-sigrun-mid">When you lead a group, /downlevel sync on brings everyone to the weakest shield's weight. Only the leader can call it. /downlevel status shows who stands where. That is the whole secret. There is no shame in a small axe swung well.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="15000" money="500" realmPoints="0" bountyPoints="0" />
+</quest>

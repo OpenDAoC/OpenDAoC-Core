@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="veteran-cathal-hib"
+     version="1"
+     name="Cathal of the Nine Scars"
+     model="286"
+     level="50"
+     size="52"
+     realm="3"
+     speed="200"
+     guild="Fianna Elder"
+     thinkInterval="2000">
+    <spawn regionId="201" x="34269" y="32063" z="8047" heading="1025" />
+    <equipment>
+        <item slot="RightHandWeapon" model="447" color="0" />
+        <item slot="LeftHandWeapon" model="1101" color="0" />
+        <item slot="HandsArmor" model="371" color="0" />
+        <item slot="FeetArmor" model="372" color="0" />
+        <item slot="TorsoArmor" model="667" color="0" />
+        <item slot="Cloak" model="678" color="0" />
+        <item slot="LegsArmor" model="369" color="0" />
+        <item slot="ArmsArmor" model="370" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Come, sit, cub. Cathal of the Nine Scars. Each scar came from a fight I was sure I'd win easy. Would you hear how to make every fight worth a scar?</say-to-player>
+        </actions>
+    </on-interact>
+    <cue id="veteran-cathal-hib-bark">
+        <repeat minimum="4m" maximum="8m">
+            <broadcast radius="768">Cathal traces an old scar and says to no one, "Nine. Should have been ten. I got clever."</broadcast>
+        </repeat>
+    </cue>
+</npc>

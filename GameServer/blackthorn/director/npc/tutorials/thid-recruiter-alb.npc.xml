@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="thid-recruiter-alb"
+     version="1"
+     name="Crier Jory Penhallow"
+     model="32"
+     level="50"
+     size="52"
+     realm="1"
+     speed="200"
+     guild="Recruiter for the Proving Field"
+     thinkInterval="2000">
+    <spawn regionId="239" x="585690" y="476825" z="2600" heading="1024" />
+    <equipment>
+        <item slot="HandsArmor" model="665" color="0" />
+        <item slot="FeetArmor" model="666" color="0" />
+        <item slot="TorsoArmor" model="662" color="0" />
+        <item slot="Cloak" model="676" color="0" />
+        <item slot="LegsArmor" model="663" color="0" />
+        <item slot="ArmsArmor" model="664" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Hear ye! Young blades of Albion, the Proving Field calls! Thidranki, where the realms send their fresh steel to be tested. I can tell you the way, if you've the stomach for it.</say-to-player>
+        </actions>
+    </on-interact>
+    <cue id="thid-recruiter-alb-bark">
+        <repeat minimum="4m" maximum="8m">
+            <broadcast radius="768">Jory rings a handbell. "Thidranki! Thidranki! Glory for the young, bruises for the rest!"</broadcast>
+        </repeat>
+    </cue>
+</npc>
