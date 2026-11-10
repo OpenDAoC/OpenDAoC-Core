@@ -950,7 +950,10 @@ namespace DOL.GS
 
         private static void CreateNpcForPlayerInternal(GamePlayer player, GameNPC npc)
         {
-            player.Out.SendNPCCreate(npc);
+            if (npc is GameSiegeBuildSite)
+                player.Out.SendObjectCreate(npc);
+            else
+                player.Out.SendNPCCreate(npc);
 
             if (npc.Inventory != null)
                 player.Out.SendLivingEquipmentUpdate(npc);
@@ -1078,7 +1081,15 @@ namespace DOL.GS
                 if (!npcUpdateCache.TryGetValue(npcInRange, out CachedNpcValues cachedNpcValues))
                     CreateNpcForPlayerInternal(player, npcInRange);
                 else if (GameServiceUtils.ShouldTick(cachedNpcValues.LastUpdateTime + Properties.WORLD_NPC_UPDATE_INTERVAL))
-                    UpdateObjectForPlayerInternal(player, npcInRange, false);
+                {
+                    if (npcInRange is GameSiegeBuildSite)
+                    {
+                        player.Out.SendObjectCreate(npcInRange);
+                        OnObjectCreateOrUpdateForPlayer(player, npcInRange);
+                    }
+                    else
+                        UpdateObjectForPlayerInternal(player, npcInRange, false);
+                }
                 else if (npcInRange == targetObject || npcInRange == pet)
                 {
                     if (GameServiceUtils.ShouldTick(cachedNpcValues.LastUpdateTime + 250) && npcInRange.HealthPercent != cachedNpcValues.HealthPercent)
