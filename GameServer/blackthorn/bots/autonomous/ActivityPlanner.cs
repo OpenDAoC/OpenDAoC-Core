@@ -87,8 +87,6 @@ namespace DOL.GS.Bots
         public const int RestBelowManaPercent = 25;
         public const int RestUntilHealthPercent = 75;
         public const int RestUntilManaPercent = 60;
-        /// <summary>Go to town to train and refresh gear every this many levels.</summary>
-        public const int LevelsBetweenTownVisits = 5;
         /// <summary>Give up on a camp that has had too little to pull for this long.</summary>
         public const long EmptySpotMilliseconds = 30_000;
         /// <summary>Leave a camp after this long with nothing to pull, however many monsters it still counts.</summary>
@@ -177,7 +175,7 @@ namespace DOL.GS.Bots
             switch (Activity)
             {
                 case BotActivity.Idle:
-                    if (!s.TownVisitDeferred && (s.Level - s.LevelAtLastTown >= LevelsBetweenTownVisits || s.EconomyVisitWanted))
+                    if (!s.TownVisitDeferred && s.EconomyVisitWanted)
                         Set(BotActivity.TravellingToTown, "time to train");
                     else if (s.HasQuest)
                         Set(BotActivity.Questing, "found a quest");
@@ -190,7 +188,7 @@ namespace DOL.GS.Bots
                     break;
 
                 case BotActivity.Wandering:
-                    if (!s.TownVisitDeferred && (s.Level - s.LevelAtLastTown >= LevelsBetweenTownVisits || s.EconomyVisitWanted))
+                    if (!s.TownVisitDeferred && s.EconomyVisitWanted)
                         Set(BotActivity.TravellingToTown, "time to train");
                     else if (s.HasQuest)
                         Set(BotActivity.Questing, "found a quest");
@@ -217,7 +215,7 @@ namespace DOL.GS.Bots
                     break;
 
                 case BotActivity.Hunting:
-                    if (!s.TownVisitDeferred && (s.Level - s.LevelAtLastTown >= LevelsBetweenTownVisits || s.EconomyVisitWanted))
+                    if (!s.TownVisitDeferred && s.EconomyVisitWanted)
                         Set(BotActivity.TravellingToTown, "time to train");
                     else if (s.HasQuest)
                         Set(BotActivity.Questing, "found a quest");
@@ -234,7 +232,7 @@ namespace DOL.GS.Bots
                 case BotActivity.Questing:
                     if (!s.HasQuest)
                         Set(BotActivity.Idle, "quest finished or deferred");
-                    else if (!s.TownVisitDeferred && (s.Level - s.LevelAtLastTown >= LevelsBetweenTownVisits || s.EconomyVisitWanted))
+                    else if (!s.TownVisitDeferred && s.EconomyVisitWanted)
                         Set(BotActivity.TravellingToTown, "time to train");
                     break;
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using DOL.GS.PlayerClass;
 using DOL.GS.Spells;
 
@@ -13,7 +14,9 @@ namespace DOL.GS
             if (initParams.SpellHandler.Spell.SpellType is eSpellType.UnbreakableSpeedDecrease)
                 TriggersImmunity = true;
 
-            if (TriggersImmunity && initParams.SpellHandler.Spell.SnareImmunityDuration is int duration)
+            // Read without caching a conversion in the shared spell's custom values.
+            if (TriggersImmunity && initParams.SpellHandler.Spell.CustomParamsDictionary.TryGetValue("SnareImmunityDuration", out object value) &&
+                int.TryParse(value is List<string> { Count: > 0 } values ? values[0] : value as string, out int duration) && duration > 0)
                 ImmunityDuration = duration;
         }
 

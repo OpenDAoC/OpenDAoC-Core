@@ -83,7 +83,7 @@ public sealed partial class AutonomousBotWorldTests
             }
 
             Assert.Equal(10, party.Row.LevelAtLastTown);
-            Assert.Equal(nearbyAlternative, trainedNearby);
+            Assert.False(trainedNearby);
             TestWorld.Tick(1001);
             BotService.Instance.Tick();
             Assert.NotEqual(BotActivity.InTown, party.Planner.Activity);
