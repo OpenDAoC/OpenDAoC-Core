@@ -152,6 +152,37 @@
                     </on-interact>
                 </npc>
             </npc-behaviors>
+            <on-complete>
+                <give-item itemId="ethereal_orb_weaponry" questItem="false" />
+                <message>You received an Ethereal Orb of Weaponry! Foes slain on Thidranki sometimes drop orbs like this one.</message>
+                <message>To use an orb: open your inventory and drag the orb onto James Mick, the orb conjurer in your realm's camp. You must be close to them.</message>
+            </on-complete>
+        </step>
+        <step id="orb">
+            <title>Shining Spoils</title>
+            <description>Bring your Ethereal Orb of Weaponry to James Mick, the orb conjurer in your realm's camp. Open your inventory and drag the orb onto James Mick to trade it for a weapon made for your class.</description>
+            <objectives>
+                <use-command command="orb conjure" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="thid-sergeant-alb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Well fought. The fallen left you a gift. Take this orb to James Mick. Drag it from your pack onto the conjurer and see what wakes inside.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="175cc712-f8b2-471e-8764-59748848afaa">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">An orb! Open your inventory and drag it onto me. I'll turn it into a weapon fit for your hands. Weaponry orbs make weapons, armor orbs make armor, jewelry orbs make jewelry. Rare orbs make finer work.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <message>Well done! Keep any orbs you find on Thidranki and bring them to James Mick the same way. Equip your new weapon, then return to the camp leader.</message>
+            </on-complete>
         </step>
         <step id="keeper">
             <title>The Keeper of the Stone</title>

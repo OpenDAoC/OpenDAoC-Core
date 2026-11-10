@@ -68,7 +68,14 @@ public sealed record QuestDirectorAction(
     int Amount,
     int DelayMs,
     NpcDirectorSpawnDefinition Spawn = null,
-    int SpawnRadius = 0);
+    int SpawnRadius = 0)
+{
+    /// <summary>
+    /// give-item only: false hands out an ordinary item (tradeable, usable on
+    /// other NPCs) instead of a protected quest item.
+    /// </summary>
+    public bool QuestItem { get; init; } = true;
+}
 public sealed record QuestDirectorScheduledAction(string Id, long ExecuteAtUnixMilliseconds, QuestDirectorAction Action);
 public sealed record QuestDirectorRewards(long Experience, long Money, int RealmPoints, int BountyPoints, IReadOnlyList<QuestDirectorRewardItem> Items)
 {

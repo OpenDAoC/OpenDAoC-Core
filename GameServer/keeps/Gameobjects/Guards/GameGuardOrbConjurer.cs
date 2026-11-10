@@ -88,6 +88,8 @@ namespace DOL.GS
 
                 player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, inv);
                 SayTo(player, $"Here's {inv.Name}");
+                global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.Progress(player,
+                    new global::Blackthorn.GS.QuestDirector.QuestDirectorObjectiveSignal("use-command", "orb conjure"));
 
 
                 return true;

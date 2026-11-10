@@ -456,7 +456,10 @@ public static class QuestDirectorXmlLoader
                 spawn,
                 element.Name.LocalName.Equals("spawn-npc-director", StringComparison.OrdinalIgnoreCase)
                     ? Int(element, "radius", 0, 0, 5000, path)
-                    : 0));
+                    : 0)
+            {
+                QuestItem = Bool(element, "questItem", true, path)
+            });
         }
         return result;
     }

@@ -33,14 +33,13 @@ public sealed partial class AutonomousBotWorldTests
             Assert.Contains(lines, line => line.StartsWith("WARNING: partial path"));
             Assert.Contains(lines, line => line.Contains("Next waypoint"));
 
-            // A destination on another floor satisfies the current XY stopping check.
-            // The diagnostic must make that visible even when already stationary.
+            // A destination on another floor is not reached by standing over it: the bot keeps
+            // asking for a path there instead of stopping on the XY check.
             bot.Brain.WalkTo(new(bot.X, bot.Y, bot.Z + 500), 50, 250);
             lines.Clear();
             bot.Brain.AppendDiagnostics(lines, TestWorld.GameLoopTime);
             Assert.Contains(lines, line => line.Contains("Z difference 500"));
-            Assert.Contains(lines, line => line.Contains("within requested stopping distance (XY)"));
-            Assert.Contains(lines, line => line.Contains("Movement: stopped"));
+            Assert.DoesNotContain(lines, line => line.Contains("within requested stopping distance"));
         }
         finally
         {
@@ -48,6 +47,15 @@ public sealed partial class AutonomousBotWorldTests
             if (party != null) AutoBotManager.Delete(party);
             TestWorld.RemovePlayer(gm);
         }
+    }
+
+    /// <summary>A navmesh with no route anywhere: goals other than the bot's own spot are unreachable.</summary>
+    internal sealed class NoRoutePathing : PathfindingMgrBase
+    {
+        public override bool IsAvailable => true;
+        public override bool HasNavmesh(Zone zone) => true;
+        public override PathfindingResult GetPathStraight(Zone zone, Vector3 start, Vector3 end,
+            EDtPolyFlags[] filters, Span<WrappedPathfindingNode> nodes) => new(PathfindingStatus.NoPathFound, 0);
     }
 
     private sealed class ShortPartialPath : PathfindingMgrBase

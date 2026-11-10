@@ -135,7 +135,7 @@ public static class QuestDirectorActionExecutor
                 if (StartDbCache.GetItemTemplate(action.Value) is DbItemTemplate give)
                 {
                     int expected = Math.Max(1, action.Amount);
-                    int delivered = Give(player, give, expected, protectAsQuestItem: true, placeOnGround: false);
+                    int delivered = Give(player, give, expected, protectAsQuestItem: action.QuestItem, placeOnGround: false);
                     if (delivered < expected)
                         NotifyProtectedItemCapacity(player);
                 }

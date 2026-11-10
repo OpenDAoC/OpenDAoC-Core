@@ -5,6 +5,7 @@ using System.Reflection;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
+using OpenDAoC.Pathing;
 using DOL.GS.Bots;
 using DOL.GS.ServerProperties;
 using DOL.GS.Tests.Integration;
@@ -34,6 +35,7 @@ public sealed partial class AutonomousBotWorldTests
         BotParty party = null;
         GameTrainer trainer = new() { Name = "town trainer", Realm = eRealm.Albion };
         GameMerchant merchant = new() { Name = "town merchant", Realm = eRealm.Albion };
+        IPathfindingMgr previousPathing = PathfindingProvider.Instance;
         try
         {
             TestWorld.SetGameLoopTime(1000);
@@ -42,7 +44,8 @@ public sealed partial class AutonomousBotWorldTests
             party.EconomyEnabled = false; // Exercise trainer/merchant errands independently of workshop jobs.
             BotPlayer bot = Assert.Single(party.Members);
             EnterWorld(bot);
-            // Same XY, different floor: walking stops but interacting is impossible.
+            PathfindingProvider.SetPathfindingMgr(new NoRoutePathing());
+            // Same XY, different floor, no route up: interacting is impossible.
             TestWorld.AddNpc(trainer, region, bot.X, bot.Y, bot.Z + (blockedTrainer ? 500 : 0));
             TestWorld.AddNpc(merchant, region, bot.X, bot.Y, bot.Z + 500);
             party.Row.LevelAtLastTown = 5;
@@ -73,6 +76,7 @@ public sealed partial class AutonomousBotWorldTests
         }
         finally
         {
+            PathfindingProvider.SetPathfindingMgr(previousPathing);
             if (party != null)
                 AutoBotManager.Delete(party);
             trainer.Delete();
@@ -93,6 +97,7 @@ public sealed partial class AutonomousBotWorldTests
         BotParty party = null;
         GameTrainer trainer = new() { Name = "town trainer", Realm = eRealm.Albion };
         GameMerchant merchant = new() { Name = "town merchant", Realm = eRealm.Albion };
+        IPathfindingMgr previousPathing = PathfindingProvider.Instance;
         try
         {
             TestWorld.SetGameLoopTime(1000);
@@ -101,6 +106,7 @@ public sealed partial class AutonomousBotWorldTests
             party.EconomyEnabled = false; // Exercise trainer/merchant errands independently of workshop jobs.
             BotPlayer bot = Assert.Single(party.Members);
             EnterWorld(bot);
+            PathfindingProvider.SetPathfindingMgr(new NoRoutePathing());
             TestWorld.AddNpc(trainer, region, bot.X, bot.Y, bot.Z);
             TestWorld.AddNpc(merchant, region, bot.X, bot.Y, bot.Z + (approachingMerchant ? 500 : 0));
             party.Row.LevelAtLastTown = 5;
@@ -108,6 +114,8 @@ public sealed partial class AutonomousBotWorldTests
 
             void Think(int elapsed)
             {
+                // No navmesh route means no steps; keep the silent bot from timing out as link dead.
+                bot.LastPositionUpdatePacketReceivedTime = TestWorld.GameLoopTime + elapsed;
                 TestWorld.Tick(elapsed);
                 party.ThinkLeader(bot.Brain, elapsed);
             }
@@ -129,6 +137,7 @@ public sealed partial class AutonomousBotWorldTests
                 Assert.DoesNotContain("Can't reach", bot.Brain.LastSaid);
                 Think(1);
                 Assert.Contains("Can't reach town merchant", bot.Brain.LastSaid);
+                PathfindingProvider.SetPathfindingMgr(previousPathing);
             }
             else
             {
@@ -143,6 +152,7 @@ public sealed partial class AutonomousBotWorldTests
         }
         finally
         {
+            PathfindingProvider.SetPathfindingMgr(previousPathing);
             if (party != null)
                 AutoBotManager.Delete(party);
             trainer.Delete();

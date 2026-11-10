@@ -2065,6 +2065,14 @@ namespace DOL.GS.Bots
             _bot.MoveTo(owner.CurrentRegionID, owner.X, owner.Y, owner.Z, owner.Heading);
         }
 
+        // A goal on another floor (a monster in the room below) is not reached by standing over it:
+        // keep walking the path down. Slopes and stairs stay well inside this height.
+        private const int StopHeightTolerance = 160;
+
+        private static bool WithinStop(Vector3 position, Vector3 goal, int stopDistance) =>
+            Vector2.Distance(new(position.X, position.Y), new(goal.X, goal.Y)) <= stopDistance
+            && Math.Abs(goal.Z - position.Z) <= Math.Max(stopDistance, StopHeightTolerance);
+
         private void MoveTowards(Vector3 goal, int stopDistance, long elapsed)
         {
             // Committed to a ladder: the brain asks again once the bot is off it.
@@ -2083,9 +2091,9 @@ namespace DOL.GS.Bots
             _moveGoal = goal;
             _moveStop = stopDistance;
 
-            if (Vector2.Distance(new(position.X, position.Y), new(goal.X, goal.Y)) <= stopDistance)
+            if (WithinStop(position, goal, stopDistance))
             {
-                _lastMovementStop = "within requested stopping distance (XY)";
+                _lastMovementStop = "within requested stopping distance (XY, same floor)";
                 StopMoving(_lastMovementStop);
                 return;
             }
@@ -2154,9 +2162,9 @@ namespace DOL.GS.Bots
             _lastStepAt = now;
             Vector3 position = _bot.movementComponent.PacketPosition;
 
-            if (Vector2.Distance(new(position.X, position.Y), new(_moveGoal.X, _moveGoal.Y)) <= _moveStop)
+            if (WithinStop(position, _moveGoal, _moveStop))
             {
-                StopMoving("within requested stopping distance (XY)");
+                StopMoving("within requested stopping distance (XY, same floor)");
                 return;
             }
             if (_path.Count == 0)
