@@ -1117,7 +1117,7 @@ namespace DOL.GS.Bots
                     _workshopTown = EconomyEnabled && leader != null
                         ? BotWorkshopSites.Choose(leader, _members, Town, now) : null;
                     ResetTravel();
-                    leader?.Brain.Say(_workshopTown.HasValue ? "Heading to a workshop with the tools we need." : "Back to town to train.");
+                    leader?.Brain.Say(_workshopTown.HasValue ? "Heading to a workshop with the tools we need." : "Back to town.");
                     break;
                 case BotActivity.Wandering:
                     _roamPoint = null;
@@ -2114,7 +2114,7 @@ namespace DOL.GS.Bots
         }
 
         /// <summary>One step of the leader's journey. Sets <paramref name="arrived"/> on arrival.</summary>
-        private bool Travel(BotBrain brain, BotPlayer leader, WorldPoint goal, int arriveRadius, long elapsed, ref bool arrived)
+        private bool TravelDirect(BotBrain brain, BotPlayer leader, WorldPoint goal, int arriveRadius, long elapsed, ref bool arrived)
         {
             long now = GameLoop.GameLoopTime;
             WorldPoint here = new(leader.CurrentRegionID, new Vector3(leader.X, leader.Y, leader.Z));
@@ -2881,7 +2881,7 @@ namespace DOL.GS.Bots
         /// <summary>Players someone in the party greeted lately, so the whole party doesn't wave at once.</summary>
         internal Dictionary<string, long> GreetedPlayers { get; } = new();
 
-        /// <summary>Trainer, then merchant (new gear if it can be afforded), then done.</summary>
+        /// <summary>Merchant (new gear if it can be afforded), workshop, then done. Specs rise in the field on level-up, so no trainer stop.</summary>
         private bool DoTownErrands(BotBrain brain, BotPlayer leader, long elapsed, long now)
         {
             // Recover parties already left in the old timeout state by an earlier server build.
@@ -2897,6 +2897,9 @@ namespace DOL.GS.Bots
 
             if (_townStep == 0 && _townNpc == null && _townStepAt == 0)
                 BindInTown(leader);
+
+            if (_townStep == 0)
+                FinishTownStep(leader);
 
             if (_townStep == 2 && DoWorkshop(brain, elapsed, now))
                 return true;

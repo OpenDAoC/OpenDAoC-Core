@@ -193,10 +193,11 @@ public sealed class ActivityPlannerTests
     }
 
     [Fact]
-    public void GoesToTownEveryFewLevelsThenBackOut()
+    public void GoesToTownForEconomyVisitThenBackOut()
     {
         ActivityPlanner planner = HuntingAt(10);
-        PartySnapshot s = Healthy(10 + ActivityPlanner.LevelsBetweenTownVisits);
+        PartySnapshot s = Healthy(10);
+        s.EconomyVisitWanted = true;
         s.LevelAtLastTown = 10;
         s.SpotLevel = 10;
         s.PreyAtSpot = 3;
@@ -211,12 +212,12 @@ public sealed class ActivityPlannerTests
     }
 
     [Fact]
-    public void FewerLevelsThanAVisitKeepsHunting()
+    public void LevellingUpKeepsHuntingInsteadOfGoingToTown()
     {
         ActivityPlanner planner = HuntingAt(10);
-        PartySnapshot s = Healthy(10 + ActivityPlanner.LevelsBetweenTownVisits - 1);
+        PartySnapshot s = Healthy(20);
         s.LevelAtLastTown = 10;
-        s.SpotLevel = 12;
+        s.SpotLevel = 20;
         s.PreyAtSpot = 3;
         Assert.Equal(BotActivity.Hunting, planner.Update(s));
     }

@@ -44,7 +44,7 @@ public sealed partial class AutonomousBotWorldTests
             EnterWorld(bot);
             // Same XY, different floor: walking stops but interacting is impossible.
             TestWorld.AddNpc(trainer, region, bot.X, bot.Y, bot.Z + (blockedTrainer ? 500 : 0));
-            TestWorld.AddNpc(merchant, region, bot.X, bot.Y, bot.Z + (blockedTrainer ? 0 : 500));
+            TestWorld.AddNpc(merchant, region, bot.X, bot.Y, bot.Z + 500);
             party.Row.LevelAtLastTown = 5;
             party.SetActivity(BotActivity.InTown, "test town visit");
 
@@ -55,21 +55,15 @@ public sealed partial class AutonomousBotWorldTests
             }
 
             Think(1001);
-            if (!blockedTrainer)
-            {
-                Think(4001); // Finish the reachable trainer.
-                Think(1001); // Start approaching the merchant.
-            }
             Think((int) BotParty.TownNoProgressMilliseconds - 1);
             Assert.Equal(BotActivity.InTown, party.Planner.Activity);
             Assert.DoesNotContain("Can't reach", bot.Brain.LastSaid);
             Think(1);
-            Assert.Contains(blockedTrainer ? "Can't reach town trainer" : "Can't reach town merchant", bot.Brain.LastSaid);
+            Assert.Contains("Can't reach town merchant", bot.Brain.LastSaid);
 
             if (blockedTrainer)
             {
                 Think(1001);
-                Assert.Contains("Shopping with town merchant", bot.Brain.LastSaid);
                 Think(4001);
             }
             Think(1001); // Finish the visit and remember its level.
@@ -118,9 +112,6 @@ public sealed partial class AutonomousBotWorldTests
                 party.ThinkLeader(bot.Brain, elapsed);
             }
 
-            Think(1001);
-            Assert.Contains("Training with town trainer", bot.Brain.LastSaid);
-            Think(4001);
             Think(1001);
             if (!approachingMerchant)
                 Assert.Contains("Shopping with town merchant", bot.Brain.LastSaid);

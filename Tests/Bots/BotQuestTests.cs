@@ -39,7 +39,7 @@ public sealed class BotQuestTests
     };
 
     [Fact]
-    public void QuestingRestsResumesTrainsAndReturnsToQuest()
+    public void QuestingRestsVisitsTownAndReturnsToQuest()
     {
         ActivityPlanner planner = new();
         PartySnapshot state = Healthy();
@@ -49,6 +49,8 @@ public sealed class BotQuestTests
         state.LowestHealthPercent = 100;
         Assert.Equal(BotActivity.Questing, planner.Update(state));
         state.Level = 15;
+        Assert.Equal(BotActivity.Questing, planner.Update(state));
+        state.EconomyVisitWanted = true;
         Assert.Equal(BotActivity.TravellingToTown, planner.Update(state));
         state.ArrivedInTown = true;
         Assert.Equal(BotActivity.InTown, planner.Update(state));

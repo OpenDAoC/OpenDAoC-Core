@@ -39,7 +39,7 @@ namespace DOL.GS.Bots
 
     internal static class BotEconomyPolicy
     {
-        internal const long VisitInterval = 15 * 60_000;
+        internal const long VisitInterval = 60 * 60_000;
         internal const long VisitDuration = 3 * 60_000;
         internal const int MaximumListings = 5;
         internal const int RecipeSkillLead = 30;
