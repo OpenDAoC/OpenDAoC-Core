@@ -115,4 +115,27 @@ namespace DOL.GS
             finally { completion.TrySetResult(); }
         }
     }
+    // Target of the fixed "patchnotes" chat link sent on login: opens the
+    // caller's own Patch Notes window, nothing else.
+    [APIRoute(APIMethod.POST, "/patchnotes/open", "Open the Patch Notes window")]
+    public sealed class OpenPatchNotes : InGameRouteHandler
+    {
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource completion)
+        {
+            try
+            {
+                await base.HandleRequest(c, completion);
+                if (Player == null || c.Response.HasStarted) return;
+                var player = Player;
+                GameLoopService.Instance.Post(_ =>
+                {
+                    if (player.Client != null && player.ObjectState == GameObject.eObjectState.Active)
+                        DOL.GS.Commands.ServerNewsCommandHandler.SendPatchNotesWindow(player, notifyOnMissingLauncher: false);
+                }, 0);
+                c.Response.ContentType = "application/json";
+                await c.Response.WriteAsync("{\"success\":true}");
+            }
+            finally { completion.TrySetResult(); }
+        }
+    }
 }

@@ -15,7 +15,8 @@ export type LinkRequest =
   | { kind: "quest"; questId: number };
 export interface ChatLink {
   id: string;
-  kind: LinkRequest["kind"];
+  // "patchnotes" is server-issued only (login prompt); players cannot create it.
+  kind: LinkRequest["kind"] | "patchnotes";
   label: string;
   text: string;
   createdAt: string;
@@ -65,6 +66,12 @@ export async function linkInChat(
   return "inserted";
 }
 export async function openChatLink(link: ChatLink): Promise<void> {
+  // The server pushes the window itself (it owns the notes payload), which
+  // works the same in-game and in the companion.
+  if (link.kind === "patchnotes") {
+    await httpPost("/patchnotes/open", {});
+    return;
+  }
   if (
     isCefInGame &&
     new URLSearchParams(window.location.search).get("btuiPresentation") ===

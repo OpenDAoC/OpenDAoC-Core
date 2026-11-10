@@ -173,7 +173,7 @@ export function useNativeChatItemTooltip(
                     }
                   : {
                       kind: "text",
-                      text: `${link.label}\nClick to open ${link.kind === "wiki" ? "Wiki" : "BTMap"}.`,
+                      text: `${link.label}\nClick to open ${link.kind === "wiki" ? "Wiki" : link.kind === "patchnotes" ? "Patch Notes" : "BTMap"}.`,
                     },
             });
           })

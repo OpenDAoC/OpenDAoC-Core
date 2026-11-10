@@ -59,6 +59,44 @@ namespace DOL.GS.Commands
             SendPatchNotesWindow(client.Player);
         }
 
+        private static string _patchNotesLinkText;
+
+        // Login prompt: a fixed chat link that opens the window when clicked.
+        // Players without the launcher cannot click links, so they still get the text notes.
+        public static void SendPatchNotesPrompt(GamePlayer gamePlayer)
+        {
+            if (gamePlayer is not BTPlayer player)
+                return;
+
+            if (string.IsNullOrEmpty(BlackthornWebSocket.GetPlayerToken(player)))
+            {
+                SendPatchNotesWindow(player, notifyOnMissingLauncher: false);
+                return;
+            }
+
+            string linkText = _patchNotesLinkText;
+            if (linkText == null)
+            {
+                try
+                {
+                    // Same content every time, so ChatLinkService dedupes to one stored token.
+                    var link = ChatLinkService.Create(new Newtonsoft.Json.Linq.JObject
+                    {
+                        ["kind"] = "patchnotes",
+                        ["label"] = "read the new patch notes",
+                    });
+                    linkText = _patchNotesLinkText = (string)link["text"];
+                }
+                catch (Exception)
+                {
+                    SendPatchNotesWindow(player, notifyOnMissingLauncher: false);
+                    return;
+                }
+            }
+
+            player.Out.SendMessage($"Do you want to {linkText}?", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
         public static void SendPatchNotesWindow(GamePlayer gamePlayer, bool notifyOnMissingLauncher = true)
         {
             if (gamePlayer is not BTPlayer player)

@@ -2614,7 +2614,7 @@ namespace DOL.GS
                     if (Client.HasSeenPatchNotes == false)
                     {
                         Client.HasSeenPatchNotes = true;
-                        ServerNewsCommandHandler.SendPatchNotesWindow(this, notifyOnMissingLauncher: false);
+                        ServerNewsCommandHandler.SendPatchNotesPrompt(this);
 
                         if (!HideTips)
                             TipsCommandHandler.SendTipWindow(this, -1);
