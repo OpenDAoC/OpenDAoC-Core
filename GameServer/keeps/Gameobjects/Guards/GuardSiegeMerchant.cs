@@ -9,6 +9,11 @@ namespace DOL.GS.Keeps
 	{
 		public override eFlags Flags => eFlags.PEACE;
 
+		protected override void SetRespawnTime()
+		{
+			RespawnInterval = 5000;
+		}
+
 		public override bool AddToWorld()
 		{
 			// This merchant is intentionally unarmed and unarmoured.

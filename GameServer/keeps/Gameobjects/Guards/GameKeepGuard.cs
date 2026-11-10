@@ -770,7 +770,7 @@ namespace DOL.GS.Keeps
                 m_respawnTimer.Stop();
         }
 
-        public bool IsResourceRespawnExempt => this is GuardLord || this is FrontierHastener || this is GateKeeperIn || this is GateKeeperOut || this is MissionMaster;
+        public bool IsResourceRespawnExempt => this is GuardLord || this is FrontierHastener || this is GuardSiegeMerchant || this is GateKeeperIn || this is GateKeeperOut || this is MissionMaster;
 
         /// <summary>
         /// When guards respawn we refresh them, if a patrol guard respawns we

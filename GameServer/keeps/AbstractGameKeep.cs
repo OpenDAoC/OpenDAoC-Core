@@ -1423,16 +1423,16 @@ namespace DOL.GS.Keeps
 			//we reset the guards
 			foreach (GameKeepGuard guard in Guards.Values)
 			{
-				// Lords and hasteners own their keep-capture respawn lifecycle; cancelling
+				// Lords, hasteners, and siege merchants own their keep-capture respawn lifecycle; cancelling
 				// their timers can leave the keep without a special guard after capture.
-                if (guard is not GuardLord && guard is not FrontierHastener)
+				if (guard is not GuardLord && guard is not FrontierHastener && guard is not GuardSiegeMerchant)
                     guard.StopRespawn();
                 
-				if ((guard is GuardLord || guard is FrontierHastener) && guard.IsAlive)
+				if ((guard is GuardLord || guard is FrontierHastener || guard is GuardSiegeMerchant) && guard.IsAlive)
 				{
 					guard.RefreshTemplate();
 				}
-				else if (guard is not GuardLord && guard is not FrontierHastener)
+				else if (guard is not GuardLord && guard is not FrontierHastener && guard is not GuardSiegeMerchant)
 				{
 					guard.Die(guard);
 				}
