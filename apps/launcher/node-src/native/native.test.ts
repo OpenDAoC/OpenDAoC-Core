@@ -8,6 +8,7 @@ import {
   applyCharacterSelectPatches,
   applySpellInputDebouncePatch,
   applySpellEffectsDisplayMessagePatch,
+  applyWorldEntryDelayPatch,
 } from "./game-patches.ts";
 import { applyNameplatePatch } from "./nameplate-patch.ts";
 import { applySiegeVehiclePatch } from "./siege-vehicle-patch.ts";
@@ -43,6 +44,23 @@ import {
   WS_EX_TRANSPARENT,
 } from "./window-control.ts";
 import { PowerShellWmiQuery, type CommandExecutor } from "./wmi.ts";
+
+test("world entry delay patch removes the matched call and rejects other code", () => {
+  const fake = new FakeWin32();
+  const address = 0x004431dcn;
+  fake.memory.set(address, Buffer.from("68e8030000ff1564c17900", "hex"));
+
+  applyWorldEntryDelayPatch(fake, 42, 0x00400000n);
+  applyWorldEntryDelayPatch(fake, 42, 0x00400000n);
+  assert.deepEqual(fake.writes, [{ address, bytes: Buffer.alloc(11, 0x90) }]);
+
+  fake.memory.set(address, Buffer.from("68e8030000ff1560c17900", "hex"));
+  assert.throws(
+    () => applyWorldEntryDelayPatch(fake, 42, 0x00400000n),
+    /World entry delay.*does not match/,
+  );
+  assert.equal(fake.writes.length, 1);
+});
 
 test("Windows DAoC command line omits an unset quick-select pair", () => {
   const base = {

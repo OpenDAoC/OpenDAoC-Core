@@ -17,6 +17,27 @@ const CAMERA_DISTANCE_DEFAULT = Buffer.from([0x00, 0x00, 0xfa, 0x43]);
 // the Linux and native in-game launcher implementations.
 const CAMERA_DISTANCE_PATCHED = Buffer.from([0x00, 0x00, 0x16, 0x44]);
 
+// The world-entry routine sleeps after loading the scene and clearing the
+// object table. It still waits for both server acknowledgments before rendering.
+export const WORLD_ENTRY_DELAY_PATCH = {
+  virtualAddress: 0x004431dc,
+  expected: Uint8Array.of(
+    0x68,
+    0xe8,
+    0x03,
+    0x00,
+    0x00,
+    0xff,
+    0x15,
+    0x64,
+    0xc1,
+    0x79,
+    0x00,
+  ),
+  replacement: new Uint8Array(11).fill(0x90),
+  label: "World entry delay",
+};
+
 // The 1.127 client suppresses repeated hotbar actions for roughly 250 ms
 // before dispatching them to the spell handler. Keep the original debounce
 // for non-spell actions, but let spell actions (type 3) reach the handler so
@@ -190,6 +211,22 @@ export function applyNpcUpdateTimeoutPatch(
     [0xba, 0x10, 0x27, 0x00, 0x00],
     [0xba, 0x30, 0x75, 0x00, 0x00],
     "NPC update timeout",
+  );
+}
+
+export function applyWorldEntryDelayPatch(
+  api: Win32Api,
+  pid: number,
+  moduleBase: bigint,
+): void {
+  const patch = WORLD_ENTRY_DELAY_PATCH;
+  checked(
+    new WindowsProcessMemory(api),
+    pid,
+    moduleBase + BigInt(patch.virtualAddress - 0x00400000),
+    [...patch.expected],
+    [...patch.replacement],
+    patch.label,
   );
 }
 

@@ -117,6 +117,7 @@ test("Linux runtime patching covers camera, classic icons, and nameplates", asyn
   const minimapPlan = buildMinimapZoneTitlePatchPlan(BigInt(base));
 
   put(0x00417e16, [0xba, 0x10, 0x27, 0, 0]);
+  put(0x004431dc, [0x68, 0xe8, 0x03, 0, 0, 0xff, 0x15, 0x64, 0xc1, 0x79, 0]);
   put(0x004ac5e0, [0x00, 0x00, 0xfa, 0x43]);
   put(0x0096752c, [0x00, 0x00, 0xfa, 0x43]);
   put(0x0093ff7d, [0x73, 0x65, 0x74, 0x47, 0x72, 0x6f, 0x75, 0x70]);
@@ -178,6 +179,10 @@ test("Linux runtime patching covers camera, classic icons, and nameplates", asyn
   assert.deepEqual(
     values.get(address(0x00417e16)),
     Uint8Array.of(0xba, 0x30, 0x75, 0, 0),
+  );
+  assert.deepEqual(
+    values.get(address(0x004431dc)),
+    new Uint8Array(11).fill(0x90),
   );
   assert.deepEqual(
     values.get(address(0x004ac5e0)),

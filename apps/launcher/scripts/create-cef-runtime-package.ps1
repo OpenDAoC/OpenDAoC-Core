@@ -84,6 +84,7 @@ New-Item -ItemType Directory -Force -Path $stagingPath | Out-Null
 foreach ($file in $requiredFiles) {
     Copy-Item -LiteralPath (Join-Path $runtimePath $file) -Destination $stagingPath
 }
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot "../resources/third-party/libdeflate-LICENSE.txt") -Destination $stagingPath
 Get-ChildItem -LiteralPath $runtimePath -File | Where-Object {
     $_.Name -notmatch '^btui[-_]' -and $_.Extension -notin '.lib', '.pdb'
 } | Copy-Item -Destination $stagingPath
