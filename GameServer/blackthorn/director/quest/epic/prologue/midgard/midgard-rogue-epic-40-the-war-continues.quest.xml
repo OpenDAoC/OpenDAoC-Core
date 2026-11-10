@@ -379,7 +379,7 @@
                 <npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">So you return. Gunnolf sent word he has you go to Masrim. That was good , for she knows more of this than anyone. What did you learn from her?</say-to-player>
+                            <say-to-player target="event-player">So you return. Gunnolf sent word he has you go to Masrim. That was good , for she knows more of this than anyone. What did you learn from her, [Hibernians are involved]?</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Hibernians are involved">
