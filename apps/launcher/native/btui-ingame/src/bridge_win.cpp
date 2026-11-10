@@ -5132,25 +5132,6 @@ void PublishNativeChatHover()
 bool g_draw_dump_recording{};
 std::vector<std::string> g_draw_dump;
 
-// BTUI is drawn between the game's 3D world and its own UI, so native windows and the item on the
-// game's cursor stay on top of it. In the world a frame is: off-screen scenes (shadows), the world
-// scene, then a second scene with every native window and the cursor icon - each ending in EndScene on
-// the back buffer (draw dump, 2026-11-05). BTUI is drawn at the first of those two. The UI manager's
-// per-frame update (0x4b9624, thiscall, ret 4; it runs before the world scene) marks a new frame;
-// while it is not running (loading screens, character select) BTUI is drawn at every EndScene.
-using UiDrawFn = void(__fastcall*)(void* ui, void* edx, std::uint32_t param);
-constexpr std::uintptr_t kUiDrawVa = 0x004b9624U;
-UiDrawFn g_ui_draw_original{};
-int g_primary_scenes_this_frame{};
-ULONGLONG g_ui_frame_tick{};
-
-void __fastcall UiDrawHook(void* ui, void* edx, std::uint32_t param)
-{
-    g_primary_scenes_this_frame = 0;
-    g_ui_frame_tick = GetTickCount64();
-    g_ui_draw_original(ui, edx, param);
-}
-
 // ---- One-frame draw-call recorder (diagnostics) --------------------------
 // Create "btui-drawdump.flag" in the game folder: the next frame's draw calls are written to
 // btui-drawdump.txt (method, FVF, primitives, texture size, game1127 return addresses), then the flag
@@ -5280,12 +5261,10 @@ HRESULT WINAPI EndSceneHook(IDirect3DDevice9* device)
 #ifdef BTUI_CHAT_PROFILE
         btui::chat_profile::Frame();
 #endif
-        const bool in_world = g_ui_frame_tick != 0 && GetTickCount64() - g_ui_frame_tick < 250;
-        if (!in_world || g_primary_scenes_this_frame++ == 0)
-        {
-            if (g_draw_dump_recording) g_draw_dump.push_back("---- BTUI ----");
-            DrawSurfaces(device);
-        }
+        // The UI update can precede multiple full-backbuffer passes. An earlier
+        // pass can be replaced by the world scene, so it cannot consume BTUI's draw.
+        if (g_draw_dump_recording) g_draw_dump.push_back("---- BTUI ----");
+        DrawSurfaces(device);
         if (g_draw_dump_recording) g_draw_dump.push_back("---- EndScene ----");
         DrawRecorderFrame(device);
         PublishNativeChatHover();
@@ -5692,17 +5671,6 @@ bool InstallHooks()
     }
     else
         DebugMessage(L"Native DAoC chat item hover unavailable: unsupported client instructions.");
-    const auto ui_draw = GameAddress(kUiDrawVa);
-    constexpr std::array<std::uint8_t, 10> kUiDrawSignature{
-        0x55, 0x8b, 0xec, 0x51, 0x51, 0x53, 0x56, 0x57, 0x8b, 0xd9};
-    if (ui_draw != 0 &&
-        std::memcmp(reinterpret_cast<void*>(ui_draw), kUiDrawSignature.data(), kUiDrawSignature.size()) == 0 &&
-        MH_CreateHook(reinterpret_cast<void*>(ui_draw), reinterpret_cast<void*>(&UiDrawHook),
-            reinterpret_cast<void**>(&g_ui_draw_original)) == MH_OK &&
-        MH_EnableHook(reinterpret_cast<void*>(ui_draw)) == MH_OK)
-        DebugMessage(L"BTUI drawn under the native UI.");
-    else
-        DebugMessage(L"Native UI draw hook unavailable: BTUI drawn over the native UI.");
     if (MH_CreateHook(
             g_reset_target,
             reinterpret_cast<void*>(&ResetHook),
