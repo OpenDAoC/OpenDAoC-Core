@@ -1021,14 +1021,14 @@ namespace DOL.GS.Keeps
         {
             ClothingMgr.EquipGuard(this);
 
-            if (this is GuardMerchant)
+			if (this is GuardMerchant || this is GuardSiegeMerchant)
             {
                 if (IsAlive)
                 {
                     BroadcastLivingEquipmentUpdate();
                 }
 
-                GuildName = "Merchant";
+				GuildName = this is GuardSiegeMerchant ? "Siege Merchant" : "Merchant";
                 return;
             }
             else if (this is GuardCurrencyMerchant)
@@ -1253,9 +1253,9 @@ namespace DOL.GS.Keeps
             {
                 GuildName = string.Empty;
             }
-            else if ((Component.Keep.Guild == null || Component.Keep.Guild != null)&& this is GuardMerchant)
+			else if ((Component.Keep.Guild == null || Component.Keep.Guild != null)&& (this is GuardMerchant || this is GuardSiegeMerchant))
             {
-                GuildName = "Merchant";
+				GuildName = this is GuardSiegeMerchant ? "Siege Merchant" : "Merchant";
             }
             else if ((Component.Keep.Guild == null || Component.Keep.Guild != null) && this is GuardCurrencyMerchant)
             {

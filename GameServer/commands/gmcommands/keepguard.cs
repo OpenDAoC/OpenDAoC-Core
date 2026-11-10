@@ -172,6 +172,13 @@ namespace DOL.GS.Commands
 								break;
 							}
 							#endregion Merchant
+							#region SiegeMerchant
+							case "siegemerchant":
+							{
+								guard = new GuardSiegeMerchant();
+								break;
+							}
+							#endregion SiegeMerchant
 							#region CurrencyMerchant
 							case "currencymerchant":
 							{
