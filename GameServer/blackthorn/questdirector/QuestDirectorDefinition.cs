@@ -70,7 +70,11 @@ public sealed record QuestDirectorAction(
     NpcDirectorSpawnDefinition Spawn = null,
     int SpawnRadius = 0);
 public sealed record QuestDirectorScheduledAction(string Id, long ExecuteAtUnixMilliseconds, QuestDirectorAction Action);
-public sealed record QuestDirectorRewards(long Experience, long Money, int RealmPoints, int BountyPoints, IReadOnlyList<QuestDirectorRewardItem> Items);
+public sealed record QuestDirectorRewards(long Experience, long Money, int RealmPoints, int BountyPoints, IReadOnlyList<QuestDirectorRewardItem> Items)
+{
+    /// <summary>True when experience="epic": scale experience like an epic quest (level x yellow con x 2).</summary>
+    public bool EpicExperience { get; init; }
+}
 public sealed record QuestDirectorRewardItem(string ItemId, int Count, bool Choice)
 {
     /// <summary>

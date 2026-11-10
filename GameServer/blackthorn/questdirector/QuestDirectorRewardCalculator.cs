@@ -8,12 +8,16 @@ internal static class QuestDirectorRewardCalculator
 {
     private const int EpicQuestRewardYellowsWorth = 2;
 
+    /// <summary>Epic quests, and quests with experience="epic", pay level-scaled yellow-con experience.</summary>
+    internal static bool UsesEpicExperience(QuestDirectorDefinition definition) =>
+        definition != null && (definition.Rewards.EpicExperience || QuestDirectorNavigationService.IsEpicQuest(definition));
+
     internal static long GetExperience(GamePlayer player, QuestDirectorDefinition definition)
     {
         if (definition == null)
             return 0;
 
-        if (!QuestDirectorNavigationService.IsEpicQuest(definition) || player == null)
+        if (!UsesEpicExperience(definition) || player == null)
             return definition.Rewards.Experience;
 
         return GetExperienceForLevel(definition, player.Level);
@@ -24,7 +28,7 @@ internal static class QuestDirectorRewardCalculator
         if (definition == null)
             return 0;
 
-        if (!QuestDirectorNavigationService.IsEpicQuest(definition))
+        if (!UsesEpicExperience(definition))
             return definition.Rewards.Experience;
 
         long yellowExperience = GetExperienceForLiving(playerLevel);

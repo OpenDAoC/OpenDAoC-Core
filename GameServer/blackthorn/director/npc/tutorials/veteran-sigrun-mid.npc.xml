@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live"
      id="veteran-sigrun-mid"
-     version="1"
+     version="3"
      name="Sigrun Grey-Braid"
      model="193"
      level="50"
@@ -10,7 +10,7 @@
      speed="200"
      guild="Shieldwall Elder"
      thinkInterval="2000">
-    <spawn regionId="101" x="35620" y="35500" z="8028" heading="1500" />
+    <spawn regionId="240" x="787300" y="904800" z="4744" heading="2048" />
     <equipment>
         <item slot="RightHandWeapon" model="311" color="0" />
         <item slot="LeftHandWeapon" model="1125" color="0" />
@@ -26,12 +26,12 @@
     </behaviors>
     <on-interact>
         <actions>
-            <say-to-player target="event-player">Sit by the fire, young one. Sigrun Grey-Braid. I held the shieldwall forty winters. Want to know the secret of an old warrior? Fight like a young one. Hear me out?</say-to-player>
+            <say-to-player target="event-player">Sit, young one. Sigrun Grey-Braid. I held the shieldwall forty winters. Want to know the secret of an old warrior? Fight like a young one. Hear me out?</say-to-player>
         </actions>
     </on-interact>
     <cue id="veteran-sigrun-mid-bark">
         <repeat minimum="4m" maximum="8m">
-            <broadcast radius="768">Sigrun mutters into her ale, "Big axe, little sense. Every generation the same."</broadcast>
+            <broadcast radius="768">Sigrun squints at the treeline and mutters, "Big axe, little sense. Every generation the same."</broadcast>
         </repeat>
     </cue>
 </npc>

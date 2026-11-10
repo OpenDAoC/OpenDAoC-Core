@@ -173,5 +173,5 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="25000" money="1000" realmPoints="0" bountyPoints="0" />
+    <rewards experience="epic" money="1000" realmPoints="0" bountyPoints="0" />
 </quest>

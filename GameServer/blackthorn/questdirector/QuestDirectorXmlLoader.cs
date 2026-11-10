@@ -496,7 +496,8 @@ public static class QuestDirectorXmlLoader
                 throw Error(path,e,$"Reward item '{itemId}' is declared more than once for an overlapping class.");
             items.Add(new(itemId,Int(e,"count",1,1,255,path),choice){ClassName=className});
         }
-        return new(Long(p,"experience",0,0,long.MaxValue,path),Long(p,"money",0,0,long.MaxValue,path),Int(p,"realmPoints",0,0,int.MaxValue,path),Int(p,"bountyPoints",0,0,int.MaxValue,path),items);
+        bool epicExperience=string.Equals((string)p.Attribute("experience"),"epic",StringComparison.OrdinalIgnoreCase);
+        return new(epicExperience?0:Long(p,"experience",0,0,long.MaxValue,path),Long(p,"money",0,0,long.MaxValue,path),Int(p,"realmPoints",0,0,int.MaxValue,path),Int(p,"bountyPoints",0,0,int.MaxValue,path),items){EpicExperience=epicExperience};
     }
     private static void OnlyChildren(XElement p,string path,params string[] allowed){HashSet<string>a=new(allowed,StringComparer.OrdinalIgnoreCase);foreach(XElement e in p.Elements())if(!a.Contains(e.Name.LocalName))throw Error(path,e,$"Unknown element <{e.Name.LocalName}> in <{p.Name.LocalName}>.");}
     private static void AtMostOneEach(XElement parent, string path, params string[] names)
