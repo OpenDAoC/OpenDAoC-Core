@@ -101,6 +101,13 @@ namespace DOL.GS
             MaintainActiveRuns();
         }
 
+        internal bool HasEnabledDefinitions()
+        {
+            EnsureDefinitionsLoaded();
+            lock (_sync)
+                return _definitions.Count > 0;
+        }
+
         public List<TimeTrialDefinition> GetCurrentTrials(eRealm realm)
         {
             EnsureDefinitionsLoaded();

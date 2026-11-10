@@ -17,6 +17,9 @@ public class TimeTrialPortal : NPCArea
     [GameServerStartedEvent]
     public static void SpawnPortals(DOLEvent e, object sender, EventArgs args)
     {
+        if (!TimeTrialService.Instance.HasEnabledDefinitions())
+            return;
+
         // Midgard: the portal in Gotar beside the Shrouded Isles landing (/loc in the portal).
         SpawnPortal(240, 771502, 835902, 4706);
         // Hibernia: the portal ring in Shannon Estuary.

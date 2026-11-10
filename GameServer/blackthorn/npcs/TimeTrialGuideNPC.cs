@@ -12,6 +12,9 @@ public class TimeTrialGuideNPC : GameNPC
     [GameServerStartedEvent]
     public static void SpawnGuides(DOLEvent e, object sender, EventArgs args)
     {
+        if (!TimeTrialService.Instance.HasEnabledDefinitions())
+            return;
+
         // Just outside each capital, 150 units east of where its city exit lands
         // players, facing them. Not inside the cities: game1127 crashes when moved
         // from a city world straight into a dungeon, which is what entering a trial does.
