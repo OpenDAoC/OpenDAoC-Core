@@ -20,7 +20,7 @@
     <eligibility>
         <realm value="Midgard" />
         <class-any value="25, 23" />
-        <quest-completed questId="midgard-epic-07-traveler-s-way" />
+        <quest-completed-any value="midgard-rogue-epic-11-masrim-s-spell, midgard-rogue-epic-11-jewel-hunt" />
     </eligibility>
     <steps>
         <step id="speak-with-hauk"
