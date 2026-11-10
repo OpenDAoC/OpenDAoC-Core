@@ -11,6 +11,7 @@ import {
   applyClassicIconsDefaultPatch,
   applyMultipleInstancesPatch,
   applySpellEffectsDisplayMessagePatch,
+  applyWorldEntryDelayPatch,
 } from "./game-patches.ts";
 import { applyNameplatePatch } from "./nameplate-patch.ts";
 import { applyNameplateTablePatch } from "./nameplate-table-patch.ts";
@@ -21,6 +22,7 @@ import { applyMinimapZoneTitlePatch } from "./minimap-zone-title-patch.ts";
 import { applyTooltipStartupPatch } from "./tooltip-patch.ts";
 import { applyRealmWarRelicMapPatch } from "./realmwar-relic-patch.ts";
 import { applySiegeVehiclePatch } from "./siege-vehicle-patch.ts";
+import { applyWorldEntryAcceleration } from "./world-entry-acceleration.ts";
 import type { Win32Api } from "./win32-types.ts";
 
 const FIXED_GAME_IMAGE_BASE = 0x00400000n;
@@ -202,6 +204,11 @@ export async function launchWindowsGameSuspended(
       applyMultipleInstancesPatch(api, process.processId);
     applyCameraDistancePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
     applyNpcUpdateTimeoutPatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
+    applyWorldEntryDelayPatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
+    if (!applyWorldEntryAcceleration(api, process.processId))
+      console.warn(
+        "World-entry acceleration skipped for incompatible client code.",
+      );
     applySpellEffectsDisplayMessagePatch(
       api,
       process.processId,

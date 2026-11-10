@@ -1,5 +1,6 @@
 import { open, readFile } from "node:fs/promises";
 import { findSignature, type BytePatch } from "./memory-patch.ts";
+import { WORLD_ENTRY_DELAY_PATCH } from "../native/game-patches.ts";
 import {
   buildMinimapZoneTitlePatchPlan,
   MINIMAP_ZONE_TITLE_CAVE_EXPECTED,
@@ -575,6 +576,7 @@ export class LinuxGamePatcher {
         replacement: Uint8Array.of(0xba, 0x30, 0x75, 0x00, 0x00),
         label: "NPC update timeout",
       }),
+      buildRuntimeBytePatch(region, WORLD_ENTRY_DELAY_PATCH),
       buildRuntimeBytePatch(region, {
         virtualAddress: CAMERA_DISTANCE_VA,
         expected: CAMERA_DISTANCE_DEFAULT,

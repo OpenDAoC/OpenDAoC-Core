@@ -3,6 +3,7 @@
 #include "tooltip_patch_win.h"
 #include "instrument_scale_patch_win.h"
 #include "stats_panel_patch_win.h"
+#include "world_entry_acceleration_win.h"
 
 #include <algorithm>
 #include <array>
@@ -826,6 +827,14 @@ bool patch_runtime(HANDLE process) {
                              {0xba, 0x10, 0x27, 0x00, 0x00},
                              {0xba, 0x30, 0x75, 0x00, 0x00}))
         return false;
+    // Drop Sleep(1000) after scene loading. World entry still waits for the
+    // server replies before rendering. Keep in sync with game-patches.ts.
+    if (!apply_checked_patch(
+            process, 0x004431dc,
+            {0x68, 0xe8, 0x03, 0x00, 0x00, 0xff, 0x15, 0x64, 0xc1, 0x79, 0x00},
+            {0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90}))
+        return false;
+    if (!bt_world_entry::apply_startup(process)) return false;
     if (!bt_tooltips::apply_startup(process)) {
         std::wcerr << L"Native item tooltip runtime patch failed. See the preceding Native tooltip patch diagnostics in launcher.log.\n";
         return false;

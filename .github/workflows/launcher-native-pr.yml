@@ -4,6 +4,7 @@ on:
     paths:
       - "apps/launcher/native/btui-ingame/**"
       - "tools/native-tooltip/**"
+      - "tools/client-zoning/**"
       - ".github/workflows/launcher-native-pr.yml"
   workflow_dispatch:
 permissions:
@@ -17,6 +18,15 @@ jobs:
         working-directory: apps/launcher
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Test the x86 zoning payload
+        working-directory: .
+        run: |
+          python -m pip install keystone-engine unicorn
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B tools/client-zoning/test_payload.py
       - name: Configure x86 bridge and tests
         run: cmake -S native/btui-ingame -B build/native-pr -A Win32 -DBTUI_BUILD_BRIDGE=ON -DBTUI_BUILD_CEF_HOST=OFF -DBUILD_TESTING=ON
       - name: Compile

@@ -1,4 +1,5 @@
 import { drawDistancePayload as payload } from "./draw-distance-payload.ts";
+import { relocateX86Bytes, type X86Relocation } from "./process-memory.ts";
 import {
   combineAccess,
   ProcessAccess,
@@ -7,24 +8,18 @@ import {
   type Win32Api,
 } from "./win32-types.ts";
 
-type Relocation = readonly [number, number, number];
-
 export function relocateDrawDistanceBytes(
   hex: string,
-  relocations: readonly Relocation[],
+  relocations: readonly X86Relocation[],
   codeBase: bigint,
   dataBase: bigint,
 ): Buffer {
-  const bytes = Buffer.from(hex, "hex");
-  for (const [offset, code, data] of relocations) {
-    const value =
-      BigInt(bytes.readUInt32LE(offset)) +
-      BigInt(code) * (codeBase - BigInt(payload.codeBase)) +
-      BigInt(data) * (dataBase - BigInt(payload.dataBase));
-    // The client is fixed-base x86; rel32 arithmetic wraps at 32 bits.
-    bytes.writeUInt32LE(Number(BigInt.asUintN(32, value)), offset);
-  }
-  return bytes;
+  return relocateX86Bytes(
+    hex,
+    relocations,
+    codeBase - BigInt(payload.codeBase),
+    dataBase - BigInt(payload.dataBase),
+  );
 }
 
 /** Startup only: caller MUST hold the original process suspended until this

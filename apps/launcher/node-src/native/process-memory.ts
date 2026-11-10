@@ -7,6 +7,29 @@ import {
   type Win32Api,
 } from "./win32-types.ts";
 
+export type X86Relocation = readonly [
+  offset: number,
+  code: number,
+  data: number,
+];
+
+export function relocateX86Bytes(
+  hex: string,
+  relocations: readonly X86Relocation[],
+  codeDelta: bigint,
+  dataDelta: bigint,
+): Buffer {
+  const bytes = Buffer.from(hex, "hex");
+  for (const [offset, code, data] of relocations) {
+    const value =
+      BigInt(bytes.readUInt32LE(offset)) +
+      BigInt(code) * codeDelta +
+      BigInt(data) * dataDelta;
+    bytes.writeUInt32LE(Number(BigInt.asUintN(32, value)), offset);
+  }
+  return bytes;
+}
+
 export class WindowsProcessMemory {
   private readonly api: Win32Api;
 

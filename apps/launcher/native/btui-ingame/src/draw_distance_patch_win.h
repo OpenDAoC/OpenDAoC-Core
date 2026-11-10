@@ -13,12 +13,14 @@ inline std::vector<std::uint8_t> decode(const char* hex) {
 }
 inline void relocate(std::vector<std::uint8_t>& bytes,
                      const std::vector<Relocation>& relocations,
-                     std::uint32_t code, std::uint32_t data) {
+                     std::uint32_t code, std::uint32_t data,
+                     std::uint32_t source_code = code_base,
+                     std::uint32_t source_data = data_base) {
     for (const auto& entry : relocations) {
         std::uint32_t value;
         std::memcpy(&value, bytes.data()+entry.offset, sizeof(value));
-        value += static_cast<std::uint32_t>(entry.code)*(code-code_base) +
-                 static_cast<std::uint32_t>(entry.data)*(data-data_base);
+        value += static_cast<std::uint32_t>(entry.code)*(code-source_code) +
+                 static_cast<std::uint32_t>(entry.data)*(data-source_data);
         std::memcpy(bytes.data()+entry.offset, &value, sizeof(value));
     }
 }
