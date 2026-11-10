@@ -24,7 +24,7 @@ namespace DOL.GS.Commands
 	"&siegeweapon",
 	ePrivLevel.GM,
 	"creates siege weapons",
-	"/siegeweapon create miniram/lightram/mediumram/heavyram/catapult/ballista/cauldron/trebuchet",
+	"/siegeweapon create miniram/lightram/mediumram/heavyram/catapult/ballista/palintone/cauldron/trebuchet",
 	"/siegeweapon blueprint miniram/lightram/mediumram/heavyram/catapult/ballista/cauldron/trebuchet")]
 	public class SiegeWeaponCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
@@ -128,6 +128,19 @@ namespace DOL.GS.Commands
 									bal.Name = "field ballista";
 									bal.Realm = client.Player.Realm;
 									bal.AddToWorld();
+									break;
+								}
+								case "palintone":
+								{
+									GameSiegePalintone pal = new GameSiegePalintone();
+									pal.X = client.Player.X;
+									pal.Y = client.Player.Y;
+									pal.Z = client.Player.Z;
+									pal.CurrentRegion = client.Player.CurrentRegion;
+									pal.Level = 3;
+									pal.Name = "field palintone";
+									pal.Realm = client.Player.Realm;
+									pal.AddToWorld();
 									break;
 								}
 								case "cauldron":

@@ -64,12 +64,29 @@ namespace DOL.GS
 			}*/
 		}
 
+		public override void Aim()
+		{
+			if (Owner?.TargetObject is GameLiving target && !ServerLineOfSight.CanSeeTarget(Owner, target))
+			{
+				Owner.Out.SendMessage("Target is not in view.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			base.Aim();
+		}
+
 		public override void DoDamage()
 		{
 			base.DoDamage();//anim mut be called after damage
 
 			if (TargetObject is not GameLiving target)
 				return;
+
+			if (Owner != null && !ServerLineOfSight.CanSeeTarget(Owner, target))
+			{
+				Owner.Out.SendMessage("Target is no longer in view.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
 
 			if (!GameServer.ServerRules.IsAllowedToAttack(Owner, target, true))
 				return;

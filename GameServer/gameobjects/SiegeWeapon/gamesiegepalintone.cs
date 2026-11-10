@@ -42,7 +42,7 @@ namespace DOL.GS
 			if (!GameServer.ServerRules.IsAllowedToAttack(attacker, target, true))
 				return;
 
-			int damageAmount = GetDamageToTarget(target) + Util.Random(GetDamageVariance(target));
+			int damageAmount = GetDamageToTarget(target);
 			AttackData attackData = new AttackData
 			{
 				Attacker = attacker,
@@ -73,14 +73,25 @@ namespace DOL.GS
 			if (target is GameKeepDoor || target is GameRelicDoor || target is GameKeepComponent)
 				return Properties.SIEGE_DAMAGE_PALINTONE_DOOR;
 
-			if (target is GameSiegeWeapon || target is GamePlayer || target is GameNPC)
-				return BaseDamage * 10; // 20% damage on medium rams
+			if (target is GameSiegeRam ram)
+			{
+				int damagePercent = ram.Level switch
+				{
+					0 => 20, // mini ram
+					1 => 15, // light ram
+					2 => 10, // medium ram
+					3 => 5,  // heavy ram
+					_ => 5
+				};
+
+				return ram.MaxHealth * damagePercent / 100;
+			}
+
+			if (target is GameSiegeWeapon siegeWeapon)
+				return siegeWeapon.MaxHealth * 10 / 100;
 
 			return BaseDamage;
 		}
 
-		public override int GetDamageVariance(GameLiving target) =>
-			target is GameKeepDoor || target is GameRelicDoor || target is GameKeepComponent
-				? 25 : base.GetDamageVariance(target);
 	}
 }
