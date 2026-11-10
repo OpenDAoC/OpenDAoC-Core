@@ -770,6 +770,7 @@ namespace DOL.GS
 				case eObjectType.SiegeCauldron:
 				case eObjectType.SiegeRam:
 				case eObjectType.SiegeTrebuchet:
+				case eObjectType.SiegePalintone:
 					break;
 			}
 

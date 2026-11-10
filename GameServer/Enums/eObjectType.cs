@@ -120,6 +120,7 @@ namespace DOL.GS
 		SiegeTrebuchet = 84, // need log
 
 		BrokenItemLowTier = 85,
-		BrokenItemHighTier = 86
+		BrokenItemHighTier = 86,
+		SiegePalintone = 87
 	}
 }

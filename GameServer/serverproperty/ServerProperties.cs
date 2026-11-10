@@ -2460,6 +2460,12 @@ namespace DOL.GS.ServerProperties
 		public static int SIEGE_RESOURCE_COST_CATAPULT;
 
 		/// <summary>
+		/// Frontier resources needed to build a palintone
+		/// </summary>
+		[ServerProperty("camp", "siege_resource_cost_palintone", "Frontier resources needed to build a palintone", 20)]
+		public static int SIEGE_RESOURCE_COST_PALINTONE;
+
+		/// <summary>
 		/// Frontier resources needed to build a ballista
 		/// </summary>
 		[ServerProperty("camp", "siege_resource_cost_ballista", "Frontier resources needed to build a ballista", 15)]

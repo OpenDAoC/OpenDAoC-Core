@@ -32,7 +32,12 @@ namespace DOL.GS
             var product = recipe.Product;
             var objectType = (eObjectType)product.Object_Type;
 
-            if (objectType < eObjectType.SiegeBalista || objectType > eObjectType.SiegeTrebuchet)
+			if (objectType is not (eObjectType.SiegeBalista
+				or eObjectType.SiegeCatapult
+				or eObjectType.SiegeCauldron
+				or eObjectType.SiegeRam
+				or eObjectType.SiegeTrebuchet
+				or eObjectType.SiegePalintone))
             {
                 base.BuildCraftedItem(player, recipe);
                 return;

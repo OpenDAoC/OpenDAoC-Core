@@ -16,6 +16,7 @@ namespace DOL.GS
                 "=== Ranged Siege ===\n" +
                 $"[Ballista Blueprint] - {price}\n" +
                 $"[Catapult Blueprint] - {price}\n" +
+                $"[Palintone Blueprint] - {price}\n" +
                 $"[Trebuchet Blueprint] - {price}";
         }
 
@@ -40,6 +41,9 @@ namespace DOL.GS
                     return true;
                 case "catapult blueprint":
                     Purchase(merchant, player, eObjectType.SiegeCatapult, 0);
+                    return true;
+                case "palintone blueprint":
+                    Purchase(merchant, player, eObjectType.SiegePalintone, 0);
                     return true;
                 case "trebuchet blueprint":
                     Purchase(merchant, player, eObjectType.SiegeTrebuchet, 0);

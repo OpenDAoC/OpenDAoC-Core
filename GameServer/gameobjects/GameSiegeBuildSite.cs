@@ -50,6 +50,7 @@ namespace DOL.GS
 			{
 				eObjectType.SiegeBalista => Properties.SIEGE_HEALTH_BALLISTA,
 				eObjectType.SiegeCatapult => Properties.SIEGE_HEALTH_CATAPULT,
+				eObjectType.SiegePalintone => Properties.SIEGE_HEALTH_PALINTONE,
 				eObjectType.SiegeTrebuchet => Properties.SIEGE_HEALTH_TREBUCHET,
 				_ => 10000
 			};
@@ -203,6 +204,11 @@ namespace DOL.GS
 					siege.Model = 0xA26;
 					break;
 
+				case eObjectType.SiegePalintone:
+					siege.Name = "field palintone";
+					siege.Model = 0xA22;
+					break;
+
 				case eObjectType.SiegeTrebuchet:
 					siege.Name = "trebuchet";
 					siege.Model = 0xA2E;
@@ -230,6 +236,8 @@ namespace DOL.GS
 					return new GameSiegeBallista();
 				case eObjectType.SiegeCatapult:
 					return new GameSiegeCatapult();
+				case eObjectType.SiegePalintone:
+					return new GameSiegePalintone();
 				case eObjectType.SiegeRam:
 					return new GameSiegeRam();
 				case eObjectType.SiegeTrebuchet:
@@ -256,6 +264,7 @@ namespace DOL.GS
 			{
 				eObjectType.SiegeBalista => Properties.SIEGE_RESOURCE_COST_BALLISTA,
 				eObjectType.SiegeCatapult => Properties.SIEGE_RESOURCE_COST_CATAPULT,
+				eObjectType.SiegePalintone => Properties.SIEGE_RESOURCE_COST_PALINTONE,
 				eObjectType.SiegeTrebuchet => Properties.SIEGE_RESOURCE_COST_TREBUCHET,
 				_ => 0
 			};
@@ -267,6 +276,7 @@ namespace DOL.GS
 			{
 				eObjectType.SiegeBalista => "Ballista",
 				eObjectType.SiegeCatapult => "Catapult",
+				eObjectType.SiegePalintone => "Palintone",
 				eObjectType.SiegeRam => "Siege Ram",
 				eObjectType.SiegeTrebuchet => "Trebuchet",
 				_ => "Siege Weapon"

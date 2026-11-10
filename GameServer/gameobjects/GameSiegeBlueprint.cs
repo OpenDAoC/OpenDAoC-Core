@@ -70,6 +70,7 @@ namespace DOL.GS
 				eObjectType.SiegeRam => "siege_ram_blueprint",
 				eObjectType.SiegeBalista => "siege_ballista_blueprint",
 				eObjectType.SiegeCatapult => "siege_catapult_blueprint",
+				eObjectType.SiegePalintone => "siege_palintone_blueprint",
 				eObjectType.SiegeTrebuchet => "siege_trebuchet_blueprint",
 				eObjectType.SiegeCauldron => "siege_cauldron_blueprint",
 				_ => "siege_blueprint"
@@ -96,6 +97,7 @@ namespace DOL.GS
 			{
 				eObjectType.SiegeBalista => "Ballista",
 				eObjectType.SiegeCatapult => "Catapult",
+				eObjectType.SiegePalintone => "Palintone",
 				eObjectType.SiegeTrebuchet => "Trebuchet",
 				eObjectType.SiegeCauldron => "Cauldron",
 				_ => "Siege Weapon"
@@ -107,6 +109,7 @@ namespace DOL.GS
 			if (id.Contains("ram")) return eObjectType.SiegeRam;
 			if (id.Contains("ballista")) return eObjectType.SiegeBalista;
 			if (id.Contains("catapult")) return eObjectType.SiegeCatapult;
+			if (id.Contains("palintone")) return eObjectType.SiegePalintone;
 			if (id.Contains("trebuchet")) return eObjectType.SiegeTrebuchet;
 			if (id.Contains("cauldron")) return eObjectType.SiegeCauldron;
 			return eObjectType.GenericItem;

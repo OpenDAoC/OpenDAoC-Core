@@ -318,6 +318,7 @@ namespace DOL.GS
                 case (int)eObjectType.SiegeCauldron:
                 case (int)eObjectType.SiegeRam:
                 case (int)eObjectType.SiegeTrebuchet:
+                case (int)eObjectType.SiegePalintone:
                     return eCraftingSkill.SiegeCrafting;
 
                 default:

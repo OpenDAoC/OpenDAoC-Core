@@ -25,7 +25,7 @@ namespace DOL.GS.Commands
 	ePrivLevel.GM,
 	"creates siege weapons",
 	"/siegeweapon create miniram/lightram/mediumram/heavyram/catapult/ballista/palintone/cauldron/trebuchet",
-	"/siegeweapon blueprint miniram/lightram/mediumram/heavyram/catapult/ballista/cauldron/trebuchet")]
+	"/siegeweapon blueprint miniram/lightram/mediumram/heavyram/catapult/ballista/palintone/cauldron/trebuchet")]
 	public class SiegeWeaponCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
 		public void OnCommand(GameClient client, string[] args)
@@ -205,6 +205,9 @@ namespace DOL.GS.Commands
 					break;
 				case "catapult":
 					objectType = eObjectType.SiegeCatapult;
+					break;
+				case "palintone":
+					objectType = eObjectType.SiegePalintone;
 					break;
 				case "cauldron":
 					objectType = eObjectType.SiegeCauldron;
