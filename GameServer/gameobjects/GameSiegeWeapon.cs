@@ -428,7 +428,7 @@ namespace DOL.GS
 			if (GroundTarget == null)
 				return;
 
-			if (this is GameSiegeCatapult or GameSiegeBallista or GameSiegePalintone or GameSiegeTrebuchet)
+			if (this is GameSiegeCatapult or GameSiegePalintone or GameSiegeTrebuchet)
 			{
 				Zone targetZone = TargetObject?.CurrentZone ?? CurrentRegion?.GetZone(GroundTarget.X, GroundTarget.Y);
 				if (targetZone?.IsPathfindingEnabled == true)
