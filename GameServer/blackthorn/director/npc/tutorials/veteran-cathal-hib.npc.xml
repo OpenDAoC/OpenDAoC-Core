@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live"
      id="veteran-cathal-hib"
-     version="1"
+     version="3"
      name="Cathal of the Nine Scars"
      model="286"
      level="50"
@@ -10,7 +10,7 @@
      speed="200"
      guild="Fianna Elder"
      thinkInterval="2000">
-    <spawn regionId="201" x="34269" y="32063" z="8047" heading="1025" />
+    <spawn regionId="241" x="352900" y="517000" z="5110" heading="2048" />
     <equipment>
         <item slot="RightHandWeapon" model="447" color="0" />
         <item slot="LeftHandWeapon" model="1101" color="0" />

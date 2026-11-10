@@ -1,44 +1,79 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="intro-downlevel-hibernia"
-       version="1"
+       version="2"
        name="Intro to Downlevel: The Old Custom"
        category="Journal"
        startNpcId="veteran-cathal-hib"
-       minLevel="12"
+       minLevel="20"
        maxLevel="50"
        repeatLimit="1">
-    <summary>Cathal of the Nine Scars teaches the Old Custom: how to /downlevel to fight beside younger friends or find a real challenge.</summary>
-    <story>In Tir na Nog, Cathal of the Nine Scars sits apart from the bustle with an old blade across their knees. They believe a warrior who only fights equals grows dull, and that the strong owe their company to the young. The Old Custom, as they call it, is the art of laying down one's strength at will.</story>
+    <summary>Cathal of the Nine Scars teaches the Old Custom at the siabra haunts past the stalls: feel how little the level 12 ghostly siabra give you, /downlevel to fight them fairly, pick a foe by colour, then take your strength back.</summary>
+    <story>Cathal of the Nine Scars keeps watch over the merchant stalls by the old siabra haunts, where creatures of a dozen seasons roam. They believe a warrior who only fights equals grows dull, and that the strong owe their company to the young. The Old Custom, as they call it, is the art of laying down one's strength at will.</story>
     <eligibility>
         <realm value="Hibernia" />
     </eligibility>
     <on-accept>
-        <message>Cathal of the Nine Scars grins. "Good. First, the why."</message>
+        <message>Cathal of the Nine Scars nods toward the siabra haunts past the stalls. "Good. First, the why."</message>
     </on-accept>
     <steps>
         <step id="why">
             <title>The Old Custom</title>
-            <description>Whisper to Cathal of the Nine Scars to hear the reason behind the Custom.</description>
+            <description>Whisper to Cathal of the Nine Scars to hear why a seasoned fighter would ever want to be weaker.</description>
             <objectives>
-                <whisper-npc npcId="veteran-cathal-hib" phrase="humility" prompt="When you've grown past the beasts of your youth, you may bind your strength like a geas and fight as you once were, beside friends younger than you. Whisper me [humility] and I'll show you the binding." />
+                <whisper-npc npcId="veteran-cathal-hib" phrase="humility" prompt="Look out there. Ghostly siabra, red wolfhounds, all of them half your measure. Fight them as you are and they teach you nothing and pay you nothing. The Old Custom says lay down your strength and fight them as you were. Whisper me [humility] and we'll start." />
             </objectives>
             <npc-behaviors>
                 <npc npcId="veteran-cathal-hib">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">When you've grown past the beasts of your youth, you may bind your strength like a geas and fight as you once were, beside friends younger than you. Whisper me [humility] and I'll show you the binding.</say-to-player>
+                            <say-to-player target="event-player">Look out there. Ghostly siabra, red wolfhounds, all of them half your measure. Fight them as you are and they teach you nothing and pay you nothing. The Old Custom says lay down your strength and fight them as you were. Whisper me [humility] and we'll start.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <on-complete>
-                <say npcId="veteran-cathal-hib">Speak /downlevel and a number, /downlevel 15 perhaps, and you'll fight as you did then. Not below ten, not in a group, not mid-fight. Try it now.</say>
+                <say npcId="veteran-cathal-hib">First, see the problem for yourself. Go and put down a ghostly siabra at your full strength. Then come tell me what it was worth.</say>
+            </on-complete>
+        </step>
+        <step id="grey">
+            <title>Too Strong to Learn</title>
+            <description>Defeat a ghostly siabra at the siabra haunts past the stalls at your full level. Notice how little it fights back, and how little experience it gives.</description>
+            <objectives>
+                <kill mobId="ghostly siabra" match="name" count="1" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="veteran-cathal-hib">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Go on, put down one ghostly siabra as you are now. It'll barely scratch you. That's the problem.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="worth">
+            <title>What Was It Worth?</title>
+            <description>Return to Cathal of the Nine Scars and whisper what that fight taught you.</description>
+            <objectives>
+                <whisper-npc npcId="veteran-cathal-hib" phrase="nothing" prompt="Well? What did that fight teach you? Whisper me [nothing], because that is the honest answer." />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="veteran-cathal-hib">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Well? What did that fight teach you? Whisper me [nothing], because that is the honest answer.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <say npcId="veteran-cathal-hib">Right. Nothing. Now lay your strength down. Type /downlevel 13 and you'll stand as you did at thirteen. Never below ten, and never while grouped or fighting.</say>
             </on-complete>
         </step>
         <step id="downlevel">
             <title>Lay Down Your Strength</title>
-            <description>Type /downlevel followed by a level lower than your own (no lower than 10), for example /downlevel 15. You cannot do this while grouped or in combat.</description>
+            <description>Out of combat and ungrouped, type /downlevel 13 (any level from 10 up to below your own works).</description>
             <objectives>
                 <use-command command="downlevel" />
             </objectives>
@@ -46,23 +81,7 @@
                 <npc npcId="veteran-cathal-hib">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Speak /downlevel and a number, /downlevel 15 perhaps, and you'll fight as you did then. Not below ten, not in a group, not mid-fight. Try it now.</say-to-player>
-                        </actions>
-                    </on-interact>
-                </npc>
-            </npc-behaviors>
-        </step>
-        <step id="color">
-            <title>Choose Your Foe</title>
-            <description>Target a creature and type /downlevel yellow (or orange, or red) to lower yourself until it cons that colour.</description>
-            <objectives>
-                <use-command command="downlevel color" />
-            </objectives>
-            <npc-behaviors>
-                <npc npcId="veteran-cathal-hib">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">There. Feel the binding. Now the subtle way. Target a creature and /downlevel to the colour you wish it to show: /downlevel yellow, orange, red. The binding finds its own measure.</say-to-player>
+                            <say-to-player target="event-player">Type /downlevel 13. Out of combat, out of any group. You'll feel the weight leave your arms.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -70,19 +89,57 @@
         </step>
         <step id="hunt">
             <title>Fight Small</title>
-            <description>Leave Tir na Nog and defeat 3 creatures while downleveled.</description>
+            <description>While downleveled, defeat 3 ghostly siabra. They should con yellow or blue to you now, and fight back properly.</description>
             <objectives>
-                <kill count="3" />
+                <kill mobId="ghostly siabra" match="name" count="3" />
             </objectives>
             <npc-behaviors>
                 <npc npcId="veteran-cathal-hib">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Now earn your scar. Three kills under the binding, out beyond the city. No loosening it halfway. The Sidhe are watching, and so am I.</say-to-player>
+                            <say-to-player target="event-player">Now go back to the ghostly siabra and take three. Watch your health this time. They con as equals now, and they pay like it.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
+            <on-complete>
+                <say npcId="veteran-cathal-hib">You felt that, didn't you? Now a cleverer trick for the red wolfhounds.</say>
+            </on-complete>
+        </step>
+        <step id="color">
+            <title>Choose Your Foe</title>
+            <description>Target a red wolfhound and type /downlevel yellow (or orange, or red). The Custom finds the level that makes it con that colour.</description>
+            <objectives>
+                <use-command command="downlevel color" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="veteran-cathal-hib">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Don't count levels like a clerk. Target a red wolfhound and type /downlevel yellow. Or orange, if you're feeling brave. The Custom picks the level for you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="challenge">
+            <title>A Fair Fight</title>
+            <description>At your chosen colour, defeat 2 red wolfhounds. Rest between fights; they hit as hard as you do.</description>
+            <objectives>
+                <kill mobId="red wolfhound" match="name" count="2" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="veteran-cathal-hib">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Two red wolfhounds, at the colour you chose. Rest between them. This is the fight you'd have missed by standing tall.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <say npcId="veteran-cathal-hib">Good. That's what the Custom is for. Now take it back up.</say>
+            </on-complete>
         </step>
         <step id="stop">
             <title>Take It Back Up</title>
@@ -94,7 +151,7 @@
                 <npc npcId="veteran-cathal-hib">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Enough. Speak /downlevel stop and loose the binding. Not mid-fight, it won't let go.</say-to-player>
+                            <say-to-player target="event-player">Type /downlevel stop to take your strength back. Not mid-fight, mind. The Custom won't let you.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -102,23 +159,23 @@
         </step>
         <step id="sync">
             <title>Fighting Together</title>
-            <description>Return to Cathal of the Nine Scars in Tir na Nog and whisper about fighting as a group.</description>
+            <description>Return to Cathal of the Nine Scars and whisper about fighting beside younger friends.</description>
             <objectives>
-                <whisper-npc npcId="veteran-cathal-hib" phrase="sync" prompt="One last thing. Whisper [sync] and I'll tell you how to bind a whole band." />
+                <whisper-npc npcId="veteran-cathal-hib" phrase="sync" prompt="One last thing. Whisper me [sync] and I'll tell you about fighting beside your friends." />
             </objectives>
             <npc-behaviors>
                 <npc npcId="veteran-cathal-hib">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">One last thing. Whisper [sync] and I'll tell you how to bind a whole band.</say-to-player>
+                            <say-to-player target="event-player">One last thing. Whisper me [sync] and I'll tell you about fighting beside your friends.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <on-complete>
-                <say npcId="veteran-cathal-hib">When you lead a group, /downlevel sync on binds everyone to the youngest among you. Only the leader can speak it. /downlevel status shows each one's measure. That's all there is. Fight small and fight well, cub, and you'll earn your scars honestly.</say>
+                <say npcId="veteran-cathal-hib">When you lead a group, /downlevel sync on lowers everyone to the weakest member's measure. Only the leader can set it, and /downlevel status shows who stands where. That's the whole Custom, cub. No shame in fighting small. It's how the great ones stay sharp.</say>
             </on-complete>
         </step>
     </steps>
-    <rewards experience="15000" money="500" realmPoints="0" bountyPoints="0" />
+    <rewards experience="epic" money="500" realmPoints="0" bountyPoints="0" />
 </quest>

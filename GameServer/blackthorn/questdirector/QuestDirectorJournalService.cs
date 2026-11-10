@@ -244,8 +244,7 @@ public sealed class QuestDirectorJournalQuest : PlayerRewardQuestProgress, IQues
         ? QuestDirectorRewardCalculator.GetExperienceForLevel(_runtime.BoundDefinition, playerLevel)
         : base.EffectiveRewardXPForLevel(playerLevel, capRewardToPlayerLevel);
 
-    private bool IsEpicQuest => _runtime?.BoundDefinition != null &&
-        QuestDirectorNavigationService.IsEpicQuest(_runtime.BoundDefinition);
+    private bool IsEpicQuest => QuestDirectorRewardCalculator.UsesEpicExperience(_runtime?.BoundDefinition);
 
     public override IReadOnlyList<DQRQuestGoal> RewardWindowGoals
     {

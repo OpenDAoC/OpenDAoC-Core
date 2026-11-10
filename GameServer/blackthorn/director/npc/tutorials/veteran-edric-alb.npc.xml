@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live"
      id="veteran-edric-alb"
-     version="1"
+     version="3"
      name="Edric Hale"
      model="40"
      level="50"
@@ -10,7 +10,7 @@
      speed="200"
      guild="Master-at-Arms, Retired"
      thinkInterval="2000">
-    <spawn regionId="10" x="36457" y="30445" z="7991" heading="2048" />
+    <spawn regionId="239" x="408700" y="651400" z="4976" heading="3072" />
     <equipment>
         <item slot="RightHandWeapon" model="5" color="0" />
         <item slot="HandsArmor" model="665" color="0" />
