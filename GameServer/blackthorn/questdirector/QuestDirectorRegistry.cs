@@ -425,6 +425,10 @@ public static class QuestDirectorRegistry
         for (int actionIndex = 0; actionIndex < actions.Count; actionIndex++)
         {
             QuestDirectorAction action = actions[actionIndex];
+            // give-item questItem="false" hands out an ordinary item (e.g. the Thidranki intro orb)
+            // that other NPCs must be able to accept, so it is not a protected quest item.
+            if (action.Type is "give-item" && !action.QuestItem)
+                continue;
             if (action.Type is "give-item" or "remove-item")
                 AddItemId(result, action.Value);
         }
