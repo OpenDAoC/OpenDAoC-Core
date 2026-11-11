@@ -1,5 +1,6 @@
 import { PlayerInfo } from "../api/player";
 import { getRealmName } from "../../util";
+import { handleOpenLink } from "../../websockets/handlers/OpenLinkHandler";
 
 interface CharacterPageHeaderProps {
   playerInfo: PlayerInfo;
@@ -14,7 +15,21 @@ function CharacterPageHeader({ playerInfo }: CharacterPageHeaderProps) {
             {playerInfo.name || "Character"}
           </div>
           <div className="mt-1 text-[12px] uppercase text-[#9c8450]">
-            {playerInfo.className} · {getRealmName(playerInfo.realm)}
+            <button
+              type="button"
+              title="Open character planner"
+              aria-label={`Open character planner for ${playerInfo.className}`}
+              className="cursor-pointer rounded-sm underline decoration-dotted underline-offset-2 hover:text-gray-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-gray-300"
+              onClick={() =>
+                void handleOpenLink({
+                  Link: "charbuilder",
+                  Param: String(playerInfo.classId),
+                })
+              }
+            >
+              {playerInfo.className}
+            </button>{" "}
+            · {getRealmName(playerInfo.realm)}
           </div>
         </div>
         <div className="grid grid-cols-3 gap-2 text-right text-[11px] text-[#d8c89a]">
