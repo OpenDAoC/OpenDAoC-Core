@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="enhancer-brid-hib"
+     version="1"
+     name="Brid Ui Neill"
+     model="357"
+     level="50"
+     size="52"
+     realm="3"
+     speed="200"
+     guild="Keeper of the Kiln"
+     thinkInterval="2000">
+    <spawn regionId="201" x="34269" y="32063" z="8047" heading="1025" />
+    <equipment>
+        <item slot="RightHandWeapon" model="461" color="0" />
+        <item slot="HandsArmor" model="426" color="72" />
+        <item slot="FeetArmor" model="427" color="72" />
+        <item slot="TorsoArmor" model="423" color="72" />
+        <item slot="LegsArmor" model="424" color="72" />
+        <item slot="ArmsArmor" model="425" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Brid Ui Neill, at your service. Every piece of gear you wear can be made better than the day it was crafted. Want to learn how enhancing works?</say-to-player>
+        </actions>
+    </on-interact>
+    <cue id="enhancer-brid-hib-bark">
+        <repeat minimum="4m" maximum="8m">
+            <broadcast radius="768">Brid holds a gem up to the light. "There's a song left in this one yet."</broadcast>
+        </repeat>
+    </cue>
+</npc>

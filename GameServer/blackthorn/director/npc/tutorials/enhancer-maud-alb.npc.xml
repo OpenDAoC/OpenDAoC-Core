@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="enhancer-maud-alb"
+     version="1"
+     name="Maud Ashford"
+     model="46"
+     level="50"
+     size="52"
+     realm="1"
+     speed="200"
+     guild="Master of the Anvil"
+     thinkInterval="2000">
+    <spawn regionId="10" x="36457" y="30445" z="7991" heading="2048" />
+    <equipment>
+        <item slot="RightHandWeapon" model="12" color="0" />
+        <item slot="HandsArmor" model="142" color="0" />
+        <item slot="FeetArmor" model="143" color="0" />
+        <item slot="TorsoArmor" model="139" color="0" />
+        <item slot="Cloak" model="57" color="38" />
+        <item slot="LegsArmor" model="140" color="0" />
+        <item slot="ArmsArmor" model="141" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Maud Ashford, at your service. Every piece of gear you wear can be made better than the day it was crafted. Want to learn how enhancing works?</say-to-player>
+        </actions>
+    </on-interact>
+    <cue id="enhancer-maud-alb-bark">
+        <repeat minimum="4m" maximum="8m">
+            <broadcast radius="768">Maud taps a cooling blade and listens. "Sings true. Three more marks and it'll sing louder."</broadcast>
+        </repeat>
+    </cue>
+</npc>

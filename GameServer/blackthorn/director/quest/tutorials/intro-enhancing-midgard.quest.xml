@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="intro-enhancing-midgard"
+       version="1"
+       name="Intro to Enhancing: Better Than New"
+       category="Journal"
+       startNpcId="enhancer-ottar-mid"
+       minLevel="10"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Ottar Coal-Hand in Jordheim explains enhancing: three enhancements per item, main craft only, the /enhance window, stages, and asking or helping other crafters.</summary>
+    <story>Ottar Coal-Hand has spent a lifetime at the forges of Jordheim. They hold that no piece of gear is ever finished, and that a realm whose crafters help one another is a realm that wins.</story>
+    <eligibility>
+        <realm value="Midgard" />
+    </eligibility>
+    <on-accept>
+        <message>Ottar Coal-Hand sets down their hammer. "Let's see what you're wearing."</message>
+    </on-accept>
+    <steps>
+        <step id="why">
+            <title>Better Than New</title>
+            <description>Whisper to Ottar Coal-Hand to hear what enhancing is.</description>
+            <objectives>
+                <whisper-npc npcId="enhancer-ottar-mid" phrase="enhance" prompt="That gear of yours is only as good as the day it was made. A crafter can make it better. Whisper me [enhance] and I'll explain." />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="enhancer-ottar-mid">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">That gear of yours is only as good as the day it was made. A crafter can make it better. Whisper me [enhance] and I'll explain.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <say npcId="enhancer-ottar-mid">Any item can take three enhancements: one from a weaponcrafter or armourcrafter, one from a spellcrafter, one from an alchemist. Only your main craft can enhance, and for your main craft it costs nothing. Type /enhance and have a look.</say>
+            </on-complete>
+        </step>
+        <step id="open">
+            <title>The Enhance Window</title>
+            <description>Type /enhance to open the Enhance window. It needs the Blackthorn Launcher.</description>
+            <objectives>
+                <use-command command="enhance" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="enhancer-ottar-mid">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Type /enhance. You'll see your gear, which enhancements each piece already has, and what the next one would do.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <say npcId="enhancer-ottar-mid">Good. Each row there is named after its craft. If it's your main craft you can press Enhance yourself. If not, it tells you which crafter can add it. Now, whisper me [stages], because an enhancement doesn't wake up all at once.</say>
+            </on-complete>
+        </step>
+        <step id="stages">
+            <title>Stages</title>
+            <description>Whisper to Ottar Coal-Hand to learn how enhancements grow stronger.</description>
+            <objectives>
+                <whisper-npc npcId="enhancer-ottar-mid" phrase="stages" prompt="Whisper me [stages], young one. It's the part everyone gets wrong." />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="enhancer-ottar-mid">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Whisper me [stages], young one. It's the part everyone gets wrong.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <say npcId="enhancer-ottar-mid">An enhanced item grows in stages, Stage 1 of 3 up to All stages complete, as you earn experience wearing it. Add a second or third enhancement and it joins the same progress, so nothing is lost. Now get one of your items enhanced.</say>
+            </on-complete>
+        </step>
+        <step id="enhance">
+            <title>Your First Enhancement</title>
+            <description>Get one of your items enhanced. If the craft is your main craft, press Enhance in /enhance yourself. Otherwise ask a crafter of that craft: their request appears in your /enhance window to accept.</description>
+            <objectives>
+                <use-command command="enhance item" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="enhancer-ottar-mid">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Enhance something you own. If it's your main craft, do it yourself in /enhance. If not, find a crafter in the city and accept their request in your /enhance window. Ask around, crafters like the practice.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <say npcId="enhancer-ottar-mid">There it is. Wear it and watch the stages fill.</say>
+            </on-complete>
+        </step>
+        <step id="help">
+            <title>Pay It Forward</title>
+            <description>Return to Ottar Coal-Hand and whisper about helping others.</description>
+            <objectives>
+                <whisper-npc npcId="enhancer-ottar-mid" phrase="craft" prompt="One last thing. Whisper me [craft]." />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="enhancer-ottar-mid">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">One last thing. Whisper me [craft].</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <say npcId="enhancer-ottar-mid">Your main craft is your gift to the realm. Pick another player in /enhance, choose their item, and they'll get a request to accept. Enhancing for your main craft is free, so never be shy about offering. That's all there is, young one. Go make Jordheim proud.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic" money="500" realmPoints="0" bountyPoints="0" />
+</quest>

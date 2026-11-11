@@ -1,4 +1,4 @@
-using Blackthorn.GS;
+﻿using Blackthorn.GS;
 using Blackthorn.GS.QuestDirector;
 using Discord;
 using DOL.Database;
@@ -1579,7 +1579,15 @@ namespace DOL.GS
 				string crafterName = EnhancementManager.GetCrafterName(eSkill);
 				playerWithItemBeingEnhanced.Out.SendMessage($"{enhancerPlayer.Name}, {crafterName}, enhances your {weapon.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
-			return CompleteEnhancementInstantly(enhancerPlayer, playerWithItemBeingEnhanced, weapon, secondarySkills, preview, materialsNeeded, requiresMaterials ? salvageReturn.ID : null, usesDarknessFallsSeals);
+			EnhancementResult result = CompleteEnhancementInstantly(enhancerPlayer, playerWithItemBeingEnhanced, weapon, secondarySkills, preview, materialsNeeded, requiresMaterials ? salvageReturn.ID : null, usesDarknessFallsSeals);
+			if (result?.Success == true)
+			{
+				// Quest Director: the item owner had an item enhanced, the crafter enhanced one.
+				QuestDirectorNpcBehaviorService.Progress(playerWithItemBeingEnhanced, new QuestDirectorObjectiveSignal("use-command", "enhance item"));
+				if (!ReferenceEquals(enhancerPlayer, playerWithItemBeingEnhanced))
+					QuestDirectorNpcBehaviorService.Progress(enhancerPlayer, new QuestDirectorObjectiveSignal("use-command", "enhance other"));
+			}
+			return result;
         }
 
         private EnhancementResult CompleteEnhancementInstantly(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, GameInventoryItem originalItem, List<eCraftingSkill> secondarySkills, EnhancementPreview preview, int materialsNeeded, string materialId, bool usesDarknessFallsSeals)

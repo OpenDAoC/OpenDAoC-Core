@@ -61,6 +61,7 @@ namespace DOL.GS.Commands
             };
 
             BlackthornWebSocket.PushOpenWindow(token, iii);
+            global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.Progress(player, new global::Blackthorn.GS.QuestDirector.QuestDirectorObjectiveSignal("use-command", "enhance"));
 
 
         }

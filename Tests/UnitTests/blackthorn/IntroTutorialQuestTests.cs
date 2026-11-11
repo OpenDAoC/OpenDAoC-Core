@@ -15,6 +15,9 @@ public sealed class IntroTutorialQuestTests
     [InlineData("intro-thidranki-albion")]
     [InlineData("intro-thidranki-midgard")]
     [InlineData("intro-thidranki-hibernia")]
+    [InlineData("intro-enhancing-albion")]
+    [InlineData("intro-enhancing-midgard")]
+    [InlineData("intro-enhancing-hibernia")]
     public void TutorialsPayEpicYellowExperience(string questId)
     {
         QuestDirectorDefinition definition = Load(questId);
@@ -37,6 +40,25 @@ public sealed class IntroTutorialQuestTests
         Assert.Equal(new[] { "why", "grey", "worth", "downlevel", "hunt", "color", "challenge", "stop", "sync" }, steps);
         Assert.All(definition.Steps.Where(step => step.Id is "grey" or "hunt" or "challenge"),
             step => Assert.Contains(step.Objectives, objective => objective.Type == "kill" && objective.Match == "name"));
+    }
+
+    [Theory]
+    [InlineData("intro-enhancing-albion", "enhancer-maud-alb")]
+    [InlineData("intro-enhancing-midgard", "enhancer-ottar-mid")]
+    [InlineData("intro-enhancing-hibernia", "enhancer-brid-hib")]
+    public void EnhancingTutorialOpensTheWindowThenWaitsForARealEnhancement(string questId, string giverId)
+    {
+        QuestDirectorDefinition definition = Load(questId);
+
+        Assert.Equal(giverId, definition.StartNpcId);
+        Assert.Equal(10, definition.MinLevel);
+        Assert.Equal(new[] { "why", "open", "stages", "enhance", "help" }, definition.Steps.Select(step => step.Id).ToArray());
+        // Both commands are raised by the server: /enhance in EnhanceWindowCommandHandler, "enhance item" when an
+        // enhancement lands on the player's item (AbstractCraftingSkill.HandleEnhancement).
+        Assert.Contains(definition.Steps.Single(step => step.Id == "open").Objectives, o => o.Type == "use-command" && o.Target == "enhance");
+        Assert.Contains(definition.Steps.Single(step => step.Id == "enhance").Objectives, o => o.Type == "use-command" && o.Target == "enhance item");
+        Assert.All(definition.Steps.Where(step => step.Id is "why" or "stages" or "help"),
+            step => Assert.Contains(step.Objectives, o => o.Type == "whisper-npc" && o.Target == giverId));
     }
 
     private static QuestDirectorDefinition Load(string questId)

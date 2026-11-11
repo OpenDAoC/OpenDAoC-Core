@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="enhancer-ottar-mid"
+     version="1"
+     name="Ottar Coal-Hand"
+     model="185"
+     level="50"
+     size="52"
+     realm="2"
+     speed="200"
+     guild="Forge Elder"
+     thinkInterval="2000">
+    <spawn regionId="101" x="35620" y="35500" z="8028" heading="1500" />
+    <equipment>
+        <item slot="RightHandWeapon" model="321" color="0" />
+        <item slot="HandsArmor" model="263" color="6" />
+        <item slot="FeetArmor" model="264" color="6" />
+        <item slot="TorsoArmor" model="260" color="6" />
+        <item slot="LegsArmor" model="261" color="6" />
+        <item slot="ArmsArmor" model="262" color="6" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Ottar Coal-Hand, at your service. Every piece of gear you wear can be made better than the day it was crafted. Want to learn how enhancing works?</say-to-player>
+        </actions>
+    </on-interact>
+    <cue id="enhancer-ottar-mid-bark">
+        <repeat minimum="4m" maximum="8m">
+            <broadcast radius="768">Ottar spits on the anvil and watches it hiss. "Good steel is never finished. Only paused."</broadcast>
+        </repeat>
+    </cue>
+</npc>

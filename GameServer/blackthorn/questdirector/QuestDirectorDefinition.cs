@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Blackthorn.GS.NpcDirector;
 using Blackthorn.GS.SpellDirector;
@@ -845,6 +845,9 @@ public sealed class QuestDirectorRuntimeState
             "collect-item" => $"Collect {item}{count}.",
             "use-item" => $"Use {item}{count}.",
             "equip-item" => $"Wield {item}{count}.",
+            // Signals raised by game systems rather than typed commands get their own wording.
+            "use-command" when objective.Target.Equals("enhance item", StringComparison.OrdinalIgnoreCase) => $"Get one of your items enhanced{count}.",
+            "use-command" when objective.Target.Equals("enhance other", StringComparison.OrdinalIgnoreCase) => $"Enhance another player's item{count}.",
             "use-command" => $"Use /{objective.Target}{count}.",
             "deliver-item" => $"Deliver {item} to {target}{count}.",
             "enter-area" => $"Enter {objective.AreaId}.",
