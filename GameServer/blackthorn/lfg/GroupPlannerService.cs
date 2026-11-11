@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DOL.Database;
 using DOL.GS.API.Routes;
 using DOL.GS.PacketHandler;
@@ -33,16 +34,17 @@ public static partial class GroupPlannerService
         var owned = new Dictionary<string, DbCoreCharacter>(StringComparer.OrdinalIgnoreCase);
         foreach (var character in characters) owned[character.ObjectId] = character;
         if (command.action == "list") return List(owned, accountName, discordUserId: discordUserId);
-        if (command.action == "create") return Create(owned, command);
+        if (command.action == "create") return Create(owned, accountName, command);
         if (command.action is "set-availability" or "cancel-availability" or "offer" or "accept-offer" or "decline-offer")
             return ExecuteAvailability(accountName, owned, command);
 
         var posting = LFGPostingService.Instance.GetPostingById(command.postingId);
         if (posting == null || posting.IsExpired()) return PlannerResult.Fail("This group has closed or expired. Refresh the planner.");
-        bool isOwner = owned.ContainsKey(posting.DBPosting.CreatorCharacterId);
+        bool isOwner = IsOwner(owned, accountName, posting.DBPosting);
         if (command.action == "apply")
         {
-            if (!owned.TryGetValue(command.characterId ?? "", out var character)) return PlannerResult.Fail("Choose one of your characters.");
+            var character = ResolveCharacter(owned, command, out bool typed, out string invalid);
+            if (character == null) return PlannerResult.Fail(invalid);
             if (isOwner) return PlannerResult.Fail("You already lead this group.");
             if (character.Realm != posting.DBPosting.Realm) return PlannerResult.Fail("Choose a character from the group's realm.");
             if (character.Level < posting.DBPosting.MinLevel || (posting.DBPosting.MaxLevel > 0 && character.Level > posting.DBPosting.MaxLevel))
@@ -59,6 +61,7 @@ public static partial class GroupPlannerService
                 ObjectId = Guid.NewGuid().ToString(), PostingId = posting.DBPosting.ObjectId,
                 PostingRoleId = targetRole.DBRole.ObjectId, CharacterId = character.ObjectId,
                 CharacterName = character.Name, AccountName = accountName, CreatedAt = DateTime.UtcNow,
+                ClassId = character.Class, Level = character.Level,
                 AcceptedAt = posting.DBPosting.GroupingMode == "open" ? DateTime.UtcNow : default
             };
             GameServer.Database.AddObject(join);
@@ -104,8 +107,11 @@ public static partial class GroupPlannerService
                                 ? SameAccount(other.AccountName, request.AccountName)
                                 : other.DiscordUserId == request.DiscordUserId))
                                 return PlannerResult.Fail("This account already has a reserved place.");
+                    bool typedApplicant = IsTyped(request.CharacterId);
                     var character = string.IsNullOrEmpty(request.CharacterId) ? null : BTUtils.GetPlayer(request.CharacterId);
-                    if (string.IsNullOrEmpty(request.DiscordUserId) && (character == null || !SameAccount(character.AccountName, request.AccountName) || character.Realm != posting.DBPosting.Realm ||
+                    if (typedApplicant && (request.Level < posting.DBPosting.MinLevel || (posting.DBPosting.MaxLevel > 0 && request.Level > posting.DBPosting.MaxLevel)))
+                        return PlannerResult.Fail("This player's level is outside the group's level range.");
+                    if (!typedApplicant && string.IsNullOrEmpty(request.DiscordUserId) && (character == null || !SameAccount(character.AccountName, request.AccountName) || character.Realm != posting.DBPosting.Realm ||
                         character.Level < posting.DBPosting.MinLevel || (posting.DBPosting.MaxLevel > 0 && character.Level > posting.DBPosting.MaxLevel)))
                         return PlannerResult.Fail("This character is no longer eligible for the group.");
                     request.AcceptedAt = DateTime.UtcNow;
@@ -128,9 +134,10 @@ public static partial class GroupPlannerService
         return PlannerResult.Fail("Application not found. Refresh the planner.");
     }
 
-    private static PlannerResult Create(Dictionary<string, DbCoreCharacter> owned, PlannerCommand command)
+    private static PlannerResult Create(Dictionary<string, DbCoreCharacter> owned, string accountName, PlannerCommand command)
     {
-        if (!owned.TryGetValue(command.characterId ?? "", out var creator)) return PlannerResult.Fail("Choose one of your characters.");
+        var creator = ResolveCharacter(owned, command, out bool typed, out string invalid);
+        if (creator == null) return PlannerResult.Fail(invalid);
         if (string.IsNullOrWhiteSpace(command.objective) || command.objective.Trim().Length > 100) return PlannerResult.Fail("Describe the plan in 1–100 characters.");
         if (command.minLevel < 1 || command.maxLevel > 50 || command.minLevel > command.maxLevel || creator.Level < command.minLevel || creator.Level > command.maxLevel)
             return PlannerResult.Fail("Choose levels 1–50, including your leader's level.");
@@ -152,7 +159,7 @@ public static partial class GroupPlannerService
         if (slots > 7) return PlannerResult.Fail("A group holds eight players including its leader.");
         int active = 0;
         foreach (var existing in LFGPostingService.Instance.GetAllPostingSnapshots())
-            if (existing.ExpiresAt > DateTime.UtcNow && owned.ContainsKey(existing.CreatorCharacterId)) active++;
+            if (existing.ExpiresAt > DateTime.UtcNow && (owned.ContainsKey(existing.CreatorCharacterId) || SameAccount(existing.CreatorAccountName, accountName))) active++;
         if (active >= 5) return PlannerResult.Fail("You already lead five active plans. Cancel one before creating another.");
         var posting = LFGPostingService.Instance.CreatePosting(creator, new LFGPostingConfig
         {
@@ -160,6 +167,14 @@ public static partial class GroupPlannerService
             Objective = command.objective.Trim(), MinLevel = command.minLevel, MaxLevel = command.maxLevel,
             GroupingMode = "roles", NeededRoles = roles, StartTime = start
         });
+        if (typed)
+        {
+            posting.DBPosting.CreatorAccountName = accountName;
+            posting.DBPosting.CreatorClass = creator.Class;
+            posting.DBPosting.CreatorLevel = creator.Level;
+            GameServer.Database.SaveObject(posting.DBPosting);
+            LFGPostingService.Instance.RebuildPostingSnapshots();
+        }
         return new PlannerResult { success = true, message = "Group planned. Players can now apply in game, on the website or through Discord.", postingId = posting.DBPosting.ObjectId };
     }
 
@@ -183,7 +198,7 @@ public static partial class GroupPlannerService
         foreach (var posting in LFGPostingService.Instance.GetAllPostings())
         {
             if (posting.IsExpired() || (!browseOnly && !realms.Contains(posting.DBPosting.Realm))) continue;
-            bool isOwner = owned.ContainsKey(posting.DBPosting.CreatorCharacterId);
+            bool isOwner = IsOwner(owned, accountName, posting.DBPosting);
             var item = new PlannerPosting
             {
                 id = posting.DBPosting.ObjectId, objective = posting.DBPosting.Objective, leader = posting.DBPosting.CreatorName,
@@ -203,8 +218,10 @@ public static partial class GroupPlannerService
                     if (browseOnly && !isMine) continue;
                     // Pending applicants are private to themselves and the leader.
                     if (!isOwner && !isMine && !request.IsAccepted) continue;
+                    bool typedApplicant = IsTyped(request.CharacterId);
                     DbCoreCharacter character = null;
-                    if (!discordOnly && !characterDetails.TryGetValue(request.CharacterId, out character))
+                    if (typedApplicant) character = new DbCoreCharacter { Name = request.CharacterName, Class = request.ClassId, Level = request.Level };
+                    else if (!discordOnly && !characterDetails.TryGetValue(request.CharacterId, out character))
                     {
                         character = BTUtils.GetPlayer(request.CharacterId);
                         characterDetails[request.CharacterId] = character;
@@ -240,6 +257,47 @@ public static partial class GroupPlannerService
         return PlannerResult.Ok($"In-game invitation sent to {target.Name}.");
     }
 
+    // A leader or applicant is either one of the account's characters (picked by id, or a typed
+    // name that matches one, so in-game messages and invites still work) or typed-in details.
+    private static DbCoreCharacter ResolveCharacter(Dictionary<string, DbCoreCharacter> owned, PlannerCommand command, out bool typed, out string error)
+    {
+        typed = false;
+        error = null;
+        if (owned.TryGetValue(command.characterId ?? "", out var picked)) return picked;
+        var name = command.characterName?.Trim() ?? "";
+        if (name.Length < 2 || name.Length > 24 || !name.All(char.IsLetter))
+        {
+            error = "Enter a character name of 2-24 letters.";
+            return null;
+        }
+        foreach (var character in owned.Values)
+            if (string.Equals(character.Name, name, StringComparison.OrdinalIgnoreCase)) return character;
+        var realm = command.classId is > 0 and <= byte.MaxValue && Enum.IsDefined((eCharacterClass)command.classId)
+            ? DOL.GS.Bots.BotRoles.RealmOf((eCharacterClass)command.classId) : eRealm.None;
+        if (realm == eRealm.None)
+        {
+            error = "Choose a class.";
+            return null;
+        }
+        if (command.level < 1 || command.level > 50)
+        {
+            error = "Enter a level from 1 to 50.";
+            return null;
+        }
+        typed = true;
+        return new DbCoreCharacter
+        {
+            ObjectId = "typed:" + Guid.NewGuid().ToString("N"), Name = char.ToUpperInvariant(name[0]) + name[1..].ToLowerInvariant(),
+            Class = command.classId, Level = command.level, Realm = (int)realm
+        };
+    }
+
+    internal static bool IsTyped(string characterId) => characterId?.StartsWith("typed:", StringComparison.Ordinal) == true;
+
+    internal static bool IsOwner(Dictionary<string, DbCoreCharacter> owned, string accountName, DbLfgPosting posting) =>
+        owned.ContainsKey(posting.CreatorCharacterId ?? "") ||
+        !string.IsNullOrEmpty(accountName) && SameAccount(posting.CreatorAccountName, accountName);
+
     private static bool SameAccount(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
     private static string ClassName(int classId) => classId is >= 0 and <= byte.MaxValue
         ? Enum.GetName((eCharacterClass)classId) ?? "Unknown class" : "Unknown class";
@@ -250,7 +308,7 @@ public static partial class GroupPlannerService
     };
     private static void NotifyCharacter(string characterId, string message)
     {
-        if (string.IsNullOrEmpty(characterId)) return;
+        if (string.IsNullOrEmpty(characterId) || IsTyped(characterId)) return;
         try
         {
             var player = ClientService.Instance.GetPlayerByID(characterId);
@@ -287,6 +345,9 @@ public sealed class PlannerCommand
     public string action { get; set; } = "list";
     public string postingId { get; set; }
     public string characterId { get; set; }
+    public string characterName { get; set; }
+    public int classId { get; set; }
+    public int level { get; set; }
     public string roleId { get; set; }
     public string requestId { get; set; }
     public string objective { get; set; }

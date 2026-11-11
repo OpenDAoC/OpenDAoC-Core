@@ -287,6 +287,9 @@ namespace DOL.GS
                             Id = request.ObjectId,
                             CharacterId = request.CharacterId,
                             AccountName = request.AccountName,
+                            CharacterName = request.CharacterName,
+                            ClassId = request.ClassId,
+                            Level = request.Level,
                             IsPending = request.IsPending,
                             IsAccepted = request.IsAccepted
                         })
@@ -302,6 +305,9 @@ namespace DOL.GS
                 PostingId = posting.DBPosting.ObjectId,
                 CreatorCharacterId = posting.DBPosting.CreatorCharacterId,
                 CreatorName = posting.DBPosting.CreatorName,
+                CreatorAccountName = posting.DBPosting.CreatorAccountName,
+                CreatorClass = posting.DBPosting.CreatorClass,
+                CreatorLevel = posting.DBPosting.CreatorLevel,
                 ActivityType = posting.ActivityType.ToString(),
                 GroupingMode = posting.DBPosting.GroupingMode,
                 GroupSize = BuildGroupSizeLabel(posting, roles),
@@ -1127,6 +1133,9 @@ namespace DOL.GS
         public string PostingId { get; set; }
         public string CreatorCharacterId { get; set; }
         public string CreatorName { get; set; }
+        public string CreatorAccountName { get; set; }
+        public int CreatorClass { get; set; }
+        public int CreatorLevel { get; set; }
         public string ActivityType { get; set; }
         public string GroupingMode { get; set; }
         public string GroupSize { get; set; }
@@ -1164,6 +1173,9 @@ namespace DOL.GS
         public string Id { get; set; }
         public string CharacterId { get; set; }
         public string AccountName { get; set; }
+        public string CharacterName { get; set; }
+        public int ClassId { get; set; }
+        public int Level { get; set; }
         public bool IsPending { get; set; }
         public bool IsAccepted { get; set; }
     }

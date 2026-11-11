@@ -93,7 +93,7 @@ public static partial class GroupPlannerService
             if (!owned.TryGetValue(command.characterId ?? "", out var character) ||
                 !EligibleForAvailability(character, availability) || !EligibleForPosting(character, posting))
                 return PlannerResult.Fail("Choose an eligible character for this invitation.");
-            if (owned.ContainsKey(posting.DBPosting.CreatorCharacterId) || HasApplication(posting, accountName))
+            if (IsOwner(owned, accountName, posting.DBPosting) || HasApplication(posting, accountName))
                 return PlannerResult.Fail("You already lead, applied to or reserved a place in this group.");
             var role = FindRole(posting, invitation.PostingRoleId);
             if (role == null || AcceptedCount(role) >= role.DBRole.CountNeeded)
@@ -127,7 +127,7 @@ public static partial class GroupPlannerService
         }
 
         var group = LFGPostingService.Instance.GetPostingById(command.postingId);
-        if (group == null || !owned.ContainsKey(group.DBPosting.CreatorCharacterId)) return PlannerResult.Fail("Choose a group you lead.");
+        if (group == null || !IsOwner(owned, accountName, group.DBPosting)) return PlannerResult.Fail("Choose a group you lead.");
         if (SameAccount(listing.AccountName, accountName)) return PlannerResult.Fail("You cannot invite yourself.");
         if (!MatchesAvailability(listing, group)) return PlannerResult.Fail("The group must match this player's realm, activity and available time.");
         var targetRole = FindRole(group, command.roleId);

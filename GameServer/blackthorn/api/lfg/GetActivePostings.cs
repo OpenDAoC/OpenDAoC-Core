@@ -168,6 +168,30 @@ namespace DOL.GS
             return charactersById;
         }
 
+        // Leaders and applicants typed in on the website or launcher have no character row;
+        // describe them from the details stored on the posting or application.
+        internal static void AddTypedCharacters(IEnumerable<LfgPostingSnapshot> postings, Dictionary<string, DbCoreCharacter> charactersById)
+        {
+            foreach (var posting in postings)
+            {
+                if (posting == null) continue;
+                if (GroupPlannerService.IsTyped(posting.CreatorCharacterId))
+                    charactersById[posting.CreatorCharacterId] = new DbCoreCharacter
+                    {
+                        ObjectId = posting.CreatorCharacterId, Name = posting.CreatorName, Class = posting.CreatorClass,
+                        Level = posting.CreatorLevel, Realm = posting.Realm, AccountName = posting.CreatorAccountName
+                    };
+                foreach (var role in posting.Roles ?? new List<LfgPostingRoleSnapshot>())
+                    foreach (var request in role.JoinRequests ?? new List<LfgJoinRequestSnapshot>())
+                        if (GroupPlannerService.IsTyped(request.CharacterId))
+                            charactersById[request.CharacterId] = new DbCoreCharacter
+                            {
+                                ObjectId = request.CharacterId, Name = request.CharacterName, Class = request.ClassId,
+                                Level = request.Level, Realm = posting.Realm, AccountName = request.AccountName
+                            };
+            }
+        }
+
         private static string GetCharacterCacheKey(string characterId)
         {
             return $"{CharacterCacheKeyPrefix}{characterId}";
@@ -296,6 +320,7 @@ namespace DOL.GS
                 }
 
                 Dictionary<string, DbCoreCharacter> charactersById = LfgPostingApiMapper.LoadCharactersById(postings);
+                LfgPostingApiMapper.AddTypedCharacters(postings, charactersById);
 
                 List<object> postingList = new List<object>();
                 foreach (var p in postings)

@@ -1,6 +1,11 @@
 import React from "react";
 import { httpPost } from "../../http/http";
-import { eCharacterClass } from "../../utils/eCharacterClass";
+import LfgPlayerFields, {
+  emptyLfgPlayer,
+  lfgPlayerCommand,
+  lfgPlayerProblem,
+  type LfgPlayer,
+} from "./LfgPlayerFields";
 
 // Group creation uses the same planner contract as blackthorn-website /groups
 // (POST /lfg/planner, action "create"); core checks token and ownership.
@@ -20,7 +25,6 @@ interface PlannerReply {
   characters?: PlannerCharacter[];
 }
 
-const REALMS = ["", "Albion", "Midgard", "Hibernia"];
 const ACTIVITIES = [
   { value: 2, label: "PvE" },
   { value: 1, label: "RvR" },
@@ -232,8 +236,7 @@ export default function LauncherLfgCreate({
   onCreated: () => void;
 }) {
   const [characters, setCharacters] = React.useState<PlannerCharacter[]>([]);
-  const [loading, setLoading] = React.useState(true);
-  const [characterId, setCharacterId] = React.useState("");
+  const [leader, setLeader] = React.useState<LfgPlayer>(emptyLfgPlayer);
   const [objective, setObjective] = React.useState("");
   const [activity, setActivity] = React.useState(2);
   const [start, setStart] = React.useState(defaultStart);
@@ -247,23 +250,13 @@ export default function LauncherLfgCreate({
     let alive = true;
     (httpPost("/lfg/planner", { action: "list" }) as Promise<PlannerReply>)
       .then((reply) => {
-        if (!alive) return;
-        if (!reply.success) {
-          setError(reply.error || "Unable to load your characters.");
-          return;
-        }
-        const list = [...(reply.characters || [])].sort(
-          (a, b) => b.level - a.level,
+        // Only used for name suggestions; typing any name works.
+        if (!alive || !reply.success) return;
+        setCharacters(
+          [...(reply.characters || [])].sort((a, b) => b.level - a.level),
         );
-        setCharacters(list);
-        if (list[0]) {
-          setCharacterId(list[0].id);
-          setMinLevel(Math.max(1, list[0].level - 5));
-          setMaxLevel(Math.min(50, list[0].level + 5));
-        }
       })
-      .catch(() => alive && setError("Unable to reach the LFG service."))
-      .finally(() => alive && setLoading(false));
+      .catch(() => undefined);
     return () => {
       alive = false;
     };
@@ -277,10 +270,10 @@ export default function LauncherLfgCreate({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const leader = characters.find((c) => c.id === characterId);
+  const leaderProblem = lfgPlayerProblem(leader);
   const levelProblem =
-    leader && (leader.level < minLevel || leader.level > maxLevel)
-      ? `Level range must include ${leader.name} (${leader.level}).`
+    !leaderProblem && (leader.level < minLevel || leader.level > maxLevel)
+      ? `Level range must include your level (${leader.level}).`
       : "";
   const timeProblem =
     start.getTime() < Date.now() - 5 * 60000
@@ -288,18 +281,17 @@ export default function LauncherLfgCreate({
       : "";
   const canSubmit =
     !busy &&
-    !!leader &&
+    !leaderProblem &&
     objective.trim().length > 0 &&
     !levelProblem &&
     !timeProblem;
 
-  const chooseLeader = (id: string) => {
-    setCharacterId(id);
-    const next = characters.find((c) => c.id === id);
-    if (next) {
+  const changeLeader = (next: LfgPlayer) => {
+    if (next.level !== leader.level && next.level >= 1) {
       setMinLevel(Math.max(1, next.level - 5));
       setMaxLevel(Math.min(50, next.level + 5));
     }
+    setLeader(next);
   };
 
   const submit = async (event: React.FormEvent) => {
@@ -310,7 +302,7 @@ export default function LauncherLfgCreate({
     try {
       const reply = (await httpPost("/lfg/planner", {
         action: "create",
-        characterId,
+        ...lfgPlayerCommand(leader),
         objective: objective.trim(),
         activityType: activity,
         startTime: start.toISOString(),
@@ -362,13 +354,7 @@ export default function LauncherLfgCreate({
         </header>
 
         <div className="li-lfg-create-body">
-          {loading ? (
-            <div className="li-lfg-detail-muted">Loading your characters…</div>
-          ) : characters.length === 0 ? (
-            <div className="li-lfg-detail-muted">
-              {error || "Create a character first to lead a group."}
-            </div>
-          ) : (
+          {
             <div className="li-lfg-create-grid">
               <div className="li-lfg-create-fields">
                 <label className="li-lfg-field">
@@ -381,20 +367,12 @@ export default function LauncherLfgCreate({
                     onChange={(e) => setObjective(e.target.value)}
                   />
                 </label>
-                <label className="li-lfg-field">
-                  <span>Leader</span>
-                  <select
-                    value={characterId}
-                    onChange={(e) => chooseLeader(e.target.value)}
-                  >
-                    {characters.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} · L{c.level} {eCharacterClass[c.classId] || ""}{" "}
-                        · {REALMS[c.realm]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <LfgPlayerFields
+                  idPrefix="lfg-create"
+                  value={leader}
+                  onChange={changeLeader}
+                  known={characters}
+                />
                 <div className="li-lfg-field">
                   <span>Activity</span>
                   <div className="li-lfg-segmented">
@@ -449,8 +427,8 @@ export default function LauncherLfgCreate({
                 <DateTimePicker value={start} onChange={setStart} />
               </div>
             </div>
-          )}
-          {(error && characters.length > 0) || levelProblem || timeProblem ? (
+          }
+          {error || levelProblem || timeProblem ? (
             <div className="li-lfg-feedback li-lfg-feedback-error" role="alert">
               {error || levelProblem || timeProblem}
             </div>

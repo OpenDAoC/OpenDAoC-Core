@@ -217,6 +217,32 @@ namespace DOL.Database
 			get { return m_hasRefreshed; }
 			set { Dirty = true; m_hasRefreshed = value; }
         }
+        private string m_creatorAccountName;
+        private int m_creatorClass;
+        private int m_creatorLevel;
+
+        // Set for groups whose leader was typed in rather than picked from the account's characters.
+        [DataElement(AllowDbNull = true, Varchar = 255, Index = true)]
+        public string CreatorAccountName
+        {
+            get => m_creatorAccountName;
+            set { Dirty = true; m_creatorAccountName = value; }
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public int CreatorClass
+        {
+            get => m_creatorClass;
+            set { Dirty = true; m_creatorClass = value; }
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public int CreatorLevel
+        {
+            get => m_creatorLevel;
+            set { Dirty = true; m_creatorLevel = value; }
+        }
+
         [DataElement(AllowDbNull = false)]
         public string PromoteMessage
         {

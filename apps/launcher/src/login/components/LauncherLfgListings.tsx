@@ -3,6 +3,12 @@ import { eCharacterClass } from "../../utils/eCharacterClass";
 import { usePlayerInfo } from "../../btui/components/PlayerInfoProvider";
 import { httpGet, httpPost } from "../../http/http";
 import LauncherLfgCreate from "./LauncherLfgCreate";
+import LfgPlayerFields, {
+  emptyLfgPlayer,
+  lfgPlayerCommand,
+  lfgPlayerProblem,
+  type LfgPlayer,
+} from "./LfgPlayerFields";
 
 interface LfgCharacter {
   id: string;
@@ -216,7 +222,7 @@ export default function LauncherLfgListings() {
   const [selectedPostingId, setSelectedPostingId] = React.useState("");
   const [joinFormOpen, setJoinFormOpen] = React.useState(false);
   const [selectedRoleId, setSelectedRoleId] = React.useState("");
-  const [selectedCharacterId, setSelectedCharacterId] = React.useState("");
+  const [joinPlayer, setJoinPlayer] = React.useState<LfgPlayer>(emptyLfgPlayer);
   const [isJoining, setIsJoining] = React.useState(false);
   const [joinError, setJoinError] = React.useState("");
   const [joinNotice, setJoinNotice] = React.useState("");
@@ -261,9 +267,6 @@ export default function LauncherLfgListings() {
   const accountCharacters = (playerInfo?.allCharactersInfo ||
     []) as LfgCharacter[];
   const openRoles = selectedPosting ? getOpenRoles(selectedPosting) : [];
-  const eligibleCharacters = selectedPosting
-    ? getEligibleCharacters(selectedPosting, accountCharacters)
-    : [];
   const myRequest = selectedPosting ? getMyRequest(selectedPosting) : undefined;
   const pendingApplications = selectedPosting
     ? getPendingApplications(selectedPosting)
@@ -292,22 +295,7 @@ export default function LauncherLfgListings() {
     ) {
       setSelectedRoleId(openRoles[0]?.dbRole.id || "");
     }
-
-    if (
-      !selectedCharacterId ||
-      !eligibleCharacters.some(
-        (character) => character.id === selectedCharacterId,
-      )
-    ) {
-      setSelectedCharacterId(eligibleCharacters[0]?.id || "");
-    }
-  }, [
-    eligibleCharacters,
-    openRoles,
-    selectedCharacterId,
-    selectedPosting,
-    selectedRoleId,
-  ]);
+  }, [openRoles, selectedPosting, selectedRoleId]);
 
   React.useEffect(() => {
     if (!selectedPostingId) return;
@@ -330,7 +318,16 @@ export default function LauncherLfgListings() {
     setSelectedPostingId(posting.postingId);
     setJoinFormOpen(false);
     setSelectedRoleId(postingRoles[0]?.dbRole.id || "");
-    setSelectedCharacterId(postingCharacters[0]?.id || "");
+    const suggestion = postingCharacters[0];
+    setJoinPlayer(
+      suggestion
+        ? {
+            name: suggestion.name,
+            classId: suggestion.classId,
+            level: Number(suggestion.level) || 0,
+          }
+        : emptyLfgPlayer,
+    );
     setJoinError("");
     setJoinNotice("");
     setManageError("");
@@ -347,17 +344,23 @@ export default function LauncherLfgListings() {
   };
 
   const handleJoin = async () => {
-    if (!selectedPosting || !selectedRoleId || !selectedCharacterId) return;
+    if (!selectedPosting || !selectedRoleId) return;
+    const problem = lfgPlayerProblem(joinPlayer);
+    if (problem) {
+      setJoinError(problem);
+      return;
+    }
 
     setIsJoining(true);
     setJoinError("");
     setJoinNotice("");
 
     try {
-      const response = (await httpPost("lfg/request-to-join-role", {
+      const response = (await httpPost("/lfg/planner", {
+        action: "apply",
         postingId: selectedPosting.postingId,
         roleId: selectedRoleId,
-        characterId: selectedCharacterId,
+        ...lfgPlayerCommand(joinPlayer),
       })) as { success?: boolean; message?: string; error?: string };
 
       if (response.success) {
@@ -385,10 +388,10 @@ export default function LauncherLfgListings() {
     setManageNotice("");
 
     try {
-      const response = (await httpPost("lfg/manage-request", {
+      const response = (await httpPost("/lfg/planner", {
+        action,
         postingId: selectedPosting.postingId,
         requestId,
-        action,
       })) as { success?: boolean; message?: string; error?: string };
 
       if (response.success) {
@@ -776,33 +779,20 @@ export default function LauncherLfgListings() {
                     <span className="li-lfg-section-eyebrow">
                       Join this group
                     </span>
-                    <h3>Choose your character</h3>
+                    <h3>Your character</h3>
                   </div>
-                  <div className="li-lfg-join-fields">
-                    <label>
-                      Character
-                      <select
-                        value={selectedCharacterId}
-                        onChange={(event) =>
-                          setSelectedCharacterId(event.target.value)
-                        }
-                      >
-                        {eligibleCharacters.length > 0 ? (
-                          eligibleCharacters.map((character) => (
-                            <option key={character.id} value={character.id}>
-                              {character.name}
-                              {" · "}
-                              {getClassName(character.classId)}
-                              {" · L"}
-                              {character.level}
-                            </option>
-                          ))
-                        ) : (
-                          <option value="">No characters for this realm</option>
-                        )}
-                      </select>
-                    </label>
-                  </div>
+                  <LfgPlayerFields
+                    idPrefix="lfg-join"
+                    realm={selectedPosting.realm || undefined}
+                    value={joinPlayer}
+                    onChange={setJoinPlayer}
+                    known={accountCharacters.map((character) => ({
+                      name: character.name,
+                      classId: character.classId,
+                      level: Number(character.level) || 0,
+                      realm: character.realm,
+                    }))}
+                  />
                 </div>
               )}
 
@@ -834,8 +824,7 @@ export default function LauncherLfgListings() {
                       openRoles.length === 0 ||
                       (joinFormOpen &&
                         (!selectedRoleId ||
-                          !selectedCharacterId ||
-                          eligibleCharacters.length === 0))
+                          Boolean(lfgPlayerProblem(joinPlayer))))
                     }
                     onClick={() => {
                       if (!joinFormOpen) {

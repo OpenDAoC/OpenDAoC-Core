@@ -112,6 +112,24 @@ namespace DOL.Database
             set { Dirty = true; m_discordUserId = value; }
         }
 
+        private int m_classId;
+        private int m_level;
+
+        // Typed class/level for applicants who did not pick one of their characters.
+        [DataElement(AllowDbNull = false)]
+        public int ClassId
+        {
+            get => m_classId;
+            set { Dirty = true; m_classId = value; }
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public int Level
+        {
+            get => m_level;
+            set { Dirty = true; m_level = value; }
+        }
+
         public bool IsAccepted => AcceptedAt != default(DateTime);
         public bool IsRejected => RejectedAt != default(DateTime);
 		public bool IsPending => !IsAccepted && !IsRejected;
