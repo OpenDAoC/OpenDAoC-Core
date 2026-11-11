@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live"
+<npc visibility="draft"
      id="camelot-time-trials-herald"
      version="2"
      name="Sir Edric Vane"

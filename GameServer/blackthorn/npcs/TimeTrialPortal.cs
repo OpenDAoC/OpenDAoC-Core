@@ -17,7 +17,7 @@ public class TimeTrialPortal : NPCArea
     [GameServerStartedEvent]
     public static void SpawnPortals(DOLEvent e, object sender, EventArgs args)
     {
-        if (!TimeTrialService.Instance.HasEnabledDefinitions())
+        if (!TimeTrialGuideNPC.SpawnInWorld || !TimeTrialService.Instance.HasEnabledDefinitions())
             return;
 
         // Midgard: the portal in Gotar beside the Shrouded Isles landing (/loc in the portal).
