@@ -2262,7 +2262,6 @@ namespace DOL.GS
 				LootListID = Name.ToLower() + "_" + CurrentZone.ID;
             }
 
-            AddNamedPursuitSpell();
             Brain?.Start();
 
             if (Brain is IEncounterGateOwner gateOwner)
@@ -5026,57 +5025,6 @@ namespace DOL.GS
 
 		private List<Spell> m_spells = [];
 
-        private static class NamedPursuitSpells
-        {
-            // Keep the slot order stable so mobs retain their assigned spell.
-            public static readonly Spell[] BySlot = Load();
-
-            private static Spell[] Load()
-            {
-                int[] ids = [62840, 62841, 62842, 62843];
-                Spell[] spells = new Spell[ids.Length];
-
-                for (int i = 0; i < ids.Length; i++)
-                {
-                    spells[i] = SkillBase.GetSpellByID(ids[i]);
-
-                    if (spells[i] == null)
-                        log.Warn($"Named mob pursuit spell {ids[i]} is missing. Apply named_mob_pursuit_spells.sql before starting the server.");
-                }
-
-                return spells;
-            }
-        }
-
-        private void AddNamedPursuitSpell()
-        {
-            if (!IsNamed || Brain is IControlledBrain)
-                return;
-
-            // FNV-1a is stable across processes. Use the upper bits to select the spell.
-            uint hash = 2166136261;
-
-            foreach (char character in Name ?? string.Empty)
-                hash = unchecked((hash ^ char.ToUpperInvariant(character)) * 16777619);
-
-            Spell[] pursuitSpells = NamedPursuitSpells.BySlot;
-            Spell pursuitSpell = pursuitSpells[(hash >> 16) % (uint) pursuitSpells.Length];
-
-            if (pursuitSpell == null)
-                return;
-
-            List<Spell> spells = Spells;
-
-            foreach (Spell spell in spells)
-            {
-                if (spell?.ID == pursuitSpell.ID)
-                    return;
-            }
-
-            spells.Add(pursuitSpell);
-            SortSpells();
-        }
-
 		/// <summary>
 		/// property of spell array of NPC
 		/// </summary>
@@ -5953,7 +5901,10 @@ namespace DOL.GS
 
 		public virtual bool CanAwardKillCredit => false;
 		public virtual double CampBonus { get; set; } = 1;
-		public override double MaxHealthScalingFactor => (IsNamed ? 2 : base.MaxHealthScalingFactor) * RaidEncounterHealthScalingFactor * RelicMgr.GetGuardHealthMultiplier(this);
+		public override double MaxHealthScalingFactor =>
+			(IsNamed ? 2 : base.MaxHealthScalingFactor) *
+			(IsNamed && CurrentZone?.IsRvR == true ? 1.3 : 1.0) *
+			RaidEncounterHealthScalingFactor * RelicMgr.GetGuardHealthMultiplier(this);
 		protected double RaidEncounterHealthScalingFactor => Brain is StandardMobBrain brain && brain.RaidEncounter is { Active: true } raidEncounter && (raidEncounter.Owner == brain || brain.RaidEncounterScalesHealth) ? raidEncounter.HpMultiplier : 1.0;
 		public double DamageFactor { get; set; } = 1;
 
