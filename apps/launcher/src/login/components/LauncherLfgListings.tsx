@@ -2,6 +2,7 @@ import React from "react";
 import { eCharacterClass } from "../../utils/eCharacterClass";
 import { usePlayerInfo } from "../../btui/components/PlayerInfoProvider";
 import { httpGet, httpPost } from "../../http/http";
+import LauncherLfgCreate from "./LauncherLfgCreate";
 
 interface LfgCharacter {
   id: string;
@@ -116,12 +117,31 @@ function formatTimeUntilStart(startTime: string | undefined): string {
   );
   if (minutesUntil === 0) return "Starting now";
 
-  const hours = Math.floor(minutesUntil / 60);
+  const days = Math.floor(minutesUntil / 1440);
+  const hours = Math.floor((minutesUntil % 1440) / 60);
   const minutes = minutesUntil % 60;
+  const parts = [
+    days ? `${days}d` : "",
+    hours ? `${hours}h` : "",
+    minutes ? `${minutes}m` : "",
+  ].filter(Boolean);
+  return `in ${parts.join(" ")}`;
+}
 
-  if (hours === 0) return `in ${minutes}m`;
-  if (minutes === 0) return `in ${hours}h`;
-  return `in ${hours}h ${minutes}m`;
+function formatLocalStart(startTime: string | undefined): string {
+  if (!startTime) return "";
+  const trimmed = startTime.trim();
+  const date = new Date(
+    /(?:z|[+-]\d{2}:?\d{2})$/i.test(trimmed) ? trimmed : `${trimmed}Z`,
+  );
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString([], {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 function getClassName(classId: number): string {
@@ -203,6 +223,7 @@ export default function LauncherLfgListings() {
   const [managingRequestId, setManagingRequestId] = React.useState("");
   const [manageError, setManageError] = React.useState("");
   const [manageNotice, setManageNotice] = React.useState("");
+  const [createOpen, setCreateOpen] = React.useState(false);
   const mountedRef = React.useRef(false);
 
   const loadPostings = React.useCallback(async () => {
@@ -398,10 +419,19 @@ export default function LauncherLfgListings() {
           <span className="li-home-eyebrow">Find your next group</span>
           <h2>Looking For Group</h2>
         </div>
-        <span className="li-lfg-listings-count">
-          {postings.length} active{" "}
-          {postings.length === 1 ? "listing" : "listings"}
-        </span>
+        <div className="li-lfg-listings-header-side">
+          <span className="li-lfg-listings-count">
+            {postings.length} active{" "}
+            {postings.length === 1 ? "listing" : "listings"}
+          </span>
+          <button
+            type="button"
+            className="li-lfg-create-btn"
+            onClick={() => setCreateOpen(true)}
+          >
+            + Create group
+          </button>
+        </div>
       </header>
 
       <div className="li-lfg-listings-body">
@@ -415,7 +445,14 @@ export default function LauncherLfgListings() {
           </div>
         ) : postings.length === 0 ? (
           <div className="li-lfg-listings-empty">
-            No active group listings right now.
+            <p>No active group listings right now.</p>
+            <button
+              type="button"
+              className="li-lfg-create-btn"
+              onClick={() => setCreateOpen(true)}
+            >
+              Start one
+            </button>
           </div>
         ) : (
           prioritizedPostings.map((posting) => {
@@ -484,7 +521,9 @@ export default function LauncherLfgListings() {
                   </div>
                   <div className="li-lfg-listing-meta">
                     <div className="li-lfg-listing-time">
-                      <small>{formatTimeUntilStart(posting.startTime)}</small>
+                      <small title={formatLocalStart(posting.startTime)}>
+                        {formatTimeUntilStart(posting.startTime)}
+                      </small>
                     </div>
                     <div className="li-lfg-listing-stat">
                       <span>Slots</span>
@@ -561,6 +600,9 @@ export default function LauncherLfgListings() {
                       <strong className="li-lfg-modal-meta-value">
                         {formatTimeUntilStart(selectedPosting.startTime)}
                       </strong>
+                      <span className="li-lfg-modal-meta-label">
+                        {formatLocalStart(selectedPosting.startTime)}
+                      </span>
                     </div>
                     <div className="li-lfg-modal-meta-item">
                       <span className="li-lfg-modal-meta-label">
@@ -822,6 +864,12 @@ export default function LauncherLfgListings() {
             )}
           </div>
         </div>
+      )}
+      {createOpen && (
+        <LauncherLfgCreate
+          onClose={() => setCreateOpen(false)}
+          onCreated={() => void loadPostings()}
+        />
       )}
     </section>
   );
