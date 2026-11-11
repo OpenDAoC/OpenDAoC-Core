@@ -56,6 +56,8 @@ namespace DOL.GS.Bots
         private long _nextGreetScan;
         private long _nextSort;
         private long _nextIdleEmote;
+        private long _nextGuildCheck = -1;
+        private int _invitesLeft;
         private string _rollId;
         private string _rollChoice;
         private long _rollAt;
@@ -88,6 +90,8 @@ namespace DOL.GS.Bots
                 if (!AnswerLootRoll(now))
                     WearWonItem(now);
             }
+            if (_pending == null)
+                CheckGuild(now);
 
             if (_bot.Party is not BotParty party)
                 return;
@@ -96,6 +100,61 @@ namespace DOL.GS.Bots
             if (!_bot.InCombat && !party.AnyFighting && !_bot.IsRiding)
                 Greet(party, now);
         }
+
+        #region Guild
+
+        private const long GuildCheckMilliseconds = 60_000;
+        private const int InvitesPerCheck = 4;
+
+        /// <summary>
+        /// Once a minute, like a player with the guild window open: read /guild/window. A member whose rank
+        /// may invite then sends /guild/members/invite for a few guildless bots of the realm while the guild
+        /// is under its share of the realm's bots (see <see cref="AutoBotGuilds"/>).
+        /// </summary>
+        private void CheckGuild(long now)
+        {
+            if (!AutoBotGuilds.Enabled || _bot.AutoBot == null)
+                return;
+            if (_nextGuildCheck < 0)
+                _nextGuildCheck = now + Util.Random(0, (int) GuildCheckMilliseconds); // Spread bots over the minute.
+            if (now < _nextGuildCheck)
+                return;
+            if (Send("guild/window", null, ReadGuildWindow))
+                _nextGuildCheck = now + GuildCheckMilliseconds;
+        }
+
+        private void ReadGuildWindow(JObject window)
+        {
+            Guild guild = _bot.Guild;
+            if (window.Value<bool?>("success") != true || !AutoBotGuilds.IsBotGuild(guild)
+                || window["viewer"]?.Value<bool?>("canInviteMembers") != true)
+                return;
+            int members = window["guild"]?.Value<int?>("memberCount") ?? 0;
+            int target = AutoBotGuilds.TargetSize(guild.Realm, AutoBotGuilds.GuildsOf(guild.Realm).Count);
+            _invitesLeft = Math.Min(InvitesPerCheck, target - members);
+            Invite();
+        }
+
+        private void Invite()
+        {
+            if (_invitesLeft-- <= 0)
+                return;
+            Guild guild = _bot.Guild;
+            BotPlayer recruit = AutoBotGuilds.FindRecruit(_bot);
+            if (recruit == null)
+                return;
+            Send("guild/members/invite", new { playerName = recruit.Name }, reply =>
+            {
+                if (reply.Value<bool?>("success") == true)
+                {
+                    AutoBotGuilds.Accept(reply.Value<string>("playerName") ?? recruit.Name, guild);
+                    Last = $"invited {recruit.Name} to {guild.Name}";
+                }
+                Invite();
+            });
+        }
+
+        #endregion
 
         #region Launcher
 
