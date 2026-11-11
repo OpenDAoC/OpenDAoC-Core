@@ -6,7 +6,7 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&baf",
-        ePrivLevel.Player,
+        ePrivLevel.GM,
         "Show the nearby mobs a targeted creature could bring as BaF adds.",
         "/baf")]
     public class BafCommandHandler : AbstractCommandHandler, ICommandHandler
