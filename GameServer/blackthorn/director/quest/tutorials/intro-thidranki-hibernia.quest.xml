@@ -13,6 +13,10 @@
     <eligibility>
         <realm value="Hibernia" />
     </eligibility>
+    <giver-replies>
+        <too-low>Thidranki is no place for you yet. Come back at level {level} and I'll show you the road there.</too-low>
+        <completed>You know the road now. Buy a Battlegrounds Medallion of Passage from the medallion merchant, wear it in your Mythical slot, and sit on the portal pad. On the field everyone is bolstered to the same weight, so nobody is too green or too great to die. Your realm's orb conjurer trades Ethereal Orbs of Weaponry for weapons made for your class. Hold Lady Thidranki's keep and the field is yours, and every five minutes the field tallies your effort: kills, repairs, even dying to a real enemy.</completed>
+    </giver-replies>
     <on-accept>
         <message>Aoife the Summoner beams. "Splendid! Off to the medallion merchant with you."</message>
     </on-accept>

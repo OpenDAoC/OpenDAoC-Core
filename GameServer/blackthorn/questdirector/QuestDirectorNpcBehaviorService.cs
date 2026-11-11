@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -223,7 +223,7 @@ public static class QuestDirectorNpcBehaviorService
         FlushEvents(player);
         if (TryOpenAwaitingRewardWindow(player, npc)) return true;
         return RunInteractionPipeline(
-            () => QuestDirectorOfferService.TryOffer(player, npc),
+            () => QuestDirectorOfferService.TryOffer(player, npc) || QuestDirectorOfferService.TryGiverReply(player, npc),
             () => TryAnnounceNextQuestReminder(player, npc),
             () => Dispatch(player, npc, null, false),
             () => ProgressNpcObjective(player, npc, new("interact-npc", npc?.InternalID, TargetName: npc?.Name)),

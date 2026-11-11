@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Blackthorn.GS.NpcDirector;
@@ -382,6 +382,39 @@ public static class QuestDirectorOfferService
     {
         for (int i = 0; i < definitions.Count; i++)
             if (CanOfferFrom(definitions[i], giverId, player) && added.Add(definitions[i].Id) && QuestDirectorRegistry.CanStart(definitions[i].Id, player)) result.Add(definitions[i]);
+    }
+
+    /// <summary>
+    /// When the giver has nothing to offer, answers with the quest's authored giver reply instead of its
+    /// usual greeting: "come back at level N" below the quest's level, or a recap once it is finished.
+    /// </summary>
+    public static bool TryGiverReply(GamePlayer player, GameNPC npc)
+    {
+        if (player == null || npc == null) return false;
+        List<(string GiverId, QuestDirectorDefinition Definition)> candidates = new();
+        foreach (QuestDirectorDefinition definition in QuestDirectorRegistry.GetByGiver(npc.InternalID))
+            candidates.Add((npc.InternalID, definition));
+        if (npc.Brain is NpcDirectorBrain director && !string.IsNullOrWhiteSpace(director.DefinitionId))
+            foreach (QuestDirectorDefinition definition in QuestDirectorRegistry.GetByGiver(director.DefinitionId))
+                candidates.Add((director.DefinitionId, definition));
+
+        foreach ((string giverId, QuestDirectorDefinition definition) in candidates)
+        {
+            if (definition.Visibility != DirectorVisibility.Live || !CanOfferFrom(definition, giverId, player)) continue;
+            if (!QuestDirectorConditionEvaluator.MatchesAll(player, definition.Eligibility, definition.InitialState)) continue;
+            if (QuestDirectorNpcBehaviorService.TryGetRuntime(player, definition.Id, out _)) continue;
+
+            string reply = null;
+            if (!string.IsNullOrWhiteSpace(definition.CompletedReply) && QuestDirectorPersistenceService.HasCompleted(player, definition.Id))
+                reply = definition.CompletedReply;
+            else if (!string.IsNullOrWhiteSpace(definition.TooLowReply) && player.Level < definition.MinLevel)
+                reply = definition.TooLowReply.Replace("{level}", definition.MinLevel.ToString());
+            if (reply == null) continue;
+
+            npc.SayTo(player, reply);
+            return true;
+        }
+        return false;
     }
 
     private static bool CanOfferFrom(QuestDirectorDefinition definition, string giverId, GamePlayer player)
