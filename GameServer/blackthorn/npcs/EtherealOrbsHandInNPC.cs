@@ -86,6 +86,8 @@ public class EtherealOrbsHandInNPC : GameNPC
 
             player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem);
             SayTo(player, $"Here's {invitem.Name}");
+            global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.Progress(player,
+                new global::Blackthorn.GS.QuestDirector.QuestDirectorObjectiveSignal("use-command", "orb conjure"));
 
 
             return true;
