@@ -409,37 +409,61 @@ namespace DOL.GS.Housing
             if (player == null)
                 return null;
 
-            var acctPermissions = CharXPermissions.Values.Where(cp => cp.TargetName == player.Client.Account.Name && (PermissionType) cp.PermissionType is PermissionType.Account);
+            return GetPlayerPermissions(
+                player.Client?.Account?.Name,
+                player.Name,
+                player.Guild,
+                player.GuildRank);
+        }
 
-            if (acctPermissions.Any())
-                return acctPermissions.First();
-
-            var charPermissions = CharXPermissions.Values.Where(cp => cp.TargetName == player.Name && (PermissionType) cp.PermissionType is PermissionType.Player);
-
-            if (charPermissions.Any())
-                return charPermissions.First();
-
-            if (player.Guild != null)
+        private DbHouseCharsXPerms GetPlayerPermissions(
+            string accountName,
+            string characterName,
+            Guild guild,
+            DbGuildRank guildRank)
+        {
+            foreach (DbHouseCharsXPerms permission in CharXPermissions.Values)
             {
-                if (_databaseItem.GuildHouse && OwnerID == player.Guild.GuildID && player.GuildRank != null)
-                {
-                    var guildRankPermissions = CharXPermissions.Values.Where(cp =>
-                        (PermissionType) cp.PermissionType is PermissionType.GuildRank &&
-                        (string.Equals(cp.TargetName, player.GuildRank.Title, StringComparison.OrdinalIgnoreCase) ||
-                         cp.TargetName == player.GuildRank.RankLevel.ToString()));
-
-                    if (guildRankPermissions.Any())
-                        return guildRankPermissions.First();
-                }
-
-                var guildPermissions = CharXPermissions.Values.Where(cp => player.Guild.Name == cp.TargetName && (PermissionType) cp.PermissionType is PermissionType.Guild);
-
-                if (guildPermissions.Any())
-                    return guildPermissions.First();
+                if ((PermissionType) permission.PermissionType is PermissionType.Account &&
+                    permission.TargetName == accountName)
+                    return permission;
             }
 
-            var allPermissions = CharXPermissions.Values.Where(cp => cp.TargetName == "All");
-            return allPermissions.FirstOrDefault();
+            foreach (DbHouseCharsXPerms permission in CharXPermissions.Values)
+            {
+                if ((PermissionType) permission.PermissionType is PermissionType.Player &&
+                    permission.TargetName == characterName)
+                    return permission;
+            }
+
+            if (guild != null)
+            {
+                if (_databaseItem.GuildHouse && OwnerID == guild.GuildID && guildRank != null)
+                {
+                    foreach (DbHouseCharsXPerms permission in CharXPermissions.Values)
+                    {
+                        if ((PermissionType) permission.PermissionType is PermissionType.GuildRank &&
+                            (string.Equals(permission.TargetName, guildRank.Title, StringComparison.OrdinalIgnoreCase) ||
+                             permission.TargetName == guildRank.RankLevel.ToString()))
+                            return permission;
+                    }
+                }
+
+                foreach (DbHouseCharsXPerms permission in CharXPermissions.Values)
+                {
+                    if ((PermissionType) permission.PermissionType is PermissionType.Guild &&
+                        guild.Name == permission.TargetName)
+                        return permission;
+                }
+            }
+
+            foreach (DbHouseCharsXPerms permission in CharXPermissions.Values)
+            {
+                if (permission.TargetName == "All")
+                    return permission;
+            }
+
+            return null;
         }
 
         private bool HasAccess(GamePlayer player, Func<DbHousePermissions, bool> accessExpression)
@@ -605,6 +629,28 @@ namespace DOL.GS.Housing
         public bool CanPayRent(GamePlayer player)
         {
             return HasAccess(player, cp => cp.CanPayRent);
+        }
+
+        /// <summary>
+        /// Checks a guild member's house-rent permission without requiring the
+        /// character to be online. This mirrors the online permission resolution
+        /// so Discord reminders can reach offline guild members as well.
+        /// </summary>
+        public bool CanPayRentForGuildMember(
+            string accountName,
+            string characterName,
+            Guild guild,
+            DbGuildRank guildRank)
+        {
+            if (guild == null || !_databaseItem.GuildHouse || OwnerID != guild.GuildID)
+                return false;
+
+            if (guildRank?.RankLevel == 0)
+                return true;
+
+            DbHousePermissions permissions = GetPermissionLevel(
+                GetPlayerPermissions(accountName, characterName, guild, guildRank));
+            return permissions?.CanPayRent == true;
         }
 
         public bool CanUseMerchants(GamePlayer player)

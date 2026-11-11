@@ -33,18 +33,25 @@ namespace DOL.GS
         private static Task _notificationWorker;
         private static readonly SemaphoreSlim LifecycleGate = new(1, 1);
         private const int MaxPendingNotificationMessages = 256;
+        private const string HouseRentThumbnailUrl = "https://blackthorn-daoc.com/houserent.webp";
         private static long _droppedNotificationMessages;
         private static long _lastDiscordWarningTick;
+
+        public static bool IsInitialized => Volatile.Read(ref _isInitialized) != 0;
 
         private sealed class DiscordNotificationWorkItem
         {
             private DiscordNotificationWorkItem(
                 string discordUserId,
                 string directMessage,
+                Discord.Embed embed,
+                bool suppressNotifications,
                 TaskCompletionSource<bool> completion)
             {
                 DiscordUserId = discordUserId;
                 DirectMessage = directMessage;
+                Embed = embed;
+                SuppressNotifications = suppressNotifications;
                 Completion = completion;
             }
 
@@ -52,10 +59,17 @@ namespace DOL.GS
                 string discordUserId,
                 string message,
                 TaskCompletionSource<bool> completion) =>
-                new(discordUserId, message, completion);
+                new(discordUserId, message, null, false, completion);
+
+            public static DiscordNotificationWorkItem ForDirectEmbed(
+                string discordUserId,
+                Discord.Embed embed) =>
+                new(discordUserId, null, embed, true, null);
 
             public string DiscordUserId { get; }
             public string DirectMessage { get; }
+            public Discord.Embed Embed { get; }
+            public bool SuppressNotifications { get; }
             public TaskCompletionSource<bool> Completion { get; }
         }
 
@@ -202,6 +216,34 @@ namespace DOL.GS
                 previousOwner,
                 newOwner);
 
+        /// <summary>
+        /// Queues a house-rent reminder as a direct-message embed. The caller is
+        /// responsible for deciding whether the recipient is allowed to pay rent.
+        /// </summary>
+        public static bool TrySendHouseRentReminder(
+            string discordUserId,
+            bool guildHouse,
+            int houseNumber,
+            eRealm realm,
+            string areaName,
+            TimeSpan timeRemaining)
+        {
+            if (!DiscordRuntimeSettings.NotificationsEnabled ||
+                Volatile.Read(ref _isInitialized) == 0 ||
+                Volatile.Read(ref _client) == null ||
+                string.IsNullOrWhiteSpace(discordUserId) ||
+                !ulong.TryParse(discordUserId, out _))
+                return false;
+
+            Discord.Embed embed = BuildHouseRentReminderEmbed(
+                guildHouse,
+                houseNumber,
+                realm,
+                areaName,
+                timeRemaining);
+            return TryQueueDirectEmbed(discordUserId, embed);
+        }
+
         private static Task<bool> TryQueueDirectMessage(string discordUserId, string message)
         {
             TaskCompletionSource<bool> completion = new(
@@ -217,6 +259,23 @@ namespace DOL.GS
 
             completion.TrySetResult(false);
             return completion.Task;
+        }
+
+        private static bool TryQueueDirectEmbed(string discordUserId, Discord.Embed embed)
+        {
+            if (embed == null)
+                return false;
+
+            Channel<DiscordNotificationWorkItem> notificationQueue = Volatile.Read(ref _notificationQueue);
+            if (notificationQueue != null && notificationQueue.Writer.TryWrite(
+                    DiscordNotificationWorkItem.ForDirectEmbed(discordUserId, embed)))
+                return true;
+
+            long dropped = Interlocked.Increment(ref _droppedNotificationMessages);
+            if (dropped == 1 || dropped % 100 == 0)
+                log.Warn($"Dropped {dropped} Discord messages because the delivery queue is full.");
+
+            return false;
         }
 
         private static Channel<DiscordNotificationWorkItem> CreateNotificationQueue()
@@ -245,8 +304,10 @@ namespace DOL.GS
                         client,
                         workItem.DiscordUserId,
                         workItem.DirectMessage,
+                        workItem.Embed,
+                        workItem.SuppressNotifications,
                         cancellationToken).ConfigureAwait(false);
-                    workItem.Completion.TrySetResult(sent);
+                    workItem.Completion?.TrySetResult(sent);
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -271,6 +332,8 @@ namespace DOL.GS
             DiscordSocketClient client,
             string discordUserId,
             string message,
+            Discord.Embed embed,
+            bool suppressNotifications,
             CancellationToken cancellationToken)
         {
             if (cancellationToken.IsCancellationRequested)
@@ -294,10 +357,24 @@ namespace DOL.GS
                     return false;
                 }
 
-                await user.SendMessageAsync(
-                    text: message,
-                    options: new RequestOptions { CancelToken = cancellationToken })
-                    .ConfigureAwait(false);
+                if (embed != null)
+                {
+                    IMessageChannel directMessageChannel = await user.CreateDMChannelAsync(
+                        new RequestOptions { CancelToken = cancellationToken })
+                        .ConfigureAwait(false);
+                    await directMessageChannel.SendMessageAsync(
+                        embed: embed,
+                        flags: suppressNotifications ? MessageFlags.SuppressNotification : MessageFlags.None,
+                        options: new RequestOptions { CancelToken = cancellationToken })
+                        .ConfigureAwait(false);
+                }
+                else
+                {
+                    await user.SendMessageAsync(
+                        text: message,
+                        options: new RequestOptions { CancelToken = cancellationToken })
+                        .ConfigureAwait(false);
+                }
                 return true;
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -817,6 +894,62 @@ namespace DOL.GS
                 case 3: return ("Hibernia", Color.Green);
                 default: return ("Unknown", Color.LightGrey);
             }
+        }
+
+        private static Discord.Embed BuildHouseRentReminderEmbed(
+            bool guildHouse,
+            int houseNumber,
+            eRealm realm,
+            string areaName,
+            TimeSpan timeRemaining)
+        {
+            (string realmName, Color realmColor) = GetRealmNameAndColor((int)realm);
+            string houseUrl = $"https://eden-daoc.net/mobs?h={houseNumber}";
+            string safeAreaName = EscapeDiscordMarkdown(
+                string.IsNullOrWhiteSpace(areaName) ? "Unknown area" : areaName);
+            string safeRealmName = EscapeDiscordMarkdown(realmName);
+            string houseType = guildHouse ? "Guild House" : "Personal House";
+            (long days, long hours, long minutes) = FormatRentTimeRemaining(timeRemaining);
+            string description =
+                $"The {(guildHouse ? "guild " : string.Empty)}house [**{houseNumber}**]({houseUrl}) " +
+                $"in **{safeRealmName}**/{safeAreaName} has **{days}** days " +
+                $"**{hours}** hours **{minutes}** minutes left before you have to pay or lose your house. " +
+                "Your house will be repossessed if the rent is not paid.";
+
+            return new EmbedBuilder()
+                .WithTitle($"{houseType} rent is due!")
+                .WithUrl(houseUrl)
+                .WithDescription(description)
+                .WithColor(realmColor)
+                .WithThumbnailUrl(HouseRentThumbnailUrl)
+                .AddField("When", $"<t:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}:R>", false)
+                .Build();
+        }
+
+        private static (long Days, long Hours, long Minutes) FormatRentTimeRemaining(TimeSpan timeRemaining)
+        {
+            long totalMinutes = Math.Max(0, timeRemaining.Ticks / TimeSpan.TicksPerMinute);
+            long days = totalMinutes / (24 * 60);
+            long hours = totalMinutes / 60 % 24;
+            long minutes = totalMinutes % 60;
+            return (days, hours, minutes);
+        }
+
+        private static string EscapeDiscordMarkdown(string value)
+        {
+            if (string.IsNullOrEmpty(value))
+                return "Unknown";
+
+            System.Text.StringBuilder builder = new(value.Length + 8);
+            foreach (char character in value)
+            {
+                if (character is '\\' or '*' or '_' or '~' or '`' or '|' or '>' or '[' or ']' or '(' or ')')
+                    builder.Append('\\');
+
+                builder.Append(character);
+            }
+
+            return builder.ToString();
         }
 
         /// <summary>

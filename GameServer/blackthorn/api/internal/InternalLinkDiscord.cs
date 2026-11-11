@@ -141,8 +141,12 @@ namespace DOL.GS
                     return;
                 }
 
+                // Account settings are the source of truth used by the in-game
+                // /discord command and the Discord gateway linker.
+                var accountSettings = GameServer.Database.FindObjectByKey<DBAccountSettings>(accountName);
+
                 // Check if account already has Discord linked
-                if (!string.IsNullOrEmpty(userAccount.DiscordID))
+                if (!string.IsNullOrEmpty(accountSettings?.DiscordID))
                 {
                     log.Info($"Discord Link Attempt - account {accountName} already has Discord linked");
                     await c.Response.WriteAsJsonAsync(new
@@ -150,10 +154,23 @@ namespace DOL.GS
                         error = "Discord account is already linked to this user"
                     });
                     return;
-                }   
+                }
+
+                // A Discord identity may only belong to one game account.
+                var existingDiscordLink = GameServer.Database.SelectObject<DBAccountSettings>(
+                    DB.Column("DiscordID").IsEqualTo(discordId));
+                if (existingDiscordLink != null &&
+                    !string.Equals(existingDiscordLink.AccountName, accountName, StringComparison.OrdinalIgnoreCase))
+                {
+                    log.Info($"Discord Link Attempt - Discord account {discordId} is already linked to {existingDiscordLink.AccountName}");
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        error = "This Discord account is already linked to another user"
+                    });
+                    return;
+                }
 
                 // Also update or create account settings with additional Discord info
-                var accountSettings = GameServer.Database.FindObjectByKey<DBAccountSettings>(accountName);
                 if (accountSettings == null)
                 {
                     accountSettings = new DBAccountSettings
