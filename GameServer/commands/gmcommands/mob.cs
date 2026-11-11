@@ -1115,6 +1115,18 @@ namespace DOL.GS.Commands
 			targetMob.MoveTo(client.Player.CurrentRegionID, client.Player.X, client.Player.Y, client.Player.Z, client.Player.Heading);
 			targetMob.SaveIntoDatabase();
 			client.Out.SendMessage("Target Mob '" + targetMob.Name + "' moved to your location!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+			// Fixed-spawn director NPCs get their position from the definition on every
+			// restart/reload, so write the new spot into the definition too.
+			if (targetMob.Brain is NpcDirectorBrain directorBrain
+				&& string.Equals(targetMob.InternalID, directorBrain.DefinitionId, StringComparison.OrdinalIgnoreCase)
+				&& global::Blackthorn.GS.NpcDirector.NpcDirectorRegistry.TryGetById(directorBrain.DefinitionId, out var definition)
+				&& definition.Spawn != null)
+			{
+				global::Blackthorn.GS.NpcDirector.NpcDirectorRegistry.TryMoveSpawn(definition.Id, targetMob.CurrentRegionID,
+					targetMob.X, targetMob.Y, targetMob.Z, targetMob.Heading, out string directorMessage);
+				client.Out.SendMessage(directorMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
 		}
 
 		private void location(GameClient client, GameNPC targetMob, string[] args)

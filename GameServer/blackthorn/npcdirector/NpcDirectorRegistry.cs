@@ -54,6 +54,7 @@ public static class NpcDirectorRegistry
                     try
                     {
                         definition = LoadDefinition(path, overloads);
+                        ApplySpawnOverride(definition, overloads);
                         ValidateNpcClassType(definition, path);
                         ValidateDatabaseReferences(definition, path);
                         _ = definition.EventIndex;
@@ -188,6 +189,73 @@ public static class NpcDirectorRegistry
             issues.Add(new DirectorLoadIssue("NPC", null, null, _directory, "startup", null, exception.Message));
             DirectorIssuePersistenceService.Replace("NPC", issues);
             message = $"Could not spawn script-owned NPC Director NPCs. {exception.Message}";
+            Log.Error(message, exception);
+            return false;
+        }
+    }
+
+    private const string SpawnOverrideKeyPrefix = "spawn:";
+
+    private static string SpawnOverrideKey(string definitionId) => SpawnOverrideKeyPrefix + definitionId;
+
+    /// <summary>
+    /// GM-placed positions (/mob movehere) live in directoroverload as "spawn:&lt;id&gt;" =
+    /// "regionId,x,y,z,heading" and replace the XML &lt;spawn&gt;, so they survive deploys
+    /// while the rest of the definition still comes from git.
+    /// </summary>
+    private static void ApplySpawnOverride(NpcDirectorDefinition definition, IReadOnlyDictionary<string, string> overloads)
+    {
+        if (definition?.Spawn == null || overloads == null
+            || !overloads.TryGetValue(SpawnOverrideKey(definition.Id), out string contents))
+            return;
+
+        string[] parts = (contents ?? string.Empty).Split(',');
+        if (parts.Length != 5
+            || !ushort.TryParse(parts[0], out ushort regionId)
+            || !int.TryParse(parts[1], out int x)
+            || !int.TryParse(parts[2], out int y)
+            || !int.TryParse(parts[3], out int z)
+            || !ushort.TryParse(parts[4], out ushort heading))
+        {
+            Log.Warn($"Ignoring malformed spawn override for NPC Director definition '{definition.Id}': '{contents}'.");
+            return;
+        }
+
+        definition.Spawn = new NpcDirectorSpawnDefinition { RegionId = regionId, X = x, Y = y, Z = z, Heading = heading };
+    }
+
+    /// <summary>Saves a GM-placed position for a fixed-spawn definition (see <see cref="ApplySpawnOverride"/>).</summary>
+    public static bool TryMoveSpawn(string id, ushort regionId, int x, int y, int z, ushort heading, out string message)
+    {
+        if (!TryGetById(id, out NpcDirectorDefinition definition) || definition.Spawn == null)
+        {
+            message = $"'{id}' is not a fixed-spawn NPC Director definition.";
+            return false;
+        }
+
+        try
+        {
+            string key = SpawnOverrideKey(definition.Id);
+            string contents = string.Join(",", regionId, x, y, z, heading);
+            DbDirectorOverload row = GameServer.Database.SelectObject<DbDirectorOverload>(DB.Column("Key").IsEqualTo(key));
+            bool saved;
+            if (row == null)
+                saved = GameServer.Database.AddObject(new DbDirectorOverload { Key = key, Contents = contents });
+            else
+            {
+                row.Contents = contents;
+                saved = GameServer.Database.SaveObject(row);
+            }
+            if (!saved)
+                throw new InvalidOperationException("Could not save the directoroverload row.");
+
+            definition.Spawn = new NpcDirectorSpawnDefinition { RegionId = regionId, X = x, Y = y, Z = z, Heading = heading };
+            message = $"Director spawn for '{id}' saved (directoroverload '{key}'); it now overrides the XML spawn.";
+            return true;
+        }
+        catch (Exception exception)
+        {
+            message = $"Could not save the director spawn for '{id}': {exception.Message}";
             Log.Error(message, exception);
             return false;
         }

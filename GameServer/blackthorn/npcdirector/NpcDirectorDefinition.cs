@@ -30,7 +30,8 @@ public sealed class NpcDirectorDefinition
     public short Speed { get; init; } = 200;
     public string GuildName { get; init; } = string.Empty;
     public int RespawnInterval { get; init; } = -1;
-    public NpcDirectorSpawnDefinition Spawn { get; init; }
+    // Settable so a GM-placed spawn override (directoroverload "spawn:<id>") can replace the XML spawn.
+    public NpcDirectorSpawnDefinition Spawn { get; internal set; }
     public int ThinkInterval { get; init; } = 500;
     public bool Passive { get; init; }
     public int AggroLevel { get; init; } = 100;
