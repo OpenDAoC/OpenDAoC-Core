@@ -120,7 +120,7 @@ namespace DOL.GS.Bots
             }
         }
 
-        private static bool MayEnter(IReadOnlyList<GamePlayer> living, Door door)
+        internal static bool MayEnter(IReadOnlyList<GamePlayer> living, Door door)
         {
             Zone from = WorldMgr.GetRegion(door.Board.Region)?.GetZone((int) door.Board.Position.X, (int) door.Board.Position.Y);
             Zone to = WorldMgr.GetRegion(door.Landing.Region)?.GetZone((int) door.Landing.Position.X, (int) door.Landing.Position.Y);
