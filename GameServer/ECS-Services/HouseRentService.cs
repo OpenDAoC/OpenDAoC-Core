@@ -160,7 +160,7 @@ namespace DOL.GS
 
         private static void SendDiscordRentReminders(House house, TimeSpan timeUntilRentDue)
         {
-            if (!DiscordRuntimeSettings.NotificationsEnabled || !DiscordGatewayService.IsInitialized)
+            if (!DiscordRuntimeSettings.NotificationsEnabled || !DiscordNotificationBotService.IsInitialized)
                 return;
 
             string areaName = GetHouseAreaName(house);
@@ -260,7 +260,7 @@ namespace DOL.GS
                     lastPaid == house.LastPaid)
                     return;
 
-                if (!DiscordGatewayService.TrySendHouseRentReminder(
+                if (!DiscordNotificationBotService.TrySendHouseRentReminder(
                     discordId,
                     guildHouse,
                     house.HouseNumber,
