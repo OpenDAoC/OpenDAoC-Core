@@ -42,6 +42,7 @@ data	PregameTemplateRegistry	0x0104a81c				window template registry while in pre
 data	GameTemplateRegistry	0x01494650				window template registry in game
 # Chat input
 fn	ChatSubmitLine	0x004164b4	8			runs one line as if typed: EDX text ("/g hi", "/wave", plain say), push mode (2 as the client's own UI uses); caller cleans
+code	LocalHelpMatch	0x0044c7f5	2			jne past the client's own &help handler (old help.txt window); jmp sends /help to the server
 fn	ChatAddLine	0x0047e8f3	8		void __cdecl(const char* text, int chat_type)	adds a line to the chat windows (chat_type as in the server's eChatType: 0x12 system); what the Message packet handler calls
 # Inventory
 fn	MoveItem	0x0042aa21	8		void __cdecl(int to_slot, int from_slot, int count)	sends PlayerMoveItem (0xdd): session, to, from, count. The server swaps, stacks or splits

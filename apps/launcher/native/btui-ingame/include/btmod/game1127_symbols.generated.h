@@ -99,6 +99,9 @@ inline constexpr DataSymbol GameTemplateRegistry{"GameTemplateRegistry", 0x01494
 // runs one line as if typed: EDX text ("/g hi", "/wave", plain say), push mode (2 as the client's own UI uses); caller cleans
 inline constexpr FunctionSymbol ChatSubmitLine{"ChatSubmitLine", 0x004164b4U, {0x55, 0x8b, 0xec, 0x81, 0xec, 0x08, 0x04, 0x00}, 8};
 
+// jne past the client's own &help handler (old help.txt window); jmp sends /help to the server
+inline constexpr CodeSymbol LocalHelpMatch{"LocalHelpMatch", 0x0044c7f5U, {0x75, 0x28}, 2};
+
 // adds a line to the chat windows (chat_type as in the server's eChatType: 0x12 system); what the Message packet handler calls
 using ChatAddLineFn = void(__cdecl*)(const char* text, int chat_type);
 inline constexpr FunctionSymbol ChatAddLine{"ChatAddLine", 0x0047e8f3U, {0x83, 0x3d, 0xbc, 0xc2, 0x04, 0x01, 0x00, 0x74}, 8};

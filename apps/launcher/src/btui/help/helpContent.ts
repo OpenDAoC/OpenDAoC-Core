@@ -33,7 +33,6 @@ export const HELP_IMAGES = {
   community: "/help/community.webp",
   quests: "/help/quests.webp",
   together: "/help/together.webp",
-  trials: "/help/trials.webp",
   hardcore: "/help/hardcore.webp",
 } as const;
 
@@ -147,23 +146,6 @@ export const FEATURES: HelpFeature[] = [
         description: "Your progress in Thidranki and the frontier",
       },
       { command: "/rvr", description: "Join the RvR queue" },
-    ],
-  },
-  {
-    id: "trials",
-    title: "Time Trials",
-    tagline: "Race the clock, climb the leaderboard",
-    image: HELP_IMAGES.trials,
-    body: [
-      "Time trials are timed challenges that run on a schedule. Start one, clear it as fast as you can and see how you rank.",
-      "Went linkdead mid-run? /timetrial return puts you back into your running trial.",
-    ],
-    commands: [
-      { command: "/timetrial", description: "Start or check a time trial" },
-      {
-        command: "/timetrial leaderboard",
-        description: "Fastest times",
-      },
     ],
   },
   {
@@ -441,7 +423,6 @@ export const COMMAND_GROUPS: HelpCommandGroup[] = [
         command: "/cooldown",
         description: "Item reuse timers and your potions",
       },
-      { command: "/timetrial", description: "Time trials and leaderboard" },
       { command: "/task", description: "Your current task" },
       { command: "/rumor", description: "Turn quest rumours on or off" },
       { command: "/salvage", description: "Salvage items into materials" },

@@ -851,9 +851,12 @@ bool Install(LogFunction log, const DeviceMethods& device_methods)
     stats_window_text::Install(log);
     // Quick chat and the tree menu run their lines through the typed-line hook.
     btmod::chat::Install(log);
-    // The client's own /help shows its old help.txt window; send it to the
-    // server instead, which opens the BTUI Help guide.
-    btmod::chat::RegisterCommand("help", [](const std::string&) { btmod::chat::Submit("/bthelp"); });
+    // The client answers /help itself with its old help.txt window (an exact
+    // "&help" match inside ChatSubmitLine). Skip that match so /help goes to
+    // the server like any other command; the server opens the BTUI Help guide.
+    static btmod::Patcher help_patcher("local-help", log);
+    help_patcher.Write(sym::LocalHelpMatch, {0xEB, 0x28});
+    help_patcher.Commit();
     Log(L"Stats window scale hooks installed.");
     return true;
 }

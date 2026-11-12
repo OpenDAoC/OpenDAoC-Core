@@ -3,8 +3,8 @@ using DOL.GS.API.Realtime;
 
 namespace DOL.GS.Commands
 {
-    // The game client handles a typed /help itself (its old help.txt window);
-    // btmod rewrites it to /bthelp so it reaches the server and opens BTUI Help.
+    // The game client answers a typed /help itself with its old help.txt window;
+    // btmod skips that local match so /help reaches the server and opens BTUI Help.
     [CmdAttribute(
         "&bthelp",
         new[] { "&help", "&guide" },
