@@ -1,4 +1,5 @@
 using DOL.Database;
+using DOL.GS;
 using DOL.GS.PacketHandler;
 using DOL.GS.Services;
 
@@ -53,6 +54,7 @@ namespace DOL.GS.Commands
                     (_, response) => HandleOfflineSendConfirmation(
                         client,
                         offlineCharacter.ObjectId,
+                        offlineCharacter.AccountName,
                         offlineCharacter.Name,
                         message,
                         response
@@ -143,12 +145,16 @@ namespace DOL.GS.Commands
         private static void HandleOfflineSendConfirmation(
             GameClient senderClient,
             string recipientObjectId,
+            string recipientAccountName,
             string recipientName,
             string message,
             byte response
         )
         {
-            if (senderClient?.Player == null || string.IsNullOrWhiteSpace(recipientObjectId) || string.IsNullOrWhiteSpace(recipientName))
+            if (senderClient?.Player == null ||
+                string.IsNullOrWhiteSpace(recipientObjectId) ||
+                string.IsNullOrWhiteSpace(recipientAccountName) ||
+                string.IsNullOrWhiteSpace(recipientName))
             {
                 return;
             }
@@ -182,11 +188,27 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            PendingIngameMessageService.QueueOfflinePrivateMessage(
+            bool queued = PendingIngameMessageService.QueueOfflinePrivateMessage(
                 recipientObjectId,
                 senderClient.Player.Name,
                 message
             );
+
+            if (queued &&
+                DiscordRuntimeSettings.NotificationsEnabled &&
+                DiscordNotificationBotService.IsInitialized)
+            {
+                DBAccountSettings accountSettings = GameServer.Database.FindObjectByKey<DBAccountSettings>(
+                    recipientAccountName);
+                if (accountSettings != null && !string.IsNullOrWhiteSpace(accountSettings.DiscordID))
+                {
+                    DiscordNotificationBotService.TrySendOfflinePrivateMessageNotification(
+                        accountSettings.DiscordID,
+                        senderClient.Player.Realm,
+                        senderClient.Player.Name,
+                        message);
+                }
+            }
 
             senderClient.Out.SendMessage(
                 $"Your message will be delivered to {recipientName} when they log in.",

@@ -38,6 +38,7 @@ namespace DOL.GS
         private const string ServerNotificationThumbnailUrl = "https://blackthorn-daoc.com/logobt.png";
         private const string DarknessFallsThumbnailUrl = "https://blackthorn-daoc.com/darknessfalls.webp";
         private const string HouseRentThumbnailUrl = "https://blackthorn-daoc.com/houserent.webp";
+        private const string OfflineMessageThumbnailUrl = "https://blackthorn-daoc.com/notification.webp";
         private static readonly Color ServerNotificationColor = new(255, 193, 7);
 
         private static DiscordSocketClient _client;
@@ -261,6 +262,42 @@ namespace DOL.GS
                 .WithColor(realmColor)
                 .WithThumbnailUrl(HouseRentThumbnailUrl)
                 .AddField("When", $"<t:{repossessionAt}:F>", false)
+                .Build();
+
+            return TryQueueDirectEmbed(discordUserId, embed);
+        }
+
+        /// <summary>
+        /// Queues a silent direct message for an offline in-game private message.
+        /// The in-game pending message remains the delivery source of truth if
+        /// the Discord notification cannot be delivered.
+        /// </summary>
+        public static bool TrySendOfflinePrivateMessageNotification(
+            string discordUserId,
+            eRealm realm,
+            string senderName,
+            string message)
+        {
+            if (!DiscordRuntimeSettings.NotificationsEnabled ||
+                !IsInitialized ||
+                Volatile.Read(ref _client) == null ||
+                string.IsNullOrWhiteSpace(discordUserId) ||
+                !ulong.TryParse(discordUserId, out _) ||
+                string.IsNullOrWhiteSpace(senderName) ||
+                string.IsNullOrWhiteSpace(message))
+                return false;
+
+            string safeSenderName = EscapeDiscordMarkdown(senderName);
+            string safeMessage = FormatOfflineMessageQuote(message);
+            long sentAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            Discord.Embed embed = new EmbedBuilder()
+                .WithTitle("New in-game message")
+                .WithDescription(
+                    $"You received a private message from **{safeSenderName}** while you were offline.")
+                .WithColor(GetKeepCaptureRealmColor(realm))
+                .WithThumbnailUrl(OfflineMessageThumbnailUrl)
+                .AddField("Message", safeMessage, false)
+                .AddField("When", $"<t:{sentAt}:R>", false)
                 .Build();
 
             return TryQueueDirectEmbed(discordUserId, embed);
@@ -1281,6 +1318,23 @@ namespace DOL.GS
             }
 
             return builder.ToString();
+        }
+
+        private static string FormatOfflineMessageQuote(string message)
+        {
+            string safeMessage = EscapeDiscordMarkdown(message)
+                .Replace("\r\n", "\n", StringComparison.Ordinal)
+                .Replace('\r', '\n');
+
+            const int maxFieldCharacters = 1024;
+            const string truncation = "...";
+            int maxMessageCharacters = maxFieldCharacters - 4 - truncation.Length;
+            if (safeMessage.Length > maxMessageCharacters)
+                safeMessage = safeMessage[..maxMessageCharacters] + truncation;
+
+            return safeMessage.IndexOf('\n') >= 0
+                ? $">>> {safeMessage}"
+                : $"> {safeMessage}";
         }
 
         private static string GetRealmEmoji(eRealm realm)

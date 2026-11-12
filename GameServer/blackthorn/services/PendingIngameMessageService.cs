@@ -49,12 +49,10 @@ namespace DOL.GS.Services
             }
         }
 
-        public static void QueueOfflinePrivateMessage(string ownerId, string senderName, string message)
+        public static bool QueueOfflinePrivateMessage(string ownerId, string senderName, string message)
         {
             if (string.IsNullOrWhiteSpace(ownerId) || string.IsNullOrWhiteSpace(senderName) || string.IsNullOrWhiteSpace(message))
-            {
-                return;
-            }
+                return false;
 
             try
             {
@@ -67,10 +65,12 @@ namespace DOL.GS.Services
                 };
 
                 GameServer.Database.AddObject(notification);
+                return true;
             }
             catch (Exception ex)
             {
                 Log.Error("Failed to queue offline private message", ex);
+                return false;
             }
         }
 
