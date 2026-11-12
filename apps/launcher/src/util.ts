@@ -149,6 +149,7 @@ export enum WindowType {
   CharacterStorage,
   CharacterTitles,
   CharacterVault,
+  Help,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",

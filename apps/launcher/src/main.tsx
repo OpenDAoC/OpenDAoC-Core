@@ -71,6 +71,7 @@ const RealmWarContainer = lazy(() => import("./btui/realmwar/container"));
 const Sequences = lazy(() => import("./btui/macros"));
 const TipsWindow = lazy(() => import("./btui/tips"));
 const WikiWindow = lazy(() => import("./btui/wiki"));
+const HelpWindow = lazy(() => import("./btui/help"));
 const TooltipOverlayWindow = lazy(() => import("./btui/tooltip-overlay"));
 const UITest = lazy(() => import("./btui/uitest"));
 const WindowSettingsWindow = lazy(() => import("./btui/window-settings"));
@@ -245,6 +246,11 @@ const router = wrapCreateBrowserRouterV7(createBrowserRouter)([
     errorElement: <RouterErrorBoundary />,
   },
   {
+    path: "/btui/help",
+    element: CAN_OPEN_BTUI_WEB_PREVIEW ? <HelpWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
     path: "/btui/floating-ui",
     element: isBTUIRuntime ? <FloatingUi /> : <Login />,
     errorElement: <RouterErrorBoundary />,
@@ -311,7 +317,11 @@ const router = wrapCreateBrowserRouterV7(createBrowserRouter)([
   },
   {
     path: "/btui/character/equipment",
-    element: isBTUIRuntime ? <CharacterBagsWindow only="equipment" /> : <Login />,
+    element: isBTUIRuntime ? (
+      <CharacterBagsWindow only="equipment" />
+    ) : (
+      <Login />
+    ),
     errorElement: <RouterErrorBoundary />,
   },
   {
