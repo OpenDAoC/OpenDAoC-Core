@@ -13,6 +13,10 @@
     <eligibility>
         <realm value="Albion" />
     </eligibility>
+    <giver-replies>
+        <too-low>Your gear isn't worth the trouble yet. Come back at level {level} and I'll teach you how enhancing works.</too-low>
+        <completed>You know the trade now. Every item takes three enhancements: one from a weaponcrafter or armourcrafter, one from a spellcrafter, one from an alchemist. Only your main craft can enhance, and for your main craft it's free. Open /enhance to see your gear and what each enhancement would add. Enhanced items grow through three stages as you earn experience wearing them, and later enhancements join the same progress. To help a friend, pick them in /enhance and they accept your request.</completed>
+    </giver-replies>
     <on-accept>
         <message>Maud Ashford sets down their hammer. "Let's see what you're wearing."</message>
     </on-accept>

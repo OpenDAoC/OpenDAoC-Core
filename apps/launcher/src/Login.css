@@ -5968,3 +5968,39 @@
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* ---- Delete group ---- */
+.li-lfg-modal-meta-row-secondary {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.li-lfg-modal-meta-sub {
+  color: rgba(177, 167, 150, 0.72);
+  font-weight: 400;
+}
+
+.li-lfg-delete-confirm {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  color: rgba(232, 224, 210, 0.86);
+  font-size: 0.8rem;
+}
+
+.li-lfg-secondary-btn.li-lfg-danger-btn,
+.li-lfg-primary-btn.li-lfg-danger-btn {
+  border-color: rgba(220, 110, 100, 0.45);
+  color: rgba(252, 190, 180, 0.95);
+}
+
+.li-lfg-primary-btn.li-lfg-danger-btn {
+  background: rgba(150, 45, 35, 0.35);
+}
+
+.li-lfg-secondary-btn.li-lfg-danger-btn:hover,
+.li-lfg-primary-btn.li-lfg-danger-btn:hover:not(:disabled) {
+  border-color: rgba(235, 130, 120, 0.7);
+  background: rgba(170, 55, 45, 0.4);
+}

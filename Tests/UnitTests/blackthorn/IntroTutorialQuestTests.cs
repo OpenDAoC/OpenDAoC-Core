@@ -61,6 +61,25 @@ public sealed class IntroTutorialQuestTests
             step => Assert.Contains(step.Objectives, o => o.Type == "whisper-npc" && o.Target == giverId));
     }
 
+    [Theory]
+    [InlineData("intro-downlevel-albion")]
+    [InlineData("intro-downlevel-midgard")]
+    [InlineData("intro-downlevel-hibernia")]
+    [InlineData("intro-thidranki-albion")]
+    [InlineData("intro-thidranki-midgard")]
+    [InlineData("intro-thidranki-hibernia")]
+    [InlineData("intro-enhancing-albion")]
+    [InlineData("intro-enhancing-midgard")]
+    [InlineData("intro-enhancing-hibernia")]
+    public void TutorialGiversExplainTooLowAndAlreadyDone(string questId)
+    {
+        QuestDirectorDefinition definition = Load(questId);
+
+        // Shown instead of the giver's greeting by QuestDirectorOfferService.TryGiverReply.
+        Assert.Contains("{level}", definition.TooLowReply);
+        Assert.False(string.IsNullOrWhiteSpace(definition.CompletedReply));
+    }
+
     private static QuestDirectorDefinition Load(string questId)
     {
         string relative = Path.Combine("GameServer", "blackthorn", "director", "quest", "tutorials", questId + ".quest.xml");

@@ -445,6 +445,15 @@
       "aliases": [{ "windowName": "Wiki", "toggle": true }]
     },
     {
+      "key": "help",
+      "path": "/btui/help",
+      "width": 920,
+      "height": 640,
+      "x": 420,
+      "y": 140,
+      "aliases": [{ "windowName": "Help", "toggle": true }]
+    },
+    {
       "key": "scoutreport",
       "path": "/btui/scoutreport",
       "width": 320,

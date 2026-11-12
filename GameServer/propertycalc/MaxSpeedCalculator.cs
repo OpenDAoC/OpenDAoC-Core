@@ -39,7 +39,7 @@ namespace DOL.GS.PropertyCalc
                 speedIncrease = SPEED4;
 
             if (living is GameNPC { IsNamed: true })
-                return (int) Math.Round(GamePlayer.PLAYER_BASE_SPEED * SPRINT * Math.Min(1.0, speedIncrease));
+                return (int) Math.Round(GamePlayer.PLAYER_BASE_SPEED * SPRINT * 0.9 * Math.Min(1.0, speedIncrease));
 
             double maxSpeedBase = living.MaxSpeedBase;
 

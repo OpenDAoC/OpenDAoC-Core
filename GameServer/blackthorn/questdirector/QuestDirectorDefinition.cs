@@ -31,6 +31,10 @@ public sealed record QuestDirectorDefinition(
     public IReadOnlyList<QuestDirectorRepairItem> LegacyRepairItems { get; init; } = Array.Empty<QuestDirectorRepairItem>();
     /// <summary>When false, the quest may only be started by an authored quest action or event.</summary>
     public bool NativeOffer { get; init; } = true;
+    /// <summary>What the giver says to an eligible player below MinLevel ({level} = MinLevel). Empty: the giver's own greeting.</summary>
+    public string TooLowReply { get; init; } = string.Empty;
+    /// <summary>What the giver says once the player has finished the quest. Empty: the giver's own greeting.</summary>
+    public string CompletedReply { get; init; } = string.Empty;
 }
 
 public sealed record QuestDirectorOfferNpc(string NpcId, string ClassName);

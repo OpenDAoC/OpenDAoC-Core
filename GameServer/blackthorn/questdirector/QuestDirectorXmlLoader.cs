@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -44,8 +44,8 @@ public static class QuestDirectorXmlLoader
             if (RawMovement.Contains(a.Name.LocalName) && !explicitSummonPlacement)
                 throw Error(path, a, $"Raw movement attribute '{a.Name.LocalName}' is forbidden; use a validated area/NPC anchor or <follow-db-path pathId=\"...\"/>.");
         }
-        OnlyChildren(root, path, "summary", "story", "notes", "offer-npcs", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "legacy-repair-items", "spells");
-        AtMostOneEach(root, path, "summary", "story", "notes", "offer-npcs", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "legacy-repair-items", "spells");
+        OnlyChildren(root, path, "summary", "story", "notes", "offer-npcs", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "legacy-repair-items", "spells", "giver-replies");
+        AtMostOneEach(root, path, "summary", "story", "notes", "offer-npcs", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "legacy-repair-items", "spells", "giver-replies");
         DirectorVisibility visibility = ParseVisibility(root, path);
         string id = Required(root, "id", path), name = Required(root, "name", path), startNpc = Required(root, "startNpcId", path);
         XElement stepsNode = root.Element("steps") ?? throw Error(path, root, "A quest requires <steps>.");
@@ -99,8 +99,19 @@ public static class QuestDirectorXmlLoader
             NextQuestId = Optional(root, "nextQuestId", string.Empty).Trim(),
             OfferNpcs = ParseOfferNpcs(root.Element("offer-npcs"), path),
             LegacyRepairItems = ParseLegacyRepairItems(root.Element("legacy-repair-items"), path),
-            NativeOffer = Bool(root, "nativeOffer", true, path)
+            NativeOffer = Bool(root, "nativeOffer", true, path),
+            TooLowReply = GiverReply(root, "too-low", path),
+            CompletedReply = GiverReply(root, "completed", path)
         };
+    }
+
+    private static string GiverReply(XElement root, string name, string path)
+    {
+        XElement replies = root.Element("giver-replies");
+        if (replies == null) return string.Empty;
+        OnlyChildren(replies, path, "too-low", "completed");
+        AtMostOneEach(replies, path, "too-low", "completed");
+        return Text(replies.Element(name));
     }
 
     private static IReadOnlyList<QuestDirectorRepairItem> ParseLegacyRepairItems(XElement container, string path)

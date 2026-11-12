@@ -855,6 +855,8 @@ namespace DOL.GS.Bots
                         long chooseStarted = ECS.Debug.Diagnostics.BeginPerfCounter();
                         try { ChooseSpot(leader); }
                         finally { ECS.Debug.Diagnostics.EndPerfCounter("Bots.ChooseSpot", chooseStarted); }
+                        if (LeaveSpentDungeon(leader))
+                            return true;
                     }
                     return false;
 
@@ -886,6 +888,8 @@ namespace DOL.GS.Bots
                     {
                         _nextSpotSearch = now + 10_000;
                         _roamPoint = ChooseRoamPoint(leader);
+                        if (_roamPoint == null && LeaveDungeon(leader, "Nothing left for us down here; heading out."))
+                            return true;
                         // Nowhere to go: look for a camp around here instead.
                         _arrivedAtRoamPoint = _roamPoint == null;
                     }
@@ -1166,6 +1170,7 @@ namespace DOL.GS.Bots
 
         private void ChooseSpot(BotPlayer leader)
         {
+            _choseOwnCamp = false;
             if (leader == null)
                 return;
 
@@ -1277,6 +1282,7 @@ namespace DOL.GS.Bots
                     if (Near(spot) && !HuntingSpots.IsTaken(spot, occupied) && Safe(spot))
                     {
                         Spot = spot;
+                        _choseOwnCamp = true;
                         return;
                     }
                 }
@@ -2197,6 +2203,9 @@ namespace DOL.GS.Bots
                 BotLearning.Record(IncidentKind.Stall, this, leader, blockedBy, $"{remaining:0} from {goal}; path: {leader.Brain.LastPathInfo}; {Context(leader)}");
                 brain.Halt();
                 _zoneCrossings.Clear();
+                // Stuck in a dungeon: its halls rarely have a navmesh to walk out by, so take the exit at once.
+                if (LeaveDungeon(leader, "Can't find a way through down here; heading out."))
+                    return true;
                 if (_legs != null && _legIndex < _legs.Count && !_legBoarded
                     && _legs[_legIndex].Kind != TravelLegKind.Walk)
                     FailLeg(leader, _legs[_legIndex], now, "boarding point out of reach");

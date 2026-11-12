@@ -420,6 +420,7 @@ namespace DOL.GS.Commands
                         List<string> keysGiven = new List<string>();
                         foreach (var item2 in LootGeneratorTemplateSets.GetAllItems())
                         {
+                            if (item2.Realm != (int)eRealm.None && item2.Realm != (int)player.Realm) continue;
                             if (!BTUtils.IsItemGoodForPlayer(player as BTPlayer, item2)) continue;
                             if (item2.Utility < player.Level + 5) continue;
                             if (item2.Level > player.Level + 8) continue;

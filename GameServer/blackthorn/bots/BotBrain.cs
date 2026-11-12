@@ -766,6 +766,9 @@ namespace DOL.GS.Bots
             if (TryCombatAbility(target, GameLoop.GameLoopTime))
                 return;
 
+            if (TryPointBlankRush(target, elapsed))
+                return;
+
             if (TryTactics(target, elapsed))
                 return;
 
@@ -1871,6 +1874,12 @@ namespace DOL.GS.Bots
                 && !AnyGroupMemberInCombatWithin(ReviveAfterCombatMilliseconds);
             if (ownerLeft || settled)
             {
+                // Over-cap players release to bind from a battleground (GamePlayer.Release); bots do too.
+                if (IsOverBattlegroundCap(_bot) && BotFrontierRespawn.TryBind(_bot, out WorldPoint bind))
+                {
+                    RespawnAt(bind, frontier: false);
+                    return;
+                }
                 if (Party != null && (!ownerLeft || BotFrontierRespawn.IsFrontier(_bot.CurrentZone)))
                 {
                     bool frontier = BotFrontierRespawn.IsFrontier(_bot.CurrentZone);
@@ -1890,6 +1899,12 @@ namespace DOL.GS.Bots
                 }
                 Revive();
             }
+        }
+
+        internal static bool IsOverBattlegroundCap(GamePlayer bot)
+        {
+            DbBattleground battleground = GameServer.KeepManager.GetBattleground(bot.CurrentZone?.ID == 299 ? (ushort)299 : bot.CurrentRegionID);
+            return battleground != null && (bot.Level > battleground.MaxLevel || bot.RealmLevel > battleground.MaxRealmLevel);
         }
 
         /// <summary>Records where the bot gets up, relative to where it fell, for /autobot info and examine.</summary>

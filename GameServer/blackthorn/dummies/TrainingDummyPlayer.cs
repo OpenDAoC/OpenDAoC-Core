@@ -516,7 +516,7 @@ namespace DOL.GS
 
         /// <summary>
         /// Attack rule for dummies, checked before realm rules: players and their pets may attack one,
-        /// nothing else may (guards and mobs leave it alone), and a dummy never attacks.
+        /// nothing else may (guards, mobs, autobots and autobot pets leave it alone), and a dummy never attacks.
         /// Returns null when neither side is a dummy.
         /// </summary>
         public static bool? IsAllowedToAttack(GameLiving attacker, GameLiving defender)
@@ -526,7 +526,9 @@ namespace DOL.GS
             if (defender is not TrainingDummyPlayer)
                 return null;
 
-            return attacker is GamePlayer || (attacker is GameNPC npc && npc.Brain is AI.Brain.IControlledBrain brain && brain.GetPlayerOwner() != null);
+            GamePlayer player = attacker as GamePlayer
+                ?? (attacker is GameNPC npc && npc.Brain is AI.Brain.IControlledBrain brain ? brain.GetPlayerOwner() : null);
+            return player != null && player is not Bots.BotPlayer { IsAutonomous: true };
         }
     }
 }

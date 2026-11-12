@@ -9,10 +9,14 @@ namespace DOL.GS;
 /// <summary>Explains the realm's current trials and admits an eligible leader's group.</summary>
 public class TimeTrialGuideNPC : GameNPC
 {
+    // Time trials are paused for now: no guides or portals are placed in the world.
+    // Set to true to bring them back.
+    public const bool SpawnInWorld = false;
+
     [GameServerStartedEvent]
     public static void SpawnGuides(DOLEvent e, object sender, EventArgs args)
     {
-        if (!TimeTrialService.Instance.HasEnabledDefinitions())
+        if (!SpawnInWorld || !TimeTrialService.Instance.HasEnabledDefinitions())
             return;
 
         // Just outside each capital, 150 units east of where its city exit lands

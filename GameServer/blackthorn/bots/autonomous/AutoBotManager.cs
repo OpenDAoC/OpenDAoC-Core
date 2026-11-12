@@ -1109,6 +1109,7 @@ namespace DOL.GS.Bots
             BotLearning.Tick(now);
             BotEvolution.Tick(now, LiveParties);
             BotReport.Tick(now);
+            AutoBotGuilds.Tick(now);
 
             if (now >= _nextRestore && _restoreQueue.TryDequeue(out string partyId))
             {

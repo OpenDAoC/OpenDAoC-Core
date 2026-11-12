@@ -230,6 +230,8 @@ export default function LauncherLfgListings() {
   const [manageError, setManageError] = React.useState("");
   const [manageNotice, setManageNotice] = React.useState("");
   const [createOpen, setCreateOpen] = React.useState(false);
+  const [confirmDelete, setConfirmDelete] = React.useState(false);
+  const [isDeleting, setIsDeleting] = React.useState(false);
   const mountedRef = React.useRef(false);
 
   const loadPostings = React.useCallback(async () => {
@@ -317,6 +319,7 @@ export default function LauncherLfgListings() {
 
     setSelectedPostingId(posting.postingId);
     setJoinFormOpen(false);
+    setConfirmDelete(false);
     setSelectedRoleId(postingRoles[0]?.dbRole.id || "");
     const suggestion = postingCharacters[0];
     setJoinPlayer(
@@ -336,6 +339,7 @@ export default function LauncherLfgListings() {
 
   const closeDetails = () => {
     setSelectedPostingId("");
+    setConfirmDelete(false);
     setJoinFormOpen(false);
     setJoinError("");
     setJoinNotice("");
@@ -409,6 +413,32 @@ export default function LauncherLfgListings() {
       setManageError("Unable to reach the LFG service. Try again in a moment.");
     } finally {
       setManagingRequestId("");
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!selectedPosting?.isOwnPosting || isDeleting) return;
+
+    setIsDeleting(true);
+    setManageError("");
+    try {
+      const response = (await httpPost("/lfg/planner", {
+        action: "cancel",
+        postingId: selectedPosting.postingId,
+      })) as { success?: boolean; error?: string };
+
+      if (response.success) {
+        closeDetails();
+        await loadPostings();
+      } else {
+        setConfirmDelete(false);
+        setManageError(response.error || "Unable to delete this group.");
+      }
+    } catch {
+      setConfirmDelete(false);
+      setManageError("Unable to reach the LFG service. Try again in a moment.");
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -602,10 +632,13 @@ export default function LauncherLfgListings() {
                       </span>
                       <strong className="li-lfg-modal-meta-value">
                         {formatTimeUntilStart(selectedPosting.startTime)}
+                        {formatLocalStart(selectedPosting.startTime) && (
+                          <span className="li-lfg-modal-meta-sub">
+                            {" · "}
+                            {formatLocalStart(selectedPosting.startTime)}
+                          </span>
+                        )}
                       </strong>
-                      <span className="li-lfg-modal-meta-label">
-                        {formatLocalStart(selectedPosting.startTime)}
-                      </span>
                     </div>
                     <div className="li-lfg-modal-meta-item">
                       <span className="li-lfg-modal-meta-label">
@@ -810,6 +843,48 @@ export default function LauncherLfgListings() {
                 </div>
               )}
             </div>
+
+            {selectedPosting.isOwnPosting && (
+              <footer className="li-lfg-modal-footer">
+                {confirmDelete ? (
+                  <div className="li-lfg-delete-confirm" role="alertdialog">
+                    <span>
+                      Delete this group? Anyone who applied will be told it was
+                      cancelled.
+                    </span>
+                    <div className="li-lfg-modal-actions">
+                      <button
+                        type="button"
+                        className="li-lfg-secondary-btn"
+                        disabled={isDeleting}
+                        onClick={() => setConfirmDelete(false)}
+                      >
+                        Keep group
+                      </button>
+                      <button
+                        type="button"
+                        className="li-lfg-primary-btn li-lfg-danger-btn"
+                        disabled={isDeleting}
+                        autoFocus
+                        onClick={() => void handleDelete()}
+                      >
+                        {isDeleting ? "Deleting…" : "Delete group"}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="li-lfg-modal-actions">
+                    <button
+                      type="button"
+                      className="li-lfg-secondary-btn li-lfg-danger-btn"
+                      onClick={() => setConfirmDelete(true)}
+                    >
+                      Delete group
+                    </button>
+                  </div>
+                )}
+              </footer>
+            )}
 
             {!selectedPosting.isOwnPosting && (
               <footer className="li-lfg-modal-footer">

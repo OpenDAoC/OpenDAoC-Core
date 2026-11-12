@@ -13,6 +13,10 @@
     <eligibility>
         <realm value="Hibernia" />
     </eligibility>
+    <giver-replies>
+        <too-low>You've barely any strength to lay down yet. Come back at level {level} and I'll teach you the Old Custom.</too-low>
+        <completed>You know the Old Custom. /downlevel 13 sets your level (never below ten, never in combat or a group). Target a foe and /downlevel yellow, orange or red picks the level that makes it con that colour. /downlevel stop takes your strength back. A group leader can use /downlevel sync on to lower everyone to the weakest member, and /downlevel status shows who stands where.</completed>
+    </giver-replies>
     <on-accept>
         <message>Cathal of the Nine Scars nods toward the siabra haunts past the stalls. "Good. First, the why."</message>
     </on-accept>
