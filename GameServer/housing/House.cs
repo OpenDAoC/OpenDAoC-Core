@@ -48,6 +48,16 @@ namespace DOL.GS.Housing
         public long KeptMoney { get => _databaseItem.KeptMoney; set => _databaseItem.KeptMoney = value; }
         public bool NoPurge { get => _databaseItem.NoPurge; set => _databaseItem.NoPurge = value; }
         public int UniqueID { get; set; }
+        public DateTime? DiscordRentReminderLastPaid
+        {
+            get => _databaseItem.DiscordRentReminderLastPaid;
+            set => _databaseItem.DiscordRentReminderLastPaid = value;
+        }
+        public string DiscordRentReminderOwnerID
+        {
+            get => _databaseItem.DiscordRentReminderOwnerID;
+            set => _databaseItem.DiscordRentReminderOwnerID = value;
+        }
         public ushort RegionID { get => _databaseItem.RegionID; set => _databaseItem.RegionID = value; }
         public ushort Heading { get => (ushort)_databaseItem.Heading; set => _databaseItem.Heading = value; }
         public string Name { get => _databaseItem.Name; set => _databaseItem.Name = value; }

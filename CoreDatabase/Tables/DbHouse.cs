@@ -34,6 +34,8 @@ namespace DOL.Database
 		private bool m_porch;
 		private string m_ownerid;
 		private DateTime m_lastpaid;
+		private DateTime? m_discordRentReminderLastPaid;
+		private string m_discordRentReminderOwnerID;
 		private long m_keptmoney;
 		private bool m_nopurge;
 		private bool m_guildHouse;
@@ -406,6 +408,34 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_lastpaid = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = true)]
+		public DateTime? DiscordRentReminderLastPaid
+		{
+			get
+			{
+				return m_discordRentReminderLastPaid;
+			}
+			set
+			{
+				Dirty = true;
+				m_discordRentReminderLastPaid = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = true)]
+		public string DiscordRentReminderOwnerID
+		{
+			get
+			{
+				return m_discordRentReminderOwnerID;
+			}
+			set
+			{
+				Dirty = true;
+				m_discordRentReminderOwnerID = value;
 			}
 		}
 

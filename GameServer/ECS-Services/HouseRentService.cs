@@ -24,8 +24,6 @@ namespace DOL.GS
 
         private static readonly Queue<House> _removalQueue = new(); // Populated by ProcessHouseRent.
         private static readonly Lock _removalLock = new();
-        private static readonly Dictionary<string, DateTime> _discordRentReminders = new(StringComparer.Ordinal);
-        private static readonly Lock _discordRentReminderLock = new();
 
         private static void CheckRents()
         {
@@ -37,7 +35,6 @@ namespace DOL.GS
             if (houses.Count == 0)
                 return;
 
-            CleanupDiscordRentReminders(DateTime.Now);
             GameLoop.ExecuteForEach(houses, houses.Count, ProcessHouseRent);
 
             while (_removalQueue.TryDequeue(out House house))
@@ -138,35 +135,20 @@ namespace DOL.GS
                 (lockboxAmount < rent && consignmentAmount >= rent - lockboxAmount);
         }
 
-        private static void CleanupDiscordRentReminders(DateTime now)
-        {
-            DateTime cutoff = now.AddDays(-Math.Max(1, Properties.RENT_DUE_DAYS));
-            lock (_discordRentReminderLock)
-            {
-                List<string> expiredKeys = null;
-                foreach (KeyValuePair<string, DateTime> reminder in _discordRentReminders)
-                {
-                    if (reminder.Value < cutoff)
-                        (expiredKeys ??= new List<string>()).Add(reminder.Key);
-                }
-
-                if (expiredKeys == null)
-                    return;
-
-                foreach (string key in expiredKeys)
-                    _discordRentReminders.Remove(key);
-            }
-        }
-
         private static void SendDiscordRentReminders(House house, TimeSpan timeUntilRentDue)
         {
             if (!DiscordRuntimeSettings.NotificationsEnabled || !DiscordNotificationBotService.IsInitialized)
                 return;
 
+            if (house.DiscordRentReminderLastPaid == house.LastPaid &&
+                string.Equals(house.DiscordRentReminderOwnerID, house.OwnerID, StringComparison.Ordinal))
+                return;
+
             string areaName = GetHouseAreaName(house);
             if (house.DatabaseItem.GuildHouse)
             {
-                SendGuildHouseRentReminders(house, areaName, timeUntilRentDue);
+                if (SendGuildHouseRentReminders(house, areaName, timeUntilRentDue))
+                    MarkDiscordRentReminderSent(house);
                 return;
             }
 
@@ -178,27 +160,28 @@ namespace DOL.GS
             if (settings == null || string.IsNullOrWhiteSpace(settings.DiscordID))
                 return;
 
-            QueueDiscordRentReminder(
+            if (QueueDiscordRentReminder(
                 settings.DiscordID,
                 false,
                 house,
                 areaName,
-                timeUntilRentDue);
+                timeUntilRentDue))
+                MarkDiscordRentReminderSent(house);
         }
 
-        private static void SendGuildHouseRentReminders(
+        private static bool SendGuildHouseRentReminders(
             House house,
             string areaName,
             TimeSpan timeUntilRentDue)
         {
             Guild guild = GuildMgr.GetGuildByGuildID(house.OwnerID);
             if (guild == null)
-                return;
+                return false;
 
             IList<DbCoreCharacter> members = GameServer.Database.SelectObjects<DbCoreCharacter>(
                 DB.Column(nameof(DbCoreCharacter.GuildID)).IsEqualTo(house.OwnerID));
             if (members.Count == 0)
-                return;
+                return false;
 
             HashSet<string> accountNames = new(StringComparer.OrdinalIgnoreCase);
             foreach (DbCoreCharacter member in members)
@@ -208,12 +191,12 @@ namespace DOL.GS
             }
 
             if (accountNames.Count == 0)
-                return;
+                return false;
 
             IList<DBAccountSettings> linkedSettings = GameServer.Database.SelectObjects<DBAccountSettings>(
                 DB.Column(nameof(DBAccountSettings.AccountName)).IsIn(accountNames));
             if (linkedSettings.Count == 0)
-                return;
+                return false;
 
             Dictionary<string, string> discordIdsByAccount = new(StringComparer.OrdinalIgnoreCase);
             foreach (DBAccountSettings settings in linkedSettings)
@@ -225,6 +208,7 @@ namespace DOL.GS
             }
 
             HashSet<string> sentToDiscordIds = new(StringComparer.Ordinal);
+            bool queuedAnyReminder = false;
             foreach (DbCoreCharacter member in members)
             {
                 if (member == null ||
@@ -237,40 +221,39 @@ namespace DOL.GS
                     !sentToDiscordIds.Add(discordId))
                     continue;
 
-                QueueDiscordRentReminder(
+                if (QueueDiscordRentReminder(
                     discordId,
                     true,
                     house,
                     areaName,
-                    timeUntilRentDue);
+                    timeUntilRentDue))
+                    queuedAnyReminder = true;
             }
+
+            return queuedAnyReminder;
         }
 
-        private static void QueueDiscordRentReminder(
+        private static bool QueueDiscordRentReminder(
             string discordId,
             bool guildHouse,
             House house,
             string areaName,
             TimeSpan timeUntilRentDue)
         {
-            string key = $"{house.HouseNumber}:{(guildHouse ? 'g' : 'p')}:{discordId}";
-            lock (_discordRentReminderLock)
-            {
-                if (_discordRentReminders.TryGetValue(key, out DateTime lastPaid) &&
-                    lastPaid == house.LastPaid)
-                    return;
+            return DiscordNotificationBotService.TrySendHouseRentReminder(
+                discordId,
+                guildHouse,
+                house.HouseNumber,
+                house.Realm,
+                areaName,
+                timeUntilRentDue);
+        }
 
-                if (!DiscordNotificationBotService.TrySendHouseRentReminder(
-                    discordId,
-                    guildHouse,
-                    house.HouseNumber,
-                    house.Realm,
-                    areaName,
-                    timeUntilRentDue))
-                    return;
-
-                _discordRentReminders[key] = house.LastPaid;
-            }
+        private static void MarkDiscordRentReminderSent(House house)
+        {
+            house.DiscordRentReminderLastPaid = house.LastPaid;
+            house.DiscordRentReminderOwnerID = house.OwnerID;
+            house.SaveIntoDatabase();
         }
 
         private static string GetHouseAreaName(House house)
