@@ -14,6 +14,15 @@ namespace DOL.GS
 
 		public override bool AddToWorld()
 		{
+			// PvE minstrels, skalds, bards and housing musicians share this class.
+			// Keep their authored model, size and equipment; only normalize the
+			// realm creatures used by the generic keep/border-keep hasteners.
+			if (Model != (ushort)eLivingModel.AlbionHastener &&
+				Model != (ushort)eLivingModel.MidgardHastener &&
+				Model != (ushort)eLivingModel.HiberniaHastener &&
+				Model != 25) // Legacy skeleton hastener model present in the world data.
+				return base.AddToWorld();
+
 			// Mob rows and shared templates can carry another realm's appearance.
 			// Apply this after template loading, including on respawn, before clients see us.
 			switch (Realm)
