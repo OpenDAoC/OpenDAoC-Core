@@ -1304,9 +1304,9 @@ namespace DOL.GS
 
         private static string GetKeepCaptureThumbnailUrl(eRealm realm) => realm switch
         {
-            eRealm.Albion => "https://blackthorn-daoc.com/keep_alb.webp?v=4",
-            eRealm.Hibernia => "https://blackthorn-daoc.com/keep_hib.webp?v=4",
-            eRealm.Midgard => "https://blackthorn-daoc.com/keep_mid.webp?v=4",
+            eRealm.Albion => "https://blackthorn-daoc.com/keep_alb.webp?v=5",
+            eRealm.Hibernia => "https://blackthorn-daoc.com/keep_hib.webp?v=5",
+            eRealm.Midgard => "https://blackthorn-daoc.com/keep_mid.webp?v=5",
             _ => null
         };
 
