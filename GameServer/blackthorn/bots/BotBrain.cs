@@ -766,6 +766,9 @@ namespace DOL.GS.Bots
             if (TryCombatAbility(target, GameLoop.GameLoopTime))
                 return;
 
+            if (TryPointBlankRush(target, elapsed))
+                return;
+
             if (TryTactics(target, elapsed))
                 return;
 
