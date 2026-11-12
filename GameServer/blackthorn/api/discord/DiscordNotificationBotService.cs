@@ -248,6 +248,7 @@ namespace DOL.GS
             string safeRealmName = EscapeDiscordMarkdown(realmName);
             string houseType = guildHouse ? "Guild House" : "Personal House";
             (long days, long hours, long minutes) = FormatRentTimeRemaining(timeRemaining);
+            long repossessionAt = DateTimeOffset.UtcNow.Add(timeRemaining).ToUnixTimeSeconds();
             string description =
                 $"The {(guildHouse ? "guild " : string.Empty)}house **{houseNumber}** " +
                 $"in **{safeRealmName}**/{safeAreaName} has **{days}** days " +
@@ -259,7 +260,7 @@ namespace DOL.GS
                 .WithDescription(description)
                 .WithColor(realmColor)
                 .WithThumbnailUrl(HouseRentThumbnailUrl)
-                .AddField("When", $"<t:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}:R>", false)
+                .AddField("When", $"<t:{repossessionAt}:F>", false)
                 .Build();
 
             return TryQueueDirectEmbed(discordUserId, embed);
