@@ -4792,6 +4792,10 @@ const float* NativeChatColors(void* text, std::size_t length)
     return NativeChatField<const float*>(data, 0x28);
 }
 
+// Every clickable chat link ("[Label]", brackets included) is drawn in this
+// green so players can tell links from plain text at a glance.
+constexpr std::array<float, 3> kNativeChatLinkColor{0.35f, 1.0f, 0.35f};
+
 void TintNativeChatRange(void* text, std::size_t length, std::size_t begin, std::size_t end,
     const std::array<float, 3>& rgb)
 {
@@ -4950,8 +4954,10 @@ void InspectNativeChat(void* chat)
                         btui::protocol::WindowCommandType::NativeChatValidate);
                 });
             if (!valid) layout.next_validation = now + 2000;
-            // Brackets are never tinted. Their current native color is the source
-            // for restoring an invalid/expired link, including wrapped continuations.
+            // The whole "[Label]", brackets included, is tinted so links stand
+            // out. An invalid/expired link is restored to the message's own
+            // color, read from the first untinted glyph: the opening bracket,
+            // else the glyph before it, else the one after the link.
             for (int r = 0; r < count; ++r)
             {
                 const auto& opening = rows[r];
@@ -4960,9 +4966,20 @@ void InspectNativeChat(void* chat)
                 if (!renderer) break;
                 const auto* colors = NativeChatColors(renderer, opening.length);
                 if (!colors) break;
-                const auto offset = (range.begin - opening.start) * 16;
-                link_colors[link] = valid ? std::array<float, 3>{0.72f, 0.86f, 1.0f} :
-                    std::array<float, 3>{colors[offset], colors[offset + 1], colors[offset + 2]};
+                if (valid) link_colors[link] = kNativeChatLinkColor;
+                else
+                {
+                    const auto glyph = [&](std::size_t index) {
+                        return std::array<float, 3>{colors[index * 16], colors[index * 16 + 1], colors[index * 16 + 2]};
+                    };
+                    const auto first = range.begin - opening.start;
+                    const auto last = std::min(range.end, opening.start + opening.length) - opening.start;
+                    auto restore = glyph(first);
+                    if (restore == kNativeChatLinkColor && first > 0) restore = glyph(first - 1);
+                    if (restore == kNativeChatLinkColor && last < opening.length) restore = glyph(last);
+                    if (restore == kNativeChatLinkColor) restore = {1.0f, 1.0f, 1.0f};
+                    link_colors[link] = restore;
+                }
                 color_available[link] = true;
                 break;
             }
@@ -5006,8 +5023,8 @@ void InspectNativeChat(void* chat)
             const auto begin = std::max(range.begin, row.start);
             const auto end = std::min(range.end, row.start + row.length);
             if (begin >= end) continue;
-            const auto color_begin = std::max(range.begin + 1, row.start);
-            const auto color_end = std::min(range.end - 1, row.start + row.length);
+            const auto color_begin = begin;
+            const auto color_end = end;
             if (refresh && color_begin < color_end && color_available[link])
                 TintNativeChatRange(text, row.length, color_begin - row.start, color_end - row.start, link_colors[link]);
             if (!pointer_in_row) continue;

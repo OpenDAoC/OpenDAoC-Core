@@ -76,7 +76,6 @@ export function useNativeChatItemTooltip(
       generation = 0,
       lastHover = "",
       creating = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const receive = (payload?: Hover) => {
       if (!payload || typeof payload.nativeChatItem !== "string") return;
       if (payload.action === "create-item" || payload.action === "open") {
@@ -139,7 +138,6 @@ export function useNativeChatItemTooltip(
       if (key === lastHover) return;
       lastHover = key;
       const current = ++generation;
-      clearTimeout(timer);
       show(null);
       if (!id) return;
       const anchor = {
@@ -149,36 +147,36 @@ export function useNativeChatItemTooltip(
         height: payload.height,
       };
       if (!Object.values(anchor).every(Number.isFinite)) return;
-      timer = setTimeout(() => {
-        void getNativeChatItem(id, character)
-          .then((result) => {
-            if (
-              disposed ||
-              current !== generation ||
-              !result.success ||
-              !result.link
-            )
-              return;
-            const link = result.link;
-            show({
-              anchor,
-              placement: "top",
-              content:
-                link.kind === "item" && link.item
-                  ? {
-                      kind: "item",
-                      item: link.item,
-                      playerLevel: result.playerLevel ?? 1,
-                      showIcon: true,
-                    }
-                  : {
-                      kind: "text",
-                      text: `${link.label}\nClick to open ${link.kind === "wiki" ? "Wiki" : link.kind === "patchnotes" ? "Patch Notes" : "BTMap"}.`,
-                    },
-            });
-          })
-          .catch((error) => console.warn("[ChatLink] Lookup failed", error));
-      }, 150);
+      // No hover delay: links are resolved (and cached) when they are tinted,
+      // so the tooltip can show on the first hover frame.
+      void getNativeChatItem(id, character)
+        .then((result) => {
+          if (
+            disposed ||
+            current !== generation ||
+            !result.success ||
+            !result.link
+          )
+            return;
+          const link = result.link;
+          show({
+            anchor,
+            placement: "top",
+            content:
+              link.kind === "item" && link.item
+                ? {
+                    kind: "item",
+                    item: link.item,
+                    playerLevel: result.playerLevel ?? 1,
+                    showIcon: true,
+                  }
+                : {
+                    kind: "text",
+                    text: `${link.label}\nClick to open ${link.kind === "wiki" ? "Wiki" : link.kind === "patchnotes" ? "Patch Notes" : "BTMap"}.`,
+                  },
+          });
+        })
+        .catch((error) => console.warn("[ChatLink] Lookup failed", error));
     };
     const listener = (event: Event) =>
       receive((event as CustomEvent<Hover>).detail);
@@ -190,7 +188,6 @@ export function useNativeChatItemTooltip(
     return () => {
       disposed = true;
       ++generation;
-      clearTimeout(timer);
       window.removeEventListener("btui-window-extra-data", listener);
     };
   }, [show, character]);
