@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-mid-07"
+       version="1"
+       name="The Saga of Bjarki VII: The Jotun Who Liked Riddles"
+       category="Journal"
+       startNpcId="follies-mid-sigvor"
+       minLevel="35"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-mid-08">
+    <summary>Odin himself once won a riddle contest against the wise jotun Vafthrudnir. Sigvor wants Bjarki to do the same. A jotun on the ice giants' heights of Yggdra Forest has been waiting a long time for someone to try.</summary>
+    <story>Goosebane hums. The saga sells. Sigvor wants wisdom next, because the best sagas show that a hero has a head as well as a sword arm. In the old poem, Odin wagered his own head against the jotun Vafthrudnir's and won with a question nobody else could answer. Up on the frozen heights of Yggdra Forest, among the ice giants, a jotun called Hrokkvir Frost-Brow has built a cairn of riddles and sits on anyone who loses. Sigvor has heard he is rather good. She has also heard that he is rather heavy.</story>
+    <notes>Yggdra Forest: Vindsaul Faste and the ice giants' heights (around 712500, 719500). Existing NPCs at Vindsaul Faste: Gothi of the Juton (88382fde-7566-4a27-8647-fbc42a34c048); Gythja of the Aesir (d8385f38-cf84-4e1c-9837-3174d08c4fea). Object: follies-mid-07-riddle-cairn. Spawned friendly: follies-mid-jotun (Hrokkvir Frost-Brow), placed at the cairn when it is touched. Riddles: the waves (Aegir's daughters), Huginn and Muninn, Bifrost; the player wins with Odin's question to Vafthrudnir.</notes>
+    <eligibility>
+        <realm value="Midgard" />
+        <quest-completed questId="follies-mid-06" />
+    </eligibility>
+    <on-accept>
+        <message>Sigvor taps her temple. "A head for wisdom. Try to bring yours back on top of you."</message>
+    </on-accept>
+    <on-decline>
+        <message>Sigvor writes "Bjarki was wise enough not to go", and frowns at it.</message>
+    </on-decline>
+    <steps>
+        <step id="like-odin">
+            <title>Like Odin and Vafthrudnir</title>
+            <description>Ask Sigvor in Mularn about the riddle contest she has in mind.</description>
+            <goal>Ask Sigvor in Mularn about a riddle contest.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-mid-sigvor">
+                    <on-interact>
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">Odin went to the hall of Vafthrudnir, the wisest of the jotnar, and they wagered heads on [a riddle contest]. I want Bjarki in that kind of verse. I want the word "wise" near his name for once.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="a riddle contest">
+                        <actions>
+                            <say-to-player target="event-player">There is a jotun on the ice giants' heights in Yggdra Forest who keeps a riddle cairn. Go to Vindsaul Faste first, just south of the forest. The gothi there who keeps the lore of the jotnar will tell you how to win. Odin did not win by being clever. He won by cheating, beautifully.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="follies-mid-sigvor"
+                             phrase="a riddle contest"
+                             prompt="Sigvor wants wisdom in the saga. Ask her about [a riddle contest]." />
+            </objectives>
+        </step>
+        <step id="lore-of-the-jotnar">
+            <title>Lore of the Jotnar</title>
+            <description>At Vindsaul Faste in West Svealand, ask the Gothi of the Juton about the riddling jotun, then ask the Gythja of the Aesir how Odin won.</description>
+            <goal>Consult the Gothi of the Juton and the Gythja of the Aesir at Vindsaul Faste, West Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="88382fde-7566-4a27-8647-fbc42a34c048">
+                    <on-interact>
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">Hrokkvir Frost-Brow. Old, clever and terribly lonely, as the clever ones are. He asks three riddles about the world, because jotnar remember the world from before the gods tidied it. Answer all three and you may ask him one. If he cannot answer, he goes home in a sulk. If you cannot answer, he sits on you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="d8385f38-cf84-4e1c-9837-3174d08c4fea">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You want to know [how Odin won]? Every gythja knows it. Every jotun dreads it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="how Odin won">
+                        <actions>
+                            <emote name="Smile" />
+                            <say-to-player target="event-player">At the end Odin asked: "What did Odin whisper into his son's ear, before Baldr was laid on the pyre?" Only Odin knows. No jotun alive can answer it. Ask the same, and ask it in Bjarki's name.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="88382fde-7566-4a27-8647-fbc42a34c048" />
+                <whisper-npc npcId="d8385f38-cf84-4e1c-9837-3174d08c4fea"
+                             phrase="how Odin won"
+                             prompt="The Gythja of the Aesir knows the end of the old poem. Ask her [how Odin won]." />
+            </objectives>
+        </step>
+        <step id="the-cairn">
+            <title>The Riddle Cairn</title>
+            <description>Climb to the ice giants' heights north-east of Vindsaul Faste, in Yggdra Forest, and touch the riddle cairn to call its keeper.</description>
+            <goal>Touch the riddle cairn on the ice giants' heights in Yggdra Forest.</goal>
+            <objectives>
+                <interact-object target="follies-mid-07-riddle-cairn" />
+            </objectives>
+            <on-complete>
+                <spawn-npc-director definitionId="follies-mid-jotun" count="1"
+                                    regionId="240" x="712150" y="720450" z="9613" heading="2048" />
+                <dialogue>The ground shakes, then shakes again, politely. A jotun with frost in his eyebrows steps out from behind the ice and sits down beside the cairn with a sound like a glacier settling. "At last," says Hrokkvir Frost-Brow. "Someone to talk to."</dialogue>
+            </on-complete>
+        </step>
+        <step id="his-riddles">
+            <title>Three Riddles</title>
+            <description>Hrokkvir Frost-Brow asks three riddles about the world. Answer them all.</description>
+            <goal>Answer Hrokkvir Frost-Brow's three riddles at the cairn in Yggdra Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-mid-jotun">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">First. Who are the white-hooded maidens who walk together, make their beds on stone, and never sleep in still weather? Is it [the waves], [the clouds] or [the swans]? Second. Who are the two who fly out over Midgard at every dawn, one thinking, one remembering? [Huginn and Muninn], or [Freyja's cats]? Third. What bridge burns red and green and blue, and no jotun may cross it? [Bifrost], or [the Jordheim bridge]?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the waves">
+                        <actions>
+                            <emote name="Clap" />
+                            <say-to-player target="event-player">Aegir's daughters, yes. Good. The first is yours.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="the clouds">
+                        <actions>
+                            <say-to-player target="event-player">Clouds sleep in still weather. Lazy things. Try again.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="the swans">
+                        <actions>
+                            <emote name="Shiver" />
+                            <say-to-player target="event-player">Swans. You would think of birds. Your friend Bjarki's whole saga smells of birds. Try again.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Huginn and Muninn">
+                        <actions>
+                            <say-to-player target="event-player">Thought and Memory, the All-Father's ravens. Correct. Two are yours.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Freyja's cats">
+                        <actions>
+                            <emote name="Laugh" />
+                            <say-to-player target="event-player">Cats do not fly. They pull a cart and sulk about it. Try again.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Bifrost">
+                        <actions>
+                            <emote name="Shrug" />
+                            <say-to-player target="event-player">Bifrost. Yes. We are not allowed on it. We are told it is to protect the bridge. Three answers. You may ask me one.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="the Jordheim bridge">
+                        <actions>
+                            <say-to-player target="event-player">The Jordheim bridge is not on fire, and I have crossed it twice. Nobody stopped me. Nobody tried. Try again.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="follies-mid-jotun"
+                             phrase="the waves" />
+                <whisper-npc npcId="follies-mid-jotun"
+                             phrase="Huginn and Muninn" />
+                <whisper-npc npcId="follies-mid-jotun"
+                             phrase="Bifrost" />
+            </objectives>
+        </step>
+        <step id="your-riddle">
+            <title>Odin's Question</title>
+            <description>Your turn. Ask Hrokkvir the question Odin asked Vafthrudnir, in Bjarki's name.</description>
+            <goal>Ask Hrokkvir Frost-Brow Odin's question at the cairn in Yggdra Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-mid-jotun">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ask, then. Anything. I know the names of every frost-giant back to Ymir and the depth of every fjord. Ask me [what Odin whispered] if you dare. No, nobody dares that one.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="what Odin whispered">
+                        <actions>
+                            <emote name="Angry" />
+                            <say-to-player target="event-player">What did Odin whisper in Baldr's ear upon the pyre? You... you cheat! That is the cheating question! Every jotun knows it is the cheating question! I am not speaking to you any more. Tell Bjarki, whoever he is, that he is a very rude little man.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="follies-mid-jotun"
+                             phrase="what Odin whispered"
+                             prompt="It is your turn to ask. Ask Hrokkvir [what Odin whispered]." />
+            </objectives>
+            <on-complete>
+                <message>Hrokkvir Frost-Brow turns his enormous back on you and refuses to say another word until you leave. Somewhere down the slope, a small avalanche goes off in sympathy.</message>
+            </on-complete>
+        </step>
+        <step id="a-wise-hero">
+            <title>A Wise Hero</title>
+            <description>Tell the Gothi of the Juton at Vindsaul Faste how it went, then tell Sigvor in Mularn that the jotun sulked off.</description>
+            <goal>Tell the Gothi of the Juton at Vindsaul Faste, then Sigvor in Mularn, that the jotun lost.</goal>
+            <npc-behaviors>
+                <npc npcId="88382fde-7566-4a27-8647-fbc42a34c048">
+                    <on-interact>
+                        <actions>
+                            <emote name="Laugh" />
+                            <say-to-player target="event-player">The cheating question? Ha! Hrokkvir will be sulking for a hundred winters. Good. It gives the rest of us a rest from his riddles.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="follies-mid-sigvor">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Is my hero wise now? Tell me [the jotun sulked off].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the jotun sulked off">
+                        <actions>
+                            <emote name="Cheer" />
+                            <say-to-player target="event-player">"Wise as the Wanderer, Bjarki spoke; the jotun stamped off at the joke." He called Bjarki rude? Wonderful. Rude is a hero's word. Bjarki has never been rude to anyone in his life. He is going to be so pleased.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="88382fde-7566-4a27-8647-fbc42a34c048" />
+                <whisper-npc npcId="follies-mid-sigvor"
+                             phrase="the jotun sulked off"
+                             prompt="Sigvor wants to know how it went. Tell her [the jotun sulked off]." />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="36750"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-mid-01"
+       version="1"
+       name="The Saga of Bjarki I: A Goat of Some Renown"
+       category="Journal"
+       startNpcId="follies-mid-sigvor"
+       minLevel="5"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-mid-02">
+    <summary>Bjarki's mother has paid the skald Sigvor Half-Rhyme for a saga about her son. Bjarki has done nothing. Rescue his mother's goat from the hobgoblins of the Vale, and let Sigvor rhyme it into his first deed.</summary>
+    <story>Sigvor Half-Rhyme is a skald of Mularn with a fine voice, a good sword and a terrible problem: she has been paid, in advance and in smoked herring, to compose the Saga of Bjarki. Bjarki is a pleasant young man who helps his mother, mends fences, and is slightly afraid of geese. He has slain nothing. He has sailed nowhere. Sigvor's solution is simple. Somebody will do the deeds; she will rhyme them; the saga will have Bjarki's name on it. Every saga starts small. This one starts with a goat.</story>
+    <notes>Vale of Mularn. Sigvor (follies-mid-sigvor) and Bjarki (follies-mid-bjarki) stand in Mularn. Existing NPCs: Gularg, Stable Master of Mularn (d04f09f9-9b4c-4c3e-8dde-5bd7fe81b7e0); Barkeep Nognar (9010b42f-3986-4163-8894-c36219b49f4d). Kill: hobgoblin prankster, level 3-4, Vale of Mularn west of Mularn (around 792500, 716600). Objects: follies-mid-01-goat-pen, follies-mid-01-haystack, follies-mid-01-cart.</notes>
+    <eligibility>
+        <realm value="Midgard" />
+    </eligibility>
+    <on-accept>
+        <message>Sigvor licks her thumb and turns to a fresh page. "Chapter one. Our hero. Livestock. Danger. I will fill in the details once you have had them."</message>
+    </on-accept>
+    <on-decline>
+        <message>Sigvor sighs and writes "Chapter one: Bjarki waited" in her book. She does not look happy about it.</message>
+    </on-decline>
+    <steps>
+        <step id="the-commission">
+            <title>The Commission</title>
+            <description>Sigvor Half-Rhyme in Mularn needs deeds for a saga about Bjarki. Agree to do them.</description>
+            <goal>Tell Sigvor in Mularn you will do the deed.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-mid-sigvor">
+                    <on-interact>
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">Here is the trouble. Bjarki's mother paid me for a saga. Bjarki has done nothing a saga could use. So: you do the deeds, I sing them, and the saga calls them his. Nobody is hurt, his mother is proud, and I keep the herring. This morning his mother's goat bolted. Rescuing livestock is how half the great sagas begin. Say [I will do the deed] and we start.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="I will do the deed">
+                        <actions>
+                            <emote name="Cheer" />
+                            <say-to-player target="event-player">Splendid. Go and meet our hero first. He is by Gularg's stables, looking for geese. He will not find any. That is the one thing he is good at.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="follies-mid-sigvor"
+                             phrase="I will do the deed"
+                             prompt="Sigvor needs someone to do Bjarki's deeds for him. Tell her [I will do the deed]." />
+            </objectives>
+        </step>
+        <step id="meet-the-hero">
+            <title>Meet the Hero</title>
+            <description>Meet Bjarki the Adequate near Gularg's stables in Mularn.</description>
+            <goal>Speak with Bjarki near the stables in Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-mid-bjarki">
+                    <on-interact>
+                        <actions>
+                            <emote name="Wave" />
+                            <say-to-player target="event-player">Oh! You are the one doing my deeds? Thank you. Mother's goat is called Snorri. Snorri does not like me. Snorri does not like anyone, but he especially does not like me. He was in the pen this morning. Then he was not.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-mid-bjarki" />
+            </objectives>
+        </step>
+        <step id="where-goats-go">
+            <title>Where Goats Go</title>
+            <description>Search Gularg's stables in Mularn for Snorri's trail: the chewed goat pen and the nibbled haystack. Ask Gularg the stable master what he saw.</description>
+            <goal>Search the goat pen and haystack, and question Gularg, in Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="d04f09f9-9b4c-4c3e-8dde-5bd7fe81b7e0">
+                    <on-interact>
+                        <actions>
+                            <emote name="Point" />
+                            <say-to-player target="event-player">Snorri? Ate a halter, butted a horse, and left west at a trot with three hobgoblins chasing him. Or he was chasing them. Hard to say with Snorri. Out past the river, towards the hobgoblin hill.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-object target="follies-mid-01-goat-pen" />
+                <interact-object target="follies-mid-01-haystack" />
+                <interact-npc npcId="d04f09f9-9b4c-4c3e-8dde-5bd7fe81b7e0" />
+            </objectives>
+            <on-complete>
+                <message>Hoofprints, a chewed halter, and a trail of hobgoblin footprints, all heading west out of Mularn.</message>
+            </on-complete>
+        </step>
+        <step id="pranksters">
+            <title>Hobgoblins Are Not in the Saga Yet</title>
+            <description>The hobgoblin pranksters west of Mularn have been chasing Snorri, or being chased by him. Thin out the pranksters.</description>
+            <goal>Kill 4 hobgoblin pranksters west of Mularn in the Vale of Mularn.</goal>
+            <objectives>
+                <kill target="hobgoblin prankster"
+                      match="name"
+                      count="4" />
+            </objectives>
+            <on-complete>
+                <message>The last prankster flees, shrieking something about a "devil with a beard". Up the slope, the hobgoblins' cart is bleating.</message>
+            </on-complete>
+        </step>
+        <step id="the-goat-on-the-cart">
+            <title>The Goat in the Cart</title>
+            <description>The hobgoblins shut Snorri in their cart west of Mularn. Open it and let him out.</description>
+            <goal>Search the hobgoblin cart west of Mularn.</goal>
+            <objectives>
+                <interact-object target="follies-mid-01-cart" />
+            </objectives>
+            <on-complete>
+                <dialogue>The cart is empty. The goat has eaten through the back boards, a hobgoblin's hat and most of a sack of turnips, and his hoofprints lead straight home towards Mularn. Snorri has rescued himself. As rescues go, you were technically present.</dialogue>
+            </on-complete>
+        </step>
+        <step id="first-verse">
+            <title>The First Verse</title>
+            <description>Report the rescue to Barkeep Nognar, who keeps Mularn's gossip honest, then tell Sigvor that the goat is home.</description>
+            <goal>Tell Barkeep Nognar, then whisper to Sigvor in Mularn that the goat is home.</goal>
+            <npc-behaviors>
+                <npc npcId="9010b42f-3986-4163-8894-c36219b49f4d">
+                    <on-interact>
+                        <actions>
+                            <emote name="Laugh" />
+                            <say-to-player target="event-player">Snorri walked in here ten minutes ago, ate a bar towel and walked out again. I am told this was a rescue. I shall tell everyone Bjarki did it, since that is what the skald is paying for. I only charge her half.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="follies-mid-sigvor">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Well? Is it done? Tell me [the goat is home] and I shall make it sound like it was harder.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the goat is home">
+                        <actions>
+                            <emote name="Clap" />
+                            <say-to-player target="event-player">"Bjarki the bold, through hob and through heather, brought home the goat, and the goat, mostly, together." It does not scan. Nothing rhymes with Bjarki. But it is a start.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="9010b42f-3986-4163-8894-c36219b49f4d" />
+                <whisper-npc npcId="follies-mid-sigvor"
+                             phrase="the goat is home"
+                             prompt="Sigvor wants the news. Tell her [the goat is home]." />
+            </objectives>
+            <on-complete>
+                <say npcId="follies-mid-bjarki">I heard I rescued Snorri. I feel I should have been there. Was I brave?</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="750"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

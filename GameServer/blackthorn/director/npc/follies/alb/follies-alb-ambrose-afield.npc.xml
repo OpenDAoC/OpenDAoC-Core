@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="follies-alb-ambrose-afield"
+     version="1"
+     name="Ambrose Tallyworth"
+     model="9"
+     level="20"
+     size="44"
+     realm="1"
+     speed="160"
+     guild="Under-Assessor, Royal Exchequer"
+     protectFromNpcAttacks="true">
+    <equipment>
+        <item slot="TorsoArmor" model="58" color="0" />
+        <item slot="FeetArmor" model="133" color="0" />
+        <item slot="HandsArmor" model="142" color="0" />
+        <item slot="Cloak" model="96" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">I walked here. From Cotswold. In the boots. A goose looked at me on the road and I looked back, and the goose left. I am not the clerk I was.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>

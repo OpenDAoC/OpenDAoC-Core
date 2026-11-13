@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-alb-02"
+       version="1"
+       name="The Late King's Effects 2: Ship, One, Does Not Float"
+       category="Journal"
+       startNpcId="follies-alb-ambrose"
+       minLevel="10"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-alb-03">
+    <summary>Item two of Schedule IX is Prydwen, King Arthur's ship. Prydwen Keep insists it is a keep. Wear the Exchequer's inspection hat and certify it.</summary>
+    <story>Arthur sailed Prydwen to the Otherworld and back. The Exchequer's books list her as a vessel, and Prydwen Keep, south-east of Cotswold, is the only Prydwen the Crown still owns. Someone must inspect her for seaworthiness, and the regulations require that someone to wear the hat.</story>
+    <notes>Sir Quait c0263cde (Prydwen Keep, level 40). Boarders: brownie nomad, level 8-9, 22 rows around 578558/543218 south of the keep (Camelot Hills). Hat uses model 1287 (jester hat, item type 21 like adamantium_superior_hefty_jester_hat); water butt model 3411 (crates and barrels), crate model 3473 (shipping crate) from worldobject.</notes>
+    <items>
+        <item id="follies_alb_inspector_hat" name="Inspector's Hat (Revels Issue)" model="1287" description="The only inspector's hat left in the Exchequer stores. It was last worn at a Midsummer revel. The bells have been stuffed with wool, mostly.">
+            <stats level="1" quality="100" objectType="32" itemType="21" weight="5" realm="1" />
+        </item>
+        <item id="follies_alb_seaworthy_cert" name="Certificate of Unseaworthiness" model="498" description="Prydwen: stone. Draught: all of it. Bilge: rain. Recommended use: very large anchor." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <quest-completed questId="follies-alb-01" />
+    </eligibility>
+    <giver-replies>
+        <too-low>A ship inspection, at your age? Come back at level {level}. The keep isn't going anywhere. That is rather the problem.</too-low>
+        <completed>Prydwen is reclassified as an anchor. The Admiralty wrote to complain. I did not know we had an Admiralty. I wrote back.</completed>
+    </giver-replies>
+    <on-abandon>
+        <remove-item itemId="follies_alb_inspector_hat" count="1" />
+        <remove-item itemId="follies_alb_seaworthy_cert" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="the-hat">
+            <title>Regulation Headwear</title>
+            <description>Speak with Ambrose Tallyworth in Cotswold about item two: the King's ship Prydwen.</description>
+            <goal>Speak with Ambrose Tallyworth in Cotswold, Camelot Hills.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-alb-ambrose">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Item two: ship, royal, Prydwen. Arthur sailed her to Annwn itself. Now there is a Prydwen Keep south-east of here, by the river, and the garrison say it is a keep. A keep is not a ship. Or is it? That is what inspectors are for. Here is the inspector's hat. It is the only one in stores. Please don't make that face, I already made it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-alb-ambrose" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_alb_inspector_hat" count="1" />
+            </on-complete>
+        </step>
+        <step id="wear-it">
+            <title>Wear the Hat</title>
+            <description>The garrison of Prydwen Keep will not admit an inspector without the hat. Put on the Inspector's Hat (Revels Issue).</description>
+            <goal>Wear the Inspector's Hat (Revels Issue).</goal>
+            <objectives>
+                <equip-item itemId="follies_alb_inspector_hat" />
+            </objectives>
+            <on-complete>
+                <message>The hat settles over your ears. Somewhere inside the wool, a bell gives a muffled and humiliated tink.</message>
+            </on-complete>
+        </step>
+        <step id="present-yourself">
+            <title>Inspector on Deck</title>
+            <description>Present yourself, hat and all, to Sir Quait at Prydwen Keep, south-east of Cotswold, and announce your [inspection].</description>
+            <goal>Whisper "inspection" to Sir Quait at Prydwen Keep, Camelot Hills.</goal>
+            <npc-behaviors>
+                <npc npcId="c0263cde-551d-44aa-b8a7-5e11aad1b0fb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">That hat. Is that... are you here on Crown business? Say so plainly. Say [inspection], so I know it's not the revels come early.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="inspection">
+                        <actions>
+                            <emote name="Salute" />
+                            <say-to-player target="event-player">An inspection! Of the keep? As a ship? I have stood watch here eleven years and no one ever told me we were at sea. Very well. Check the water butt, that's our bilge, I suppose. And the old stores crate by the wall. If she's a ship, those are her holds. I shall stand here looking nautical.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="c0263cde-551d-44aa-b8a7-5e11aad1b0fb" phrase="inspection" />
+            </objectives>
+        </step>
+        <step id="inspect-hull">
+            <title>Bilge and Hold</title>
+            <description>Inspect the water butt (the bilge) and the old stores crate (the hold) outside Prydwen Keep.</description>
+            <goal>Inspect the water butt and the stores crate at Prydwen Keep, Camelot Hills.</goal>
+            <objectives>
+                <interact-object target="follies-alb-02-water-butt" />
+                <interact-object target="follies-alb-02-stores-crate" />
+            </objectives>
+            <on-complete>
+                <message>Findings: the bilge holds rain and a drowned beetle. The hold holds ship's biscuit so old it has been knighted. Prydwen is taking on water at the top, which you are fairly sure is the wrong end.</message>
+            </on-complete>
+        </step>
+        <step id="repel-boarders">
+            <title>Repel Boarders</title>
+            <description>Sir Quait insists that a proper ship inspection includes repelling boarders. The brownie nomads south of Prydwen Keep keep trying to take lodgings in it, which makes them boarders. Drive off five.</description>
+            <goal>Slay 5 brownie nomads south of Prydwen Keep, Camelot Hills.</goal>
+            <npc-behaviors>
+                <npc npcId="c0263cde-551d-44aa-b8a7-5e11aad1b0fb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Boarders! Brownie nomads, south, looking for lodgings. Lodgers are boarders, boarders must be repelled. Off you go. I believe south is port. Or the river. One of those.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <kill target="brownie nomad" match="name" count="5" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_alb_seaworthy_cert" count="1" />
+                <say npcId="c0263cde-551d-44aa-b8a7-5e11aad1b0fb">Boarders repelled! I have written it up for you. "Does not float. Fights well." Put that on her stern, if she has one.</say>
+            </on-complete>
+        </step>
+        <step id="file-it">
+            <title>Reclassified</title>
+            <description>Return the Certificate of Unseaworthiness to Ambrose Tallyworth in Cotswold. You may take off the hat.</description>
+            <goal>Give the certificate to Ambrose Tallyworth in Cotswold.</goal>
+            <objectives>
+                <deliver-item npcId="follies-alb-ambrose" itemId="follies_alb_seaworthy_cert" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="follies_alb_inspector_hat" count="1" />
+                <say npcId="follies-alb-ambrose">"Does not float. Fights well." Then she is not a ship, she is an anchor with a garrison. Ship, royal, one: reclassified, anchor, very large. I'll take the hat back. No, I insist. It suits you too well, and that frightens me.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic" money="3000" realmPoints="0" bountyPoints="0" />
+</quest>

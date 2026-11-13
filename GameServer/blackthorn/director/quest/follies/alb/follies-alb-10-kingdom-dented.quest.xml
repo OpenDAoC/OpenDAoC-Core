@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-alb-10"
+       version="1"
+       name="The Late King's Effects 10: Kingdom, One, Dented"
+       category="Journal"
+       startNpcId="follies-alb-ambrose"
+       minLevel="50"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Schedule IX balances except for one line: "one (1) kingdom, condition: ______". Ambrose is taking the audit to Camelot himself. Help him fill in the blank.</summary>
+    <story>Boots, ship, hound, dagger, sword, spear, chair, mantle, books: all entered. One line remains, written at the very bottom of the schedule in the same frightened hand as the rest: "Kingdom, one." Every effect needs a condition, and every condition needs inspecting, and Ambrose Tallyworth, who had never left Camelot Hills, has put on his boots and gone to Camelot to see it done.</story>
+    <notes>Lord Christopher 99992247 (Guild Registrar, City of Camelot 33287/22495/8480). Grimbuld: level 51 granite giant (model 2386), Dartmoor 388611/724677/202. Ambrose afield spawns beside Lord Christopher, Lady Charlitte and Lord Oachley (all z 8480). Dent object: model 3849 (Burned Lumber Prop 2, "large pile of smoldering rubble"), named "flattened woodpile" so the name matches the model. Keepsake model 603 (scroll tube).</notes>
+    <items>
+        <item id="follies_alb_kingdom_receipt" name="Exchequer's Receipt for One Kingdom" model="603" description="Received into the keeping of the bearer: Kingdom, one (1). Condition: dented, standing. Signed A. Tallyworth, Assessor. Not transferable. Not returnable. Please mind the dent.">
+            <stats level="50" quality="100" weight="1" realm="1" />
+        </item>
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <quest-completed questId="follies-alb-09" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The last line is the biggest. Come back at level {level}, and bring your best boots.</too-low>
+        <completed>Schedule Nine is filed. The kingdom is in good hands. Yours. I check on it from Cotswold, now and then, out of the window. Still there. Still dented. Good.</completed>
+    </giver-replies>
+    <steps>
+        <step id="the-last-line">
+            <title>The Last Line</title>
+            <description>Speak with Ambrose Tallyworth in Cotswold about the last line of Schedule IX.</description>
+            <goal>Speak with Ambrose Tallyworth in Cotswold, Camelot Hills.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-alb-ambrose">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The last line. "Kingdom, one. Condition:" and then nothing. The King left Albion like he left everything else, without a note. I am taking the schedule to Camelot myself, to Lord Christopher. Myself! On foot! Meet me there. If I am not there, I am behind a hedge working up to it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-alb-ambrose" />
+            </objectives>
+        </step>
+        <step id="the-hearing">
+            <title>Before the Crown</title>
+            <description>Find Lord Christopher in Camelot and ask to begin [the audit].</description>
+            <goal>Whisper "the audit" to Lord Christopher in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="99992247">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A little man in muddy boots came in an hour ago, asked for me by name, and went to stand behind a pillar until the verdict. He says he is with you. Have you come for [the audit]?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the audit">
+                        <actions>
+                            <say-to-player target="event-player">The audit of Schedule Nine. Your clerk has shown me every line, at length, twice. It balances, except "Kingdom, one. Condition:" and a blank. I register guilds, not kingdoms, but a register is a register, and nothing goes into mine without a condition. The worst knocks this realm takes come from the giants of Dartmoor, and Grimbuld has been stamping on the south of Albion since before your clerk's grandfather. Go and see the dent he makes. Then tell me its condition.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="99992247" phrase="the audit" />
+            </objectives>
+        </step>
+        <step id="the-dent-maker">
+            <title>What Dents a Kingdom</title>
+            <description>Grimbuld in Dartmoor has been battering Albion longer than anyone. Defeat it so the damage can be inspected.</description>
+            <goal>Defeat Grimbuld in Dartmoor.</goal>
+            <objectives>
+                <kill target="Grimbuld" match="name" />
+            </objectives>
+            <on-complete>
+                <message>Grimbuld falls, and the ground where it fell sinks a little further, as if to make a point.</message>
+            </on-complete>
+        </step>
+        <step id="measure-it">
+            <title>The Dent</title>
+            <description>Find the woodpile Grimbuld flattened at the bottom of his dent in Dartmoor, and note the dent's condition for the audit.</description>
+            <goal>Inspect the flattened woodpile in Grimbuld's dent, Dartmoor.</goal>
+            <objectives>
+                <interact-object target="follies-alb-10-dent" />
+            </objectives>
+            <on-complete>
+                <message>You pace it out from the flattened, faintly smoking woodpile at the bottom. It is a very large dent. Around its edge the grass is already growing back, and somebody has already planted a turnip in it. Dented, then. But standing.</message>
+            </on-complete>
+        </step>
+        <step id="the-ruling">
+            <title>Condition</title>
+            <description>Return to Lord Christopher in Camelot and give the condition: [dented, but standing].</description>
+            <goal>Whisper "dented, but standing" to Lord Christopher in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="99992247">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Well? The clerk will not breathe until you say it. What is the kingdom's condition? I expect you will say [dented, but standing]. Everyone who comes back says something like it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="dented, but standing">
+                        <actions>
+                            <say-to-player target="event-player">Dented, but standing. Yes. That is the condition of every kingdom worth keeping. Entered. The audit is closed. Your clerk may breathe now; I believe he has been holding it since Cotswold.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="99992247" phrase="dented, but standing" />
+            </objectives>
+            <on-complete>
+                <spawn-npc-director definitionId="follies-alb-ambrose-afield" count="1" regionId="10" x="33390" y="22610" z="8480" heading="1024" />
+                <message>From behind a pillar, very slowly, emerges Ambrose Tallyworth.</message>
+            </on-complete>
+        </step>
+        <step id="signed-over">
+            <title>Received with Thanks</title>
+            <description>Ambrose Tallyworth is waiting nearby in Camelot with the finished schedule. Speak with him.</description>
+            <goal>Speak with Ambrose Tallyworth in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-alb-ambrose-afield">
+                    <on-interact>
+                        <actions>
+                            <emote name="Bow" />
+                            <say-to-player target="event-player">Kingdom, one. Condition: dented, but standing. Balanced. Every line. But an effect must be in somebody's keeping, the rules are very clear, and the King is not here, and I have looked very hard at everyone who might be. So. Received into the keeping of the bearer: one kingdom. That's you. Sign here. And here. Mind the dent. And thank you. I walked to Camelot. I would never have walked to Camelot.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-alb-ambrose-afield" />
+            </objectives>
+            <on-complete>
+                <message>Ambrose presses a sealed scroll tube into your hands, blots his eyes with the corner of Schedule IX, and goes to find out how one walks home.</message>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic" money="75000" realmPoints="0" bountyPoints="0">
+        <item itemId="follies_alb_kingdom_receipt" count="1" />
+    </rewards>
+</quest>

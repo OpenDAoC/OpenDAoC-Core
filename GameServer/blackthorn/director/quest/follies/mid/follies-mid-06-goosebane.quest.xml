@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-mid-06"
+       version="1"
+       name="The Saga of Bjarki VI: Goosebane"
+       category="Journal"
+       startNpcId="follies-mid-bjarki"
+       minLevel="30"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-mid-07">
+    <summary>Every hero of the sagas carries a named sword. Bjarki carries a hand axe he uses for kindling. He has asked, all on his own, for a blade of his own, forged in Muspelheim fire at Fort Veldon.</summary>
+    <story>Something has changed in Bjarki. He has started standing up straight, and yesterday he looked a goose in the eye for almost a heartbeat. He wants a sword. Not a borrowed one: his own, with a name, like Gram or Tyrfing. Cornelis, the smith at Fort Veldon on the edge of Muspelheim, says a hero's blade needs iron the fire giants have worked and coals from their hearths, which have not gone cold since the world was young. Bjarki has already chosen the name. He is very proud of it.</story>
+    <notes>Vale of Mularn (Fort Veldon) and Muspelheim. Existing NPC: Cornelis, smith at Fort Veldon (1414d64a-5a4d-44e3-b78d-33fe358949f5). Kill: fire giant watchman, level 29, Muspelheim (around 873000, 681000). Objects: follies-mid-06-giant-hearth (Muspelheim, beside the watchmen) and follies-mid-06-forge (Fort Veldon, beside Cornelis). Gather, forge, then deliver.</notes>
+    <items>
+        <item id="follies-mid-06-giant-iron"
+              name="Fire-Giant Iron"
+              model="519"
+              description="Bars of iron worked by the fire giants of Muspelheim. Still warm. Always warm." />
+        <item id="follies-mid-06-hearth-coal"
+              name="Never-Cooling Coal"
+              model="514"
+              description="A coal from a fire giant's hearth. It has been burning since before Midgard had a name." />
+        <item id="follies-mid-06-rough-blade"
+              name="Rough Blade"
+              model="311"
+              description="A sword blade, hammered out at Fort Veldon. It still needs a smith's finishing and a name." />
+        <item id="follies-mid-06-goosebane"
+              name="Goosebane"
+              model="311"
+              description="Bjarki's sword. The runes on the blade read GOOSEBANE. The blade hums faintly whenever a goose is near." />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <quest-completed questId="follies-mid-05" />
+    </eligibility>
+    <on-accept>
+        <message>Bjarki shakes your hand very firmly. "I have a name for it already. You will like it. Everyone will like it."</message>
+    </on-accept>
+    <on-decline>
+        <message>Bjarki looks at his hand axe. "You are a good axe," he tells it, without conviction.</message>
+    </on-decline>
+    <on-abandon>
+        <remove-item itemId="follies-mid-06-giant-iron" count="1" />
+        <remove-item itemId="follies-mid-06-hearth-coal" count="1" />
+        <remove-item itemId="follies-mid-06-rough-blade" count="1" />
+        <remove-item itemId="follies-mid-06-goosebane" count="1" />
+        <message>The forge at Fort Veldon cools. Bjarki goes back to chopping kindling.</message>
+    </on-abandon>
+    <steps>
+        <step id="a-sword-of-his-own">
+            <title>A Sword of His Own</title>
+            <description>Bjarki in Mularn has asked for something. Ask him what.</description>
+            <goal>Ask Bjarki in Mularn what he wants.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-mid-bjarki">
+                    <on-interact>
+                        <actions>
+                            <emote name="Raise" />
+                            <say-to-player target="event-player">Sigvor says heroes have named swords. Sigurd had Gram. Angantyr had Tyrfing. I have a hand axe called "the hand axe". I want [a sword of my own]. And I have a name for it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="a sword of my own">
+                        <actions>
+                            <emote name="Victory" />
+                            <say-to-player target="event-player">Goosebane! Is it not perfect? Cornelis at Fort Veldon says a hero's sword wants fire-giant iron and coal from their hearths. Muspelheim is just east of the fort. I would come, but I am... I am guarding Snorri. Yes.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="follies-mid-bjarki"
+                             phrase="a sword of my own"
+                             prompt="Bjarki wants something for himself, for once. Ask about [a sword of my own]." />
+            </objectives>
+        </step>
+        <step id="the-smith">
+            <title>The Smith of Fort Veldon</title>
+            <description>Ask Cornelis, the smith at Fort Veldon on the edge of Muspelheim, what Goosebane needs.</description>
+            <goal>Ask Cornelis the smith at Fort Veldon about Goosebane.</goal>
+            <npc-behaviors>
+                <npc npcId="1414d64a-5a4d-44e3-b78d-33fe358949f5">
+                    <on-interact>
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">The boy's sword? He came by and described it for an hour. Mostly the name. It needs [giant-worked iron]: nothing else will hold an edge worth singing about.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="giant-worked iron">
+                        <actions>
+                            <say-to-player target="event-player">The fire giant watchmen in Muspelheim carry iron the giants have worked in fires older than Midgard. Take it from them. Then take a coal from their hearth; it never cools. Hammer the blade out at the field forge outside, and bring it here for finishing.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="1414d64a-5a4d-44e3-b78d-33fe358949f5"
+                             phrase="giant-worked iron"
+                             prompt="Cornelis knows what a hero's blade needs. Ask him about [giant-worked iron]." />
+            </objectives>
+        </step>
+        <step id="giant-iron">
+            <title>Fire-Giant Iron</title>
+            <description>In Muspelheim, east of Fort Veldon, take worked iron from the fire giant watchmen and a coal from their hearth.</description>
+            <goal>Kill 4 fire giant watchmen and take a coal from their hearth in Muspelheim.</goal>
+            <objectives>
+                <kill target="fire giant watchman"
+                      match="name"
+                      count="4" />
+                <interact-object target="follies-mid-06-giant-hearth" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies-mid-06-giant-iron" count="1" />
+                <give-item itemId="follies-mid-06-hearth-coal" count="1" />
+                <message>You wrap a coal from the giants' hearth in three layers of leather. It burns through two of them on the way back.</message>
+            </on-complete>
+        </step>
+        <step id="the-forge">
+            <title>At the Forge</title>
+            <description>Work the fire-giant iron over the never-cooling coal at the field forge outside Fort Veldon.</description>
+            <goal>Hammer out the blade at the field forge outside Fort Veldon.</goal>
+            <objectives>
+                <interact-object target="follies-mid-06-forge" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="follies-mid-06-giant-iron" count="1" />
+                <remove-item itemId="follies-mid-06-hearth-coal" count="1" />
+                <give-item itemId="follies-mid-06-rough-blade" count="1" />
+                <dialogue>The giant-coal catches the forge at once, and the forge does not like it. You hammer until the iron gives in. What comes out is rough, heavy, and unmistakably a sword. It looks like it would rather be cutting something large.</dialogue>
+            </on-complete>
+        </step>
+        <step id="finishing">
+            <title>Finishing and Naming</title>
+            <description>Bring the rough blade to Cornelis at Fort Veldon to be finished and given its runes. Avar the shield merchant has been watching the forge and has something to say about it.</description>
+            <goal>Give the Rough Blade to Cornelis and hear out Avar, at Fort Veldon.</goal>
+            <npc-behaviors>
+                <npc npcId="96d9a59c-4a80-4158-a380-ae411df3c065">
+                    <on-interact>
+                        <actions>
+                            <emote name="Point" />
+                            <say-to-player target="event-player">A sword named after geese? Then the lad will want a shield. Geese come from above, you know. People forget that. Tell him Avar of Fort Veldon has a very good round shield, very reasonable, slightly pecked.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="1414d64a-5a4d-44e3-b78d-33fe358949f5">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Is that the blade? Let me see it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="follies-mid-06-rough-blade">
+                        <actions>
+                            <emote name="Present" />
+                            <say-to-player target="event-player">Good iron. Honest work. I have ground it, hilted it, and cut the runes he asked for: GOOSEBANE. One odd thing. Giant-iron remembers what it is named for. It hums now, faintly, whenever there is a goose about. Do not tell him. Let him find out.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="1414d64a-5a4d-44e3-b78d-33fe358949f5"
+                              itemId="follies-mid-06-rough-blade" />
+                <interact-npc npcId="96d9a59c-4a80-4158-a380-ae411df3c065" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies-mid-06-goosebane" count="1" />
+            </on-complete>
+        </step>
+        <step id="goosebane">
+            <title>Goosebane</title>
+            <description>Give Goosebane to Bjarki in Mularn.</description>
+            <goal>Give Goosebane to Bjarki in Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-mid-bjarki">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Is it done? Is that it? Is that Goosebane?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="follies-mid-06-goosebane">
+                        <actions>
+                            <emote name="Brandish" />
+                            <say-to-player target="event-player">It is beautiful. It is... humming. Why is it humming? It hums louder when I turn this way. And this way. And... it is humming all the time. There must be geese everywhere in Mularn. There must be geese EVERYWHERE.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="follies-mid-bjarki"
+                              itemId="follies-mid-06-goosebane" />
+            </objectives>
+            <on-complete>
+                <say npcId="follies-mid-sigvor">Bjarki, stop waving that at the stable. Yes, there is a goose in there. There has always been a goose in there. Now you simply know about it.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="27000"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-alb-01"
+       version="1"
+       name="The Late King's Effects 1: Boot, Royal, Left"
+       category="Journal"
+       startNpcId="follies-alb-ambrose"
+       minLevel="5"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-alb-02">
+    <summary>Under-Assessor Ambrose Tallyworth of Cotswold must account for the late King Arthur's personal effects. Item one is a boot. The left one is missing.</summary>
+    <story>Nobody ever filed Inventory Schedule IX, the personal effects of the late King Arthur, and the Royal Exchequer has noticed. The task has fallen to Ambrose Tallyworth, the most junior clerk in Albion, who has never once left Camelot Hills. He begins, sensibly, close to home: one (1) pair of royal boots, of which Cotswold holds the right.</story>
+    <notes>Witnesses (live DB 2026-11-12, region 239, Cotswold): Lancelot a88c6324 (Cotswold Town Guide), Drunk Man 5c49335f, Odelia Wyman 0e4e95a7. Ambrose and the haystack object stand on open ground between Tamsin Vey and Brother Lawrence (z 2280-2295).</notes>
+    <items>
+        <item id="follies_alb_schedule_ix" name="Inventory Schedule IX" model="499" description="The personal effects of the late King Arthur, Pendragon. Entries in a careful, frightened hand." />
+        <item id="follies_alb_left_boot" name="Royal Boot (Left)" model="133" description="Kingly calfskin, salted, with a nest in the toe. The nest is not on the inventory." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+    </eligibility>
+    <giver-replies>
+        <completed>The left boot is entered, the right boot is entered, and the nest is entered under Sundries. I slept very well.</completed>
+    </giver-replies>
+    <on-accept>
+        <give-item itemId="follies_alb_schedule_ix" count="1" />
+        <message>Ambrose presses a scroll into your hands. "Schedule Nine. Don't fold it. It has never been folded. It would not know what to do."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="follies_alb_left_boot" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="item-one">
+            <title>Item One</title>
+            <description>Ambrose Tallyworth in Cotswold needs to explain item one of Schedule IX. Speak with him.</description>
+            <goal>Speak with Ambrose Tallyworth in Cotswold, Camelot Hills.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-alb-ambrose">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Item one: boots, royal, one pair. The right boot hangs in the Cotswold stable, where the King changed horses on his way to Camlann. The left boot was "lent to the village for the good of all" and nobody wrote down which good. Please ask about. Politely. Folk here know me as the man who asks about boots, and I would like that to stop.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-alb-ambrose" />
+            </objectives>
+        </step>
+        <step id="witnesses">
+            <title>Who Had the Boot</title>
+            <description>Ask three Cotswold folk what became of the King's left boot: Lancelot, the Drunk Man and Odelia Wyman.</description>
+            <goal>Question Lancelot, the Drunk Man and Odelia Wyman in Cotswold.</goal>
+            <npc-behaviors>
+                <npc npcId="a88c6324-3338-479f-830b-877e7bd14b3c">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lancelot. Not that one. Everyone asks. The King's right boot is the high point of my village walk. The left boot is the low point, because nobody knows where it is. Ask the fellow by the inn. He walked about one whole evening with a limp on one side and a royal swagger on the other.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="5c49335f-c01b-4ba3-b61e-b1d905f213ed">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The left boot? I wore it! One night. Walked in a circle till dawn, always turning left. Very regal. Odelia Wyman took it off me in the morning and said it had to go back to the usual place. I said where's that. She said never you mind. So I never did.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="0e4e95a7-ed86-4a91-8742-2c6021aca728">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Boot? What boot? There's no boot in the usual place. I mean, there's no usual place. I mean, good day to you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="a88c6324-3338-479f-830b-877e7bd14b3c" />
+                <interact-npc npcId="5c49335f-c01b-4ba3-b61e-b1d905f213ed" />
+                <interact-npc npcId="0e4e95a7-ed86-4a91-8742-2c6021aca728" />
+            </objectives>
+            <on-complete>
+                <message>Three witnesses, three stories, and one word in common: left. Someone in Cotswold has been leaving the boot about on purpose.</message>
+            </on-complete>
+        </step>
+        <step id="the-word">
+            <title>The Usual Place</title>
+            <description>Odelia Wyman admitted the boot goes back to "the usual place" every night. Whisper [the usual place] to Odelia Wyman and get a straight answer.</description>
+            <goal>Whisper "the usual place" to Odelia Wyman in Cotswold.</goal>
+            <npc-behaviors>
+                <npc npcId="0e4e95a7-ed86-4a91-8742-2c6021aca728">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I never said [the usual place]. I said the usual place. That is different, it hasn't got the brackets on.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the usual place">
+                        <actions>
+                            <emote name="Shrug" />
+                            <say-to-player target="event-player">Fine. The haystack by the road. The boot keeps the rain off the hedgehog that lives there, and the hedgehog keeps the slugs off my cabbages. That is the "good of all". Take it if you must. Tell the hedgehog it was the Exchequer.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="0e4e95a7-ed86-4a91-8742-2c6021aca728" phrase="the usual place" />
+            </objectives>
+        </step>
+        <step id="haystack">
+            <title>Boot, Hay, Hedgehog</title>
+            <description>Search the haystack near Cotswold for the King's left boot.</description>
+            <goal>Search the haystack near Cotswold in Camelot Hills.</goal>
+            <objectives>
+                <interact-object target="follies-alb-01-haystack" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_alb_left_boot" count="1" />
+                <message>You draw a royal boot from the hay. A hedgehog in the toe regards you with the weary dignity of a tenant served notice. You tip it gently back into the hay.</message>
+            </on-complete>
+        </step>
+        <step id="enter-it">
+            <title>Entered in the Ledger</title>
+            <description>Bring the Royal Boot (Left) to Ambrose Tallyworth in Cotswold.</description>
+            <goal>Give the Royal Boot (Left) to Ambrose Tallyworth in Cotswold.</goal>
+            <objectives>
+                <deliver-item npcId="follies-alb-ambrose" itemId="follies_alb_left_boot" />
+            </objectives>
+            <on-complete>
+                <say npcId="follies-alb-ambrose">The left boot! Item one, complete. And a hedgehog, displaced. Sundries, hedgehog, one, rehoused. There. Do you know, I have never closed an item before? I feel I could close another. Item two is a ship. Come back when you have your breath.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic" money="750" realmPoints="0" bountyPoints="0" />
+</quest>

@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-hib-05"
+       version="1"
+       name="A Satire Most Unkind V: Honey of the Sidhe"
+       category="Journal"
+       startNpcId="528dc314-1f20-4a88-bf77-d20332ad4362"
+       minLevel="25"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-hib-06">
+    <summary>The satire's loose couplets are besieging a sidhe door in the Valley of Bri Leith. Hold the door, and the sidhe will pay in honey.</summary>
+    <story>Brí Léith has been a sidhe mound since Midir held court there among the Tuatha de Danann. The folk under the hill love poetry, and they opened their door when the scattered pieces of Grainne's satire came knocking. That was a mistake. The couplets were rude about the furniture, and now they will not leave. The sidhe have barred the door and promised the Old Hermit a bottle of their honey to whoever drives the verse away. Grainne wants that honey: a counter-praise must be sweet, and nothing in Hibernia is sweeter than the honey of the sidhe.</story>
+    <items>
+        <item id="follies_hib_sidhe_honey"
+              name="Honey of the Sidhe"
+              model="554"
+              description="A small bottle of honey that glows faintly gold. One spoonful, they say, and you will be a hundred years late for supper." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <quest-completed questId="follies-hib-04" />
+    </eligibility>
+    <on-accept>
+        <message>A crow brings a note from Grainne: "Bring me honey of the sidhe. For a counter-praise. Do NOT taste it, or you will come back to me in the reign of somebody's grandson."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="follies_hib_sidhe_honey"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="hermit-complains">
+            <title>Bad Verse Under the Hill</title>
+            <description>Speak with the Old Hermit at his camp in the Valley of Bri Leith about the noise from the sidhe mound.</description>
+            <goal>Speak with the Old Hermit at his camp in the Valley of Bri Leith.</goal>
+            <npc-behaviors>
+                <npc npcId="528dc314-1f20-4a88-bf77-d20332ad4362">
+                    <on-interact>
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">I came out here for the quiet. Forty years of quiet. Then a gust of loose rhymes came over the hill and knocked on the sidhe door, and the sidhe, who will open to any verse at all, let it in. Now there is shouting under the hill every night. The sidhe have barred the door-stone and will give a bottle of their honey to whoever clears the doorstep. Knock three times. Politely. They are particular.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="528dc314-1f20-4a88-bf77-d20332ad4362" />
+            </objectives>
+        </step>
+        <step id="knock-thrice">
+            <title>Knock Thrice, Politely</title>
+            <description>Knock at the door-stone of the sidhe beside the Old Hermit's camp.</description>
+            <goal>Knock at the door-stone of the sidhe by the Old Hermit's camp, Valley of Bri Leith.</goal>
+            <objectives>
+                <interact-object target="follies-hib-05-door-stone" />
+            </objectives>
+            <on-complete>
+                <dialogue>You knock three times. A voice like a bell answers from under the hill: "Oh, thank goodness, someone with manners. Hold the doorstep while we push them out the back. Do not let them back in. They called my mother's harp a 'twangling plank'."</dialogue>
+            </on-complete>
+        </step>
+        <step id="hold-the-door">
+            <title>Hold the Doorstep</title>
+            <description>The sidhe are driving the satire's stray couplets out of the mound, and every one of them will try to get back in. Hold the doorstep until the sidhe are done, and break the couplets as they come.</description>
+            <goal>Hold the sidhe doorstep and break the stray couplets, Valley of Bri Leith.</goal>
+            <on-start>
+                <spawn-npc-director definitionId="follies-hib-stray-couplet"
+                                    count="2"
+                                    regionId="241"
+                                    x="411150"
+                                    y="537350"
+                                    z="4928"
+                                    heading="2048" />
+                <spawn-npc-director definitionId="follies-hib-stray-couplet"
+                                    count="3"
+                                    regionId="241"
+                                    x="410350"
+                                    y="537300"
+                                    z="4928"
+                                    heading="1024"
+                                    delay="00:00:40" />
+                <spawn-npc-director definitionId="follies-hib-stray-couplet"
+                                    count="3"
+                                    regionId="241"
+                                    x="411000"
+                                    y="538000"
+                                    z="4928"
+                                    heading="3072"
+                                    delay="00:01:20" />
+                <spawn-npc-director definitionId="follies-hib-bitter-quatrain"
+                                    count="1"
+                                    regionId="241"
+                                    x="410750"
+                                    y="537250"
+                                    z="4928"
+                                    heading="0"
+                                    delay="00:02:00" />
+                <message>The door-stone grinds open a crack. Out tumble two spiteful little verses that have borrowed the shapes of pixies, shrieking about the size of your ears.</message>
+            </on-start>
+            <objectives>
+                <timer duration="00:02:30" />
+                <kill mobId="follies-hib-stray-couplet"
+                      count="6" />
+                <kill mobId="follies-hib-bitter-quatrain" />
+            </objectives>
+            <on-complete>
+                <message>The last line of the bitter quatrain crumbles. From under the hill comes the sound of a door being bolted and a great many small people cheering.</message>
+            </on-complete>
+        </step>
+        <step id="take-the-honey">
+            <title>The Honey-Chest</title>
+            <description>The sidhe have set out their reward. Open the sidhe honey-chest by the door-stone.</description>
+            <goal>Open the sidhe honey-chest by the door-stone, Valley of Bri Leith.</goal>
+            <objectives>
+                <interact-object target="follies-hib-05-honey-chest" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_hib_sidhe_honey"
+                           count="1" />
+                <message>The chest opens without a key, because you said thank you first. Inside is one small bottle of golden honey, and a note in a tiny hand: "Do not eat. Not even a little. Especially not a little."</message>
+            </on-complete>
+        </step>
+        <step id="hermit-thanks">
+            <title>Forty Years of Quiet</title>
+            <description>Tell the Old Hermit that the sidhe mound is quiet again.</description>
+            <goal>Tell the Old Hermit in the Valley of Bri Leith the mound is quiet.</goal>
+            <npc-behaviors>
+                <npc npcId="528dc314-1f20-4a88-bf77-d20332ad4362">
+                    <on-interact>
+                        <actions>
+                            <emote name="Bow" />
+                            <say-to-player target="event-player">Listen to that. Nothing. Beautiful nothing. Keep that honey corked. My brother tasted sidhe honey once. He came back last spring; he left in the time of my great-grandfather. He still wants his supper. One more thing: when the couplets ran, one of them shouted that the satire had gone south, to the Bog of Cullen, "to find someone who lies for a living". That will be the siabra. Go and see the hag Madailein in the bog; she knows everything that crawls there.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="528dc314-1f20-4a88-bf77-d20332ad4362" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="18750"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

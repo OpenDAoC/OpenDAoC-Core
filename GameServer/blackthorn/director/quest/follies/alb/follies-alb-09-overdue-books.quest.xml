@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-alb-09"
+       version="1"
+       name="The Late King's Effects 9: Books, Borrowed, Very Overdue"
+       category="Journal"
+       startNpcId="follies-alb-ambrose"
+       minLevel="45"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-alb-10">
+    <summary>Merlin borrowed three books on the King's account and never brought them back. The fine is now larger than Albion. Find the books in Snowdonia and answer the riddle that guards them.</summary>
+    <story>Before Nimue sealed him away, Merlin borrowed three books on the King's library account. They were never returned. The fine has been compounding for centuries, and the Exchequer, as the King's executor, owes it. Ambrose would very much like not to owe Albion's entire value to a librarian.</story>
+    <notes>Librarian Ophus 6fb9d70c (City of Camelot, region 10). angry bwca: 96 rows, level 45-47, Snowdonia around 516915/324467; book chest (Bandit Chest model 1596) at 518600/320600 by the bwca at 518858/320271/4466. No owl exists among DB mob models, so the riddle-keeper is a librarian ghost (Merlin's Shelf-Ward) using the grey spectre model 441.</notes>
+    <items>
+        <item id="follies_alb_merlins_books" name="Merlin's Overdue Books (Three)" model="500" description="On Dragons, Red and White; Towers, Why They Fall Down; and Stones, Moving, a Practical Guide. Margins full of notes. Some of the notes are rude about the margins." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <quest-completed questId="follies-alb-08" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The Shelf-Ward does not lend to readers below level {level}. Come back then.</too-low>
+        <completed>The fine is cleared. The librarian smiled at me. I have never been smiled at by a librarian. I don't think I'll recover.</completed>
+    </giver-replies>
+    <on-abandon>
+        <remove-item itemId="follies_alb_merlins_books" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="item-nine">
+            <title>A Notice of Fine</title>
+            <description>Ask Ambrose Tallyworth in Cotswold about item nine: the King's library account.</description>
+            <goal>Speak with Ambrose Tallyworth in Cotswold, Camelot Hills.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-alb-ambrose">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Item nine is not an item. It is a debt. Merlin borrowed three books on the King's account, and before he could return them, Nimue shut him up in a hawthorn, or a stone, or a tower, the sources disagree, and none of them is a library. The fine has compounded since. By my sums we owe more than Albion is worth. Librarian Ophus in Camelot sent the notice. Please go. I would go myself, but the notice frightens me more than the chair did.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-alb-ambrose" />
+            </objectives>
+        </step>
+        <step id="the-librarian">
+            <title>The Account Holder</title>
+            <description>Speak with Librarian Ophus in Camelot about Merlin's books.</description>
+            <goal>Speak with Librarian Ophus in the City of Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="6fb9d70c-d86f-479d-b751-560d87951b6a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Merlin. Three volumes. Due back the week of Camlann, which I accept was a busy week. The fine compounds daily. At present it exceeds the value of Albion by roughly one Albion. Merlin's last known address is a hollow in the hills of Snowdonia, out among the bwca. He was always fond of those hills; it was in Wales he first made his name, explaining two dragons to a king. The books will be there. Merlin never shelved anything anywhere else.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="6fb9d70c-d86f-479d-b751-560d87951b6a" />
+            </objectives>
+        </step>
+        <step id="the-approach">
+            <title>Mind the Shelving</title>
+            <description>The books are hidden in Snowdonia, where angry bwca prowl. Clear five of them from the approach.</description>
+            <goal>Slay 5 angry bwca in Snowdonia.</goal>
+            <objectives>
+                <kill target="angry bwca" match="name" count="5" />
+            </objectives>
+        </step>
+        <step id="the-chest">
+            <title>Shelved</title>
+            <description>Find Merlin's book chest in Snowdonia and open it.</description>
+            <goal>Open Merlin's book chest in Snowdonia.</goal>
+            <objectives>
+                <interact-object target="follies-alb-09-book-chest" />
+            </objectives>
+            <on-complete>
+                <spawn-npc-director definitionId="follies-alb-shelf-ward" count="1" radius="100" />
+                <message>The lid will not move. Instead there is a smell of old vellum, and a tall grey shape rises out of the chest without opening it: the ghost of a librarian, bound by Merlin to guard his loans. It looks at you over the top of spectacles it is no longer solid enough to wear.</message>
+            </on-complete>
+        </step>
+        <step id="the-riddle">
+            <title>The Shelf-Ward's Question</title>
+            <description>The Shelf-Ward will not let the books go without an answer to its riddle. Speak to Merlin's Shelf-Ward, then whisper the answer.</description>
+            <goal>Answer the Shelf-Ward's riddle in Snowdonia (one word, four letters).</goal>
+            <npc-behaviors>
+                <npc npcId="follies-alb-shelf-ward">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">"Shh. Merlin's rule: no book leaves without an answer. Hear me. A wizard took three, and none came back; I grew each year, though nothing was added to the shelf; a king's estate owes me, and a clerk loses sleep over me. What am I?" Whisper the word. One word, four letters. Whisper [hint] if you are a slow reader.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="hint">
+                        <actions>
+                            <say-to-player target="event-player">"Shh. Ask the clerk what he is afraid of. It is on the notice. It is the notice."</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="fine">
+                        <actions>
+                            <emote name="Yes" />
+                            <say-to-player target="event-player">"Fine. Yes. Fine. Merlin always said it would come to that." The Shelf-Ward drifts aside. The lid of the chest lifts on its own, and three dusty books slide out into your arms. "Due back at once. Shh."</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="follies-alb-shelf-ward" phrase="fine" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_alb_merlins_books" count="1" />
+            </on-complete>
+        </step>
+        <step id="return-books">
+            <title>Returned</title>
+            <description>Return Merlin's books to Librarian Ophus in Camelot.</description>
+            <goal>Give Merlin's books to Librarian Ophus in Camelot.</goal>
+            <objectives>
+                <deliver-item npcId="6fb9d70c-d86f-479d-b751-560d87951b6a" itemId="follies_alb_merlins_books" />
+            </objectives>
+            <on-complete>
+                <say npcId="6fb9d70c-d86f-479d-b751-560d87951b6a">Three volumes. Margins annotated, which is a further fine, and rudely, which is another. However. The library waives the lot on one condition: Merlin returns in person to apologise. I expect to wait. Libraries are good at waiting.</say>
+            </on-complete>
+        </step>
+        <step id="tell-ambrose">
+            <title>Fine</title>
+            <description>Tell Ambrose Tallyworth in Cotswold that the King's library account is clear.</description>
+            <goal>Speak with Ambrose Tallyworth in Cotswold, Camelot Hills.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-alb-ambrose">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Waived? The whole fine? On condition Merlin comes in person? Then the debt stands until a wizard walks out of a hawthorn tree, and I can live with that. Item nine, closed. That leaves one line. One. I've been dreading it since the boot.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-alb-ambrose" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="epic" money="60750" realmPoints="0" bountyPoints="0" />
+</quest>

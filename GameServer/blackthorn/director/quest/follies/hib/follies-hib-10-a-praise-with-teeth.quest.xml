@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-hib-10"
+       version="1"
+       name="A Satire Most Unkind X: A Praise with Teeth"
+       category="Journal"
+       startNpcId="follies-hib-grainne"
+       minLevel="50"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Bring Grainne the honey, the honest word and the tooth. Together you will compose a counter-praise and send the satire somewhere it belongs.</summary>
+    <story>Sweetness, truth and teeth: honey of the sidhe, a siabra's honest word, and a Fomorian's tooth. With them Grainne of the Sharp Tongue can compose a counter-praise, and a counter-praise cannot destroy a satire, only redirect it. The outlaw verse must land on someone. Grainne has decided it should be someone who deserves it, and in the north of Breifine there is a Fomorian called Balorson, son of the line of Balor of the Evil Eye, who has been telling anyone who will listen that no poet in Hibernia would dare.</story>
+    <items>
+        <item id="follies_hib_counter_praise"
+              name="Grainne's Counter-Praise"
+              model="498"
+              description="Three lines of praise, sweet, true and sharp, written in honey-ink with a Fomorian tooth for a pen. It hums when you hold it." />
+        <item id="follies_hib_retracted_verse"
+              name="Grainne's Retracted Verse"
+              model="499"
+              description="The original satire on Seanbhrog the shoemaker, every line struck through by its author, and signed: 'Withdrawn, with apologies to all faces concerned. Except one. - G.' It still mutters, but only about Fomorians." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <quest-completed questId="follies-hib-09" />
+    </eligibility>
+    <on-accept>
+        <message>Grainne cracks her knuckles. "Sweetness, truth and teeth. Give them here, one at a time. And stand back. Further. You have seen what happens to people who stand near me when I compose."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="follies_hib_counter_praise"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="three-gifts">
+            <title>Sweetness, Truth and Teeth</title>
+            <description>Give Grainne of the Sharp Tongue in Mag Mell the Honey of the Sidhe, the Siabra's Honest Word and the Fomorian's Tooth.</description>
+            <goal>Give the honey, honest word and tooth to Grainne in Mag Mell, Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-hib-grainne">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have them all? Then hand them over, one at a time. Honey first. Always start with something sweet; it makes the bite a surprise.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="follies_hib_sidhe_honey">
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">Honey of the sidhe. I shall dip one quill in it and nothing else, because I would like to finish this poem in the present century.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="follies_hib_honest_word">
+                        <actions>
+                            <emote name="Cry" />
+                            <say-to-player target="event-player">"I was wrong, and I am sorry." From a siabra. Oh, that is beautiful. I may cry. I am not crying. A file of the third grade does not cry. That is honey in my eye.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="follies_hib_fomorian_tooth">
+                        <actions>
+                            <emote name="Startled" />
+                            <say-to-player target="event-player">That is a great deal more tooth than I expected. Well. A praise with no teeth is only flattery. This one will have plenty.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="follies-hib-grainne"
+                              itemId="follies_hib_sidhe_honey" />
+                <deliver-item npcId="follies-hib-grainne"
+                              itemId="follies_hib_honest_word" />
+                <deliver-item npcId="follies-hib-grainne"
+                              itemId="follies_hib_fomorian_tooth" />
+            </objectives>
+        </step>
+        <step id="compose-the-praise">
+            <title>Three Lines and a Turn</title>
+            <description>Help Grainne compose the counter-praise in Mag Mell. She needs a sweet line, a true line and a sharp one, and she wants them from you.</description>
+            <goal>Give Grainne a sweet, a true and a sharp line in Mag Mell, Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-hib-grainne">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A counter-praise is three lines and a turn. You carried the pieces, so you choose the words. The sweet line: [sweet as the honey under the hill], or [sweet as a cake]? The true line: [true as a siabra's sorry], or [true as a merchant's scales]? The sharp line: [sharp as a Fomorian's tooth], or [sharp as a nettle]? Whisper me your choices.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="sweet as a cake">
+                        <actions>
+                            <emote name="No" />
+                            <say-to-player target="event-player">A cake? I am not writing to a child at a fair. It must be sweeter than that, and stranger.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="true as a merchant's scales">
+                        <actions>
+                            <emote name="Laugh" />
+                            <say-to-player target="event-player">Have you met a merchant? Jahan's scales have been rhyming since spring. Truer.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="sharp as a nettle">
+                        <actions>
+                            <emote name="Shrug" />
+                            <say-to-player target="event-player">A nettle stings children and sheep. We are sending this to a Fomorian. Sharper.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="sweet as the honey under the hill">
+                        <actions>
+                            <emote name="Clap" />
+                            <say-to-player target="event-player">"Sweet as the honey under the hill." Yes. That is the opening.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="true as a siabra's sorry">
+                        <actions>
+                            <emote name="Clap" />
+                            <say-to-player target="event-player">"True as a siabra's sorry." Nobody in Hibernia will believe it, which is exactly why it works.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="sharp as a Fomorian's tooth">
+                        <actions>
+                            <emote name="Cheer" />
+                            <say-to-player target="event-player">"Sharp as a Fomorian's tooth." And there is the turn. Now all it needs is a target.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="follies-hib-grainne"
+                             phrase="sweet as the honey under the hill"
+                             prompt="The sweet line: [sweet as the honey under the hill]?" />
+                <whisper-npc npcId="follies-hib-grainne"
+                             phrase="true as a siabra's sorry"
+                             prompt="The true line: [true as a siabra's sorry]?" />
+                <whisper-npc npcId="follies-hib-grainne"
+                             phrase="sharp as a Fomorian's tooth"
+                             prompt="The sharp line: [sharp as a Fomorian's tooth]?" />
+            </objectives>
+        </step>
+        <step id="choose-a-target">
+            <title>Somebody Who Deserves It</title>
+            <description>A counter-praise cannot destroy a satire, only send it elsewhere. Tell Grainne who in Hibernia most deserves it.</description>
+            <goal>Tell Grainne in Mag Mell who deserves the satire.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-hib-grainne">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The satire will land on someone. It has to; that is what satire is for. Who should it be? [Seanbhrog], who started all this? [Sentinel Maitias], who is standing closest? Or [a Fomorian], who has been asking for it?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Seanbhrog">
+                        <actions>
+                            <emote name="No" />
+                            <say-to-player target="event-player">It missed him once and it would miss him again; those boots are moon-cobbled. Besides, the court has had his shoe. Choose again.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Sentinel Maitias">
+                        <actions>
+                            <emote name="Angry" />
+                            <say-to-player target="event-player">That poor man has had Shame, Blemish and Disgrace on his face already. He sends me a scowl every morning. Choose again, and choose kinder.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="a Fomorian">
+                        <actions>
+                            <emote name="Cheer" />
+                            <say-to-player target="event-player">Balorson. North Breifine, on the hill among the gehks. Of the line of Balor himself, and he has been telling every traveller that no poet of Hibernia would dare to satirise him. Let us see. Take the counter-praise to the standing stone above his camp and read it aloud. The satire will come out of hiding to hear itself praised; satires are vain. Then it will look for the nearest deserving face.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="follies-hib-grainne"
+                             phrase="a Fomorian"
+                             prompt="Who deserves the satire? [a Fomorian]." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_hib_counter_praise"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="read-it-aloud">
+            <title>Read It from the Hill</title>
+            <description>Climb to the standing stone above Balorson's camp in the north of Breifine and read Grainne's Counter-Praise aloud.</description>
+            <goal>Read the counter-praise at the standing stone above Balorson's camp, Breifine.</goal>
+            <objectives>
+                <interact-object target="follies-hib-10-hill-stone" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="follies_hib_counter_praise"
+                             count="1" />
+                <dialogue>"Sweet as the honey under the hill, true as a siabra's sorry, sharp as a Fomorian's tooth..." The air shimmers. Grainne's satire drifts out from behind a rock, preening at the praise, and turns in a slow circle looking for somewhere to settle. It finds Balorson. It settles. Down in the camp a great voice bellows, "WHAT IS ON MY FACE? WHO SAID THAT ABOUT MY MOTHER? WHO RHYMED MY NAME WITH 'PORRIDGE'?" Balorson has three new blisters, and he has taken it very personally.</dialogue>
+            </on-complete>
+        </step>
+        <step id="balorson-objects">
+            <title>Very Personally</title>
+            <description>Balorson of the line of Balor is in a towering rage over his blisters and is looking for the poet responsible. That is you, now. Defeat him in the north of Breifine.</description>
+            <goal>Defeat Balorson in the Fomorian camp in the north of Breifine.</goal>
+            <objectives>
+                <kill target="Balorson"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <dialogue>Balorson topples like a felled oak, still clutching his face. The satire lifts off him, light and pleased with itself, and dissolves into the wind: it has finally hit something, and a satire that has struck true is finished. Far to the south, in Mag Mell, Jahan the merchant names a price and finds, to his great relief, that it does not rhyme.</dialogue>
+            </on-complete>
+        </step>
+        <step id="retraction">
+            <title>Withdrawn, with Apologies</title>
+            <description>Return to Grainne of the Sharp Tongue in Mag Mell and tell her the satire has struck true at last.</description>
+            <goal>Tell Grainne in Mag Mell, Lough Derg, that the satire struck true.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-hib-grainne">
+                    <on-interact>
+                        <actions>
+                            <emote name="Bow" />
+                            <say-to-player target="event-player">It struck true? On a Fomorian? Then it is done, and done well, and nobody will ever let me forget it. Here. My original, every line struck out and signed. A file's retraction is a rare thing; the last one was three hundred years ago and the poet died of embarrassment. I intend to live. Keep it, and if anyone ever asks you for a poem, ask them for both shoes first.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-hib-grainne" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="75000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="follies_hib_retracted_verse"
+              count="1" />
+    </rewards>
+</quest>

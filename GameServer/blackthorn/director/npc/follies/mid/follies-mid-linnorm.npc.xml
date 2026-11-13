@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="follies-mid-linnorm"
+     version="1"
+     name="Raumarik Linnorm"
+     model="458"
+     level="52"
+     size="90"
+     realm="0"
+     speed="200"
+     healthMultiplier="4"
+     bodyType="Dragon"
+     meleeDamageType="Crush"
+     guild="Coiled Beneath the Old Tales">
+    <behaviors>
+        <aggressive aggroLevel="100"
+                    aggroRange="1200" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <emote name="Roar" />
+            <broadcast radius="2000">The linnorm uncoils from the rubble, every scale of it older than the first verse ever sung. It looks at Bjarki. It looks at you. It decides to start with you.</broadcast>
+        </actions>
+    </on-aggro>
+    <cue id="linnorm-coil">
+        <conditions>
+            <in-combat />
+            <has-target />
+        </conditions>
+        <repeat every="18s">
+            <play-effect effectId="5955"
+                         target="self"
+                         radius="2000" />
+            <broadcast radius="2000">The linnorm draws its coils in tight. Get out from under it before it rolls!</broadcast>
+            <area-damage target="self"
+                         radius="450"
+                         healthPercent="25"
+                         delay="4s"
+                         effectId="5955" />
+        </repeat>
+    </cue>
+    <on-combat-end>
+        <actions>
+            <restore-health />
+            <return-to-spawn />
+        </actions>
+    </on-combat-end>
+    <on-death>
+        <actions>
+            <broadcast radius="2000">The linnorm shudders the whole length of itself and lies still. The old tales have one serpent fewer in them.</broadcast>
+        </actions>
+    </on-death>
+</npc>

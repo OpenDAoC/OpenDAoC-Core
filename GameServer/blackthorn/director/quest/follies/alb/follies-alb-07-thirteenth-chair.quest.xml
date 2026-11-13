@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-alb-07"
+       version="1"
+       name="The Late King's Effects 7: Chair, Thirteenth, Perilous"
+       category="Journal"
+       startNpcId="follies-alb-ambrose"
+       minLevel="35"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-alb-08">
+    <summary>The Round Table's chairs are all accounted for but one: the Siege Perilous, sent to Lyonesse to be re-upholstered. Find it, sit in it, and survive the claimants.</summary>
+    <story>One seat at the Round Table was kept empty for the knight who would achieve the Grail. Any other who sat in it was destroyed. Some time after Camlann, a steward with more thrift than sense sent it out to be re-covered. Ambrose's form asks only one question about it: "Condition?" To answer, somebody has to sit down.</story>
+    <notes>Lyonesse has no friendly realm NPCs, so the witness is Adaliae Ruthic 982fbb21 (Merchant, Cornwall Station, next zone east). Chair object uses Desk and Chair Prop 3559 (desk_prop.nif) since worldobject has no chair and housing chair models (1348 etc.) draw as loot bags outside a house; placed near the Lyonesse shepherds (334970/660920/2821). Claimants are follies-alb-unworthy-claimant (realm 0, level 35, aggressive).</notes>
+    <items>
+        <item id="follies_alb_worthy_cert" name="Certificate of Provisional Worthiness" model="498" description="The bearer sat in the Siege Perilous and was not destroyed, pending further enquiries. Not valid for Grails." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <quest-completed questId="follies-alb-06" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The chair destroys the unworthy, and at your level that is everyone. Come back at level {level}.</too-low>
+        <completed>I sat in an ordinary chair today and was a little disappointed when nothing happened. You've ruined chairs for me.</completed>
+    </giver-replies>
+    <on-abandon>
+        <remove-item itemId="follies_alb_worthy_cert" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="item-seven">
+            <title>Chairs, Round, Thirteen</title>
+            <description>Ask Ambrose Tallyworth in Cotswold about item seven: the Round Table's missing chair.</description>
+            <goal>Speak with Ambrose Tallyworth in Cotswold, Camelot Hills.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-alb-ambrose">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Item seven: the Round Table and its chairs. Every chair counted but one, the Siege Perilous. It destroys anyone unworthy who sits in it. A steward sent it to Lyonesse to be re-covered, because the old cover was "a bit grim". I need its condition. That means someone must sit in it. I have nominated you. I nominated myself first, to be fair, and then I fainted, which I think counts as a recusal.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-alb-ambrose" />
+            </objectives>
+        </step>
+        <step id="ask-locals">
+            <title>Where the Chair Went</title>
+            <description>Ask Adaliae Ruthic at Cornwall Station, on the road to Lyonesse, about [the empty chair].</description>
+            <goal>Whisper "the empty chair" to Adaliae Ruthic at Cornwall Station.</goal>
+            <npc-behaviors>
+                <npc npcId="982fbb21-98bf-4206-9e37-569c0f7fdc30">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You've the look of someone sent by a clerk. If you're after [the empty chair], you won't be the first. You might be the first to come back.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the empty chair">
+                        <actions>
+                            <say-to-player target="event-player">The empty chair. My family's trade was upholstery before it was merchanting, and the story goes we took a royal commission once: one chair, very grim, to be re-covered. A great-great-something-grandmother carried it west into Lyonesse, work desk and all, to finish it where nobody would sit on it while the glue dried. She came back. The chair didn't. Out past the farmsteads, by the shepherds. Don't sit down unless you mean it.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="982fbb21-98bf-4206-9e37-569c0f7fdc30" phrase="the empty chair" />
+            </objectives>
+        </step>
+        <step id="sit-down">
+            <title>Take a Seat</title>
+            <description>Find the Siege Perilous, still pulled up to the upholsterer's desk out by the shepherds of Lyonesse, and sit in it.</description>
+            <goal>Sit in the Siege Perilous in Lyonesse.</goal>
+            <objectives>
+                <interact-object target="follies-alb-07-siege-perilous" />
+            </objectives>
+            <on-complete>
+                <play-effect effectId="208" />
+                <message>You sit. The chair is extremely comfortable. That is the first warning. The second is the sound of armour, lots of it, coming from every direction at once, and voices crying that the seat is theirs.</message>
+            </on-complete>
+        </step>
+        <step id="hold-the-seat">
+            <title>Hold the Seat</title>
+            <description>Every unworthy knight who ever wanted the Siege Perilous has come back to dispute it. Hold the chair for ninety heartbeats and send six claimants packing.</description>
+            <goal>Hold the Siege Perilous for 1:30 and defeat 6 unworthy claimants in Lyonesse.</goal>
+            <on-start>
+                <spawn-npc-director definitionId="follies-alb-unworthy-claimant" count="2" radius="350" />
+                <spawn-npc-director definitionId="follies-alb-unworthy-claimant" count="2" radius="350" delay="00:00:30" />
+                <spawn-npc-director definitionId="follies-alb-unworthy-claimant" count="2" radius="350" delay="00:01:00" />
+            </on-start>
+            <objectives>
+                <timer duration="00:01:30" />
+                <kill mobId="follies-alb-unworthy-claimant" count="6" />
+            </objectives>
+            <on-complete>
+                <message>The last claimant fades away still explaining that he was very nearly worthy. The chair gives a faint creak of what might be approval.</message>
+            </on-complete>
+        </step>
+        <step id="the-verdict">
+            <title>The Chair's Verdict</title>
+            <description>Sit in the Siege Perilous once more and hear its verdict.</description>
+            <goal>Sit in the Siege Perilous in Lyonesse again.</goal>
+            <objectives>
+                <interact-object target="follies-alb-07-siege-perilous" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_alb_worthy_cert" count="1" />
+                <message>Letters burn themselves into the new upholstery and then, considerately, onto a sheet of parchment you did not know you had: "PROVISIONALLY WORTHY. PENDING FURTHER ENQUIRIES. NOT VALID FOR GRAILS."</message>
+            </on-complete>
+        </step>
+        <step id="report-condition">
+            <title>Condition: Perilous</title>
+            <description>Bring the Certificate of Provisional Worthiness to Ambrose Tallyworth in Cotswold.</description>
+            <goal>Give the certificate to Ambrose Tallyworth in Cotswold.</goal>
+            <objectives>
+                <deliver-item npcId="follies-alb-ambrose" itemId="follies_alb_worthy_cert" />
+            </objectives>
+            <on-complete>
+                <say npcId="follies-alb-ambrose">You sat in it. And you're here. All of you? Count your fingers. Ten? Good. Chair, thirteenth, perilous: present, re-covered, and frankly in better condition than me. I've put the boots on. I walked to the well. Nothing destroyed me. I'm going to try the next village.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic" money="36750" realmPoints="0" bountyPoints="0" />
+</quest>

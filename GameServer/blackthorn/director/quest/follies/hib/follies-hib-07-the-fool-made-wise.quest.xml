@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-hib-07"
+       version="1"
+       name="A Satire Most Unkind VII: The Fool Made Wise"
+       category="Journal"
+       startNpcId="dff3789d-23e6-42e9-b85a-9598821c1c9e"
+       minLevel="35"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-hib-08">
+    <summary>The satire landed on the Amadan, the fool of the sidhe, and called him wise. He has taken it very badly. Hunt him down in the hills above Basar.</summary>
+    <story>The Amadan is the fool of the sidhe; one touch from him and a man is a fool for life. In the hills of Connacht north-east of Basar, Grainne's satire found him and, in its cruellest voice, called him "wise". For a fool there is no worse insult. Now the Amadan stalks the hills in a rage, and every poor soul he touches comes away talking perfect good sense. The people of Basar find this far more frightening than madness.</story>
+    <items>
+        <item id="follies_hib_amadan_bell"
+              name="The Amadan's Bell"
+              model="3500"
+              description="A fool's bell, dented. When it rings it makes a sound like someone saying 'well, actually'." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <quest-completed questId="follies-hib-06" />
+    </eligibility>
+    <on-accept>
+        <message>A crow brings a note from Grainne: "It called the Amadan WISE? That is not satire, that is cruelty. I am almost impressed. Almost."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="follies_hib_amadan_bell"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="sensible-folk">
+            <title>A Plague of Good Sense</title>
+            <description>Eruven of Basar has news from the hills, and he does not like it. Hear him out.</description>
+            <goal>Speak with Eruven in Basar, Connacht.</goal>
+            <npc-behaviors>
+                <npc npcId="dff3789d-23e6-42e9-b85a-9598821c1c9e">
+                    <on-interact>
+                        <actions>
+                            <emote name="Startled" />
+                            <say-to-player target="event-player">The touched ones up in the hills used to dance and gibber, and you knew where you were. This morning one of them told me to save a tenth of my wages and never lend money to a cousin. Sound advice! From a madman! It is the Amadan's doing. Something has made him wise, and he is furious about it, and he is touching everyone. Go north-east into the hills. Bring me some peace and nonsense.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="dff3789d-23e6-42e9-b85a-9598821c1c9e" />
+            </objectives>
+        </step>
+        <step id="sensible-touched">
+            <title>Wise Words from the Touched</title>
+            <description>The amadan touched in the hills north-east of Basar are wandering about giving excellent advice. Put a stop to it.</description>
+            <goal>Defeat 4 amadan touched in the hills north-east of Basar, Connacht.</goal>
+            <objectives>
+                <kill target="amadan touched"
+                      match="name"
+                      count="4" />
+            </objectives>
+            <on-progress>
+                <message>As it falls, the touched one says calmly, "You should really stretch before a fight like this."</message>
+            </on-progress>
+            <on-complete>
+                <message>The last of them dies with the words "measure twice, cut once" on its lips. A trail of bad dancing leads further up the hill.</message>
+            </on-complete>
+        </step>
+        <step id="fools-ring">
+            <title>The Trampled Ring</title>
+            <description>Follow the trail to the ring of trampled earth where the Amadan has been dancing in a rage, and search it.</description>
+            <goal>Search the trampled fool's ring in the hills north-east of Basar, Connacht.</goal>
+            <objectives>
+                <interact-object target="follies-hib-07-fools-ring" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_hib_amadan_bell"
+                           count="1" />
+                <message>In the middle of the ring lies the Amadan's bell, flung down in temper. Scratched in the mud around it, in a furious hand, are the words: I AM NOT WISE. I AM NOT. I AM NOT. Somewhere further up the hill, something is sulking.</message>
+            </on-complete>
+        </step>
+        <step id="hunt-the-amadan">
+            <title>The Fool of the Sidhe</title>
+            <description>The Amadan himself prowls the hills north-east of Basar. Find him and defeat him before he makes the whole of Connacht sensible.</description>
+            <goal>Defeat the Amadan in the hills north-east of Basar, Connacht.</goal>
+            <objectives>
+                <kill target="Amadan"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <dialogue>The Amadan falls, insisting to the last that he is a complete idiot. As he goes, Grainne's satire peels off him like a wet leaf and hovers in the air. "You will regret this," it hisses. "I know my rights. A satire may not be unmade without a hearing." Then it shoots away south-west, towards the Shannon Estuary, where the filid hold their courts.</dialogue>
+            </on-complete>
+        </step>
+        <step id="ring-for-eruven">
+            <title>Peace and Nonsense</title>
+            <description>Give the Amadan's Bell to Eruven in Basar so the town will hear the next fool coming.</description>
+            <goal>Give the Amadan's Bell to Eruven in Basar, Connacht.</goal>
+            <npc-behaviors>
+                <npc npcId="dff3789d-23e6-42e9-b85a-9598821c1c9e">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Is it done? Is the world foolish again?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="follies_hib_amadan_bell">
+                        <actions>
+                            <emote name="Cheer" />
+                            <say-to-player target="event-player">His bell! I shall hang it over the gate. Hark: well, actually. Ha! A satire that wants a hearing, you say? Then it has gone to Filidh Mairtin on the Shannon shore. He judges every quarrel between poets. I would not want to be your Grainne. I hear Mairtin fines by the syllable.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="dff3789d-23e6-42e9-b85a-9598821c1c9e"
+                              itemId="follies_hib_amadan_bell" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="36750"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

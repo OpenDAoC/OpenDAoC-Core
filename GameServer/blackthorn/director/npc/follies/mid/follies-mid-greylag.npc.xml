@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="follies-mid-greylag"
+     version="1"
+     name="furious greylag"
+     model="455"
+     level="15"
+     size="22"
+     realm="0"
+     speed="230"
+     bodyType="Animal"
+     meleeDamageType="Thrust"
+     guild="Svealand Goose-Muster">
+    <behaviors>
+        <aggressive aggroLevel="100"
+                    aggroRange="1500" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <broadcast radius="1200">The furious greylag lowers its head like a spear and charges, honking a war-cry older than Jordheim.</broadcast>
+        </actions>
+    </on-aggro>
+    <on-death>
+        <actions>
+            <broadcast radius="1000">The greylag falls in a burst of feathers. Somewhere, very far away, Bjarki shivers.</broadcast>
+        </actions>
+    </on-death>
+</npc>

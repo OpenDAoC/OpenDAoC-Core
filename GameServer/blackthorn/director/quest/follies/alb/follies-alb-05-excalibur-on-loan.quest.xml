@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-alb-05"
+       version="1"
+       name="The Late King's Effects 5: Sword, Royal, On Loan to a Lake"
+       category="Journal"
+       startNpcId="follies-alb-ambrose"
+       minLevel="25"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-alb-06">
+    <summary>Excalibur is "on loan to a lake". The Exchequer does not recognise lakes as persons. Get the loan acknowledged in Cornwall, at the old pool on the moor, by someone or something that can sign.</summary>
+    <story>Sir Bedivere threw Excalibur back, a hand in white samite caught it, and nobody filed a receipt. The Exchequer will accept the sword as "on loan" only against a signed acknowledgement from the borrower. The borrower is water. In Cornwall they say it was the pool up on the moor. Ambrose has drafted the form anyway, with a space marked "Lake (or Lake's Representative)".</story>
+    <notes>Lore: Dozmary Pool on Bodmin Moor, Cornwall, is the Cornish lake of Excalibur's return; Avalon Marsh mobs here are only level 3-15, so the chapter uses Cornwall. Eva Aldar 960ee797 and Commander Hayward c8a03e0b at Cornwall Station; Brice Yarley b4f465f8 at Yarley's Farm. moor boogey: 70 rows, level 25-28, around 390816/668133. Rail object model 3400 (fence). Cornwall has no pool or lake (zone006 water is ocean only, height 2700), so the text says the pool sank into the peat and only damp is left.</notes>
+    <items>
+        <item id="follies_alb_loan_form" name="Acknowledgement of Loan (Unsigned)" model="498" description="Borrower: Lake. Item: sword, royal, one. Term: until needed. Signature: ______." />
+        <item id="follies_alb_loan_signed" name="Acknowledgement of Loan (Damp)" model="498" description="Signed with a perfect wet ring and witnessed. The ink has run into the shape of a small fish." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <quest-completed questId="follies-alb-04" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The Cornish moor is no place for a junior signatory. Come back at level {level}.</too-low>
+        <completed>The loan stands. Interest: one fish per century, waived. I waived something. Me. I had to sit down afterwards.</completed>
+    </giver-replies>
+    <on-abandon>
+        <remove-item itemId="follies_alb_loan_form" count="1" />
+        <remove-item itemId="follies_alb_loan_signed" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="item-five">
+            <title>Borrower: Water</title>
+            <description>Ask Ambrose Tallyworth in Cotswold about item five: Excalibur.</description>
+            <goal>Speak with Ambrose Tallyworth in Cotswold, Camelot Hills.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-alb-ambrose">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Item five: sword, royal, Excalibur. Location: a lake. Status: on loan. Now, the Exchequer does not recognise lakes as persons. A lake cannot sign, cannot be summoned, and cannot be fined, which I think is a great pity in several cases. But the Cornish say the sword went back into the pool up on their moor. Find someone in Cornwall who can sign for the lake. Here is the form. Do not let it get wet. Well. Let it get wet in the right way.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-alb-ambrose" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_alb_loan_form" count="1" />
+            </on-complete>
+        </step>
+        <step id="who-signs">
+            <title>Who Signs for Water</title>
+            <description>Ask Eva Aldar at Cornwall Station who may [sign for the lake].</description>
+            <goal>Whisper "sign for the lake" to Eva Aldar at Cornwall Station.</goal>
+            <npc-behaviors>
+                <npc npcId="960ee797-d403-491a-887f-9bc2e5024af9">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">That's an Exchequer form. I can smell the ink from here. What is it you want? Someone to [sign for the lake]?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="sign for the lake">
+                        <actions>
+                            <emote name="Laugh" />
+                            <say-to-player target="event-player">Sign for the lake? Which lake? Oh. The pool up on the moor, the one they say took the sword back. What is left of it. Nobody signs for that pool. The Yarleys out west have farmed beside the moor since before the King was crowned. Brice Yarley talks to it. Mostly to complain about the boogeys.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="960ee797-d403-491a-887f-9bc2e5024af9" phrase="sign for the lake" />
+            </objectives>
+        </step>
+        <step id="the-terms">
+            <title>Terms of the Loan</title>
+            <description>Brice Yarley, at Yarley's Farm in western Cornwall, claims to speak for the pool on the moor. Negotiate the [terms].</description>
+            <goal>Whisper "terms" to Brice Yarley at Yarley's Farm, Cornwall.</goal>
+            <npc-behaviors>
+                <npc npcId="b4f465f8-1776-4c26-80ff-fd4e23a7a6be">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Yarleys have farmed beside that moor since before the King was crowned. If anyone speaks for the pool, it's a Yarley. The pool itself won't talk to the Crown. So: what [terms]?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="terms">
+                        <actions>
+                            <say-to-player target="event-player">The pool's terms, then. One: the sword stays until the King asks for it himself, in person, no clerks. Two: no Exchequer men fishing in it. Three, and this one's mine: clear the moor boogeys off it. Mind, you'll see no water. The pool sank into the peat long before my grandfather, and only the damp is left, but the boogeys tramp about on top of it and it won't put its mark to anything while it's being trodden on. Then lay your paper on the old rail where its edge used to be, and wait.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="b4f465f8-1776-4c26-80ff-fd4e23a7a6be" phrase="terms" />
+            </objectives>
+        </step>
+        <step id="clear-the-water">
+            <title>Clear Ground, Clear Terms</title>
+            <description>The sunken pool will not put its mark to anything while moor boogeys tramp about on top of it. Slay six on the Cornish moor.</description>
+            <goal>Slay 6 moor boogeys in Cornwall.</goal>
+            <objectives>
+                <kill target="moor boogey" match="name" count="6" />
+            </objectives>
+        </step>
+        <step id="the-mark">
+            <title>The Lake's Mark</title>
+            <description>Lay the Acknowledgement of Loan on the old rail on the moor, where the pool's edge used to be, out among the moor boogeys, and let the lake make its mark.</description>
+            <goal>Use the old rail on the moor in Cornwall.</goal>
+            <objectives>
+                <interact-object target="follies-alb-05-mooring-post" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="follies_alb_loan_form" count="1" />
+                <give-item itemId="follies_alb_loan_signed" count="1" />
+                <message>You lay the form on the rail. Damp rises out of the peat at the foot of the rail, climbs the wood like a slow, cold blush, crosses the parchment, and leaves behind one perfect wet ring exactly in the signature box. Then, politely, it sinks back into the moor where it came from.</message>
+            </on-complete>
+        </step>
+        <step id="witnessed">
+            <title>Witnessed</title>
+            <description>A signature needs a witness. Show the damp form to Commander Hayward at Cornwall Station and ask them to [witness] it.</description>
+            <goal>Whisper "witness" to Commander Hayward at Cornwall Station.</goal>
+            <npc-behaviors>
+                <npc npcId="c8a03e0b-cf81-4a84-94dc-f4d551c1e76e">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Why is that paper wet? Why are you holding it out to me like that? Do you want me to [witness] something?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="witness">
+                        <actions>
+                            <say-to-player target="event-player">A wet ring. In the signature box. Signed by a pool. I have witnessed a great many things in Cornwall, but this is the first time I have had to write "witnessed, damp". There. Witnessed, damp. Now please stop dripping on my boots.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="c8a03e0b-cf81-4a84-94dc-f4d551c1e76e" phrase="witness" />
+            </objectives>
+        </step>
+        <step id="file-loan">
+            <title>On Loan, Officially</title>
+            <description>Bring the damp Acknowledgement of Loan to Ambrose Tallyworth in Cotswold.</description>
+            <goal>Give the Acknowledgement of Loan to Ambrose Tallyworth in Cotswold.</goal>
+            <objectives>
+                <deliver-item npcId="follies-alb-ambrose" itemId="follies_alb_loan_signed" />
+            </objectives>
+            <on-complete>
+                <say npcId="follies-alb-ambrose">A wet ring. In the box. Witnessed. It is the most beautiful signature I have ever filed. Sword, royal, on loan, acknowledged. Borrower: lake, by its mark. You know, I have decided the Exchequer may recognise a lake after all. Just this one. Don't tell the Exchequer.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic" money="18750" realmPoints="0" bountyPoints="0" />
+</quest>

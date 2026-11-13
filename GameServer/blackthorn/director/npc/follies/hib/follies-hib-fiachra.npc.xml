@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="follies-hib-fiachra"
+     version="1"
+     name="Fiachra the Unfortunately Honest"
+     model="339"
+     level="32"
+     size="46"
+     realm="3"
+     speed="180"
+     protectFromNpcAttacks="true"
+     guild="Disgraced Siabra">
+    <spawn regionId="241"
+           x="371250"
+           y="721300"
+           z="4948"
+           heading="3072" />
+    <equipment>
+        <item slot="TorsoArmor"
+              model="403"
+              color="39" />
+        <item slot="LegsArmor"
+              model="404"
+              color="39" />
+        <item slot="ArmsArmor"
+              model="405"
+              color="39" />
+        <item slot="HandsArmor"
+              model="406"
+              color="43" />
+        <item slot="FeetArmor"
+              model="407"
+              color="43" />
+        <item slot="Cloak"
+              model="57"
+              color="39" />
+        <item slot="TwoHandWeapon"
+              model="468"
+              color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Hello. I am a siabra. I am hiding from my own clan because I can no longer tell a lie. Also your boots are muddy and that hat does nothing for you. Sorry. I cannot stop.</say-to-player>
+        </actions>
+    </on-interact>
+    <cue id="fiachra-confesses">
+        <repeat minimum="4m"
+                maximum="8m">
+            <broadcast radius="700">Fiachra the Unfortunately Honest tries to say "I am not here", and instead says "I am here, behind this tussock, and I am frightened."</broadcast>
+        </repeat>
+    </cue>
+</npc>

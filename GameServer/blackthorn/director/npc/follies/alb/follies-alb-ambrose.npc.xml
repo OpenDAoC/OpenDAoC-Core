@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="follies-alb-ambrose"
+     version="1"
+     name="Ambrose Tallyworth"
+     model="9"
+     level="20"
+     size="44"
+     realm="1"
+     speed="160"
+     guild="Under-Assessor, Royal Exchequer"
+     thinkInterval="2000">
+    <spawn regionId="239" x="560950" y="511750" z="2290" heading="2048" />
+    <equipment>
+        <item slot="TorsoArmor" model="58" color="0" />
+        <item slot="FeetArmor" model="143" color="0" />
+        <item slot="HandsArmor" model="142" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Ambrose Tallyworth, Under-Assessor to the Royal Exchequer, Cotswold office, which is this table. Mind the ledgers. They are in order. I am very nearly in order myself.</say-to-player>
+        </actions>
+    </on-interact>
+    <cue id="follies-alb-ambrose-bark">
+        <repeat minimum="4m" maximum="8m">
+            <broadcast radius="700">Ambrose counts under his breath, loses his place, and begins again from one.</broadcast>
+        </repeat>
+    </cue>
+</npc>

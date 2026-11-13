@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-mid-02"
+       version="1"
+       name="The Saga of Bjarki II: The Goose Rumour"
+       category="Journal"
+       startNpcId="follies-mid-sigvor"
+       minLevel="10"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-mid-03">
+    <summary>A rumour is going round the Vale that Bjarki once ran from a goose. A saga cannot survive a rumour like that. Trace it from Mularn to Haggerfel and find out who started it.</summary>
+    <story>The goat verse went down well at the tavern, until somebody at the back shouted "Ask him about the goose!" and the whole room laughed. Now the story is everywhere: Bjarki the Adequate, chased the length of Mularn by a single goose. Sigvor needs to know who is spreading it before it reaches Jordheim, where people buy sagas. A skald can survive a bad rhyme. She cannot survive a hero who loses to poultry.</story>
+    <notes>Vale of Mularn: Mularn and Haggerfel. Existing NPCs: Kalbin, Healer of Mularn (cc5f2dad-e4a9-45cb-ae57-b52001d8bba1); Skjald, Mularn Town Guide (22825929-9093-4789-b8e8-efd10c937167); Yolafson, Stable Master of Haggerfel (4c8daed5-a357-40f3-8eee-3ddd9f5c09f4); Hilde, Smith of Haggerfel (d82e2877-fb74-44e1-b25a-c2ace0ea7f00). Objects: follies-mid-02-tavern-barrel (Mularn tavern), follies-mid-02-down-sacks (Haggerfel smithy). Pay-off: the source is Bjarki's own proud mother.</notes>
+    <eligibility>
+        <realm value="Midgard" />
+        <quest-completed questId="follies-mid-01" />
+    </eligibility>
+    <on-accept>
+        <message>Sigvor closes her book with a snap. "Find the mouth this rumour came out of. Then we will see about closing it."</message>
+    </on-accept>
+    <on-decline>
+        <message>Sigvor mutters, "Fine. I will rhyme 'goose' with 'excuse' and hope nobody notices."</message>
+    </on-decline>
+    <steps>
+        <step id="the-heckler">
+            <title>The Heckler</title>
+            <description>Somebody at the Mularn tavern shouted about a goose. Look over the tavern's ale barrels for the joke's first draft, and ask Kalbin the healer, who hears everyone's troubles.</description>
+            <goal>Search the scratched barrel by the Mularn tavern and ask Kalbin the healer in Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="cc5f2dad-e4a9-45cb-ae57-b52001d8bba1">
+                    <on-interact>
+                        <actions>
+                            <emote name="Shrug" />
+                            <say-to-player target="event-player">A healer keeps confidences. I will only say that last spring I dressed a young man's bitten ankle, and the bite was beak-shaped, and he made me promise never to tell. Ask me [who spread it] and I will tell you I did not.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="who spread it">
+                        <actions>
+                            <say-to-player target="event-player">Not me. I heard it from Skjald, the town guide. He tells every newcomer the sights of Mularn, and lately the sights include "where Bjarki ran past the bind stone, screaming".</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-object target="follies-mid-02-tavern-barrel" />
+                <whisper-npc npcId="cc5f2dad-e4a9-45cb-ae57-b52001d8bba1"
+                             phrase="who spread it"
+                             prompt="Kalbin keeps confidences, mostly. Ask him [who spread it]." />
+            </objectives>
+        </step>
+        <step id="the-guide">
+            <title>The Guided Tour</title>
+            <description>Kalbin says Skjald, Mularn's town guide, has added the goose to his tour of the sights. Question him.</description>
+            <goal>Question Skjald, the town guide, in Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="22825929-9093-4789-b8e8-efd10c937167">
+                    <on-interact>
+                        <actions>
+                            <emote name="Present" />
+                            <say-to-player target="event-player">Welcome to Mularn! On your left, the bind stone. On your right, the spot where Bjarki fled the goose. Very popular, the goose spot. Where did I hear it? From Yolafson, the stable master over in Haggerfel. Ask me [is it true] and I will tell you a guide never asks that.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="is it true">
+                        <actions>
+                            <emote name="Laugh" />
+                            <say-to-player target="event-player">True? It is a sight. Sights do not have to be true, they have to be pointed at. Go to Haggerfel, north of here, and ask Yolafson.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="22825929-9093-4789-b8e8-efd10c937167"
+                             phrase="is it true"
+                             prompt="Skjald has made the goose part of his tour. Ask him [is it true]." />
+            </objectives>
+        </step>
+        <step id="haggerfel">
+            <title>The Haggerfel Connection</title>
+            <description>Ride north to Haggerfel and ask Yolafson the stable master where he heard about the goose.</description>
+            <goal>Question Yolafson, the stable master in Haggerfel, Vale of Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="4c8daed5-a357-40f3-8eee-3ddd9f5c09f4">
+                    <on-interact>
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">The goose? Everyone in Haggerfel knows the goose. Hilde the smith keeps its down in sacks behind her forge, if you can believe it. She says a woman from Mularn sold them to her. Proud sort of woman. Talked about her son the whole time.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="4c8daed5-a357-40f3-8eee-3ddd9f5c09f4" />
+            </objectives>
+        </step>
+        <step id="the-sacks">
+            <title>Down to the Truth</title>
+            <description>Search the sacks of goose down behind Hilde's forge in Haggerfel, then ask Hilde who sold them to her.</description>
+            <goal>Search the down sacks and ask Hilde the smith in Haggerfel who sold them.</goal>
+            <npc-behaviors>
+                <npc npcId="d82e2877-fb74-44e1-b25a-c2ace0ea7f00">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Best pillow down in the Vale. Ask me [who sold it] if you must know.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="who sold it">
+                        <actions>
+                            <emote name="Laugh" />
+                            <say-to-player target="event-player">Bjarki's mother. She told me the whole story while I counted out the silver. "My boy ran from that goose for a mile," she said, "and the goose never caught him. Fastest lad in Mularn." She was very proud. She told everyone at the well, too.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-object target="follies-mid-02-down-sacks" />
+                <whisper-npc npcId="d82e2877-fb74-44e1-b25a-c2ace0ea7f00"
+                             phrase="who sold it"
+                             prompt="Hilde bought the goose down from someone. Ask her [who sold it]." />
+            </objectives>
+        </step>
+        <step id="the-patron">
+            <title>The Patron</title>
+            <description>Ask Bjarki in Mularn about the goose, then tell Sigvor who started the rumour.</description>
+            <goal>Ask Bjarki, then tell Sigvor in Mularn that it was his mother.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-mid-bjarki">
+                    <on-interact>
+                        <actions>
+                            <emote name="Blush" />
+                            <say-to-player target="event-player">It was a very large goose. Mother says I ran a mile. It was not a mile. It was nearer two. She is proud of the wrong part, I think.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="follies-mid-sigvor">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Well? Who is the villain? Tell me [it was his mother] if it was his mother. Please do not tell me it was his mother.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="it was his mother">
+                        <actions>
+                            <emote name="Doh" />
+                            <say-to-player target="event-player">The patron. The one person in Midgard I cannot satirise. Very well. The saga will say the goose fled from Bjarki, for a mile, and was never seen again. Which is true, if you stand facing the other way.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-mid-bjarki" />
+                <whisper-npc npcId="follies-mid-sigvor"
+                             phrase="it was his mother"
+                             prompt="Sigvor is braced for bad news. Tell her [it was his mother]." />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="3000"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

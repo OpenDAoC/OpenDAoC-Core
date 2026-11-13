@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-mid-03"
+       version="1"
+       name="The Saga of Bjarki III: Bjarki Holds the Road"
+       category="Journal"
+       startNpcId="follies-mid-bjarki"
+       minLevel="15"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-mid-04">
+    <summary>Every great saga has a hero who holds a road alone against a host. Every autumn a host of greylag geese musters on the road west of Vasudheim. Bjarki has had an idea, and he would like you to carry it out.</summary>
+    <story>Bjarki has been thinking, which his mother says is new. If the saga says the goose fled from him, then the saga had better be right, and the only way to be sure is to beat the geese at last. Every autumn the greylags of East Svealand muster on the road west of Vasudheim and march on the town for its grain. Bjarki has borrowed his uncle's banner and paid a carter to plant it on the road. You will hold the road beneath it. He will be nearby, in the sense that Vasudheim's tavern is nearby.</story>
+    <notes>East Svealand, Vasudheim and the road west of it. Existing NPCs: Barkeep Kanar of Vasudheim (3cb1d156-450b-4d16-84a4-ec5db0d81c0c); Kjell of Vasudheim (c585ed88-58bd-4a8e-bd55-da866ba05609). Object: follies-mid-03-banner at 764400, 747300 (open road, out of guard range). Spawned hostile: follies-mid-greylag (level 15, cockatrice model 455 at small size; there is no goose model in the world). Waves: 3 on planting, 3 at 45 s, 3 at 90 s; hold 2:30 and kill 8.</notes>
+    <eligibility>
+        <realm value="Midgard" />
+        <quest-completed questId="follies-mid-02" />
+    </eligibility>
+    <on-accept>
+        <message>Bjarki shows you an empty banner-sleeve, holding it with both hands as if it might bite. "My uncle's banner is already out on the road. He says not to get it bitten. I said I could not promise that."</message>
+    </on-accept>
+    <on-decline>
+        <message>Bjarki nods, relieved. "Next autumn, then. Or the one after."</message>
+    </on-decline>
+    <steps>
+        <step id="bjarkis-idea">
+            <title>Bjarki's Idea</title>
+            <description>Bjarki in Mularn has a plan for a deed he can at least be near. Ask him about it.</description>
+            <goal>Ask Bjarki in Mularn about holding the road.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-mid-bjarki">
+                    <on-interact>
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">I have read the old sagas. Well, Sigvor read them at me. Heroes are always holding a bridge or a pass or a road against a host. And there is a host. A host of geese, on the Vasudheim road, every autumn. Ask me how we [hold the road].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="hold the road">
+                        <actions>
+                            <emote name="Salute" />
+                            <say-to-player target="event-player">My uncle's banner is already planted on the road west of Vasudheim. A carter put it up for me, and charged extra not to ask why. You stand under it. The geese come. You hold. I will be in Vasudheim, at Barkeep Kanar's, ready to help. From inside. Behind the door. Go and see Kanar first; he knows when the geese march.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="follies-mid-bjarki"
+                             phrase="hold the road"
+                             prompt="Bjarki has a plan. Ask him how you [hold the road]." />
+            </objectives>
+        </step>
+        <step id="vasudheim-tavern">
+            <title>Local Knowledge</title>
+            <description>Ask Barkeep Kanar in Vasudheim, East Svealand, about the geese of the western road, then ask Kjell how a banner is meant to help.</description>
+            <goal>Speak with Barkeep Kanar and Kjell in Vasudheim, East Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="3cb1d156-450b-4d16-84a4-ec5db0d81c0c">
+                    <on-interact>
+                        <actions>
+                            <emote name="Drink" />
+                            <say-to-player target="event-player">The greylag muster? Every autumn, on the west road, right where the old sveawolves den. Our greylags are not your soft Mularn geese: squat, short in the neck, and mean as a dwarf's landlord. They come for the grain carts and they leave with the carters' hats. Your friend Bjarki has sent word to keep my third table free for him. He says he will be guarding it, once he gets here.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="c585ed88-58bd-4a8e-bd55-da866ba05609">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A banner? Against geese? It will work. A greylag cannot stand a flag. It takes them as a challenge from a bigger goose. Stand under it, and every goose on the road will come to see off the rival. Ask me [what then] if you like.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="what then">
+                        <actions>
+                            <emote name="Shrug" />
+                            <say-to-player target="event-player">Then you have every goose on the road coming at you at once, which was the plan, apparently. Do not let them reach the banner. Hold until they give up.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="3cb1d156-450b-4d16-84a4-ec5db0d81c0c" />
+                <whisper-npc npcId="c585ed88-58bd-4a8e-bd55-da866ba05609"
+                             phrase="what then"
+                             prompt="Kjell thinks the banner will work. Ask him [what then]." />
+            </objectives>
+        </step>
+        <step id="plant-the-banner">
+            <title>Raise the Banner</title>
+            <description>Bjarki's borrowed banner already stands on the road west of Vasudheim, near the sveawolf dens. Give it a shake so the geese can see it. They will come.</description>
+            <goal>Shake out Bjarki's banner on the road west of Vasudheim, East Svealand.</goal>
+            <objectives>
+                <interact-object target="follies-mid-03-banner" />
+            </objectives>
+            <on-complete>
+                <dialogue>You set the pole straight and shake the banner out. It flaps once. From somewhere over the hill comes a single honk, then a hundred. The muster has seen it.</dialogue>
+            </on-complete>
+        </step>
+        <step id="hold-the-road">
+            <title>Hold the Road</title>
+            <description>The greylag muster is coming for the banner. Hold the road beneath it until the muster breaks, and cut down the furious greylags as they come.</description>
+            <goal>Hold the road at Bjarki's banner and kill 8 furious greylags, west of Vasudheim.</goal>
+            <on-start>
+                <spawn-npc-director definitionId="follies-mid-greylag" count="3"
+                                    regionId="240" x="764900" y="747700" z="4552" heading="3072" />
+                <spawn-npc-director definitionId="follies-mid-greylag" count="3"
+                                    regionId="240" x="764000" y="747850" z="4552" heading="1024"
+                                    delay="00:00:45" />
+                <spawn-npc-director definitionId="follies-mid-greylag" count="3"
+                                    regionId="240" x="764750" y="746800" z="4552" heading="0"
+                                    delay="00:01:30" />
+                <message>The first greylags crest the rise, heads low, wings wide. Another flight is circling behind them.</message>
+            </on-start>
+            <objectives>
+                <timer duration="00:02:30" />
+                <kill mobId="follies-mid-greylag"
+                      count="8" />
+            </objectives>
+            <on-complete>
+                <dialogue>The muster is broken. Any greylag still on the road is fighting on out of pure spite, which is the greylag way. The road is held. From the direction of Vasudheim, very faintly, someone cheers from inside a building.</dialogue>
+            </on-complete>
+        </step>
+        <step id="tell-bjarki">
+            <title>The Road Is Held</title>
+            <description>Tell Barkeep Kanar in Vasudheim the road is clear, let Aud the healer look at your goose bites, then tell Bjarki back in Mularn that it was geese, a great many geese.</description>
+            <goal>See Barkeep Kanar and Aud in Vasudheim, then tell Bjarki in Mularn the road is held.</goal>
+            <npc-behaviors>
+                <npc npcId="d0677f9f-979c-40ad-9297-e74215837cd3">
+                    <on-interact>
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">Goose bites. Eleven of them, and one on the elbow I do not understand at all. Hold still. Your friend came in earlier for the same salve. He had no bites. He said he wanted to be ready.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="3cb1d156-450b-4d16-84a4-ec5db0d81c0c">
+                    <on-interact>
+                        <actions>
+                            <emote name="Cheer" />
+                            <say-to-player target="event-player">The grain carts are rolling! Free ale for the hero of the west road. Bjarki has already claimed it. He ran back to Mularn to tell his mother before you could get here.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="follies-mid-bjarki">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I told Mother we held the road! We did, did we not? What was it like? Tell me [it was geese]. I need to hear it from someone who saw them.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="it was geese">
+                        <actions>
+                            <emote name="Stagger" />
+                            <say-to-player target="event-player">All of them? At once? And you stood there? I... I need to sit down. No. No, I will stand. A man who held a road should stand. I will stand for nearly a minute.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="3cb1d156-450b-4d16-84a4-ec5db0d81c0c" />
+                <interact-npc npcId="d0677f9f-979c-40ad-9297-e74215837cd3" />
+                <whisper-npc npcId="follies-mid-bjarki"
+                             phrase="it was geese"
+                             prompt="Bjarki wants to hear it from a witness. Tell him [it was geese]." />
+            </objectives>
+            <on-complete>
+                <say npcId="follies-mid-sigvor">"Upon the west road Bjarki stood; the geese came on as geese will do." Mother is going to love it. Bjarki, sit down before you fall down.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="6750"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

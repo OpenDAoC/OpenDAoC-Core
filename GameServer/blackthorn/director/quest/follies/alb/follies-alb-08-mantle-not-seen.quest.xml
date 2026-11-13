@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-alb-08"
+       version="1"
+       name="The Late King's Effects 8: Mantle, Royal, Not Seen"
+       category="Journal"
+       startNpcId="follies-alb-ambrose"
+       minLevel="40"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-alb-09">
+    <summary>Gwenn, the King's mantle, makes its wearer unseen. Its ledger entry reads "not seen", which is either a loss or a glowing report. Search the Pennine Mountains for a cloak nobody can look at.</summary>
+    <story>Among Arthur's treasures was the mantle Gwenn: whoever is under it sees all and is seen by none. Its entry in Schedule IX says only "not seen", in the hand of a clerk who may have been making a joke and may not. Something in the Pennine Mountains has been counting the stores of Caer Sursbrooke without being there. Ambrose suspects the mantle. He also suspects the clerk.</story>
+    <notes>Caer Sursbrooke's Quartermaster 96458e15 (Pennine Mountains, 581372/366480). hill scrag: level 39-41 cluster around 570000-571000/374000-376000; search objects (Rock Pile 3543, cart 3405, crates and barrels 3411) use z of the nearest scrag rows. Mantle uses cloak model 96, object type 41 / item type 26 like 2_ftwm_cloak.</notes>
+    <items>
+        <item id="follies_alb_mantle_gwenn" name="Mantle Gwenn (Presumably)" model="96" description="You are fairly sure you are holding it. It is hard to tell. The label is the only part anyone has ever seen.">
+            <stats level="1" quality="100" objectType="41" itemType="26" weight="5" realm="1" />
+        </item>
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <quest-completed questId="follies-alb-07" />
+    </eligibility>
+    <giver-replies>
+        <too-low>Searching for an invisible cloak in that country is hard enough at level {level}. Come back then.</too-low>
+        <completed>Mantle Gwenn is in the strongbox. I think. I check every morning. The strongbox looks empty, which is exactly what it would look like.</completed>
+    </giver-replies>
+    <on-abandon>
+        <remove-item itemId="follies_alb_mantle_gwenn" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="item-eight">
+            <title>Not Seen</title>
+            <description>Ask Ambrose Tallyworth in Cotswold about item eight: Gwenn, the King's mantle.</description>
+            <goal>Speak with Ambrose Tallyworth in Cotswold, Camelot Hills.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-alb-ambrose">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Item eight: mantle, royal, Gwenn. Whoever wears it cannot be seen. The ledger says "not seen". Is that its location or its condition? I've lost a night's sleep over it. But Caer Sursbrooke's Quartermaster in the Pennine Mountains writes that something unseen keeps counting the stores. Counting! Whoever has that mantle has the soul of a clerk. I feel we would get on.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-alb-ambrose" />
+            </objectives>
+        </step>
+        <step id="the-witness">
+            <title>Something Counting</title>
+            <description>Speak with Caer Sursbrooke's Quartermaster in Pennine Mountains about the thing nobody can see.</description>
+            <goal>Speak with Caer Sursbrooke's Quartermaster in Pennine Mountains.</goal>
+            <npc-behaviors>
+                <npc npcId="96458e15-4704-4105-9295-f14a791b3762">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Something is counting my stores. I come in of a morning and there's a tally chalked on the wall in a neat hand: arrows, nine hundred and four; oats, sixty sacks; one quartermaster, asleep. It's right every time. I have never been right once. Whatever it is goes out west past the hill scrags. You can hear them tripping over nothing.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="96458e15-4704-4105-9295-f14a791b3762" />
+            </objectives>
+        </step>
+        <step id="search-first">
+            <title>Search by Touch</title>
+            <description>You cannot look for a thing that cannot be seen; you have to feel for it. Search the cairn and the abandoned cart in Pennine Mountains by hand.</description>
+            <goal>Search the cairn and the abandoned cart in Pennine Mountains.</goal>
+            <objectives>
+                <interact-object target="follies-alb-08-cairn" />
+                <interact-object target="follies-alb-08-cart" />
+            </objectives>
+            <on-complete>
+                <message>The cairn: stones, one of them recently turned over and put back very neatly, nothing else. The cart: a smell of turnips, and one wet patch on the boards exactly the shape of someone who sat there for a long time, watching. It is still warm.</message>
+            </on-complete>
+        </step>
+        <step id="the-tramplers">
+            <title>Something Trod on It</title>
+            <description>The trail of flattened grass leads through ground the hill scrags keep stamping over, as if tripping on something. Clear five of them.</description>
+            <goal>Slay 5 hill scrags in Pennine Mountains.</goal>
+            <objectives>
+                <kill target="hill scrag" match="name" count="5" />
+            </objectives>
+            <on-complete>
+                <message>With the ground clear, you can see where the grass is pressed flat around nothing at all, heading for the old crates by the track.</message>
+            </on-complete>
+        </step>
+        <step id="search-last">
+            <title>Where Nothing Is</title>
+            <description>Feel through the old crates by the track in Pennine Mountains.</description>
+            <goal>Search the old crates in Pennine Mountains.</goal>
+            <objectives>
+                <interact-object target="follies-alb-08-crates" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_alb_mantle_gwenn" count="1" />
+                <message>Between two crates your hand closes on cloth that is not there. It is soft, heavy, and folded with extreme neatness. A small tag, the only visible part, reads "PROPERTY OF THE KING. COUNTED: 904 ARROWS, 60 SACKS OF OATS, 1 QUARTERMASTER (ASLEEP), 1 OF YOU."</message>
+            </on-complete>
+        </step>
+        <step id="test-it">
+            <title>Field Test</title>
+            <description>An item must be tested before it is entered. Put on Mantle Gwenn.</description>
+            <goal>Wear Mantle Gwenn.</goal>
+            <objectives>
+                <equip-item itemId="follies_alb_mantle_gwenn" />
+            </objectives>
+            <on-complete>
+                <message>You put it on. You look down. You are still there, as far as you can tell, but you get the strong impression that the world has politely stopped looking at you.</message>
+            </on-complete>
+        </step>
+        <step id="can-you-see-me">
+            <title>Can You See Me</title>
+            <description>Test the mantle on Caer Sursbrooke's Quartermaster. Whisper [can you see me].</description>
+            <goal>Whisper "can you see me" to Caer Sursbrooke's Quartermaster in Pennine Mountains.</goal>
+            <npc-behaviors>
+                <npc npcId="96458e15-4704-4105-9295-f14a791b3762">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hello? Is someone there? If you're there, say [can you see me], and I'll tell you no.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="can you see me">
+                        <actions>
+                            <emote name="Startled" />
+                            <say-to-player target="event-player">No! And stop counting my stores! Oh. It's you. Well, take it to your clerk and tell him the count's right, at least.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="96458e15-4704-4105-9295-f14a791b3762" phrase="can you see me" />
+            </objectives>
+            <on-complete>
+                <message>Bring the mantle to Ambrose Tallyworth in Cotswold.</message>
+            </on-complete>
+        </step>
+        <step id="deliver-mantle">
+            <title>Seen to</title>
+            <description>Give Mantle Gwenn to Ambrose Tallyworth in Cotswold. Take it off first, or he will be very confused.</description>
+            <goal>Give Mantle Gwenn to Ambrose Tallyworth in Cotswold.</goal>
+            <objectives>
+                <deliver-item npcId="follies-alb-ambrose" itemId="follies_alb_mantle_gwenn" />
+            </objectives>
+            <on-complete>
+                <say npcId="follies-alb-ambrose">Is it in my hands? It feels like it's in my hands. Mantle, royal, Gwenn: "not seen" crossed out, "not seen, but held" written above. Whoever wore it counted nine hundred arrows and wrote it all down. I wonder if it was a clerk. I wonder if it was the clerk who wrote "not seen". I wonder if he's still about. Hello?</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic" money="48000" realmPoints="0" bountyPoints="0" />
+</quest>

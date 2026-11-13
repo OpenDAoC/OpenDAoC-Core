@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-hib-06"
+       version="1"
+       name="A Satire Most Unkind VI: A Siabra's Honest Word"
+       category="Journal"
+       startNpcId="4aa7c3b1-1ce2-4094-bcc9-449c5c883ca6"
+       minLevel="30"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-hib-07">
+    <summary>The satire brushed past a siabra in the Bog of Cullen, and now he cannot tell a lie. Protect him from his clan and win his one honest word.</summary>
+    <story>The siabra of the Bog of Cullen are liars by trade and by temperament; a siabra who tells the truth is a disgrace to his clan. When Grainne's satire swept through the bog it brushed a siabra called Fiachra, and its sting, for him, was honesty. He cannot stop. His clan want him quiet. Grainne wants his help: a counter-praise must be true to work, and an honest word freely given by a siabra is the truest thing in Hibernia, because it is the rarest.</story>
+    <items>
+        <item id="follies_hib_honest_word"
+              name="A Siabra's Honest Word"
+              model="605"
+              description="A vial that looks empty. Hold it to your ear and you hear a small voice say: 'I was wrong, and I am sorry.' Siabra have died of saying less." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <quest-completed questId="follies-hib-05" />
+    </eligibility>
+    <on-accept>
+        <message>A crow brings a note from Grainne: "An honest siabra? Then my satire has done one good deed by accident. Do not tell it I said so."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="follies_hib_honest_word"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="hag-gossip">
+            <title>A Scandal in the Bog</title>
+            <description>Hag Madailein hears every rumour in the Bog of Cullen. Ask her about the siabra who has stopped lying.</description>
+            <goal>Speak with Hag Madailein in the Bog of Cullen.</goal>
+            <npc-behaviors>
+                <npc npcId="4aa7c3b1-1ce2-4094-bcc9-449c5c883ca6">
+                    <on-interact>
+                        <actions>
+                            <emote name="Laugh" />
+                            <say-to-player target="event-player">You want the honest siabra? Everybody wants the honest siabra. A siabra told the truth to his own chieftain last week; told him his tunic was too tight. Now the whole clan is hunting him. His name is Fiachra and he hides in the west of the bog, among the seekers, where nobody would think to look because nobody is that stupid. Except an honest man. Go on. Bring me back the gossip.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="4aa7c3b1-1ce2-4094-bcc9-449c5c883ca6" />
+            </objectives>
+        </step>
+        <step id="find-fiachra">
+            <title>Fiachra the Unfortunately Honest</title>
+            <description>Find Fiachra in the west of the Bog of Cullen, where the siabra seekers roam.</description>
+            <goal>Find Fiachra among the siabra seekers in the west of the Bog of Cullen.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-hib-fiachra">
+                    <on-interact>
+                        <actions>
+                            <emote name="Startled" />
+                            <say-to-player target="event-player">Are you here to kill me? I hope not. I would like to lie and say I am very dangerous, but I cannot; I am a coward with a stick. My cousins are coming. Four of them. They are seekers, and they have been seeking me since the last full moon. I would be so grateful if you stopped them. I would say I would pay you, but I have no money, and I cannot say I do.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-hib-fiachra" />
+            </objectives>
+        </step>
+        <step id="stop-the-cousins">
+            <title>Seekers Seeking</title>
+            <description>Fiachra's cousins, the siabra seekers of the western Bog of Cullen, mean to shut his honest mouth for good. Stop four of them.</description>
+            <goal>Defeat 4 siabra seekers in the west of the Bog of Cullen.</goal>
+            <objectives>
+                <kill target="siabra seeker"
+                      match="name"
+                      count="4" />
+            </objectives>
+            <on-complete>
+                <message>The last seeker falls, shouting that Fiachra owes him money. From behind a tussock Fiachra calls out, "I do. It is true. I do."</message>
+            </on-complete>
+        </step>
+        <step id="three-riddles">
+            <title>Nothing Given Freely</title>
+            <description>A siabra may give nothing away for free, not even now. Fiachra will give you his honest word if you answer his three riddles. Whisper him the right answers.</description>
+            <goal>Answer Fiachra's three riddles in the west of the Bog of Cullen.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-hib-fiachra">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Siabra law: nothing given freely. So, three riddles, and I warn you I am terrible at riddles now, because a riddle is a kind of lie and I keep giving the answer away. First: what runs all day and never tires, has a bed and never sleeps? Is it [a river], or [a horse]? Second: the more of me you take, the more of me you leave behind. Is it [footsteps], or [honey]? Third: what can a siabra never give away? Is it [the truth], or [gold]? It is the truth. Sorry. I told you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="a horse">
+                        <actions>
+                            <emote name="No" />
+                            <say-to-player target="event-player">A horse sleeps. Standing up, but it sleeps. I would like to tell you that you are right. I physically cannot.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="honey">
+                        <actions>
+                            <emote name="No" />
+                            <say-to-player target="event-player">If you take honey you leave behind a sticky pot and a lot of bees. That is not the answer, but it is good advice.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="gold">
+                        <actions>
+                            <emote name="Shrug" />
+                            <say-to-player target="event-player">Oh, we give gold away all the time. It is usually painted lead.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="a river">
+                        <actions>
+                            <emote name="Clap" />
+                            <say-to-player target="event-player">A river! Correct. I would have pretended to be surprised, once.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="footsteps">
+                        <actions>
+                            <emote name="Clap" />
+                            <say-to-player target="event-player">Footsteps! Correct. My cousins left a great many of those, chasing me.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="the truth">
+                        <actions>
+                            <emote name="Cheer" />
+                            <say-to-player target="event-player">The truth. Correct, and yet here I am, giving it to you. Hold out your hand. This is the only honest word a siabra has spoken in nine hundred years, and I would like it to go somewhere useful.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="follies-hib-fiachra"
+                             phrase="a river"
+                             prompt="Runs all day, has a bed, never sleeps: [a river]?" />
+                <whisper-npc npcId="follies-hib-fiachra"
+                             phrase="footsteps"
+                             prompt="The more you take, the more you leave behind: [footsteps]?" />
+                <whisper-npc npcId="follies-hib-fiachra"
+                             phrase="the truth"
+                             prompt="What a siabra can never give away: [the truth]?" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_hib_honest_word"
+                           count="1" />
+                <dialogue>Fiachra cups his hands to his mouth, says something very quietly into a little vial, and stoppers it fast. "I was wrong, and I am sorry," the vial whispers. "That one was for my mother," says Fiachra, and blows his nose.</dialogue>
+            </on-complete>
+        </step>
+        <step id="hag-checks">
+            <title>The Hag's Opinion</title>
+            <description>Take the news back to Hag Madailein in the Bog of Cullen, who will want to know whether the word is genuine.</description>
+            <goal>Report back to Hag Madailein in the Bog of Cullen.</goal>
+            <npc-behaviors>
+                <npc npcId="4aa7c3b1-1ce2-4094-bcc9-449c5c883ca6">
+                    <on-interact>
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">Let me hear it. ...Well, I never. That is genuine. A siabra apologising to his mother. I shall dine out on that for a century. Now, your satire: the bog-wisps say it fled north to Connacht, to find someone who would take it seriously. The only creature in Hibernia who takes everything seriously is a fool. Ask in Basar about the Amadan.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="4aa7c3b1-1ce2-4094-bcc9-449c5c883ca6" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="27000"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

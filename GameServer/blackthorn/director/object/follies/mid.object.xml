@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<objects visibility="live">
+    <!-- Chapter 1, Vale of Mularn: Gularg's stables and the hobgoblin hill. Models from worldobject (fence 4222, haystack 3480, cart 3406). -->
+    <object id="follies-mid-01-goat-pen" name="chewed goat pen" model="4222" regionId="240" x="803950" y="722180" z="4688" heading="1024">
+        <examine>A goat pen. The fence is whole, which has never once stopped Snorri. There are tooth marks all along the top rail, and the notice saying "Do Not Eat The Pen" has been eaten.</examine>
+    </object>
+    <object id="follies-mid-01-haystack" name="nibbled haystack" model="3480" regionId="240" x="804010" y="721700" z="4688" heading="0">
+        <examine>A haystack. If there were a needle in it, a goat has probably eaten that too.</examine>
+    </object>
+    <object id="follies-mid-01-cart" name="hobgoblin cart" model="3406" regionId="240" x="792800" y="716850" z="4700" heading="2048">
+        <examine>A cart the hobgoblins stole, then lost, then stole again from each other. It smells faintly of goat and strongly of hobgoblin.</examine>
+    </object>
+    <!-- Chapter 2, Mularn and Haggerfel: the rumour trail. Models: crates and barrels 3411, sacks 3470. -->
+    <object id="follies-mid-02-tavern-barrel" name="scratched ale barrel" model="3411" regionId="240" x="803250" y="721450" z="4713" heading="512">
+        <examine>Someone has scratched a goose on this barrel, and next to it a very small man running. The artist has a cruel gift for legs.</examine>
+    </object>
+    <object id="follies-mid-02-down-sacks" name="sacks of goose down" model="3470" regionId="240" x="806550" y="701050" z="4965" heading="0">
+        <examine>Sacks of goose down for pillows. One is labelled, in a careful motherly hand, "THE GOOSE THAT CHASED BJARKI, MOSTLY".</examine>
+    </object>
+    <!-- Chapter 3, East Svealand road west of Vasudheim. Model: Midgard Banner 465. -->
+    <object id="follies-mid-03-banner" name="Bjarki's borrowed banner" model="465" regionId="240" x="764400" y="747300" z="4552" heading="1024">
+        <examine>A banner Bjarki borrowed from his uncle. The uncle would like it back, ideally with fewer goose bites in it.</examine>
+    </object>
+    <!-- Chapter 4, Myrkwood werewolf court. Model: chest 1596. -->
+    <object id="follies-mid-04-tribute-chest" name="wolf-court tribute chest" model="1596" regionId="240" x="768300" y="913100" z="5704" heading="3072">
+        <examine>A chest of tribute for the werewolf nobles of Myrkwood: bones, a gnawed boot, and a surprising quantity of embroidered cushions.</examine>
+    </object>
+    <!-- Chapter 5, Fort Atla in Gotar. Model: crates and barrels 3411. -->
+    <object id="follies-mid-05-tally-stick" name="Digby's drinking tally" model="3411" regionId="240" x="749250" y="814500" z="4437" heading="2048">
+        <examine>Troll Digby's drinking tally, cut into the barrels themselves. The last notch reads "UNDEFEATED". The one before reads "UNDEFEETED", which is also true.</examine>
+    </object>
+    <!-- Chapter 6, Muspelheim and Fort Veldon. Models: pile of smoldering rubble 3850, Forge 478. -->
+    <object id="follies-mid-06-giant-hearth" name="fire giant hearth-coals" model="3850" regionId="240" x="873400" y="681550" z="5229" heading="0">
+        <examine>Coals from a fire giant's hearth. They have been burning since before Midgard had a name and they are not interested in yours.</examine>
+    </object>
+    <object id="follies-mid-06-forge" name="Fort Veldon field forge" model="478" regionId="240" x="799880" y="679160" z="5309" heading="1024">
+        <examine>A field forge. A small sign in dwarven runes reads: "Not for geese. Not for anything about geese."</examine>
+    </object>
+    <!-- Chapter 7, the ice giants' heights in Yggdra Forest. Model: Pile of Stone 3544. -->
+    <object id="follies-mid-07-riddle-cairn" name="riddle cairn" model="3544" regionId="240" x="712000" y="720300" z="9343" heading="0">
+        <examine>A cairn with runes cut into every stone: "ASK ME ONE. ANSWER ME THREE. LOSE AND I SIT ON YOU." It is signed with a footprint.</examine>
+    </object>
+    <!-- Chapter 8, Spindelhalla. Models: cart 3483, Supply Crate 3473. -->
+    <object id="follies-mid-08-kobold-engine" name="kobold saga-engine" model="3483" regionId="125" x="28600" y="30500" z="14984" heading="1024">
+        <examine>A cart full of cogs, bellows and a stolen quill on a spring. A plate on the side says "ENGINE FOR THE MAKING OF SAGAS, NO SKALD NEEDED". It has written one word so far, and the word is "GEAR".</examine>
+    </object>
+    <object id="follies-mid-08-plans-crate" name="svartalf plans crate" model="3473" regionId="125" x="32350" y="31450" z="16011" heading="2048">
+        <examine>A crate of svartalf plans, each one a better way of stealing something that belongs to somebody else.</examine>
+    </object>
+    <!-- Chapter 9, Svasud Faste in Uppland. Model: Rock Pile 3543. -->
+    <object id="follies-mid-09-law-rock" name="Svasud law-rock" model="3543" regionId="240" x="764950" y="669750" z="5736" heading="0">
+        <examine>A law-rock for the Thing. Oaths sworn here are binding, witnessed, and remembered, which is exactly why most people swear them somewhere else.</examine>
+    </object>
+    <!-- Chapter 10, the linnorm's lair in Raumarik. Model: large pile of smoldering rubble 3849. -->
+    <object id="follies-mid-10-lair" name="linnorm-scorched rubble" model="3849" regionId="240" x="637300" y="789600" z="4852" heading="0">
+        <examine>Rubble scorched by something long, cold-blooded and patient. A cheese rind lies on top, with a small bite out of it. Bjarki was here.</examine>
+    </object>
+</objects>

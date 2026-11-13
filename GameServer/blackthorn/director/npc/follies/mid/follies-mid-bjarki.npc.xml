@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="follies-mid-bjarki"
+     version="1"
+     name="Bjarki the Adequate"
+     model="213"
+     level="12"
+     size="50"
+     realm="2"
+     speed="190"
+     guild="Son of His Mother">
+    <spawn regionId="240"
+           x="803500"
+           y="722150"
+           z="4688"
+           heading="1100" />
+    <equipment>
+        <item slot="TorsoArmor" model="240" color="0" />
+        <item slot="LegsArmor" model="241" color="0" />
+        <item slot="ArmsArmor" model="242" color="0" />
+        <item slot="FeetArmor" model="244" color="0" />
+        <item slot="HeadArmor" model="1283" color="0" />
+        <item slot="RightHandWeapon" model="578" color="0" />
+        <item slot="LeftHandWeapon" model="59" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-random-to-player target="event-player">
+                <line>Hello. I am Bjarki. I am told I am in a saga now. Nobody has told me what I did.</line>
+                <line>Is that a goose behind you? No? Good. Good. I was only asking.</line>
+                <line>Mother says a man is judged by his deeds. I have mostly done chores.</line>
+            </say-random-to-player>
+        </actions>
+    </on-interact>
+    <cue id="bjarki-watchful">
+        <repeat minimum="5m"
+                maximum="9m">
+            <broadcast radius="600">Bjarki the Adequate checks behind the stable for geese, finds none, and looks only slightly relieved.</broadcast>
+        </repeat>
+    </cue>
+</npc>

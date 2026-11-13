@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-hib-08"
+       version="1"
+       name="A Satire Most Unkind VIII: The Satire Sues"
+       category="Journal"
+       startNpcId="b43faabb-b8a0-4af4-80ea-253c2110ca3a"
+       minLevel="40"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-hib-09">
+    <summary>The runaway satire has brought a complaint against Grainne before Filidh Mairtin: that it was made without just cause. Stand as her advocate.</summary>
+    <story>Under the old law a satire is lawful only if it has just cause, such as a poet refused her fee. Grainne's satire, cornered at last, has gone to Filidh Mairtin on the Shannon shore and claimed it was made without one, which would make it an unlawful satire and Grainne liable for every blister in Hibernia. Grainne cannot leave Mag Mell while the case is open; a file under accusation may not travel. She has named you her advocate. She has also sent a very long list of instructions, which the crow ate.</story>
+    <items>
+        <item id="follies_hib_first_draft"
+              name="Grainne's First Draft"
+              model="603"
+              description="A scroll-case, slightly digested. Inside: the agreement between Grainne and Seanbhrog, 'one praise-poem of three verses for one pair of good shoes', and a first draft of the satire with a great many crossings-out." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <quest-completed questId="follies-hib-07" />
+    </eligibility>
+    <on-accept>
+        <message>A crow brings a note from Grainne, slightly chewed: "Win. Please. If I lose, I am liable for every blister in Hibernia, and some of them were very large."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="follies_hib_first_draft"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="the-complaint">
+            <title>The Complaint of a Satire</title>
+            <description>Filidh Mairtin, who judges disputes among the filid, has a case before him. Hear the charge.</description>
+            <goal>Hear the charge from Filidh Mairtin on the Shannon Estuary shore.</goal>
+            <npc-behaviors>
+                <npc npcId="b43faabb-b8a0-4af4-80ea-253c2110ca3a">
+                    <on-interact>
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">In thirty years I have judged poet against poet, poet against king, and once a poet against a goat. Never a satire against its own maker. You cannot see it, but it is hiding behind that rock, taking notes; listen, and you can hear it scratching. The charge: made without just cause. If that is so, Grainne owes honour-price for every blister it raised. You speak for her? Then put your hand on the oath-cairn and swear to speak truly. It is just there, that heap of stones. Mind the top one; it is worn smooth.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="b43faabb-b8a0-4af4-80ea-253c2110ca3a" />
+            </objectives>
+        </step>
+        <step id="swear-the-oath">
+            <title>Hand on the Stone</title>
+            <description>Swear on the oath-cairn of the filid beside Filidh Mairtin to speak truly in this case.</description>
+            <goal>Swear on the oath-cairn beside Filidh Mairtin, Shannon Estuary.</goal>
+            <objectives>
+                <interact-object target="follies-hib-08-oath-stone" />
+            </objectives>
+            <on-complete>
+                <message>You lay your hand on the smooth top stone of the cairn and swear. From behind the rock, the satire mutters: "Objection. Their hand is sweaty." Filidh Mairtin says, "Overruled. Everyone's hand is sweaty."</message>
+            </on-complete>
+        </step>
+        <step id="the-witness">
+            <title>A Witness to the Fee</title>
+            <description>O'Rourke, who lives on the estuary shore west of Filidh Mairtin, was in Mag Mell the day Seanbhrog paid Grainne. Ask what he saw.</description>
+            <goal>Ask O'Rourke on the estuary shore west of Filidh Mairtin, Shannon Estuary.</goal>
+            <npc-behaviors>
+                <npc npcId="e54b480b-a938-4e31-843c-e436b72bc0e7">
+                    <on-interact>
+                        <actions>
+                            <emote name="Laugh" />
+                            <say-to-player target="event-player">I saw it! The poet gave him three verses of praise, lovely ones, made his old boots sound like the shoes of Lugh. And the Luricaduane paid her one shoe. One. A left one. Said a poem was worth half a pair, being only words. Oh, she went white. And she had the agreement written down, too, but she threw her first draft in the river in a temper, and it washed down here, and an ollipheist ate it. They eat anything. They ate my boat.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e54b480b-a938-4e31-843c-e436b72bc0e7" />
+            </objectives>
+        </step>
+        <step id="ollipheist-evidence">
+            <title>Evidence in the Belly</title>
+            <description>One of the ollipheists in the water near O'Rourke swallowed Grainne's first draft, agreement and all. Recover it.</description>
+            <goal>Defeat 3 ollipheists near O'Rourke on the Shannon Estuary shore.</goal>
+            <objectives>
+                <kill target="ollipheist"
+                      match="name"
+                      count="3" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_hib_first_draft"
+                           count="1" />
+                <message>The third ollipheist coughs up a scroll-case, an old boot, and most of a small boat. The scroll-case is the important one. O'Rourke would like the boat back.</message>
+            </on-complete>
+        </step>
+        <step id="present-evidence">
+            <title>Exhibit the First</title>
+            <description>Give Grainne's First Draft to Filidh Mairtin as evidence.</description>
+            <goal>Give Grainne's First Draft to Filidh Mairtin, Shannon Estuary.</goal>
+            <npc-behaviors>
+                <npc npcId="b43faabb-b8a0-4af4-80ea-253c2110ca3a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have evidence? Then present it. Slowly; the satire is watching for tricks.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="follies_hib_first_draft">
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">"One praise-poem of three verses for one pair of good shoes." Witnessed and sealed. Damp, but sealed. Very well. Now I will put the three questions of the law, and you will answer for Grainne. Come and stand before me.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="b43faabb-b8a0-4af4-80ea-253c2110ca3a"
+                              itemId="follies_hib_first_draft" />
+            </objectives>
+        </step>
+        <step id="three-questions">
+            <title>The Three Questions of the Law</title>
+            <description>Filidh Mairtin will put three questions of the law. Whisper him the answers that are true; you swore on the stone.</description>
+            <goal>Answer Filidh Mairtin's three questions of the law, Shannon Estuary.</goal>
+            <npc-behaviors>
+                <npc npcId="b43faabb-b8a0-4af4-80ea-253c2110ca3a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">First: was the poet paid her fee? Was it [one shoe], or was it [paid in full]? Second: was the man warned before the satire was made? Was he [warned three times], or was it [no warning]? Third: did the satire strike the one it named? Say [it missed], or say [it struck true]? Answer truly. The stone is listening.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="paid in full">
+                        <actions>
+                            <emote name="No" />
+                            <say-to-player target="event-player">In full? With one shoe? The stone grows warm under your hand. Try again, advocate.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="no warning">
+                        <actions>
+                            <emote name="No" />
+                            <say-to-player target="event-player">If she had, her case would be lost, and I happen to know she did not; half of Mag Mell heard her warnings. Try again.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="it struck true">
+                        <actions>
+                            <emote name="Laugh" />
+                            <say-to-player target="event-player">Then where are the shoemaker's blisters? Behind that rock, the satire is sniggering. Try again.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="one shoe">
+                        <actions>
+                            <emote name="Yes" />
+                            <say-to-player target="event-player">One shoe, for a poem promised a pair. Half a fee is a refused fee. Just cause is shown.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="warned three times">
+                        <actions>
+                            <emote name="Yes" />
+                            <say-to-player target="event-player">Three warnings, as the law requires. Properly done.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="it missed">
+                        <actions>
+                            <emote name="Yes" />
+                            <say-to-player target="event-player">It missed. And therein lies the whole matter.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="b43faabb-b8a0-4af4-80ea-253c2110ca3a"
+                             phrase="one shoe"
+                             prompt="Was the poet paid? [one shoe]" />
+                <whisper-npc npcId="b43faabb-b8a0-4af4-80ea-253c2110ca3a"
+                             phrase="warned three times"
+                             prompt="Was he warned? [warned three times]" />
+                <whisper-npc npcId="b43faabb-b8a0-4af4-80ea-253c2110ca3a"
+                             phrase="it missed"
+                             prompt="Did it strike? [it missed]" />
+            </objectives>
+            <on-complete>
+                <dialogue>Filidh Mairtin rises. "Judgment. The satire was made with just cause, and Grainne is cleared. But a satire that misses its mark has no owner and no master; it is a stray, an outlaw verse, and any poet may unmake it with a counter-praise. As for costs: the file Grainne is fined one left shoe, payable to the court." Behind the rock, the satire gives a shriek of rage and flees north. Mairtin sits down again. "A counter-praise needs sweetness, truth and teeth. You have honey and an honest word, I see. For teeth, you want a Fomorian's tooth, and the only one I know of that is not still in a Fomorian is holding a door open at Dun Bolg, in Breifine."</dialogue>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="48000"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

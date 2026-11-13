@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-alb-04"
+       version="1"
+       name="The Late King's Effects 4: Dagger, Royal, Used for Cheese"
+       category="Journal"
+       startNpcId="follies-alb-ambrose"
+       minLevel="20"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-alb-05">
+    <summary>Carnwennan, the King's white-hilted dagger, was sold at a fair as a cheese knife. Its new owner will not give it back.</summary>
+    <story>With Carnwennan, Arthur cut the Very Black Witch in two in her cave in the uplands of Hell. The Exchequer's last entry for it reads "sold, one shilling, cheese knife, by mistake". Ambrose wants it back, and he wants the shilling refunded, separately, on the proper form.</story>
+    <notes>Grin the crier 6d05ce71 (Campacorentin Station). Heretical Hermit: single row, level 20, realm 0, Campacorentin Forest 517968/588218/1818. Camp table model 820 (Alchemist Table) beside him.</notes>
+    <items>
+        <item id="follies_alb_carnwennan" name="Carnwennan (Smells of Cheese)" model="1" description="The little white haft. It once halved a witch. Lately it has halved a great deal of cheddar." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <quest-completed questId="follies-alb-03" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The man who has the dagger has a temper and a cheese, and both are above your level. Come back at {level}.</too-low>
+        <completed>Carnwennan is in the strongbox. The strongbox smells of cheese now. The whole office does. I have filed a complaint against myself.</completed>
+    </giver-replies>
+    <on-abandon>
+        <remove-item itemId="follies_alb_carnwennan" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="item-four">
+            <title>The Little White Haft</title>
+            <description>Ask Ambrose Tallyworth in Cotswold about item four: Carnwennan, the King's dagger.</description>
+            <goal>Speak with Ambrose Tallyworth in Cotswold, Camelot Hills.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-alb-ambrose">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Item four: dagger, royal, Carnwennan. The King cut a witch in half with it. Then a steward sold it for a shilling as a cheese knife. The steward has been demoted. To cheese. The buyer was traced to Campacorentin Station. Grin the crier there cried his wants for a week. Start with the crier. Everything, I find, starts with the cheese.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-alb-ambrose" />
+            </objectives>
+        </step>
+        <step id="the-cheesemonger">
+            <title>Follow the Cheese</title>
+            <description>Ask Grin the crier in Campacorentin Station about the man with the [white-handled knife].</description>
+            <goal>Whisper "white-handled knife" to Grin the crier at Campacorentin Station.</goal>
+            <npc-behaviors>
+                <npc npcId="6d05ce71-d5f1-403e-ad40-b6572f840159">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hear ye, hear ye, someone's at my elbow! Is it news you want? About the fellow with the [white-handled knife]? Everyone wants that news lately.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="white-handled knife">
+                        <actions>
+                            <say-to-player target="event-player">Him! I cried him all last market: "MAN WITH WHITE-HANDLED KNIFE WANTS ALL CHEESE, SELLERS PLEASE APPLY." Paid in old pennies with a king on them. Lives in the trees to the east, the hermit, the one who says everything is heresy. Including, he told me, every cheese but his own.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="6d05ce71-d5f1-403e-ad40-b6572f840159" phrase="white-handled knife" />
+            </objectives>
+        </step>
+        <step id="the-table">
+            <title>A Well-Laid Table</title>
+            <description>Find the Heretical Hermit's camp table in Campacorentin Forest and look for proof of the dagger.</description>
+            <goal>Search the camp table in Campacorentin Forest.</goal>
+            <objectives>
+                <interact-object target="follies-alb-04-camp-table" />
+            </objectives>
+            <on-complete>
+                <message>On the table: a cheese, beautifully sliced, and a note in a heavy hand. "MY KNIFE. IT IS MAGIC. IT CUTS ANYTHING. I USE IT FOR CHEESE BECAUSE I AM NOT A SAVAGE." It is signed THE HERMIT (HERETICAL).</message>
+            </on-complete>
+        </step>
+        <step id="the-owner">
+            <title>Disputed Ownership</title>
+            <description>The Heretical Hermit will not part with Carnwennan by any means short of defeat. Defeat the Heretical Hermit in Campacorentin Forest.</description>
+            <goal>Defeat the Heretical Hermit in Campacorentin Forest.</goal>
+            <objectives>
+                <kill target="Heretical Hermit" match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_alb_carnwennan" count="1" />
+                <message>Among the Heretical Hermit's belongings is a small dagger with a white haft, wrapped carefully in a cheesecloth. Whatever else can be said of its last owner, he kept it very clean.</message>
+            </on-complete>
+        </step>
+        <step id="return-dagger">
+            <title>Item Four, Closed</title>
+            <description>Bring Carnwennan back to Ambrose Tallyworth in Cotswold.</description>
+            <goal>Give Carnwennan to Ambrose Tallyworth in Cotswold.</goal>
+            <objectives>
+                <deliver-item npcId="follies-alb-ambrose" itemId="follies_alb_carnwennan" />
+            </objectives>
+            <on-complete>
+                <say npcId="follies-alb-ambrose">Carnwennan. It's so small. I thought legends would be bigger. Item four, dagger, royal, returned. Condition: sharp. Smell: Wensleydale. I am entering the smell. It's an honest ledger.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic" money="12000" realmPoints="0" bountyPoints="0" />
+</quest>

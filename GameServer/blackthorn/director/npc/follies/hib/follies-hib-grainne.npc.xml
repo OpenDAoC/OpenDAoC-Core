@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="follies-hib-grainne"
+     version="1"
+     name="Grainne of the Sharp Tongue"
+     model="326"
+     level="40"
+     size="48"
+     realm="3"
+     speed="180"
+     guild="File of Mag Mell">
+    <spawn regionId="241"
+           x="346300"
+           y="490250"
+           z="5200"
+           heading="1024" />
+    <equipment>
+        <item slot="TorsoArmor"
+              model="378"
+              color="44" />
+        <item slot="LegsArmor"
+              model="379"
+              color="44" />
+        <item slot="ArmsArmor"
+              model="380"
+              color="44" />
+        <item slot="FeetArmor"
+              model="382"
+              color="30" />
+        <item slot="Cloak"
+              model="57"
+              color="32" />
+        <item slot="TwoHandWeapon"
+              model="2970"
+              color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">I am a file of the third grade, which means I may satirise a king, a cattle-lord, or anyone who stands too close while I am rhyming. Do stand back a little.</say-to-player>
+        </actions>
+    </on-interact>
+    <cue id="grainne-rehearses">
+        <repeat minimum="5m"
+                maximum="9m">
+            <broadcast radius="700">Grainne of the Sharp Tongue tries a rhyme for "shoemaker", fails, and glares at a passing Sentinel as if it were his fault.</broadcast>
+        </repeat>
+    </cue>
+</npc>

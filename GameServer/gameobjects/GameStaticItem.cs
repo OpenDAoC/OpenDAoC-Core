@@ -236,6 +236,8 @@ namespace DOL.GS
             }
 
             bool handledByQuest = QuestDirectorNpcBehaviorService.HandleInteract(player, this);
+            if (!handledByQuest)
+                OnInteractNotHandledByQuest(player);
 
             if (!handledByQuest && player is BTPlayer p && (this.Name.ToLower() == "forge" || this.Name.ToLower() == "lathe" || this.Name.ToLower() == "loom" || this.Name.ToLower() == "alchemy table"))
             {
@@ -244,6 +246,9 @@ namespace DOL.GS
             }
             return true;
         }
+
+        /// <summary>Called after an interaction that no Quest Director objective consumed.</summary>
+        protected virtual void OnInteractNotHandledByQuest(GamePlayer player) { }
 
         public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
         {

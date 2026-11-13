@@ -75,16 +75,19 @@
         <PublishQuestDirectorFiles Include="..\quest-director\**\*.quest.xml" />
         <PublishSpellDirectorFiles Include="..\GameServer\blackthorn\director\spell\**\*.spell.xml" />
         <PublishSpellDirectorFiles Include="..\spell-director\**\*.spell.xml" />
+        <PublishObjectDirectorFiles Include="..\GameServer\blackthorn\director\object\**\*.object.xml" />
     </ItemGroup>
     <Target Name="PopulatePublishRuntimeDirectories" AfterTargets="Publish">
         <RemoveDir Directories="$(PublishDir)npc-director" Condition="Exists('$(PublishDir)npc-director')" />
         <RemoveDir Directories="$(PublishDir)quest-director" Condition="Exists('$(PublishDir)quest-director')" />
         <RemoveDir Directories="$(PublishDir)spell-director" Condition="Exists('$(PublishDir)spell-director')" />
+        <RemoveDir Directories="$(PublishDir)object-director" Condition="Exists('$(PublishDir)object-director')" />
         <MakeDir Directories="$(PublishDir)languages" />
         <MakeDir Directories="$(PublishDir)lib" />
         <MakeDir Directories="$(PublishDir)npc-director" />
         <MakeDir Directories="$(PublishDir)quest-director" />
         <MakeDir Directories="$(PublishDir)spell-director" />
+        <MakeDir Directories="$(PublishDir)object-director" />
         <Copy SourceFiles="@(PublishTranslationFiles)"
               DestinationFiles="@(PublishTranslationFiles->'$(PublishDir)languages\%(RecursiveDir)%(Filename)%(Extension)')"
               SkipUnchangedFiles="true" />
@@ -100,6 +103,9 @@
               SkipUnchangedFiles="true" />
         <Copy SourceFiles="@(PublishSpellDirectorFiles)"
               DestinationFiles="@(PublishSpellDirectorFiles->'$(PublishDir)spell-director\%(RecursiveDir)%(Filename)%(Extension)')"
+              SkipUnchangedFiles="true" />
+        <Copy SourceFiles="@(PublishObjectDirectorFiles)"
+              DestinationFiles="@(PublishObjectDirectorFiles->'$(PublishDir)object-director\%(RecursiveDir)%(Filename)%(Extension)')"
               SkipUnchangedFiles="true" />
     </Target>
     <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />

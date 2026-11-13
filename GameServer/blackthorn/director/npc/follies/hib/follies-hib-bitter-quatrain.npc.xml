@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="follies-hib-bitter-quatrain"
+     version="1"
+     name="bitter quatrain"
+     model="633"
+     level="27"
+     size="62"
+     realm="0"
+     speed="200"
+     healthMultiplier="2"
+     guild="Loose Verse">
+    <behaviors>
+        <aggressive aggroLevel="100"
+                    aggroRange="1500" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <say>The bitter quatrain clears its throat in four parts, which is worse than it sounds.</say>
+        </actions>
+    </on-aggro>
+    <on-death>
+        <actions>
+            <broadcast radius="1200">The bitter quatrain falls apart one line at a time, ending on a word that rhymes with nothing.</broadcast>
+        </actions>
+    </on-death>
+</npc>

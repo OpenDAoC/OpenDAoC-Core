@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-hib-04"
+       version="1"
+       name="A Satire Most Unkind IV: A Bandit of Taste"
+       category="Journal"
+       startNpcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6"
+       minLevel="20"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-hib-05">
+    <summary>The runaway satire has joined the gurite bandits of Lough Gur, who appreciate cruelty. Disguise yourself as a gurite and get close enough to catch it.</summary>
+    <story>The gurites of Lough Gur are brigands, and like all brigands they love a good insult. When Grainne's satire limped into their camp, they made it their bard. Every evening it stands by their fire and mocks Innis Carthaig across the water, and the bandits cheer. The satire is cruel, but it is not stupid: it will not come within reach of anyone who is not a gurite. So you will have to become one.</story>
+    <items>
+        <item id="follies_hib_gurite_cloak"
+              name="Gurite's Grubby Cloak"
+              model="96"
+              description="A bandit's hooded cloak. It smells of woodsmoke, stolen mutton and poor decisions.">
+            <stats level="1"
+                   objectType="41"
+                   itemType="26"
+                   weight="10"
+                   quality="85"
+                   realm="0" />
+        </item>
+        <item id="follies_hib_torn_stanza"
+              name="Torn Stanza"
+              model="499"
+              description="A stanza of Grainne's satire, torn loose in the fight. Even ripped in half it calls you 'a puddle in a hat'." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <quest-completed questId="follies-hib-03" />
+    </eligibility>
+    <on-accept>
+        <message>A crow brings a note from Grainne: "Bandits? It has joined BANDITS? I gave that satire the best years of my fortnight."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="follies_hib_gurite_cloak"
+                     count="1" />
+        <remove-item itemId="follies_hib_torn_stanza"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="niamh-is-mocked">
+            <title>Mocked Across the Water</title>
+            <description>Chieftess Niamh of Innis Carthaig has been listening to insults from the gurite camp every evening. Hear her complaint.</description>
+            <goal>Speak with Chieftess Niamh in Innis Carthaig, Lough Gur.</goal>
+            <npc-behaviors>
+                <npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6">
+                    <on-interact>
+                        <actions>
+                            <emote name="Angry" />
+                            <say-to-player target="event-player">Every evening, from the gurite camp south-east of here, a voice sings about my chin. Then about my cattle. Last night it was my chin AND my cattle, in the same rhyme. My scouts cannot get near; the thing goes quiet the moment it sees an honest face. Well. I am told you are not entirely honest-looking. Take a cloak off one of those bandits and go and sit by their fire.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6" />
+            </objectives>
+        </step>
+        <step id="borrow-a-cloak">
+            <title>Borrowing a Cloak</title>
+            <description>The gurite assailers south-east of Innis Carthaig wear grubby hooded cloaks. Take one; they will not be needing it.</description>
+            <goal>Defeat 3 gurite assailers south-east of Innis Carthaig, Lough Gur.</goal>
+            <objectives>
+                <kill target="gurite assailer"
+                      match="name"
+                      count="3" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_hib_gurite_cloak"
+                           count="1" />
+                <message>The third assailer's cloak is the least grubby, which is not saying much. It has a pocket full of crusts and a list of insults with the good ones underlined.</message>
+            </on-complete>
+        </step>
+        <step id="test-the-disguise">
+            <title>A Convincing Bandit</title>
+            <description>Wear the Gurite's Grubby Cloak and test your disguise on Harper Brac of Innis Carthaig, who has an eye for faces.</description>
+            <goal>Wear the gurite cloak and fool Harper Brac in Innis Carthaig, Lough Gur.</goal>
+            <npc-behaviors>
+                <npc npcId="96d93034-1717-4e8b-9997-e5316f4c4a67">
+                    <on-interact>
+                        <actions>
+                            <emote name="Startled" />
+                            <say-to-player target="event-player">A gurite, in the town! Sentinels! No, wait, do not hurt me, I have a very valuable harp and very little else. Oh. Oh, it is you. Under all that grime. Well, you fooled me, and I once spotted the Queen's own steward in a fishwife's apron. Go on, then. Bandits are not clever about faces, only about purses.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <equip-item itemId="follies_hib_gurite_cloak" />
+                <interact-npc npcId="96d93034-1717-4e8b-9997-e5316f4c4a67" />
+            </objectives>
+        </step>
+        <step id="sit-by-the-fire">
+            <title>A New Recruit by the Fire</title>
+            <description>Still wearing the gurite cloak, go to the gurite campfire south-east of Innis Carthaig and sit down like you belong there.</description>
+            <goal>Sit by the gurite campfire south-east of Innis Carthaig, Lough Gur.</goal>
+            <objectives>
+                <interact-object target="follies-hib-04-gurite-fire" />
+            </objectives>
+            <on-complete>
+                <message>You sit by the fire and grunt in a bandit-like way. The air shivers. A voice from nowhere says, "Ooh, a new one. Shall I do a verse about the chieftess's chin?"</message>
+                <spawn-npc-director definitionId="follies-hib-runaway-satire"
+                                    count="1"
+                                    regionId="241"
+                                    x="341350"
+                                    y="732600"
+                                    z="5235"
+                                    heading="0" />
+            </on-complete>
+        </step>
+        <step id="catch-the-satire">
+            <title>The Satire Most Unkind</title>
+            <description>The satire has come to entertain its newest bandit, wearing a body of borrowed brambles and vine. Throw off the act and beat it apart before it can flee.</description>
+            <goal>Defeat the Satire Most Unkind by the gurite campfire, Lough Gur.</goal>
+            <objectives>
+                <kill mobId="follies-hib-runaway-satire" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_hib_torn_stanza"
+                           count="1" />
+                <message>The satire's bramble body falls apart like a hedge in a gale, and the insults inside it spill out. Most of it streams away north-east on the wind, towards the Valley of Bri Leith, but one stanza is left behind, flapping on the ground like a landed fish.</message>
+            </on-complete>
+        </step>
+        <step id="report-to-niamh">
+            <title>Peace on the Water</title>
+            <description>Give the Torn Stanza to Chieftess Niamh in Innis Carthaig, as proof that her evenings will be quiet again.</description>
+            <goal>Give the Torn Stanza to Chieftess Niamh in Innis Carthaig, Lough Gur.</goal>
+            <npc-behaviors>
+                <npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Did you get it? Show me. Show me the wretched thing.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="follies_hib_torn_stanza">
+                        <actions>
+                            <emote name="Laugh" />
+                            <say-to-player target="event-player">"A puddle in a hat." Ha! That one is about you, not me. I shall keep it on my wall. The rest blew towards Bri Leith, you say? That is the sidhe mound of Midir, and the sidhe love poetry of every kind, even this kind. The Old Hermit who camps below the mound will know if it has come knocking. And take that cloak off before my Sentinels see you.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6"
+                              itemId="follies_hib_torn_stanza" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="12000"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

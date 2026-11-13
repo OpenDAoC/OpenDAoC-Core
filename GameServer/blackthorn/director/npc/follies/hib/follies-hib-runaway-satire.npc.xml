@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="follies-hib-runaway-satire"
+     version="1"
+     name="the Satire Most Unkind"
+     model="128"
+     level="23"
+     size="60"
+     realm="0"
+     speed="200"
+     guild="Loose Verse">
+    <behaviors>
+        <aggressive aggroLevel="100"
+                    aggroRange="1200" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <say>The Satire Most Unkind hauls its borrowed body of brambles upright and twists it into a shape like a sneer. "Your cloak is borrowed and your nose is plain; begone, you lump, and never come again!"</say>
+        </actions>
+    </on-aggro>
+    <on-death>
+        <actions>
+            <broadcast radius="1200">The Satire Most Unkind drops its bramble body, bursts into loose syllables and flees on the wind, still muttering half-rhymes. One torn stanza flutters to the ground.</broadcast>
+        </actions>
+    </on-death>
+</npc>

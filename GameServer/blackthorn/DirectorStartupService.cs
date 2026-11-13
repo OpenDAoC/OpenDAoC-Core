@@ -45,6 +45,7 @@ public static class DirectorStartupService
 
         NpcDirectorRegistry.SpawnScriptOwned(out string spawnMessage);
         Log.Info(spawnMessage);
+        DirectorObjectRegistry.Initialize(System.IO.Path.Combine(AppContext.BaseDirectory, "object-director"), out _);
         spawnMs = stage.ElapsedMilliseconds; stage.Restart();
 
         bool questsLoaded = QuestDirectorRegistry.Initialize(questDirectory, new QuestDirectorDatabaseReferenceValidator(), new QuestDirectorDatabaseItemSynchronizer());

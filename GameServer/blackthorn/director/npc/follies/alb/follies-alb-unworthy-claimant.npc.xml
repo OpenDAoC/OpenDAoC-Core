@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="follies-alb-unworthy-claimant"
+     version="1"
+     name="unworthy claimant"
+     model="32"
+     level="35"
+     size="52"
+     realm="0"
+     speed="210"
+     bodyType="Humanoid">
+    <equipment>
+        <item slot="TorsoArmor" model="46" color="0" />
+        <item slot="LegsArmor" model="47" color="0" />
+        <item slot="ArmsArmor" model="48" color="0" />
+        <item slot="HandsArmor" model="49" color="0" />
+        <item slot="FeetArmor" model="50" color="0" />
+        <item slot="HeadArmor" model="93" color="0" />
+        <item slot="RightHandWeapon" model="4" color="0" />
+        <item slot="LeftHandWeapon" model="1116" color="0" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="100" aggroRange="1500" />
+    </behaviors>
+    <on-spawn>
+        <actions>
+            <say>That seat is mine! I was very nearly worthy!</say>
+        </actions>
+    </on-spawn>
+    <on-death>
+        <actions>
+            <say>Nearly... worthy... put me down as nearly...</say>
+        </actions>
+    </on-death>
+</npc>

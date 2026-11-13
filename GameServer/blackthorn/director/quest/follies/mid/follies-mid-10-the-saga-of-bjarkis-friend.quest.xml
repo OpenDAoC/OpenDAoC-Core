@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-mid-10"
+       version="1"
+       name="The Saga of Bjarki X: The Saga of Bjarki's Friend"
+       category="Journal"
+       startNpcId="follies-mid-sigvor"
+       minLevel="50"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Bjarki has gone to do the last deed himself. Like Ragnar Lodbrok of the old tales, he means to slay a linnorm in tarred breeches, and he has ridden for Raumarik with Goosebane. Find him before the linnorm does.</summary>
+    <story>Every saga ends with the hero's own deed, and Bjarki has finally read far enough to notice. In the old tale, Ragnar won his bride by slaying a linnorm, wearing breeches tarred and rolled in sand so the serpent's venom could not bite through, and so earned the name Lodbrok, Hairy-Breeches. Bjarki has bought tar. He has borrowed his mother's sand. He has taken Goosebane and a horse and ridden for Raumarik, where the frost bears guard the rubble of a linnorm's lair. Sigvor is frightened. She has never written a saga that ended badly, and she does not intend to start with this one.</story>
+    <notes>Mularn, Raumarik Encampment and the frost bear grounds of Raumarik (frost bound bear, level 47-50, around 637000, 790000). Existing NPCs: Thir, weapon merchant at Raumarik Encampment (3ba1d519-68c4-4db0-bc91-5b8155e93620); Larsson, stable master at Raumarik Encampment (035a3afa-e609-452d-a7d6-a817a66443ba). Object: follies-mid-10-lair. Spawned: follies-mid-bjarki-afield (friendly, protected) and follies-mid-linnorm (hostile boss, level 52). Lore: Ragnar Lodbrok and the linnorm. Keepsake: Sigvor's Half-Finished Saga (book, model 500).</notes>
+    <items>
+        <item id="follies-mid-10-half-finished-saga"
+              name="Sigvor's Half-Finished Saga"
+              model="500"
+              description="The Saga of Bjarki's Friend, in Sigvor Half-Rhyme's hand. Ten chapters of goats, geese, trolls and jotnar, with the last page left blank. In the margin: 'Nothing rhymes with Bjarki. Nothing needs to.'" />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <quest-completed questId="follies-mid-09" />
+    </eligibility>
+    <on-accept>
+        <message>Sigvor is already buckling on her sword. Then she unbuckles it. "No. I am a skald. I would only rhyme at the thing. Go. Go now."</message>
+    </on-accept>
+    <on-decline>
+        <message>Sigvor stares west, towards Raumarik, and does not write anything at all.</message>
+    </on-decline>
+    <steps>
+        <step id="gone">
+            <title>Gone</title>
+            <description>Bjarki is not where he usually stands in Mularn. Ask Sigvor where he has gone.</description>
+            <goal>Ask Sigvor in Mularn where Bjarki has gone.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-mid-sigvor">
+                    <on-interact>
+                        <actions>
+                            <emote name="Cry" />
+                            <say-to-player target="event-player">He has gone. He left me a note. It rhymes, badly. Ask me [where is Bjarki] and I will read it to you, though it costs me.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="where is Bjarki">
+                        <actions>
+                            <say-to-player target="event-player">"Gone to Raumarik, like Ragnar of old, to slay the linnorm, the serpent so cold. I have tar on my breeches and sand on the tar. Do not worry, Sigvor. It is not very far." It is very far. He bought the tar at the Raumarik Encampment. Start there.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="follies-mid-sigvor"
+                             phrase="where is Bjarki"
+                             prompt="Bjarki is missing. Ask Sigvor [where is Bjarki]." />
+            </objectives>
+        </step>
+        <step id="the-encampment">
+            <title>Tar and Sand</title>
+            <description>At the Raumarik Encampment, ask Thir the weapon merchant about the young man who bought tar, and ask Gerd the arrow merchant and Larsson the stable master what else he did there.</description>
+            <goal>Question Thir, Gerd and Larsson at the Raumarik Encampment, West Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="3ba1d519-68c4-4db0-bc91-5b8155e93620">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The lad with the humming sword? He wanted [tar and sand]. I sell weapons. I told him so. He bought a pot of tar anyway, from Ander the poison merchant, who keeps it for sealing pots, and came back to ask how you put it on.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="tar and sand">
+                        <actions>
+                            <emote name="Shrug" />
+                            <say-to-player target="event-player">For his breeches. Like Ragnar Lodbrok, he said, against a linnorm. I asked which linnorm. He pointed south-west, into Raumarik, at the bear grounds, where nobody goes. Then he walked away very stiffly, because of the tar.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+                <npc npcId="02b1e13c-36c5-411c-855f-8e8854aa7ea0">
+                    <on-interact>
+                        <actions>
+                            <emote name="Shrug" />
+                            <say-to-player target="event-player">He bought one arrow. One. I asked if he had a bow. He said no, it was for courage, and put it behind his ear. I have sold arrows for thirty winters and I have never been so moved.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="035a3afa-e609-452d-a7d6-a817a66443ba">
+                    <on-interact>
+                        <actions>
+                            <emote name="Point" />
+                            <say-to-player target="event-player">I lent him my quietest horse. The horse came back an hour ago, alone, sticky, and not quiet any more. Whatever is out at the bear grounds, the horse has opinions about it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="3ba1d519-68c4-4db0-bc91-5b8155e93620"
+                             phrase="tar and sand"
+                             prompt="Thir sold the lad something odd. Ask about [tar and sand]." />
+                <interact-npc npcId="035a3afa-e609-452d-a7d6-a817a66443ba" />
+                <interact-npc npcId="02b1e13c-36c5-411c-855f-8e8854aa7ea0" />
+            </objectives>
+        </step>
+        <step id="the-bear-grounds">
+            <title>The Bear Grounds</title>
+            <description>Follow Bjarki's sticky trail south-west to the frost bear grounds of Raumarik. Fight through the frost bears that guard the linnorm's lair and search the scorched rubble.</description>
+            <goal>Kill 3 frost bound bears and search the linnorm's lair in Raumarik.</goal>
+            <objectives>
+                <kill target="frost bound bear"
+                      match="name"
+                      count="3" />
+                <interact-object target="follies-mid-10-lair" />
+            </objectives>
+            <on-complete>
+                <spawn-npc-director definitionId="follies-mid-bjarki-afield" count="1"
+                                    regionId="240" x="637450" y="789380" z="4852" heading="3072" />
+                <spawn-npc-director definitionId="follies-mid-linnorm" count="1"
+                                    regionId="240" x="637050" y="789250" z="4852" heading="1024"
+                                    delay="00:00:05" />
+                <dialogue>There is a cheese rind on the rubble, with one small bite out of it. Then a voice behind you, very high and very brave: "Stand aside! This is my deed!" It is Bjarki, tarred to the knees, Goosebane humming in his fist. Behind him, the rubble begins to move.</dialogue>
+            </on-complete>
+        </step>
+        <step id="the-linnorm">
+            <title>The Linnorm</title>
+            <description>Bjarki has found the linnorm, or it has found him. Speak to him, then slay the Raumarik linnorm before it finishes the saga for good.</description>
+            <goal>Speak with Bjarki, then slay the Raumarik Linnorm at its lair in Raumarik.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-mid-bjarki-afield">
+                    <on-interact>
+                        <actions>
+                            <emote name="Brandish" />
+                            <say-to-player target="event-player">I am doing this one myself! I am... I am going to swing now. Here I go. I have swung! It did not notice! It is... it is looking at me! You take the front end! I will... I will take the morale!</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-mid-bjarki-afield" />
+                <kill mobId="follies-mid-linnorm" />
+            </objectives>
+            <on-complete>
+                <dialogue>The linnorm's last coil goes slack, an arm's length from Bjarki's tarred boots. He is picking himself up out of the snow where its tail threw him. He has not let go of Goosebane, which is humming at a goose honking somewhere beyond the rocks, come to see what the noise was about.</dialogue>
+            </on-complete>
+        </step>
+        <step id="the-snowbank">
+            <title>The Snowbank</title>
+            <description>Help Bjarki brush the snow off his tar. Tell him the truth: that he was brave.</description>
+            <goal>Tell Bjarki, at the linnorm's lair in Raumarik, that he was brave.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-mid-bjarki-afield">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I swung once. I fell over. You killed it. That is how it went, is it not? Do not tell me [you were brave]. Do not. Unless it is true.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="you were brave">
+                        <actions>
+                            <emote name="Smile" />
+                            <say-to-player target="event-player">I was, was I not? I came. I was terrified, and I came anyway, and there was a goose honking out there and I did not run. But it is your saga. It always was. I am going home to tell Sigvor so.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="follies-mid-bjarki-afield"
+                             phrase="you were brave"
+                             prompt="Bjarki wants the truth. Tell him [you were brave]." />
+            </objectives>
+        </step>
+        <step id="the-last-page">
+            <title>The Last Page</title>
+            <description>Return to Mularn. Bjarki has something to say to Sigvor, and Sigvor has a new title for the saga.</description>
+            <goal>Speak with Bjarki in Mularn, then tell Sigvor the new title of the saga.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-mid-bjarki">
+                    <on-interact>
+                        <actions>
+                            <emote name="Bow" />
+                            <say-to-player target="event-player">I have told Mother everything. The goat, the geese, the troll, all of it. She says she is proud of me anyway. She says I am the only man in Mularn with a friend in a saga. Go on. Sigvor is waiting. She has the title.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="follies-mid-sigvor">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Bjarki came home with tar to his knees and told me to change the name. He was quite firm about it. I did not know he could be firm. Say it with me: [the Saga of Bjarki's Friend].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the Saga of Bjarki's Friend">
+                        <actions>
+                            <emote name="Present" />
+                            <say-to-player target="event-player">The Saga of Bjarki's Friend. His mother has agreed, provided his name is still in the title, and it is, and it is first. Take this copy. I have left the last page blank. Sagas are never really finished, only paid for.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-mid-bjarki" />
+                <whisper-npc npcId="follies-mid-sigvor"
+                             phrase="the Saga of Bjarki's Friend"
+                             prompt="Sigvor has a new title. Say it with her: [the Saga of Bjarki's Friend]." />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="75000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="follies-mid-10-half-finished-saga" count="1" />
+    </rewards>
+</quest>

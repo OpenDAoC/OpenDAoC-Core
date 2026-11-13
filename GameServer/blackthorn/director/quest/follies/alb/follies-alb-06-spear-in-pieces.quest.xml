@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-alb-06"
+       version="1"
+       name="The Late King's Effects 6: Spear, Royal, Some Assembly Required"
+       category="Journal"
+       startNpcId="follies-alb-ambrose"
+       minLevel="30"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-alb-07">
+    <summary>Rhongomyniad, the King's spear, was sent to a smith for mending and never collected. It is now in three pieces across Forest Sauvage. Gather them and put the spear back together.</summary>
+    <story>Rhongomyniad, Ron for short, was Arthur's spear. The Exchequer holds a repair docket for it, unpaid, uncollected, and four hundred years old. The smithy is long gone. The pieces are not. The head, the haft and the rivets have each found new and unsuitable work.</story>
+    <notes>Fial Bronzearm 238bc364 (Smith, Castle Sauvage). forester: 49 rows, level 31-32, around 623086/460664. Tent (model 3401) and forge (model 478) placed beside the forester at 621660/454416/4738. Spear model 1661 (SpearofKings 01).</notes>
+    <items>
+        <item id="follies_alb_ron_rivets" name="Rivets of Rhongomyniad" model="536" description="Royal rivets. Someone has used them as gaming pieces. One is very lucky." />
+        <item id="follies_alb_ron_head" name="Head of Rhongomyniad" model="69" description="A long, leaf-shaped spearhead, slightly bent from a career splitting firewood." />
+        <item id="follies_alb_ron_haft" name="Haft of Rhongomyniad" model="580" description="Ash, straight, kingly. Lately a tent pole. There is still a guy-rope knotted round it." />
+        <item id="follies_alb_rhongomyniad" name="Rhongomyniad (Reassembled)" model="1661" description="The King's spear, whole again. It wobbles slightly to the left, as if it remembered the tent." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <quest-completed questId="follies-alb-05" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The pieces are in country that would eat a clerk, and you as well, for now. Come back at level {level}.</too-low>
+        <completed>I paid the repair docket. With interest. To nobody. It is in a jar marked "Smith, Unknown". It feels correct.</completed>
+    </giver-replies>
+    <on-abandon>
+        <remove-item itemId="follies_alb_ron_rivets" count="1" />
+        <remove-item itemId="follies_alb_ron_head" count="1" />
+        <remove-item itemId="follies_alb_ron_haft" count="1" />
+        <remove-item itemId="follies_alb_rhongomyniad" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="item-six">
+            <title>Repair Docket, Unpaid</title>
+            <description>Ask Ambrose Tallyworth in Cotswold about item six: Rhongomyniad, the King's spear.</description>
+            <goal>Speak with Ambrose Tallyworth in Cotswold, Camelot Hills.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-alb-ambrose">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Item six: spear, royal, Rhongomyniad. Sent for mending in Forest Sauvage and never collected. I have the docket. "Spear, one, slight wobble. Ready Tuesday." That was four hundred years of Tuesdays ago. The smithy is gone, but Fial Bronzearm works metal at Castle Sauvage now and may know where the pieces went. I would go myself. I have bought boots. I have not yet put them on.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-alb-ambrose" />
+            </objectives>
+        </step>
+        <step id="the-smith">
+            <title>Ready Tuesday</title>
+            <description>Show the old docket to Fial Bronzearm at Castle Sauvage in Forest Sauvage and ask after [the King's spear].</description>
+            <goal>Whisper "the King's spear" to Fial Bronzearm in Forest Sauvage.</goal>
+            <npc-behaviors>
+                <npc npcId="238bc364-9d47-4c8c-a7e1-702eec5610cd">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">That's a repair docket. Old one. Older than my grandfather's anvil. Is this about [the King's spear]? It's always about the King's spear, with that sort of paper.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the King's spear">
+                        <actions>
+                            <say-to-player target="event-player">The King's spear. Somebody's anvil had a docket for it, long before mine. It came apart on the bench, the story goes, and the parts walked off. The head went to the foresters out east, who split logs with it. The haft holds up a tent by their camp. The rivets I have; we play draughts with them. Here. The lucky one's the dented one.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="238bc364-9d47-4c8c-a7e1-702eec5610cd" phrase="the King's spear" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_alb_ron_rivets" count="1" />
+            </on-complete>
+        </step>
+        <step id="the-head">
+            <title>Spears into Wedges</title>
+            <description>The spearhead ended up with the foresters of Forest Sauvage, who use it to split logs. Defeat them until the head turns up. Five should do it.</description>
+            <goal>Slay 5 foresters in Forest Sauvage.</goal>
+            <objectives>
+                <kill target="forester" match="name" count="5" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_alb_ron_head" count="1" />
+                <message>The fifth one drops a long, leaf-shaped blade with sawdust still in its edge. It has been splitting logs. It has, you notice, split them very straight.</message>
+            </on-complete>
+        </step>
+        <step id="the-haft">
+            <title>Tent Pole, Royal</title>
+            <description>Find the old tent in Forest Sauvage that is held up by the King's spear-haft, and take the haft.</description>
+            <goal>Search the old tent in Forest Sauvage.</goal>
+            <objectives>
+                <interact-object target="follies-alb-06-tent" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_alb_ron_haft" count="1" />
+                <message>You draw out the centre pole. The tent folds itself down with a long canvas sigh, like a man told his lease is up.</message>
+            </on-complete>
+        </step>
+        <step id="the-forge">
+            <title>Some Assembly Required</title>
+            <description>Take the head, haft and rivets to the old forge in Forest Sauvage and put Rhongomyniad back together.</description>
+            <goal>Use the old forge in Forest Sauvage.</goal>
+            <objectives>
+                <interact-object target="follies-alb-06-forge" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="follies_alb_ron_rivets" count="1" />
+                <remove-item itemId="follies_alb_ron_head" count="1" />
+                <remove-item itemId="follies_alb_ron_haft" count="1" />
+                <give-item itemId="follies_alb_rhongomyniad" count="1" />
+                <play-effect effectId="7011" />
+                <message>The coals wake as if they had been waiting. Head to haft, rivet by rivet, the King's spear comes together. The lucky rivet goes in last. The spear wobbles slightly to the left. It was ready Tuesday after all.</message>
+            </on-complete>
+        </step>
+        <step id="collect-it">
+            <title>Collected</title>
+            <description>Bring Rhongomyniad to Ambrose Tallyworth in Cotswold.</description>
+            <goal>Give Rhongomyniad to Ambrose Tallyworth in Cotswold.</goal>
+            <objectives>
+                <deliver-item npcId="follies-alb-ambrose" itemId="follies_alb_rhongomyniad" />
+            </objectives>
+            <on-complete>
+                <say npcId="follies-alb-ambrose">Rhongomyniad. Collected. I am stamping the docket "collected". Do you know how long that docket has waited for that stamp? I am going to put on the boots. Not today. But I have taken them out of the box.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic" money="27000" realmPoints="0" bountyPoints="0" />
+</quest>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="follies-alb-cavall-pup"
+     version="1"
+     name="Cavall's great-great-grandpup"
+     model="47"
+     level="5"
+     size="38"
+     realm="1"
+     speed="230"
+     bodyType="Animal"
+     protectFromNpcAttacks="true">
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">The pup sits on your foot, which is apparently how the line of Cavall signs for things.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>

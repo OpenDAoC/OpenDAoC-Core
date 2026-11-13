@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-hib-02"
+       version="1"
+       name="A Satire Most Unkind II: Feet Without a Poem"
+       category="Journal"
+       startNpcId="23d1fb0f-ec86-48c3-97dc-bff190550e50"
+       minLevel="10"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-hib-03">
+    <summary>Grainne's runaway satire ran through Tir na mBeo so fast it shed its metrical feet. Harper Jocelin has caught most of them, in his mouth.</summary>
+    <story>A satire is held together by its metre. Running downhill from Mag Mell with one line missing, Grainne's satire shook loose its feet, the beats that make a verse a verse, and scattered them over Tir na mBeo. Harper Jocelin swallowed five of them and cannot stop speaking in perfect measure. The rest are hidden about the town, and some have been stolen by lucradans, who will steal anything that is not nailed down and several things that are.</story>
+    <items>
+        <item id="follies_hib_loose_feet"
+              name="Pouch of Loose Metrical Feet"
+              model="488"
+              description="A pouch that goes da-DUM, da-DUM, da-DUM when shaken. Please do not shake it." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <quest-completed questId="follies-hib-01" />
+    </eligibility>
+    <on-accept>
+        <message>A crow lands beside you with a note from Grainne: "Catch the feet and the satire limps. A limping satire is a slow satire. Also, do not let Jocelin sing; he will rhyme you into a ditch."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="follies_hib_loose_feet"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="iambic-harper">
+            <title>An Iambic Harper</title>
+            <description>Harper Jocelin of Tir na mBeo is speaking in measured verse and does not enjoy it. Hear him out.</description>
+            <goal>Speak with Harper Jocelin in Tir na mBeo, Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="23d1fb0f-ec86-48c3-97dc-bff190550e50">
+                    <on-interact>
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">A satire passed this way at break of day; it shed its feet, and five went down my throat. I cannot speak except in measured lines. The rest it dropped about the town: a stack of hay, a cart, the meal-sacks, and the wood. Please find them. I would like to say "pass the butter" without counting.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="23d1fb0f-ec86-48c3-97dc-bff190550e50" />
+            </objectives>
+        </step>
+        <step id="search-the-town">
+            <title>Feet in Odd Places</title>
+            <description>Search Tir na mBeo for the satire's dropped feet: the haystack by the stables, the hay cart by the healer, the sacks of meal on the west side and the wood pile to the south.</description>
+            <goal>Search the haystack, cart, meal sacks and wood pile in Tir na mBeo, Lough Derg.</goal>
+            <objectives>
+                <interact-object target="follies-hib-02-haystack" />
+                <interact-object target="follies-hib-02-cart" />
+                <interact-object target="follies-hib-02-sacks" />
+                <interact-object target="follies-hib-02-woodpile" />
+            </objectives>
+            <on-progress>
+                <message>Something small goes da-DUM and hops into your hand. A metrical foot. It tries to wriggle away in iambs.</message>
+            </on-progress>
+            <on-complete>
+                <message>Four feet found. By Jocelin's count the satire dropped more than that, and the rest left tiny lucradan footprints behind them, heading west.</message>
+            </on-complete>
+        </step>
+        <step id="lucradan-thieves">
+            <title>Stolen Feet</title>
+            <description>Wild lucradans west of Tir na mBeo have carried off the rest of the satire's feet. Take them back.</description>
+            <goal>Defeat 4 wild lucradans west of Tir na mBeo, Lough Derg.</goal>
+            <objectives>
+                <kill target="wild lucradan"
+                      match="name"
+                      count="4" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_hib_loose_feet"
+                           count="1" />
+                <message>The lucradans were trying to dance to the stolen feet and had fallen over several times. You gather every beat into a pouch, which immediately starts to tap.</message>
+            </on-complete>
+        </step>
+        <step id="give-the-feet">
+            <title>Counting Feet</title>
+            <description>Give the Pouch of Loose Metrical Feet to Harper Jocelin in Tir na mBeo so he can count out the five he swallowed.</description>
+            <goal>Give the Pouch of Loose Metrical Feet to Harper Jocelin in Tir na mBeo.</goal>
+            <npc-behaviors>
+                <npc npcId="23d1fb0f-ec86-48c3-97dc-bff190550e50">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You found them all? Then hand them here; I mean to tally every beat and set them free.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="follies_hib_loose_feet">
+                        <actions>
+                            <emote name="Cheer" />
+                            <say-to-player target="event-player">One, two, three, four, five... and out they come. Oh. Oh! I can talk like a person again. Pass the butter. Pass the butter! Ha! You have no idea. Now the satire has no feet to run on. It has gone to beg a ride.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="23d1fb0f-ec86-48c3-97dc-bff190550e50"
+                              itemId="follies_hib_loose_feet" />
+            </objectives>
+        </step>
+        <step id="ask-the-stable">
+            <title>A Satire Rides South</title>
+            <description>A satire with no feet needs a horse. Ask Truichon, the stable master of Tir na mBeo, who has been on the road today.</description>
+            <goal>Ask Truichon the stable master in Tir na mBeo, Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="8aa1de47-0aa8-4e35-a925-cdbac7885343">
+                    <on-interact>
+                        <actions>
+                            <emote name="Point" />
+                            <say-to-player target="event-player">A passenger? This morning I sent the Ardagh horse south with a Sentinel's relief kit, and something invisible sat on the saddle the whole way and insulted the horse. The horse came back in a mood. It has not eaten since. It thinks its knees are too big. Ask in Ardagh. Ask Sentinel Eimile; the kit was for her.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="8aa1de47-0aa8-4e35-a925-cdbac7885343" />
+            </objectives>
+            <on-complete>
+                <message>Somewhere south, in Ardagh in the Silvermine Mountains, a Sentinel is about to have a very bad day.</message>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="3000"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

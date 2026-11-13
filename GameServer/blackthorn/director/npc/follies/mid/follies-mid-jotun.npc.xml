@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="follies-mid-jotun"
+     version="1"
+     name="Hrokkvir Frost-Brow"
+     model="1384"
+     level="40"
+     size="60"
+     realm="2"
+     speed="160"
+     guild="Jotun, Riddler, Sore Loser"
+     protectFromNpcAttacks="true">
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Small one. You smell of skald-ink. Ask me a riddle or answer one. Those are the only two reasons anyone climbs up here, except to die, which is a third reason and a poor one.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>

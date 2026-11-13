@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-mid-09"
+       version="1"
+       name="The Saga of Bjarki IX: A Case Before the Thing"
+       category="Journal"
+       startNpcId="follies-mid-sigvor"
+       minLevel="45"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-mid-10">
+    <summary>The trolls have brought a case before the Thing at Svasud Faste. The saga says Bjarki drank Troll Digby under the table; Digby's kin say that is an insulting verse, and under the old law an insulting verse is no joke. Settle it.</summary>
+    <story>Under the old law of the north, a verse can be a crime. Mock a man in rhyme and you may pay wergild for it, or be outlawed. The Saga of Bjarki is now sung as far as Uppland, and Digby's cousin Balle has heard the bit about the drinking contest. Balle has brought a case against Bjarki before the Thing at Svasud Faste. Bjarki cannot go: he has been practising his sword-forms and has hurt his elbow. Sigvor cannot go: she is the one who wrote it. That leaves the person who actually did the deeds, which, as Sigvor points out, is the whole idea.</story>
+    <notes>Uppland: Svasud Faste and the fallen troll grounds to its west (fallen troll, level 44-45). Existing NPCs: Anderrson, guard of Svasud Faste, acting as law-reader (666f18db-8feb-4857-a653-725a0c8b1360); Hagdar, healer of Svasud Faste (c55184df-f0fb-4247-9d99-9be50680a523); Balle, troll of Uppland (77a77365-6a45-4764-a127-63de2b6ed858). Object: follies-mid-09-law-rock. Negotiation: settle the case with a deed and a verse instead of wergild. Lore: nid (insulting verse) under Norse law.</notes>
+    <eligibility>
+        <realm value="Midgard" />
+        <quest-completed questId="follies-mid-08" />
+    </eligibility>
+    <on-accept>
+        <message>Sigvor hands you the summons, holding it by one corner. "Be humble. Be honest. Do not, under any circumstances, recite anything."</message>
+    </on-accept>
+    <on-decline>
+        <message>Sigvor folds the summons into a very small square and puts it under a cup.</message>
+    </on-decline>
+    <steps>
+        <step id="the-summons">
+            <title>The Summons</title>
+            <description>Ask Sigvor in Mularn about the summons that has come from Svasud Faste.</description>
+            <goal>Ask Sigvor in Mularn about the summons.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-mid-sigvor">
+                    <on-interact>
+                        <actions>
+                            <emote name="Sweat" />
+                            <say-to-player target="event-player">This came by runner. It is [a summons] to the Thing at Svasud Faste, in Uppland. Someone has taken offence at the saga. I have never been taken offence at before. I find I do not like it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="a summons">
+                        <actions>
+                            <say-to-player target="event-player">The trolls say the drinking verse is nid, an insulting verse. Under the old law that can mean wergild, or worse. Digby did not lose. He fell asleep. My verses put him to sleep, which I am still not ready to discuss. Go to Svasud Faste and settle it, before they outlaw a man who has never broken anything but his own elbow.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="follies-mid-sigvor"
+                             phrase="a summons"
+                             prompt="A runner has brought Sigvor bad news. Ask her about [a summons]." />
+            </objectives>
+        </step>
+        <step id="the-charge">
+            <title>The Charge</title>
+            <description>At Svasud Faste in Uppland, hear the charge from Anderrson, who reads the law for the Faste, and ask Hagdar the healer what the penalty for nid is.</description>
+            <goal>Hear the charge from Anderrson and ask Hagdar about the penalty, at Svasud Faste, Uppland.</goal>
+            <npc-behaviors>
+                <npc npcId="666f18db-8feb-4857-a653-725a0c8b1360">
+                    <on-interact>
+                        <actions>
+                            <emote name="Military" />
+                            <say-to-player target="event-player">The case of Balle, on behalf of Digby of Fort Atla, against Bjarki of Mularn. Charge: an insulting verse, sung in public, claiming a troll was drunk under a table, when he was in fact asleep on his feet, which among trolls is the proper way to sleep. The plaintiff waits on the heights north-west of the Faste. The Thing would prefer you settle this between you. The Thing has had a long week.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="c55184df-f0fb-4247-9d99-9be50680a523">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You want to know [the penalty]? I patch up the people who did not want to know.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the penalty">
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">For nid? Wergild, if the injured party will take it. Outlawry, if not. But a verse can also be answered with a better verse and a good deed. That is the old way. It is also the cheap way, which the Thing likes.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="666f18db-8feb-4857-a653-725a0c8b1360" />
+                <whisper-npc npcId="c55184df-f0fb-4247-9d99-9be50680a523"
+                             phrase="the penalty"
+                             prompt="Hagdar knows the old law. Ask him about [the penalty]." />
+            </objectives>
+        </step>
+        <step id="the-plaintiff">
+            <title>The Plaintiff</title>
+            <description>Find Balle the troll on the high ground north-west of Svasud Faste and ask what would settle the matter.</description>
+            <goal>Ask Balle, north-west of Svasud Faste in Uppland, what would settle the case.</goal>
+            <npc-behaviors>
+                <npc npcId="77a77365-6a45-4764-a127-63de2b6ed858">
+                    <on-interact>
+                        <actions>
+                            <emote name="Angry" />
+                            <say-to-player target="event-player">Balle is Digby's cousin. Digby is a good troll. Digby stood guard forty winters. Now every fool in Uppland sings that Digby was drunk under a table. Ask Balle [what would settle it].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="what would settle it">
+                        <actions>
+                            <say-to-player target="event-player">Two things. First. The fallen trolls in the hills west of here sing that verse the loudest, to shame Digby. They are no kin of Balle's; they are rotten things. Make them stop singing. Second. Bring Balle a true verse about Digby. Then Balle will swear at the law-rock that it is settled.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="77a77365-6a45-4764-a127-63de2b6ed858"
+                             phrase="what would settle it"
+                             prompt="Balle has terms. Ask him [what would settle it]." />
+            </objectives>
+        </step>
+        <step id="silence-the-singers">
+            <title>Silence the Singers</title>
+            <description>The fallen trolls in the hills west and north-west of Svasud Faste chant the drinking verse to shame Digby. Silence them.</description>
+            <goal>Kill 4 fallen trolls in the hills of Uppland, west and north-west of Svasud Faste.</goal>
+            <objectives>
+                <kill target="fallen troll"
+                      match="name"
+                      count="4" />
+            </objectives>
+            <on-complete>
+                <message>The last of the fallen trolls stops in the middle of "...under the table..." and does not start again. The hills are quiet, apart from the wind, which has never learned the words.</message>
+            </on-complete>
+        </step>
+        <step id="a-true-verse">
+            <title>A True Verse</title>
+            <description>Return to Balle and offer him a true verse about Digby: that he stands guard while the world sleeps.</description>
+            <goal>Give Balle a true verse about Digby, north-west of Svasud Faste in Uppland.</goal>
+            <npc-behaviors>
+                <npc npcId="77a77365-6a45-4764-a127-63de2b6ed858">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The rotten ones are quiet. Good. Now the verse. Something true about Digby. Perhaps that [Digby keeps watch while the world sleeps]?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Digby keeps watch while the world sleeps">
+                        <actions>
+                            <emote name="Smile" />
+                            <say-to-player target="event-player">Yes. That is Digby. Even asleep, he was standing up, keeping watch. Balle accepts. Go to the law-rock at the Faste. Balle will be there in spirit. Balle does not like crowds.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="77a77365-6a45-4764-a127-63de2b6ed858"
+                             phrase="Digby keeps watch while the world sleeps"
+                             prompt="Balle wants a true verse. Offer him: [Digby keeps watch while the world sleeps]." />
+            </objectives>
+        </step>
+        <step id="the-law-rock">
+            <title>Sworn at the Law-Rock</title>
+            <description>Swear the settlement at the law-rock of Svasud Faste, and have Anderrson enter it into the memory of the Thing.</description>
+            <goal>Swear at the law-rock and report to Anderrson at Svasud Faste, Uppland.</goal>
+            <npc-behaviors>
+                <npc npcId="666f18db-8feb-4857-a653-725a0c8b1360">
+                    <on-interact>
+                        <actions>
+                            <emote name="Salute" />
+                            <say-to-player target="event-player">Sworn and witnessed. The case of Balle against Bjarki is settled without wergild, by deed and by verse. The Thing records that Bjarki of Mularn did not insult Digby of Fort Atla, but that his skald did, and that his friend fixed it. The Thing notes that this is becoming a pattern.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-object target="follies-mid-09-law-rock" />
+                <interact-npc npcId="666f18db-8feb-4857-a653-725a0c8b1360" />
+            </objectives>
+        </step>
+        <step id="settled">
+            <title>Settled</title>
+            <description>Tell Sigvor in Mularn that the case is settled, and what it cost.</description>
+            <goal>Tell Sigvor in Mularn that it is settled.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-mid-sigvor">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Well? Are we outlaws? Tell me [it is settled] or tell me to run.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="it is settled">
+                        <actions>
+                            <emote name="Bow" />
+                            <say-to-player target="event-player">A true verse about Digby? "He keeps watch while the world sleeps." That is good. That is better than anything I wrote about Bjarki. Do not tell Bjarki. Do not tell anyone. I shall put it in the saga and pretend it was mine all along, which is, I realise, the whole business I am in.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="follies-mid-sigvor"
+                             phrase="it is settled"
+                             prompt="Sigvor is waiting to learn whether she is an outlaw. Tell her [it is settled]." />
+            </objectives>
+            <on-complete>
+                <say npcId="follies-mid-bjarki">Sigvor? Where is my sword? Where is Goosebane? I have read the old sagas. The last deed is always the hero's own. I am going to do it. Myself.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="60750"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

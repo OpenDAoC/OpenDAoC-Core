@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-alb-03"
+       version="1"
+       name="The Late King's Effects 3: Hound, Royal, Still Pending"
+       category="Journal"
+       startNpcId="follies-alb-ambrose"
+       minLevel="15"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-alb-04">
+    <summary>Cavall, King Arthur's hound, is listed as "present". His heirs run wild on Salisbury Plains. Find one and bring it home to be counted.</summary>
+    <story>Cavall hunted the boar Twrch Trwyth beside his king and left his pawprint in a stone. The Exchequer does not recognise the death of a hound as a reason for absence. It will, however, accept a descendant, provided the descendant can be persuaded to stand still and be counted.</story>
+    <notes>Huntsman e585c540 (level 31, Salisbury Plains 557918/601147) with Jill and Landon Huntington. spriggarn waylayer: 15 rows, level 14, 550603-554241/607509-608926. Den object (Rock Pile model 3543) at 552200/604900, z from nearby wind mephit. Pup model 47 as gray wolf pup, size 38.</notes>
+    <items>
+        <item id="follies_alb_royal_biscuit" name="Exchequer-Issue Marrow Bone" model="105" description="Stamped with the Crown's seal on both ends, so a dog cannot claim it was misdelivered." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <quest-completed questId="follies-alb-02" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The wild hounds of Salisbury Plains bite above your station. Come back at level {level}.</too-low>
+        <completed>The pup stayed one night, ate a ledger, and went home. I have entered it as "hound, royal, present (intermittently)". It is the truest line in the book.</completed>
+    </giver-replies>
+    <on-abandon>
+        <remove-item itemId="follies_alb_royal_biscuit" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="item-three">
+            <title>Hound, Royal</title>
+            <description>Ask Ambrose Tallyworth in Cotswold about item three: Cavall, the King's hound.</description>
+            <goal>Speak with Ambrose Tallyworth in Cotswold, Camelot Hills.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-alb-ambrose">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Item three: hound, royal, Cavall. Status: "present". Someone wrote "present" four hundred years ago and nobody has dared cross it out. His line runs wild on Salisbury Plains, where the Huntsman keeps camp. Bring me one. Here is a marrow bone, Exchequer issue. I have also been bitten once, by a goose, so I am not a total stranger to fieldwork.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-alb-ambrose" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_alb_royal_biscuit" count="1" />
+            </on-complete>
+        </step>
+        <step id="ask-huntsman">
+            <title>Who Knows Dogs</title>
+            <description>The Huntsman, camped with the Huntingtons on Salisbury Plains, knows the wild hounds. Ask about [Cavall's line].</description>
+            <goal>Whisper "Cavall's line" to the Huntsman on Salisbury Plains.</goal>
+            <npc-behaviors>
+                <npc npcId="e585c540-6442-4603-8254-a00c88bcd3d4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A bone with the Crown's seal on it? Either you've come about [Cavall's line] or the King's taxing marrow now.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Cavall's line">
+                        <actions>
+                            <say-to-player target="event-player">Cavall's line? Big paws, grey coats, look at you like you owe them rent? There's a litter denned under the rocks south-west of here. Can't get near it for spriggarn waylayers. They've been teaching the pups to steal. One pup lifted my lunch yesterday and looked very proud of itself. Clear the spriggarns off and the pups might come out for a decent bone.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="e585c540-6442-4603-8254-a00c88bcd3d4" phrase="Cavall's line" />
+            </objectives>
+        </step>
+        <step id="clear-the-bullies">
+            <title>Bullies of the Hill</title>
+            <description>The pups will not come out while spriggarn waylayers prowl near their den. Drive off four of them on Salisbury Plains.</description>
+            <goal>Slay 4 spriggarn waylayers on Salisbury Plains.</goal>
+            <objectives>
+                <kill target="spriggarn waylayer" match="name" count="4" />
+            </objectives>
+            <on-complete>
+                <message>The hillside goes quiet. From somewhere low among the rocks comes a small, dignified sneeze.</message>
+            </on-complete>
+        </step>
+        <step id="the-den">
+            <title>The Den</title>
+            <description>Find the den under the rocks south-west of the Huntsman's camp and offer the Exchequer-Issue Marrow Bone.</description>
+            <goal>Search the rocky den on Salisbury Plains.</goal>
+            <objectives>
+                <interact-object target="follies-alb-03-den" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="follies_alb_royal_biscuit" count="1" />
+                <spawn-npc-director definitionId="follies-alb-cavall-pup" count="1" radius="120" />
+                <message>A grey pup with enormous paws trots out, takes the bone with great ceremony, and then looks at you as though you were the one being inspected.</message>
+            </on-complete>
+        </step>
+        <step id="win-it-over">
+            <title>Heel, Please</title>
+            <description>Earn the pup's trust so it will follow you. Speak to Cavall's great-great-grandpup.</description>
+            <goal>Speak to Cavall's great-great-grandpup on Salisbury Plains.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-alb-cavall-pup">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The pup sniffs your boots, your hand, and the Exchequer seal on your pack, then falls in at your heel as if it had been waiting four hundred years for someone to ask properly.</say-to-player>
+                            <follow-target target="event-player" minimumDistance="80" maximumDistance="6000" />
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-alb-cavall-pup" />
+            </objectives>
+        </step>
+        <step id="be-counted">
+            <title>Present</title>
+            <description>Lead the pup home to Ambrose Tallyworth in Cotswold so it can be counted.</description>
+            <goal>Bring the pup to Ambrose Tallyworth in Cotswold, Camelot Hills.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-alb-ambrose">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Is that... it is! Big feet. Royal feet. Hold still, please, I need to count you. One. There. Hound, royal, present. Oh, it's licking the ink. That's a Crown offence. I'll allow it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-alb-ambrose" />
+            </objectives>
+            <on-complete>
+                <message>Ambrose counts the pup four more times to be sure. The pup counts him once, thoroughly, with its nose.</message>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic" money="6750" realmPoints="0" bountyPoints="0" />
+</quest>

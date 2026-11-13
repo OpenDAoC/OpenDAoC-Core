@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-hib-03"
+       version="1"
+       name="A Satire Most Unkind III: A Poultice for Disgrace"
+       category="Journal"
+       startNpcId="d0666e4f-9fd5-4349-af0b-b35c011eeadd"
+       minLevel="15"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-hib-04">
+    <summary>The three blisters from Mag Mell have moved to Ardagh with the Sentinel relief kit. Brew a poultice to get them off Sentinel Eimile's face.</summary>
+    <story>Satire-blisters are loyal to the uniform. When Mag Mell sent its spare Sentinel cloaks south to Ardagh, Shame, Blemish and Disgrace hopped off poor Maitias and went with them, and now they live on Sentinel Eimile. Fyrsil, the healer of Ardagh, knows an old poultice for a poet's blisters: sheerie dew, comfrey, and one kind word said over the pot, because nothing undoes cruel words like a kind one.</story>
+    <items>
+        <item id="follies_hib_sheerie_dew"
+              name="Vial of Sheerie Dew"
+              model="528"
+              description="Morning dew wrung from a dew sheerie. It is cool, bright, and slightly offended." />
+        <item id="follies_hib_comfrey"
+              name="Bundle of Comfrey"
+              model="535"
+              description="Comfrey from outside Ardagh. Knitbone, the old women call it. It does not knit verse." />
+        <item id="follies_hib_poultice"
+              name="Poultice Against Satire"
+              model="99"
+              description="A green poultice in a stoppered flask. It smells of dew and comfrey and, faintly, of somebody being nice." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <quest-completed questId="follies-hib-02" />
+    </eligibility>
+    <on-accept>
+        <message>A crow brings a note from Grainne: "If the blisters are in Ardagh, the satire is not far behind. Blisters never stray far from their verse. Be kind to the Sentinel. I was not, once, and that is how all this started."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="follies_hib_sheerie_dew"
+                     count="3" />
+        <remove-item itemId="follies_hib_comfrey"
+                     count="1" />
+        <remove-item itemId="follies_hib_poultice"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="eimile-blisters">
+            <title>Blisters Loyal to the Uniform</title>
+            <description>Speak with Sentinel Eimile in Ardagh, who arrived at her post this morning with two new cloaks and three new blisters.</description>
+            <goal>Speak with Sentinel Eimile in Ardagh, Silvermine Mountains.</goal>
+            <npc-behaviors>
+                <npc npcId="d0666e4f-9fd5-4349-af0b-b35c011eeadd">
+                    <on-interact>
+                        <actions>
+                            <emote name="Cry" />
+                            <say-to-player target="event-player">I put on the new cloak from Mag Mell and something hopped onto my nose. Now there are three. They introduced themselves. Shame is quite polite. Disgrace keeps humming. Blemish has opinions about my sister. Fyrsil the healer says he knows a cure, but he will not come near me; he says satire is catching.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="d0666e4f-9fd5-4349-af0b-b35c011eeadd" />
+            </objectives>
+        </step>
+        <step id="fyrsil-recipe">
+            <title>The Healer Keeps His Distance</title>
+            <description>Ask Fyrsil, the healer of Ardagh, for his cure for a poet's blisters.</description>
+            <goal>Ask Fyrsil the healer in Ardagh, Silvermine Mountains, for his cure.</goal>
+            <npc-behaviors>
+                <npc npcId="ce2c5948-d42e-4a90-aa68-ac81e3e994b4">
+                    <on-interact>
+                        <actions>
+                            <emote name="No" />
+                            <say-to-player target="event-player">Stand there. No, further. Have you been near Eimile? Then further still. The cure is old and simple. Three vials of dew from the dew sheeries east of here, on the Lough Derg shore. A bundle of comfrey from the patch by the stables. Brew them on my table, and while it boils, say something kind over the pot. Something you mean. Satire is cruelty set to music; the only physic is the opposite.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="ce2c5948-d42e-4a90-aa68-ac81e3e994b4" />
+            </objectives>
+        </step>
+        <step id="sheerie-dew">
+            <title>Dew from the Sheeries</title>
+            <description>Dew sheeries gather on the Lough Derg shore east of Ardagh. Wring three vials of dew out of them.</description>
+            <goal>Defeat 3 dew sheeries on the Lough Derg shore east of Ardagh.</goal>
+            <objectives>
+                <kill target="dew sheerie"
+                      match="name"
+                      count="3" />
+            </objectives>
+            <on-progress>
+                <give-item itemId="follies_hib_sheerie_dew"
+                           count="1" />
+            </on-progress>
+            <on-complete>
+                <message>Three vials of bright, cold dew. One of the sheeries called you something unrepeatable as it went. Satire is in the air hereabouts.</message>
+            </on-complete>
+        </step>
+        <step id="pick-comfrey">
+            <title>Knitbone</title>
+            <description>Pick a bundle of comfrey from the patch near the stables of Ardagh.</description>
+            <goal>Pick comfrey from the patch by the Ardagh stables, Silvermine Mountains.</goal>
+            <objectives>
+                <interact-object target="follies-hib-03-comfrey" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_hib_comfrey"
+                           count="1" />
+                <message>You pick a good thick bundle. Edricar the stable master watches you with the expression of a man whose comfrey is usually for horses.</message>
+            </on-complete>
+        </step>
+        <step id="brew-poultice">
+            <title>Something Kind Over the Pot</title>
+            <description>Brew the dew and comfrey on Fyrsil's brewing table in Ardagh, and say something kind over the pot.</description>
+            <goal>Brew the poultice on Fyrsil's brewing table in Ardagh, Silvermine Mountains.</goal>
+            <objectives>
+                <interact-object target="follies-hib-03-brewing-table" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="follies_hib_sheerie_dew"
+                             count="3" />
+                <remove-item itemId="follies_hib_comfrey"
+                             count="1" />
+                <give-item itemId="follies_hib_poultice"
+                           count="1" />
+                <dialogue>The dew hisses on the comfrey. You lean over the pot and, feeling foolish, tell it that it is doing very well and that its colour is lovely. The brew turns a soft and hopeful green. Across the town, Sentinel Eimile's nose itches.</dialogue>
+            </on-complete>
+        </step>
+        <step id="apply-poultice">
+            <title>Shame, Blemish and Disgrace Move Out</title>
+            <description>Give the Poultice Against Satire to Sentinel Eimile in Ardagh.</description>
+            <goal>Give the Poultice Against Satire to Sentinel Eimile in Ardagh.</goal>
+            <npc-behaviors>
+                <npc npcId="d0666e4f-9fd5-4349-af0b-b35c011eeadd">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Is that the cure? Give it here before Blemish hears.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="follies_hib_poultice">
+                        <actions>
+                            <emote name="Startled" />
+                            <say-to-player target="event-player">Oh, that is cold. Oh! They are going! Shame said goodbye. Disgrace stole my second-best cloak pin. And Blemish... Blemish shouted "the bandits of Lough Gur appreciate real talent!" and hopped off south. My face is my own again. Thank you. And thank the pot for me.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="d0666e4f-9fd5-4349-af0b-b35c011eeadd"
+                              itemId="follies_hib_poultice" />
+            </objectives>
+            <on-complete>
+                <message>Three small blisters bounce away down the south road towards Lough Gur, singing. Wherever they are going, the satire is waiting for them. Chieftess Niamh of Innis Carthaig will know if her bandits have taken up poetry.</message>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="6750"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-mid-08"
+       version="1"
+       name="The Saga of Bjarki VIII: The Saga-Engine"
+       category="Journal"
+       startNpcId="follies-mid-sigvor"
+       minLevel="40"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-mid-09">
+    <summary>Sigvor's saga drafts have been stolen and carried into Spindelhalla, where mad kobold engineers working for a svartalf foreman have built an engine to write sagas without a skald. Sigvor takes this personally.</summary>
+    <story>The Saga of Bjarki has become popular enough to steal. Sigvor's satchel of drafts vanished from the Mularn tavern, and the trail leads into Spindelhalla, where the svartalfar keep mad kobolds at work on their machines. Rumour says the svartalf foreman has had them build an engine of bellows and gears that writes sagas by itself, fed on other people's verses, so that he can sell heroes by the yard. Sigvor has said a great many things about this, none of which can be put in a saga. Bjarki has said only one: that next time, he is coming too.</story>
+    <notes>East Svealand and Spindelhalla (region 125). Existing NPCs: Kobold Helen (epic-midgard-kobold-helen, the friendly kobold cleared in the Mystic epic), Sentry Litenberg (270717ca-ecf2-4ac7-b4bc-1932a0eb2b09), both in East Svealand. Kills: mad kobold (level 42, Spindelhalla lower hall), svartalf foreman (level 39, single named-style mob in Spindelhalla upper hall). Objects: follies-mid-08-kobold-engine, follies-mid-08-plans-crate. Pay-off: the engine jams on the one word nothing rhymes with.</notes>
+    <items>
+        <item id="follies-mid-08-stolen-pages"
+              name="Sigvor's Stolen Drafts"
+              model="499"
+              description="A roll of Sigvor's saga drafts, ink-smudged and gear-greased. In the margin a kobold has written 'NEEDS MORE GOOSE'." />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <quest-completed questId="follies-mid-07" />
+    </eligibility>
+    <on-accept>
+        <message>Sigvor's hand is on her sword hilt and she does not seem to know it. "Bring back my pages. Break the machine. In that order, or the other one, I do not mind."</message>
+    </on-accept>
+    <on-decline>
+        <message>Sigvor glares at the tavern. "Fine. I will write it all again. From memory. Angrily."</message>
+    </on-decline>
+    <on-abandon>
+        <remove-item itemId="follies-mid-08-stolen-pages" count="1" />
+        <message>The drafts stay lost, and the saga-engine keeps clanking away in Spindelhalla.</message>
+    </on-abandon>
+    <steps>
+        <step id="stolen">
+            <title>Stolen Verses</title>
+            <description>Ask Sigvor in Mularn what happened to her drafts.</description>
+            <goal>Ask Sigvor in Mularn about her stolen pages.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-mid-sigvor">
+                    <on-interact>
+                        <actions>
+                            <emote name="Angry" />
+                            <say-to-player target="event-player">Somebody has stolen [my pages]. Every draft. The goat. The geese. The good bit with the jotun. Stolen!</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="my pages">
+                        <actions>
+                            <say-to-player target="event-player">A svartalf thrall was drinking in the corner, and then he was not, and neither was my satchel. They took it to Spindelhalla. Their foreman has kobolds building some engine that writes sagas on its own. On its own! Kobold Helen in East Svealand knows kobold engines better than anyone. Ask her how to break one.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="follies-mid-sigvor"
+                             phrase="my pages"
+                             prompt="Sigvor is furious. Ask her about [my pages]." />
+            </objectives>
+        </step>
+        <step id="kobold-helen">
+            <title>Kobold Helen</title>
+            <description>Find Kobold Helen by Sentry Litenberg's post in East Svealand and ask her how a kobold engine is broken.</description>
+            <goal>Speak with Sentry Litenberg and ask Kobold Helen about kobold engines, East Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="270717ca-ecf2-4ac7-b4bc-1932a0eb2b09">
+                    <on-interact>
+                        <actions>
+                            <emote name="Salute" />
+                            <say-to-player target="event-player">Here to see Helen? She was cleared of all charges, you know. Fully. Twice. If you are here to accuse her of anything else, I will need to see it in writing.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="epic-midgard-kobold-helen">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Mad kobolds in Spindelhalla, building for svartalfar? Shameful. Bad for the whole family. You want to know how to stop [kobold engines]? I can tell you. I built six before I was respectable.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="kobold engines">
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">A saga-engine works by rhyme. It takes a name and spins verses round it, clackety-clack. So give it a name that nothing rhymes with, and it will spin until the bellows burst. Do you know such a name? I think you do.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="270717ca-ecf2-4ac7-b4bc-1932a0eb2b09" />
+                <whisper-npc npcId="epic-midgard-kobold-helen"
+                             phrase="kobold engines"
+                             prompt="Kobold Helen knows machines. Ask her about [kobold engines]." />
+            </objectives>
+        </step>
+        <step id="the-engine">
+            <title>The Saga-Engine</title>
+            <description>In the lower halls of Spindelhalla, deal with the mad kobold engineers and feed the saga-engine the one name nothing rhymes with.</description>
+            <goal>Kill 4 mad kobolds and jam the saga-engine in Spindelhalla.</goal>
+            <objectives>
+                <kill target="mad kobold"
+                      match="name"
+                      count="4" />
+                <interact-object target="follies-mid-08-kobold-engine" />
+            </objectives>
+            <on-complete>
+                <dialogue>You speak the name into the brass funnel: "Bjarki." The engine clacks. "Bjarki... sharky... barky... Bjarki..." The gears whine, the bellows swell, and with a noise like a goose being sat on, the saga-engine bursts. A single card flutters out. It reads "GEAR".</dialogue>
+            </on-complete>
+        </step>
+        <step id="the-foreman">
+            <title>The Foreman</title>
+            <description>The svartalf foreman has Sigvor's drafts. Hunt him down in the upper halls of Spindelhalla and search his plans crate.</description>
+            <goal>Kill the svartalf foreman and search his plans crate in Spindelhalla.</goal>
+            <objectives>
+                <kill target="svartalf foreman"
+                      match="name" />
+                <interact-object target="follies-mid-08-plans-crate" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies-mid-08-stolen-pages" count="1" />
+                <message>Under a heap of plans for stealing things is a roll of drafts in Sigvor's hand, greasy with gear oil. In the margin a kobold has written: "NEEDS MORE GOOSE".</message>
+            </on-complete>
+        </step>
+        <step id="home-with-the-pages">
+            <title>Home with the Pages</title>
+            <description>Return Sigvor's drafts to her in Mularn. Bjarki will want to hear how it went.</description>
+            <goal>Give Sigvor's drafts back to her in Mularn and speak with Bjarki.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-mid-sigvor">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Are those my pages? Give them here.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="follies-mid-08-stolen-pages">
+                        <actions>
+                            <emote name="Hug" />
+                            <say-to-player target="event-player">My pages. My lovely greasy pages. "Needs more goose"? The cheek. The engine choked on his name? Of course it did. I have been choking on it for months.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+                <npc npcId="follies-mid-bjarki">
+                    <on-interact>
+                        <actions>
+                            <emote name="Military" />
+                            <say-to-player target="event-player">A machine broke because of my name? Good. I am glad my name finally did something. But I meant what I said. Next time, I am coming. I have a sword at home, wrapped in a blanket. It hums. I am... mostly ready.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="follies-mid-sigvor"
+                              itemId="follies-mid-08-stolen-pages" />
+                <interact-npc npcId="follies-mid-bjarki" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="48000"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

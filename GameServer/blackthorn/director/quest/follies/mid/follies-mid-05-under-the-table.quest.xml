@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-mid-05"
+       version="1"
+       name="The Saga of Bjarki V: Under the Table"
+       category="Journal"
+       startNpcId="follies-mid-sigvor"
+       minLevel="25"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-mid-06">
+    <summary>No northern saga is complete without a drinking contest, and no drinking contest is worth singing unless the other side is a troll. Troll Digby of Fort Atla has never lost. Sigvor would like that to change, in Bjarki's name.</summary>
+    <story>Thor himself once drank from a horn whose end lay in the sea, and lowered the sea. The skalds have never let a hero forget it. Sigvor has decided that Bjarki must out-drink a troll, and the troll is Digby, who stands guard at Fort Atla in Gotar and has a tally of undefeated nights cut into every barrel in the place. Trolls are made partly of stone. Stone is very good at drinking. Sigvor has a plan for this as well. She has given you her best verses to recite between rounds.</story>
+    <notes>Gotar, Fort Atla. Existing NPCs: Barkeep Tesin (ce6b21a1-19af-4162-aef6-7f85991ed936); Troll Digby (e932ac21-3a34-4eba-8e9b-d9a92ad510de, troll guard, level 30); Flayer Kegnar (17b3703b-1370-4545-b5ca-9b7320d32dc3, troll guard, referee). Object: follies-mid-05-tally-stick. Drinking contest: use the three horns of mead between whispered toasts. Pay-off: Digby is not out-drunk, he is bored to sleep by Sigvor's verses.</notes>
+    <items>
+        <item id="follies-mid-05-mead"
+              name="Horn of Gotar Mead"
+              model="586"
+              description="Strong Gotar mead in a plain horn. Barkeep Tesin swears it is the strongest in Midgard, after whatever the trolls drink." />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <quest-completed questId="follies-mid-04" />
+    </eligibility>
+    <on-accept>
+        <message>Sigvor presses a folded page into your hand. "My best verses. Recite them between rounds. They will give you courage."</message>
+    </on-accept>
+    <on-decline>
+        <message>Sigvor shrugs. "Thor managed it. I suppose we cannot all be Thor."</message>
+    </on-decline>
+    <on-abandon>
+        <remove-item itemId="follies-mid-05-mead" count="3" />
+        <message>You pour the mead out. Somewhere in Gotar a troll feels he has won by default.</message>
+    </on-abandon>
+    <steps>
+        <step id="like-thor">
+            <title>Like Thor at Utgard</title>
+            <description>Ask Sigvor in Mularn why Bjarki needs to out-drink a troll.</description>
+            <goal>Ask Sigvor in Mularn about out-drinking a troll.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-mid-sigvor">
+                    <on-interact>
+                        <actions>
+                            <emote name="Drink" />
+                            <say-to-player target="event-player">Thor drank at Utgard and lowered the sea. Every saga since has had a drinking contest in it, and ours does not. I want Bjarki to [out-drink a troll]. Troll Digby of Fort Atla, in Gotar. Undefeated. Large. Mostly stone.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="out-drink a troll">
+                        <actions>
+                            <say-to-player target="event-player">You cannot drink more than a troll. Nobody can. But you can recite my verses between rounds. They are very moving. Trust the verses.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="follies-mid-sigvor"
+                             phrase="out-drink a troll"
+                             prompt="Sigvor wants a drinking contest in the saga. Ask her why Bjarki must [out-drink a troll]." />
+            </objectives>
+        </step>
+        <step id="stock-up">
+            <title>Three Horns</title>
+            <description>Travel to Fort Atla in Gotar and buy a round from Barkeep Tesin.</description>
+            <goal>Get three horns of mead from Barkeep Tesin at Fort Atla, Gotar.</goal>
+            <npc-behaviors>
+                <npc npcId="ce6b21a1-19af-4162-aef6-7f85991ed936">
+                    <on-interact>
+                        <actions>
+                            <emote name="Laugh" />
+                            <say-to-player target="event-player">You are going to drink against Digby? Three horns of my strongest, then, and I will not charge you. I never charge the doomed. He has beaten forty men, two dwarves and a kobold who was cheating.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="ce6b21a1-19af-4162-aef6-7f85991ed936" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies-mid-05-mead" count="3" />
+            </on-complete>
+        </step>
+        <step id="the-challenge">
+            <title>The Challenge</title>
+            <description>Challenge Troll Digby at Fort Atla to a drinking contest, in the name of Bjarki the Adequate. Flayer Kegnar will referee.</description>
+            <goal>Challenge Troll Digby at Fort Atla, then ask Flayer Kegnar to referee.</goal>
+            <npc-behaviors>
+                <npc npcId="e932ac21-3a34-4eba-8e9b-d9a92ad510de">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Digby on guard. Digby is always on guard. Unless someone says [a drinking contest]. Then Digby is on guard and also drinking.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="a drinking contest">
+                        <actions>
+                            <emote name="Flex" />
+                            <say-to-player target="event-player">For Bjarki? Digby does not know Bjarki. Digby will drink against Bjarki's friend. Digby drinks stone-ale. You drink that yellow water. Kegnar will count.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+                <npc npcId="17b3703b-1370-4545-b5ca-9b7320d32dc3">
+                    <on-interact>
+                        <actions>
+                            <emote name="Military" />
+                            <say-to-player target="event-player">Kegnar counts. Rules: you drink, you speak a toast, Digby drinks. Whoever falls over loses. Whoever falls over first loses more.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="e932ac21-3a34-4eba-8e9b-d9a92ad510de"
+                             phrase="a drinking contest"
+                             prompt="Troll Digby is on guard. Challenge him to [a drinking contest]." />
+                <interact-npc npcId="17b3703b-1370-4545-b5ca-9b7320d32dc3" />
+            </objectives>
+        </step>
+        <step id="drink">
+            <title>Drink</title>
+            <description>Drink all three horns of Gotar mead, and recite Sigvor's verses to Digby between rounds.</description>
+            <goal>Drink 3 Horns of Gotar Mead and give Digby a toast, at Fort Atla in Gotar.</goal>
+            <npc-behaviors>
+                <npc npcId="e932ac21-3a34-4eba-8e9b-d9a92ad510de">
+                    <on-interact>
+                        <actions>
+                            <emote name="Drink" />
+                            <say-to-player target="event-player">Digby drinks. Digby is fine. Your turn. Then say something. A toast. Digby likes [a verse for Bjarki].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="a verse for Bjarki">
+                        <actions>
+                            <emote name="Yawn" />
+                            <say-to-player target="event-player">"Bjarki the bold, through hob and through heather..." Digby has heard this one. Digby heard it twice from a man in Vasudheim. The goat is mostly together. Yes. Digby knows. Digby drinks.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <use-item itemId="follies-mid-05-mead"
+                          count="3" />
+                <whisper-npc npcId="e932ac21-3a34-4eba-8e9b-d9a92ad510de"
+                             phrase="a verse for Bjarki"
+                             prompt="Digby wants a toast between rounds. Give him [a verse for Bjarki]." />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="follies-mid-05-mead" count="3" />
+                <message>Three horns down. The room tilts gently to the left. Digby has not noticed he has been drinking at all, but he is listening to the verses with a look of terrible patience.</message>
+            </on-complete>
+        </step>
+        <step id="last-round">
+            <title>The Last Round</title>
+            <description>Call for one more round and recite the rest of Sigvor's saga to Troll Digby.</description>
+            <goal>Call for one more round with Troll Digby at Fort Atla.</goal>
+            <npc-behaviors>
+                <npc npcId="e932ac21-3a34-4eba-8e9b-d9a92ad510de">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">More? You want [one more round]? With more verses? Digby is... Digby is fine.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="one more round">
+                        <actions>
+                            <emote name="Yawn" />
+                            <say-to-player target="event-player">"Upon the west road Bjarki stood, the geese came on as geese will do..." Digby... Digby has stood guard for forty winters and never been this... tired... the geese... came on...</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="e932ac21-3a34-4eba-8e9b-d9a92ad510de"
+                             phrase="one more round"
+                             prompt="Digby is still standing. Call for [one more round]." />
+            </objectives>
+            <on-complete>
+                <say npcId="17b3703b-1370-4545-b5ca-9b7320d32dc3">Digby is asleep. On his feet, like a troll does. Kegnar rules: Digby is down. Digby was not out-drunk. Digby was out-listened. Kegnar has never seen it done. Kegnar would like it never to be done near him again.</say>
+            </on-complete>
+        </step>
+        <step id="the-tally">
+            <title>Notch the Tally</title>
+            <description>Cut the notch for Bjarki on Digby's drinking tally by the Fort Atla barrels, then take the news to Sigvor in Mularn.</description>
+            <goal>Notch Digby's tally at Fort Atla, then tell Sigvor in Mularn the troll went down.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-mid-sigvor">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Well? Did my verses give you courage? Tell me [the troll went down].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the troll went down">
+                        <actions>
+                            <emote name="Angry" />
+                            <say-to-player target="event-player">Asleep? From my verses? From MY verses? Those are my best... I see. Well. The saga will say Bjarki drank him under the table. It is not a lie. He is, technically, nearer the table than he was.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-object target="follies-mid-05-tally-stick" />
+                <whisper-npc npcId="follies-mid-sigvor"
+                             phrase="the troll went down"
+                             prompt="Sigvor wants the news. Tell her [the troll went down]." />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="18750"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

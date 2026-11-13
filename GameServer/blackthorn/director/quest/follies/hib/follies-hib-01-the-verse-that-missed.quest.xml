@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-hib-01"
+       version="1"
+       name="A Satire Most Unkind I: The Verse That Missed"
+       category="Journal"
+       startNpcId="follies-hib-grainne"
+       minLevel="5"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-hib-02">
+    <summary>Grainne of the Sharp Tongue aimed a satire at a stingy Luricaduane shoemaker. It missed. Find out where it went in Mag Mell.</summary>
+    <story>In Hibernia a poet's satire is no small thing: a true one raises blisters on the face of the one it names. Grainne of the Sharp Tongue, a file of Mag Mell, composed a satire on Seanbhrog, a Luricaduane shoemaker who paid for a praise-poem with one left shoe. The satire flew true, struck his famously charmed boots, and bounced. Now it is loose in Mag Mell, landing on whoever stands nearest.</story>
+    <items>
+        <item id="follies_hib_singed_line"
+              name="Singed Line of Verse"
+              model="498"
+              description="A single line of satire, still warm. It reads: '...and his purse is as tight as the lace on his...' The rest is missing." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+    </eligibility>
+    <on-accept>
+        <message>Grainne straightens her cloak. "Investigate discreetly. If anyone in Mag Mell has started speaking in rhyme, that is evidence. If they have started weeping, that is also evidence."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="follies_hib_singed_line"
+                     count="1" />
+        <message>You leave Grainne's satire to find its own way home. It will not.</message>
+    </on-abandon>
+    <steps>
+        <step id="it-missed">
+            <title>The Verse That Missed</title>
+            <description>Ask Grainne of the Sharp Tongue in Mag Mell what became of her satire.</description>
+            <goal>Ask Grainne in Mag Mell, Lough Derg, what became of her satire.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-hib-grainne">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I composed the cruellest satire in Lough Derg. Three verses, a sting, and a rhyme for "skinflint" that took me a fortnight. And then... well. Ask me plainly. Say [it missed]. I cannot say it myself; it is bad for my reputation.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="it missed">
+                        <actions>
+                            <emote name="Cry" />
+                            <say-to-player target="event-player">It did. Seanbhrog wears boots he cobbled under a full moon, and nothing ill can touch them. My satire struck his toe, went up like a startled grouse, and came down somewhere in this town. Start with the Sentinels. Satire likes a big target.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="follies-hib-grainne"
+                             phrase="it missed"
+                             prompt="Grainne wants you to say it: [it missed]." />
+            </objectives>
+        </step>
+        <step id="three-blisters">
+            <title>Shame, Blemish and Disgrace</title>
+            <description>Sentinel Maitias stands guard in Mag Mell, and he has been touching his face a great deal. Speak with him.</description>
+            <goal>Speak with Sentinel Maitias in Mag Mell, Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="d73ca136-c12d-44bb-88da-89c7e4bfd09b">
+                    <on-interact>
+                        <actions>
+                            <emote name="Cry" />
+                            <say-to-player target="event-player">Do not look at them. They have names. A voice told me their names. This one is Shame, this one is Blemish, and the one on my chin is Disgrace. Blemish is the worst. Blemish talks. I have stood at this post for twenty years and never once been satirised, and then a poem fell out of the sky and sat on my face.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="d73ca136-c12d-44bb-88da-89c7e4bfd09b" />
+            </objectives>
+            <on-complete>
+                <message>Sentinel Maitias's chin says, in a small voice, "and his helm is a bucket." Maitias pretends not to hear it.</message>
+            </on-complete>
+        </step>
+        <step id="rhyming-prices">
+            <title>Prices in Rhyme</title>
+            <description>Maitias says the satire bounced off him toward the merchants. Speak with Jahan the merchant in Mag Mell.</description>
+            <goal>Speak with Jahan the merchant in Mag Mell, Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="269df864-88a1-48e2-84bc-e7d005ea31e4">
+                    <on-interact>
+                        <actions>
+                            <emote name="Shrug" />
+                            <say-to-player target="event-player">Good day, good day, what will you buy? The price is fair, the price is high. A copper here, a silver there; I cannot stop, and I do not care. That is to say, I do care. I care a great deal. It has been like this since noon, and my customers keep correcting my metre.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="269df864-88a1-48e2-84bc-e7d005ea31e4" />
+            </objectives>
+            <on-complete>
+                <message>Jahan points west, out of town, and rhymes "Seanbhrog" with "broken clog". It is not a good rhyme. The satire is clearly getting tired.</message>
+            </on-complete>
+        </step>
+        <step id="cobblers-crate">
+            <title>The Scene of the Crime</title>
+            <description>Seanbhrog left his crate of shoe-lasts at the west edge of Mag Mell, where Grainne recited at him. Search it.</description>
+            <goal>Search the cobbler's crate at the west edge of Mag Mell, Lough Derg.</goal>
+            <objectives>
+                <interact-object target="follies-hib-01-cobblers-crate" />
+            </objectives>
+            <on-complete>
+                <message>Among the lasts you find a scorch mark shaped like a boot-toe and a trail of loose letters leading east. A line of the satire was knocked clean off when it struck the boot, and something small and greedy picked it up.</message>
+            </on-complete>
+        </step>
+        <step id="lucragan-pockets">
+            <title>Something Small and Greedy</title>
+            <description>The feckless lucragans in the hills east of Mag Mell pocket anything that glitters, and a fresh line of satire glitters dreadfully. Search their pockets the hard way.</description>
+            <goal>Defeat 3 feckless lucragans in the hills east of Mag Mell, Lough Derg.</goal>
+            <objectives>
+                <kill target="feckless lucragan"
+                      match="name"
+                      count="3" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_hib_singed_line"
+                           count="1" />
+                <message>The third lucragan was wearing the line of satire as a belt. You take it back. It is still warm, and it is still rude.</message>
+            </on-complete>
+        </step>
+        <step id="return-the-line">
+            <title>One Line Home</title>
+            <description>Bring the Singed Line of Verse back to Grainne of the Sharp Tongue in Mag Mell.</description>
+            <goal>Give the Singed Line of Verse to Grainne in Mag Mell, Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-hib-grainne">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You found a piece of it? Give it here, gently. Satire bites the hand that holds it, mostly mine.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="follies_hib_singed_line">
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">"...as tight as the lace on his..." That is my line, and it is my best one. So the rest of the satire is out there with a missing line, which makes it lopsided, which makes it mean. Lopsided verse always runs downhill. South, to Tir na mBeo.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="follies-hib-grainne"
+                              itemId="follies_hib_singed_line" />
+            </objectives>
+            <on-complete>
+                <say npcId="follies-hib-grainne">Go to Tir na mBeo when you are ready. Harper Jocelin will have noticed something; harpers notice when a verse goes by without paying.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="750"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-mid-04"
+       version="1"
+       name="The Saga of Bjarki IV: A Wolf in Wolf's Clothing"
+       category="Journal"
+       startNpcId="follies-mid-sigvor"
+       minLevel="20"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-mid-05">
+    <summary>The old sagas tell of ulfhednar, warriors who wore the wolf. Sigvor wants Bjarki to walk among the werewolf nobles of Myrkwood in a wolf-helm and come back with their tribute. You will be wearing the helm.</summary>
+    <story>The goose verses sell. Now Sigvor wants something with teeth in it. The great sagas speak of the ulfhednar, wolf-coats, warriors who put on the wolf and went where wolves go. In Myrkwood the werewolf nobles hold court and keep a chest of tribute from every creature that fears them. A wolf-coat walks in, takes the tribute, walks out, and the skalds sing about it for a hundred winters. Sigvor has bought a wolf-helm at a very reasonable price. She has not asked herself why it was so reasonable.</story>
+    <notes>Myrkwood Forest: Gna Faste and the werewolf court to its west (minor werewolf noble, level 19-21, around 768000, 912000). Existing NPCs at Gna Faste: Jytal, merchant (0ca12165-cfd0-46c0-b236-b9ec9a594cd7); Wolgrun, stable master (1e237045-9978-409b-8bd9-33d8c4e1bfbf); Sentry Thuger (5d2d1a7e-2ae1-4b32-8310-b5c70187e5e6). Disguise: equip-item of the inline cloth helm (model 1289, Mid Wolf Helm, cloth so every class can wear it). Object: follies-mid-04-tribute-chest. Pay-off: the disguise fools nobody except Bjarki.</notes>
+    <items>
+        <item id="follies-mid-04-wolf-helm"
+              name="Sigvor's Bargain Wolf-Helm"
+              model="1289"
+              description="A wolf-helm sold to Sigvor as genuine ulfhednar work. The label inside says 'small dog'.">
+            <stats level="1"
+                   quality="100"
+                   dpsAf="1"
+                   objectType="32"
+                   itemType="21"
+                   weight="10"
+                   realm="2" />
+        </item>
+        <item id="follies-mid-04-tribute-horn"
+              name="Wolf-Court Tribute Horn"
+              model="586"
+              description="A silver-chased drinking horn from the werewolf nobles' tribute chest. Something has chewed the rim." />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <quest-completed questId="follies-mid-03" />
+    </eligibility>
+    <on-accept>
+        <message>Sigvor holds up a wolf-helm. "Genuine ulfhednar work," she says. "Do not read the label."</message>
+    </on-accept>
+    <on-decline>
+        <message>Sigvor puts the wolf-helm on her own head, looks at herself in a puddle, and takes it off again.</message>
+    </on-decline>
+    <on-abandon>
+        <remove-item itemId="follies-mid-04-wolf-helm" count="1" />
+        <remove-item itemId="follies-mid-04-tribute-horn" count="1" />
+        <message>You hand the wolf-helm back. Sigvor sighs and goes back to rhyming geese.</message>
+    </on-abandon>
+    <steps>
+        <step id="the-wolf-coats">
+            <title>The Wolf-Coats</title>
+            <description>Ask Sigvor in Mularn about the ulfhednar, the wolf-coated warriors of the old sagas.</description>
+            <goal>Ask Sigvor in Mularn about the ulfhednar.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-mid-sigvor">
+                    <on-interact>
+                        <actions>
+                            <emote name="Present" />
+                            <say-to-player target="event-player">Bjarki has held a road. Now he needs fangs. The old skalds sang of [the ulfhednar], the wolf-coats, who wore the wolf and walked among wolves. I have the wolf. You have the walking.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the ulfhednar">
+                        <actions>
+                            <say-to-player target="event-player">The werewolf nobles of Myrkwood keep a tribute chest by their court, west of Gna Faste. Wear this helm, walk in as one of them, and bring back something from the chest. The helm is genuine. Mostly genuine. Do not read the label.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="follies-mid-sigvor"
+                             phrase="the ulfhednar"
+                             prompt="Sigvor has a new verse in mind. Ask her about [the ulfhednar]." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies-mid-04-wolf-helm" count="1" />
+            </on-complete>
+        </step>
+        <step id="a-second-opinion">
+            <title>A Second Opinion</title>
+            <description>Travel to Gna Faste in Myrkwood Forest and ask Jytal the merchant what she makes of the wolf-helm.</description>
+            <goal>Show the wolf-helm to Jytal the merchant at Gna Faste, Myrkwood Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="0ca12165-cfd0-46c0-b236-b9ec9a594cd7">
+                    <on-interact>
+                        <actions>
+                            <emote name="Laugh" />
+                            <say-to-player target="event-player">Ulfhednar work? That is a dog. A small one, and it was not happy about it. The werewolves will know at once. Still, if you are going to walk into their court in it, put it on here, where the healer can see you go.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="0ca12165-cfd0-46c0-b236-b9ec9a594cd7" />
+            </objectives>
+        </step>
+        <step id="put-on-the-wolf">
+            <title>Put on the Wolf</title>
+            <description>Wear Sigvor's Bargain Wolf-Helm, and let Wolgrun the stable master at Gna Faste judge whether you pass for a wolf.</description>
+            <goal>Wear the wolf-helm and show yourself to Wolgrun at Gna Faste, Myrkwood Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="1e237045-9978-409b-8bd9-33d8c4e1bfbf">
+                    <on-interact>
+                        <actions>
+                            <emote name="Startled" />
+                            <say-to-player target="event-player">The horses are not frightened. The horses are laughing. I did not know horses could do that. Go on, wolf-coat. The court is west of here, among the trees. Try to walk more like a wolf. Less like a person who owes money.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <equip-item itemId="follies-mid-04-wolf-helm" />
+                <interact-npc npcId="1e237045-9978-409b-8bd9-33d8c4e1bfbf" />
+            </objectives>
+        </step>
+        <step id="the-wolf-court">
+            <title>Among the Wolves</title>
+            <description>Walk into the werewolf court west of Gna Faste in your wolf-helm. The nobles may not be fooled; deal with three of them, and open their tribute chest.</description>
+            <goal>Kill 3 minor werewolf nobles and open the tribute chest at the werewolf court, Myrkwood.</goal>
+            <objectives>
+                <kill target="minor werewolf noble"
+                      match="name"
+                      count="3" />
+                <interact-object target="follies-mid-04-tribute-chest" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies-mid-04-tribute-horn" count="1" />
+                <dialogue>Under the cushions and the bones is a silver-chased drinking horn with a chewed rim. Behind you, a werewolf noble sniffs the air and says, quite clearly, "Is that a dog?" The disguise has fooled nobody. You leave anyway, with the horn.</dialogue>
+            </on-complete>
+        </step>
+        <step id="the-gate">
+            <title>Friend, Not Wolf</title>
+            <description>Sentry Thuger at Gna Faste has seen something wolf-shaped coming back out of the trees. Convince him you are not a werewolf.</description>
+            <goal>Convince Sentry Thuger at Gna Faste, Myrkwood Forest, that you are not a werewolf.</goal>
+            <npc-behaviors>
+                <npc npcId="5d2d1a7e-2ae1-4b32-8310-b5c70187e5e6">
+                    <on-interact>
+                        <actions>
+                            <emote name="Brandish" />
+                            <say-to-player target="event-player">Halt, beast! I have orders about wolves. Say something a wolf would never say.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="I am not a werewolf">
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">That is exactly what a werewolf would say. However, no werewolf would wear that helm. Pass, friend. And take it off. You are upsetting the horses' sense of humour.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="5d2d1a7e-2ae1-4b32-8310-b5c70187e5e6"
+                             phrase="I am not a werewolf"
+                             prompt="Sentry Thuger has orders about wolves. Tell him [I am not a werewolf]." />
+            </objectives>
+        </step>
+        <step id="the-only-one-fooled">
+            <title>The Only One Fooled</title>
+            <description>Bring the tribute horn to Bjarki in Mularn, so he can hold the proof of his deed.</description>
+            <goal>Give the Wolf-Court Tribute Horn to Bjarki in Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-mid-bjarki">
+                    <on-interact>
+                        <actions>
+                            <emote name="Cower" />
+                            <say-to-player target="event-player">A WOLF! In Mularn! Mother! Oh. Oh, it is you. In a hat. Is that for me? Is that the horn from the wolf court? Give it here before my heart stops.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="follies-mid-04-tribute-horn">
+                        <actions>
+                            <say-to-player target="event-player">It has teeth marks. Real werewolf teeth marks. I shall drink from it every feast day, very carefully, from the other side.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="follies-mid-bjarki"
+                              itemId="follies-mid-04-tribute-horn" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="follies-mid-04-wolf-helm" count="1" />
+                <say npcId="follies-mid-sigvor">"In wolf-coat went he, and wolves knew him not." Do not argue with me, it scans. The helm fooled one creature in all Midgard, and he is our hero. I am keeping the helm for the sequel.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="12000"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

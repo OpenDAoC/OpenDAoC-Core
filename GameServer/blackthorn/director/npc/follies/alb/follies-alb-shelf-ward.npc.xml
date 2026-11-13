@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="follies-alb-shelf-ward"
+     version="1"
+     name="Merlin's Shelf-Ward"
+     model="441"
+     level="45"
+     size="48"
+     realm="1"
+     speed="0"
+     bodyType="Magical"
+     protectFromNpcAttacks="true">
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">The grey shape lifts one long, thin finger to where its lips would be. "Shh," it says, with the full authority of every library that ever was.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>

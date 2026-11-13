@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="follies-mid-bjarki-afield"
+     version="1"
+     name="Bjarki the Adequate"
+     model="213"
+     level="20"
+     size="50"
+     realm="2"
+     speed="190"
+     guild="Slayer of Linnorms (Intended)"
+     protectFromNpcAttacks="true">
+    <equipment>
+        <item slot="TorsoArmor" model="270" color="0" />
+        <item slot="LegsArmor" model="241" color="0" />
+        <item slot="ArmsArmor" model="272" color="0" />
+        <item slot="FeetArmor" model="244" color="0" />
+        <item slot="HeadArmor" model="1283" color="0" />
+        <item slot="Cloak" model="57" color="0" />
+        <item slot="RightHandWeapon" model="311" color="0" />
+        <item slot="LeftHandWeapon" model="1045" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">I am wearing tarred breeches, like Ragnar. They itch in a way the sagas did not mention.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>

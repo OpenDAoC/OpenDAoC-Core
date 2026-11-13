@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="follies-hib-09"
+       version="1"
+       name="A Satire Most Unkind IX: The Doorstop Treaty"
+       category="Journal"
+       startNpcId="064e7502-b69b-434e-b094-68cf7ad56f94"
+       minLevel="45"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="follies-hib-10">
+    <summary>A counter-praise needs teeth, and the Warden of Dun Bolg uses a Fomorian's tooth as a doorstop. Negotiate it out of him, across a very old feud.</summary>
+    <story>The Fir Bolg built their duns in Breifine long before the Tuatha de Danann came, and the keepers of those duns have been feuding over trifles ever since. The Warden of Dun Bolg holds the door of her supply store open with a Fomorian's tooth the size of a shield, taken in some forgotten skirmish and kept under a heap of stones so that nobody walks off with it. She will not sell it, will not lend it, and will not hear the word "poet". But every warden in Breifine has a price, and the Warden of Dun nGed, her oldest rival, owns the only better doorstop in the province.</story>
+    <items>
+        <item id="follies_hib_fomorian_tooth"
+              name="Fomorian's Tooth"
+              model="106"
+              description="A Fomorian's tooth the size of a small shield, scuffed on one side from years of holding a door. It still looks hungry." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <quest-completed questId="follies-hib-08" />
+    </eligibility>
+    <on-accept>
+        <message>A crow brings a note from Grainne: "I paid the court one left shoe. It was Seanbhrog's shoe. I thought that was fitting. Now: teeth. Be diplomatic. Wardens are like poets, only with more walls."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="follies_hib_fomorian_tooth"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="open-negotiations">
+            <title>Not for Sale</title>
+            <description>Open negotiations with the Warden of Dun Bolg in Breifine for the Fomorian's tooth that holds her store door. Choose your approach carefully.</description>
+            <goal>Open negotiations with Dun Bolg's Warden in Breifine.</goal>
+            <npc-behaviors>
+                <npc npcId="064e7502-b69b-434e-b094-68cf7ad56f94">
+                    <on-interact>
+                        <actions>
+                            <emote name="Point" />
+                            <say-to-player target="event-player">That? Under those stones? That is a doorstop. It is a Fomorian's tooth, yes, my grandfather's grandfather knocked it out with a rock, and it holds that door open in a gale. Why do you want it? Is it [for a poem]? Will you [take it by force]? Or will you, like a reasonable person, ask me to [name your price]?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="for a poem">
+                        <actions>
+                            <emote name="Angry" />
+                            <say-to-player target="event-player">A POEM? The last poet through here called my dun "a damp hat on a hill". It IS a damp hat on a hill, but that is not the point. No poets. Try again.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="take it by force">
+                        <actions>
+                            <emote name="Laugh" />
+                            <say-to-player target="event-player">Oh, please do try. The Champions here have been terribly bored since the Fomorians stopped calling. No? Then try again.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="name your price">
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">My price is simple: a better doorstop. And there is only one better doorstop in Breifine. That snob the Warden of Dun nGed, south of here, has a Norse anvil she took off a raiding party. Iron. Heavy as sin. She uses it to hold her gate. She will never give it to me. Not to me.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="064e7502-b69b-434e-b094-68cf7ad56f94"
+                             phrase="name your price"
+                             prompt="The Warden waits for a sensible offer: [name your price]." />
+            </objectives>
+        </step>
+        <step id="dun-nged-terms">
+            <title>The Rival's Terms</title>
+            <description>Go south to the Warden of Dun nGed in Breifine and tell her who sent you.</description>
+            <goal>Tell Dun nGed's Warden in Breifine that you come from Dun Bolg.</goal>
+            <npc-behaviors>
+                <npc npcId="77f6c08d-4e2e-44f5-a89d-1f86913bb6c0">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A traveller. Lovely. Come to admire my anvil? Everyone does. Where have you come from? Not [from Dun Bolg], surely.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="from Dun Bolg">
+                        <actions>
+                            <emote name="Rude" />
+                            <say-to-player target="event-player">Dun Bolg. Her. She wants my anvil, does she? For her door? Ha! Tell her she may have it on one condition: that she admits, before witnesses, that the walls of Dun nGed are taller than the walls of Dun Bolg. Which they are. By a hand. At least.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="77f6c08d-4e2e-44f5-a89d-1f86913bb6c0"
+                             phrase="from Dun Bolg"
+                             prompt="He asks where you came from: [from Dun Bolg]?" />
+            </objectives>
+        </step>
+        <step id="the-compromise">
+            <title>A Matter of a Hand</title>
+            <description>Carry Dun nGed's terms back to the Warden of Dun Bolg. She will not like them. Find a form of words both wardens can live with.</description>
+            <goal>Find terms Dun Bolg's Warden will accept, in Breifine.</goal>
+            <npc-behaviors>
+                <npc npcId="064e7502-b69b-434e-b094-68cf7ad56f94">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Well? What does the snob want? Out with it. Does he want me to say [his walls are taller]? Or will you tell him [your walls are taller]? Or is there some clever lawyer's way to put it, like [the walls are equal]?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="his walls are taller">
+                        <actions>
+                            <emote name="Angry" />
+                            <say-to-player target="event-player">I would sooner eat the tooth. Raw. Try again.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="your walls are taller">
+                        <actions>
+                            <emote name="Shrug" />
+                            <say-to-player target="event-player">Of course they are, and she will never give up her anvil to hear me say so. That gets us nowhere. Try again.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="the walls are equal">
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">Equal. Hm. Equal. Every dun in Breifine was built to the same plan, so equal is... true, curse it. Very well, I will say equal, if she will. And one more thing. The Fomorian gehks north-west of here keep coming to sniff at that tooth. If it leaves my door, they will think the dun is unguarded. Thin them out first, so they get the message.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="064e7502-b69b-434e-b094-68cf7ad56f94"
+                             phrase="the walls are equal"
+                             prompt="Find a form of words: [the walls are equal]?" />
+            </objectives>
+        </step>
+        <step id="thin-the-gehks">
+            <title>Sending a Message</title>
+            <description>Fomorian gehks prowl north-west of Dun Bolg. Defeat three of them so they keep their distance once the tooth is gone.</description>
+            <goal>Defeat 3 fomorian gehks north-west of Dun Bolg, Breifine.</goal>
+            <objectives>
+                <kill target="fomorian gehk"
+                      match="name"
+                      count="3" />
+            </objectives>
+            <on-complete>
+                <message>The gehks are thinned out, and the survivors have grasped the message. One of them, as it fled, was clutching its jaw and glaring towards Dun Bolg's door in a way that suggests the tooth was a relative.</message>
+            </on-complete>
+        </step>
+        <step id="seal-the-treaty">
+            <title>The Doorstop Treaty</title>
+            <description>Take the compromise to the Warden of Dun nGed in Breifine and seal the treaty.</description>
+            <goal>Seal the treaty with Dun nGed's Warden in Breifine.</goal>
+            <npc-behaviors>
+                <npc npcId="77f6c08d-4e2e-44f5-a89d-1f86913bb6c0">
+                    <on-interact>
+                        <actions>
+                            <emote name="Ponder" />
+                            <say-to-player target="event-player">Equal? EQUAL? ...Well. They were built to the same plan. I have always said so. I have also always said mine were taller, but a warden may say two things. Equal it is. My anvil goes north on the next cart, and Dun Bolg may keep her door open with real iron, like a civilised dun. Tell her I said "equal" first. No, do not tell her that. Yes, tell her.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="77f6c08d-4e2e-44f5-a89d-1f86913bb6c0" />
+            </objectives>
+        </step>
+        <step id="lift-the-tooth">
+            <title>Teeth for a Counter-Praise</title>
+            <description>The anvil is on its way. Dig the Fomorian's tooth out from under the heap of stones by the door of Dun Bolg's store before the Warden changes her mind.</description>
+            <goal>Take the Fomorian's tooth from the heap of stones by the Warden of Dun Bolg, Breifine.</goal>
+            <objectives>
+                <interact-object target="follies-hib-09-tooth-doorstop" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="follies_hib_fomorian_tooth"
+                           count="1" />
+                <dialogue>You heave the stones aside and drag the tooth out from under them. The door slams in the wind. Behind you, the Warden of Dun Bolg shouts, "Equal! EQUAL! Tell her I said it second!" You have honey for sweetness, an honest word for truth, and now a Fomorian's tooth for bite. Grainne is waiting in Mag Mell.</dialogue>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="60750"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

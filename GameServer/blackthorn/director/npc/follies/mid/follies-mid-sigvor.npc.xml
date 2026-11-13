@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="follies-mid-sigvor"
+     version="1"
+     name="Sigvor Half-Rhyme"
+     model="218"
+     level="40"
+     size="48"
+     realm="2"
+     speed="180"
+     guild="Skald for Hire, Rates Negotiable">
+    <spawn regionId="240"
+           x="804120"
+           y="724430"
+           z="4680"
+           heading="2900" />
+    <equipment>
+        <item slot="TorsoArmor" model="270" color="17" />
+        <item slot="LegsArmor" model="271" color="17" />
+        <item slot="ArmsArmor" model="272" color="17" />
+        <item slot="HandsArmor" model="273" color="0" />
+        <item slot="FeetArmor" model="274" color="0" />
+        <item slot="Cloak" model="57" color="27" />
+        <item slot="RightHandWeapon" model="311" color="0" />
+        <item slot="LeftHandWeapon" model="1045" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-random-to-player target="event-player">
+                <line>A saga is a promise made to the future. Mine is paid for in smoked herring, and I am a woman of my word.</line>
+                <line>What rhymes with Bjarki? Nothing. I have checked. I have checked twice.</line>
+                <line>Every hero needs a skald. Every skald needs a hero. Some of us are making do.</line>
+            </say-random-to-player>
+        </actions>
+    </on-interact>
+    <cue id="sigvor-composing">
+        <repeat minimum="4m"
+                maximum="8m">
+            <broadcast radius="700">Sigvor Half-Rhyme counts syllables on her fingers, runs out of fingers, and starts again on the other hand.</broadcast>
+        </repeat>
+    </cue>
+</npc>

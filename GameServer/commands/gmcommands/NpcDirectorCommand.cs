@@ -22,6 +22,8 @@ public sealed class NpcDirectorCommandHandler : AbstractCommandHandler, ICommand
         if (args.Length == 2 && args[1].Equals("reload", System.StringComparison.OrdinalIgnoreCase))
         {
             NpcDirectorRegistry.ReloadAndRebind(out string result);
+            DirectorObjectRegistry.ReloadAndRespawn(out string objectResult);
+            result = $"{result} | {objectResult}";
             foreach (string message in SplitReloadResult(result))
                 DisplayMessage(client, message);
             return;
