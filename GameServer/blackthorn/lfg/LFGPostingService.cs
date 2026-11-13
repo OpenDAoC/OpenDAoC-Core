@@ -299,6 +299,10 @@ namespace DOL.GS
 
             var groupMemberIds = posting.GroupMemberIds?.ToList() ?? new List<string>();
             var now = DateTime.UtcNow;
+            // Planned groups fill through accepted reservations before anyone is grouped in
+            // game, so count the leader plus accepted players when that is larger.
+            int acceptedCount = roles.Sum(role => role.JoinRequests.Count(request => request.IsAccepted));
+            int currentSize = Math.Max(groupMemberIds.Count == 0 ? 1 : groupMemberIds.Count, 1 + acceptedCount);
 
             return new LfgPostingSnapshot
             {
@@ -321,8 +325,8 @@ namespace DOL.GS
                 ExpiresAt = posting.DBPosting.ExpiresAt,
                 StartTime = posting.DBPosting.StartTime,
                 Realm = posting.DBPosting.Realm,
-                CurrentSize = groupMemberIds.Count == 0 ? 1 : groupMemberIds.Count,
-                IsFull = (groupMemberIds.Count == 0 ? 1 : groupMemberIds.Count) >= 8,
+                CurrentSize = currentSize,
+                IsFull = currentSize >= 8,
                 IsOnline = posting.GetCreator()?.Client?.IsPlaying ?? false,
                 PendingRequestCount = roles.Sum(role => role.JoinRequests.Count(request => request.IsPending)),
                 ExternalCode = posting.DBPosting.ExternalCode,
