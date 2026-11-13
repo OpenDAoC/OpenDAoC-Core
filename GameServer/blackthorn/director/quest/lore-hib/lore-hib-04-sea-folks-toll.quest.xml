@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-04"
-       version="3"
+       version="4"
        name="The Four Treasures IV: The Sea-Folk's Toll"
        category="Epic"
-       startNpcId="lore-hib-ciarnat-moher"
+       startNpcId="7cf73c97-84d6-421d-b6b2-883707aefbb6"
        minLevel="20"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="lore-hib-05">
-    <summary>The koalinth of the Cliffs of Moher have netted the echo of the Spear of Lugh. Ollamh Ciarnat wants it back before the woman in the surf can buy it. The sea-folk will name a toll; you decide whether to pay it.</summary>
+    <summary>The koalinth of the Cliffs of Moher have netted the echo of the Spear of Lugh. Ollamh Ciarnat has sent word to Druid Tobryn, keeper of Manannan's shrine, to get it back before the woman in the surf can buy it. The sea-folk will name a toll; you decide whether to pay it.</summary>
     <story>Manannan mac Lir rides the sea as a man rides a plain, and the waves are his horses. He fostered Lugh in the Land of Promise and armed him for the war against the Fomorians, and every fisher on the western coast still throws back the first fish of the season as his share. The koalinth of the caverns under the Cliffs of Moher keep an older version of the same law: nothing taken from the sea leaves the sea for nothing. They have hauled up something that burns in their nets like a spear-head, and they will hold it until they are paid.</story>
-    <notes>Chapter 4 of the Hibernia Realm Chronicle. Negotiation with a choice: pay the toll (deliver the Silver Branch) or fight (kill the Koalinth Castellan, L26 named, Koalinth Caverns). Branch is resolved after a short tide timer by whether the player still carries the Silver Branch. Existing NPCs: Druid Tobryn, Pethos (Tobryn's camp, Cliffs of Moher), Brother Esras (western Cliffs). New: Ollamh Ciarnat (Cliffs), Koalinth Toll-Speaker (Koalinth Caverns, region 223).</notes>
+    <notes>Chapter 4 of the Hibernia Realm Chronicle. Negotiation with a choice: pay the toll (deliver the Silver Branch) or fight (kill the Koalinth Castellan, L26 named, Koalinth Caverns). Branch is resolved after a short tide timer by whether the player still carries the Silver Branch. Existing NPCs: Druid Tobryn (giver; Ciarnat's friend on the coast, receives her stave), Pethos (Tobryn's camp, Cliffs of Moher), Brother Esras (western Cliffs). New: Koalinth Toll-Speaker (Koalinth Caverns, region 223). Ciarnat stays in Mag Mell; her runner Eimhin carries her staves.</notes>
     <items>
         <item id="lore_hib_silver_branch"
               name="Silver Branch of Emain Ablach"
@@ -27,11 +27,11 @@
         <quest-completed questId="lore-hib-03" />
     </eligibility>
     <giver-replies>
-        <too-low>The koalinth do not bargain with the weak, and the cliffs are no place for the half-grown. Come back to me at level {level}.</too-low>
-        <completed>The spearhead is bound into my lay now, and the woman in the surf did not get it. Daithi is following her trail inland, toward Lough Gur and the lost tribe's hill.</completed>
+        <too-low>The koalinth do not bargain with the weak, and Manannan's cliffs are no place for the half-grown. Come back to me at level {level}.</too-low>
+        <completed>The spearhead has gone to the Ollamh in Mag Mell, and the woman in the surf did not get it. Daithi's cousin Fearghal watches her trail on the road above Treibh Caillte in Lough Gur.</completed>
     </giver-replies>
     <on-accept>
-        <message>Ciarnat looks south along the cliffs toward the koalinth caves. "Gorias gave the Spear to Lugh. Let us see what the sea gives back."</message>
+        <message>Druid Tobryn looks south along the cliffs toward the koalinth caves. "Gorias gave the Spear to Lugh. Let us see what the sea gives back."</message>
     </on-accept>
     <on-abandon>
         <remove-item itemId="lore_hib_silver_branch"
@@ -41,20 +41,20 @@
     </on-abandon>
     <steps>
         <step id="ciarnat-on-the-cliffs">
-            <title>The Ollamh on the Cliffs</title>
-            <description>Ollamh Ciarnat waits on the Cliffs of Moher just north-east of Druid Tobryn's camp. Tell her what the key showed you.</description>
-            <goal>Speak with Ollamh Ciarnat near Druid Tobryn's camp, Cliffs of Moher.</goal>
+            <title>The Druid of the Shrine</title>
+            <description>Druid Tobryn keeps Manannan's shrine at his camp on the Cliffs of Moher, and Ollamh Ciarnat has sent him word. Tell him what the key showed you.</description>
+            <goal>Speak with Druid Tobryn at his camp, Cliffs of Moher.</goal>
             <npc-behaviors>
-                <npc npcId="lore-hib-ciarnat-moher">
+                <npc npcId="7cf73c97-84d6-421d-b6b2-883707aefbb6">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Scaled hands counting silver, and a woman standing in the surf. Yes. The fishers here have been talking of nothing else. Three nights ago the koalinth pulled something out of the sea that lit their caves red from inside, and every dog on the cliffs howled. The Spear of Lugh was never quiet; the old tellers say it thirsted, and had to be kept with its head in a cauldron of dark liquid or it would blaze up and burn the hall. Its echo is the same. Before we go to the koalinth, we need something they will respect. Druid Tobryn keeps Manannan's shrine here, and Pethos the fisher saw the haul. Speak to them both.</say-to-player>
+                            <say-to-player target="event-player">Scaled hands counting silver, and a woman standing in the surf. Yes. Ollamh Ciarnat's runner, young Eimhin, came up the cliff road yesterday with a stave from her: the sea has been loud in her verses, she says, and I am to help whoever comes asking. The fishers here have been talking of nothing else. Three nights ago the koalinth pulled something out of the sea that lit their caves red from inside, and every dog on the cliffs howled. The Spear of Lugh was never quiet; the old tellers say it thirsted, and had to be kept with its head in a cauldron of dark liquid or it would blaze up and burn the hall. Its echo is the same. Before you go to the koalinth, you need something they will respect, and I keep the shrine of the one whose law they keep. Hear me about him, and hear Pethos the fisher, who saw the haul.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="lore-hib-ciarnat-moher" />
+                <interact-npc npcId="7cf73c97-84d6-421d-b6b2-883707aefbb6" />
             </objectives>
         </step>
         <step id="manannans-share">
@@ -65,7 +65,7 @@
                 <npc npcId="7cf73c97-84d6-421d-b6b2-883707aefbb6">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The Ollamh's companion. You want to go into the koalinth caves and come out with something of theirs. Then you had better know whose sea it is. Ask me about [Manannan].</say-to-player>
+                            <say-to-player target="event-player">You want to go into the koalinth caves and come out with something of theirs. Then you had better know whose sea it is. Ask me about [Manannan].</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Manannan">
@@ -221,23 +221,23 @@
         </step>
         <step id="return-the-spearhead">
             <title>The Spear's Echo</title>
-            <description>Carry the Sea-Worn Spearhead back to Ollamh Ciarnat near Druid Tobryn's camp on the Cliffs of Moher.</description>
-            <goal>Give the Sea-Worn Spearhead to Ollamh Ciarnat, Cliffs of Moher.</goal>
+            <description>Carry the Sea-Worn Spearhead back to Druid Tobryn at his camp on the Cliffs of Moher.</description>
+            <goal>Give the Sea-Worn Spearhead to Druid Tobryn at his camp, Cliffs of Moher.</goal>
             <npc-behaviors>
-                <npc npcId="lore-hib-ciarnat-moher">
+                <npc npcId="7cf73c97-84d6-421d-b6b2-883707aefbb6">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Careful. I can feel the heat of it from here. Give it to me.</say-to-player>
+                            <say-to-player target="event-player">Careful. I can feel the heat of it from here. Give it to me, and I will lay it in the shrine.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <deliver-item npcId="lore-hib-ciarnat-moher"
+                <deliver-item npcId="7cf73c97-84d6-421d-b6b2-883707aefbb6"
                               itemId="lore_hib_sea_spearhead" />
             </objectives>
             <on-complete>
-                <say npcId="lore-hib-ciarnat-moher">There. I have sung it into the Gorias verse and it has gone quiet, like a hound told to lie down. Two echoes now: the Stone held at Tir na mBeo and the Spear is bound. And now we know what we are facing. A Fomor. The Fomorians came out of the sea before any of the peoples of Eire, and the Tuatha broke them at the second battle of Mag Tuired, when Lugh killed Balor of the evil eye. They did not all die. This one is walking inland, toward Lough Gur and Treibh Caillte, the hill of the lost tribe. Daithi has already gone after her; he has more courage than sense. Go to him.</say>
+                <say npcId="7cf73c97-84d6-421d-b6b2-883707aefbb6">There. Under salt water in Manannan's bowl it has gone quiet, like a hound told to lie down. Eimhin will carry it to Mag Mell, and the Ollamh will sing it into the Gorias verse. Two echoes then: the Stone held at Tir na mBeo, and the Spear. And now we know what we are facing. A Fomor. The Fomorians came out of the sea before any of the peoples of Eire, and the Tuatha broke them at the second battle of Mag Tuired, when Lugh killed Balor of the evil eye. They did not all die. This one is walking inland, toward Lough Gur and Treibh Caillte, the hill of the lost tribe. The Ollamh's stave says her apprentice Daithi has a cousin on those lake-roads, Fearghal the drover, and has already written to him to watch for a tall woman with wet hair. Go to Fearghal, on the road above Treibh Caillte in western Lough Gur.</say>
             </on-complete>
         </step>
     </steps>

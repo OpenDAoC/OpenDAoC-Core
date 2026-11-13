@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-06"
-       version="2"
+       version="3"
        name="The Pendragon Oath VI: The Glass Isle"
        category="Epic"
-       startNpcId="lore-alb-gildas-avalon"
+       startNpcId="9cb0f364-00bb-43f5-bdc3-672c9dbe93ff"
        minLevel="30"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="lore-alb-07">
     <summary>Merlin's charter binds the mages of Avalon to Camelot, and Morwen of the Unmade Word learned her craft on the Glass Isle. Recover the Avalonian charter from the ruins of Avalon Marsh before she can finish unsaying it, and get it out alive.</summary>
-    <story>Avalon was the Isle of Apples, the Glass Isle, where Morgana ruled her court of enchantresses and where Arthur was carried to heal after Camlann. Its people, the tall Avalonians, were mages before Camelot was built, and they bound themselves to the realm by a charter Merlin drew up himself: their craft in Albion's defence, Albion's protection for their isle. When the marsh rose, the isle's halls sank with it. The charter lies somewhere in those ruins, and so, Brother Gildas fears, does Morwen.</story>
-    <notes>Chapter 6 of the Albion Realm Chronicle. Heist/recovery from the ruins, then an ambush by Morwen's agents (spawned lore-alb-unmade-cutthroat x3 around the player) on the way out. Existing NPCs: Magus Dimos, Dugan Advien, Enchanter Braesia. Hostiles: Undead Knight Fiedel (named L30, Avalon Marsh Church Ruins), Marsh Lord (named L34, Marsh Lord Ruins). Avalon Marsh is otherwise a low-level zone, so both kills are named mobs at the chapter level.</notes>
+    <story>Avalon was the Isle of Apples, the Glass Isle, where Morgana ruled her court of enchantresses and where Arthur was carried to heal after Camlann. Its people, the tall Avalonians, were mages before Camelot was built, and they bound themselves to the realm by a charter Merlin drew up himself: their craft in Albion's defence, Albion's protection for their isle. When the marsh rose, the isle's halls sank with it. The charter lies somewhere in those ruins, and so, Brother Gildas fears, does Morwen. He has written to Sister Lilly, who keeps the healing-house of Caer Witrin, to set you on the road.</story>
+    <notes>Chapter 6 of the Albion Realm Chronicle. Heist/recovery from the ruins, then an ambush by Morwen's agents (spawned lore-alb-unmade-cutthroat x3 around the player) on the way out. Existing NPCs: Sister Lilly (giver, GameHealer, Caer Witrin; Gildas's correspondent), Magus Dimos, Dugan Advien, Enchanter Braesia. Hostiles: Undead Knight Fiedel (named L30, Avalon Marsh Church Ruins), Marsh Lord (named L34, Marsh Lord Ruins). Avalon Marsh is otherwise a low-level zone, so both kills are named mobs at the chapter level.</notes>
     <items>
         <item id="lore_alb_avalon_charter"
               name="Avalonian Charter"
@@ -24,10 +24,10 @@
     </eligibility>
     <giver-replies>
         <too-low>The ruins of the Glass Isle are guarded by things that were old when Merlin was young. Come back to me at level {level}.</too-low>
-        <completed>The charter holds, scraped but whole. Her agents were carrying orders for Lyonesse. Find me at Yarley's Farm in west Cornwall when you are ready.</completed>
+        <completed>The charter holds, scraped but whole. Her agents were carrying orders for Lyonesse. When you are ready, go to Byron Yarley in the fields east of Yarley's Farm in west Cornwall; Brother Gildas has written to him.</completed>
     </giver-replies>
     <on-accept>
-        <message>Brother Gildas wraps his chronicle in oilcloth against the marsh damp and points you toward the ruins.</message>
+        <message>Sister Lilly wraps Brother Gildas's letter in oilcloth against the marsh damp, tucks it into your pack, and points you toward the ruins.</message>
     </on-accept>
     <on-abandon>
         <remove-item itemId="lore_alb_avalon_charter" count="1" />
@@ -38,10 +38,10 @@
             <description>Ask Magus Dimos in Caer Witrin, Avalon Marsh, about the Avalonians and their charter with Camelot.</description>
             <goal>Whisper to Magus Dimos in Caer Witrin, Avalon Marsh, about the Avalonians.</goal>
             <npc-behaviors>
-                <npc npcId="lore-alb-gildas-avalon">
+                <npc npcId="9cb0f364-00bb-43f5-bdc3-672c9dbe93ff">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The Avalonians remember their isle better than any monk could. Ask Magus Dimos what the charter was, and where it went when the marsh rose.</say-to-player>
+                            <say-to-player target="event-player">So you are the one Brother Gildas writes about. He was a novice in my infirmary once, with a fever and a book, and he would not put down the book. Now he writes that Morgana's old craft is loose in the realm. I have nursed Avalonians in this caer for twenty years, and they remember their isle better than any monk could. Ask Magus Dimos what the charter was, and where it went when the marsh rose.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -142,19 +142,19 @@
         </step>
         <step id="sixth-entry">
             <title>The Sixth Entry</title>
-            <description>Return to Brother Gildas outside Caer Witrin and tell him of the scraped clause, the grey-cloaked agents and what was said of Morwen.</description>
-            <goal>Report to Brother Gildas outside Caer Witrin, Avalon Marsh.</goal>
+            <description>Return to Sister Lilly in Caer Witrin and tell her of the scraped clause, the grey-cloaked agents and what was said of Morwen, so that she can send it to Brother Gildas.</description>
+            <goal>Report to Sister Lilly, the healer in Caer Witrin, Avalon Marsh.</goal>
             <npc-behaviors>
-                <npc npcId="lore-alb-gildas-avalon">
+                <npc npcId="9cb0f364-00bb-43f5-bdc3-672c9dbe93ff">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Morgana's last pupil, the one even Morgana feared. And her agents carried this: a strip of vellum, folded small, in her sharp hand. To the company: the charter can wait. I go to the drowned court of Lyonesse to offer them what I offered the Cornish families. The sea took Lyonesse in a night, and the drowned have kept their court ever since, still bound to the land that killed them. If she can unsay their drowning-oath, she raises a court of the dead in Albion. The drowned are said to receive guests, and to question them, and to keep the wrong guests forever. We will need a way to pass among them. Meet me at Yarley's Farm in west Cornwall, the last farm before the drowned land.</say-to-player>
+                            <say-to-player target="event-player">Morgana's last pupil, the one even Morgana feared. What did her agents carry? Let me see. This: a strip of vellum, folded small, in her sharp hand. To the company: the charter can wait. I go to the drowned court of Lyonesse to offer them what I offered the Cornish families. The sea took Lyonesse in a night, and the drowned have kept their court ever since, still bound to the land that killed them. If she can unsay their drowning-oath, she raises a court of the dead in Albion. The drowned are said to receive guests, and to question them, and to keep the wrong guests forever. You will need a way to pass among them, and people who know them. This goes to Brother Gildas by tonight's rider, but I know his answer; he wrote it already, in case. Go to Byron Yarley, in the fields east of Yarley's Farm in west Cornwall, the last farm before the drowned land. The Yarleys have answered the Church's letters for three generations.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="lore-alb-gildas-avalon" />
+                <interact-npc npcId="9cb0f364-00bb-43f5-bdc3-672c9dbe93ff" />
             </objectives>
         </step>
     </steps>

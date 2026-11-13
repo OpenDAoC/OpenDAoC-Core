@@ -52,7 +52,16 @@ the old Keltoi pacts, the Lady of the Lake's gift, the Avalonians' charter. Some
 is unpicking Albion stitch by stitch.
 
 Recurring cast (NPC Director): **Brother Gildas**, a young chronicler of the Church
-who keeps the account (moves between chapters as separate NPC ids). Villain:
+who keeps the account. He meets the player in person only in Cotswold (chapter 1), then
+works from the library at Camelot and steers the hunt by letter. Each later chapter's
+giver is one of his contacts, holding his letter and sending the player's report back by
+rider: Brother Aldwyn, lamp-keeper at the Tomb of Mithra door and his old novice-master
+(ch2, new); Brother Eurius, healer of Caer Ulfwych (ch3, existing); Heledd ferch Gwyn,
+keeper of the Llyn Barfog lake shrine (ch4, new); Father Petroc of the wayside chapel
+north-west of Cornwall Station (ch5, new); Sister Lilly, healer of Caer Witrin (ch6,
+existing); Byron Yarley (ch7, existing); Sir Elidyr, keeper of the roll of Camlann's
+dead, at Cornwall Station (ch8, new); Commander Hayward (ch9, existing); Sister Wenna of Amesbury, west of
+the Giants' Dance (ch10, new). Villain:
 **Morwen of the Unmade Word**, last apprentice of Morgana le Fay, who believes Albion
 should never have been bound to a single crown and is undoing every oath Arthur's
 reign rested on, so that the land will "choose again".
@@ -66,7 +75,7 @@ reign rested on, so that the land will "choose again".
 | 5 | 25 | The Traitor's Ledger | Cornwall, mouth of the Catacombs of Cardova | pursuit: chain of informants, hunt Morwen's agent (turn: Morwen's name first read, in the ledger) | Mordred's faction after Camlann |
 | 6 | 30 | The Glass Isle | Avalon Marsh | heist/recovery of the Avalonian charter from the ruins, ambush on the way out; Morwen revealed as Morgana's last pupil | Avalon, the Avalonian mages |
 | 7 | 35 | The Drowned Court | Lyonesse (witnesses at Yarley's Farm, Cornwall) | disguise: wear the court's signet, answer the seneschal's questions | the sinking of Lyonesse |
-| 8 | 40 | Camlann Remembered | Yarley's Farm and the high moor north-west of it (Cornwall, the river Camel tradition) / Cornwall Station | memory: ghosts replay the last battle in timed dialogue; defend Bedivere's shade; Morwen shows her face | Camlann, Bedivere and the sword |
+| 8 | 40 | Camlann Remembered | west Cornwall, the moor north of Yarley's Farm (contacts at Cornwall Station) | memory: ghosts replay the last battle in timed dialogue; defend Bedivere's shade; Morwen shows her face | Camlann, Bedivere and the sword |
 | 9 | 45 | The Dragon's Witness | Dartmoor (Cornwall Station) | parley + trial: the dragon-kin keep the only unsworn account; deed, riddle, proving fight | Albion's dragon (Golestandt) |
 | 10 | 50 | The Once and Future Oath | Salisbury Plains stones, Stonehenge Barrows, Camelot City | finale: lay Uther's shade to rest, confront Morwen at the stones, then re-swear the oath before Camelot's knights | the once and future king |
 
@@ -77,11 +86,12 @@ heard) stays in chapter 5, now read in the traitor's ledger; Avalon in chapter 6
 that she was Morgana's last pupil; the drowned court in chapter 7 sends her north to wake
 the witnesses of Camlann.
 
-Frontier move (2026-11-13): no quest content in Frontier zones, so chapter 8 left Forest Sauvage
-and the Pennine Mountains. Camlann is now the Cornish field on the river Camel (Geoffrey of Monmouth's
-placing): the moor between the two greater boogey camps north-west of Yarley's Farm. Byron and Brice
-Yarley replace Sir Tilian and Earl Grael, Veteran Guardsman Esmond at Cornwall Station names Golestandt,
-and Gildas takes the report at Cornwall Station (the chapter 9 giver).
+Implementation note (2026-11-13): no quest content may stand in a frontier (RvR) zone, so
+chapter 8 left Forest Sauvage / the Pennine Mountains for west Cornwall, following the
+Cornish tradition that Camlann was fought by the River Camel. Morwen's drowned riders go
+north from Yarley's Farm onto the moor; Edern (weapon merchant), the Minstrel of Albion and
+Jack Landrey (armour merchant) at Cornwall Station replace the frontier contacts; the kill
+target is the greater boogey (Cornwall only, level 35-41) instead of the hollow man.
 
 ## Midgard - "The Gnawing at the Root"
 
@@ -104,24 +114,35 @@ free of the ice.
 | 3 | 15 | The Spinner's Mockery | Fort Atla and the Seithkona Camp, Gotar | hunt the seithkonur and the arachite Black Rixtas who spin false fate-threads; cut the thread, a seer reads the frost-woman's knots | the Norns' weaving, seidr vs galdr |
 | 4 | 20 | The Wolf-Age | Galplen / Mora Forest / Fort Askheim, Myrkwood Forest | tracking: Great Worg, Haglion, Baron Falwur in sequence, with a timed chase of the cult's runner (howls for help after 3 min) | Fenrir, Gleipnir and the wolf-age |
 | 5 | 25 | Under the Skin | Skona Ravine, before the gates of Varulvhamn | disguise: equip a varulv pelt-mantle, answer Grey-Muzzle in pack-speech, take the courier's stave (turn: Hrimgerd named) | the Volsungs' wolf-skins, the Varulv curse |
-| 6 | 30 | The Fire That Waits | Fort Veldon / lava flats of Muspelheim | hold: defend the warding stone through waves of fire-kin and Surt's Kindler while Asvor reads it | Muspelheim, Surtr |
-| 7 | 35 | The Dark Elves' Price | Svartalf Merchant Town (Gotar) / Skona Ravine / Jordheim | negotiation with the svartalf smith, gather Gleipnir-like materials, a dwarf witnesses the forging of a rune-key | Brokkr and Eitri, Svartalfheim |
-| 8 | 40 | The Iron Wood | Jordheim temple / the dark ore-forest of Malmohus, edge of the Iron Wood | three gothi on jotun blood, drakulv camps (Fenrir's brood), Hrimgerd's sending shows her face, her door-warden | the Iron Wood, Angrboda, Bergelmir |
-| 9 | 45 | Troll-Law | Huginfel (West Svealand) / Spindelhalla / Runic Stone Formation, Malmohus | trial by troll custom: carry dead trolls' heart-stones home, answer the law-speaker's riddle, clear the Thing-stones; no holmgang | the trolls, the old stones, Alvissmal, skoggangr |
-| 10 | 50 | Before the Gate of the Gods | Jordheim temple / the high ice of Raumarik, before Odin's Gate | finale: break three Fimbul-rune stones among the winterwolves, defeat Hrimgerd, Asvor gives her sight so the Norns spin again; keepsake cloak | the Voluspa, Tyr's pledge, Ragnarok deferred |
+| 6 | 30 | The Fire That Waits | Fort Veldon / lava flats of Muspelheim | hold: defend the warding stone through waves of fire-kin and Surt's Kindler while Eldrid Stone-Singer reads it | Muspelheim, Surtr |
+| 7 | 35 | The Dark Elves' Price | Svartalf Merchant Town (Gotar) / western Skona Ravine / Jordheim | negotiation with the svartalf smith, gather Gleipnir-like materials (cat's pads, orm's breath, wolverine's sinews), a dwarf witnesses the forging of a rune-key | Brokkr and Eitri, Svartalfheim |
+| 8 | 40 | The Iron Wood | Jordheim temple / Vanern Swamp, where the Iron Wood's roots come up among the clay jotuns | three gothi on jotun blood, clay jotun and dark seithkona camps, Hrimgerd's sending shows her face, her door-warden | the Iron Wood, Angrboda, Bergelmir |
+| 9 | 45 | Troll-Law | Huginfel (West Svealand) / svartalf cairn-robbers and the Runic Stone Formation, Malmohus | trial by troll custom: win back fallen trolls' heart-stones and carry them home, answer the law-speaker's riddle, clear the Thing-stones; no holmgang | the trolls, the old stones, Alvissmal, skoggangr |
+| 10 | 50 | Before the Gate of the Gods | Jordheim temple / the winterwolves' high ground in Raumarik, under the shadow of Valgrind | finale: break three Fimbul-rune stones, defeat Hrimgerd, Asvor gives her sight from Mularn so the Norns spin again; keepsake cloak | the Voluspa, Tyr's pledge, Ragnarok deferred |
 
 Midgard implementation notes (2026-11-11): the bible's dungeons are far above the chapter levels
 in this world (Vendo Caverns 16-34, Spindelhalla 36-53, Varulvhamn 34-46, Iarnvidiur's Lair 46-75,
 Trollheim 50-80, Raumarik 42+), so chapters 2, 3, 5, 7, 8 and 9 play at those places' overworld
-approaches with real mobs in the right band. Recurring cast: Seeress Asvor (lore-mid-asvor-*) and
-Hrafn (lore-mid-hrafn-*), one NPC id per location.
+approaches with real mobs in the right band.
 
-Frontier move (2026-11-13): no quest content may sit in Frontier (IsRvR) zones, so chapter 7 gathers in
-Skona Ravine (timber cat, green orm, wolverine) instead of Yggdra Forest; chapter 8 plays in Malmohus
-(patrolling drakulv, drakulv missionary; Asvor lore-mid-asvor-malmohus, sending and warden east of the
-Drakulv Outpost) instead of Jamtland; chapter 9's dead trolls are the undead troll warriors of Spindelhalla
-instead of Jamtland's fallen trolls; chapter 10 plays on the savage-winterwolf heights of Raumarik
-(Asvor lore-mid-asvor-raumarik, three rune-stones, Hrimgerd) instead of Odin's Gate.
+Midgard implementation note (2026-11-13): no quest content may stand in a frontier (RvR) zone
+(Uppland, Yggdra Forest, Jamtland Mountains, Odin's Gate), and no kill-by-name target may have a
+single spawn there. Chapter 7 gathers from timber cats, green orms and wolverines in western Skona
+Ravine instead of Yggdra Forest; chapter 8 moves from Jamtland to Vanern Swamp (Thjodolf at the
+Vanern Swamp Encampment, clay jotuns and dark seithkona initiates for the fenrir camps, sending
+and warden south-west of the clay jotun camp); chapter 9's heart-stones are taken back from
+svartalf infiltrators in north-eastern Malmohus instead of fallen trolls in Jamtland; chapter 10's
+"Gate" is Valgrind of the poems, whose shadow falls on the savage winterwolves' high ground west of
+the red daggers' camp in Raumarik, instead of the Odin's Gate frontier zone.
+
+Asvor and Hrafn appear in person only in Mularn (chapter 1); everywhere else they act by raven
+and rune-stick through people of their own: Bersi Kolsson, Hrafn's shield-brother at Prugor's
+vendo camp (ch2); Volva Thordis, Asvor's former apprentice outside Fort Atla (ch3 giver); Ulfar
+Hrafnsson, Hrafn's son in the Galplen watch (ch4 giver); Eldrid Stone-Singer, hereditary keeper
+of the Muspelheim warding stone (ch6); Thjodolf the Skald of the Vanern Swamp Encampment, who
+reads Asvor's rune-sticks (ch8 giver); Volva Gunnvor, Asvor's foster-daughter, who carries her
+staff to Raumarik while Asvor pays her sight from her high seat in Mularn (ch10). All six are new
+NPCs.
 
 ## Hibernia - "The Four Treasures"
 
@@ -133,7 +154,16 @@ Tuatha withdrew into the hills and left the treasures' *echoes* bound into the l
 Someone is singing those echoes loose.
 
 Recurring cast: **Ollamh Ciarnat**, a master-poet of the filidh who keeps the old
-lays, and her apprentice **Daithi**. Villain: **Cethlenn the Younger**, a Fomorian
+lays, and her apprentice **Daithi**. Ciarnat never leaves Mag Mell (her voice there
+holds every echo already bound) and Daithi stays in Tir na mBeo; their word reaches the
+field by staves and letters carried by **Eimhin**, Ciarnat's youngest pupil (never
+spawned; he is the boy Cethlenn takes in chapters 9-10). The people the player meets:
+Druid Tobryn at Manannan's shrine (ch4, existing); Fearghal, drover of the Lough Gur
+lake-roads and Daithi's cousin (ch5, new); Fili Sadhbh of Ciarnat's school at the Bog of
+Cullen ring (ch6, new); Ailidh, keeper of Midir's tales in Bri Leith (ch7, existing);
+Guardian Selta at Druim Ligen (ch8, existing); Briugu Lorcan, hosteller of the Sheeroe
+road (ch9, new); Fili Aodhan, Ciarnat's eldest pupil, who sings the last lay in the
+Cursed Forest (ch10, new). Villain: **Cethlenn the Younger**, a Fomorian
 prophetess (named for Balor's wife) who wants the four echoes to wake Balor's eye in
 the Fomorian deep, and her Siabra lord, **Fiachra of the Siabra**, who serves her for
 a promise of the Sidhe-mounds.
@@ -146,17 +176,25 @@ a promise of the Sidhe-mounds.
 | 4 | 20 | The Sea-Folk's Toll | Cliffs of Moher / Koalinth Caverns | negotiation with the koalinth; choice: pay the toll or fight | Manannan mac Lir, the sea |
 | 5 | 25 | The Lost Tribe | Lough Gur / mouth of Treibh Caillte | disguise among the lost tribe (turn: Cethlenn named) | the lost tribe, exile |
 | 6 | 30 | Night of the Siabra | Bog of Cullen (northwest ring) / Innis Carthaig | hold: guard a ring of stones through a timed night against Siabra waves | the Siabra, elves who turned |
-| 7 | 35 | Spear of Lugh | Valley of Bri Leith (cores from glimmerlings, western Sheeroe Hills) | trial: three tests of Lugh's many skills (harp, forge, arms) | Lugh Samildanach, Mag Tuired |
-| 8 | 40 | The Sword That None Escape | Druim Ligen (Connacht) / Tobryn's camp (Cliffs of Moher) | pursuit and ambush; Cethlenn revealed | Nuada of the silver hand |
+| 7 | 35 | Spear of Lugh | Valley of Bri Leith | trial: three tests of Lugh's many skills (harp, forge, arms) | Lugh Samildanach, Mag Tuired |
+| 8 | 40 | The Sword That None Escape | Druim Ligen / Tidal Sheerie Cove / Parthanan Farm (Connacht) | pursuit and ambush; Cethlenn revealed | Nuada of the silver hand |
 | 9 | 45 | The Cauldron's Hunger | Shannon Estuary / Ward Ruins (Sheeroe Hills) | infiltration of Fiachra's camp under the Dagda's truce; recover the cauldron's echo | the Dagda, the Fomorians |
 | 10 | 50 | The Eye That Must Not Open | Tir na Nog / Sacrificial Circle (Cursed Forest) | finale: Cethlenn before Balor's opening eye; the tathlum and the poet's last lay | Balor of the evil eye, Lugh's victory |
 
 Setting notes (Hibernia): the Coruscating Mine (level 35+), Fomor City (52+) and Tur
 Suil (49+) do not fit their chapters' levels, and Fomor City and Tur Suil are reached
 only through the unpopulated Shrouded Isles region 181, so chapters 3, 9 and 10 use
-the overworld sites above. No chapter uses a Frontier zone (Breifine, Mount Collory,
-Cruachan Gorge, Emain Macha): chapter 8's riders flee west from Druim Ligen to the sea
-at the Cliffs of Moher (Druid Tobryn), and every kill-by-name target (cluricaun trip,
-luch catcher, glimmerling, vehement guardian, siabra seeker, glimmer ward) has no
-Frontier spawns; chapter 10's camp guards are spawned Balorian Eye-Guards because the
-camp's fomorian cyclens and wolfbeasts also spawn in Breifine.
+the overworld sites above.
+
+Hibernia implementation note (2026-11-13): no quest content may stand in a frontier (RvR) zone
+(Mount Collory, Cruachan Gorge, Breifine, Emain Macha), and no kill-by-name target may have a
+single spawn in any frontier zone. Chapter 8 no longer crosses into Breifine: the riders turn
+west from Druim Ligen past Tidal Sheerie Cove (elder tidal sheeries instead of bananach) to
+Parthanan Farm in western Connacht, where the House Findias Speaker (his house named for the
+Sword's city) replaces Dun Bolg's Warden and the Sword-Thieves wait in the hollow north-west of
+the farm. Kill targets swapped for the same reason: chapter 2's bought druids became cluricaun
+trips at the same grove, chapter 5's lugradan hides became luch catcher (wildcat) pelts east of
+the Treibh Caillte entrance, chapter 7's forge test quenches the spearhead in ollipheist gall
+from the south-western Shannon Estuary (Lugh's spear had to be kept steeped in venom) instead of
+empyrean cores, and chapter 10's approach to the Sacrificial Circle is held by forest poachers
+and levian-al instead of fomorian cyclens and wolfbeasts.

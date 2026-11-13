@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-03"
-       version="2"
+       version="3"
        name="The Spinner's Mockery"
        category="Epic"
-       startNpcId="lore-mid-asvor-fortatla"
+       startNpcId="lore-mid-thordis"
        minLevel="15"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="lore-mid-04">
     <summary>Someone is spinning false fate-threads in mockery of the Norns. Learn what seidr is from the Runemaster of Fort Atla, cut the false threads from the seithkonur of Gotar and the arachite Black Rixtas, and have a seer read whose hand spun them.</summary>
-    <story>The kobold tally ended in a spindle. Asvor has come down to Fort Atla in Gotar because the only women in Midgard who still work fate with a distaff are the seithkonur, the seidr-witches whose camp lies in the hills of south-western Gotar. Seidr is the oldest magic of the North: Freyja brought it to Asgard and taught it to Odin himself, and it was always women's work, done with spinning and song. The Norns spin true. Someone has taught the seithkonur to spin false, and to bind what they spin into the roots.</story>
-    <notes>Chapter 3. Kind of play: hunt and read. The bible placed the spinners in Spindelhalla, but Spindelhalla holds level 36-53 mobs, so the chapter uses the real level 14-16 seithkona at the Seithkona Camp in south-western Gotar and the level 16 arachite Black Rixtas (spider-kin) for the silk. Thetus (Runemaster Trainer) and Hyndia (Seer Trainer) are existing NPCs at Fort Atla.</notes>
+    <story>The kobold tally ended in a spindle. Asvor is too old to ride to Gotar, so she has sent her raven to Thordis, the apprentice she trained in Mularn twenty winters ago, who settled outside Fort Atla to keep watch on the only women in Midgard who still work fate with a distaff: the seithkonur, the seidr-witches whose camp lies in the hills of south-western Gotar. Seidr is the oldest magic of the North: Freyja brought it to Asgard and taught it to Odin himself, and it was always women's work, done with spinning and song. The Norns spin true. Someone has taught the seithkonur to spin false, and to bind what they spin into the roots.</story>
+    <notes>Chapter 3. Kind of play: hunt and read. The bible placed the spinners in Spindelhalla, but Spindelhalla holds level 36-53 mobs, so the chapter uses the real level 14-16 seithkona at the Seithkona Camp in south-western Gotar and the level 16 arachite Black Rixtas (spider-kin) for the silk. Thetus (Runemaster Trainer) and Hyndia (Seer Trainer) are existing NPCs at Fort Atla. Giver Volva Thordis (lore-mid-thordis) is Asvor's former apprentice; Asvor herself stays in Mularn.</notes>
     <items>
         <item id="lore_mid_false_thread"
               name="Seithkona's False Thread"
@@ -28,7 +28,7 @@
     </items>
     <giver-replies>
         <too-low>The seithkonur would spin your thread short, child. Come back at level {level}.</too-low>
-        <completed>A frost-woman's hand spun those threads. Hrafn has gone to Galplen in Myrkwood, where the wolves are howling at the wrong hours.</completed>
+        <completed>A frost-woman's hand spun those threads. Hrafn's son Ulfar rides with the watch at Galplen in Myrkwood, where the wolves are howling at the wrong hours. Go to him.</completed>
     </giver-replies>
     <eligibility>
         <realm value="Midgard" />
@@ -45,26 +45,26 @@
     <steps>
         <step id="urds-well">
             <title>Thread at the Well</title>
-            <description>Seeress Asvor waits outside Fort Atla in Gotar. Ask her what a spindle has to do with the gnawing.</description>
-            <goal>Ask Seeress Asvor about the spindle outside Fort Atla, Gotar.</goal>
+            <description>Volva Thordis, Asvor's former apprentice, waits outside Fort Atla in Gotar with her teacher's message. Ask her what a spindle has to do with the gnawing.</description>
+            <goal>Ask Volva Thordis about the spindle outside Fort Atla, Gotar.</goal>
             <npc-behaviors>
-                <npc npcId="lore-mid-asvor-fortatla">
+                <npc npcId="lore-mid-thordis">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">A spindle on a kobold's bone. I thought so. Every thread the Norns spin at [Urd's Well] is a life, and every life is tied into the Tree. Ask me, and I will tell you why that matters now.</say-to-player>
+                            <say-to-player target="event-player">You are the one carrying my old teacher's questions. Her raven came two nights ago with a rune-stick in its beak, and on the stick she had cut a spindle beside a kobold's tally-mark. I thought so. Asvor taught me what every volva learns first: every thread the Norns spin at [Urd's Well] is a life, and every life is tied into the Tree. Ask me, and I will tell you why that matters now.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Urd's Well">
                         <actions>
-                            <say-to-player target="event-player">The Norns do not only spin. They lay down the law of what shall be, and they water the roots so that the law holds. A thread that the Norns spin is woven into the ash itself. Now think what a false thread would do, spun by someone who is not a Norn, knotted with runes and tied around a root. It would not be a life. It would be a lie told to the Tree, and a lie the Tree believes is as strong as any truth. Someone in Midgard has learned to spin those lies. Before you go into the seithkona camp, go to Thetus, the Runemaster of Fort Atla, and let him tell you what seidr is. I would rather you knew what you were walking into.</say-to-player>
+                            <say-to-player target="event-player">The Norns do not only spin. They lay down the law of what shall be, and they water the roots so that the law holds. A thread that the Norns spin is woven into the ash itself. Now think what a false thread would do, spun by someone who is not a Norn, knotted with runes and tied around a root. It would not be a life. It would be a lie told to the Tree, and a lie the Tree believes is as strong as any truth. Someone in Midgard has learned to spin those lies. I came to Gotar years ago because Asvor wanted someone to watch the seithkonur, and I have watched them grow quiet and cold all this winter. Before you go into their camp, go to Thetus, the Runemaster of Fort Atla, and let him tell you what seidr is. I would rather you knew what you were walking into.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <whisper-npc npcId="lore-mid-asvor-fortatla"
+                <whisper-npc npcId="lore-mid-thordis"
                              phrase="Urd's Well"
-                             prompt="Asvor turns a spindle-whorl over in her fingers. Ask her about [Urd's Well]." />
+                             prompt="Thordis turns Asvor's rune-stick over in her fingers. Ask her about [Urd's Well]." />
             </objectives>
         </step>
         <step id="runemaster">
@@ -75,7 +75,7 @@
                 <npc npcId="b76f3098-5a01-4203-97f8-8a995b4edfb5">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The seeress sent you to me rather than tell you herself? She is a kind woman. There are two magics in the North. Galdr is mine: runes cut and runes spoken, the magic Odin bought by hanging nine nights on the windswept Tree with a spear in his side, until he looked down and saw the runes and took them up screaming. It is a man's magic, loud and hard. Seidr is the other: a woman's magic, worked in a trance on a high seat with a distaff in her lap and the warlocks' songs sung around her. Freyja of the Vanir brought it to Asgard and taught it to Odin, and the men of the North have whispered that he was unmanned by it ever since. Seidr does not command. It spins. It sees the thread of a thing and twists it, a little, so that a man's luck runs out or a ship finds a reef. The seithkonur in the south-western hills of Gotar are the last who still sit the high seat. If someone has taught them to twist the Tree's own threads, they will be spinning near their camp, and they will not stop for asking.</say-to-player>
+                            <say-to-player target="event-player">Thordis sent you to me rather than tell you herself? She was always the kind one of the old seeress's pupils. There are two magics in the North. Galdr is mine: runes cut and runes spoken, the magic Odin bought by hanging nine nights on the windswept Tree with a spear in his side, until he looked down and saw the runes and took them up screaming. It is a man's magic, loud and hard. Seidr is the other: a woman's magic, worked in a trance on a high seat with a distaff in her lap and the warlocks' songs sung around her. Freyja of the Vanir brought it to Asgard and taught it to Odin, and the men of the North have whispered that he was unmanned by it ever since. Seidr does not command. It spins. It sees the thread of a thing and twists it, a little, so that a man's luck runs out or a ship finds a reef. The seithkonur in the south-western hills of Gotar are the last who still sit the high seat. If someone has taught them to twist the Tree's own threads, they will be spinning near their camp, and they will not stop for asking.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -145,7 +145,7 @@
             <on-complete>
                 <remove-item itemId="lore_mid_cut_thread"
                              count="1" />
-                <say npcId="252c71d5-587d-441b-8bd2-fbd9c0c0519a">Put it down on the stone. Do not hold it, it will take the warmth out of your hand for a week. These are not seithkona knots. A seithkona ties small and tight because she spins sitting down. These were tied by someone who stood over the high seat and reached down to do it, someone tall, whose fingers left frost in every loop. A frost-woman. The seithkonur spun for her the way a thrall spins for a mistress, and she knotted Fimbul-runes into the thread and had them tie it to the roots. There is one more thing in the reading, and you will not like it. The last knots are not tied to a root. They are tied to a howl. Somewhere in Midgard, someone is calling the wolves. Hrafn has already ridden for Galplen in Myrkwood Forest, where the watch says the wolves have been howling at noon. Go after him.</say>
+                <say npcId="252c71d5-587d-441b-8bd2-fbd9c0c0519a">Put it down on the stone. Do not hold it, it will take the warmth out of your hand for a week. These are not seithkona knots. A seithkona ties small and tight because she spins sitting down. These were tied by someone who stood over the high seat and reached down to do it, someone tall, whose fingers left frost in every loop. A frost-woman. The seithkonur spun for her the way a thrall spins for a mistress, and she knotted Fimbul-runes into the thread and had them tie it to the roots. There is one more thing in the reading, and you will not like it. The last knots are not tied to a root. They are tied to a howl. Somewhere in Midgard, someone is calling the wolves. Thordis tells me the old seeress's one-eyed escort has a son, Ulfar, who rides with the watch at Galplen in Myrkwood Forest, and the watch says the wolves there have been howling at noon. Hrafn will have sent him a raven already. Go to Ulfar.</say>
             </on-complete>
         </step>
     </steps>

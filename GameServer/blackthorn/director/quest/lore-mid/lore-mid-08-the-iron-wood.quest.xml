@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-08"
-       version="3"
+       version="4"
        name="The Iron Wood"
        category="Epic"
-       startNpcId="lore-mid-asvor-malmohus"
+       startNpcId="lore-mid-thjodolf"
        minLevel="40"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="lore-mid-09">
-    <summary>The rune-key points to the edge of the Iron Wood in Malmohus, where the old giantess bred Fenrir's kin. Learn from the gothi of Jordheim what jotun blood remembers, break through the drakulv wolf-kin who guard the wood, and face Hrimgerd Frost-Daughter.</summary>
-    <story>The Voluspa, the seeress's prophecy that Odin himself raised a dead volva to hear, says: in the east sits the old one in the Iron Wood, and there she breeds the brood of Fenrir. The Iron Wood is the forest of the giantesses, where the trees have leaves of iron and the wolves Skoll and Hati were whelped to chase the sun and the moon. The dwarves say its edge comes down into Midgard in Malmohus, the ore-country, where the forest is dark at noon and the drakulv, wolf-headed and dragon-scaled, keep their camps. The rune-key pulls there, toward a great many fresh runes cut with one chisel. Asvor is waiting where the road from Skona Ravine comes down into Malmohus, and for the first time since Mularn she looks afraid.</story>
-    <notes>Chapter 8: the villain's face is revealed. Kind of play: lore inquiry in Jordheim, then a push through drakulv camps to a confrontation. The chapter first played in the Jamtland Mountains (a Frontier zone); it now plays in Malmohus (PvE), the dark ore-forest, with real level 39-43 patrolling drakulv (around the Drakulv Outpost and the Drakulv Boulder) and level 36-40 drakulv missionary (central Malmohus, east of the Drakulv Outpost) as Fenrir's brood. Gythja of Skadi, Gothi of Ymir and Gothi of Hel are existing Jordheim NPCs. Asvor (lore-mid-asvor-malmohus) stands by the scaled varg dens where the Skona road comes down; Hrimgerd's sending (ghost, passive) and the Iron-Wood Warden are NPC Director spawns among the backwoods marodors east of the Drakulv Outpost.</notes>
+    <summary>The rune-key points to Vanern Swamp, where the roots of the Iron Wood come up among the clay jotuns. Learn from the gothi of Jordheim what jotun blood remembers, break through the giant-kin who guard the road, and face Hrimgerd Frost-Daughter.</summary>
+    <story>The Voluspa, the seeress's prophecy that Odin himself raised a dead volva to hear, says: in the east sits the old one in the Iron Wood, and there she breeds the brood of Fenrir. The Iron Wood is the forest of the giantesses, where the trees have leaves of iron and the wolves Skoll and Hati were whelped to chase the sun and the moon. The skalds say its black roots run under the world and come up in Vanern Swamp, where the clay jotuns, giant-kin of the old blood, still walk the mire. The rune-key pulls there, toward a great many fresh runes cut with one chisel. At the Vanern Swamp Encampment waits Thjodolf the Skald, who once carried a shield beside Hrafn and now keeps the old poems for the swamp-wardens. Asvor's raven has brought him a rune-stick for you, and for the first time since Mularn her message sounds afraid.</story>
+    <notes>Chapter 8: the villain's face is revealed. Kind of play: lore inquiry in Jordheim, then a push through giant-kin camps to a confrontation. The bible placed this chapter in the Jamtland Mountains, an RvR frontier zone, so it plays in Vanern Swamp (PvE) with real level 40-42 clay jotun (camp north-west of the Vanern Swamp Encampment) and level 44 dark seithkona initiate (just north of the encampment); neither name spawns in any RvR zone. Gythja of Skadi, Gothi of Ymir and Gothi of Hel are existing Jordheim NPCs. Giver Thjodolf the Skald (lore-mid-thjodolf) stands at the Vanern Swamp Encampment and passes on Asvor's words from Mularn by raven. Hrimgerd's sending (ghost, passive) and the Iron-Wood Warden are NPC Director spawns just south-west of the clay jotun camp.</notes>
     <items>
         <item id="lore_mid_iron_talisman"
               name="Iron-Leaf Talisman"
               model="101"
-              description="A necklace of iron leaves, each one thin as a birch leaf and edged sharp. The drakulv missionaries wear them to show they have walked in the Iron Wood." />
+              description="A necklace of iron leaves, each one thin as a birch leaf and edged sharp. The dark seithkonur of Vanern wear them to show they have walked in the Iron Wood." />
     </items>
     <giver-replies>
-        <too-low>The drakulv would eat you before you saw a single iron leaf. Come back at level {level}.</too-low>
+        <too-low>The clay jotuns would tread you into the mire before you saw a single iron leaf. Come back at level {level}.</too-low>
         <completed>You have seen her face. Now we need a law that can bind her, and there is only one people old enough to have one. Go to Hurg at Huginfel.</completed>
     </giver-replies>
     <eligibility>
@@ -33,26 +33,26 @@
     <steps>
         <step id="the-old-one">
             <title>The Old One in the East</title>
-            <description>Seeress Asvor waits where the road from Skona Ravine comes down into Malmohus, near the scaled varg dens. Ask her about the Iron Wood.</description>
-            <goal>Ask Seeress Asvor about the Iron Wood at the foot of the Skona road, Malmohus.</goal>
+            <description>Thjodolf the Skald waits at the Vanern Swamp Encampment, in the swamp's south-eastern corner, with a rune-stick from Asvor. Ask him about the Iron Wood.</description>
+            <goal>Ask Thjodolf the Skald about the Iron Wood at the Vanern Swamp Encampment.</goal>
             <npc-behaviors>
-                <npc npcId="lore-mid-asvor-malmohus">
+                <npc npcId="lore-mid-thjodolf">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The key pulls you here too? It pulls me like a hook in the chest. Ask me about [the Iron Wood], and then sit down, because I am going to send you away again before I send you in.</say-to-player>
+                            <say-to-player target="event-player">So you are the one with the dark-elf key. Asvor's raven came to me three nights ago with a rune-stick that said you would. I carried a shield beside Hrafn once, before I found my tongue was better than my arm, and the old woman knows I have every poem in the North by heart. Ask me about [the Iron Wood], and then sit down, because she bids me send you away again before I send you in.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="the Iron Wood">
                         <actions>
-                            <say-to-player target="event-player">Odin once rode down to the gates of Hel and woke a dead volva from her grave so she would tell him how the world ends. What she said is the Voluspa, and every seeress since has had it by heart. In it she says: in the east sits the old one, in the Iron Wood, and there she breeds the brood of Fenrir, and one of them will snatch the moon. The Iron Wood is the forest of the giantesses. The trees have leaves of iron, the wolves Skoll and Hati were whelped there to chase the sun and the moon across the sky, and some say the old one is Angrboda herself, who bore Loki the wolf, the serpent and Hel. Its edge comes down into this dark wood. Hrimgerd is a giant's daughter, and I think she has come home to her mother's forest. Before you go in, go to the temple in Jordheim. The Gythja of Skadi, the Gothi of Ymir and the Gothi of Hel each keep a part of what the jotun blood remembers. You will need all three parts to understand her.</say-to-player>
+                            <say-to-player target="event-player">Odin once rode down to the gates of Hel and woke a dead volva from her grave so she would tell him how the world ends. What she said is the Voluspa, and every seeress and every skald since has had it by heart. In it she says: in the east sits the old one, in the Iron Wood, and there she breeds the brood of Fenrir, and one of them will snatch the moon. The Iron Wood is the forest of the giantesses. The trees have leaves of iron, the wolves Skoll and Hati were whelped there to chase the sun and the moon across the sky, and some say the old one is Angrboda herself, who bore Loki the wolf, the serpent and Hel. Its roots run under the world and come up black in this swamp, where the clay jotuns walk. Hrimgerd is a giant's daughter, and Asvor's stick says she has come home to her mother's kin. Before you go in, go to the temple in Jordheim. The Gythja of Skadi, the Gothi of Ymir and the Gothi of Hel each keep a part of what the jotun blood remembers. You will need all three parts to understand her.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <whisper-npc npcId="lore-mid-asvor-malmohus"
+                <whisper-npc npcId="lore-mid-thjodolf"
                              phrase="the Iron Wood"
-                             prompt="Asvor's staff is rimed with frost to the knuckles. Ask her about [the Iron Wood]." />
+                             prompt="Frost rimes Thjodolf's beard and the rune-stick in his fist, though the swamp air is warm. Ask him about [the Iron Wood]." />
             </objectives>
         </step>
         <step id="jotun-blood">
@@ -109,56 +109,56 @@
                              prompt="The Gothi of Hel speaks very softly. Ask about [Angrboda]." />
             </objectives>
             <on-complete>
-                <message>A giant's daughter whose father's kin were drowned, whose mother's children were taken, and whom nobody ever paid. Return to Malmohus, to the drakulv camps on the road into the Iron Wood.</message>
+                <message>A giant's daughter whose father's kin were drowned, whose mother's children were taken, and whom nobody ever paid. Return to Vanern Swamp, to the clay jotuns who keep the road into the Iron Wood.</message>
             </on-complete>
         </step>
         <step id="the-trackers">
-            <title>The Wolves on the Path</title>
-            <description>Patrolling drakulv, wolf-kin of Fenrir's brood, guard the road into the Iron Wood around the Drakulv Outpost and the Drakulv Boulder in Malmohus. Cut through them.</description>
-            <goal>Kill 5 patrolling drakulv around the Drakulv Outpost, Malmohus.</goal>
+            <title>The Giants on the Path</title>
+            <description>Clay jotuns, giant-kin of Hrimgerd's mother's blood, guard the road into the Iron Wood at their camp deep in Vanern Swamp, north-west of the encampment. Cut through them.</description>
+            <goal>Kill 5 clay jotuns at their camp north-west of the Vanern Swamp Encampment.</goal>
             <objectives>
-                <kill target="patrolling drakulv"
+                <kill target="clay jotun"
                       match="name"
                       count="5" />
             </objectives>
         </step>
         <step id="the-prophets">
             <title>Those Who Have Walked in Iron</title>
-            <description>The drakulv missionaries who preach the wolf-age have walked in the Iron Wood; they gather east of the Drakulv Outpost in central Malmohus. Kill them and take one of their iron-leaf talismans.</description>
-            <goal>Kill 3 drakulv missionaries east of the Drakulv Outpost, Malmohus.</goal>
+            <description>The dark seithkona initiates have sat at the old one's feet in the Iron Wood. They gather just north of the Vanern Swamp Encampment. Kill them and take one of their iron-leaf talismans.</description>
+            <goal>Kill 3 dark seithkona initiates just north of the Vanern Swamp Encampment.</goal>
             <objectives>
-                <kill target="drakulv missionary"
+                <kill target="dark seithkona initiate"
                       match="name"
                       count="3" />
             </objectives>
             <on-complete>
                 <give-item itemId="lore_mid_iron_talisman"
                            count="1" />
-                <message>The last missionary wore a necklace of iron leaves, thin as birch leaves and sharp along the edges.</message>
+                <message>The last initiate wore a necklace of iron leaves, thin as birch leaves and sharp along the edges.</message>
             </on-complete>
         </step>
         <step id="iron-leaves">
             <title>Leaves of Iron</title>
             <description>Put on, or hold up, the Iron-Leaf Talisman. Those who have walked in the Iron Wood can see what walks there.</description>
-            <goal>Use the Iron-Leaf Talisman in Malmohus.</goal>
+            <goal>Use the Iron-Leaf Talisman in Vanern Swamp.</goal>
             <objectives>
                 <use-item itemId="lore_mid_iron_talisman" />
             </objectives>
             <on-complete>
                 <remove-item itemId="lore_mid_iron_talisman"
                              count="1" />
-                <dialogue>The iron leaves ring against each other with no wind to stir them. For a moment Malmohus is gone and you stand under black trees whose leaves clatter like mail, and the snow between them is printed with the tracks of bare feet, long and narrow, walking east. Then the leaves fall silent, and when you look up there is a woman standing among the trees east of the Drakulv Outpost, where the backwoods marodors camp, with frost on the ground around her feet, taller than any woman should be, as pale as the frost on her shoulders, and she is looking straight at you.</dialogue>
+                <dialogue>The iron leaves ring against each other with no wind to stir them. For a moment the swamp is gone and you stand under black trees whose leaves clatter like mail, and the snow between them is printed with the tracks of bare feet, long and narrow, walking east. Then the leaves fall silent, and in your mind's eye there is a woman standing on frozen mire just south-west of the clay jotuns' camp, taller than any woman should be, as pale as the frost on her shoulders, and she is looking straight at you.</dialogue>
             </on-complete>
         </step>
         <step id="her-face">
             <title>Hrimgerd Frost-Daughter</title>
-            <description>A sending of Hrimgerd Frost-Daughter stands in a ring of frost among the backwoods marodors east of the Drakulv Outpost in Malmohus. Face her.</description>
-            <goal>Face Hrimgerd's sending east of the Drakulv Outpost, Malmohus.</goal>
+            <description>A sending of Hrimgerd Frost-Daughter stands on a patch of frozen mire just south-west of the clay jotuns' camp in Vanern Swamp. Face her.</description>
+            <goal>Face Hrimgerd's sending south-west of the clay jotuns' camp, Vanern Swamp.</goal>
             <npc-behaviors>
                 <npc npcId="lore-mid-08-hrimgerd-sending">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">So you are the one who keeps picking at my stitches. The kobolds' counter, the seithkonur's thread, my poor wolves' ribbon, my stone in the fire-country, and now a key from my own chisel-maker's cousin. You have been busy, little ash-sprout. Look at me properly. My mother is of Bergelmir's line, asleep under the ice since your gods drowned her grandfathers in Ymir's blood and built your houses out of his bones. My father was a Norseman who left her in the snow. I am the fence of frost between, and I am tired of standing in the gap. When the long winter comes, the ice opens, my mother's kin walk out, and this whole stolen country goes back to the people it was made of. That is not wickedness. That is a debt being paid. You will not stop it with a key. Go home. Or stay, and meet the one who keeps my door.</say-to-player>
+                            <say-to-player target="event-player">So you are the one who keeps picking at my stitches. The kobolds' counter, the seithkonur's thread, my poor wolves' ribbon, my stone in the fire-country, and now a key from my own chisel-maker's cousin, and you walked through my mother's kin to bring it here. You have been busy, little ash-sprout. Look at me properly. My mother is of Bergelmir's line, asleep under the ice since your gods drowned her grandfathers in Ymir's blood and built your houses out of his bones. My father was a Norseman who left her in the snow. I am the fence of frost between, and I am tired of standing in the gap. When the long winter comes, the ice opens, my mother's kin walk out, and this whole stolen country goes back to the people it was made of. That is not wickedness. That is a debt being paid. You will not stop it with a key. Go home. Or stay, and meet the one who keeps my door.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -167,32 +167,32 @@
                 <interact-npc npcId="lore-mid-08-hrimgerd-sending" />
             </objectives>
             <on-complete>
-                <message>Hrimgerd's sending dissolves into blowing frost. Behind where she stood, something huge and iron-grey turns toward you: the warden of her door.</message>
+                <message>Hrimgerd's sending dissolves into blowing snow, and the mire where she stood is frozen white. Behind where she stood, something huge and iron-grey turns toward you: the warden of her door.</message>
             </on-complete>
         </step>
         <step id="the-door-warden">
             <title>The One Who Keeps Her Door</title>
-            <description>The Iron-Wood Warden guards the path where Hrimgerd's sending stood, east of the Drakulv Outpost in Malmohus. Defeat it.</description>
-            <goal>Defeat the Iron-Wood Warden east of the Drakulv Outpost, Malmohus.</goal>
+            <description>The Iron-Wood Warden guards the frozen mire where Hrimgerd's sending stood, south-west of the clay jotuns' camp in Vanern Swamp. Defeat it.</description>
+            <goal>Defeat the Iron-Wood Warden south-west of the clay jotuns' camp, Vanern Swamp.</goal>
             <objectives>
                 <kill mobId="lore-mid-08-iron-warden" />
             </objectives>
         </step>
         <step id="report">
             <title>The Face in the Snow</title>
-            <description>Return to Seeress Asvor at the foot of the Skona road in Malmohus and tell her what you saw.</description>
-            <goal>Speak with Seeress Asvor at the foot of the Skona road, Malmohus.</goal>
+            <description>Return to Thjodolf the Skald at the Vanern Swamp Encampment and tell him what you saw.</description>
+            <goal>Speak with Thjodolf the Skald at the Vanern Swamp Encampment.</goal>
             <npc-behaviors>
-                <npc npcId="lore-mid-asvor-malmohus">
+                <npc npcId="lore-mid-thjodolf">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">A debt being paid. Yes. She is not wrong that there is a debt, and that is what makes her dangerous: she does not lie. But a debt is not paid by burning the house with the children inside. We cannot fight her with blades alone; she will cut runes faster than we can kill wardens. We need something that can bind her, the way Gleipnir bound the wolf. Not a chain. A law. And there is one people in Midgard whose law is older than the gods' houses and who remember what she is because they are half of it themselves. The trolls. Go to Hurg at Huginfel in West Svealand. Ask him for troll-law.</say-to-player>
+                            <say-to-player target="event-player">A debt being paid. Another raven came from Mularn while you were out in the mire, and the old woman cut her answer before you ever saw that face, as if she had already heard it. These are Asvor's words, not mine: She is not wrong that there is a debt, and that is what makes her dangerous: she does not lie. But a debt is not paid by burning the house with the children inside. We cannot fight her with blades alone; she will cut runes faster than we can kill wardens. We need something that can bind her, the way Gleipnir bound the wolf. Not a chain. A law. And there is one people in Midgard whose law is older than the gods' houses and who remember what she is because they are half of it themselves. The trolls. Go to Hurg at Huginfel in West Svealand. Ask him for troll-law. That is the end of the stick. I will make a song of the rest, if there is anyone left to sing it to.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="lore-mid-asvor-malmohus" />
+                <interact-npc npcId="lore-mid-thjodolf" />
             </objectives>
         </step>
     </steps>

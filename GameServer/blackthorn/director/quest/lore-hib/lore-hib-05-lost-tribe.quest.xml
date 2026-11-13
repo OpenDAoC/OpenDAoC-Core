@@ -1,27 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-05"
-       version="3"
+       version="4"
        name="The Four Treasures V: The Lost Tribe"
        category="Epic"
-       startNpcId="lore-hib-daithi-lochgur"
+       startNpcId="lore-hib-fearghal"
        minLevel="25"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="lore-hib-06">
     <summary>The Fomorian woman walked inland to Treibh Caillte, the hill of the lost tribe. The exiles at its mouth speak only to their own. Go among them in their mantle and learn her name.</summary>
     <story>Treibh Caillte means the lost tribe. The tellers in Lough Gur disagree about who they were. Some say they were a sept of the Fir Bolg who would not take Connacht from the hand that beat them and went under the hill instead. Some say they were older still. All agree that what lives in the deep halls now wears fur and walks like a bear, and that the few who keep the cave mouth are exiles even from the exiles, trading with no one who does not wear the tribe's hide. A Fomor went in there with a sack of silver. Somebody saw her come out.</story>
-    <notes>Chapter 5 of the Hibernia Realm Chronicle: the turn. Disguise among the lost tribe at the Treibh Caillte entrance (Lough Gur); Cethlenn the Younger is named for the first time. The Treibh Caillte dungeon itself is level 28-43, so the chapter stays at its mouth. Existing NPCs: O'Rourke (Shannon Estuary), Malachy and the Nightshade Commander (Lough Gur). New: Daithi (Treibh Caillte road), the Exile of Treibh Caillte, the Siabra Listener (spawned hostile). Hostile: luch catcher (L25-28, the hills around the Treibh Caillte mouth, Lough Gur).</notes>
+    <notes>Chapter 5 of the Hibernia Realm Chronicle: the turn. Disguise among the lost tribe at the Treibh Caillte entrance (Lough Gur); Cethlenn the Younger is named for the first time. The Treibh Caillte dungeon itself is level 28-43, so the chapter stays at its mouth. Existing NPCs: O'Rourke (Shannon Estuary), Malachy and the Nightshade Commander (Lough Gur). New: Fearghal (Daithi's cousin, a drover on the lake-roads; Treibh Caillte road), the Exile of Treibh Caillte, the Siabra Listener (spawned hostile). Hostile: luch catcher (L25-28, east of the Treibh Caillte entrance, Lough Gur; no spawns in any RvR zone, unlike lugradan).</notes>
     <items>
-        <item id="lore_hib_lugradan_hides"
-              name="Bundle of Luch Catcher Pelts"
-              model="105"
-              description="Spotted pelts and bone beads taken from the luch catchers of Lough Gur, the stuff the exiles of Treibh Caillte stitch their mantles from." />
+        <item id="lore_hib_luchcatcher_pelts"
+              name="Bundle of Wildcat Pelts"
+              model="100"
+              description="Coarse wildcat pelts and bone beads taken from the luch catchers of Lough Gur, the stuff the exiles of Treibh Caillte stitch their mantles from." />
         <item id="lore_hib_lost_tribe_mantle"
               name="Mantle of the Lost Tribe"
               model="96"
               templateId="BT_Furbane_Cloak916"
-              description="A heavy hooded mantle of luch catcher pelts sewn with bone beads in the pattern of the Treibh Caillte exiles. It smells of smoke and earth." />
+              description="A heavy hooded mantle of wildcat pelt sewn with bone beads in the pattern of the Treibh Caillte exiles. It smells of smoke and earth." />
         <item id="lore_hib_listener_knot"
               name="Siabra Listener's Knot"
               model="621"
@@ -32,14 +32,14 @@
         <quest-completed questId="lore-hib-04" />
     </eligibility>
     <giver-replies>
-        <too-low>A luch catcher tore my cloak to ribbons on the way here and I am not a fighting man. You will need to be at least level {level} for this road.</too-low>
-        <completed>Cethlenn. I have written the name at the top of a clean page and I cannot stop looking at it. The Ollamh has gone to the Bog of Cullen; the knot spoke of the stones there.</completed>
+        <too-low>The luch catchers took half my calves on this road last week, and I am a drover, not a fighting man. You will need to be at least level {level} for it.</too-low>
+        <completed>Cethlenn. I have sent the name to Daithi in Tir na mBeo, and I wish I could forget it. Fili Sadhbh waits at the old ring in the north-west of the Bog of Cullen; the knot spoke of the stones there.</completed>
     </giver-replies>
     <on-accept>
-        <message>Daithi lowers his voice, though there is nobody on the road but the two of you. "She went in there. I watched her. And came out an hour later without the silver."</message>
+        <message>Fearghal lowers his voice, though there is nobody on the road but the two of you and his cattle. "She went in there. I watched her. And came out an hour later without the silver."</message>
     </on-accept>
     <on-abandon>
-        <remove-item itemId="lore_hib_lugradan_hides"
+        <remove-item itemId="lore_hib_luchcatcher_pelts"
                      count="1" />
         <remove-item itemId="lore_hib_lost_tribe_mantle"
                      count="1" />
@@ -49,19 +49,19 @@
     <steps>
         <step id="daithi-on-the-road">
             <title>On the Road to the Lost</title>
-            <description>Daithi waits on the road above the mouth of Treibh Caillte in western Lough Gur. Hear what he saw.</description>
-            <goal>Speak with Daithi near the Treibh Caillte entrance, Lough Gur.</goal>
+            <description>Fearghal the drover, Daithi's cousin, waits on the road above the mouth of Treibh Caillte in western Lough Gur. Hear what he saw.</description>
+            <goal>Speak with Fearghal near the Treibh Caillte entrance, Lough Gur.</goal>
             <npc-behaviors>
-                <npc npcId="lore-hib-daithi-lochgur">
+                <npc npcId="lore-hib-fearghal">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">She is real. Tall, wet-haired, and she walks like the ground should thank her. I followed her from the Shannon fords. She paid for passage there; ask O'Rourke on the Shannon Estuary road, he took her money. Then she came here and went into Treibh Caillte, and the exiles at the mouth let her pass. They threw stones at me. Malachy in the town on the lake knows their ways better than anyone; he traded with them once. We need her name. A name is a handle; the Ollamh cannot bind what she cannot name.</say-to-player>
+                            <say-to-player target="event-player">Daithi wrote to me from Tir na mBeo: watch the lake-roads for a tall woman with wet hair. I laughed at him. Then she came. She is real. Tall, wet-haired, and she walks like the ground should thank her. I followed her from the Shannon fords with my herd for cover. She paid for passage there; ask O'Rourke on the Shannon Estuary road, he took her money. Then she came here and went into Treibh Caillte, and the exiles at the mouth let her pass. They threw stones at me. Malachy in the town on the lake knows their ways better than anyone; he traded with them once. Daithi says we need her name. A name is a handle, he says; the Ollamh cannot bind what she cannot name.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="lore-hib-daithi-lochgur" />
+                <interact-npc npcId="lore-hib-fearghal" />
             </objectives>
         </step>
         <step id="the-ferryman">
@@ -72,7 +72,7 @@
                 <npc npcId="e54b480b-a938-4e31-843c-e436b72bc0e7">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The boy with the ink on his fingers sent you. He asked me the same questions twice. Ask me about the [pearls], then, and let us be done with it.</say-to-player>
+                            <say-to-player target="event-player">The drover sent you. He asked me the same questions twice, and wrote the answers down for some cousin of his. Ask me about the [pearls], then, and let us be done with it.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="pearls">
@@ -101,7 +101,7 @@
                     </on-interact>
                     <on-whisper phrase="Treibh Caillte">
                         <actions>
-                            <say-to-player target="event-player">The lost tribe. My father said they were Fir Bolg who would not kneel. When Sreng took Connacht, some of his people said a gift from the victor is a chain with a ribbon on it, and they went under the hill rather than live as guests in their own land. Down there they changed. What lives in the deep halls walks on four feet as often as two. The ones at the mouth are exiles even from that, and they speak to nobody who does not wear the tribe's mantle: the spotted pelts of the luch catchers, stitched with bone beads. Kill a few of the great cats in the hills around the cave mouth and take the pelts to the Nightshade Commander on the ridge north-east of here. Nightshades know more about wearing another skin than any tailor.</say-to-player>
+                            <say-to-player target="event-player">The lost tribe. My father said they were Fir Bolg who would not kneel. When Sreng took Connacht, some of his people said a gift from the victor is a chain with a ribbon on it, and they went under the hill rather than live as guests in their own land. Down there they changed. What lives in the deep halls walks on four feet as often as two. The ones at the mouth are exiles even from that, and they speak to nobody who does not wear the tribe's mantle: the pelt of the luch catcher, the great wildcat of these hills, stitched with bone beads. Kill a few in the hills east of the cave and take the pelts to the Nightshade Commander on the ridge north-east of here. Nightshades know more about wearing another skin than any tailor.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -112,28 +112,28 @@
                              prompt="Malachy once traded with the exiles. Ask him about [Treibh Caillte]." />
             </objectives>
         </step>
-        <step id="lugradan-hides">
-            <title>Luch Catcher Pelts</title>
-            <description>Hunt luch catchers in the hills of western Lough Gur around the Treibh Caillte entrance, and take their pelts. The exiles' bone beads are strung among the rocks where the cats den.</description>
-            <goal>Defeat 4 luch catchers in Lough Gur.</goal>
+        <step id="wildcat-pelts">
+            <title>Wildcat Pelts</title>
+            <description>Hunt luch catchers, the great wildcats of Lough Gur, in the hills east of the Treibh Caillte entrance, and take their pelts and bone beads.</description>
+            <goal>Defeat 4 luch catchers east of the Treibh Caillte entrance, Lough Gur.</goal>
             <objectives>
                 <kill target="luch catcher"
                       match="name"
                       count="4" />
             </objectives>
             <on-complete>
-                <give-item itemId="lore_hib_lugradan_hides"
+                <give-item itemId="lore_hib_luchcatcher_pelts"
                            count="1" />
-                <message>You roll the spotted pelts and a string of bone beads into a bundle.</message>
+                <message>You roll the coarse pelts and a string of bone beads into a bundle.</message>
             </on-complete>
         </step>
         <step id="the-nightshades-needle">
             <title>The Nightshade's Needle</title>
-            <description>Take the Bundle of Luch Catcher Pelts to the Nightshade Commander on the ridge north-east of the lake town in Lough Gur.</description>
+            <description>Take the Bundle of Wildcat Pelts to the Nightshade Commander on the ridge north-east of the lake town in Lough Gur.</description>
             <goal>Give the pelts to the Nightshade Commander north-east of the lake town, Lough Gur.</goal>
             <objectives>
                 <deliver-item npcId="6d1797f1-6386-4b7f-b1e9-4a3076ccc663"
-                              itemId="lore_hib_lugradan_hides" />
+                              itemId="lore_hib_luchcatcher_pelts" />
             </objectives>
             <on-complete>
                 <give-item itemId="lore_hib_lost_tribe_mantle"
@@ -197,10 +197,10 @@
         </step>
         <step id="name-for-daithi">
             <title>A Name Is a Handle</title>
-            <description>Bring the Siabra Listener's Knot and the name Cethlenn back to Daithi on the road above Treibh Caillte.</description>
-            <goal>Give the Siabra Listener's Knot to Daithi near Treibh Caillte, Lough Gur.</goal>
+            <description>Bring the Siabra Listener's Knot and the name Cethlenn back to Fearghal on the road above Treibh Caillte.</description>
+            <goal>Give the Siabra Listener's Knot to Fearghal near Treibh Caillte, Lough Gur.</goal>
             <npc-behaviors>
-                <npc npcId="lore-hib-daithi-lochgur">
+                <npc npcId="lore-hib-fearghal">
                     <on-interact>
                         <actions>
                             <say-to-player target="event-player">You are wearing their hide. It suits you better than I would have guessed. What did you get?</say-to-player>
@@ -209,13 +209,13 @@
                 </npc>
             </npc-behaviors>
             <objectives>
-                <deliver-item npcId="lore-hib-daithi-lochgur"
+                <deliver-item npcId="lore-hib-fearghal"
                               itemId="lore_hib_listener_knot" />
             </objectives>
             <on-complete>
-                <say npcId="lore-hib-daithi-lochgur">Cethlenn. Named for Balor's wife, who wounded the Dagda. And a Siabra at her heel, again. The Siabra were Sidhe once, the people of the mounds, and they went over to the Fomorians in the old wars for a promise of the mounds they did not have. This knot is what he heard. Listen; if I untie it the right way it will speak. "...the night of the stones, in the bog, when the Ollamh sings the Stone's verse into the old ring..." The Bog of Cullen. The Ollamh is going there to seal the Stone of Fal's echo into the old ring for good, and they know it. Go now, faster than I can. Ollamh Ciarnat will be at the old stones in the northwest of the Bog.</say>
+                <say npcId="lore-hib-fearghal">Cethlenn. Daithi's letters told me that name belonged to Balor's wife, who wounded the Dagda. And a Siabra at her heel. Daithi wrote of them too: Sidhe once, who went over to the Fomorians in the old wars for a promise of mounds. This knot is what he heard. Daithi's letter says how to make one speak, untied against the sun. There. "...the night of the stones, in the bog, when the Ollamh's fili sings the Stone's verse into the old ring..." The Bog of Cullen. The Ollamh has sent one of her school, Fili Sadhbh, to seal the Stone of Fal's echo into the old ring there for good, and they know it. Go now, faster than a drover can. Sadhbh will be at the old stones in the north-west of the Bog.</say>
                 <remove-item itemId="lore_hib_lost_tribe_mantle" count="1" />
-                <message>Daithi folds the lost tribe's mantle and ties it with a cord. "The exiles lent you their colours. They should have them back, and I will see they do."</message>
+                <message>Fearghal folds the lost tribe's mantle and ties it with a cord. "The exiles lent you their colours. They should have them back, and I will see they do."</message>
             </on-complete>
         </step>
     </steps>

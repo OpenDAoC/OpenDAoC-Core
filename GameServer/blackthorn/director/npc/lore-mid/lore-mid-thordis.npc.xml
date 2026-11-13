@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-mid-thordis"
+     version="1"
+     name="Volva Thordis"
+     model="165"
+     level="50"
+     size="48"
+     realm="2"
+     speed="0"
+     guild="Volva of Gotar"
+     thinkInterval="2000">
+    <spawn regionId="240" x="748463" y="818185" z="5046" heading="2048" />
+    <equipment>
+        <item slot="TorsoArmor" model="58" color="62" />
+        <item slot="Cloak" model="326" color="32" />
+        <item slot="TwoHandWeapon" model="327" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Asvor taught me to sit the high seat, twenty winters ago in Mularn. Now I sit outside Fort Atla and listen to the seithkonur sing in the south-western hills. I can hear the distaffs from here, if I close my eyes.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>

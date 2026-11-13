@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-mid-gunnvor"
+     version="2"
+     name="Volva Gunnvor"
+     model="167"
+     level="50"
+     size="46"
+     realm="2"
+     speed="0"
+     guild="Fosterling of Asvor"
+     thinkInterval="2000">
+    <spawn regionId="240" x="614366" y="782616" z="4663" heading="1536" />
+    <equipment>
+        <item slot="TorsoArmor" model="58" color="30" />
+        <item slot="Cloak" model="326" color="36" />
+        <item slot="TwoHandWeapon" model="327" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Valgrind's shadow falls on this snow, the gate the Allfather's dead ride out through at the very end. My foster-mother saw it in dreams all her life. She sent her staff here with me, because her own legs could not bring her.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>

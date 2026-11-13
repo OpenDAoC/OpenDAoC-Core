@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-03"
-       version="2"
+       version="3"
        name="The Four Treasures III: Fir Bolg Hands"
        category="Epic"
        startNpcId="6b7be6d0-9f1e-4cf0-af4d-adc208d10bcd"
@@ -9,7 +9,7 @@
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="lore-hib-04">
-    <summary>The Siabra pretender paid his druids in pit-smelted silver, worked the way only the Fir Bolg ever worked it. Amargein the poet sends you after the silver's source, and a Fir Bolg smith in Tir na mBeo can make it speak.</summary>
+    <summary>The Siabra pretender paid his cluricauns in pit-smelted silver, worked the way only the Fir Bolg ever worked it. Amargein the poet sends you after the silver's source, and a Fir Bolg smith in Tir na mBeo can make it speak.</summary>
     <story>Before the Tuatha De Danann there were the Fir Bolg, the men of the bags, who carried the soil of Eire in leather sacks to make the stony hills green. Their king Eochaid mac Eirc ruled a land with no rain that fell out of season. When the Tuatha came, the Fir Bolg would not give up half of Eire, and at the first battle of Mag Tuired their champion Sreng struck off the hand of Nuada. They lost the field all the same, and the Tuatha gave them Connacht to keep. Their children's children still live among the Hibernians, and some of them still remember how to make metal answer a question.</story>
     <notes>Chapter 3 of the Hibernia Realm Chronicle. Gather-and-forge. The bible's original setting was the Coruscating Mine, but its mobs are level 35+; the gathering is moved to Sheevra Miner Valley in the Silvermine Mts. (sheevra miner L13-14, Miner Cucugar L13 named). Existing NPCs: Amargein (Amargein's Hut, Silvermine Mts.), Una (Firbolg armourer, Tir na mBeo, Lough Derg). No new NPCs.</notes>
     <items>
@@ -32,7 +32,7 @@
     </eligibility>
     <giver-replies>
         <too-low>Daithi's errand? The sheevra in the eastern valley would make short work of you as you are. Come back at level {level}.</too-low>
-        <completed>The key showed you the sea, did it not? Ollamh Ciarnat has gone to the Cliffs of Moher, to Druid Tobryn's camp. The sea-folk will want paying.</completed>
+        <completed>The key showed you the sea, did it not? Then go to Druid Tobryn's camp on the Cliffs of Moher; the Ollamh trusts him with the sea. The sea-folk will want paying.</completed>
     </giver-replies>
     <on-accept>
         <message>Amargein turns your description of the silver over in his mind the way a jeweller turns a stone.</message>
@@ -143,7 +143,7 @@
                 <remove-item itemId="lore_hib_ogham_key"
                              count="1" />
                 <play-effect effectId="7011" />
-                <dialogue>The key turns in nothing, and you see: a grey sea under cliffs, a cave mouth with water washing in and out of it, scaled hands counting silver on a wet stone, and beyond them, a woman standing in the surf with her back turned. She is tall, and the sea does not move around her legs. Then the key goes cold and the vision is gone. The cliffs were the Cliffs of Moher. The scaled hands belonged to the koalinth, the sea-folk of the caverns there. Ollamh Ciarnat must hear this. Daithi said she meant to go north-west after the Stone was safe, to Druid Tobryn's camp on the Cliffs of Moher, where the filidh go to listen to the sea.</dialogue>
+                <dialogue>The key turns in nothing, and you see: a grey sea under cliffs, a cave mouth with water washing in and out of it, scaled hands counting silver on a wet stone, and beyond them, a woman standing in the surf with her back turned. She is tall, and the sea does not move around her legs. Then the key goes cold and the vision is gone. The cliffs were the Cliffs of Moher. The scaled hands belonged to the koalinth, the sea-folk of the caverns there. Ollamh Ciarnat must hear this, but she will not leave Mag Mell while the Stone's verse is still fresh in her mouth. Daithi said she keeps a friend on that coast: Druid Tobryn, whose camp on the Cliffs of Moher is where the filidh go to listen to the sea.</dialogue>
             </on-complete>
         </step>
     </steps>

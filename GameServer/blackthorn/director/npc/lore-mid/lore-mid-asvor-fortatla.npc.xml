@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live"
+<!-- Retired 2026-11-13: guides now appear in person only at their home stop; archived so the server deletes this spawn and its Mob row. -->
+<npc visibility="archived"
      id="lore-mid-asvor-fortatla"
-     version="3"
+     version="4"
      name="Seeress Asvor"
      model="167"
      level="50"

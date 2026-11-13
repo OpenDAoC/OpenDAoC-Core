@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-01"
-       version="2"
+       version="3"
        name="The Pendragon Oath I: The Herald Falls Silent"
        category="Epic"
        startNpcId="lore-alb-gildas-cotswold"
@@ -23,7 +23,7 @@
     </eligibility>
     <giver-replies>
         <too-low>Forgive me, friend. What I am chasing has already silenced a herald; I will not set it on someone so new to the road. Come back to me at level {level}.</too-low>
-        <completed>Pompin cries the King's peace again, though it costs him. I have written down all you found. When you are ready, I have gone ahead to the door of the Tomb of Mithra, east in Camelot Hills.</completed>
+        <completed>Pompin cries the King's peace again, though it costs him. I have written down all you found. The abbot has called me to the library at Camelot to search the old rolls, and I ride the moment his carriage comes; my letters will go ahead of you wherever you go. When you are ready, go to Brother Aldwyn, my old master, who keeps the lamp at the door of the Tomb of Mithra, east in Camelot Hills.</completed>
     </giver-replies>
     <on-accept>
         <message>Brother Gildas opens a fresh page of his chronicle and writes your name at the top of it.</message>
@@ -175,7 +175,7 @@
                 <npc npcId="lore-alb-gildas-cotswold">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Backwards, last word first. Let the land choose again. I have written it exactly as you said it. Listen: this is not a thief's mischief. The herald's oath is the smallest oath in Albion, and that is why she began with it, to see whether it could be done. If it can, then every oath this realm rests on can be unpicked the same way. The oldest sworn dead in Albion lie under Camelot Hills in the Tomb of Mithra: Roman soldiers, bound by their god before ever Arthur was born. If I were testing my craft upward, I would go there next. So will I. Meet me at the door of the tomb, east of here.</say-to-player>
+                            <say-to-player target="event-player">Backwards, last word first. Let the land choose again. I have written it exactly as you said it. Listen: this is not a thief's mischief. The herald's oath is the smallest oath in Albion, and that is why she began with it, to see whether it could be done. If it can, then every oath this realm rests on can be unpicked the same way. The oldest sworn dead in Albion lie under Camelot Hills in the Tomb of Mithra: Roman soldiers, bound by their god before ever Arthur was born. If I were testing my craft upward, I would go there next. I cannot follow you; the abbot has called me to the library at Camelot to search the old rolls for anything like this craft. But my old master, Brother Aldwyn, has kept a lamp burning at the door of the Tomb of Mithra for thirty years, praying for the dead below. I will send word to him tonight. Go to him, east of here, and my letters will find you wherever this leads.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>

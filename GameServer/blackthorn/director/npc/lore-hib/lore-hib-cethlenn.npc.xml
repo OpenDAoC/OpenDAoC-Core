@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live"
      id="lore-hib-cethlenn"
-     version="1"
+     version="2"
      name="Cethlenn the Younger"
      model="388"
      level="53"
@@ -35,7 +35,7 @@
     </spells>
     <on-aggro>
         <actions>
-            <say>Sing, Ollamh. Sing louder. My grandmother's husband is listening, and he has waited a long time for a song.</say>
+            <say>Sing, poet. Sing louder. My grandmother's husband is listening, and he has waited a long time for a song.</say>
             <spawn-npc-director definitionId="lore-hib-balorian-eyeguard"
                                 count="2"
                                 radius="250" />

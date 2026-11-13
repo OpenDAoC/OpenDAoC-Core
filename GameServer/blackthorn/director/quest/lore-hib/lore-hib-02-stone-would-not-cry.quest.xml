@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-02"
-       version="3"
+       version="4"
        name="The Four Treasures II: The Stone That Would Not Cry"
        category="Epic"
        startNpcId="lore-hib-daithi-tirnambeo"
@@ -11,7 +11,7 @@
        nextQuestId="lore-hib-03">
     <summary>A stranger calling himself Conaire Stone-Heard claims a standing stone cried out beneath him and made him king of the Silvermine clans. Daithi, Ciarnat's apprentice, wants the truth before anyone kneels.</summary>
     <story>The Lia Fail, the Stone of Destiny brought from Falias, stood at Tara and roared beneath the rightful king of Eire. It has been silent a long time. The tale says Cu Chulainn struck it with his sword when it would not cry out for his fosterling Lugaid, and after that it cried for no one but Conn of the Hundred Battles. Now a man with a voice like honey says a stone in the south cried for him. Hibernia has had false kings before. The Tuatha suffered Bres, who was handsome and generous with nothing, until a poet's satire raised blemishes on his face and the people saw him for what he was.</story>
-    <notes>Chapter 2 of the Hibernia Realm Chronicle. Investigation in Tir na mBeo (Lough Derg), unmasking in the Sacred Druid Grove (Silvermine Mts.). Existing NPCs: Ardghal Corcoran, Kaenia, Harper Jocelin (Tir na mBeo). New: Daithi, the False King (spawned hostile). Hostile: cluricaun trip (L7-9, Sacred Druid Grove, Silvermine Mts.).</notes>
+    <notes>Chapter 2 of the Hibernia Realm Chronicle. Investigation in Tir na mBeo (Lough Derg), unmasking in the Sacred Druid Grove (Silvermine Mts.). Existing NPCs: Ardghal Corcoran, Kaenia, Harper Jocelin (Tir na mBeo). New: Daithi, the False King (spawned hostile). Hostile: cluricaun trip (L7-9, Sacred Druid Grove, Silvermine Mts.; no spawns in any RvR zone, unlike 'druid').</notes>
     <items>
         <item id="lore_hib_satire_stave"
               name="Stave of Coirpre's Satire"
@@ -82,7 +82,7 @@
                     </on-interact>
                     <on-whisper phrase="silver">
                         <actions>
-                            <say-to-player target="event-player">He pays in silver, raw, not coin. Rough lumps still black from the smelting. And he does not pay townsfolk; he pays the hedge druids up in the Silvermine hills, the ones who keep the grove south-east of Howth and have no love for anyone. I watched his man count it out to them at the crossroads, and the druids spent it on the cluricaun trips that drink in their grove, who will guard anything for silver. A true king does not need to buy druids. The old kings had druids who told them no.</say-to-player>
+                            <say-to-player target="event-player">He pays in silver, raw, not coin. Rough lumps still black from the smelting. And he does not pay townsfolk; he pays the cluricauns up in the Silvermine hills, the drunken little folk who haunt the old druid grove south-east of Howth and would sell the roof over their heads for a jug. I watched his man pour it out for them at the crossroads. A true king does not need to buy friends like that. The old kings had druids who told them no.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -109,7 +109,7 @@
                     </on-interact>
                     <on-whisper phrase="Bres">
                         <actions>
-                            <say-to-player target="event-player">When Nuada lost his hand at the first battle of Mag Tuired, a blemished man could not be king, so the Tuatha crowned Bres, half Fomorian, beautiful as a summer morning. He taxed them to the bone and fed his guests nothing. When the poet Coirpre came to his hall he got a dark little room, no fire, three dry cakes. So Coirpre made the first satire ever spoken in Eire, and by morning Bres's face was covered in red blotches, and a blemished king cannot rule. That is what we are for. Take this stave; my teacher cut Coirpre's words into it. Hold it up to your stone-king where he hides with his bought druids, and see what face he wears after.</say-to-player>
+                            <say-to-player target="event-player">When Nuada lost his hand at the first battle of Mag Tuired, a blemished man could not be king, so the Tuatha crowned Bres, half Fomorian, beautiful as a summer morning. He taxed them to the bone and fed his guests nothing. When the poet Coirpre came to his hall he got a dark little room, no fire, three dry cakes. So Coirpre made the first satire ever spoken in Eire, and by morning Bres's face was covered in red blotches, and a blemished king cannot rule. That is what we are for. Take this stave; my teacher cut Coirpre's words into it. Hold it up to your stone-king where he hides with his bought cluricauns, and see what face he wears after.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -124,9 +124,9 @@
                            count="1" />
             </on-complete>
         </step>
-        <step id="the-bought-druids">
-            <title>The Bought Guard</title>
-            <description>Travel south into the Silvermine Mountains to the Sacred Druid Grove east of Relcon's Watch. The druids there have taken the pretender's silver and passed it to the cluricaun trips who now guard the grove for him. Defeat four of the bought cluricauns.</description>
+        <step id="the-bought-cluricauns">
+            <title>The Bought Cluricauns</title>
+            <description>Travel south into the Silvermine Mountains to the Sacred Druid Grove east of Relcon's Watch. The cluricauns there have taken the pretender's silver. Defeat four cluricaun trips.</description>
             <goal>Defeat 4 cluricaun trips at the Sacred Druid Grove, Silvermine Mts.</goal>
             <objectives>
                 <kill target="cluricaun trip"
@@ -134,7 +134,7 @@
                       count="4" />
             </objectives>
             <on-complete>
-                <message>The last cluricaun falls with raw silver spilling from his belt pouch, and the druids of the grove draw back among the trees. Beyond the grove, a man in a fine cloak watches you from beside a standing stone.</message>
+                <message>The last cluricaun falls with raw silver spilling from its pouch. Beyond the grove, a man in a fine cloak watches you from beside a standing stone.</message>
             </on-complete>
         </step>
         <step id="speak-the-satire">

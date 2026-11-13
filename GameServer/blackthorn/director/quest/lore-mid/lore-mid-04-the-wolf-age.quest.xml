@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-04"
-       version="3"
+       version="4"
        name="The Wolf-Age"
        category="Epic"
-       startNpcId="lore-mid-hrafn-galplen"
+       startNpcId="lore-mid-ulfar"
        minLevel="20"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="lore-mid-05">
     <summary>A wolf cult in Myrkwood Forest is calling the wolf-age that comes before Ragnarok. Follow its signs from the Great Worg to Haglion, run down the messenger before he warns the den, and break Baron Falwur's mock-fetter.</summary>
-    <story>The seer's reading ended in a howl. In Myrkwood the Galplen watch reports wolves howling at noon, wolf skulls hung in the shrieking willows and werewolves walking together like men going to a Thing. Hrafn knows the old poem as well as any skald: an axe-age, a sword-age, a wind-age and a wolf-age come before the world falls. Somebody in Myrkwood is trying to bring the wolf-age on, and the trail is fresh.</story>
-    <notes>Chapter 4. Kind of play: tracking and a kill sequence with a timed chase. Real mobs: Great Worg (17), Haglion (18), Baron Falwur (22) in Myrkwood Forest. The runner is an NPC Director foe spawned when the chase starts; if the player does not catch him within three minutes he howls and two wolf-coats join him (logic lives in lore-mid-04-runner.npc.xml). Barkeep Yseniver and Wariel are existing Galplen NPCs.</notes>
+    <story>The seer's reading ended in a howl. In Myrkwood the Galplen watch reports wolves howling at noon, wolf skulls hung in the shrieking willows and werewolves walking together like men going to a Thing. Ulfar Hrafnsson, the one-eyed escort's son, has ridden with the Galplen watch for ten years, and his father's raven has told him what the seeress fears. He knows the old poem as well as any skald: an axe-age, a sword-age, a wind-age and a wolf-age come before the world falls. Somebody in Myrkwood is trying to bring the wolf-age on, and the trail is fresh.</story>
+    <notes>Chapter 4. Kind of play: tracking and a kill sequence with a timed chase. Real mobs: Great Worg (17), Haglion (18), Baron Falwur (22) in Myrkwood Forest. The runner is an NPC Director foe spawned when the chase starts; if the player does not catch him within three minutes he howls and two wolf-coats join him (logic lives in lore-mid-04-runner.npc.xml). Barkeep Yseniver and Wariel are existing Galplen NPCs. Giver Ulfar Hrafnsson (lore-mid-ulfar) is Hrafn's son in the Galplen watch; Hrafn himself stays in Mularn.</notes>
     <items>
         <item id="lore_mid_worg_collar"
               name="Great Worg's Collar"
@@ -39,13 +39,13 @@
     <steps>
         <step id="the-wolf-age">
             <title>Axe-Age, Sword-Age, Wolf-Age</title>
-            <description>Hrafn waits outside Galplen in Myrkwood Forest. Ask him what the wolves are howling for.</description>
-            <goal>Ask Hrafn about the wolves outside Galplen, Myrkwood Forest.</goal>
+            <description>Ulfar Hrafnsson of the Galplen watch waits outside Galplen in Myrkwood Forest. Ask him what the wolves are howling for.</description>
+            <goal>Ask Ulfar Hrafnsson about the wolves outside Galplen, Myrkwood Forest.</goal>
             <npc-behaviors>
-                <npc npcId="lore-mid-hrafn-galplen">
+                <npc npcId="lore-mid-ulfar">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You heard them on the road. Wolves at noon. In thirty years of soldiering I have heard wolves at every hour, and never at noon. Ask me about [Fenrir], and I will tell you why that frightens an old man.</say-to-player>
+                            <say-to-player target="event-player">So you are the one my father wrote of. His raven came in last night with a rune-stick: help the seeress's runner, it said, and keep your sword loose. You heard them on the road. Wolves at noon. My father heard wolves at every hour in thirty years of soldiering, and never at noon. Ask me about [Fenrir], and I will tell you what he taught me to fear.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Fenrir">
@@ -56,9 +56,9 @@
                 </npc>
             </npc-behaviors>
             <objectives>
-                <whisper-npc npcId="lore-mid-hrafn-galplen"
+                <whisper-npc npcId="lore-mid-ulfar"
                              phrase="Fenrir"
-                             prompt="Hrafn keeps one hand on his sword-hilt while the wolves howl in the woods. Ask him about [Fenrir]." />
+                             prompt="Ulfar has his father's habit of keeping one hand on the hilt. Ask him about [Fenrir]." />
             </objectives>
         </step>
         <step id="the-barkeep">
@@ -69,7 +69,7 @@
                 <npc npcId="c2b21953-e90d-4be2-92fc-5e0304492304">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The one-eyed fellow's friend? Sit. The hunters will not go into the Mora Forest south-west of here any more. They say wolf skulls hang from the willows on the paths, three to a tree, facing south, and the werewolves have stopped fighting each other over territory. Werewolves always fight over territory. One lad swore to me he saw a werewolf kneel. To the Great Worg, the big grey brute that hunts the Mora Forest, as if it was a jarl. If there is a cult, that worg is their idol. Kill it and see what they hung on it.</say-to-player>
+                            <say-to-player target="event-player">Young Ulfar sent you? Then you are the one-eyed fellow's friend as well. Sit. The hunters will not go into the Mora Forest south-west of here any more. They say wolf skulls hang from the willows on the paths, three to a tree, facing south, and the werewolves have stopped fighting each other over territory. Werewolves always fight over territory. One lad swore to me he saw a werewolf kneel. To the Great Worg, the big grey brute that hunts the Mora Forest, as if it was a jarl. If there is a cult, that worg is their idol. Kill it and see what they hung on it.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -154,16 +154,16 @@
         </step>
         <step id="the-fetter">
             <title>A Ribbon Cut in Two</title>
-            <description>Bring Baron Falwur's Mock-Fetter to Hrafn outside Galplen.</description>
-            <goal>Give the Mock-Fetter to Hrafn outside Galplen, Myrkwood Forest.</goal>
+            <description>Bring Baron Falwur's Mock-Fetter to Ulfar Hrafnsson outside Galplen.</description>
+            <goal>Give the Mock-Fetter to Ulfar Hrafnsson outside Galplen, Myrkwood Forest.</goal>
             <objectives>
-                <deliver-item npcId="lore-mid-hrafn-galplen"
+                <deliver-item npcId="lore-mid-ulfar"
                               itemId="lore_mid_mock_fetter" />
             </objectives>
             <on-complete>
                 <remove-item itemId="lore_mid_mock_fetter"
                              count="1" />
-                <say npcId="lore-mid-hrafn-galplen">Six pictures. Cat, beard, root, bear, fish, bird. It is Gleipnir, a mockery of it, and they cut it. That is how small magic works, by likeness: make a copy of a thing and do to the copy what you want done to the true one. Every den in Myrkwood was cutting these, a hundred cuts a night, to loosen the ribbon on Fenrir's island. A werewolf does not think of that. Someone taught them. The frost-woman of the seer's reading, I would wager my other eye. Werewolves are not born; they are made, by the old curse of the wolf-skin, and the oldest of the cursed live in Varulvhamn under Skona Ravine. If she taught the dens of Myrkwood, she went to Varulvhamn first. Go south-west to Aredith. She lives on the Skona road and has buried more varulv-bitten folk than anyone in Midgard.</say>
+                <say npcId="lore-mid-ulfar">Six pictures. Cat, beard, root, bear, fish, bird. It is Gleipnir, a mockery of it, and they cut it. That is how small magic works, by likeness: make a copy of a thing and do to the copy what you want done to the true one. Every den in Myrkwood was cutting these, a hundred cuts a night, to loosen the ribbon on Fenrir's island. A werewolf does not think of that. Someone taught them. The frost-woman of the seer's reading; my father would wager his other eye on it, and so would I. I will send him the ribbon's pictures tonight. Werewolves are not born; they are made, by the old curse of the wolf-skin, and the oldest of the cursed live in Varulvhamn under Skona Ravine. If she taught the dens of Myrkwood, she went to Varulvhamn first. Go south-west to Aredith. She lives on the Skona road and has buried more varulv-bitten folk than anyone in Midgard.</say>
             </on-complete>
         </step>
     </steps>

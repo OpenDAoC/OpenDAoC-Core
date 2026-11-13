@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-09"
-       version="3"
+       version="4"
        name="The Pendragon Oath IX: The Dragon's Witness"
        category="Epic"
-       startNpcId="lore-alb-gildas-dartmoor"
+       startNpcId="c8a03e0b-cf81-4a84-94dc-f4d551c1e76e"
        minLevel="45"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="lore-alb-10">
     <summary>Golestandt, the great wyrm of Dartmoor, never swore to any king, and so his account of Arthur's reign is the only one in Albion no oath has coloured. Morwen wants it as her last witness. Earn a parley with the dragon-kin of Dartmoor and pass their trial before she does.</summary>
     <story>Pendragon means chief dragon. Uther took the name from a comet shaped like a dragon, and Arthur fought under the red dragon of Britain that Merlin saw, as a boy, battling the white dragon beneath Vortigern's tower. But the dragons of Albion are older than any banner, and they swear to nothing; oaths are a thing for short-lived creatures who need them. On the high moor of Dartmoor the great wyrm Golestandt has watched the realm for longer than anyone can count. If any creature saw Camlann without an oath's colour on its eyes, it is he.</story>
-    <notes>Chapter 9 of the Albion Realm Chronicle. Parley and trial: a deed (kill granite giant gatherer x5), a riddle (whisper), and a proving fight against Tegbuk, before the dragon-kin speaker (lore-alb-dragonkin-speaker) gives Golestandt's account. Existing NPCs: Eva Aldar, Seysild Aldar, Blair Aldar.</notes>
+    <notes>Chapter 9 of the Albion Realm Chronicle. Parley and trial: a deed (kill granite giant gatherer x5), a riddle (whisper), and a proving fight against Tegbuk, before the dragon-kin speaker (lore-alb-dragonkin-speaker) gives Golestandt's account. Existing NPCs: Commander Hayward (giver; also the Mordred informant of chapter 5), Eva Aldar, Seysild Aldar, Blair Aldar.</notes>
     <items>
         <item id="lore_alb_dragon_testimony"
               name="Scale of Golestandt's Testimony"
@@ -23,11 +23,11 @@
         <quest-completed questId="lore-alb-08" />
     </eligibility>
     <giver-replies>
-        <too-low>Dragons do not parley with the half-grown. Come back to me at level {level}.</too-low>
-        <completed>We have the dragon's word, warm as a hearthstone. She has gone to Salisbury. Everything ends at the stones, and then at Camelot. Meet me on Salisbury Plains, west of the stones.</completed>
+        <too-low>The brother's letter says you are coming, and I say dragons do not parley with the half-grown. Come back to me at level {level}.</too-low>
+        <completed>You have the dragon's word, warm as a hearthstone. She has gone to Salisbury. Everything ends at the stones, and then at Camelot. Sister Wenna of Amesbury waits for you on Salisbury Plains, west of the stones.</completed>
     </giver-replies>
     <on-accept>
-        <message>Brother Gildas, for the first time since Cotswold, does not take out his chronicle. "Dragons dislike being written down," he says.</message>
+        <message>Commander Hayward reads Brother Gildas's letter twice, then holds it in the brazier until it burns. "Dragons dislike being written down," he says. "The brother's own words."</message>
     </on-accept>
     <on-abandon>
         <remove-item itemId="lore_alb_dragon_testimony" count="1" />
@@ -38,10 +38,10 @@
             <description>Ask Eva Aldar, the healer at Cornwall Station north of Dartmoor, about Golestandt.</description>
             <goal>Whisper to Eva Aldar at Cornwall Station about Golestandt.</goal>
             <npc-behaviors>
-                <npc npcId="lore-alb-gildas-dartmoor">
+                <npc npcId="c8a03e0b-cf81-4a84-94dc-f4d551c1e76e">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The Aldars of Cornwall Station have lived in the dragon's shadow for generations. Ask Eva Aldar about Golestandt before we go any nearer.</say-to-player>
+                            <say-to-player target="event-player">You again. The last time you were here you asked me about Mordred, and now the monk in Camelot writes to me about dragons. I have held this station under the high moor for twenty years and I have never once gone up to ask Golestandt anything. The Aldars of Cornwall Station have lived in the dragon's shadow for generations. Ask Eva Aldar about Golestandt before you go any nearer.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -190,19 +190,19 @@
         </step>
         <step id="ninth-entry">
             <title>The Ninth Entry</title>
-            <description>Bring Golestandt's testimony to Brother Gildas at Cornwall Station.</description>
-            <goal>Report to Brother Gildas at Cornwall Station.</goal>
+            <description>Bring word of Golestandt's testimony to Commander Hayward at Cornwall Station, so that it can go to Brother Gildas.</description>
+            <goal>Report to Commander Hayward at Cornwall Station.</goal>
             <npc-behaviors>
-                <npc npcId="lore-alb-gildas-dartmoor">
+                <npc npcId="c8a03e0b-cf81-4a84-94dc-f4d551c1e76e">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Failing is not the same as being false. A dragon said that. I am going to write it in letters an inch high. Now listen. Morwen has her witnesses: a herald's token, a legion, a druid, a lake, a drowned court, a charter, a traitor's ledger, a battlefield, and a dragon who told her the oath failed. She will take them to the stones on Salisbury Plain, the Giants' Dance that Merlin raised as a tomb for the Britons, where Uther lies, where the old kings were made. There she means to unsay the Pendragon Oath itself, and let the land choose again. Keep that scale safe. When you are ready, meet me on Salisbury Plains, west of the stones. And bring your sword. I do not think she will be persuaded by a chronicle.</say-to-player>
+                            <say-to-player target="event-player">Failing is not the same as being false. A dragon said that. The brother will write it in letters an inch high; I will only send it to him, by word of mouth, since dragons dislike ink. Now listen, because he set it out in his letter and I have it by heart. Morwen has her witnesses: a herald's token, a legion, a druid, a lake, a drowned court, a charter, a traitor's ledger, a battlefield, and a dragon who told her the oath failed. She will take them to the stones on Salisbury Plain, the Giants' Dance that Merlin raised as a tomb for the Britons, where Uther lies, where the old kings were made. There she means to unsay the Pendragon Oath itself, and let the land choose again. Keep that scale safe. The sisters of Amesbury keep a vigil by the stones, and Sister Wenna holds the brother's last letter for you. Meet her on Salisbury Plains, west of the stones. And bring your sword. I do not think she will be persuaded by a chronicle.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="lore-alb-gildas-dartmoor" />
+                <interact-npc npcId="c8a03e0b-cf81-4a84-94dc-f4d551c1e76e" />
             </objectives>
         </step>
     </steps>

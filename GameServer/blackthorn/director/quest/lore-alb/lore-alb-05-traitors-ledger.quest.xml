@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-05"
-       version="2"
+       version="3"
        name="The Pendragon Oath V: The Traitor's Ledger"
        category="Epic"
-       startNpcId="lore-alb-gildas-cornwall"
+       startNpcId="lore-alb-petroc"
        minLevel="25"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="lore-alb-06">
     <summary>The heirs of the men who swore to Mordred kept a ledger of their oaths, waiting for his cause to rise again. Follow a chain of informants across Cornwall to the mouth of the Catacombs of Cardova, and take the ledger from the grey woman's agent before she can call those oaths in.</summary>
-    <story>Mordred, Arthur's son by Morgause, held Camelot as regent while the king fought Lancelot across the sea, and seized the crown with forged news of Arthur's death. At Camlann father and son killed each other and the Round Table died with them. But Mordred's sworn men did not all die. Some fled west into Cornwall, and their oaths, sworn to a usurper, were never released. A ledger of those oaths, the story goes, passed from father to son. Brother Gildas is certain the woman in grey wants it.</story>
-    <notes>Chapter 5 of the Albion Realm Chronicle, the turn: the villain is first named here (Morwen of the Unmade Word). Moved from chapter 7 in the first bible draft because Lyonesse mobs are level 30-40 while Cornwall fits level 25. Pursuit: chain of three informants in Cornwall, then the hunt for her agent, Cadwy the Ledger-Keeper (lore-alb-ledger-keeper, spawned at fixed coordinates at the mouth of the Catacombs of Cardova when the step starts). Existing NPCs: Commander Hayward, Brice Yarley, Aserod Ilonus. Hostile: moor boogey (Cornwall).</notes>
+    <story>Mordred, Arthur's son by Morgause, held Camelot as regent while the king fought Lancelot across the sea, and seized the crown with forged news of Arthur's death. At Camlann father and son killed each other and the Round Table died with them. But Mordred's sworn men did not all die. Some fled west into Cornwall, and their oaths, sworn to a usurper, were never released. A ledger of those oaths, the story goes, passed from father to son. Brother Gildas is certain the woman in grey wants it, and Father Petroc, who has ministered to those families all his life, fears he is right.</story>
+    <notes>Chapter 5 of the Albion Realm Chronicle, the turn: the villain is first named here (Morwen of the Unmade Word). Moved from chapter 7 in the first bible draft because Lyonesse mobs are level 30-40 while Cornwall fits level 25. Pursuit: chain of three informants in Cornwall, then the hunt for her agent, Cadwy the Ledger-Keeper (lore-alb-ledger-keeper, spawned at fixed coordinates at the mouth of the Catacombs of Cardova when the step starts). Giver: Father Petroc (lore-alb-petroc, new; priest of the wayside chapel north-west of Cornwall Station). Existing NPCs: Commander Hayward, Brice Yarley, Aserod Ilonus. Hostile: moor boogey (Cornwall).</notes>
     <items>
         <item id="lore_alb_traitors_ledger"
               name="The Traitor's Ledger"
@@ -24,10 +24,10 @@
     </eligibility>
     <giver-replies>
         <too-low>The men who keep Mordred's ledger kill quietly. Come back to me at level {level}.</too-low>
-        <completed>The ledger is in the Church's keeping now, and every name in it will be visited, kindly. She has a name now. I will meet you outside Caer Witrin in Avalon Marsh.</completed>
+        <completed>The ledger is in the Church's keeping now, and every name in it will be visited, kindly; I will do the visiting myself. She has a name now. Go to Sister Lilly, the healer in Caer Witrin, Avalon Marsh; Brother Gildas has written to her.</completed>
     </giver-replies>
     <on-accept>
-        <message>Brother Gildas has heard at Cornwall Station that strangers in grey cloaks have been crossing the moor by night.</message>
+        <message>Father Petroc shows you Brother Gildas's letter, and tells you that strangers in grey cloaks have been crossing the moor by night.</message>
     </on-accept>
     <on-abandon>
         <remove-item itemId="lore_alb_traitors_ledger" count="1" />
@@ -38,10 +38,10 @@
             <description>Ask Commander Hayward at Cornwall Station what became of Mordred's sworn men after Camlann.</description>
             <goal>Whisper to Commander Hayward at Cornwall Station about Mordred.</goal>
             <npc-behaviors>
-                <npc npcId="lore-alb-gildas-cornwall">
+                <npc npcId="lore-alb-petroc">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Cornwall remembers Mordred differently from Camelot. Ask Commander Hayward; people here will tell a stranger in armour what they would never tell a monk.</say-to-player>
+                            <say-to-player target="event-player">Brother Gildas writes from Camelot that the woman in grey is recruiting, and that she will come here. He is right, God help us. I have buried and married and christened the families of this moor for forty years, and some of them still carry an oath they will not confess to a priest. Cornwall remembers Mordred differently from Camelot. Ask Commander Hayward at the station; people here will tell a stranger in armour what they would never tell a priest.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -149,23 +149,23 @@
         </step>
         <step id="seventh-entry">
             <title>The Fifth Entry</title>
-            <description>Bring the Traitor's Ledger to Brother Gildas outside Cornwall Station.</description>
-            <goal>Give the Traitor's Ledger to Brother Gildas outside Cornwall Station.</goal>
+            <description>Bring the Traitor's Ledger to Father Petroc at his wayside chapel north-west of Cornwall Station.</description>
+            <goal>Give the Traitor's Ledger to Father Petroc, north-west of Cornwall Station.</goal>
             <npc-behaviors>
-                <npc npcId="lore-alb-gildas-cornwall">
+                <npc npcId="lore-alb-petroc">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You have it? Give it to me.</say-to-player>
+                            <say-to-player target="event-player">You have it? Give it to me. I knew some of those families' grandfathers.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <deliver-item npcId="lore-alb-gildas-cornwall"
+                <deliver-item npcId="lore-alb-petroc"
                               itemId="lore_alb_traitors_ledger" />
             </objectives>
             <on-complete>
-                <say npcId="lore-alb-gildas-cornwall">Morwen. Morwen of the Unmade Word. After a year of chasing a grey cloak, she has a name, and she signs it like a woman proud of her work. Forty-one families, forty-one oaths to a dead usurper, unsaid and sworn again to her. She is not a thief of oaths; she is raising a company, and she pays them in freedom. And look: the craft I learned on the Glass Isle. The knot is Avalon's old craft, Morgana's craft. Merlin drew up a charter on that isle with the Avalonian elders, binding its mages to the crown. If she reads it backward, every mage of Avalon is hers to recruit. Avalon Marsh, then, and quickly. I will meet you outside Caer Witrin.</say>
+                <say npcId="lore-alb-petroc">Morwen. Morwen of the Unmade Word. After a year of Brother Gildas's letters chasing a grey cloak, she has a name, and she signs it like a woman proud of her work. Forty-one families, forty-one oaths to a dead usurper, unsaid and sworn again to her. I know half these names. I baptised their children. She is not a thief of oaths; she is raising a company, and she pays them in freedom. And look: the craft I learned on the Glass Isle. The knot is Avalon's old craft, Morgana's craft. Merlin drew up a charter on that isle with the Avalonian elders, binding its mages to the crown. If she reads it backward, every mage of Avalon is hers to recruit. The ledger stays with the Church; a rider takes her name to Gildas at Camelot tonight. You must go to Avalon Marsh, and quickly. Sister Lilly, the healer at Caer Witrin, will have his letter before you arrive.</say>
             </on-complete>
         </step>
     </steps>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-alb-petroc"
+     version="1"
+     name="Father Petroc"
+     model="32"
+     level="38"
+     size="52"
+     realm="1"
+     speed="200"
+     guild="Priest of the Wayside Chapel"
+     thinkInterval="2000">
+    <spawn regionId="239" x="406879" y="649283" z="5126" heading="2048" />
+    <equipment>
+        <item slot="RightHandWeapon" model="14" color="0" />
+        <item slot="TorsoArmor" model="97" color="44" />
+        <item slot="HandsArmor" model="142" color="0" />
+        <item slot="FeetArmor" model="143" color="0" />
+        <item slot="Cloak" model="57" color="44" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <cue id="lore-alb-petroc-bark">
+        <repeat minimum="5m" maximum="9m">
+            <broadcast radius="600">Father Petroc reads a list of Cornish family names under his breath, and blesses each one.</broadcast>
+        </repeat>
+    </cue>
+</npc>

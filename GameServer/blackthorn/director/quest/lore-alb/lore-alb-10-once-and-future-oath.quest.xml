@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-10"
-       version="3"
+       version="4"
        name="The Pendragon Oath X: The Once and Future Oath"
        category="Epic"
-       startNpcId="lore-alb-gildas-salisbury"
+       startNpcId="lore-alb-wenna"
        minLevel="50"
        maxLevel="50"
        repeatLimit="1">
     <summary>Morwen of the Unmade Word has gone to the Giants' Dance on Salisbury Plain to unsay the Pendragon Oath itself. Stop her at the stones with Golestandt's testimony, then carry the oath to Camelot and swear it again before the lords of the realm.</summary>
-    <story>Merlin raised the Giants' Dance on Salisbury Plain, carrying the stones out of Ireland by his art as a memorial to the Britons slain by Hengist's treachery, and there Aurelius and Uther Pendragon were laid. Kings were made there before ever Camelot had a stone. Morwen of the Unmade Word has gathered her witnesses and gone to the Dance to speak the Pendragon Oath backward over the bones of Uther, so that the land may choose again. Brother Gildas has a chronicle of everything she has unsaid, and a dragon's scale that no lie can be spoken over. You have a sword.</story>
-    <notes>Chapter 10 (finale) of the Albion Realm Chronicle. Confront Morwen at the stones (lore-alb-morwen spawned at fixed coordinates when the scale is used), then re-swear the Pendragon Oath clause by clause before three lords of Camelot City. Reward: unique keepsake cloak lore_alb_pendragon_cloak (model 3800, Albion Realm Cloak). Existing NPCs: Ron (Salisbury Plains), Sir Kenley, Sir Amren, Lord Christopher (City of Camelot). Hostiles: pendragon ardent x2 and the Shade of Uther Pendragon (Stonehenge Barrows, beneath the stones). Cloak stats mirror typical level 50 cloaks in the item table (Constitution, hit points, one resist).</notes>
+    <story>Merlin raised the Giants' Dance on Salisbury Plain, carrying the stones out of Ireland by his art as a memorial to the Britons slain by Hengist's treachery, and there Aurelius and Uther Pendragon were laid. Kings were made there before ever Camelot had a stone. Morwen of the Unmade Word has gathered her witnesses and gone to the Dance to speak the Pendragon Oath backward over the bones of Uther, so that the land may choose again. Brother Gildas has a chronicle of everything she has unsaid, and has sent his fair copy of the oath to Sister Wenna of Amesbury, whose house has kept vigil by the stones since Queen Guinevere took the veil there. You have a dragon's scale that no lie can be spoken over, and a sword.</story>
+    <notes>Chapter 10 (finale) of the Albion Realm Chronicle. Confront Morwen at the stones (lore-alb-morwen spawned at fixed coordinates when the scale is used), then re-swear the Pendragon Oath clause by clause before three lords of Camelot City. Reward: unique keepsake cloak lore_alb_pendragon_cloak (model 3800, Albion Realm Cloak). Giver: Sister Wenna of Amesbury (lore-alb-wenna, new; keeps vigil west of the stones and carries Gildas's fair copy of the oath). Existing NPCs: Ron (Salisbury Plains), Sir Kenley, Sir Amren, Lord Christopher (City of Camelot). Hostiles: pendragon ardent x2 and the Shade of Uther Pendragon (Stonehenge Barrows, beneath the stones). Cloak stats mirror typical level 50 cloaks in the item table (Constitution, hit points, one resist).</notes>
     <items>
         <item id="lore_alb_pendragon_oath_scroll"
               name="The Pendragon Oath"
@@ -32,13 +32,13 @@
         <quest-completed questId="lore-alb-09" />
     </eligibility>
     <giver-replies>
-        <too-low>This is the end of the chronicle, and it is no place for anyone who is not yet at the height of their strength. Come back to me at level {level}.</too-low>
-        <completed>The chronicle is finished and lodged in the library at Camelot under your name and mine. I am told I may write something else now. I find I do not know how to begin anything that is not about her.</completed>
+        <too-low>Brother Gildas writes that this is the end of his chronicle, and it is no place for anyone who is not yet at the height of their strength. Come back to me at level {level}.</too-low>
+        <completed>Brother Gildas has lodged the chronicle in the library at Camelot under your name and his, with my account of the stones as its last entry. He writes that he may begin something else now, and that he does not know how to begin anything that is not about her.</completed>
     </giver-replies>
     <on-accept>
         <remove-item itemId="lore_alb_dragon_testimony" count="1" />
         <give-item itemId="lore_alb_dragon_testimony" count="1" />
-        <message>Brother Gildas closes your hands over the dragon's scale. "Whatever happens at the stones," he says, "I am writing it down."</message>
+        <message>Sister Wenna closes your hands over the dragon's scale. "Brother Gildas asked me to watch, whatever happens at the stones," she says, "and to write it down for him."</message>
     </on-accept>
     <on-abandon>
         <remove-item itemId="lore_alb_pendragon_oath_scroll" count="1" />
@@ -49,10 +49,10 @@
             <description>Ask Ron, who camps west of the stones on Salisbury Plains, about the Giants' Dance and what has been happening there.</description>
             <goal>Whisper to Ron near the stones on Salisbury Plains about the Giants' Dance.</goal>
             <npc-behaviors>
-                <npc npcId="lore-alb-gildas-salisbury">
+                <npc npcId="lore-alb-wenna">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Ron has watched the stones all week. Ask what they have seen before we go up.</say-to-player>
+                            <say-to-player target="event-player">The sisters of Amesbury have prayed over the Giants' Dance since the queen took the veil in our house after Camlann. Brother Gildas's letter came with his fair copy of the oath and asked me to keep the vigil myself, west of the stones, until you came. Ron, who camps just north-west of here, has watched the stones all week. Ask what he has seen before you go up.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -119,23 +119,23 @@
         </step>
         <step id="the-last-entry">
             <title>The Last Entry</title>
-            <description>Return to Brother Gildas, west of the stones on Salisbury Plains.</description>
-            <goal>Speak with Brother Gildas on Salisbury Plains.</goal>
+            <description>Return to Sister Wenna, west of the stones on Salisbury Plains.</description>
+            <goal>Speak with Sister Wenna west of the stones on Salisbury Plains.</goal>
             <npc-behaviors>
-                <npc npcId="lore-alb-gildas-salisbury">
+                <npc npcId="lore-alb-wenna">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">I saw it from the edge of the ring. I wrote it as it happened; my hand shook the whole time, and I have left the shaking in. Listen. She was not wholly wrong, and the chronicle will say so. The oath has failed, again and again, at Camlann and in Cotswold and in every heart that ever swore it. But the oath was never a chain. Bedivere told you: it is the road we keep walking back to. Arthur sleeps in Avalon, the old books say, the once and future king, and he will come again when Albion has need of him. I used to think that meant a man on a horse. I think now it means this: every time someone of Albion takes up the oath again of their own free will, the king returns a little. Morwen wanted the land to choose. Then let it choose. Take my copy of the oath to Camelot, and swear it before the lords, freely, with your own mouth.</say-to-player>
+                            <say-to-player target="event-player">I saw it from the edge of the ring. I wrote it as it happened, as the brother asked; my hand shook the whole time, and I have left the shaking in. Listen, for this is the end of his letter, and he asked me to say it to you aloud. She was not wholly wrong, and the chronicle will say so. The oath has failed, again and again, at Camlann and in Cotswold and in every heart that ever swore it. But the oath was never a chain. Bedivere told you: it is the road we keep walking back to. Arthur sleeps in Avalon, the old books say, the once and future king, and he will come again when Albion has need of him. I used to think that meant a man on a horse. I think now it means this: every time someone of Albion takes up the oath again of their own free will, the king returns a little. Morwen wanted the land to choose. Then let it choose. Take my copy of the oath to Camelot, and swear it before the lords, freely, with your own mouth. That is all he wrote. Here is his copy. Go.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="lore-alb-gildas-salisbury" />
+                <interact-npc npcId="lore-alb-wenna" />
             </objectives>
             <on-complete>
                 <give-item itemId="lore_alb_pendragon_oath_scroll" count="1" />
-                <message>Brother Gildas gives you his fair copy of the Pendragon Oath, with a space left at the bottom for a name.</message>
+                <message>Sister Wenna gives you Brother Gildas's fair copy of the Pendragon Oath, with a space left at the bottom for a name.</message>
             </on-complete>
         </step>
         <step id="flee-treason">
@@ -177,7 +177,7 @@
                     <on-whisper phrase="give mercy">
                         <actions>
                             <emote name="Bow" />
-                            <say-to-player target="event-player">To give mercy unto him that asks it, upon pain of forfeiture of the honour of knighthood. You gave it at the stones, I think; Brother Gildas wrote that you let her speak to the end. I have heard you. Take the oath to Lord Christopher for the last clause and the sealing.</say-to-player>
+                            <say-to-player target="event-player">To give mercy unto him that asks it, upon pain of forfeiture of the honour of knighthood. You gave it at the stones, I think; Sister Wenna's account reached Brother Gildas, and he wrote to us that you let her speak to the end. I have heard you. Take the oath to Lord Christopher for the last clause and the sealing.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>

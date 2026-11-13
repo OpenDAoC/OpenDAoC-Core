@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-09"
-       version="3"
+       version="4"
        name="Troll-Law"
        category="Epic"
        startNpcId="4ba1c242-4c2b-416b-bd82-1cafc24d767e"
@@ -9,14 +9,14 @@
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="lore-mid-10">
-    <summary>Only troll-law is older than the frost-giants' grudge. Earn the trolls' witness at Huginfel: carry home the heart-stones of fallen trolls, answer the law-speaker's riddle, and clear the drakulv from the Runic Stone Formation so the Thing can name Hrimgerd outlaw.</summary>
+    <summary>Only troll-law is older than the frost-giants' grudge. Earn the trolls' witness at Huginfel: win back the heart-stones of fallen trolls from svartalf thieves in Malmohus and carry them home, answer the law-speaker's riddle, and clear the drakulv from the Runic Stone Formation so the Thing can name Hrimgerd outlaw.</summary>
     <story>The trolls stood in Midgard before the Norsemen sailed to it, the stone the jotnar left behind when they went into the cold. They chose this land, and they made a law for living in it before the gods had finished building their halls. Under troll-law the Thing can declare someone skoggangr, forest-gone: an outlaw no hearth will shelter, no stone will bear and no root will hold. If the stones of Midgard refuse Hrimgerd, her chisel will skid off them. But trolls do not hold a Thing for a stranger, and they do not give their witness for asking.</story>
-    <notes>Chapter 9. Kind of play: trial by troll custom, with a stone-carrying trial and a riddle of law; no holmgang. Trollheim holds level 50-80 mobs, so the trial plays at Huginfel (West Svealand), where the existing trolls Hurg, Halla and Valgard live, with real level 47 undead troll warrior in Spindelhalla (dungeon under Myrkwood Forest; the fallen troll of the Jamtland Mountains was Frontier-only) and real level 45-49 drakulv sacrificer at the Runic Stone Formation in Malmohus.</notes>
+    <notes>Chapter 9. Kind of play: trial by troll custom, with a stone-carrying trial and a riddle of law; no holmgang. Trollheim holds level 50-80 mobs, so the trial plays at Huginfel (West Svealand), where the existing trolls Hurg, Halla and Valgard live, with real level 45-49 svartalf infiltrator in north-eastern Malmohus and real level 45-49 drakulv sacrificer at the Runic Stone Formation in Malmohus. The heart-stone step used fallen trolls in the Jamtland Mountains, an RvR frontier zone, and fallen troll also spawns in Uppland, so it now takes the stones back from svartalf infiltrators who rob troll cairns; neither svartalf infiltrator nor drakulv sacrificer spawns in any RvR zone.</notes>
     <items>
         <item id="lore_mid_heart_stones"
               name="Heart-Stones of the Fallen"
               model="514"
-              description="Four grey stones the size of a fist, each taken from the chest of a troll who died far from home. They are heavier than they have any right to be." />
+              description="Four grey stones the size of a fist, each taken from the chest of a troll who died far from home and stolen from his cairn by svartalf thieves. They are heavier than they have any right to be." />
         <item id="lore_mid_doom_stone"
               name="Troll-Law Doom-Stone"
               model="1883"
@@ -24,7 +24,7 @@
     </items>
     <giver-replies>
         <too-low>Small one is too small for troll-law. Come back at level {level}.</too-low>
-        <completed>The Thing has spoken. The stones know her name now. Go to Jordheim, to the Gythja of Odin; the old woman says the end waits before the Gate.</completed>
+        <completed>The Thing has spoken. The stones know her name now. Go to Jordheim, to the Gythja of Odin; the old woman says the end is at the Gate.</completed>
     </giver-replies>
     <eligibility>
         <realm value="Midgard" />
@@ -48,7 +48,7 @@
                     </on-interact>
                     <on-whisper phrase="troll-law">
                         <actions>
-                            <say-to-player target="event-player">Hrrm. Troll-law is the first law in Midgard. Before Norsemen, before dwarves came up out of the stone, trolls stood here and made the Thing: when there is wrong, the trolls stand in a ring of stones and say what is to be done, and what the Thing says, the stones remember forever. The worst thing the Thing can say is skoggangr. Forest-gone. The outlaw has no hearth, no friend, no stone to stand on, no root to hold. Every troll in Midgard and every stone a troll ever stood in will turn from her. Her chisel would slide off our land like rain off a roof. But the Thing does not gather for strangers. You must earn the trolls' witness. First, carry home our dead. Under Myrkwood Forest, in the deep halls the spiders took and called Spindelhalla, there are trolls who died far from their stones and walk still, because their heart-stones cannot find their way home in the dark. Free four of them, and bring their hearts to Halla.</say-to-player>
+                            <say-to-player target="event-player">Hrrm. Troll-law is the first law in Midgard. Before Norsemen, before dwarves came up out of the stone, trolls stood here and made the Thing: when there is wrong, the trolls stand in a ring of stones and say what is to be done, and what the Thing says, the stones remember forever. The worst thing the Thing can say is skoggangr. Forest-gone. The outlaw has no hearth, no friend, no stone to stand on, no root to hold. Every troll in Midgard and every stone a troll ever stood in will turn from her. Her chisel would slide off our land like rain off a roof. But the Thing does not gather for strangers. You must earn the trolls' witness. First, carry home our dead. Far in the south, in Malmohus, there are cairns of trolls who died far from their stones, and the svartalf infiltrators who creep about the north-east of that country have been breaking them open. They cut out the heart-stones to weight their scales and quench their blades. A troll whose heart-stone is in a dark elf's purse cannot sleep. Take back four, and bring them to Halla.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -61,15 +61,15 @@
         </step>
         <step id="the-fallen">
             <title>Trolls Who Died Far From Home</title>
-            <description>Undead troll warriors walk the deep halls of Spindelhalla, under Myrkwood Forest, dead but unable to rest because their heart-stones are far from home. Release four of them and take their heart-stones.</description>
-            <goal>Kill 4 undead troll warriors in Spindelhalla.</goal>
+            <description>Svartalf infiltrators in north-eastern Malmohus have robbed the cairns of trolls who died far from home and carry their heart-stones. Take four back from them.</description>
+            <goal>Kill 4 svartalf infiltrators in north-eastern Malmohus.</goal>
             <objectives>
-                <kill target="undead troll warrior"
+                <kill target="svartalf infiltrator"
                       match="name"
                       count="4" />
             </objectives>
             <on-progress>
-                <message>The dead troll sinks to its knees and goes still, as if it were finally allowed to sit down. In its chest is a grey stone the size of a fist.</message>
+                <message>The svartalf falls, and from his purse rolls a grey stone the size of a fist, far heavier than it looks. Somewhere a dead troll can sit down at last.</message>
             </on-progress>
             <on-complete>
                 <give-item itemId="lore_mid_heart_stones"
@@ -147,7 +147,7 @@
                 <npc npcId="4ba1c242-4c2b-416b-bd82-1cafc24d767e">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The Thing stood in the ring at Malmohus last night, every troll who could walk there, and some who had to be carried. Valgard spoke the law. Halla brought the four hearts. Gridash came all the way from Vasudheim. And the Thing said: Hrimgerd Frost-Daughter, oath-breaker for her mother's people, is skoggangr. No hearth. No stone. No root. Every stone a troll ever stood in has heard it. Carry this doom-stone for the old woman; it is the Thing's word in a form she can hold. Her chisel will slip now. She will have to go where no troll ever stood: the high ice of Raumarik, which the gods set out of Ymir's own rime when they built the world, on the cold road north toward the Gate. Your seeress says she has gone there, as close to the Gate as she can come. Go first to the Gythja of Odin in Jordheim. She knows what waits there.</say-to-player>
+                            <say-to-player target="event-player">The Thing stood in the ring at Malmohus last night, every troll who could walk there, and some who had to be carried. Valgard spoke the law. Halla brought the four hearts. Gridash came all the way from Vasudheim. And the Thing said: Hrimgerd Frost-Daughter, oath-breaker for her mother's people, is skoggangr. No hearth. No stone. No root. Every stone a troll ever stood in has heard it. Carry this doom-stone for the old woman; it is the Thing's word in a form she can hold. Her chisel will slip now. She will have to go to the one place in Midgard where the stones are not troll-stones, where the gods themselves set the rock. Your seeress says that is the high ground of Raumarik, where Valgrind, the gods' own gate, stands nearest to Midgard. Go first to the Gythja of Odin in Jordheim. She knows what waits there.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>

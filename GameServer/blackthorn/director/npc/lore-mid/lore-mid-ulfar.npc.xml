@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-mid-ulfar"
+     version="1"
+     name="Ulfar Hrafnsson"
+     model="157"
+     level="50"
+     size="54"
+     realm="2"
+     speed="0"
+     guild="Galplen Watch"
+     thinkInterval="2000">
+    <spawn regionId="240" x="796360" y="890724" z="4719" heading="2048" />
+    <equipment>
+        <item slot="TorsoArmor" model="235" color="30" />
+        <item slot="LegsArmor" model="251" color="32" />
+        <item slot="ArmsArmor" model="237" color="30" />
+        <item slot="HandsArmor" model="253" color="32" />
+        <item slot="FeetArmor" model="254" color="32" />
+        <item slot="Cloak" model="326" color="74" />
+        <item slot="TwoHandWeapon" model="572" color="19" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Wolves at noon. My father carried a shield for thirty years and he says he never heard that. Neither have I, in ten years on the Galplen watch.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>

@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-04"
-       version="2"
+       version="3"
        name="The Pendragon Oath IV: What the Lake Gave"
        category="Epic"
-       startNpcId="lore-alb-gildas-barfog"
+       startNpcId="lore-alb-heledd"
        minLevel="20"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="lore-alb-05">
     <summary>The water of Llyn Barfog has turned black, and drowned things walk its shore. Keep a vigil at the water's edge until the lake that gave Excalibur, and took it back, is able to answer you.</summary>
-    <story>Arthur's sword came out of a lake, held up by a hand in white samite, and at the end, after Camlann, Sir Bedivere threw it back and the same hand caught it. Gift and return: the plainest oath in Albion's story, sworn between a crown and the water. Brother Gildas has come to the shore of Llyn Barfog to learn whether that oath, too, has been read backward.</story>
-    <notes>Chapter 4 of the Albion Realm Chronicle. Vigil: timed hold (3 minutes) at the shore against spawned waves of lore-alb-drowned-unsworn while the lake answers. The waves spawn around the player at step start; the step starts when the player hands the vial to the Voice of the Lake, so the player is at the shore. Existing NPCs: Thomas ap Seyton, Olvryn Wynford, Gwartheg Yllyn. Hostile: cwn annwn.</notes>
+    <story>Arthur's sword came out of a lake, held up by a hand in white samite, and at the end, after Camlann, Sir Bedivere threw it back and the same hand caught it. Gift and return: the plainest oath in Albion's story, sworn between a crown and the water. Brother Gildas has written to Heledd ferch Gwyn, who keeps the little shrine on the shore of Llyn Barfog, to learn whether that oath, too, has been read backward.</story>
+    <notes>Chapter 4 of the Albion Realm Chronicle. Vigil: timed hold (3 minutes) at the shore against spawned waves of lore-alb-drowned-unsworn while the lake answers. The waves spawn around the player at step start; the step starts when the player hands the vial to the Voice of the Lake, so the player is at the shore. Giver: Heledd ferch Gwyn (lore-alb-heledd, new; keeper of the lake shrine, Gildas's correspondent). Existing NPCs: Thomas ap Seyton, Olvryn Wynford, Gwartheg Yllyn. Hostile: cwn annwn.</notes>
     <items>
         <item id="lore_alb_black_water"
               name="Vial of Black Water"
@@ -23,11 +23,11 @@
         <quest-completed questId="lore-alb-03" />
     </eligibility>
     <giver-replies>
-        <too-low>The drowned things on the shore are beyond you yet. Come back to me at level {level}.</too-low>
-        <completed>The Lady kept her side. I did not know until now how badly I needed one oath in this land to hold. I have gone ahead to Cornwall Station; find me there when you are ready.</completed>
+        <too-low>The brother's letter asks me to keep you from harm, and the drowned things on the shore are beyond you yet. Come back to me at level {level}.</too-low>
+        <completed>The Lady kept her side. I did not know until now how badly I needed one oath in this land to hold. Go to Father Petroc, at his wayside chapel north-west of Cornwall Station, when you are ready.</completed>
     </giver-replies>
     <on-accept>
-        <message>Brother Gildas closes his chronicle and, for once, simply looks at the water.</message>
+        <message>Heledd ferch Gwyn folds Brother Gildas's letter away and, for a long moment, simply looks at the water.</message>
     </on-accept>
     <on-abandon>
         <remove-item itemId="lore_alb_black_water" count="1" />
@@ -35,13 +35,13 @@
     <steps>
         <step id="the-shepherds-report">
             <title>The Merchant's Report</title>
-            <description>Brother Gildas asks you to hear the people who live by the lake first. Speak with Thomas ap Seyton at the Barfog Merchant House by the lake shore.</description>
+            <description>Heledd ferch Gwyn asks you to hear the people who live by the lake first. Speak with Thomas ap Seyton at the Barfog Merchant House by the lake shore.</description>
             <goal>Speak with Thomas ap Seyton at the Barfog Merchant House, Llyn Barfog.</goal>
             <npc-behaviors>
-                <npc npcId="lore-alb-gildas-barfog">
+                <npc npcId="lore-alb-heledd">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Talk to the people who drink from this lake before you talk to the lake. Thomas ap Seyton saw it change. Start there.</say-to-player>
+                            <say-to-player target="event-player">I keep this shrine on the shore where pilgrims leave white stones for the Lady, and I keep its book: what the lake has given, and what it has taken back. Brother Gildas has written to me about that book for years. Now he writes that you will come. Talk to the people who drink from this lake before you talk to the lake. Thomas ap Seyton at the merchant house saw it change. Start there.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -186,19 +186,19 @@
         </step>
         <step id="fourth-entry">
             <title>The Fourth Entry</title>
-            <description>Return to Brother Gildas on the shore of Llyn Barfog and tell him what the Voice of the Lake said.</description>
-            <goal>Report to Brother Gildas in Llyn Barfog.</goal>
+            <description>Return to Heledd ferch Gwyn at the lake shrine and tell her what the Voice of the Lake said, so that it can be written into her book and sent to Brother Gildas.</description>
+            <goal>Report to Heledd ferch Gwyn at the lake shrine of Llyn Barfog.</goal>
             <npc-behaviors>
-                <npc npcId="lore-alb-gildas-barfog">
+                <npc npcId="lore-alb-heledd">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Families who swore to the wrong king. There is only one wrong king in Albion's story: Mordred, who seized Camelot while Arthur fought across the sea. After Camlann his sworn men fled west into Cornwall, and their oaths were never released, only forgotten. If she means to unsay oaths, she will find willing hands among people who have carried a traitor's oath for a hundred years. She is not only arguing now. She is recruiting. Cornwall, then. I will go ahead to Cornwall Station.</say-to-player>
+                            <say-to-player target="event-player">The Lady spoke to you. In all the years of my book, she has never spoken to anyone I could name. Families who swore to the wrong king. There is only one wrong king in Albion's story: Mordred, who seized Camelot while Arthur fought across the sea. After Camlann his sworn men fled west into Cornwall, and their oaths were never released, only forgotten. If she means to unsay oaths, she will find willing hands among people who have carried a traitor's oath for a hundred years. She is not only arguing now. She is recruiting. I will write it all into the shrine's book and send a fair copy to Brother Gildas. His letter already names the man you need in Cornwall: Father Petroc, who keeps the wayside chapel on the road north-west of Cornwall Station, and has quietly ministered to those families all his life.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="lore-alb-gildas-barfog" />
+                <interact-npc npcId="lore-alb-heledd" />
             </objectives>
         </step>
     </steps>

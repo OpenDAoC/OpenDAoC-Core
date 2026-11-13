@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-09"
-       version="3"
+       version="4"
        name="The Four Treasures IX: The Cauldron's Hunger"
        category="Epic"
-       startNpcId="lore-hib-ciarnat-sheeroe"
+       startNpcId="lore-hib-lorcan"
        minLevel="45"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="lore-hib-10">
     <summary>The last treasure is the Cauldron of the Dagda, and its echo lies under the Ward Ruins of the Sheeroe Hills where Fiachra of the Siabra holds the glimmer in thrall. Walk into his camp the way the Dagda walked into the Fomorian camp: under truce, and hungry.</summary>
     <story>Before the second battle of Mag Tuired the Dagda went alone to the Fomorian camp to ask for a truce. The Fomorians, who wanted to shame him, made him a porridge of eighty measures of milk and as much meal and fat, with goats and sheep and swine boiled in it, poured it into a pit in the ground, and told him that if he did not eat all of it he would die. He took a ladle big enough for a man and a woman to lie in, ate the pit to the gravel, scraped the bottom with his finger, and walked home. The Fomorians laughed at the size of his belly. They should not have. The Dagda's own cauldron, the treasure of Murias, sent no company away unsatisfied. Its echo is hungry in the way only a thing that has fed everyone can be hungry.</story>
-    <notes>Chapter 9 of the Hibernia Realm Chronicle. Infiltration: go into the Siabra-held Ward Ruins in western Sheeroe Hills under the Dagda's truce, hold the truce, speak with the Dagda's echo, then defeat Fiachra of the Siabra. Fomor City (region 180) is reached only through the unpopulated Shrouded Isles region 181 and its mobs are level 52+, so the stronghold is the Ward Ruins. Existing NPCs: Filidh Mairtin, Harper Cadwr, Murrough (Shannon Estuary). New: Ollamh Ciarnat (western Sheeroe), the Echo of the Dagda (spawned), Fiachra of the Siabra (spawned boss). Hostile: glimmer ward (L42-46, Ward Ruins, Sheeroe Hills).</notes>
+    <notes>Chapter 9 of the Hibernia Realm Chronicle. Infiltration: go into the Siabra-held Ward Ruins in western Sheeroe Hills under the Dagda's truce, hold the truce, speak with the Dagda's echo, then defeat Fiachra of the Siabra. Fomor City (region 180) is reached only through the unpopulated Shrouded Isles region 181 and its mobs are level 52+, so the stronghold is the Ward Ruins. Existing NPCs: Filidh Mairtin, Harper Cadwr, Murrough (Shannon Estuary). New: Briugu Lorcan (a hosteller sworn to feed all comers, whose cauldron the Ward Ruins have emptied; western Sheeroe), the Echo of the Dagda (spawned), Fiachra of the Siabra (spawned boss). Hostile: glimmer ward (L42-46, Ward Ruins, Sheeroe Hills).</notes>
     <items>
         <item id="lore_hib_truce_ladle"
               name="Ladle of the Truce"
@@ -31,7 +31,7 @@
         <completed>All four are bound. Cethlenn will not wait now. Filidh Meilseior in Tir na Nog has the oldest copy of the lay of Mag Tuired; go to him before you go after her.</completed>
     </giver-replies>
     <on-accept>
-        <message>Ciarnat looks east toward the broken walls of the Ward Ruins, where the glimmer move like heat over a road.</message>
+        <message>Briugu Lorcan looks east toward the broken walls of the Ward Ruins, where the glimmer move like heat over a road.</message>
     </on-accept>
     <on-abandon>
         <remove-item itemId="lore_hib_truce_ladle"
@@ -42,19 +42,19 @@
     <steps>
         <step id="ciarnat-in-sheeroe">
             <title>Where the Glimmer Gather</title>
-            <description>Ollamh Ciarnat waits on the western edge of the Sheeroe Hills, west of the Ward Ruins. Hear what she has found.</description>
-            <goal>Speak with Ollamh Ciarnat west of the Ward Ruins, Sheeroe Hills.</goal>
+            <description>Briugu Lorcan, a hosteller sworn to feed all comers, waits on the western edge of the Sheeroe Hills, west of the Ward Ruins. Hear what he has seen.</description>
+            <goal>Speak with Briugu Lorcan west of the Ward Ruins, Sheeroe Hills.</goal>
             <npc-behaviors>
-                <npc npcId="lore-hib-ciarnat-sheeroe">
+                <npc npcId="lore-hib-lorcan">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The glimmer are drawn to hunger the way moths are drawn to a lamp, and this week every glimmer in Sheeroe has drifted toward the Ward Ruins. The Cauldron's echo is there. Fiachra found it first. He has a camp in the ruins and the glimmer guard it for him, and we cannot sing a binding through a wall of them. I do not want you to storm it. The Dagda did not storm the Fomorian camp; he walked in under truce and ate what they gave him. Filidh Mairtin on the Shannon road knows the Dagda's tales; Harper Cadwr and old Murrough live north-west of him. Go to them first.</say-to-player>
+                            <say-to-player target="event-player">I am a briugu. My house stands open to every traveller in Eire, and by the law of my office my cauldron is never to be empty. This week it has been empty every morning, however much we put in. The glimmer are drawn to hunger the way moths are drawn to a lamp, and every glimmer in Sheeroe has drifted toward the Ward Ruins. The Ollamh's runner, young Eimhin, came with a stave: the Cauldron's echo is there, and Fiachra found it first. He has a camp in the ruins and the glimmer guard it for him, and we cannot sing a binding through a wall of them. She does not want you to storm it, and nor do I. The Dagda did not storm the Fomorian camp; he walked in under truce and ate what they gave him. Filidh Mairtin on the Shannon road knows the Dagda's tales; Harper Cadwr and old Murrough live north-west of him. Go to them first.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="lore-hib-ciarnat-sheeroe" />
+                <interact-npc npcId="lore-hib-lorcan" />
             </objectives>
         </step>
         <step id="the-good-god">
@@ -212,25 +212,25 @@
         </step>
         <step id="the-fourth-verse">
             <title>The Fourth Verse</title>
-            <description>Bring the Echo of the Cauldron of Murias to Ollamh Ciarnat, west of the Ward Ruins in the Sheeroe Hills.</description>
-            <goal>Give the Echo of the Cauldron to Ollamh Ciarnat, Sheeroe Hills.</goal>
+            <description>Bring the Echo of the Cauldron of Murias to Briugu Lorcan, west of the Ward Ruins in the Sheeroe Hills.</description>
+            <goal>Give the Echo of the Cauldron to Briugu Lorcan, Sheeroe Hills.</goal>
             <npc-behaviors>
-                <npc npcId="lore-hib-ciarnat-sheeroe">
+                <npc npcId="lore-hib-lorcan">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You walked out. Under truce, with the Dagda's echo, past Fiachra. Give it to me before I start crying in front of you.</say-to-player>
+                            <say-to-player target="event-player">You walked out. Under truce, with the Dagda's echo, past Fiachra. Give it here. My cauldron at home filled itself an hour ago, and I have not stopped shaking since.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <deliver-item npcId="lore-hib-ciarnat-sheeroe"
+                <deliver-item npcId="lore-hib-lorcan"
                               itemId="lore_hib_cauldron_echo" />
             </objectives>
             <on-complete>
                 <remove-item itemId="lore_hib_truce_ladle" count="1" />
-                <message>Ciarnat takes the truce ladle from you and hangs it from her belt. "A guest-gift is returned when the feast is over. I will carry it back to the Dagda's people myself."</message>
-                <say npcId="lore-hib-ciarnat-sheeroe">"From Murias came the Cauldron of the Dagda, that Semias kept, and no company ever went from it unsatisfied." There. Four of four. The Stone sealed, the Spear bound, the Sword under guard at Druim Ligen, and the Cauldron in my verse. Cethlenn has none of the echoes now. But she has the lay, sung backward, and she has been singing it in the deep for a month, and Daithi has gone missing on the road to the Cursed Forest. She means to try without the echoes, with the lay alone, and with Daithi's voice if she can take it. I need the oldest copy of the lay of Mag Tuired, the one that tells how Lugh shut the eye. Filidh Meilseior keeps it in Tir na Nog. Go to him. I will go ahead to the Cursed Forest.</say>
+                <message>Lorcan takes the truce ladle from you and hangs it from his belt. "A guest-gift is returned when the feast is over. Harper Cadwr will have it back from my own hand."</message>
+                <say npcId="lore-hib-lorcan">"From Murias came the Cauldron of the Dagda, that Semias kept, and no company ever went from it unsatisfied." That is the verse the Ollamh's stave asked me to say over it, and I will carry it to her in Mag Mell tonight; a briugu's road is never barred. Four of four. The Stone sealed, the Spear bound, the Sword under guard at Druim Ligen, and the Cauldron in your hands and mine. Cethlenn has none of the echoes now. But a second stave came while you were in the ruins, and not in Eimhin's hand. Eimhin has gone missing on the road to the Cursed Forest. Cethlenn has the lay, sung backward, and has been singing it in the deep for a month. She means to try without the echoes, with the lay alone, and with the voice of a boy of the Ollamh's school if she can take it. The Ollamh needs the oldest copy of the lay of Mag Tuired, the one that tells how Lugh shut the eye. Filidh Meilseior keeps it in Tir na Nog. Go to him. She has sent her eldest pupil, Fili Aodhan, ahead to the Cursed Forest.</say>
             </on-complete>
         </step>
     </steps>

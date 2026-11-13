@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-02"
-       version="3"
+       version="4"
        name="The Pendragon Oath II: The Legion Under the Hill"
        category="Epic"
-       startNpcId="lore-alb-gildas-mithra"
+       startNpcId="lore-alb-aldwyn"
        minLevel="10"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="lore-alb-03">
     <summary>Roman soldiers sworn to Mithras lie beneath Camelot Hills, and their oath is coming undone. Go down into the Tomb of Mithra, find their standard-bearer, and decide whether the legion is bound again or discharged at last.</summary>
-    <story>Before Arthur, before Uther, Rome held Britain, and Rome's soldiers worshipped Mithras, the bull-slayer born from the rock, whose initiates swore the sacramentum: an oath to god, to Emperor and to each other that did not end with death. The legion that built the Tomb of Mithra was buried still under that oath. Brother Gildas believes the woman in grey has been down there, reading it backwards.</story>
-    <notes>Chapter 2 of the Albion Realm Chronicle. Dungeon delve with a moral choice. The choice is made by WHERE the player whispers: the sacramentum to the Signifer deep in the tomb (rebind), or honesta missio to Squire Galune at the entrance (release). The transition uses near-npc on Squire Galune (radius 900); the Signifer stands far from the entrance. Existing NPCs: Squire Galune (region 21), Brother Lawrence and Pompin the Crier (Cotswold). Hostiles: undead guardsman (L9), priest of Mithra (L12-16), living entombed (L11).</notes>
+    <story>Before Arthur, before Uther, Rome held Britain, and Rome's soldiers worshipped Mithras, the bull-slayer born from the rock, whose initiates swore the sacramentum: an oath to god, to Emperor and to each other that did not end with death. The legion that built the Tomb of Mithra was buried still under that oath. Brother Gildas believes the woman in grey has been down there, reading it backwards, and he has sent you to his old master, Brother Aldwyn, who keeps a lamp burning at the tomb's door.</story>
+    <notes>Chapter 2 of the Albion Realm Chronicle. Dungeon delve with a moral choice. The choice is made by WHERE the player whispers: the sacramentum to the Signifer deep in the tomb (rebind), or honesta missio to Squire Galune at the entrance (release). The transition uses near-npc on Squire Galune (radius 900); the Signifer stands far from the entrance. Giver: Brother Aldwyn (lore-alb-aldwyn, new; Gildas's old master, lamp-keeper at the tomb door). Existing NPCs: Squire Galune (region 21), Brother Lawrence and Pompin the Crier (Cotswold). Hostiles: undead guardsman (L9), priest of Mithra (L12-16), living entombed (L11).</notes>
     <items>
         <item id="lore_alb_legion_phalera"
               name="Tarnished Phalera"
@@ -23,11 +23,11 @@
         <quest-completed questId="lore-alb-01" />
     </eligibility>
     <giver-replies>
-        <too-low>The tomb's dead are older and harder than anything in Scum Pond. Come back to me at level {level}.</too-low>
-        <completed>Whatever you chose for the legion, you chose it as one who heard them out. That is more than Rome ever did. I have gone ahead to Caer Ulfwych in Campacorentin Forest.</completed>
+        <too-low>Gildas writes well of you, but the tomb's dead are older and harder than anything in Scum Pond. Come back to me at level {level}.</too-low>
+        <completed>Whatever you chose for the legion, you chose it as one who heard them out. That is more than Rome ever did. Gildas's word has come: go to Caer Ulfwych in Campacorentin Forest, where Brother Eurius keeps the healing-house.</completed>
     </giver-replies>
     <on-accept>
-        <message>Brother Gildas lights a lamp for you from his own and points down the steps into the Tomb of Mithra.</message>
+        <message>Brother Aldwyn reads Brother Gildas's letter by the light of his lamp, lights a second lamp for you from it, and points down the steps into the Tomb of Mithra.</message>
     </on-accept>
     <on-abandon>
         <remove-item itemId="lore_alb_legion_phalera" count="1" />
@@ -38,10 +38,10 @@
             <description>Squire Galune keeps watch just inside the entrance of the Tomb of Mithra. Ask him what walks in the lower halls.</description>
             <goal>Whisper to Squire Galune inside the entrance of the Tomb of Mithra.</goal>
             <npc-behaviors>
-                <npc npcId="lore-alb-gildas-mithra">
+                <npc npcId="lore-alb-aldwyn">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">A squire named Galune keeps the watch just inside. He has stood there long enough to know the tomb's moods. Ask him what has changed below.</say-to-player>
+                            <say-to-player target="event-player">Gildas was my novice once, and he never wrote me a frightened letter until this one. I have kept this lamp at the tomb door for thirty years, praying for the soldiers below, and I have felt them grow restless this month. A squire named Galune keeps the watch just inside. He has stood there long enough to know the tomb's moods. Ask him what has changed below.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -174,24 +174,24 @@
         </step>
         <step id="report-to-gildas">
             <title>The Second Entry</title>
-            <description>Climb out of the Tomb of Mithra and tell Brother Gildas what the Signifer saw and what you decided.</description>
-            <goal>Report to Brother Gildas outside the Tomb of Mithra in east Camelot Hills.</goal>
+            <description>Climb out of the Tomb of Mithra and tell Brother Aldwyn at the door what the Signifer saw and what you decided, so that he can send it to Brother Gildas.</description>
+            <goal>Report to Brother Aldwyn at the door of the Tomb of Mithra in east Camelot Hills.</goal>
             <npc-behaviors>
-                <npc npcId="lore-alb-gildas-mithra">
+                <npc npcId="lore-alb-aldwyn">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">A woman with a lamp and no fear, reading the oath backward before the altar. The same craft as Cotswold, and a hundred times the weight. I will not write that you chose well or ill. I will write that you chose, and that the legion was not left in the dark she made for it. Here is what frightens me. Rome was not the first to swear oaths in this land. Before the legions came, the Britons bound themselves to the land itself, to wells and stones and the hollow earth. If she is working through Albion's oaths, the Keltoi pacts are next, and I must go ahead to Campacorentin Forest. But the dead of the tomb are owed a record, whatever you chose for them. Go back to Cotswold and ask Brother Lawrence to enter the cohort in the parish roll of the dead. Then have Pompin cry it in the market, so the living know. He will have my message for you.</say-to-player>
+                            <say-to-player target="event-player">A woman with a lamp and no fear, reading the oath backward before the altar. Thirty years I kept a lamp at this door, and she walked past it in the night. The same craft as Cotswold, and a hundred times the weight. I will not write that you chose well or ill. I will write that you chose, and that the legion was not left in the dark she made for it, and the entry goes to Gildas at Camelot with tomorrow's rider. Here is what frightens me. Rome was not the first to swear oaths in this land. Before the legions came, the Britons bound themselves to the land itself, to wells and stones and the hollow earth. If she is working through Albion's oaths, Gildas will be searching the rolls for those pacts already. But the dead of the tomb are owed a record, whatever you chose for them. Go back to Cotswold and ask Brother Lawrence to enter the cohort in the parish roll of the dead. Then have Pompin cry it in the market, so the living know. Gildas's next letter will come to him by the Camelot rider.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="lore-alb-gildas-mithra" />
+                <interact-npc npcId="lore-alb-aldwyn" />
             </objectives>
         </step>
         <step id="roll-of-the-dead">
             <title>The Roll of the Dead</title>
-            <description>Brother Gildas asks that the cohort of the Tomb of Mithra be entered in the parish roll of the dead. Tell Brother Lawrence, the healer of Cotswold.</description>
+            <description>Brother Aldwyn asks that the cohort of the Tomb of Mithra be entered in the parish roll of the dead. Tell Brother Lawrence, the healer of Cotswold.</description>
             <goal>Speak with Brother Lawrence, the healer in Cotswold.</goal>
             <npc-behaviors>
                 <npc npcId="fe704973-4c96-4360-aa34-983ad5473eaa">
@@ -214,13 +214,13 @@
                 <npc npcId="0678529b-aaae-4ccd-ab39-42c5325fdb6f">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The young brother left word you would come with news worth crying. My voice is cracked, but it carries. What news? The [legion] under the hill?</say-to-player>
+                            <say-to-player target="event-player">The young brother wrote from Camelot that you would come with news worth crying. My voice is cracked, but it carries. What news? The [legion] under the hill?</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="legion">
                         <actions>
                             <emote name="Raise" />
-                            <say-to-player target="event-player">Hear ye, Cotswold! Under the hill to the east lie the soldiers of Rome who held this land before Arthur, and their oath has been answered by a soldier of Albion! Remember them! There. Now the message, as Brother Gildas left it with me, word for word: Gone ahead to Caer Ulfwych in Campacorentin Forest. The Britons swore to the land before Rome came, and their pacts will be next. Ask for Huntress Lenna, who remembers the old ways. Come quickly.</say-to-player>
+                            <say-to-player target="event-player">Hear ye, Cotswold! Under the hill to the east lie the soldiers of Rome who held this land before Arthur, and their oath has been answered by a soldier of Albion! Remember them! There. Now the message, as it came this morning by the Camelot rider from Brother Gildas, word for word: The Britons swore to the land before Rome came, and their pacts will be next. Go to Caer Ulfwych in Campacorentin Forest. Brother Eurius keeps the healing-house there; he is of our order and has my letter. Ask him for Huntress Lenna, who remembers the old ways. Come quickly.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>

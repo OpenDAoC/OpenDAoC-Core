@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-hib-sadhbh"
+     version="1"
+     name="Fili Sadhbh"
+     model="388"
+     level="40"
+     size="50"
+     realm="3"
+     speed="180"
+     guild="School of the Ollamh">
+    <spawn regionId="241"
+           x="356200"
+           y="715800"
+           z="6400"
+           heading="3072" />
+    <equipment>
+        <item slot="TwoHandWeapon" model="2970" color="0" />
+        <item slot="FeetArmor" model="382" color="36" />
+        <item slot="TorsoArmor" model="378" color="44" />
+        <item slot="Cloak" model="57" color="36" />
+        <item slot="LegsArmor" model="379" color="36" />
+        <item slot="ArmsArmor" model="380" color="44" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

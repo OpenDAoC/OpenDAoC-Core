@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-hib-aodhan"
+     version="1"
+     name="Fili Aodhan"
+     model="390"
+     level="50"
+     size="50"
+     realm="3"
+     speed="180"
+     guild="School of the Ollamh">
+    <spawn regionId="241"
+           x="461500"
+           y="530500"
+           z="6339"
+           heading="1024" />
+    <equipment>
+        <item slot="TwoHandWeapon" model="2970" color="0" />
+        <item slot="FeetArmor" model="382" color="32" />
+        <item slot="TorsoArmor" model="378" color="46" />
+        <item slot="Cloak" model="57" color="32" />
+        <item slot="LegsArmor" model="379" color="32" />
+        <item slot="ArmsArmor" model="380" color="46" />
+        <item slot="HandsArmor" model="381" color="32" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

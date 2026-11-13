@@ -1,81 +1,81 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-08"
-       version="4"
+       version="5"
        name="The Pendragon Oath VIII: Camlann Remembered"
        category="Epic"
-       startNpcId="lore-alb-gildas-camlann"
+       startNpcId="lore-alb-elidyr"
        minLevel="40"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="lore-alb-09">
     <summary>Morwen is waking the dead of Camlann to bear witness that the Pendragon Oath failed on that field. Find the shade of Sir Bedivere, watch the last battle play out again, and hold the field around him while the host of Mordred rises.</summary>
-    <story>Camlann was the last battle. A parley between Arthur and Mordred, a knight's sword drawn against an adder in the heather, and two hosts that took the flash of steel for treachery. By evening the Round Table was dead, Mordred lay on Arthur's spear, and only Sir Bedivere was left to carry the dying king to the water and throw Excalibur back. Geoffrey of Monmouth put the field on the river Camel in Cornwall, and the Cornish have never doubted him: the battle is remembered on the high moor north-west of Yarley's Farm, and the dead of it do not lie quiet. Morwen of the Unmade Word has gone there to call them as witnesses.</story>
-    <notes>Chapter 8 of the Albion Realm Chronicle: Morwen shows her face. Memory: Bedivere's shade replays Camlann in delayed dialogue, then the player holds the field (timer + kills of spawned lore-alb-camlann-wraith) and Morwen's reflection (lore-alb-morwen-reflection, peace flag, not targetable for combat) appears and speaks. Moved out of the Frontier (Forest Sauvage / Pennine Mountains) on 2026-11-13: Camlann is now the Cornish tradition's field on the river Camel, the moor between the two greater boogey camps north-west of Yarley's Farm, west Cornwall (Bedivere's shade at 365300,665200). Existing NPCs: Byron Yarley and Brice Yarley (Yarley's Farm), Veteran Guardsman Esmond (Cornwall Station). Gildas gives the chapter at the north edge of Yarley's Farm and takes the report at Cornwall Station as lore-alb-gildas-dartmoor, the chapter 9 giver. Hostile: greater boogey (Cornwall only, level 35-41).</notes>
+    <story>Camlann was the last battle. A parley between Arthur and Mordred, a knight's sword drawn against an adder in the heather, and two hosts that took the flash of steel for treachery. By evening the Round Table was dead, Mordred lay on Arthur's spear, and only Sir Bedivere was left to carry the dying king to the water and throw Excalibur back. Cornwall remembers it on the high moor of the west, above the River Camel, where the old land once ran on into Lyonesse before the sea took it, and the dead of it do not lie quiet. Morwen of the Unmade Word has gone there to call them as witnesses.</story>
+    <notes>Chapter 8 of the Albion Realm Chronicle: Morwen shows her face. Memory: Bedivere's shade replays Camlann in delayed dialogue, then the player holds the field (timer + kills of spawned lore-alb-camlann-wraith) and Morwen's reflection (lore-alb-morwen-reflection, peace flag, not targetable for combat) appears and speaks. Place: west Cornwall (zone 6, PvE), the moor north of Yarley's Farm, on the Cornish tradition that Camlann was fought by the River Camel. Moved out of Forest Sauvage / Pennine Mountains 2026-11-13 (no quest content in RvR zones). Giver: Sir Elidyr (lore-alb-elidyr, new; keeper of the roll of Camlann's dead, now at Cornwall Station, descended from a knight who fell there). Existing NPCs at Cornwall Station: Edern (Weapon Merchant), Minstrel of Albion (Hastener), Jack Landrey (Armor Merchant). Hostile: greater boogey (Cornwall only, L35-41). Bedivere's shade stands among the giant skeletons on the moor north of Yarley's Farm.</notes>
     <eligibility>
         <realm value="Albion" />
         <quest-completed questId="lore-alb-07" />
     </eligibility>
     <giver-replies>
-        <too-low>The dead of Camlann were the best knights who ever lived. Come back to me at level {level}.</too-low>
-        <completed>I have seen her face now, through you. Young. Certain. I keep thinking she would have made a fine chronicler. I am at Cornwall Station, north of Dartmoor, when you are ready.</completed>
+        <too-low>The dead of Camlann were the best knights who ever lived, and the brother asks me not to send you to them half-grown. Come back to me at level {level}.</too-low>
+        <completed>I have seen her face now, through you. Young. Certain. The brother will say she would have made a fine chronicler. When you are ready, go to Commander Hayward, here at Cornwall Station.</completed>
     </giver-replies>
     <on-accept>
-        <message>Brother Gildas says a prayer for the dead of Camlann, all of them, on both sides of the field.</message>
+        <message>Sir Elidyr lays Brother Gildas's letter on his roll of the dead and says a prayer for the dead of Camlann, all of them, on both sides of the field.</message>
     </on-accept>
     <steps>
         <step id="where-camlann-is-remembered">
             <title>Where Camlann Is Remembered</title>
-            <description>Ask Byron Yarley, whose family has farmed the edge of the moor for generations, where the dead of Camlann are said to walk.</description>
-            <goal>Whisper to Byron Yarley at Yarley's Farm, west Cornwall, about Camlann.</goal>
+            <description>Ask Edern, the weapon merchant at Cornwall Station, who rode the western watch for twenty years, where the dead of Camlann are said to walk.</description>
+            <goal>Whisper to Edern, the weapon merchant at Cornwall Station, about Camlann.</goal>
             <npc-behaviors>
-                <npc npcId="lore-alb-gildas-camlann">
+                <npc npcId="lore-alb-elidyr">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The people of this farm know where the old field lies better than any map. Ask Byron Yarley. His family has farmed the edge of that moor longer than anyone.</say-to-player>
+                            <say-to-player target="event-player">My forefather carried the Pendragon's banner at Camlann and did not come home, and my house has kept the roll of that field's dead ever since: both sides, every name we could learn. Brother Gildas has copied it twice, and now he writes that someone means to wake every name on it. Scholars put the field in a dozen places; the Cornish put it here, on their own moor above the Camel, and the men who have kept watch in the west know where better than any map. Ask Edern, who sells blades in the station yard. He rode the western watch for twenty years before his knees gave out.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
-                <npc npcId="a5b3e44e-a322-4ccb-bc1c-aa0fb7b10f9c">
+                <npc npcId="66e1197d-4e36-4f7e-b044-a8c2ea0f6f34">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The monk's friend. You want to know about [Camlann]. Everyone does, this month. The dead have been restless.</say-to-player>
+                            <say-to-player target="event-player">Elidyr sent you? Then you are the monk's friend. You want to know about [Camlann]. Everyone at the station does, this month. The dead have been restless.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Camlann">
                         <actions>
-                            <say-to-player target="event-player">Scholars in Camelot quarrel over where Camlann was fought. Nobody in Cornwall does. It was on the Camel, and the field is the high moor north-west of this farm, past the giants' bones. For as long as there have been Yarleys here, the shepherds have seen armoured shapes in the mist up there, forming up in two lines, facing each other, never closing. Even the boogeys keep to two camps on either side of the hollow, as if they remember. This last fortnight the lines have closed. We hear steel at night where there is no one, and my cousin came down off the moor with his hair gone white. If you mean to go up there, speak with Brice first. Our grandmother taught him the story, and she knew it better than the songs do.</say-to-player>
+                            <say-to-player target="event-player">Scholars quarrel over where Camlann was fought. The dead do not. They walk where they walk, and for as long as I rode the western watch, the men on that road saw armoured shapes in the mist on the high moor north of Yarley's Farm, in west Cornwall, where the boogeys gather among the great bones: two lines forming up, facing each other, never closing. This last fortnight they have closed. The Yarleys hear steel at night where there is no one, and two of the young riders came back white-haired. If you mean to go out there, hear the minstrel here at the station first. He sings what people pay for, but he knows the story better than the songs do.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <whisper-npc npcId="a5b3e44e-a322-4ccb-bc1c-aa0fb7b10f9c"
+                <whisper-npc npcId="66e1197d-4e36-4f7e-b044-a8c2ea0f6f34"
                              phrase="Camlann"
-                             prompt="Byron Yarley knows why you have come. Ask about [Camlann]." />
+                             prompt="Edern knows why you have come. Ask about [Camlann]." />
             </objectives>
         </step>
         <step id="the-last-knight">
             <title>The Last Knight</title>
-            <description>Speak with Brice Yarley at Yarley's Farm, who had the story of Sir Bedivere from his grandmother and knows it better than the songs do.</description>
-            <goal>Speak with Brice Yarley at Yarley's Farm, west Cornwall.</goal>
+            <description>Speak with the Minstrel of Albion at Cornwall Station, who knows the story of Sir Bedivere better than the songs do.</description>
+            <goal>Speak with the Minstrel of Albion at Cornwall Station.</goal>
             <npc-behaviors>
-                <npc npcId="b4f465f8-1776-4c26-80ff-fd4e23a7a6be">
+                <npc npcId="e00875f7-e0cf-4bc6-8df9-9e300a260a1b">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Bedivere. My grandmother told it every winter. Everyone remembers Lancelot and Gawain, and nobody remembers the man who was there at the end. He was the king's marshal, one-handed some say, and the last of the Round Table standing when the field went quiet. He carried Arthur to the water. Twice the king told him to throw Excalibur in, and twice he hid it and came back and lied, because he could not bear to lose the last beautiful thing. Twice the king knew he lied. The third time he threw it. Remember that, out on the field: the last knight of the Round Table failed his oath twice, and kept it the third time, and that was enough. If his shade walks out there with the others, he will be the one who stands guard over something. He always was.</say-to-player>
+                            <say-to-player target="event-player">Bedivere. They pay me for Lancelot and Gawain, and nobody ever asks for the man who was there at the end. He was the king's marshal, one-handed some say, and the last of the Round Table standing when the field went quiet. He carried Arthur to the water. Twice the king told him to throw Excalibur in, and twice he hid it and came back and lied, because he could not bear to lose the last beautiful thing. Twice the king knew he lied. The third time he threw it. Remember that, out on the field: the last knight of the Round Table failed his oath twice, and kept it the third time, and that was enough. If his shade walks out there with the others, he will be the one who stands guard over something. He always was.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="b4f465f8-1776-4c26-80ff-fd4e23a7a6be" />
+                <interact-npc npcId="e00875f7-e0cf-4bc6-8df9-9e300a260a1b" />
             </objectives>
         </step>
         <step id="the-restless-field">
             <title>The Restless Field</title>
-            <description>Something has stirred the land around the old field of Camlann, on the high moor north-west of Yarley's Farm in west Cornwall. Clear the greater boogeys gathering in their two camps on either side of the field.</description>
-            <goal>Defeat 4 greater boogeys on the moor north-west of Yarley's Farm, Cornwall.</goal>
+            <description>Something has stirred the land around the old field of Camlann, on the moor north of Yarley's Farm in west Cornwall. Clear the greater boogeys gathering there.</description>
+            <goal>Defeat 4 greater boogeys on the moor north of Yarley's Farm, west Cornwall.</goal>
             <objectives>
                 <kill target="greater boogey" match="name" count="4" />
             </objectives>
@@ -85,8 +85,8 @@
         </step>
         <step id="the-shade-of-bedivere">
             <title>The Shade of Bedivere</title>
-            <description>A grey knight stands guard on the old field, on the high moor between the two boogey camps north-west of Yarley's Farm, west Cornwall. Go to him.</description>
-            <goal>Speak with the Shade of Sir Bedivere on the moor north-west of Yarley's Farm, Cornwall.</goal>
+            <description>A grey knight stands guard among the great bones on the old field, on the moor north of Yarley's Farm in west Cornwall. Go to him.</description>
+            <goal>Speak with the Shade of Sir Bedivere on the moor north of Yarley's Farm, west Cornwall.</goal>
             <npc-behaviors>
                 <npc npcId="lore-alb-bedivere-shade">
                     <on-interact>
@@ -109,7 +109,7 @@
         </step>
         <step id="hold-the-field">
             <title>Hold the Field</title>
-            <description>The host of Mordred rises to silence Bedivere's testimony. Stand beside his shade on the high moor north-west of Yarley's Farm, west Cornwall, and hold until the dawn of the memory.</description>
+            <description>The host of Mordred rises to silence Bedivere's testimony. Stand beside his shade on the moor north of Yarley's Farm in west Cornwall and hold until the dawn of the memory.</description>
             <goal>Hold beside Bedivere's shade for 2 minutes 30 seconds and defeat 5 wraiths of Camlann.</goal>
             <on-start>
                 <spawn-npc-director definitionId="lore-alb-camlann-wraith" count="2" radius="450" delay="00:00:40" />
@@ -129,7 +129,7 @@
         <step id="bedivere-testifies">
             <title>Bedivere's Testimony</title>
             <description>Morwen has gone. Ask the Shade of Sir Bedivere what he would say to her about Excalibur and the oath.</description>
-            <goal>Whisper to the Shade of Sir Bedivere on the moor north-west of Yarley's Farm, Cornwall.</goal>
+            <goal>Whisper to the Shade of Sir Bedivere on the moor north of Yarley's Farm, west Cornwall.</goal>
             <npc-behaviors>
                 <npc npcId="lore-alb-bedivere-shade">
                     <on-interact>
@@ -152,36 +152,36 @@
         </step>
         <step id="the-unsworn-witness">
             <title>The Unsworn Witness</title>
-            <description>One witness in Albion never swore to anyone. Ask Veteran Guardsman Esmond at Cornwall Station, who has watched the edge of Dartmoor most of his life, who Bedivere could have meant.</description>
-            <goal>Speak with Veteran Guardsman Esmond at Cornwall Station, Cornwall.</goal>
+            <description>One witness in Albion never swore to anyone. Ask Jack Landrey, the armour merchant at Cornwall Station, who has fitted out every company that ever rode for Dartmoor, who Bedivere could have meant.</description>
+            <goal>Speak with Jack Landrey, the armour merchant at Cornwall Station.</goal>
             <npc-behaviors>
-                <npc npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7">
+                <npc npcId="17a6b41e-6194-44f4-944b-a837af209b23">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">A witness who never swore to anyone, and old enough to have seen Camlann? There is only one creature in Albion that fits, and on a clear night you can see his kin's fires from this gate. Golestandt, the great wyrm of Dartmoor, just south of here. Dragons swear to nothing; it is beneath them. The old tales say a dragon of Albion watched the whole of Arthur's reign from the high moor and saw the end of it, and that the dragon-kin who serve him keep his account. If Morwen wants an unsworn voice to say the Pendragon Oath was a lie, a dragon would be the perfect witness. Gods help anyone who tries to ask it.</say-to-player>
+                            <say-to-player target="event-player">A witness who never swore to anyone, and old enough to have seen Camlann? There is only one creature in Albion that fits. Golestandt, the great wyrm of Dartmoor. Dragons swear to nothing; it is beneath them. The old tales say a dragon of Albion watched the whole of Arthur's reign from the high moor and saw the end of it, and that the dragon-kin who serve him keep his account. If Morwen wants an unsworn voice to say the Pendragon Oath was a lie, a dragon would be the perfect witness. I have sold mail to a dozen companies that rode south to ask it. Gods help anyone who tries.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7" />
+                <interact-npc npcId="17a6b41e-6194-44f4-944b-a837af209b23" />
             </objectives>
         </step>
         <step id="eighth-entry">
             <title>The Eighth Entry</title>
-            <description>Brother Gildas has gone ahead to Cornwall Station, on the edge of Dartmoor. Bring him Morwen's words and Bedivere's answer.</description>
-            <goal>Report to Brother Gildas at Cornwall Station, Cornwall.</goal>
+            <description>Return to Sir Elidyr at Cornwall Station with Morwen's words and Bedivere's answer, so that they can go to Brother Gildas.</description>
+            <goal>Report to Sir Elidyr at Cornwall Station, east Cornwall.</goal>
             <npc-behaviors>
-                <npc npcId="lore-alb-gildas-dartmoor">
+                <npc npcId="lore-alb-elidyr">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You saw her. Say it again, all of it, slowly. Let the land choose again. The oath did not save them; it killed them. And Bedivere: the oath is what we come back to after. I have both on one page now, facing each other, like the two lines at Camlann. If she goes to Golestandt for her last witness, and the dragon tells her what she wants, she will carry that testimony to the stones of Salisbury where the old kings were raised and unsay the Pendragon Oath itself. We must reach the dragon-kin of Dartmoor first, and we must be worthy of being answered. I do not know how one is worthy of a dragon. We will find out, starting here, on the edge of the moor.</say-to-player>
+                            <say-to-player target="event-player">You saw her. Say it again, all of it, slowly. Let the land choose again. The oath did not save them; it killed them. And Bedivere: the oath is what we come back to after. Bedivere, the one name of that field my house never had to write among the dead, and his shade spoke to you. I will write both on one page, facing each other, like the two lines at Camlann, and send it to the brother tonight. He feared this in his letter: if she goes to Golestandt for her last witness, and the dragon tells her what she wants, she will carry that testimony to the stones of Salisbury where the old kings were raised and unsay the Pendragon Oath itself. You must reach the dragon-kin of Dartmoor first, and you must be worthy of being answered. I do not know how one is worthy of a dragon. Commander Hayward, here at this station, has lived under that moor all his life, and the brother has written to him. Go to him.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="lore-alb-gildas-dartmoor" />
+                <interact-npc npcId="lore-alb-elidyr" />
             </objectives>
         </step>
     </steps>

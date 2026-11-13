@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-03"
-       version="2"
+       version="3"
        name="The Pendragon Oath III: Older Than Kings"
        category="Epic"
-       startNpcId="lore-alb-gildas-campa"
+       startNpcId="2d8a2743-274f-4967-aa97-25e1258706d7"
        minLevel="15"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="lore-alb-04">
     <summary>Before Rome, the Britons swore their pacts to the land itself, in wells, stones and the hollow earth of the fogou. Gather the old offerings in Campacorentin Forest and carry them into the Keltoi Fogou to hear the land's side of the bargain.</summary>
-    <story>The Keltoi did not swear to kings. They swore to the land: to the spring that gave water, the stone that marked the boundary, and the hollow earth where the dead went down. A fogou is such a hollow, dug by hands that never heard of Rome. If the woman in grey is unpicking Albion's oaths, the oldest ones lie here, and Brother Gildas wants to know whether the land still answers at all.</story>
-    <notes>Chapter 3 of the Albion Realm Chronicle. Ritual: collect offerings from kills, use the bundle in the Keltoi Fogou (region 22), a vision of a Keltoi druid appears (spawned, fixed coordinates). Existing NPCs: Huntress Lenna, Ellard Fall, Scholar Nenet. Hostiles: forest cat, wood ogre scourge (Campacorentin), druid sacrificer (Keltoi Fogou).</notes>
+    <story>The Keltoi did not swear to kings. They swore to the land: to the spring that gave water, the stone that marked the boundary, and the hollow earth where the dead went down. A fogou is such a hollow, dug by hands that never heard of Rome. If the woman in grey is unpicking Albion's oaths, the oldest ones lie here, and Brother Gildas, writing from Camelot to Brother Eurius of Caer Ulfwych, wants to know whether the land still answers at all.</story>
+    <notes>Chapter 3 of the Albion Realm Chronicle. Ritual: collect offerings from kills, use the bundle in the Keltoi Fogou (region 22), a vision of a Keltoi druid appears (spawned, fixed coordinates). Existing NPCs: Brother Eurius (giver, GameHealer, Caer Ulfwych healer and a brother of Gildas's order), Huntress Lenna, Ellard Fall, Scholar Nenet. Hostiles: forest cat, wood ogre scourge (Campacorentin), druid sacrificer (Keltoi Fogou).</notes>
     <items>
         <item id="lore_alb_keltoi_offering"
               name="Keltoi Offering-Bundle"
@@ -24,10 +24,10 @@
     </eligibility>
     <giver-replies>
         <too-low>The fogou's keepers do not suffer the untried. Come back to me at level {level}.</too-low>
-        <completed>The land did not swear to Arthur; Arthur swore to the land. I have not stopped thinking about it. Go to the shore of Llyn Barfog when you are ready.</completed>
+        <completed>The land did not swear to Arthur; Arthur swore to the land. I have not stopped thinking about it. Go to the shore of Llyn Barfog when you are ready; Heledd, who keeps the lake shrine there, has Gildas's letter.</completed>
     </giver-replies>
     <on-accept>
-        <message>Brother Gildas copies a line of ogham into his chronicle and frowns at it. He cannot read it. Not yet.</message>
+        <message>Brother Eurius shows you Brother Gildas's letter. At the foot of it Gildas has copied a line of ogham from the old rolls and written: I cannot read this. Not yet.</message>
     </on-accept>
     <on-abandon>
         <remove-item itemId="lore_alb_keltoi_offering" count="1" />
@@ -35,20 +35,20 @@
     <steps>
         <step id="the-stone-keeper">
             <title>The Huntress of Caer Ulfwych</title>
-            <description>Brother Gildas has heard that Huntress Lenna of Caer Ulfwych, in Campacorentin Forest, still remembers the old pacts. Ask about the Keltoi.</description>
+            <description>Brother Gildas has written that Huntress Lenna of Caer Ulfwych, in Campacorentin Forest, still remembers the old pacts. Ask about the Keltoi.</description>
             <goal>Whisper to Huntress Lenna in Caer Ulfwych, Campacorentin Forest, about the Keltoi.</goal>
             <npc-behaviors>
-                <npc npcId="lore-alb-gildas-campa">
+                <npc npcId="2d8a2743-274f-4967-aa97-25e1258706d7">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Huntress Lenna at Caer Ulfwych is the one the foresters send their questions to. I asked politely and was told a monk would not understand. Perhaps you will be told more.</say-to-player>
+                            <say-to-player target="event-player">Gildas and I took our vows in the same year, and he still writes to me as if I were the cleverer of us. I am not. His letter asks me to send you to Huntress Lenna, here in Caer Ulfwych; she is the one the foresters send their questions to. I asked her about the old pacts once, politely, and was told a monk would not understand. Perhaps you will be told more.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
                 <npc npcId="d12e342a-d3e8-4b25-b245-01be12d14d7c">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The young monk sent you, did he? He asks good questions and writes everything down, which is the trouble. Some things are not kept on vellum. Still. You want to know about the [Keltoi].</say-to-player>
+                            <say-to-player target="event-player">Brother Eurius sent you, did he? Him and that young monk in Camelot who writes to him. They ask good questions and write everything down, which is the trouble. Some things are not kept on vellum. Still. You want to know about the [Keltoi].</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Keltoi">
@@ -170,19 +170,19 @@
         </step>
         <step id="third-entry">
             <title>The Third Entry</title>
-            <description>Return to Brother Gildas near Caer Ulfwych in Campacorentin Forest with the druid's words.</description>
-            <goal>Report to Brother Gildas near Caer Ulfwych, Campacorentin Forest.</goal>
+            <description>Return to Brother Eurius in Caer Ulfwych, Campacorentin Forest, with the druid's words, so that he can send them to Brother Gildas.</description>
+            <goal>Report to Brother Eurius, the healer in Caer Ulfwych, Campacorentin Forest.</goal>
             <npc-behaviors>
-                <npc npcId="lore-alb-gildas-campa">
+                <npc npcId="2d8a2743-274f-4967-aa97-25e1258706d7">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The king is bound to the land, not the land to the king. Every abbot in Camelot would call that heresy, and I believe it is simply true. So she wants proof the land was free before the crown, and she found it here. Then she is not merely unpicking oaths. She is arguing a case, and the land is the court. Think: what bound Arthur's crown to this land most visibly? Not a stone, not a cave. A sword, given out of a lake and given back to it. Llyn Barfog lies far to the north, and the shepherds there say the water has gone black. I am going. Follow when you can.</say-to-player>
+                            <say-to-player target="event-player">The king is bound to the land, not the land to the king. Every abbot in Camelot would call that heresy, and Gildas will say it is simply true. So she wants proof the land was free before the crown, and she found it here. Then she is not merely unpicking oaths. She is arguing a case, and the land is the court. Gildas guessed the next step in his letter, and now I see why. What bound Arthur's crown to this land most visibly? Not a stone, not a cave. A sword, given out of a lake and given back to it. Llyn Barfog lies far to the north, and the shepherds there say the water has gone black. Gildas has written to Heledd, who keeps the little shrine on the shore. I will send him the druid's words tonight. Go to her.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="lore-alb-gildas-campa" />
+                <interact-npc npcId="2d8a2743-274f-4967-aa97-25e1258706d7" />
             </objectives>
         </step>
     </steps>

@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-07"
-       version="2"
+       version="3"
        name="The Pendragon Oath VII: The Drowned Court"
        category="Epic"
-       startNpcId="lore-alb-gildas-lyonesse"
+       startNpcId="a5b3e44e-a322-4ccb-bc1c-aa0fb7b10f9c"
        minLevel="35"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="lore-alb-08">
     <summary>Lyonesse went under the sea in a single night, and its drowned court still keeps its ceremonies. Morwen has gone there to offer the drowned their freedom. Take a courtier's signet, wear it, and walk among the dead long enough to answer their seneschal's questions and learn what she asked of them.</summary>
     <story>Between Cornwall and the western isles there was once a country of a hundred and forty churches and a city called the City of Lions. In one night the sea came over it. One rider escaped, Trevilian on a white horse, and the rest of Lyonesse went down with its bells still ringing. The drowned court keeps its old forms: it receives guests, it questions them, and it remembers every guest who came. Morwen of the Unmade Word was received there before you.</story>
-    <notes>Chapter 7 of the Albion Realm Chronicle (moved from chapter 5 in the first bible draft: Lyonesse mobs are level 30-40). Disguise: take and equip the Drowned Court Signet (equip-item), then answer the seneschal's two questions correctly by whisper. Lyonesse has no friendly NPCs, so the living witnesses are the Yarley family on the Cornish border above it. Existing NPCs: Patrick Yarley, John Yarley, Addard Yarley. Hostile: danaoin clerk (the drowned folk of Lyonesse).</notes>
+    <notes>Chapter 7 of the Albion Realm Chronicle (moved from chapter 5 in the first bible draft: Lyonesse mobs are level 30-40). Disguise: take and equip the Drowned Court Signet (equip-item), then answer the seneschal's two questions correctly by whisper. Lyonesse has no friendly NPCs, so the living witnesses are the Yarley family on the Cornish border above it. Existing NPCs: Byron Yarley (giver, fields east of the farm; head of the family, Gildas's correspondent), Patrick Yarley, John Yarley, Addard Yarley. Hostile: danaoin clerk (the drowned folk of Lyonesse).</notes>
     <items>
         <item id="lore_alb_drowned_signet"
               name="Drowned Court Signet"
@@ -26,10 +26,10 @@
     </eligibility>
     <giver-replies>
         <too-low>The drowned of Lyonesse would see through you and drown you twice. Come back to me at level {level}.</too-low>
-        <completed>The drowned who kept their oath to the end. I keep thinking of them. Camlann is next; meet me at the north edge of Yarley's Farm when you are ready.</completed>
+        <completed>The drowned who kept their oath to the end. I keep thinking of them, out there under our top field. Camlann is next, the brother says. Go to Sir Elidyr at Cornwall Station when you are ready.</completed>
     </giver-replies>
     <on-accept>
-        <message>Brother Gildas hands you a sprig of rosemary for remembrance and tells you not to eat anything the dead offer you.</message>
+        <message>Byron Yarley hands you a sprig of rosemary for remembrance, as Brother Gildas's letter asked, and tells you not to eat anything the dead offer you.</message>
     </on-accept>
     <on-abandon>
         <remove-item itemId="lore_alb_drowned_signet" count="1" />
@@ -40,10 +40,10 @@
             <description>Before you walk among the drowned, learn how they drowned. Ask Patrick Yarley at Yarley's Farm in west Cornwall, east of Lyonesse, about the sinking.</description>
             <goal>Whisper to Patrick Yarley at Yarley's Farm, west Cornwall, about Lyonesse.</goal>
             <npc-behaviors>
-                <npc npcId="lore-alb-gildas-lyonesse">
+                <npc npcId="a5b3e44e-a322-4ccb-bc1c-aa0fb7b10f9c">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The Yarleys have farmed the last land before the drowned country for six generations. They know the drowned better than any book in Camelot does. Ask Patrick Yarley first. Then we will see about walking among them.</say-to-player>
+                            <say-to-player target="event-player">A monk in Camelot writes to me that a woman in grey means to raise the drowned, and that you are the one to stop her. My family has farmed the last land before the drowned country for six generations. We know the drowned better than any book in Camelot does, and we answer the Church's letters because the Church buries what the sea gives back. Ask my brother Patrick first; he is just west of here. Then we will see about walking among them.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -167,7 +167,7 @@
                 <npc npcId="32b6e89b-0ef4-4359-8602-a642ec6c3894">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Riders. Nine nights back, past the paddock at the dead of night: men and women in sea-green, soaked through, on horses that left wet hoofprints and no sound. My stallions screamed and kicked their stalls to splinters. A woman in grey rode at the front with a lantern, and she reined in by my gate and asked me, courteous as a lady, the road north to the old battlefield, the one in the songs, up on the high moor past the giants' bones. I told her. I would have told her anything. They rode north up the moor road, and the hoofprints were still wet at noon.</say-to-player>
+                            <say-to-player target="event-player">Riders. Nine nights back, past the paddock at the dead of night: men and women in sea-green, soaked through, on horses that left wet hoofprints and no sound. My stallions screamed and kicked their stalls to splinters. A woman in grey rode at the front with a lantern, and she reined in by my gate and asked me, courteous as a lady, the way to the old battlefield, the one in the songs, up on the high moor north of here. I told her. I would have told her anything. They rode north onto the moor, and the hoofprints were still wet at noon.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -178,19 +178,19 @@
         </step>
         <step id="fifth-entry">
             <title>The Seventh Entry</title>
-            <description>Return to Brother Gildas at Yarley's Farm with what the seneschal and the stable master told you.</description>
-            <goal>Report to Brother Gildas at Yarley's Farm, west Cornwall.</goal>
+            <description>Return to Byron Yarley in the fields east of Yarley's Farm with what the seneschal and the stable master told you, so that he can send it to Brother Gildas.</description>
+            <goal>Report to Byron Yarley in the fields east of Yarley's Farm, west Cornwall.</goal>
             <npc-behaviors>
-                <npc npcId="lore-alb-gildas-lyonesse">
+                <npc npcId="a5b3e44e-a322-4ccb-bc1c-aa0fb7b10f9c">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">An oath kept to the end. The seneschal understood what she cannot. Think what she has done: the herald, the legion, the Keltoi pact, the lake, the Cornish families, the charter, and now she offers the drowned their freedom from an oath they kept to death. She does not hate Albion. She thinks Albion is a prisoner, bound to the crown by oaths it never chose, and she means to set it free whether it wishes to be free or not. And now she rides north to the field where the oath broke first. Camlann. A knight drew steel at an adder during the parley, both hosts took it for treachery, and the Round Table died by nightfall. If she wakes the dead of Camlann to witness that the Pendragon Oath failed there, she has her proof that it was rotten from the start. The Cornish have always said it was fought here, by the river Camel, and that the field is the high moor north-west of this very farm. That is where she has gone. I will meet you at the north edge of the farm.</say-to-player>
+                            <say-to-player target="event-player">An oath kept to the end. The seneschal understood what she cannot. I am a farmer, not a scholar, but the brother sent me his list, and I can read it: the herald, the legion, the Keltoi pact, the lake, the Cornish families, the charter, and now she offers the drowned their freedom from an oath they kept to death. She does not hate Albion. She thinks Albion is a prisoner, bound to the crown by oaths it never chose, and she means to set it free whether it wishes to be free or not. And now she rides north onto our own moor, to the field where the oath broke first. Camlann. A knight drew steel at an adder during the parley, both hosts took it for treachery, and the Round Table died by nightfall. If she wakes the dead of Camlann to witness that the Pendragon Oath failed there, she has her proof that it was rotten from the start. My boy rides to Camelot with your news at first light. We Cornish say it was fought here, above the River Camel, on the moor north of this farm, and the brother's letter names Sir Elidyr, who keeps the roll of Camlann's dead and waits for you at Cornwall Station. Go to him.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="lore-alb-gildas-lyonesse" />
+                <interact-npc npcId="a5b3e44e-a322-4ccb-bc1c-aa0fb7b10f9c" />
             </objectives>
         </step>
     </steps>

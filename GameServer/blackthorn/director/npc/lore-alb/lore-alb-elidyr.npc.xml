@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-alb-elidyr"
+     version="2"
+     name="Sir Elidyr"
+     model="32"
+     level="50"
+     size="54"
+     realm="1"
+     speed="200"
+     guild="Keeper of the Roll of Camlann"
+     thinkInterval="2000">
+    <spawn regionId="239" x="408333" y="652169" z="4947" heading="3072" />
+    <equipment>
+        <item slot="RightHandWeapon" model="4" color="0" />
+        <item slot="LeftHandWeapon" model="60" color="0" />
+        <item slot="HeadArmor" model="94" color="0" />
+        <item slot="TorsoArmor" model="46" color="0" />
+        <item slot="ArmsArmor" model="48" color="0" />
+        <item slot="HandsArmor" model="49" color="0" />
+        <item slot="LegsArmor" model="47" color="0" />
+        <item slot="FeetArmor" model="50" color="0" />
+        <item slot="Cloak" model="91" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <cue id="lore-alb-elidyr-bark">
+        <repeat minimum="5m" maximum="9m">
+            <broadcast radius="600">Sir Elidyr reads a long roll of names aloud, the dead of Camlann on both sides of the field.</broadcast>
+        </repeat>
+    </cue>
+</npc>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-hib-fearghal"
+     version="1"
+     name="Fearghal"
+     model="362"
+     level="30"
+     size="50"
+     realm="3"
+     speed="180"
+     guild="Drover of the Lake-Roads">
+    <spawn regionId="241"
+           x="297200"
+           y="704600"
+           z="6456"
+           heading="2048" />
+    <equipment>
+        <item slot="RightHandWeapon" model="449" color="0" />
+        <item slot="FeetArmor" model="432" color="0" />
+        <item slot="TorsoArmor" model="428" color="0" />
+        <item slot="Cloak" model="57" color="43" />
+        <item slot="LegsArmor" model="429" color="0" />
+        <item slot="ArmsArmor" model="430" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-alb-heledd"
+     version="1"
+     name="Heledd ferch Gwyn"
+     model="35"
+     level="35"
+     size="46"
+     realm="1"
+     speed="180"
+     guild="Keeper of the Lake Shrine"
+     thinkInterval="2000">
+    <spawn regionId="239" x="454000" y="400800" z="2096" heading="1024" />
+    <equipment>
+        <item slot="TwoHandWeapon" model="19" color="0" />
+        <item slot="TorsoArmor" model="66" color="27" />
+        <item slot="Cloak" model="96" color="53" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <cue id="lore-alb-heledd-bark">
+        <repeat minimum="5m" maximum="9m">
+            <broadcast radius="600">Heledd ferch Gwyn sets a white stone on the shrine step and looks out over the black water of Llyn Barfog.</broadcast>
+        </repeat>
+    </cue>
+</npc>

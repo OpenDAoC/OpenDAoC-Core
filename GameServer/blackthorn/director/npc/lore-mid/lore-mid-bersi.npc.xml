@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-mid-bersi"
+     version="1"
+     name="Bersi Kolsson"
+     model="155"
+     level="50"
+     size="54"
+     realm="2"
+     speed="0"
+     guild="Hrafn's Shield-Brother"
+     thinkInterval="2000">
+    <spawn regionId="240" x="776250" y="684000" z="4862" heading="3072" />
+    <equipment>
+        <item slot="RightHandWeapon" model="311" color="0" />
+        <item slot="LeftHandWeapon" model="1125" color="0" />
+        <item slot="TorsoArmor" model="668" color="0" />
+        <item slot="LegsArmor" model="296" color="0" />
+        <item slot="ArmsArmor" model="297" color="0" />
+        <item slot="HandsArmor" model="298" color="0" />
+        <item slot="FeetArmor" model="299" color="0" />
+        <item slot="Cloak" model="326" color="74" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Hrafn sent me down from Mularn with a sack of his silver and orders to keep my shield up. The vendo keep their bone-heaps along this road, so I keep it up.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>

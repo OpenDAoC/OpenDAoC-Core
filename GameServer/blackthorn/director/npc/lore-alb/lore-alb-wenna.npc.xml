@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-alb-wenna"
+     version="1"
+     name="Sister Wenna"
+     model="36"
+     level="45"
+     size="48"
+     realm="1"
+     speed="180"
+     guild="Sister of Amesbury"
+     thinkInterval="2000">
+    <spawn regionId="239" x="582100" y="586900" z="2113" heading="1024" />
+    <equipment>
+        <item slot="RightHandWeapon" model="14" color="0" />
+        <item slot="TorsoArmor" model="98" color="44" />
+        <item slot="Cloak" model="96" color="44" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <cue id="lore-alb-wenna-bark">
+        <repeat minimum="5m" maximum="9m">
+            <broadcast radius="600">Sister Wenna watches the stones of the Giants' Dance and keeps her vigil in silence.</broadcast>
+        </repeat>
+    </cue>
+</npc>

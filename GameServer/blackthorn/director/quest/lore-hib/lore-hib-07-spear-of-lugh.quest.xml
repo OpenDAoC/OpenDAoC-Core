@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-07"
-       version="2"
+       version="3"
        name="The Four Treasures VII: Spear of Lugh"
        category="Epic"
-       startNpcId="lore-hib-ciarnat-brileith"
+       startNpcId="ce6b19ab-325d-4ac4-adde-154d6858728c"
        minLevel="35"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="lore-hib-08">
-    <summary>The Spear's echo will not lie quiet for anyone who has not passed Lugh's own tests. In the Valley of Bri Leith, prove the arts of the harp, the forge and arms the way Lugh proved them at the gate of Tara.</summary>
+    <summary>The Spear's echo will not lie quiet for anyone who has not passed Lugh's own tests. Ollamh Ciarnat has sent the spearhead to Ailidh in the Valley of Bri Leith; there, prove the arts of the harp, the forge and arms the way Lugh proved them at the gate of Tara.</summary>
     <story>Lugh came to Tara while Nuada held a feast, and the doorkeeper would not let him in. "No one enters here without an art," the doorkeeper said. Lugh named himself a wright, and they had a wright. A smith, and they had a smith. A champion, a harper, a hero, a poet, a sorcerer, a physician, a cupbearer, a brazier, and they had one of each. "Then ask the king," said Lugh, "whether he has one man who has all these arts at once." So they called him Samildanach, skilled in all the arts together, and let him in. He beat them all at fidchell, played the three strains on the harp, and threw back the flagstone that Ogma had thrown. Then Nuada gave him the throne for thirteen days to lead the war against the Fomorians.</story>
-    <notes>Chapter 7 of the Hibernia Realm Chronicle. Trial: three tests of Lugh's many skills in the Valley of Bri Leith. Existing NPCs: Sentinel Giolladhe (Bri Leith's Outpost, the doorkeeper), Ailidh (Ailidh's Retreat, harp test), Breeya the Firbolg smith (Brynach, forge test), Mikka (near the Old Hermit's Camp, arms test). New: Ollamh Ciarnat (near Ailidh's Retreat), Champion of the Flagstone (spawned hostile). Hostile: glimmerling (L36-40, western Sheeroe Hills; the forge test is the one errand outside the valley).</notes>
+    <notes>Chapter 7 of the Hibernia Realm Chronicle. Trial: three tests of Lugh's many skills in the Valley of Bri Leith. Existing NPCs: Ailidh (giver; Ailidh's Retreat, keeper of Midir's tales and the harp test), Sentinel Giolladhe (Bri Leith's Outpost, the doorkeeper), Breeya the Firbolg smith (Brynach, forge test), Mikka (near the Old Hermit's Camp, arms test). New: Champion of the Flagstone (spawned hostile). Hostile: ollipheist (L34-37, south-western Shannon Estuary north of Culraid; the Valley of Bri Leith has no L32-40 mobs without frontier spawns, so the forge test's quench comes from the Shannon).</notes>
     <items>
-        <item id="lore_hib_empyrean_core"
-              name="Glimmer Core"
-              model="525"
-              description="A pale orb of hard light from the heart of a glimmerling of the Sheeroe Hills. It does not cool, and it does not burn." />
+        <item id="lore_hib_ollipheist_gall"
+              name="Ollipheist Gall"
+              model="590"
+              description="The black gall of an ollipheist of the Shannon, heavy and cold. It smells of the river bottom, and it hisses where it touches iron." />
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -24,31 +24,31 @@
     </eligibility>
     <giver-replies>
         <too-low>Lugh's tests were set for a champion. Come back when you are level {level} and we will see if you are one.</too-low>
-        <completed>The Spear lies quiet in its verse now. Daithi is at Druim Ligen chasing word of the Sword; go to him there.</completed>
+        <completed>The Spear lies quiet now, and Eimhin has carried it home to the Ollamh. Guardian Selta at Druim Ligen has word of the Sword; go there.</completed>
     </giver-replies>
     <on-accept>
-        <message>Ciarnat sets the warm spearhead down on a flat stone between you. It turns, very slightly, toward you.</message>
+        <message>Ailidh unwraps the spearhead the Ollamh sent her and sets it down on a flat stone between you. It turns, very slightly, toward you.</message>
     </on-accept>
     <on-abandon>
-        <remove-item itemId="lore_hib_empyrean_core"
+        <remove-item itemId="lore_hib_ollipheist_gall"
                      count="4" />
     </on-abandon>
     <steps>
         <step id="the-warm-spearhead">
             <title>The Warm Spearhead</title>
-            <description>Ollamh Ciarnat waits on the low road near Ailidh's Retreat in the Valley of Bri Leith. Hear what the Spear needs.</description>
-            <goal>Speak with Ollamh Ciarnat near Ailidh's Retreat, Valley of Bri Leith.</goal>
+            <description>Ailidh keeps a retreat on the river in the Valley of Bri Leith, and the spearhead Ollamh Ciarnat sent her. Hear what the Spear needs.</description>
+            <goal>Speak with Ailidh at Ailidh's Retreat, Valley of Bri Leith.</goal>
             <npc-behaviors>
-                <npc npcId="lore-hib-ciarnat-brileith">
+                <npc npcId="ce6b19ab-325d-4ac4-adde-154d6858728c">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Bri Leith is Midir's mound; the Sidhe have held it since the Milesians came, and the tales of Lugh are told here more truly than anywhere. The Spear's echo is restless because it does not know who holds it. It knew Lugh. Lugh passed three kinds of test at Tara: the doorkeeper's question, the arts of the hall, and the feat of arms. The people of this valley still keep the shapes of those tests. Go first to Sentinel Giolladhe at Bri Leith's Outpost on the western road; the Sentinel keeps the gate here as Camall kept the gate of Tara. Answer as Lugh answered.</say-to-player>
+                            <say-to-player target="event-player">The Ollamh's runner brought me this wrapped in wet wool, with a stave that said only: it knew Lugh; let it meet someone who can do what he did. Bri Leith is Midir's mound; the Sidhe have held it since the Milesians came, and the tales of Lugh are told here more truly than anywhere. The Spear's echo is restless because it does not know who holds it. It knew Lugh. Lugh passed three kinds of test at Tara: the doorkeeper's question, the arts of the hall, and the feat of arms. The people of this valley still keep the shapes of those tests, and the harp test is mine to keep. Go first to Sentinel Giolladhe at Bri Leith's Outpost on the western road; the Sentinel keeps the gate here as Camall kept the gate of Tara. Answer as Lugh answered.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="lore-hib-ciarnat-brileith" />
+                <interact-npc npcId="ce6b19ab-325d-4ac4-adde-154d6858728c" />
             </objectives>
         </step>
         <step id="the-doorkeeper">
@@ -59,12 +59,12 @@
                 <npc npcId="ad593be8-f074-4a90-8aef-7dc409da0e33">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Halt. The poet warned me you would come and asked me to play the doorkeeper of Tara. So. No one enters here without an art. Are you a wright? We have one. A smith? We have one. A harper, a champion, a physician? We have each of them. Tell me what you are called, then, that we should open the gate. The answer is one word, [Samildanach], and you had better know what it means.</say-to-player>
+                            <say-to-player target="event-player">Halt. Ailidh warned me you would come and asked me to play the doorkeeper of Tara. So. No one enters here without an art. Are you a wright? We have one. A smith? We have one. A harper, a champion, a physician? We have each of them. Tell me what you are called, then, that we should open the gate. The answer is one word, [Samildanach], and you had better know what it means.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Samildanach">
                         <actions>
-                            <say-to-player target="event-player">Skilled in all the arts together. That is what Lugh called himself, and the king's steward went in and told Nuada, and Nuada said let him in. Very well. The gate is open, but the hall is not won. Go to Ailidh at her retreat on the river for the harp, to Breeya the smith at Brynach for the forge, and to Mikka at the old hermit's camp for arms. And mind, I have played this part once already this month. A grey man with cat's eyes stood where you stand and gave the right answer. He did not pass the rest.</say-to-player>
+                            <say-to-player target="event-player">Skilled in all the arts together. That is what Lugh called himself, and the king's steward went in and told Nuada, and Nuada said let him in. Very well. The gate is open, but the hall is not won. Go back to Ailidh at her retreat on the river for the harp, to Breeya the smith at Brynach for the forge, and to Mikka at the old hermit's camp for arms. And mind, I have played this part once already this month. A grey man with cat's eyes stood where you stand and gave the right answer. He did not pass the rest.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -115,34 +115,34 @@
                              prompt="Name the third strain of the harp to Ailidh: [suantrai]." />
             </objectives>
         </step>
-        <step id="cores-for-the-forge">
-            <title>Light for the Forge</title>
-            <description>The forge test needs a metal fit for Lugh: light that has hardened into something a smith can strike. Go south to the western Sheeroe Hills, where the glimmerlings drift among the old graves, and take four cores of light from them.</description>
-            <goal>Defeat 4 glimmerlings in the western Sheeroe Hills.</goal>
+        <step id="gall-for-the-forge">
+            <title>A Quench for the Forge</title>
+            <description>Lugh's spearhead burned unless it was steeped in venom, so the forge test needs a quench fit for it. Go to the south-west of the Shannon Estuary, north of Culraid, and take the galls of four ollipheists.</description>
+            <goal>Defeat 4 ollipheists in the south-western Shannon Estuary, north of Culraid.</goal>
             <objectives>
-                <kill target="glimmerling"
+                <kill target="ollipheist"
                       match="name"
                       count="4" />
             </objectives>
             <on-progress>
-                <give-item itemId="lore_hib_empyrean_core"
+                <give-item itemId="lore_hib_ollipheist_gall"
                            count="1" />
             </on-progress>
             <on-complete>
-                <message>Four cores of hard pale light. Breeya the smith will know what to do with them.</message>
+                <message>Four black galls, cold and heavy. Breeya the smith will know what to do with them.</message>
             </on-complete>
         </step>
         <step id="three-blows">
             <title>Three Blows</title>
-            <description>Take the four Glimmer Cores back to Breeya, the Firbolg smith at Brynach in the Valley of Bri Leith.</description>
-            <goal>Give 4 Glimmer Cores to Breeya at Brynach, Valley of Bri Leith.</goal>
+            <description>Take the four Ollipheist Galls to Breeya, the Firbolg smith at Brynach in the Valley of Bri Leith.</description>
+            <goal>Give 4 Ollipheist Galls to Breeya at Brynach, Valley of Bri Leith.</goal>
             <objectives>
                 <deliver-item npcId="6db8708b-bd6b-40a7-b9cb-7a282ee3d59e"
-                              itemId="lore_hib_empyrean_core"
+                              itemId="lore_hib_ollipheist_gall"
                               count="4" />
             </objectives>
             <on-complete>
-                <say npcId="6db8708b-bd6b-40a7-b9cb-7a282ee3d59e">Before the second battle of Mag Tuired, Goibniu the smith said he would make a spearhead in three blows, and Luchta the wright a shaft in three cuts, and Credne the brazier the rivets in three casts, and every spear would kill. They kept their word. My people were beaten by those spears at the first battle, so do not think I sing Goibniu's praises lightly. Watch. One. Two. Three. There. I have not made you a spear; I have made the echo remember the sound of its making. That is the forge test, and you passed it by bringing the right metal and keeping your mouth shut while I worked.</say>
+                <say npcId="6db8708b-bd6b-40a7-b9cb-7a282ee3d59e">Before the second battle of Mag Tuired, Goibniu the smith said he would make a spearhead in three blows, and Luchta the wright a shaft in three cuts, and Credne the brazier the rivets in three casts, and every spear would kill. They kept their word. My people were beaten by those spears at the first battle, so do not think I sing Goibniu's praises lightly. The Spear they made for Lugh was so hot for slaughter that its head had to be kept steeped in venom, or it would burn the hall down around it. Watch. One. Two. Three. And into the gall. Hear it hiss. There. I have not made you a spear; I have made the echo remember the sound of its making. That is the forge test, and you passed it by bringing the right quench and keeping your mouth shut while I worked.</say>
             </on-complete>
         </step>
         <step id="ogmas-flagstone">
@@ -188,19 +188,19 @@
         </step>
         <step id="the-spear-at-rest">
             <title>The Spear at Rest</title>
-            <description>Return to Ollamh Ciarnat near Ailidh's Retreat in the Valley of Bri Leith.</description>
-            <goal>Speak with Ollamh Ciarnat near Ailidh's Retreat, Valley of Bri Leith.</goal>
+            <description>Return to Ailidh at Ailidh's Retreat in the Valley of Bri Leith.</description>
+            <goal>Speak with Ailidh at Ailidh's Retreat, Valley of Bri Leith.</goal>
             <npc-behaviors>
-                <npc npcId="lore-hib-ciarnat-brileith">
+                <npc npcId="ce6b19ab-325d-4ac4-adde-154d6858728c">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">It went cold in my hand an hour ago, all at once, and I knew you had won. The Spear is bound, and bound to one who passed the tests; no glamour will lift it now. Giolladhe said a grey man tried before you. Fiachra, I would wager, sent by Cethlenn to take the Spear the honest way when the dishonest way failed, and he could not. That leaves two treasures: the Sword of Nuada and the Cauldron of the Dagda. Daithi sent word from Druim Ligen in Connacht. Riders crossed the border there carrying something wrapped in sealskin that hummed like a struck blade. Go to him. I will finish the Spear's verse here.</say-to-player>
+                            <say-to-player target="event-player">It went cold in my hand an hour ago, all at once, and I knew you had won. The Spear is bound, and bound to one who passed the tests; no glamour will lift it now. Giolladhe said a grey man tried before you. Fiachra, I would wager, sent by Cethlenn to take the Spear the honest way when the dishonest way failed, and he could not. That leaves two treasures: the Sword of Nuada and the Cauldron of the Dagda. A stave came from Mag Mell while you fought: Guardian Selta at Druim Ligen in Connacht has written to Daithi that riders crossed the border there carrying something wrapped in sealskin that hummed like a struck blade. Go to Selta. Eimhin will carry the spearhead home to the Ollamh, and she will finish the Spear's verse.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="lore-hib-ciarnat-brileith" />
+                <interact-npc npcId="ce6b19ab-325d-4ac4-adde-154d6858728c" />
             </objectives>
         </step>
     </steps>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-mid-thjodolf"
+     version="2"
+     name="Thjodolf the Skald"
+     model="153"
+     level="50"
+     size="52"
+     realm="2"
+     speed="0"
+     guild="Skald of the Vanern Wardens"
+     thinkInterval="2000">
+    <spawn regionId="240" x="685892" y="930721" z="3441" heading="2048" />
+    <equipment>
+        <item slot="TorsoArmor" model="235" color="17" />
+        <item slot="LegsArmor" model="251" color="19" />
+        <item slot="ArmsArmor" model="237" color="17" />
+        <item slot="HandsArmor" model="253" color="19" />
+        <item slot="FeetArmor" model="254" color="19" />
+        <item slot="Cloak" model="326" color="9" />
+        <item slot="RightHandWeapon" model="311" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Listen. The iron leaves are ringing somewhere out in the mire, and there is no wind. I have made songs about worse things, but not many.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>

@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-10"
-       version="1"
+       version="2"
        name="The Four Treasures X: The Eye That Must Not Open"
        category="Epic"
        startNpcId="fd4154b7-5382-4670-a2b7-320c14bb45ea"
        minLevel="50"
        maxLevel="50"
        repeatLimit="1">
-    <summary>Cethlenn the Younger has taken Daithi to the Sacrificial Circle in the Cursed Forest to sing Balor's eye open with the lay alone. Carry Lugh's own answer to her, stand with Ollamh Ciarnat while she sings the last lay, and end it.</summary>
+    <summary>Cethlenn the Younger has taken Eimhin, the youngest of Ollamh Ciarnat's school, to the Sacrificial Circle in the Cursed Forest to sing Balor's eye open with the lay alone. Carry Lugh's own answer to her, stand with Fili Aodhan while he sings the last lay, and end it.</summary>
     <story>At the second battle of Mag Tuired, Balor of the evil eye came onto the field, and four men lifted the lid of his eye with a polished handle through it, and whatever the eye looked on died. Nuada of the silver hand died under it. Then Lugh, Balor's own grandson, who had been kept out of the battle because the Tuatha could not bear to lose him, broke free of his guards, came to the front, and put a sling-stone through the eye. The stone drove it out through the back of Balor's head, and it looked upon the Fomorian host behind him, and they died. The filidh have sung that ending ever since. Cethlenn the Younger has learned to sing it backward.</story>
-    <notes>Chapter 10, the finale of the Hibernia Realm Chronicle. Tur Suil (region 190) is reached only through the unpopulated Shrouded Isles region 181, so the confrontation is at the Fomorian camp beside the Sacrificial Circle in the western Cursed Forest. Existing NPCs: Filidh Meilseior, Harper Eibhilin, Lobais (Tir na Nog). New: Ollamh Ciarnat (western Cursed Forest), Cethlenn the Younger (spawned boss) with her Balorian eye-guards. Hostile: three Balorian Eye-Guards (spawned, L50) at the Fomorian camp, western Cursed Forest; kills are by mob id because the camp's own fomorian cyclens and wolfbeasts share names with Frontier spawns. Keepsake cloak: model 467 (Celtic Cloak, docs/item-icons), stats copied from the level-50 Hibernian cloak template Ancient_Cracked_Stag_Hide.</notes>
+    <notes>Chapter 10, the finale of the Hibernia Realm Chronicle. Tur Suil (region 190) is reached only through the unpopulated Shrouded Isles region 181, so the confrontation is at the Fomorian camp beside the Sacrificial Circle in the western Cursed Forest. Existing NPCs: Filidh Meilseior, Harper Eibhilin, Lobais (Tir na Nog). New: Fili Aodhan (Ciarnat's eldest pupil, her voice in the field while she holds the bindings in Mag Mell; western Cursed Forest), Cethlenn the Younger (spawned boss) with her Balorian eye-guards. Eimhin (Ciarnat's runner, taken by Cethlenn) is never spawned. Hostile: forest poacher (L54) and levian-al (L52) on the road north of the Sacrificial Circle, western Cursed Forest (the fomorian kinds there also spawn in frontier zones, so they are not kill targets). Keepsake cloak: model 467 (Celtic Cloak, docs/item-icons), stats copied from the level-50 Hibernian cloak template Ancient_Cracked_Stag_Hide.</notes>
     <items>
         <item id="lore_hib_tathlum"
               name="Tathlum of the Lay"
@@ -19,7 +19,7 @@
         <item id="lore_hib_lay_of_four_treasures"
               name="Lay of the Four Treasures"
               model="499"
-              description="Ollamh Ciarnat's lay, written out whole in her hand: the four cities, the four masters, the four treasures, and a last verse that is new." />
+              description="Ollamh Ciarnat's lay, written out whole in Fili Aodhan's hand: the four cities, the four masters, the four treasures, and a last verse that is new." />
         <item id="lore_hib_cloak_four_treasures"
               name="Mantle of the Four Treasures"
               model="467"
@@ -52,7 +52,7 @@
                 <npc npcId="fd4154b7-5382-4670-a2b7-320c14bb45ea">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Ciarnat sent word ahead of you, and word of Daithi with it. I have the staves. If you want what is cut on them, ask me about [Mag Tuired], the second battle, the one that ended it.</say-to-player>
+                            <say-to-player target="event-player">Ciarnat sent word ahead of you, and word of Eimhin with it. I have the staves. If you want what is cut on them, ask me about [Mag Tuired], the second battle, the one that ended it.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Mag Tuired">
@@ -74,7 +74,7 @@
         </step>
         <step id="the-eye-and-the-boy">
             <title>The Eye and the Boy</title>
-            <description>In Tir na Nog, ask Harper Eibhilin about [Balor's eye], and ask Lobais what he saw of [Daithi].</description>
+            <description>In Tir na Nog, ask Harper Eibhilin about [Balor's eye], and ask Lobais what he saw of [Eimhin].</description>
             <goal>Whisper to Harper Eibhilin and Lobais in Tir na Nog.</goal>
             <npc-behaviors>
                 <npc npcId="76dec800-0c12-4b69-a67f-bd5cbfcf5ed1">
@@ -85,19 +85,19 @@
                     </on-interact>
                     <on-whisper phrase="Balor's eye">
                         <actions>
-                            <say-to-player target="event-player">It took four men and a polished handle to lift the lid. That is the thing. The eye could not open itself; it had to be opened by hands. Cethlenn has no hands of the Tuatha's blood to lift it, so she is using a voice instead, a voice that has learned the lay from a true poet. That is why she took Daithi. When the lay is sung backward by a filidh's mouth, the lid lifts. Sung forward, by the same mouth, it falls. Ciarnat knows. She will try to sing louder than her apprentice. Make sure she has the time.</say-to-player>
+                            <say-to-player target="event-player">It took four men and a polished handle to lift the lid. That is the thing. The eye could not open itself; it had to be opened by hands. Cethlenn has no hands of the Tuatha's blood to lift it, so she is using a voice instead, a voice that has learned the lay from a true poet. That is why she took Eimhin. When the lay is sung backward by a filidh's mouth, the lid lifts. Sung forward, by a stronger mouth, it falls. Ciarnat knows. She cannot leave the bindings she holds in Mag Mell, so she has sent Aodhan, who taught the boy his first verses. He will try to sing louder than his pupil. Make sure he has the time.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
                 <npc npcId="8e4a74a8-8e18-4b88-8f27-69b3bfa9989a">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You are the poet's champion. I came in off the eastern road last night. Ask me about [Daithi]. I wish I had better news.</say-to-player>
+                            <say-to-player target="event-player">You are the poet's champion. I came in off the eastern road last night. Ask me about [Eimhin], the Ollamh's runner. I wish I had better news.</say-to-player>
                         </actions>
                     </on-interact>
-                    <on-whisper phrase="Daithi">
+                    <on-whisper phrase="Eimhin">
                         <actions>
-                            <say-to-player target="event-player">I passed him at the edge of the Cursed Forest, where the road comes out of Bri Leith. He was walking east with a tall woman, and he was singing, and his eyes were open but there was nobody behind them. She had her hand on his shoulder like a mother. The Fomorians have a camp in the west of that forest, past the cave bears, by the old Sacrificial Circle. That is where they were going. I am sorry. I did not stop. I do not think I could have.</say-to-player>
+                            <say-to-player target="event-player">Everyone on the roads knows that boy; he carries the Ollamh's staves. I passed him at the edge of the Cursed Forest, where the road comes out of Bri Leith. He was walking east with a tall woman, with his satchel of staves still on his back, and he was singing, and his eyes were open but there was nobody behind them. She had her hand on his shoulder like a mother. The Fomorians have a camp in the west of that forest, past the cave bears, by the old Sacrificial Circle. That is where they were going. I am sorry. I did not stop. I do not think I could have.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -107,46 +107,41 @@
                              phrase="Balor's eye"
                              prompt="Harper Eibhilin knows the part of the tale nobody likes to sing. Ask about [Balor's eye]." />
                 <whisper-npc npcId="8e4a74a8-8e18-4b88-8f27-69b3bfa9989a"
-                             phrase="Daithi"
-                             prompt="Lobais came in off the eastern road. Ask what he saw of [Daithi]." />
+                             phrase="Eimhin"
+                             prompt="Lobais came in off the eastern road. Ask what he saw of [Eimhin]." />
             </objectives>
         </step>
         <step id="the-fomorian-camp">
             <title>The Fomorian Camp</title>
-            <description>Travel to the western Cursed Forest, east of the Valley of Bri Leith. Fomorians camp by the Sacrificial Circle, and Cethlenn has set three Balorian Eye-Guards, the bearers of the lid, on its western approach. Defeat them.</description>
-            <goal>Defeat 3 Balorian Eye-Guards at the Fomorian camp in the western Cursed Forest.</goal>
-            <on-start>
-                <spawn-npc-director definitionId="lore-hib-balorian-eyeguard"
-                                    count="3"
-                                    regionId="241"
-                                    x="464700"
-                                    y="532450"
-                                    z="6580"
-                                    heading="1024" />
-            </on-start>
+            <description>Travel to the western Cursed Forest, east of the Valley of Bri Leith. North of the Sacrificial Circle, poachers paid in sea-silver watch the road, and the levian-al have gone savage. Defeat two forest poachers and three levian-al.</description>
+            <goal>Defeat 2 forest poachers and 3 levian-al north of the Sacrificial Circle, Cursed Forest.</goal>
             <objectives>
-                <kill mobId="lore-hib-balorian-eyeguard"
+                <kill target="forest poacher"
+                      match="name"
+                      count="2" />
+                <kill target="levian-al"
+                      match="name"
                       count="3" />
             </objectives>
             <on-complete>
-                <message>The guards are down. From somewhere east of you, a young man's voice is singing the lay of the four cities. The words are right. The order is backward.</message>
+                <message>The road is clear. From somewhere east of you, a young man's voice is singing the lay of the four cities. The words are right. The order is backward.</message>
             </on-complete>
         </step>
         <step id="the-ollamh-waits">
-            <title>The Ollamh Waits</title>
-            <description>Ollamh Ciarnat waits in the western Cursed Forest, west of the Fomorian camp. Go to her.</description>
-            <goal>Speak with Ollamh Ciarnat in the western Cursed Forest.</goal>
+            <title>The Ollamh's Voice</title>
+            <description>Fili Aodhan, Ollamh Ciarnat's eldest pupil, waits in the western Cursed Forest, west of the Fomorian camp. Go to him.</description>
+            <goal>Speak with Fili Aodhan in the western Cursed Forest.</goal>
             <npc-behaviors>
-                <npc npcId="lore-hib-ciarnat-cursed">
+                <npc npcId="lore-hib-aodhan">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Listen to him. That is my verse in his mouth, every word I taught him, turned inside out. I am going to sing it the right way round, from the beginning, louder than he can, and if I do it well enough he will hear me and stop. She will come at you to silence me. Do not let her. If you see the eye begin to open, you have Meilseior's stone. Lugh threw his from the front of the battle; you will have to be close. Are you ready? Then I begin. "Out of the north they came, the Tuatha De Danann..."</say-to-player>
+                            <say-to-player target="event-player">Listen to him. That is the Ollamh's verse in his mouth, every word she and I taught him, turned inside out. She cannot come. Every echo you won is held by her voice in Mag Mell, and if she stops singing there, Cethlenn has them back by morning. So I am her voice here. I am going to sing it the right way round, from the beginning, louder than he can, and if I do it well enough he will hear me and stop. She will come at you to silence me. Do not let her. If you see the eye begin to open, you have Meilseior's stone. Lugh threw his from the front of the battle; you will have to be close. Are you ready? Then I begin. "Out of the north they came, the Tuatha De Danann..."</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="lore-hib-ciarnat-cursed" />
+                <interact-npc npcId="lore-hib-aodhan" />
             </objectives>
             <on-complete>
                 <spawn-npc-director definitionId="lore-hib-cethlenn"
@@ -157,7 +152,7 @@
         </step>
         <step id="cethlenn-the-younger">
             <title>Cethlenn the Younger</title>
-            <description>Cethlenn the Younger has come to silence the Ollamh. Defeat her in the western Cursed Forest while Ciarnat sings.</description>
+            <description>Cethlenn the Younger has come to silence Fili Aodhan. Defeat her in the western Cursed Forest while he sings.</description>
             <goal>Defeat Cethlenn the Younger in the western Cursed Forest.</goal>
             <objectives>
                 <kill mobId="lore-hib-cethlenn" />
@@ -177,24 +172,24 @@
                 <remove-item itemId="lore_hib_tathlum"
                              count="1" />
                 <play-effect effectId="7011" />
-                <dialogue>You throw. The stone goes up and up into the red, and at the same moment Ciarnat's voice reaches the last line of the four cities, and a second voice, younger and cracked, joins it on the last word. The lid of cloud falls shut like a door. The red is gone. The forest is only a forest, and somewhere ahead of you Daithi is sitting on the ground weeping, and singing, the right way round.</dialogue>
+                <dialogue>You throw. The stone goes up and up into the red, and at the same moment Aodhan's voice reaches the last line of the four cities, and a second voice, younger and cracked, joins it on the last word. The lid of cloud falls shut like a door. The red is gone. The forest is only a forest, and somewhere ahead of you Eimhin is sitting on the ground weeping, and singing, the right way round.</dialogue>
             </on-complete>
         </step>
         <step id="the-last-verse">
             <title>The Last Verse</title>
-            <description>Speak with Ollamh Ciarnat in the western Cursed Forest.</description>
-            <goal>Speak with Ollamh Ciarnat in the western Cursed Forest.</goal>
+            <description>Speak with Fili Aodhan in the western Cursed Forest.</description>
+            <goal>Speak with Fili Aodhan in the western Cursed Forest.</goal>
             <npc-behaviors>
-                <npc npcId="lore-hib-ciarnat-cursed">
+                <npc npcId="lore-hib-aodhan">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">He will be all right. He has a sore throat and a head full of things he did not choose to learn, and he will be a better poet for both. The eye is shut. Not dead; Lugh did not kill it either, and the filidh were honest enough to say so. It is shut because the lay holds it shut, and now the lay is whole again, with a new verse at the end that I made while you were throwing. Take it to Meilseior in Tir na Nog. Every filidh in Hibernia will learn it from his copy, and as long as it is sung, the four treasures stay where the Tuatha left them, and the sea stays where Manannan keeps it.</say-to-player>
+                            <say-to-player target="event-player">He will be all right. He has a sore throat and a head full of things he did not choose to learn, and he will be a better poet for both. The eye is shut. Not dead; Lugh did not kill it either, and the filidh were honest enough to say so. It is shut because the lay holds it shut, and now the lay is whole again, with a new verse at the end that I made while you were throwing. I will take the boy home to Mag Mell and sing the verse to the Ollamh myself. Take this copy to Meilseior in Tir na Nog. Every filidh in Hibernia will learn it from his copy, and as long as it is sung, the four treasures stay where the Tuatha left them, and the sea stays where Manannan keeps it.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="lore-hib-ciarnat-cursed" />
+                <interact-npc npcId="lore-hib-aodhan" />
             </objectives>
             <on-complete>
                 <give-item itemId="lore_hib_lay_of_four_treasures"

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-05"
-       version="3"
+       version="4"
        name="Under the Skin"
        category="Epic"
        startNpcId="d671a94d-f35f-40bd-b802-e9564f14d060"
@@ -58,7 +58,7 @@
                 <npc npcId="d671a94d-f35f-40bd-b802-e9564f14d060">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Hrafn's runner, with Myrkwood's blood still on your boots. He told me about the ribbon. So now you want to know about [the wolf-skins].</say-to-player>
+                            <say-to-player target="event-player">The seeress's runner, with Myrkwood's blood still on your boots. Young Ulfar's man came down the road ahead of you and told me about the ribbon. So now you want to know about [the wolf-skins].</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="the wolf-skins">
@@ -186,7 +186,7 @@
             <on-complete>
                 <remove-item itemId="lore_mid_frost_stave"
                              count="1" />
-                <say npcId="d671a94d-f35f-40bd-b802-e9564f14d060">Hrimgerd. Rime-enclosure, the name means, a fence of frost. A giant's daughter's name. And a half-giant's hand: look how deep the strokes are, and how long the staves of the runes, as if she could not make herself write small. Read the end of the stave with me. Isa, Isa, Hagalaz, then a rune that does not belong to ice at all. Kenaz, the torch. Fire. She is not only cutting at the roots, she is cutting at whatever keeps the fire of Muspelheim on its own side of the world. Ice from the north and fire from the south is how the world began, in the gap between them, and it is how the poem says it ends. Asvor has gone to look at the warding stone in Muspelheim. Sydney at Fort Veldon watches that road. Go to her.</say>
+                <say npcId="d671a94d-f35f-40bd-b802-e9564f14d060">Hrimgerd. Rime-enclosure, the name means, a fence of frost. A giant's daughter's name. And a half-giant's hand: look how deep the strokes are, and how long the staves of the runes, as if she could not make herself write small. Read the end of the stave with me. Isa, Isa, Hagalaz, then a rune that does not belong to ice at all. Kenaz, the torch. Fire. She is not only cutting at the roots, she is cutting at whatever keeps the fire of Muspelheim on its own side of the world. Ice from the north and fire from the south is how the world began, in the gap between them, and it is how the poem says it ends. There is a warding stone in Muspelheim, and a keeper who sings it, Eldrid Stone-Singer. If that stone is cut, she will be the first to know. Sydney at Fort Veldon watches that road. Go to her.</say>
                 <remove-item itemId="lore_mid_pelt_mantle" count="1" />
                 <message>Aredith holds out her hand for the pelt-mantle. "Give it here. A skin like that wants to stay on, and I will not have it learning your shape." She throws it on her fire.</message>
             </on-complete>

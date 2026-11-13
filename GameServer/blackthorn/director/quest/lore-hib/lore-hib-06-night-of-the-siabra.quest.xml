@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-06"
-       version="1"
+       version="2"
        name="The Four Treasures VI: Night of the Siabra"
        category="Epic"
-       startNpcId="lore-hib-ciarnat-bog"
+       startNpcId="lore-hib-sadhbh"
        minLevel="30"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="lore-hib-07">
-    <summary>Ollamh Ciarnat means to seal the Stone of Fal's echo into an old ring of stones in the Bog of Cullen, and the Siabra know the night she will do it. Ward the ring and hold it until the lay is done.</summary>
-    <story>The Siabra were of the Sidhe once, the people who went into the hollow hills when the Milesians took the surface of Eire. Not all the mounds were shared fairly. Some of the Sidhe were left with nothing but the cold places, and in the old wars a part of them went over to the Fomorians for a promise: help us, and when the sea comes back over Eire, the mounds will be yours. They never forgot the promise, even after the Fomorians were broken. Now a lord of theirs serves Cethlenn the Younger, and his blades are coming to the Bog to stop the Ollamh's song.</story>
-    <notes>Chapter 6 of the Hibernia Realm Chronicle. Hold: ward a ring in the northwestern Bog of Cullen (near the Abandoned Tent) and survive a three-minute night against summoned Siabra Nightblades. The SE Bog towns are level 46+, so the existing NPCs come from Innis Carthaig in neighbouring Lough Gur. Existing NPCs: Breachus the stable master and Blyanche the healer (Innis Carthaig). New: Ollamh Ciarnat (Bog ring), Siabra Nightblade (summoned waves). Hostile: siabra seeker (L30-31, northern Bog of Cullen).</notes>
+    <summary>Ollamh Ciarnat has sent Fili Sadhbh of her school to seal the Stone of Fal's echo into an old ring of stones in the Bog of Cullen, and the Siabra know the night she will do it. Ward the ring and hold it until the lay is done.</summary>
+    <story>The Siabra were of the Sidhe once, the people who went into the hollow hills when the Milesians took the surface of Eire. Not all the mounds were shared fairly. Some of the Sidhe were left with nothing but the cold places, and in the old wars a part of them went over to the Fomorians for a promise: help us, and when the sea comes back over Eire, the mounds will be yours. They never forgot the promise, even after the Fomorians were broken. Now a lord of theirs serves Cethlenn the Younger, and his blades are coming to the Bog to stop the Ollamh's verse in her pupil's mouth.</story>
+    <notes>Chapter 6 of the Hibernia Realm Chronicle. Hold: ward a ring in the northwestern Bog of Cullen (near the Abandoned Tent) and survive a three-minute night against summoned Siabra Nightblades. The SE Bog towns are level 46+, so the existing NPCs come from Innis Carthaig in neighbouring Lough Gur. Existing NPCs: Breachus the stable master and Blyanche the healer (Innis Carthaig). New: Fili Sadhbh (Ciarnat's pupil, sent with the Falias verse; Bog ring), Siabra Nightblade (summoned waves). Hostile: siabra seeker (L30-31, northern Bog of Cullen).</notes>
     <items>
         <item id="lore_hib_rowan_wards"
               name="Rowan Wards"
@@ -24,10 +24,10 @@
     </eligibility>
     <giver-replies>
         <too-low>The Siabra who are coming are not scouts. Come back at level {level} or do not come at all.</too-low>
-        <completed>The Stone is sealed in the ring and the ring held. The Spear is the one that worries me now. Meet me in the Valley of Bri Leith.</completed>
+        <completed>The Stone is sealed in the ring and the ring held. The Spear is the one that worries the Ollamh now. Ailidh keeps it for her at Ailidh's Retreat in the Valley of Bri Leith.</completed>
     </giver-replies>
     <on-accept>
-        <message>Ciarnat looks at the sky. "Dusk comes early in the Bog. We have until then."</message>
+        <message>Sadhbh looks at the sky. "Dusk comes early in the Bog. We have until then."</message>
     </on-accept>
     <on-abandon>
         <remove-item itemId="lore_hib_rowan_wards"
@@ -36,19 +36,19 @@
     <steps>
         <step id="the-old-ring">
             <title>The Old Ring</title>
-            <description>Ollamh Ciarnat waits at the old ring above the Abandoned Tent in the northwest of the Bog of Cullen. Hear her plan.</description>
-            <goal>Speak with Ollamh Ciarnat by the Abandoned Tent, Bog of Cullen.</goal>
+            <description>Fili Sadhbh, a poet of Ollamh Ciarnat's school, waits at the old ring above the Abandoned Tent in the north-west of the Bog of Cullen. Hear her plan.</description>
+            <goal>Speak with Fili Sadhbh by the Abandoned Tent, Bog of Cullen.</goal>
             <npc-behaviors>
-                <npc npcId="lore-hib-ciarnat-bog">
+                <npc npcId="lore-hib-sadhbh">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Daithi told you what the knot said. Good. Then you know they are coming, and so do I, and I am going to sing anyway. These stones were raised by the Tuatha when the Stone of Fal still stood at Tara. A ring holds a verse the way a cup holds water. If I sing the Falias verse into it tonight, the Stone's echo will be sealed in the land where no glamour can lift it. The Siabra will try to stop me. They are the Sidhe who turned, who sold themselves to the Fomorians for a promise of mounds they never got. Breachus, the stable master at Innis Carthaig in Lough Gur, runs horses on the Bog road and has lost riders to their raids; ask him. And we will need rowan.</say-to-player>
+                            <say-to-player target="event-player">Fearghal's word reached me before you did, so you know what the knot said. Good. Then you know they are coming, and so do I, and I am going to sing anyway. The Ollamh cannot come herself: every echo she has bound is held by her voice in Mag Mell, and if she stops singing there they slip. So she taught me the Falias verse and sent me. These stones were raised by the Tuatha when the Stone of Fal still stood at Tara. A ring holds a verse the way a cup holds water. If I sing the Falias verse into it tonight, the Stone's echo will be sealed in the land where no glamour can lift it. The Siabra will try to stop me. They are the Sidhe who turned, who sold themselves to the Fomorians for a promise of mounds they never got. Breachus, the stable master at Innis Carthaig in Lough Gur, runs horses on the Bog road and has lost riders to their raids; ask him. And we will need rowan.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="lore-hib-ciarnat-bog" />
+                <interact-npc npcId="lore-hib-sadhbh" />
             </objectives>
         </step>
         <step id="rowan-and-red-thread">
@@ -117,12 +117,12 @@
             <on-complete>
                 <remove-item itemId="lore_hib_rowan_wards"
                              count="1" />
-                <say npcId="lore-hib-ciarnat-bog">The line is drawn. Stand inside it with me. "From Falias came the Stone of Fal, that Morfessa the wise kept..." Do not let them reach me before the last word.</say>
+                <say npcId="lore-hib-sadhbh">The line is drawn. Stand inside it with me. "From Falias came the Stone of Fal, that Morfessa the wise kept..." Do not let them reach me before the last word.</say>
             </on-complete>
         </step>
         <step id="hold-the-ring">
             <title>The Night of the Siabra</title>
-            <description>Ollamh Ciarnat is singing the Stone's verse into the ring. Hold the ring by the Abandoned Tent until her lay is done, and cut down the Siabra Nightblades that come out of the dark.</description>
+            <description>Fili Sadhbh is singing the Stone's verse into the ring. Hold the ring by the Abandoned Tent until her lay is done, and cut down the Siabra Nightblades that come out of the dark.</description>
             <goal>Hold the ring for three minutes and defeat 6 Siabra Nightblades, Bog of Cullen.</goal>
             <on-start>
                 <message>The light goes out of the Bog all at once. Shapes walk toward the ring from every side, and their faces are your friends' faces until they reach the rowan line.</message>
@@ -145,24 +145,24 @@
                       count="6" />
             </objectives>
             <on-complete>
-                <say npcId="lore-hib-ciarnat-bog">"...and it cries aloud beneath the one who is truly king." It is done. Feel that? The ground is humming. The Stone is sealed.</say>
+                <say npcId="lore-hib-sadhbh">"...and it cries aloud beneath the one who is truly king." It is done. Feel that? The ground is humming. The Stone is sealed.</say>
             </on-complete>
         </step>
         <step id="dawn-in-the-bog">
             <title>Dawn in the Bog</title>
-            <description>The night is over. Speak with Ollamh Ciarnat at the ring by the Abandoned Tent.</description>
-            <goal>Speak with Ollamh Ciarnat by the Abandoned Tent, Bog of Cullen.</goal>
+            <description>The night is over. Speak with Fili Sadhbh at the ring by the Abandoned Tent.</description>
+            <goal>Speak with Fili Sadhbh by the Abandoned Tent, Bog of Cullen.</goal>
             <npc-behaviors>
-                <npc npcId="lore-hib-ciarnat-bog">
+                <npc npcId="lore-hib-sadhbh">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Fiachra. So her Siabra lord has a name too. We have two of the four now, the Stone sealed and the Spear bound, but I do not trust the Spear. The spearhead you brought me from the sea is still warm in my satchel, and it should not be. A binding holds only as well as the binder deserves the thing bound, and the Spear of Lugh was made for one who had every art. The old filidh said that to hold Lugh's Spear you must pass Lugh's tests. There are echoes of those tests in the Valley of Bri Leith, under the mound of Midir. Meet me there, at Ailidh's Retreat. And thank you. I could not have finished the verse alone.</say-to-player>
+                            <say-to-player target="event-player">Fiachra. So her Siabra lord has a name too. We have two of the four now, the Stone sealed and the Spear bound, but the Ollamh does not trust the Spear. Her runner Eimhin brought a stave at dusk: the spearhead you won from the sea is still warm in Mag Mell, and it should not be. A binding holds only as well as the binder deserves the thing bound, and the Spear of Lugh was made for one who had every art. The old filidh said that to hold Lugh's Spear you must pass Lugh's tests. There are echoes of those tests in the Valley of Bri Leith, under the mound of Midir, and Ailidh, who keeps a retreat on the river there, keeps Midir's tales. The Ollamh has sent the spearhead to her. Go to Ailidh. And thank you. I could not have finished the verse alone.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="lore-hib-ciarnat-bog" />
+                <interact-npc npcId="lore-hib-sadhbh" />
             </objectives>
         </step>
     </steps>

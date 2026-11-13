@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-alb-aldwyn"
+     version="1"
+     name="Brother Aldwyn"
+     model="32"
+     level="40"
+     size="46"
+     realm="1"
+     speed="160"
+     guild="Lamp-Keeper of Mithra's Door"
+     thinkInterval="2000">
+    <spawn regionId="239" x="602700" y="523300" z="3130" heading="3072" />
+    <equipment>
+        <item slot="RightHandWeapon" model="13" color="0" />
+        <item slot="HeadArmor" model="62" color="0" />
+        <item slot="TorsoArmor" model="65" color="62" />
+        <item slot="Cloak" model="96" color="32" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <cue id="lore-alb-aldwyn-bark">
+        <repeat minimum="5m" maximum="9m">
+            <broadcast radius="600">Brother Aldwyn trims the wick of the lamp he keeps at the tomb door and murmurs a Roman name.</broadcast>
+        </repeat>
+    </cue>
+</npc>

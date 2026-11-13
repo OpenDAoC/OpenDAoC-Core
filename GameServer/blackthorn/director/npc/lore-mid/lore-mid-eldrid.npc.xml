@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-mid-eldrid"
+     version="1"
+     name="Eldrid Stone-Singer"
+     model="163"
+     level="50"
+     size="48"
+     realm="2"
+     speed="0"
+     guild="Keeper of the Warding Stone"
+     thinkInterval="2000">
+    <spawn regionId="240" x="857907" y="680755" z="2112" heading="1024" />
+    <equipment>
+        <item slot="TorsoArmor" model="58" color="39" />
+        <item slot="Cloak" model="326" color="17" />
+        <item slot="TwoHandWeapon" model="327" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Heat on my face and frost under my hand. That is a stone that does not know which world it belongs to, and my mothers kept it for nine generations.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>

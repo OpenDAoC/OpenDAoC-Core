@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-hib-lorcan"
+     version="1"
+     name="Briugu Lorcan"
+     model="361"
+     level="48"
+     size="50"
+     realm="3"
+     speed="180"
+     guild="Hosteller of the Sheeroe Road">
+    <spawn regionId="241"
+           x="362500"
+           y="664500"
+           z="3306"
+           heading="1024" />
+    <equipment>
+        <item slot="RightHandWeapon" model="449" color="0" />
+        <item slot="FeetArmor" model="432" color="0" />
+        <item slot="TorsoArmor" model="65" color="31" />
+        <item slot="Cloak" model="57" color="43" />
+        <item slot="LegsArmor" model="379" color="31" />
+        <item slot="ArmsArmor" model="380" color="31" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

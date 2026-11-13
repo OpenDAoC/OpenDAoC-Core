@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live"
      id="lore-mid-10-hrimgerd"
-     version="3"
+     version="4"
      name="Hrimgerd Frost-Daughter"
      model="162"
      level="54"
@@ -11,7 +11,7 @@
      guild="Frost-Daughter"
      healthMultiplier="4"
      respawnInterval="5m">
-    <spawn regionId="240" x="617550" y="781350" z="5281" heading="1024" />
+    <spawn regionId="240" x="618532" y="780762" z="5282" heading="1024" />
     <equipment>
         <item slot="TorsoArmor" model="245" color="0" />
         <item slot="LegsArmor" model="246" color="0" />
