@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-mid-07"
+       version="3"
+       name="The Dark Elves' Price"
+       category="Epic"
+       startNpcId="1414d64a-5a4d-44e3-b78d-33fe358949f5"
+       minLevel="35"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="lore-mid-08">
+    <summary>Only svartalf iron can cut Hrimgerd's runes, and only svartalf iron can unmake them. Bargain with the svartalf smith of Gotar for a rune-key, gather his impossible price in Yggdra Forest, and have a dwarf witness the forging.</summary>
+    <story>Every great treasure of the gods came out of a dark forge under the earth. The sons of Ivaldi made Odin's spear Gungnir, the ship Skidbladnir and Sif's golden hair; the brothers Brokkr and Eitri made Mjolnir, the ring Draupnir and the boar Gullinbursti to win a bet against Loki; and the dark smiths made Gleipnir from six things that no longer exist. Hrimgerd bought a svartalf chisel to cut her runes. Cornelis of Fort Veldon says the same forges can make a key that unlocks them, if you can meet a svartalf's price without being cheated.</story>
+    <notes>Chapter 7. Kind of play: negotiation and gather-and-forge. The svartalf smith (Svartalf Merchant Town, Gotar) and Ostaden (dwarf, Jordheim) are existing NPCs. The bible places materials in Yggdra Forest and Raumarik; Raumarik's mobs are level 42 and up, so all three materials come from real level 32-35 Yggdra Forest mobs: taiga cat, frost orm and gelid mass. The negotiation step accepts either reply.</notes>
+    <items>
+        <item id="lore_mid_cat_pads"
+              name="Silent Pads of a Taiga Cat"
+              model="542"
+              description="The forepaws of a taiga cat. Set them on stone and they make no sound at all." />
+        <item id="lore_mid_orm_breath"
+              name="Frost Orm's Breath"
+              model="586"
+              description="A drinking horn stoppered with wax. Inside, the last breath of a frost orm fogs the horn from the inside." />
+        <item id="lore_mid_gelid_heart"
+              name="Heart of a Gelid Mass"
+              model="595"
+              description="A fist of ice from the centre of a gelid mass. It is the root of the ice, the part that does not melt." />
+        <item id="lore_mid_witness_rune"
+              name="Dwarf's Witness-Rune"
+              model="514"
+              description="A small stone cut by Ostaden of Jordheim with a binding-rune and his own mark. Forged into a key, it makes the key answer only to Midgard." />
+        <item id="lore_mid_rune_key"
+              name="Svartalf Rune-Key"
+              model="584"
+              description="A key of dark-elf iron with no teeth, only runes along the bit. Ostaden's witness-stone is set in the bow." />
+    </items>
+    <giver-replies>
+        <too-low>The dark elves would sell you your own boots and you would thank them. Come back at level {level}.</too-low>
+        <completed>The key is true-forged, and it is pulling north. Asvor has gone up to Jamtland, to the edge of the Iron Wood.</completed>
+    </giver-replies>
+    <eligibility>
+        <realm value="Midgard" />
+        <quest-completed questId="lore-mid-06" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="lore_mid_cat_pads"
+                     count="1" />
+        <remove-item itemId="lore_mid_orm_breath"
+                     count="1" />
+        <remove-item itemId="lore_mid_gelid_heart"
+                     count="1" />
+        <remove-item itemId="lore_mid_witness_rune"
+                     count="1" />
+        <remove-item itemId="lore_mid_rune_key"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="dark-forges">
+            <title>The Dark Forges</title>
+            <description>Cornelis the smith at Fort Veldon knows how the svartalfar forge. Ask him about the dark smiths before you go bargaining.</description>
+            <goal>Ask Cornelis about the dark smiths at Fort Veldon, Vale of Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="1414d64a-5a4d-44e3-b78d-33fe358949f5">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You want to buy from a svartalf. Then you had better know who you are buying from. Ask me about [Brokkr and Eitri].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Brokkr and Eitri">
+                        <actions>
+                            <say-to-player target="event-player">Loki cut off all of Sif's golden hair for a joke, and Thor said he would break every bone in Loki's body unless he made it right. So Loki went to the dark forges, to the sons of Ivaldi, and they made new hair of real gold that grew on her head, and threw in the spear Gungnir and the ship Skidbladnir for good measure. Then Loki bet his own head that the brothers Brokkr and Eitri could not do better. Eitri worked the forge and Brokkr worked the bellows, and Loki turned himself into a fly and bit Brokkr on the hand, then the neck, then the eyelid, and still they made the boar Gullinbursti, the ring Draupnir and the hammer Mjolnir. The handle came out short because of the fly. The gods judged the hammer best, and Loki lost his head, except that he argued they could have his head but not his neck, so Brokkr sewed his lips shut instead. That is the svartalfar, my friend: the best smiths in the nine worlds, and every bargain with them ends with somebody's mouth sewn up. There is a svartalf smith in the Svartalf Merchant Town in Gotar who will deal with Midgard folk. Go and ask his price. Do not agree to the first one.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="1414d64a-5a4d-44e3-b78d-33fe358949f5"
+                             phrase="Brokkr and Eitri"
+                             prompt="Cornelis wipes his hands on his apron. Ask him about [Brokkr and Eitri]." />
+            </objectives>
+        </step>
+        <step id="the-price"
+              requiredObjectives="1">
+            <title>Haggling in the Dark</title>
+            <description>The svartalf smith keeps his forge in the Svartalf Merchant Town in Gotar. Ask him to forge a rune-key, then answer his price.</description>
+            <goal>Bargain with the svartalf smith in the Svartalf Merchant Town, Gotar.</goal>
+            <npc-behaviors>
+                <npc npcId="1b46440f-04e1-436c-ab1e-3de300a99ac0">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A Midgard face with Fort Veldon soot on it, and a rubbing in its pocket. I know that chisel-mark. I did not make it, but I know whose forge did, and that forge has been very well paid by a very tall lady. You want a key that undoes what the chisel did. That is possible. That is expensive. My price is your true name, written in your own blood on my anvil, so that I may call on you once in a hundred years. Will you [name your price] back to me, or will you [haggle]?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="haggle">
+                        <actions>
+                            <say-to-player target="event-player">Ha! The smith at Veldon taught you something. Very well, no names, no blood. The key must be quenched in things that should not be. You know how Gleipnir was made, from the footfall of a cat and the breath of a fish and the roots of a mountain. I will take their cousins from Yggdra Forest, where the cold has the right flavour: the silent pads of a taiga cat, the last breath of a frost orm caught in a horn, and the heart of a gelid mass, which is the root of the ice. Bring me those, and the key is yours. You will want a dwarf to witness the forging. Everybody always does.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="name your price">
+                        <actions>
+                            <say-to-player target="event-player">You want me to name my price? I just did, and you have refused it with your face. Very well. Here is the price I will take from someone who is clearly not going to give me their name: the silent pads of a taiga cat, the last breath of a frost orm caught in a horn, and the heart of a gelid mass, all from Yggdra Forest where the cold is old enough. They are the cousins of the things Gleipnir was made from, and a key that is quenched in them can undo a fetter. You will want a dwarf to witness the forging. Everybody always does.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="1b46440f-04e1-436c-ab1e-3de300a99ac0"
+                             phrase="haggle"
+                             prompt="The svartalf smith wants your true name written in blood. You can [haggle] for a better price." />
+                <whisper-npc npcId="1b46440f-04e1-436c-ab1e-3de300a99ac0"
+                             phrase="name your price"
+                             prompt="Or tell him to [name your price] properly." />
+            </objectives>
+        </step>
+        <step id="impossible-things">
+            <title>Things That Should Not Be</title>
+            <description>Gather the svartalf's price in Yggdra Forest: the pads of a taiga cat, the breath of a frost orm and the heart of a gelid mass. Taiga cats prowl the southern edge of the forest, frost orms coil in its south-eastern corner, and gelid masses drift through its eastern woods, where a few cats and orms roam among them.</description>
+            <goal>Kill 4 taiga cats, 4 frost orms and 4 gelid masses in Yggdra Forest.</goal>
+            <objectives>
+                <kill target="taiga cat"
+                      match="name"
+                      count="4" />
+                <kill target="frost orm"
+                      match="name"
+                      count="4" />
+                <kill target="gelid mass"
+                      match="name"
+                      count="4" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_mid_cat_pads"
+                           count="1" />
+                <give-item itemId="lore_mid_orm_breath"
+                           count="1" />
+                <give-item itemId="lore_mid_gelid_heart"
+                           count="1" />
+                <message>You have the cat's silent pads, a horn fogged with the orm's last breath and a heart of ice that will not melt. Before the svartalf has them, a dwarf should see them.</message>
+            </on-complete>
+        </step>
+        <step id="dwarf-witness">
+            <title>The Dwarf's Witness</title>
+            <description>Ostaden, a dwarf of Jordheim, stands near the city's smiths. Dwarves and svartalfar are old kin and older rivals; ask him to witness the forging.</description>
+            <goal>Ask Ostaden to witness the forging in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="e461a04c-66ed-4391-bc61-86f1e3c07eaf">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A key from the dark forges? And you want a dwarf to watch the svartalf make it. Sensible. Ask me to make it [true-forged], and I will tell you why.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="true-forged">
+                        <actions>
+                            <say-to-player target="event-player">The svartalfar and the dwarves were one people once, in the old songs; they are called by the same names in half the poems, and we still argue about which of us is the elder. They went one way in the dark and we went another. What they have never learned is to forge a thing that cannot be turned against its maker. A key that unlocks a Fimbul-rune can lock one as well, and the lady who bought the chisel would pay very well for a key like that. So. Take this stone. I have cut a binding-rune on it and my own mark beside it. Give it to the svartalf with his price and make him set it in the bow of the key. Then the key will answer to Midgard and nobody else, and if he refuses to set it, you will know what he meant to do.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="e461a04c-66ed-4391-bc61-86f1e3c07eaf"
+                             phrase="true-forged"
+                             prompt="Ostaden squints at your horn and your ice. Ask him to make the key [true-forged]." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_mid_witness_rune"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="the-forging">
+            <title>Paying the Dark Elf</title>
+            <description>Bring the svartalf smith in the Svartalf Merchant Town in Gotar his price and Ostaden's witness-stone.</description>
+            <goal>Give all four items to the svartalf smith in the Svartalf Merchant Town, Gotar.</goal>
+            <objectives>
+                <deliver-item npcId="1b46440f-04e1-436c-ab1e-3de300a99ac0"
+                              itemId="lore_mid_cat_pads" />
+                <deliver-item npcId="1b46440f-04e1-436c-ab1e-3de300a99ac0"
+                              itemId="lore_mid_orm_breath" />
+                <deliver-item npcId="1b46440f-04e1-436c-ab1e-3de300a99ac0"
+                              itemId="lore_mid_gelid_heart" />
+                <deliver-item npcId="1b46440f-04e1-436c-ab1e-3de300a99ac0"
+                              itemId="lore_mid_witness_rune" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_mid_rune_key"
+                           count="1" />
+                <say npcId="1b46440f-04e1-436c-ab1e-3de300a99ac0">A dwarf's witness-stone. Of course. Ostaden always did think the worst of us, and he is usually right, which is the most irritating thing about him. Very well, it goes in the bow. There. Cat-pads in the quench, orm-breath in the bellows, ice-heart in the bit. A key of my iron with no teeth, only runes. It will undo any rune that my cousin's chisel cut, and it will do nothing at all for the very tall lady, which I suspect is going to cost me a customer. Hold it up and see where it wants to go.</say>
+            </on-complete>
+        </step>
+        <step id="the-key-pulls">
+            <title>Where the Key Pulls</title>
+            <description>Hold up the Svartalf Rune-Key and see which way it pulls.</description>
+            <goal>Use the Svartalf Rune-Key in Gotar.</goal>
+            <objectives>
+                <use-item itemId="lore_mid_rune_key" />
+            </objectives>
+            <on-complete>
+                <dialogue>The key turns in your palm like a compass needle and settles pointing north, over Svealand and Yggdra Forest, toward the high country of Jamtland. Frost creeps up the bit and the runes along it glow faintly blue. Where it points, somebody has cut a great many runes, all with the same chisel, all at once. The old maps call that country the edge of the Iron Wood. Asvor has already gone there.</dialogue>
+                <remove-item itemId="lore_mid_rune_key" count="1" />
+                <message>Its work done, the rune-key cools and cracks along its seam. You leave the pieces where it led you; svartalf work does not like to be carried home.</message>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="36750"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-mid-10-fimbul-rune-hagalaz"
+     version="1"
+     name="Fimbul-Rune Stone of Hagalaz"
+     model="126"
+     level="50"
+     size="60"
+     realm="0"
+     speed="0"
+     guild="Fimbulwinter"
+     healthMultiplier="2"
+     respawnInterval="5m">
+    <spawn regionId="240" x="643750" y="582500" z="8280" heading="0" />
+    <behaviors>
+        <aggressive aggroLevel="0" aggroRange="0" />
+    </behaviors>
+</npc>

@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-hib-01"
+       version="2"
+       name="The Four Treasures I: The Poet's Missing Verse"
+       category="Epic"
+       startNpcId="lore-hib-ciarnat-magmell"
+       minLevel="5"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="lore-hib-02">
+    <summary>Ollamh Ciarnat of the filidh has woken to find one verse gone from every mouth in Mag Mell: the verse of the four cities the Tuatha De Danann came from. Gather what the townsfolk still remember and give the lay back its words.</summary>
+    <story>The Tuatha De Danann came to Eire out of the north in a cloud, from four island cities where their druids had taught them every art: Falias, Gorias, Findias and Murias. From each city they carried one treasure. The filidh have sung that coming for longer than any king has reigned, and a lay held in that many mouths does not simply fade. Yet on the same night every singer in Mag Mell lost the same verse. Ollamh Ciarnat, master-poet of the twelfth degree, does not believe in forgetting. She believes someone sang the verse loose.</story>
+    <notes>Chapter 1 of the Hibernia Realm Chronicle, "The Four Treasures" (docs/quest-bibles/realm-lore-chronicles.md). Lore-gathering in Mag Mell, Lough Derg. Existing NPCs: Harper Cara, Eluned, Greagoir (Mag Mell), Alastriona (west road outpost). New: Ollamh Ciarnat. Hostile: skeletal minion (L3-4, Lough Derg barrows west of Mag Mell).</notes>
+    <items>
+        <item id="lore_hib_ogham_bone"
+              name="Ogham-Scored Thighbone"
+              model="497"
+              description="An old bone scored along its edge with ogham strokes. Someone cut a verse into it so that it would outlast the mouth that sang it." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+    </eligibility>
+    <giver-replies>
+        <too-low>A lay is learned one line at a time, and so is a road. Walk Mag Mell a while longer and come back to me at level {level}; the verse will still be missing, I promise you that.</too-low>
+        <completed>The four cities are back in the lay where they belong. Daithi waits for you in Tir na mBeo, if you have not gone to him already.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Ollamh Ciarnat closes her eyes and recites the lay of the Tuatha's coming. Where the four cities should be named, she falls silent.</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="lore_hib_ogham_bone"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="hear-the-ollamh">
+            <title>The Ollamh's Silence</title>
+            <description>Ollamh Ciarnat stands on the road west of Mag Mell. Hear from her what was lost.</description>
+            <goal>Speak with Ollamh Ciarnat west of Mag Mell in Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-hib-ciarnat-magmell">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Listen. "Out of the north they came, the Tuatha De Danann, in a cloud that darkened the sun three days, and they burned their ships at Sliab an Iarainn so none could turn back." I have sung that line nine hundred times. The next should name the four cities and the four masters who taught them, and it is gone. Not from me alone. From every harper in Mag Mell, on the same night. A lay held by a hundred mouths does not fade like that. It is cut. Find me the people who still carry a piece of it. Harper Cara and Eluned keep the town's songs, old Greagoir remembers more than he admits, and Alastriona at the western outpost had the lay from her grandmother.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-hib-ciarnat-magmell" />
+            </objectives>
+        </step>
+        <step id="gather-the-lines">
+            <title>Three Lines in Three Mouths</title>
+            <description>In Mag Mell, ask Harper Cara about [Falias], Eluned about [Gorias] and Greagoir about [Findias]. Each kept one line when the rest was taken.</description>
+            <goal>Whisper to Harper Cara, Eluned and Greagoir in Mag Mell, Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="73d804c3-0c5e-4b68-86cb-11b6398f3f3e">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Ollamh sent you? Then she knows too. I wake with the lay in my throat and a hole where the cities were. All I kept is the first of them. Ask me about [Falias] and I will give you what I have.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Falias">
+                        <actions>
+                            <say-to-player target="event-player">"From Falias came the Stone of Fal, that Morfessa the wise kept, and it cries aloud beneath the one who is truly king." That is all. Morfessa was the first of the four masters. The Stone was carried to Tara and called the Lia Fail, and a king who stood on it in silence was no king at all. Keep that line safe; I would not like to lose it twice.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+                <npc npcId="87f27eb4-9ddd-4b44-b177-afe187d08d8d">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You are gathering the lay? Good. I was taught it at my mother's loom and I would sooner lose a finger than a verse. Only one line of the cities is left to me. Ask me about [Gorias].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Gorias">
+                        <actions>
+                            <say-to-player target="event-player">"From Gorias came the Spear that Esras gave to Lugh, and no battle was ever won against the hand that held it." Esras was the master of Gorias. Lugh came later than the others, you understand, the youngest and the most gifted, but the spear waited for him. My mother always paused after that line. She said a spear that never misses is a heavy thing to sing about.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+                <npc npcId="100031166">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hm. Everyone in this town has been humming the same broken tune for three days. I am too old to hum. I remember the words, though, one line of them. Ask me about [Findias], if you must.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Findias">
+                        <actions>
+                            <say-to-player target="event-player">"From Findias came the Sword of Nuada, that Uiscias forged, and once it left its sheath no foe escaped it." There. Uiscias was the master of Findias. Nuada was the first king of the Tuatha in Eire, the one with the silver hand. When I was a boy the harpers sang that line slowly, as if the sword might hear them. Tell the Ollamh old Greagoir has not lost his wits yet.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="73d804c3-0c5e-4b68-86cb-11b6398f3f3e"
+                             phrase="Falias"
+                             prompt="Harper Cara kept the first line of the four cities. Ask her about [Falias]." />
+                <whisper-npc npcId="87f27eb4-9ddd-4b44-b177-afe187d08d8d"
+                             phrase="Gorias"
+                             prompt="Eluned kept the line of the second city. Ask her about [Gorias]." />
+                <whisper-npc npcId="100031166"
+                             phrase="Findias"
+                             prompt="Greagoir remembers the line of the third city. Ask him about [Findias]." />
+            </objectives>
+            <on-complete>
+                <message>Three of the four cities are found: Falias and its Stone, Gorias and its Spear, Findias and its Sword. The fourth, Murias, is still missing.</message>
+            </on-complete>
+        </step>
+        <step id="ask-alastriona">
+            <title>The Fourth City</title>
+            <description>Alastriona stands at the outpost on the western road out of Mag Mell, near the Bard of Hibernia. Ask her about [Murias].</description>
+            <goal>Whisper to Alastriona at the western outpost of Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="d9e9e959-ed50-4b72-9183-4f07da0b5796">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Ollamh's errand, is it? I heard her singing on the road this morning and stopping in the same place each time. If you want the fourth city, ask me about [Murias], though I will warn you, I have only half of it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Murias">
+                        <actions>
+                            <say-to-player target="event-player">My grandmother did not trust mouths. She cut the last line of the cities into a bone with ogham strokes, the way the old filidh did, and she was buried with it in the barrows south of here. "From Murias came..." and then nothing, for me. But the bone remembers. The barrows have not been quiet this week. Something woke the dead there, and the skeletal minions walk about with grave-goods in their hands. Put them down and bring the bone out. Do not let them keep it.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="d9e9e959-ed50-4b72-9183-4f07da0b5796"
+                             phrase="Murias"
+                             prompt="Alastriona's grandmother kept the last line. Ask her about [Murias]." />
+            </objectives>
+        </step>
+        <step id="the-restless-barrows">
+            <title>The Restless Barrows</title>
+            <description>Skeletal minions have risen from the barrows west of Mag Mell. Put three of them back to rest and search their bones for the ogham-scored thighbone.</description>
+            <goal>Defeat 3 skeletal minions west of Mag Mell, Lough Derg.</goal>
+            <objectives>
+                <kill target="skeletal minion"
+                      match="name"
+                      count="3" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_hib_ogham_bone"
+                           count="1" />
+                <message>The third skeleton falls apart around a thighbone whose edge is scored with fine ogham strokes.</message>
+            </on-complete>
+        </step>
+        <step id="read-the-bone">
+            <title>What the Bone Remembers</title>
+            <description>Use the Ogham-Scored Thighbone and read the strokes along its edge.</description>
+            <goal>Use the Ogham-Scored Thighbone in Lough Derg.</goal>
+            <objectives>
+                <use-item itemId="lore_hib_ogham_bone" />
+            </objectives>
+            <on-complete>
+                <play-effect effectId="7011" />
+                <dialogue>You run your thumb down the strokes and the line comes to you whole, in an old woman's voice: "From Murias came the Cauldron of the Dagda, that Semias kept, and no company ever went from it unsatisfied." Below it, cut later and deeper, is a second mark: "The lay is a lock. Who sings it backward opens what it holds."</dialogue>
+            </on-complete>
+        </step>
+        <step id="return-the-verse">
+            <title>The Verse Restored</title>
+            <description>Return to Ollamh Ciarnat on the road west of Mag Mell and give the lay back its [four cities].</description>
+            <goal>Whisper to Ollamh Ciarnat west of Mag Mell, Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-hib-ciarnat-magmell">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have the look of someone carrying a verse. Say it to me, all of it. Give me the [four cities].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="four cities">
+                        <actions>
+                            <say-to-player target="event-player">Falias and the Stone, Gorias and the Spear, Findias and the Sword, Murias and the Cauldron. There. It sits in my mouth again like a tooth that was never pulled. But listen to what the bone says beneath it: the lay is a lock. When the Tuatha went into the hills after the Milesians came, the treasures went with them, but their echoes stayed bound into Eire, and our lays are part of what binds them. Someone sang this verse loose on purpose, to find out where the echoes lie. And I have news from Tir na mBeo that frightens me more than a lost line: a stranger there claims a stone cried out beneath him and made him king. My apprentice Daithi went to see. Go to him.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="lore-hib-ciarnat-magmell"
+                             phrase="four cities"
+                             prompt="Ciarnat waits to hear the restored verse. Give her the [four cities]." />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="lore_hib_ogham_bone"
+                             count="1" />
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="750" />
+</quest>

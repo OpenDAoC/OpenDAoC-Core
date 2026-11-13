@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-alb-unmade-cutthroat"
+     version="1"
+     name="agent of the Unmade Word"
+     model="18"
+     level="31"
+     size="50"
+     realm="0"
+     speed="220"
+     guild="The Unmade Word">
+    <equipment>
+        <item slot="RightHandWeapon" model="2" color="0" />
+        <item slot="HandsArmor" model="85" color="44" />
+        <item slot="FeetArmor" model="160" color="44" />
+        <item slot="TorsoArmor" model="156" color="0" />
+        <item slot="Cloak" model="57" color="0" />
+        <item slot="LegsArmor" model="157" color="0" />
+        <item slot="ArmsArmor" model="158" color="0" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="100" aggroRange="600" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <say>She will want that back.</say>
+        </actions>
+    </on-aggro>
+</npc>

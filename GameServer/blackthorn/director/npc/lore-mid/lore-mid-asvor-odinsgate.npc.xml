@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-mid-asvor-odinsgate"
+     version="2"
+     name="Seeress Asvor"
+     model="167"
+     level="50"
+     size="48"
+     realm="2"
+     speed="0"
+     guild="Volva of Mularn"
+     thinkInterval="2000">
+    <spawn regionId="240" x="640250" y="583270" z="7994" heading="2048" />
+    <equipment>
+        <item slot="TorsoArmor" model="58" color="9" />
+        <item slot="Cloak" model="326" color="36" />
+        <item slot="TwoHandWeapon" model="327" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">This is the Gate the Allfather rides out through, at the very end. I did not think I would see it with these eyes.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>

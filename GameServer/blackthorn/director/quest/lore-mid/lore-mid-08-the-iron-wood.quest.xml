@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-mid-08"
+       version="2"
+       name="The Iron Wood"
+       category="Epic"
+       startNpcId="lore-mid-asvor-jamtland"
+       minLevel="40"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="lore-mid-09">
+    <summary>The rune-key points to the edge of the Iron Wood in Jamtland, where the old giantess bred Fenrir's kin. Learn from the gothi of Jordheim what jotun blood remembers, break through the fenrir who guard the path, and face Hrimgerd Frost-Daughter.</summary>
+    <story>The Voluspa, the seeress's prophecy that Odin himself raised a dead volva to hear, says: in the east sits the old one in the Iron Wood, and there she breeds the brood of Fenrir. The Iron Wood is the forest of the giantesses, where the trees have leaves of iron and the wolves Skoll and Hati were whelped to chase the sun and the moon. Its edge comes down into Jamtland, toward the lair the dwarves call Iarnvidiur's. The rune-key pulls there, toward a great many fresh runes cut with one chisel. Asvor is waiting on the road below Hlidskialf Faste, and for the first time since Mularn she looks afraid.</story>
+    <notes>Chapter 8: the villain's face is revealed. Kind of play: lore inquiry in Jordheim, then a push through fenrir camps to a confrontation. Iarnvidiur's Lair itself holds level 46-75 mobs, so the chapter plays at its Jamtland approaches with real level 40-45 fenrir tracker and fenrir prophet. Gythja of Skadi, Gothi of Ymir and Gothi of Hel are existing Jordheim NPCs. Hrimgerd's sending (ghost, passive) and the Iron-Wood Warden are NPC Director spawns near the tracker camp.</notes>
+    <items>
+        <item id="lore_mid_iron_talisman"
+              name="Iron-Leaf Talisman"
+              model="101"
+              description="A necklace of iron leaves, each one thin as a birch leaf and edged sharp. The fenrir prophets wear them to show they have walked in the Iron Wood." />
+    </items>
+    <giver-replies>
+        <too-low>The fenrir would eat you before you saw a single iron leaf. Come back at level {level}.</too-low>
+        <completed>You have seen her face. Now we need a law that can bind her, and there is only one people old enough to have one. Go to Hurg at Huginfel.</completed>
+    </giver-replies>
+    <eligibility>
+        <realm value="Midgard" />
+        <quest-completed questId="lore-mid-07" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="lore_mid_iron_talisman"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="the-old-one">
+            <title>The Old One in the East</title>
+            <description>Seeress Asvor waits on the road below Hlidskialf Faste in the Jamtland Mountains. Ask her about the Iron Wood.</description>
+            <goal>Ask Seeress Asvor about the Iron Wood below Hlidskialf Faste, Jamtland Mountains.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-mid-asvor-jamtland">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The key pulls you here too? It pulls me like a hook in the chest. Ask me about [the Iron Wood], and then sit down, because I am going to send you away again before I send you in.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the Iron Wood">
+                        <actions>
+                            <say-to-player target="event-player">Odin once rode down to the gates of Hel and woke a dead volva from her grave so she would tell him how the world ends. What she said is the Voluspa, and every seeress since has had it by heart. In it she says: in the east sits the old one, in the Iron Wood, and there she breeds the brood of Fenrir, and one of them will snatch the moon. The Iron Wood is the forest of the giantesses. The trees have leaves of iron, the wolves Skoll and Hati were whelped there to chase the sun and the moon across the sky, and some say the old one is Angrboda herself, who bore Loki the wolf, the serpent and Hel. Its edge comes down into these mountains. Hrimgerd is a giant's daughter, and I think she has come home to her mother's forest. Before you go in, go to the temple in Jordheim. The Gythja of Skadi, the Gothi of Ymir and the Gothi of Hel each keep a part of what the jotun blood remembers. You will need all three parts to understand her.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="lore-mid-asvor-jamtland"
+                             phrase="the Iron Wood"
+                             prompt="Asvor's staff is rimed with frost to the knuckles. Ask her about [the Iron Wood]." />
+            </objectives>
+        </step>
+        <step id="jotun-blood">
+            <title>What the Blood Remembers</title>
+            <description>In the temple of Jordheim, ask three keepers of the old stories what jotun blood remembers: the Gythja of Skadi, the Gothi of Ymir and the Gothi of Hel.</description>
+            <goal>Hear the Gythja of Skadi, the Gothi of Ymir and the Gothi of Hel in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="a599cbf9-f258-41bb-94c4-a9a83aee76a5">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You want to know about a half-giantess. Then you should know about the giantess who married into Asgard. Ask me about [Skadi].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Skadi">
+                        <actions>
+                            <say-to-player target="event-player">Skadi's father was the giant Thjazi, and the gods killed him. She put on her mail and took up her bow and walked alone to the gates of Asgard to take her blood-price. The gods did not fight her. They offered her a husband from among them, chosen by his feet alone, and they made her laugh, and Odin threw her father's eyes into the sky as two stars. She married Njord and hated the sea; he hated her mountains; they parted. She hunts on skis in the high snow to this day and we pray to her for the winter's game. Skadi is what a giant's daughter can be when the gods pay the price. Your Hrimgerd is what a giant's daughter becomes when nobody ever does.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+                <npc npcId="02b76706-0714-4734-8a09-90ed2daa9ddb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A frost-woman cutting runes into the roots? Then she remembers Ymir, and the flood. Ask me about [the rime-giants].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the rime-giants">
+                        <actions>
+                            <say-to-player target="event-player">Ymir was born of rime, and from his body came the rime-giants, the hrimthursar. When Odin and his brothers killed him, so much blood ran out of his wounds that it drowned every one of his children but one, Bergelmir, who climbed into a hollowed tree-trunk with his wife and floated away. All the frost-giants since are Bergelmir's line, and they have never forgotten that the gods built Midgard out of their grandfather's corpse and their family's drowning. They went north into the ice. A rime-giant does not die of cold. It sleeps in it. If your frost-woman means to bring the long winter early, it is so the ice will open, and what sleeps in it will wake hungry for the land that was made of their kin.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+                <npc npcId="839169de-267b-4eab-862b-b000b9402f11">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">My mistress is Hel, half living and half dead, and her mother lived in the Iron Wood. Ask me about [Angrboda].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Angrboda">
+                        <actions>
+                            <say-to-player target="event-player">Angrboda, the bringer of grief, the giantess of the Iron Wood. She lay with Loki and bore three children: Fenrir the wolf, Jormungandr the serpent and Hel. Odin had all three taken from her. He threw the serpent into the sea, where it grew until it circles the world; he gave Hel the cold kingdom of the dishonoured dead; and the gods bound the wolf. A mother in the Iron Wood who had her children taken by the gods. Do you see? There is a song in the Iron Wood about that, and it has been sung for a very long time. A half-giant daughter raised on that song would think that ending the world was simply giving the children back to their mothers.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="a599cbf9-f258-41bb-94c4-a9a83aee76a5"
+                             phrase="Skadi"
+                             prompt="The Gythja of Skadi wears a hunter's knife at her belt. Ask her about [Skadi]." />
+                <whisper-npc npcId="02b76706-0714-4734-8a09-90ed2daa9ddb"
+                             phrase="the rime-giants"
+                             prompt="The Gothi of Ymir tends a fire of salt. Ask him about [the rime-giants]." />
+                <whisper-npc npcId="839169de-267b-4eab-862b-b000b9402f11"
+                             phrase="Angrboda"
+                             prompt="The Gothi of Hel speaks very softly. Ask about [Angrboda]." />
+            </objectives>
+            <on-complete>
+                <message>A giant's daughter whose father's kin were drowned, whose mother's children were taken, and whom nobody ever paid. Return to the Jamtland Mountains, to the fenrir camps on the road into the Iron Wood.</message>
+            </on-complete>
+        </step>
+        <step id="the-trackers">
+            <title>The Wolves on the Path</title>
+            <description>Fenrir trackers guard the road into the Iron Wood at their camp north-west of Glenlock Lake in the Jamtland Mountains. Cut through them.</description>
+            <goal>Kill 5 fenrir trackers north-west of Glenlock Lake, Jamtland Mountains.</goal>
+            <objectives>
+                <kill target="fenrir tracker"
+                      match="name"
+                      count="5" />
+            </objectives>
+        </step>
+        <step id="the-prophets">
+            <title>Those Who Have Walked in Iron</title>
+            <description>The fenrir prophets who have walked in the Iron Wood camp south-west of Hlidskialf Faste in the Jamtland Mountains. Kill them and take one of their iron-leaf talismans.</description>
+            <goal>Kill 3 fenrir prophets south-west of Hlidskialf Faste, Jamtland Mountains.</goal>
+            <objectives>
+                <kill target="fenrir prophet"
+                      match="name"
+                      count="3" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_mid_iron_talisman"
+                           count="1" />
+                <message>The last prophet wore a necklace of iron leaves, thin as birch leaves and sharp along the edges.</message>
+            </on-complete>
+        </step>
+        <step id="iron-leaves">
+            <title>Leaves of Iron</title>
+            <description>Put on, or hold up, the Iron-Leaf Talisman. Those who have walked in the Iron Wood can see what walks there.</description>
+            <goal>Use the Iron-Leaf Talisman in the Jamtland Mountains.</goal>
+            <objectives>
+                <use-item itemId="lore_mid_iron_talisman" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="lore_mid_iron_talisman"
+                             count="1" />
+                <dialogue>The iron leaves ring against each other with no wind to stir them. For a moment the mountains are gone and you stand under black trees whose leaves clatter like mail, and the snow between them is printed with the tracks of bare feet, long and narrow, walking east. Then the leaves fall silent, and when you look up there is a woman standing in the snow west of Glenlock Lake, below the fenrir trackers' camp, taller than any woman should be, as pale as the frost on her shoulders, and she is looking straight at you.</dialogue>
+            </on-complete>
+        </step>
+        <step id="her-face">
+            <title>Hrimgerd Frost-Daughter</title>
+            <description>A sending of Hrimgerd Frost-Daughter stands in the snow west of Glenlock Lake, below the fenrir trackers' camp. Face her.</description>
+            <goal>Face Hrimgerd's sending west of Glenlock Lake, Jamtland Mountains.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-mid-08-hrimgerd-sending">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">So you are the one who keeps picking at my stitches. The kobolds' counter, the seithkonur's thread, my poor wolves' ribbon, my stone in the fire-country, and now a key from my own chisel-maker's cousin. You have been busy, little ash-sprout. Look at me properly. My mother is of Bergelmir's line, asleep under the ice since your gods drowned her grandfathers in Ymir's blood and built your houses out of his bones. My father was a Norseman who left her in the snow. I am the fence of frost between, and I am tired of standing in the gap. When the long winter comes, the ice opens, my mother's kin walk out, and this whole stolen country goes back to the people it was made of. That is not wickedness. That is a debt being paid. You will not stop it with a key. Go home. Or stay, and meet the one who keeps my door.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-mid-08-hrimgerd-sending" />
+            </objectives>
+            <on-complete>
+                <message>Hrimgerd's sending dissolves into blowing snow. Behind where she stood, something huge and iron-grey turns toward you: the warden of her door.</message>
+            </on-complete>
+        </step>
+        <step id="the-door-warden">
+            <title>The One Who Keeps Her Door</title>
+            <description>The Iron-Wood Warden guards the path where Hrimgerd's sending stood, west of Glenlock Lake in the Jamtland Mountains. Defeat it.</description>
+            <goal>Defeat the Iron-Wood Warden west of Glenlock Lake, Jamtland Mountains.</goal>
+            <objectives>
+                <kill mobId="lore-mid-08-iron-warden" />
+            </objectives>
+        </step>
+        <step id="report">
+            <title>The Face in the Snow</title>
+            <description>Return to Seeress Asvor on the road below Hlidskialf Faste and tell her what you saw.</description>
+            <goal>Speak with Seeress Asvor below Hlidskialf Faste, Jamtland Mountains.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-mid-asvor-jamtland">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A debt being paid. Yes. She is not wrong that there is a debt, and that is what makes her dangerous: she does not lie. But a debt is not paid by burning the house with the children inside. We cannot fight her with blades alone; she will cut runes faster than we can kill wardens. We need something that can bind her, the way Gleipnir bound the wolf. Not a chain. A law. And there is one people in Midgard whose law is older than the gods' houses and who remember what she is because they are half of it themselves. The trolls. Go to Hurg at Huginfel in West Svealand. Ask him for troll-law.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-mid-asvor-jamtland" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="48000"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

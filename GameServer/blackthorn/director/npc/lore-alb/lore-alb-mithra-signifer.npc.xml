@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-alb-mithra-signifer"
+     version="1"
+     name="Signifer Shade"
+     model="107"
+     level="16"
+     size="56"
+     realm="1"
+     speed="200"
+     guild="Cohort of the Tomb"
+     flags="1"
+     protectFromNpcAttacks="true" thinkInterval="2000">
+    <spawn regionId="21" x="28100" y="33500" z="15519" heading="1024" />
+    <equipment>
+        <item slot="LeftHandWeapon" model="60" color="0" />
+        <item slot="TwoHandWeapon" model="329" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-mid-10"
+       version="2"
+       name="Before the Gate of the Gods"
+       category="Epic"
+       startNpcId="6a3b9e17-c11e-4ad1-a626-8e7c0a0e3c76"
+       minLevel="50"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Outlawed by troll-law, Hrimgerd Frost-Daughter has gone to the one ground in Midgard the gods set themselves: Odin's Gate. Break her last Fimbul-runes, end her, and stand with Seeress Asvor while the Norns take up their spindles again.</summary>
+    <story>Every stone in Midgard that a troll ever stood in has turned from Hrimgerd, and her chisel slips on them. The only rock left to her is the rock the gods set: the high country of Odin's Gate, where the old road climbs toward the place Odin rides out from. There, on the windswept heights, she is cutting the last three Fimbul-runes into the roots where they come closest to the sky. If she finishes, the long winter comes, three winters with no summer, and the ice opens. The Gythja of Odin in Jordheim knows what the end looks like. Asvor has gone up to the Gate to see it, or to stop it.</story>
+    <notes>Chapter 10, the finale. Kind of play: a temple briefing, then an assault on three Fimbul-rune stones and Hrimgerd herself at the windswept-wraith heights of Odin's Gate (real level 50-53 windswept wraith), then the vision of the Norns and a closing at Jordheim. The Gythja of Odin and the Gothi of Tyr are existing Jordheim NPCs. Reward includes the Midgard keepsake cloak (model 326, Norse Cloak, from docs/item-icons); its stats copy the existing level 50 Midgard cloak template Cloak_of_Overcoming_Aptitude (bonus 35, +15 Strength, +9 Constitution, +40 hit points).</notes>
+    <items>
+        <item id="lore_mid_new_thread"
+              name="First Thread of the New Spinning"
+              model="537"
+              description="A single thread, warm and faintly gold, that Asvor drew out of the air at Odin's Gate when the Norns' spindles turned again." />
+        <item id="lore_mid_norn_cloak"
+              name="Mantle of the Unfrayed Thread"
+              model="326"
+              description="A Norse cloak given at Jordheim to the one who carried Seeress Asvor's questions from Mularn to the Gate of the Gods. A single gold thread is woven through the hem. It does not fray.">
+            <stats level="50"
+                   quality="100"
+                   objectType="41"
+                   itemType="26"
+                   weight="15"
+                   bonus="35"
+                   bonus1="15"
+                   bonus1Type="1"
+                   bonus2="9"
+                   bonus2Type="3"
+                   bonus3="40"
+                   bonus3Type="10"
+                   levelRequirement="50"
+                   realm="2" />
+        </item>
+    </items>
+    <giver-replies>
+        <too-low>The Gate is no place for anyone who has not yet come to their full strength. Return at level {level}.</too-low>
+        <completed>The Norns spin, the Tree drinks, and the end waits where it belongs, at the end. Wear the mantle well.</completed>
+    </giver-replies>
+    <eligibility>
+        <realm value="Midgard" />
+        <quest-completed questId="lore-mid-09" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="lore_mid_new_thread"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="the-voluspa">
+            <title>The Seeress's Prophecy</title>
+            <description>The Gythja of Odin serves in the temple of Jordheim. Ask her what the Voluspa says of the end.</description>
+            <goal>Ask the Gythja of Odin about the Voluspa in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="6a3b9e17-c11e-4ad1-a626-8e7c0a0e3c76">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The trolls' doom-stone, and the old volva's runner. I was told you would come. Odin learned the shape of the end from a seeress, so it is only right that a seeress's runner should hear it from Odin's temple before going to meet it. Ask me about [the Voluspa].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the Voluspa">
+                        <actions>
+                            <say-to-player target="event-player">Odin woke a dead volva and asked her how it ends, and she told him. Brothers will fight and kill each other. Fimbulwinter will come, three winters with no summer between. The wolf will swallow the sun. Fenrir will break Gleipnir, the serpent will rise from the sea, Surtr will ride north and Bifrost will break, and Odin will go out through his gate to the plain of Vigrid knowing he will die there, because he heard it from her. And then, she said, the earth will rise again out of the sea, green and new, and the sons of the gods will find the golden game-pieces in the grass. Odin has always known all of it. What he did with that knowledge was gather the bravest dead and wait, to make the end come as late as it can. That is all any of us can do. Not prevent it. Defer it. Before you go up to the Gate, the Gothi of Tyr would speak with you. Every binding needs a pledge.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="6a3b9e17-c11e-4ad1-a626-8e7c0a0e3c76"
+                             phrase="the Voluspa"
+                             prompt="The Gythja of Odin keeps a raven's feather in her hair. Ask her about [the Voluspa]." />
+            </objectives>
+        </step>
+        <step id="tyrs-hand">
+            <title>Every Binding Needs a Pledge</title>
+            <description>The Gothi of Tyr serves in the temple of Jordheim. Ask him what a binding costs.</description>
+            <goal>Ask the Gothi of Tyr about the pledge in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="963c55ce-4934-4655-8607-d1e196ae8641">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You are going to bind a giant's daughter at the end of the world. Then you should know what Tyr knew. Ask me about [Tyr's hand].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Tyr's hand">
+                        <actions>
+                            <say-to-player target="event-player">When the gods brought Gleipnir to the island, Fenrir looked at the thin silk ribbon and smelled the trick in it. He said he would let them tie it only if one of them put a hand in his mouth as a pledge that they meant no harm. Every god looked at his feet. Tyr, who had fed the wolf with his own hand since it was a cub, put his right hand between Fenrir's teeth. The ribbon held. The gods laughed, all except Tyr, who lost his hand. Every binding that holds is paid for by someone who knew the price and paid it anyway. Your seeress knows this. She has known it since Mularn, I think. When you see her at the Gate, do not try to talk her out of whatever she has decided to pay. It is hers to pay.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="963c55ce-4934-4655-8607-d1e196ae8641"
+                             phrase="Tyr's hand"
+                             prompt="The Gothi of Tyr holds his sword-hand behind his back, out of habit. Ask him about [Tyr's hand]." />
+            </objectives>
+        </step>
+        <step id="at-the-gate">
+            <title>The Seeress at the Gate</title>
+            <description>Seeress Asvor waits on the windswept heights of Odin's Gate, below the plateau where Hrimgerd is cutting her last runes.</description>
+            <goal>Find Seeress Asvor on the windswept heights of Odin's Gate.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-mid-asvor-odinsgate">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You came. And you heard about Tyr's hand on the way, I can see it in your face. Do not look at me like that, child; I am old and I have dreamt enough for three lifetimes. Here is how it goes. She has three runes cut into the stone of the Gate, one at each corner of the heights, and each one is a root of the Tree pulled up through the rock and frozen. The dead of the long winter are already walking up here, the windswept wraiths, drawn to the cold. Clear a way through them. Break the three rune-stones. Then she will come, because she will have nothing left to do but come. When she falls, bring me what is left, and I will do my part. Hrafn is holding the road behind us. Go.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-mid-asvor-odinsgate" />
+            </objectives>
+        </step>
+        <step id="the-winter-dead">
+            <title>The Dead of the Long Winter</title>
+            <description>The windswept wraiths crowd the heights of Odin's Gate, drawn by the cold of Hrimgerd's runes. Cut a way through them.</description>
+            <goal>Kill 5 windswept wraiths on the heights of Odin's Gate.</goal>
+            <objectives>
+                <kill target="windswept wraith"
+                      match="name"
+                      count="5" />
+            </objectives>
+        </step>
+        <step id="three-runes">
+            <title>The Last Three Runes</title>
+            <description>Hrimgerd has cut three Fimbul-runes into rune-stones at the edges of the windswept plateau of Odin's Gate. Break all three.</description>
+            <goal>Break the three Fimbul-Rune Stones around the heights of Odin's Gate.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-mid-10-fimbul-rune-isa">
+                    <on-death>
+                        <actions>
+                            <broadcast radius="2000">The rune-stone of Isa splits down the middle. Somewhere far below, a root shudders and drinks.</broadcast>
+                        </actions>
+                    </on-death>
+                </npc>
+                <npc npcId="lore-mid-10-fimbul-rune-hagalaz">
+                    <on-death>
+                        <actions>
+                            <broadcast radius="2000">The rune-stone of Hagalaz bursts into hail and is gone.</broadcast>
+                        </actions>
+                    </on-death>
+                </npc>
+                <npc npcId="lore-mid-10-fimbul-rune-nauthiz">
+                    <on-death>
+                        <actions>
+                            <broadcast radius="2000">The rune-stone of Nauthiz, need, cracks like river ice in spring.</broadcast>
+                        </actions>
+                    </on-death>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <kill mobId="lore-mid-10-fimbul-rune-isa" />
+                <kill mobId="lore-mid-10-fimbul-rune-hagalaz" />
+                <kill mobId="lore-mid-10-fimbul-rune-nauthiz" />
+            </objectives>
+            <on-complete>
+                <message>The third stone breaks. Across the heights of Odin's Gate the wind drops, and in the silence you hear bare feet on frozen stone. Hrimgerd Frost-Daughter has come to see who undid her work.</message>
+            </on-complete>
+        </step>
+        <step id="frost-daughter">
+            <title>Hrimgerd Frost-Daughter</title>
+            <description>Hrimgerd Frost-Daughter stands on the windswept plateau of Odin's Gate among the broken stones. End her.</description>
+            <goal>Defeat Hrimgerd Frost-Daughter on the heights of Odin's Gate.</goal>
+            <objectives>
+                <kill mobId="lore-mid-10-hrimgerd" />
+            </objectives>
+            <on-complete>
+                <message>Hrimgerd falls to her knees on the stone, and the frost runs out of her like water. For a moment, before she is gone, she looks very young. Bring word to Seeress Asvor.</message>
+            </on-complete>
+        </step>
+        <step id="the-norns-spin">
+            <title>The Seeress Pays</title>
+            <description>Return to Seeress Asvor on the heights of Odin's Gate.</description>
+            <goal>Speak with Seeress Asvor on the heights of Odin's Gate.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-mid-asvor-odinsgate">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">She is gone, then. Poor fence of frost. She was right about the debt, you know; I hope someone pays it some better way one day. Now my part. A seeress sees because the Norns let her look over their shoulders. I am going to give that back. I will sit the high seat one last time, here at the Gate, and go down to Urd's Well, and put my sight into the water for them to drink, so that their hands will wake. After that I will be an old woman who cannot see past tomorrow, like everyone else. Hold out your hand. When I come back, I will put the first thread of the new spinning in it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-mid-asvor-odinsgate" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_mid_new_thread"
+                           count="1" />
+                <play-effect effectId="7011" />
+                <message>Asvor sits down on the cold stone with her staff across her knees and goes very still. When she opens her eyes again they are clear and ordinary and wet, and there is a single warm gold thread lying across your palm.</message>
+            </on-complete>
+        </step>
+        <step id="the-new-spinning">
+            <title>The First Thread</title>
+            <description>Hold up the First Thread of the New Spinning on the heights of Odin's Gate.</description>
+            <goal>Use the First Thread of the New Spinning at Odin's Gate.</goal>
+            <objectives>
+                <use-item itemId="lore_mid_new_thread" />
+            </objectives>
+            <on-complete>
+                <dialogue>The thread warms in your hand, and for the space of a breath you are not on the Gate. You stand at the foot of a tree too great to see the top of, beside a well whose water is white as milk. Three women sit by it. One is old and looks back, one is in her middle years and looks at you, one is young and her face is hidden. Their spindles are turning. The old one draws water and pours it over the roots with white clay, and the frost on the wood melts and runs away into the dark. Far below, something vast and patient goes on gnawing, slow as it always has. The young one, Skuld, cuts nothing. Not today. Then the Gate comes back, the wind and the cold, and Asvor beside you saying: it is done. Take the thread to the Gythja of Odin. It belongs in Jordheim.</dialogue>
+            </on-complete>
+        </step>
+        <step id="ragnarok-deferred">
+            <title>Ragnarok Deferred</title>
+            <description>Bring the First Thread of the New Spinning to the Gythja of Odin in the temple of Jordheim.</description>
+            <goal>Give the First Thread to the Gythja of Odin in Jordheim.</goal>
+            <objectives>
+                <deliver-item npcId="6a3b9e17-c11e-4ad1-a626-8e7c0a0e3c76"
+                              itemId="lore_mid_new_thread" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="lore_mid_new_thread"
+                             count="1" />
+                <remove-item itemId="lore_mid_doom_stone"
+                             count="1" />
+                <message>The Gythja takes Hurg's doom-stone from you as well and sets it at the foot of the high seat. "The trolls' law spoke for the world," she says. "Let it rest where the gods can see it."</message>
+                <say npcId="6a3b9e17-c11e-4ad1-a626-8e7c0a0e3c76">The first thread of the new spinning. It will hang in this temple above the high seat, and every volva who comes after Asvor will touch it before she dreams. You understand what you have done? You have not stopped the end. Nobody stops the end; the dead volva told Odin so and he believed her. But you have pushed it back to where it belongs, at the end, instead of in our children's winters. That is what the gods themselves have spent every day since the world was made trying to do. The Norns spin, the Tree drinks, Nidhogg gnaws at his old slow pace, and Midgard has its summers back. Hrafn brought Asvor down from the Gate this morning. He says she asked for porridge and complained about the cold, and he has never been so glad to hear anything in his life. Take this mantle from the temple. There is one gold thread in the hem. It will not fray.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="75000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="lore_mid_norn_cloak"
+              count="1" />
+    </rewards>
+</quest>

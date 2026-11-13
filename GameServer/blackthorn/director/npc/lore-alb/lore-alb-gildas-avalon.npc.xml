@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-alb-gildas-avalon"
+     version="2"
+     name="Brother Gildas"
+     model="34"
+     level="30"
+     size="48"
+     realm="1"
+     speed="200"
+     guild="Chronicler of the Church"
+     thinkInterval="2000">
+    <spawn regionId="239" x="438000" y="652200" z="2322" heading="1024" />
+    <equipment>
+        <item slot="RightHandWeapon" model="14" color="0" />
+        <item slot="TorsoArmor" model="58" color="62" />
+        <item slot="Cloak" model="57" color="32" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <cue id="lore-alb-gildas-avalon-bark">
+        <repeat minimum="5m" maximum="9m">
+            <broadcast radius="600">Brother Gildas wraps his chronicle in oilcloth against the marsh damp.</broadcast>
+        </repeat>
+    </cue>
+</npc>

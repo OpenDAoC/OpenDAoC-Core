@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-hib-false-king"
+     version="1"
+     name="Conaire Stone-Heard"
+     model="339"
+     level="12"
+     size="50"
+     realm="0"
+     speed="220"
+     guild="The False King">
+    <equipment>
+        <item slot="RightHandWeapon" model="3" color="0" />
+        <item slot="HandsArmor" model="406" color="43" />
+        <item slot="FeetArmor" model="407" color="43" />
+        <item slot="TorsoArmor" model="403" color="39" />
+        <item slot="LegsArmor" model="404" color="39" />
+        <item slot="ArmsArmor" model="405" color="39" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="100"
+                    aggroRange="900" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <say>A satire! You would blister a king with a poet's spite? Then see what kind of king I am.</say>
+        </actions>
+    </on-aggro>
+    <on-death>
+        <actions>
+            <broadcast radius="1200">The false king dies, and the roaring in his stone falls silent.</broadcast>
+        </actions>
+    </on-death>
+</npc>

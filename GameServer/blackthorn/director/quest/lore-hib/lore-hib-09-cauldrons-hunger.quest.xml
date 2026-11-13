@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-hib-09"
+       version="3"
+       name="The Four Treasures IX: The Cauldron's Hunger"
+       category="Epic"
+       startNpcId="lore-hib-ciarnat-sheeroe"
+       minLevel="45"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="lore-hib-10">
+    <summary>The last treasure is the Cauldron of the Dagda, and its echo lies under the Ward Ruins of the Sheeroe Hills where Fiachra of the Siabra holds the glimmer in thrall. Walk into his camp the way the Dagda walked into the Fomorian camp: under truce, and hungry.</summary>
+    <story>Before the second battle of Mag Tuired the Dagda went alone to the Fomorian camp to ask for a truce. The Fomorians, who wanted to shame him, made him a porridge of eighty measures of milk and as much meal and fat, with goats and sheep and swine boiled in it, poured it into a pit in the ground, and told him that if he did not eat all of it he would die. He took a ladle big enough for a man and a woman to lie in, ate the pit to the gravel, scraped the bottom with his finger, and walked home. The Fomorians laughed at the size of his belly. They should not have. The Dagda's own cauldron, the treasure of Murias, sent no company away unsatisfied. Its echo is hungry in the way only a thing that has fed everyone can be hungry.</story>
+    <notes>Chapter 9 of the Hibernia Realm Chronicle. Infiltration: go into the Siabra-held Ward Ruins in western Sheeroe Hills under the Dagda's truce, hold the truce, speak with the Dagda's echo, then defeat Fiachra of the Siabra. Fomor City (region 180) is reached only through the unpopulated Shrouded Isles region 181 and its mobs are level 52+, so the stronghold is the Ward Ruins. Existing NPCs: Filidh Mairtin, Harper Cadwr, Murrough (Shannon Estuary). New: Ollamh Ciarnat (western Sheeroe), the Echo of the Dagda (spawned), Fiachra of the Siabra (spawned boss). Hostile: glimmer ward (L42-46, Ward Ruins, Sheeroe Hills).</notes>
+    <items>
+        <item id="lore_hib_truce_ladle"
+              name="Ladle of the Truce"
+              model="550"
+              description="A great wooden ladle carved along its handle with the Dagda's club and harp. Held up in an enemy's camp, it says: I have come to eat, not to fight." />
+        <item id="lore_hib_cauldron_echo"
+              name="Echo of the Cauldron of Murias"
+              model="632"
+              description="A cauldron no bigger than a cupped hand, black and warm. It is always a little fuller than it was a moment ago." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <quest-completed questId="lore-hib-08" />
+    </eligibility>
+    <giver-replies>
+        <too-low>Fiachra's glimmer would eat you before you reached the ruins. Come back at level {level}.</too-low>
+        <completed>All four are bound. Cethlenn will not wait now. Filidh Meilseior in Tir na Nog has the oldest copy of the lay of Mag Tuired; go to him before you go after her.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Ciarnat looks east toward the broken walls of the Ward Ruins, where the glimmer move like heat over a road.</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="lore_hib_truce_ladle"
+                     count="1" />
+        <remove-item itemId="lore_hib_cauldron_echo"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="ciarnat-in-sheeroe">
+            <title>Where the Glimmer Gather</title>
+            <description>Ollamh Ciarnat waits on the western edge of the Sheeroe Hills, west of the Ward Ruins. Hear what she has found.</description>
+            <goal>Speak with Ollamh Ciarnat west of the Ward Ruins, Sheeroe Hills.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-hib-ciarnat-sheeroe">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The glimmer are drawn to hunger the way moths are drawn to a lamp, and this week every glimmer in Sheeroe has drifted toward the Ward Ruins. The Cauldron's echo is there. Fiachra found it first. He has a camp in the ruins and the glimmer guard it for him, and we cannot sing a binding through a wall of them. I do not want you to storm it. The Dagda did not storm the Fomorian camp; he walked in under truce and ate what they gave him. Filidh Mairtin on the Shannon road knows the Dagda's tales; Harper Cadwr and old Murrough live north-west of him. Go to them first.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-hib-ciarnat-sheeroe" />
+            </objectives>
+        </step>
+        <step id="the-good-god">
+            <title>The Good God</title>
+            <description>On the southern road of the Shannon Estuary, ask Filidh Mairtin about [the Dagda].</description>
+            <goal>Whisper to Filidh Mairtin on the southern road, Shannon Estuary.</goal>
+            <npc-behaviors>
+                <npc npcId="b43faabb-b8a0-4af4-80ea-253c2110ca3a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ciarnat's companion. Every filidh from here to Tir na Nog knows your face by now. You want the Dagda. Ask me about [the Dagda], then; I could talk about him until the tide comes in twice.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the Dagda">
+                        <actions>
+                            <say-to-player target="event-player">Eochaid Ollathair, father of all, the good god. Good at everything, not good-natured, mind you. He had a club so heavy it was dragged on wheels, and one end of it killed nine men at a blow and the other end brought them back. He had a harp, Uaithne, that put the seasons in their order. And he had the cauldron from Murias, and no company ever went from it unsatisfied. The cauldron was the heart of him. A king can be given a stone and a spear and a sword; a people have to be fed. If Fiachra has the Cauldron's echo, he is not using it to feed anyone. Go and see Harper Cadwr about the porridge. That is the tale you need.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="b43faabb-b8a0-4af4-80ea-253c2110ca3a"
+                             phrase="the Dagda"
+                             prompt="Filidh Mairtin keeps the tales of the good god. Ask about [the Dagda]." />
+            </objectives>
+        </step>
+        <step id="the-porridge-pit">
+            <title>The Porridge Pit</title>
+            <description>North-west along the Shannon Estuary road, ask Harper Cadwr about the [porridge] and old Murrough about the [glimmer] at the Ward Ruins.</description>
+            <goal>Whisper to Harper Cadwr and Murrough on the western road, Shannon Estuary.</goal>
+            <npc-behaviors>
+                <npc npcId="9f112364-def8-4f2b-a020-c389a7227abd">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Mairtin sent you about the [porridge], I expect. It is my favourite of all the tales and nobody ever asks for it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="porridge">
+                        <actions>
+                            <say-to-player target="event-player">The Dagda went to the Fomorian camp alone to ask for a truce before the battle. They dug a pit and filled it with eighty measures of milk, meal and fat, goats and sheep and pigs boiled in with it, and told him eat it or die. So he ate it. With a ladle a man and a woman could lie in together. He scraped the gravel with his finger, lay down for a nap, and walked home with his belly dragging. The point of the tale is this: he went under truce, he took their test without lifting his club, and they let him walk out. They could not do otherwise; a truce taken is binding even on Fomorians. I carved this ladle for my nephew's wedding and it was too big for anything. Take it. Hold it up in Fiachra's camp. The Siabra keep the old courtesies; they will have to test you before they can touch you.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+                <npc npcId="ee511b3a-b0f1-46f4-86d5-f5f7b78c66bc">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Eh? The poet's friend. I have been out to Sheeroe. Ask me about the [glimmer] if you want to know what I saw.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="glimmer">
+                        <actions>
+                            <say-to-player target="event-player">The glimmer at the Ward Ruins are thick as midges, and the wards on the outside of them, the big ones, stand in a ring and do not move. Inside the ring, grey men. And a black pot no bigger than my two hands, set on a stone, with the grey men sitting round it, and they were eating from it, and they were getting thinner. I came straight home. Kill the wards on the outside if you have to. You will not get near the pot through them.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="9f112364-def8-4f2b-a020-c389a7227abd"
+                             phrase="porridge"
+                             prompt="Harper Cadwr knows the tale of the Dagda in the Fomorian camp. Ask about the [porridge]." />
+                <whisper-npc npcId="ee511b3a-b0f1-46f4-86d5-f5f7b78c66bc"
+                             phrase="glimmer"
+                             prompt="Murrough has been out to the Ward Ruins. Ask about the [glimmer]." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_hib_truce_ladle"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="the-outer-ring">
+            <title>The Outer Ring</title>
+            <description>Glimmer wards stand in a ring around the Ward Ruins in western Sheeroe Hills. Break the ring: defeat five glimmer wards.</description>
+            <goal>Defeat 5 glimmer wards at the Ward Ruins, Sheeroe Hills.</goal>
+            <objectives>
+                <kill target="glimmer ward"
+                      match="name"
+                      count="5" />
+            </objectives>
+            <on-complete>
+                <message>The ring of wards is broken. Through the gap you can see grey figures sitting around something small and black, and they have all turned to look at you.</message>
+            </on-complete>
+        </step>
+        <step id="under-truce">
+            <title>Under Truce</title>
+            <description>Inside the Ward Ruins, use the Ladle of the Truce to claim the Dagda's truce before the Siabra can attack.</description>
+            <goal>Use the Ladle of the Truce at the Ward Ruins, Sheeroe Hills.</goal>
+            <objectives>
+                <use-item itemId="lore_hib_truce_ladle" />
+            </objectives>
+            <on-complete>
+                <dialogue>You hold the ladle up. The grey men stop. One of them, older than the others, rises and bows exactly as low as courtesy requires and not a hair lower. "A truce in the Dagda's name," he says, "is a truce. You will be tested, guest. Sit, and do not lift a hand, and do not leave before your test is done."</dialogue>
+            </on-complete>
+        </step>
+        <step id="the-test-of-the-guest">
+            <title>The Test of the Guest</title>
+            <description>You are a guest under truce in Fiachra's camp at the Ward Ruins. Stay two minutes and endure the Siabra's test without striking a blow.</description>
+            <goal>Endure the test of the guest for two minutes at the Ward Ruins, Sheeroe Hills.</goal>
+            <on-start>
+                <message>They set the small black cauldron in front of you and tell you to eat. It is empty. You lift the ladle and it comes up full of something cold and grey. They watch you eat. Each mouthful makes you hungrier.</message>
+                <message delay="00:00:40">The Siabra lean closer. One whispers that you could stop. That no one would know. That you could take the pot and run.</message>
+                <message delay="00:01:20">You remember the Dagda scraping the gravel with his finger, and keep eating.</message>
+            </on-start>
+            <objectives>
+                <timer duration="00:02:00" />
+            </objectives>
+            <on-complete>
+                <spawn-npc-director definitionId="lore-hib-dagda-echo"
+                                    count="1"
+                                    radius="150" />
+                <dialogue>The ladle scrapes the bottom of the cauldron. The Siabra draw back as if burned. And out of the empty pot rises a huge, shabby, laughing shape with a club on wheels behind him and a harp on his back: not the Dagda, but the shape the Dagda left in the thing he loved.</dialogue>
+            </on-complete>
+        </step>
+        <step id="the-dagdas-echo">
+            <title>The Good God's Echo</title>
+            <description>The Echo of the Dagda stands before you in the Ward Ruins. Ask it the cauldron's name: [Undry].</description>
+            <goal>Whisper to the Echo of the Dagda at the Ward Ruins, Sheeroe Hills.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-hib-dagda-echo">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ha! Somebody finally finished a meal. These thin grey people have been eating out of me for a week and getting hungrier, because they ate to take, not to be fed. You ate because you were a guest. Say my cauldron's name and I will go with you. It is [Undry].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Undry">
+                        <actions>
+                            <say-to-player target="event-player">Undry. Good. Then I am yours to carry, and the Ollamh's to sing. But the one who keeps this camp is coming, and he does not keep truces he did not make. Fiachra. He sold his people's honour to the Fomorians for a mound to sit in, and now he serves a woman who will drown every mound in Eire. Pity him, if you like. Then hit him.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="lore-hib-dagda-echo"
+                             phrase="Undry"
+                             prompt="The Echo of the Dagda will go with you if you name the cauldron. Say [Undry]." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_hib_cauldron_echo"
+                           count="1" />
+                <spawn-npc-director definitionId="lore-hib-fiachra"
+                                    count="1"
+                                    radius="300" />
+                <message>The Echo of the Dagda shrinks into a black cauldron small enough to hold in one hand. A tall Siabra in silver-grey mail strides through the ruins with his blade already drawn.</message>
+            </on-complete>
+        </step>
+        <step id="fiachra-of-the-siabra">
+            <title>Fiachra of the Siabra</title>
+            <description>Fiachra, lord of the Siabra and Cethlenn's servant, has broken the truce. Defeat him in the Ward Ruins.</description>
+            <goal>Defeat Fiachra of the Siabra at the Ward Ruins, Sheeroe Hills.</goal>
+            <objectives>
+                <kill mobId="lore-hib-fiachra" />
+            </objectives>
+            <on-complete>
+                <message>Fiachra falls to his knees. "She promised us the mounds," he says, almost puzzled, and then nothing more.</message>
+            </on-complete>
+        </step>
+        <step id="the-fourth-verse">
+            <title>The Fourth Verse</title>
+            <description>Bring the Echo of the Cauldron of Murias to Ollamh Ciarnat, west of the Ward Ruins in the Sheeroe Hills.</description>
+            <goal>Give the Echo of the Cauldron to Ollamh Ciarnat, Sheeroe Hills.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-hib-ciarnat-sheeroe">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You walked out. Under truce, with the Dagda's echo, past Fiachra. Give it to me before I start crying in front of you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="lore-hib-ciarnat-sheeroe"
+                              itemId="lore_hib_cauldron_echo" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="lore_hib_truce_ladle" count="1" />
+                <message>Ciarnat takes the truce ladle from you and hangs it from her belt. "A guest-gift is returned when the feast is over. I will carry it back to the Dagda's people myself."</message>
+                <say npcId="lore-hib-ciarnat-sheeroe">"From Murias came the Cauldron of the Dagda, that Semias kept, and no company ever went from it unsatisfied." There. Four of four. The Stone sealed, the Spear bound, the Sword under guard at Druim Ligen, and the Cauldron in my verse. Cethlenn has none of the echoes now. But she has the lay, sung backward, and she has been singing it in the deep for a month, and Daithi has gone missing on the road to the Cursed Forest. She means to try without the echoes, with the lay alone, and with Daithi's voice if she can take it. I need the oldest copy of the lay of Mag Tuired, the one that tells how Lugh shut the eye. Filidh Meilseior keeps it in Tir na Nog. Go to him. I will go ahead to the Cursed Forest.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="60750" />
+</quest>

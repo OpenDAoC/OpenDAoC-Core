@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-alb-morwen"
+     version="1"
+     name="Morwen of the Unmade Word"
+     model="5"
+     level="55"
+     size="50"
+     realm="0"
+     speed="220"
+     guild="The Unmade Word"
+     healthMultiplier="4">
+    <equipment>
+        <item slot="TwoHandWeapon" model="19" color="0" />
+        <item slot="TorsoArmor" model="98" color="0" />
+        <item slot="Cloak" model="96" color="0" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="100" aggroRange="900" />
+    </behaviors>
+    <spells>
+        <spell key="lore-alb-morwen-unsaying"
+               name="Unsaying"
+               type="DirectDamage"
+               target="Enemy"
+               level="55"
+               range="1500"
+               damage="320"
+               damageType="10"
+               castTime="3"
+               clientEffect="320"
+               icon="3475"
+               power="0"
+               costPower="false"
+               isDynamic="true" />
+    </spells>
+    <on-spawn>
+        <actions>
+            <play-effect effectId="208" target="self" radius="1800" />
+        </actions>
+    </on-spawn>
+    <on-aggro>
+        <actions>
+            <say>Then I will finish it the old way. Last word first.</say>
+            <start-timer id="unsaying-delay" duration="6s" />
+        </actions>
+    </on-aggro>
+    <cue id="unsaying">
+        <conditions>
+            <in-combat />
+            <has-target />
+            <timer-elapsed id="unsaying-delay" />
+        </conditions>
+        <repeat every="12s">
+            <cast spell="lore-alb-morwen-unsaying" target="current-target" />
+        </repeat>
+    </cue>
+    <cue id="last-word" oncePerCombat="true">
+        <conditions>
+            <in-combat />
+            <health-at-or-below percent="50" />
+        </conditions>
+        <actions>
+            <say>Every oath you ever swore, I can say backward. Do you hear it? Do you feel it loosen?</say>
+            <play-effect effectId="208" target="self" radius="1800" />
+        </actions>
+    </cue>
+    <on-death>
+        <actions>
+            <broadcast radius="2000">Morwen of the Unmade Word whispers, "Then let it choose..."</broadcast>
+        </actions>
+    </on-death>
+</npc>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-mid-04-runner"
+     version="1"
+     name="Skoll-Sworn Runner"
+     model="156"
+     level="21"
+     size="50"
+     realm="0"
+     speed="180"
+     guild="Wolf-Age Cult"
+     cloakHoodUp="true">
+    <equipment>
+        <item slot="TorsoArmor" model="250" color="19" />
+        <item slot="LegsArmor" model="251" color="19" />
+        <item slot="ArmsArmor" model="252" color="19" />
+        <item slot="HandsArmor" model="253" color="19" />
+        <item slot="FeetArmor" model="254" color="19" />
+        <item slot="Cloak" model="57" color="43" />
+        <item slot="RightHandWeapon" model="578" color="0" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="100" aggroRange="600" />
+    </behaviors>
+    <state>
+        <string name="warned" initial="no" />
+    </state>
+    <on-spawn>
+        <actions>
+            <start-timer id="howl" duration="3m" />
+        </actions>
+    </on-spawn>
+    <cue id="runner-howls">
+        <conditions>
+            <timer-elapsed id="howl" />
+            <state-is name="warned" value="no" />
+        </conditions>
+        <actions>
+            <set-state name="warned" value="yes" />
+            <broadcast radius="2500">The Skoll-sworn runner throws back his head and howls. From the trees toward Fort Askheim, the den answers.</broadcast>
+            <spawn-npc-director definitionId="lore-mid-04-wolf-coat" target="self" count="2" radius="300" />
+        </actions>
+    </cue>
+    <on-aggro>
+        <actions>
+            <broadcast radius="1500">The runner snarls, "The Baron will hear of this! The wolf-age is coming, and you are standing in its road!"</broadcast>
+        </actions>
+    </on-aggro>
+    <on-death>
+        <actions>
+            <despawn-summons />
+        </actions>
+    </on-death>
+</npc>

@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-alb-10"
+       version="3"
+       name="The Pendragon Oath X: The Once and Future Oath"
+       category="Epic"
+       startNpcId="lore-alb-gildas-salisbury"
+       minLevel="50"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Morwen of the Unmade Word has gone to the Giants' Dance on Salisbury Plain to unsay the Pendragon Oath itself. Stop her at the stones with Golestandt's testimony, then carry the oath to Camelot and swear it again before the lords of the realm.</summary>
+    <story>Merlin raised the Giants' Dance on Salisbury Plain, carrying the stones out of Ireland by his art as a memorial to the Britons slain by Hengist's treachery, and there Aurelius and Uther Pendragon were laid. Kings were made there before ever Camelot had a stone. Morwen of the Unmade Word has gathered her witnesses and gone to the Dance to speak the Pendragon Oath backward over the bones of Uther, so that the land may choose again. Brother Gildas has a chronicle of everything she has unsaid, and a dragon's scale that no lie can be spoken over. You have a sword.</story>
+    <notes>Chapter 10 (finale) of the Albion Realm Chronicle. Confront Morwen at the stones (lore-alb-morwen spawned at fixed coordinates when the scale is used), then re-swear the Pendragon Oath clause by clause before three lords of Camelot City. Reward: unique keepsake cloak lore_alb_pendragon_cloak (model 3800, Albion Realm Cloak). Existing NPCs: Ron (Salisbury Plains), Sir Kenley, Sir Amren, Lord Christopher (City of Camelot). Hostiles: pendragon ardent x2 and the Shade of Uther Pendragon (Stonehenge Barrows, beneath the stones). Cloak stats mirror typical level 50 cloaks in the item table (Constitution, hit points, one resist).</notes>
+    <items>
+        <item id="lore_alb_pendragon_oath_scroll"
+              name="The Pendragon Oath"
+              model="499"
+              description="Brother Gildas's fair copy of the oath the knights of the Round Table swore every Pentecost, in his own careful hand, with room left at the bottom for a name." />
+        <item id="lore_alb_pendragon_cloak"
+              name="Pendragon Oathkeeper's Cloak"
+              model="3800"
+              description="A cloak in the colours of Albion, given by the lords of Camelot to one who swore the Pendragon Oath anew at the end of the Unmade Word. Rex quondam, rexque futurus.">
+            <stats level="50" quality="100" itemType="26" objectType="41" weight="10" bonus="35"
+                   bonus1="15" bonus1Type="3"
+                   bonus2="40" bonus2Type="10"
+                   bonus3="6" bonus3Type="18"
+                   levelRequirement="50" realm="1" />
+        </item>
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <quest-completed questId="lore-alb-09" />
+    </eligibility>
+    <giver-replies>
+        <too-low>This is the end of the chronicle, and it is no place for anyone who is not yet at the height of their strength. Come back to me at level {level}.</too-low>
+        <completed>The chronicle is finished and lodged in the library at Camelot under your name and mine. I am told I may write something else now. I find I do not know how to begin anything that is not about her.</completed>
+    </giver-replies>
+    <on-accept>
+        <remove-item itemId="lore_alb_dragon_testimony" count="1" />
+        <give-item itemId="lore_alb_dragon_testimony" count="1" />
+        <message>Brother Gildas closes your hands over the dragon's scale. "Whatever happens at the stones," he says, "I am writing it down."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="lore_alb_pendragon_oath_scroll" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="the-giants-dance">
+            <title>The Giants' Dance</title>
+            <description>Ask Ron, who camps west of the stones on Salisbury Plains, about the Giants' Dance and what has been happening there.</description>
+            <goal>Whisper to Ron near the stones on Salisbury Plains about the Giants' Dance.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-gildas-salisbury">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ron has watched the stones all week. Ask what they have seen before we go up.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="0908911e-1455-4e0e-a6c3-162eb96e9186">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You are going up to the [Giants' Dance]. I can see it in your face. Hear what it is first.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Giants' Dance">
+                        <actions>
+                            <say-to-player target="event-player">When Hengist the Saxon invited the lords of Britain to a peace feast and murdered them at table with knives hidden in his men's boots, Aurelius Ambrosius asked Merlin for a memorial worthy of them. Merlin crossed to Ireland and brought back the Giants' Dance, stones the giants had carried out of Africa for their healing, and set them up on this plain, by craft and not by strength. Aurelius was buried among them, and Uther Pendragon after him. It is the oldest crowning-place of the Britons. For seven nights now there has been a woman in grey in the middle of the ring, reading from a long list by lantern-light, and things coming up out of the barrows beneath to stand guard, and every night the ground hums a little more. They say she has woken old Uther himself down there. The beasts have left the plain. I would leave too, if I were sensible.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="0908911e-1455-4e0e-a6c3-162eb96e9186"
+                             phrase="Giants' Dance"
+                             prompt="Ron sees where you are going. Ask about the [Giants' Dance]." />
+            </objectives>
+        </step>
+        <step id="the-ring-of-guards">
+            <title>Uther's Barrow</title>
+            <description>Beneath the Giants' Dance lie the Stonehenge Barrows, where Uther Pendragon was laid. Morwen has woken his shade to be her last witness, with the pendragon ardents of his tomb as its guard. Go down into the barrows and lay them to rest before she can make the first Pendragon testify against his own son.</description>
+            <goal>Defeat 2 pendragon ardents and the Shade of Uther Pendragon in the Stonehenge Barrows.</goal>
+            <objectives>
+                <kill target="pendragon ardent" match="name" count="2" />
+                <kill target="Shade of Uther Pendragon" match="name" />
+            </objectives>
+            <on-complete>
+                <message>Uther's shade goes down with a sigh like a king setting down a crown. Above you, among the stones, a lantern burns on the ground, and the air hums like a struck bell.</message>
+            </on-complete>
+        </step>
+        <step id="lay-the-scale">
+            <title>Lay the Scale</title>
+            <description>Enter the ring of the Giants' Dance and lay Golestandt's scale on the stones, so that no lie can be spoken over them.</description>
+            <goal>Use the Scale of Golestandt's Testimony within the stones on Salisbury Plains.</goal>
+            <objectives>
+                <use-item itemId="lore_alb_dragon_testimony" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="lore_alb_dragon_testimony" count="1" />
+                <play-effect effectId="7011" />
+                <spawn-npc-director definitionId="lore-alb-morwen"
+                                    regionId="239"
+                                    x="586400"
+                                    y="584600"
+                                    z="2109"
+                                    heading="0" />
+                <dialogue>You lay the red scale on the fallen lintel. It warms the stone like a hearth. You say the dragon's words over it: failing is not the same as being false. The humming of the ground falters. Across the ring a lantern is set down, and Morwen of the Unmade Word turns from her long list to look at you. "I asked you to go home," she says. "I was almost finished. I had every witness. Do you know what you have just done? You have made the land listen to the argument instead of the verdict." She lifts her hands. "Then I will finish it the old way."</dialogue>
+            </on-complete>
+        </step>
+        <step id="the-unmade-word">
+            <title>The Unmade Word</title>
+            <description>Morwen of the Unmade Word will not be persuaded. Defeat her within the Giants' Dance on Salisbury Plains.</description>
+            <goal>Defeat Morwen of the Unmade Word at the stones on Salisbury Plains.</goal>
+            <objectives>
+                <kill mobId="lore-alb-morwen" />
+            </objectives>
+            <on-complete>
+                <dialogue>Morwen goes down on one knee among the stones, the grey cord at her wrist come undone. "You think you won an argument," she says. "You only proved it can still be made. That is all I ever wanted, you know. That the land could be asked." The last of the lantern-light goes out of her eyes, and the long list in her hand crumbles, name by name, into ash that the wind takes over Uther's barrow. The ground is quiet.</dialogue>
+            </on-complete>
+        </step>
+        <step id="the-last-entry">
+            <title>The Last Entry</title>
+            <description>Return to Brother Gildas, west of the stones on Salisbury Plains.</description>
+            <goal>Speak with Brother Gildas on Salisbury Plains.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-gildas-salisbury">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I saw it from the edge of the ring. I wrote it as it happened; my hand shook the whole time, and I have left the shaking in. Listen. She was not wholly wrong, and the chronicle will say so. The oath has failed, again and again, at Camlann and in Cotswold and in every heart that ever swore it. But the oath was never a chain. Bedivere told you: it is the road we keep walking back to. Arthur sleeps in Avalon, the old books say, the once and future king, and he will come again when Albion has need of him. I used to think that meant a man on a horse. I think now it means this: every time someone of Albion takes up the oath again of their own free will, the king returns a little. Morwen wanted the land to choose. Then let it choose. Take my copy of the oath to Camelot, and swear it before the lords, freely, with your own mouth.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-alb-gildas-salisbury" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_alb_pendragon_oath_scroll" count="1" />
+                <message>Brother Gildas gives you his fair copy of the Pendragon Oath, with a space left at the bottom for a name.</message>
+            </on-complete>
+        </step>
+        <step id="flee-treason">
+            <title>The First Clause</title>
+            <description>In the City of Camelot, Sir Kenley will hear the first clause of the oath. Find him and swear it.</description>
+            <goal>Swear the first clause before Sir Kenley in the City of Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="0fb3ce2c-c4db-4361-97c1-c7a0897bdb8f">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Brother Gildas's messenger reached the knights of Camelot before you. You have come to take up the Pendragon Oath, freely, as the knights of the Round Table did at Pentecost. It has not been sworn in Camelot in this form for a long time. I will hear the first clause. Speak it: always to [flee treason].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="flee treason">
+                        <actions>
+                            <emote name="Salute" />
+                            <say-to-player target="event-player">Always to flee treason. Not merely to refuse it when it is offered, but to turn your back and walk away from it, as Mordred's men did not. I have heard you. Go on to Sir Amren.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="0fb3ce2c-c4db-4361-97c1-c7a0897bdb8f"
+                             phrase="flee treason"
+                             prompt="Sir Kenley will hear the first clause of the Pendragon Oath. Speak it: always to [flee treason]." />
+            </objectives>
+        </step>
+        <step id="give-mercy">
+            <title>The Second Clause</title>
+            <description>Sir Amren in the City of Camelot will hear the second clause of the oath.</description>
+            <goal>Swear the second clause before Sir Amren in the City of Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="e07a5b85-615b-42ad-b98e-cc6292cd1c03">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The second clause is the hardest, and the one the dragon thought most foolish. Speak it: by no means to be cruel, but to [give mercy] unto any who asks it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="give mercy">
+                        <actions>
+                            <emote name="Bow" />
+                            <say-to-player target="event-player">To give mercy unto him that asks it, upon pain of forfeiture of the honour of knighthood. You gave it at the stones, I think; Brother Gildas wrote that you let her speak to the end. I have heard you. Take the oath to Lord Christopher for the last clause and the sealing.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="e07a5b85-615b-42ad-b98e-cc6292cd1c03"
+                             phrase="give mercy"
+                             prompt="Sir Amren will hear the second clause. Speak it: to [give mercy] unto any who asks it." />
+            </objectives>
+        </step>
+        <step id="the-sealing">
+            <title>The Once and Future Oath</title>
+            <description>Bring Brother Gildas's copy of the Pendragon Oath to Lord Christopher in the City of Camelot to swear the last clause and seal it.</description>
+            <goal>Give The Pendragon Oath to Lord Christopher in the City of Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="99992247">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You carry the oath in the brother's hand. Give it to me, and I will hear the last clause and seal it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="99992247"
+                              itemId="lore_alb_pendragon_oath_scroll" />
+            </objectives>
+            <on-complete>
+                <say npcId="99992247">The last clause, then, and say it after me: never to do outrage nor murder, and never to take up battle in a wrongful quarrel, for no law nor for any world's goods. So swore the knights of the Round Table at Pentecost, every year of Arthur's reign. So swear you now, freely, at the end of the Unmade Word. Your name is written at the foot of the brother's page, and the page goes to the library of Camelot beside his chronicle. Take this cloak in the colours of Albion. It is not a prize. It is a reminder that you are bound now, as Arthur was, to the land and not above it. Rex quondam, rexque futurus: the once and future king. When people ask what that means, tell them what Brother Gildas told you. The king returns every time one of us chooses the oath again.</say>
+                <play-effect effectId="7011" />
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic" money="75000" realmPoints="0" bountyPoints="0">
+        <item itemId="lore_alb_pendragon_cloak" count="1" />
+    </rewards>
+</quest>

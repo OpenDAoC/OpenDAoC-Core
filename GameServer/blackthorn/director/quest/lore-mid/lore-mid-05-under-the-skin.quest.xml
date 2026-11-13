@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-mid-05"
+       version="3"
+       name="Under the Skin"
+       category="Epic"
+       startNpcId="d671a94d-f35f-40bd-b802-e9564f14d060"
+       minLevel="25"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="lore-mid-06">
+    <summary>Wear a varulv's skin to walk among the werewolves of Skona Ravine, hear what the frost-woman promised them, and take the rune-stave her courier carries. For the first time, the enemy has a name.</summary>
+    <story>The oldest story of the wolf-skin is the Volsungs' own. Sigmund and his son Sinfjotli found two men asleep in a forest hut with wolf-skins hanging over them, and when they put the skins on they could not take them off for ten days, and they spoke with wolves' voices and killed like wolves. The varulv of Skona Ravine are that curse grown into a people. Aredith has lived on the Skona road for forty years and has learned their speech the hard way. She says a wolf will tell a wolf what it will never tell a man, and she knows how to make a skin that will pass.</story>
+    <notes>Chapter 5, the turn: Hrimgerd's name is first heard. Kind of play: disguise (equip-item) and eavesdropping. The bible placed this inside Varulvhamn, but the dungeon holds level 34-46 mobs, so the chapter plays among the level 23-28 werewolves of Skona Ravine outside the Varulvhamn gates. Aredith and Alina (the cursed woman of Myrkwood, scripted class Alina, human by day) are existing NPCs. Grey-Muzzle is a passive NPC Director varulv.</notes>
+    <items>
+        <item id="lore_mid_raw_pelt"
+              name="Raw Varulv Pelt"
+              model="100"
+              description="A werewolf skulker's pelt, still warm. It smells of wet iron." />
+        <item id="lore_mid_pelt_mantle"
+              name="Varulv Pelt-Mantle"
+              model="669"
+              description="Aredith's work: a skulker's pelt cured with ash and salt and sewn into a mantle. Worn, it makes the wearer smell like one of the pack.">
+            <stats level="25"
+                   quality="100"
+                   objectType="41"
+                   itemType="26"
+                   weight="10"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_frost_stave"
+              name="Frost-Rune Stave"
+              model="543"
+              description="A rune-stave of black ash cut with Fimbul-runes, cold enough to burn. Down one side someone has signed it in the old way." />
+    </items>
+    <giver-replies>
+        <too-low>The varulv of Skona would smell the fear on you before the skin. Come back at level {level}.</too-low>
+        <completed>Hrimgerd Frost-Daughter. I have said her name to the fire every night since, so the fire knows it too. Sydney at Fort Veldon watches the road to Muspelheim; that is where the stave points.</completed>
+    </giver-replies>
+    <eligibility>
+        <realm value="Midgard" />
+        <quest-completed questId="lore-mid-04" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="lore_mid_raw_pelt"
+                     count="1" />
+        <remove-item itemId="lore_mid_pelt_mantle"
+                     count="1" />
+        <remove-item itemId="lore_mid_frost_stave"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="the-wolf-skins">
+            <title>The Volsungs' Curse</title>
+            <description>Aredith lives on the Skona road in south-western Myrkwood Forest. Ask her about the wolf-skins.</description>
+            <goal>Ask Aredith about the wolf-skins on the Skona road, Myrkwood Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="d671a94d-f35f-40bd-b802-e9564f14d060">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hrafn's runner, with Myrkwood's blood still on your boots. He told me about the ribbon. So now you want to know about [the wolf-skins].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the wolf-skins">
+                        <actions>
+                            <say-to-player target="event-player">Sigmund the Volsung and his son found two men asleep in a hut in the forest, and over them hung two wolf-skins. The men were kings' sons under a spell, who could only be men again every tenth day. Sigmund and Sinfjotli put the skins on, and the skins would not come off. For ten days they ran as wolves and spoke as wolves, and Sigmund bit his own son through the throat in a rage. When they could finally take the skins off, they burned them. Not everyone burns them. The varulv of Skona Ravine are what came of the skins nobody burned, a people who live under the curse and hand it on with their teeth. They are not stupid and they are not all savage. They talk, in the pack-speech, and a varulv will tell another varulv what it would never tell a man. I can make you a skin that will pass. But first go and see Alina, north-east of here in the forest. Go by daylight. She will tell you what the varulv have been promised, if she can bear to.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="d671a94d-f35f-40bd-b802-e9564f14d060"
+                             phrase="the wolf-skins"
+                             prompt="Aredith is scraping a hide on a frame. Ask her about [the wolf-skins]." />
+            </objectives>
+        </step>
+        <step id="alina">
+            <title>The Woman Who Turns</title>
+            <description>Alina lives in the woods north-east of Aredith in Myrkwood Forest. She was bitten and turns at night; find her by daylight and ask what the varulv promised.</description>
+            <goal>Speak with Alina by daylight in the woods of southern Myrkwood Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="892843f8-a5c1-4fcc-a8b4-73b7aa205b7e">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Aredith sent you. Then you know what I am at night. I remember it in pieces, the way you remember a fever. Last winter, when I ran with them, the old ones of the pack were talking about a woman. Not a varulv. A tall woman who walked into the Northern Werewolf Hall barefoot over the frost and the pack did not touch her. She told them she could free them of the moon. That under the long winter there would be no moon to call them, because the wolves would swallow it, and then a varulv could stay a wolf forever and never wake up ashamed. They loved her for it. Some nights I loved her for it too. That is the worst of what I have to tell you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="892843f8-a5c1-4fcc-a8b4-73b7aa205b7e" />
+            </objectives>
+        </step>
+        <step id="a-skin-that-passes">
+            <title>A Skin That Passes</title>
+            <description>Aredith needs a fresh pelt to make a disguise. Kill werewolf skulkers in Skona Ravine and bring one pelt back.</description>
+            <goal>Kill 5 werewolf skulkers in Skona Ravine.</goal>
+            <objectives>
+                <kill target="werewolf skulker"
+                      match="name"
+                      count="5" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_mid_raw_pelt"
+                           count="1" />
+                <message>You take the cleanest of the skulker pelts. It is still warm, and smells of wet iron.</message>
+            </on-complete>
+        </step>
+        <step id="the-tanner">
+            <title>Ash and Salt</title>
+            <description>Bring the Raw Varulv Pelt to Aredith on the Skona road and let her cure it into a mantle.</description>
+            <goal>Give the Raw Varulv Pelt to Aredith on the Skona road, Myrkwood Forest.</goal>
+            <objectives>
+                <deliver-item npcId="d671a94d-f35f-40bd-b802-e9564f14d060"
+                              itemId="lore_mid_raw_pelt" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="lore_mid_raw_pelt"
+                             count="1" />
+                <give-item itemId="lore_mid_pelt_mantle"
+                           count="1" />
+                <say npcId="d671a94d-f35f-40bd-b802-e9564f14d060">Ash and salt and the fat of the beast itself, worked in until the skin forgets it was cut. It will not make you a wolf, the gods be thanked, but it will make you smell like one of the pack. Wear it, keep your mouth shut except for the words I give you, and if a varulv asks you whose you are, say the moon-hound's name: Managarm. They swear by him, the one who will swallow the moon. There is an old grey varulv who sits apart from the pack near the Northern Werewolf Hall; he is the one who talks.</say>
+            </on-complete>
+        </step>
+        <step id="wear-the-skin">
+            <title>Under the Skin</title>
+            <description>Put on the Varulv Pelt-Mantle before you go down into Skona Ravine.</description>
+            <goal>Wear the Varulv Pelt-Mantle.</goal>
+            <objectives>
+                <equip-item itemId="lore_mid_pelt_mantle" />
+            </objectives>
+            <on-complete>
+                <message>The mantle settles on your shoulders heavy and close. For a moment your own sweat smells strange to you.</message>
+            </on-complete>
+        </step>
+        <step id="grey-muzzle">
+            <title>Pack-Speech</title>
+            <description>Wearing the mantle, find the old varulv Grey-Muzzle who sits apart near the Northern Werewolf Hall in Skona Ravine. Answer him with the moon-hound's name.</description>
+            <goal>Answer Grey-Muzzle near the Northern Werewolf Hall, Skona Ravine.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-mid-05-grey-muzzle">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hrrh. New skin. Smells of salt still. Whose are you, cub? Say the name we swear by, or go back up the ravine before the guards smell what is under it. Say [Managarm].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Managarm">
+                        <actions>
+                            <emote name="Yes" />
+                            <say-to-player target="event-player">Managarm, moon-swallower. Good. Sit with the old one, cub, the young ones are all howling and no sense. You came for the news like the others. The frost-daughter came again before the snow. Hrimgerd, she calls herself, Hrimgerd Frost-Daughter, and her mother was of the rime-giants who went into the ice when the gods made Midgard out of Ymir. She says her mother's kin are still under the ice, waiting, and that when the long winter comes the ice will open and they will walk out into Midgard, and every varulv who helped will run free under no moon at all. She cuts the runes and sends staves to the halls, and the dens carry them down into the roots and cut where she tells them. There is a courier at the Northern Werewolf Hall now with the newest stave. Young ones think she loves us. I am old. I think she loves her mother.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="lore-mid-05-grey-muzzle"
+                             phrase="Managarm"
+                             prompt="The old grey varulv sniffs at your mantle and waits. Answer him with the moon-hound's name: [Managarm]." />
+            </objectives>
+            <on-complete>
+                <message>Hrimgerd Frost-Daughter. After three chapters of frost and spindles and howls, the enemy has a name.</message>
+            </on-complete>
+        </step>
+        <step id="the-courier">
+            <title>The Newest Stave</title>
+            <description>A werewolf courier at the Northern Werewolf Hall in Skona Ravine carries Hrimgerd's newest rune-stave. Kill a courier and take it.</description>
+            <goal>Kill a werewolf courier near the Northern Werewolf Hall, Skona Ravine.</goal>
+            <objectives>
+                <kill target="werewolf courier"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_mid_frost_stave"
+                           count="1" />
+                <message>The courier carried a rune-stave of black ash, so cold it hurts to hold. One side is signed in the old way, with a name cut in runes.</message>
+            </on-complete>
+        </step>
+        <step id="the-name">
+            <title>A Name Cut in Runes</title>
+            <description>Bring the Frost-Rune Stave to Aredith on the Skona road in Myrkwood Forest.</description>
+            <goal>Give the Frost-Rune Stave to Aredith on the Skona road, Myrkwood Forest.</goal>
+            <objectives>
+                <deliver-item npcId="d671a94d-f35f-40bd-b802-e9564f14d060"
+                              itemId="lore_mid_frost_stave" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="lore_mid_frost_stave"
+                             count="1" />
+                <say npcId="d671a94d-f35f-40bd-b802-e9564f14d060">Hrimgerd. Rime-enclosure, the name means, a fence of frost. A giant's daughter's name. And a half-giant's hand: look how deep the strokes are, and how long the staves of the runes, as if she could not make herself write small. Read the end of the stave with me. Isa, Isa, Hagalaz, then a rune that does not belong to ice at all. Kenaz, the torch. Fire. She is not only cutting at the roots, she is cutting at whatever keeps the fire of Muspelheim on its own side of the world. Ice from the north and fire from the south is how the world began, in the gap between them, and it is how the poem says it ends. Asvor has gone to look at the warding stone in Muspelheim. Sydney at Fort Veldon watches that road. Go to her.</say>
+                <remove-item itemId="lore_mid_pelt_mantle" count="1" />
+                <message>Aredith holds out her hand for the pelt-mantle. "Give it here. A skin like that wants to stay on, and I will not have it learning your shape." She throws it on her fire.</message>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="18750"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

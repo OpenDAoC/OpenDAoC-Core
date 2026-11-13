@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-alb-09"
+       version="3"
+       name="The Pendragon Oath IX: The Dragon's Witness"
+       category="Epic"
+       startNpcId="lore-alb-gildas-dartmoor"
+       minLevel="45"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="lore-alb-10">
+    <summary>Golestandt, the great wyrm of Dartmoor, never swore to any king, and so his account of Arthur's reign is the only one in Albion no oath has coloured. Morwen wants it as her last witness. Earn a parley with the dragon-kin of Dartmoor and pass their trial before she does.</summary>
+    <story>Pendragon means chief dragon. Uther took the name from a comet shaped like a dragon, and Arthur fought under the red dragon of Britain that Merlin saw, as a boy, battling the white dragon beneath Vortigern's tower. But the dragons of Albion are older than any banner, and they swear to nothing; oaths are a thing for short-lived creatures who need them. On the high moor of Dartmoor the great wyrm Golestandt has watched the realm for longer than anyone can count. If any creature saw Camlann without an oath's colour on its eyes, it is he.</story>
+    <notes>Chapter 9 of the Albion Realm Chronicle. Parley and trial: a deed (kill granite giant gatherer x5), a riddle (whisper), and a proving fight against Tegbuk, before the dragon-kin speaker (lore-alb-dragonkin-speaker) gives Golestandt's account. Existing NPCs: Eva Aldar, Seysild Aldar, Blair Aldar.</notes>
+    <items>
+        <item id="lore_alb_dragon_testimony"
+              name="Scale of Golestandt's Testimony"
+              model="106"
+              description="A single scale of dark red, larger than a shield-boss and warm to the touch. The dragon-kin say a scale given freely carries the wyrm's word, and that no lie can be spoken over it." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <quest-completed questId="lore-alb-08" />
+    </eligibility>
+    <giver-replies>
+        <too-low>Dragons do not parley with the half-grown. Come back to me at level {level}.</too-low>
+        <completed>We have the dragon's word, warm as a hearthstone. She has gone to Salisbury. Everything ends at the stones, and then at Camelot. Meet me on Salisbury Plains, west of the stones.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Brother Gildas, for the first time since Cotswold, does not take out his chronicle. "Dragons dislike being written down," he says.</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="lore_alb_dragon_testimony" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="the-chief-dragon">
+            <title>The Chief Dragon</title>
+            <description>Ask Eva Aldar, the healer at Cornwall Station north of Dartmoor, about Golestandt.</description>
+            <goal>Whisper to Eva Aldar at Cornwall Station about Golestandt.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-gildas-dartmoor">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Aldars of Cornwall Station have lived in the dragon's shadow for generations. Ask Eva Aldar about Golestandt before we go any nearer.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="960ee797-d403-491a-887f-9bc2e5024af9">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You are looking up at the high moor. Everyone does, the first week. You want to know about [Golestandt].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Golestandt">
+                        <actions>
+                            <say-to-player target="event-player">The great wyrm of Albion. He was old when the Romans came; he watched the legions march and the legions leave. When Merlin was a fatherless boy he showed King Vortigern two dragons fighting in a pool beneath his tower, red and white, and said the red was the Britons and would win in the end. Uther took the name Pendragon, chief dragon, and Arthur carried the red dragon on his banner his whole reign. People here say Golestandt let them. A dragon swears nothing, owes nothing, and forgets nothing. If you want the truth about Arthur's reign with no oath bent into it, he is the only one who has it, and his kin guard it. Speak with my brother Seysild Aldar at the forge about how one approaches them, and do not go up unprepared.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="960ee797-d403-491a-887f-9bc2e5024af9"
+                             phrase="Golestandt"
+                             prompt="Eva Aldar has watched many travellers look up at the high moor. Ask about [Golestandt]." />
+            </objectives>
+        </step>
+        <step id="how-to-approach">
+            <title>How to Approach a Dragon</title>
+            <description>Ask Seysild Aldar, the smith at Cornwall Station, how one earns a hearing from the dragon-kin.</description>
+            <goal>Speak with Seysild Aldar at Cornwall Station.</goal>
+            <npc-behaviors>
+                <npc npcId="33f6808a-79d9-433b-9e7d-ea7787610212">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Approach the dragon-kin? Do not bring them a promise. A promise is the one thing a dragon despises, because it is only words about tomorrow. Bring them a deed. The granite giant gatherers of the moor have been troubling the wyrm's hunting grounds; a dragon notices who clears his ground. Do that, and then go up to the speaker of his kin and stand there and wait. And whatever it asks you, answer honestly. They can smell a lie.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="33f6808a-79d9-433b-9e7d-ea7787610212" />
+            </objectives>
+        </step>
+        <step id="a-deed-not-a-promise">
+            <title>A Deed, Not a Promise</title>
+            <description>Clear the granite giant gatherers from the dragon's hunting grounds in central Dartmoor.</description>
+            <goal>Defeat 5 granite giant gatherers in Dartmoor.</goal>
+            <objectives>
+                <kill target="granite giant gatherer" match="name" count="5" />
+            </objectives>
+            <on-complete>
+                <message>High on the moor, something enormous shifts its weight. A long shadow slides across the heather and away. You have been noticed.</message>
+            </on-complete>
+        </step>
+        <step id="the-speaker-of-the-kin">
+            <title>The Speaker of the Kin</title>
+            <description>Go up the high moor of south Dartmoor, toward Golestandt's lair, and stand before Ysgarn the Dragonsworn, the speaker of his kin. Do not go on to the lair itself.</description>
+            <goal>Speak with Ysgarn the Dragonsworn on the high moor of south Dartmoor.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-dragonkin-speaker">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You cleared our ground and did not boast of it. The great one saw. You want his account of the king with the red banner. You are the second this season. The first was a woman who brought nothing and asked for everything, and the great one gave her the truth, which was not what she asked for. Before I give you anything, you will answer a question the old way. Go down to the Aldars at Cornwall Station and learn how we ask, if you do not know. Then come back.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-alb-dragonkin-speaker" />
+            </objectives>
+        </step>
+        <step id="the-old-way">
+            <title>The Old Way</title>
+            <description>The dragon-kin ask riddles. Blair Aldar at Cornwall Station knows the one they ask of oath-takers.</description>
+            <goal>Speak with Blair Aldar at Cornwall Station about the riddle.</goal>
+            <npc-behaviors>
+                <npc npcId="837d8387-f392-4f13-8b36-91b64ee788a2">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The speaker sent you to learn the old way? Then you are luckier than most. It asks every man of Albion the same riddle, my grandfather said, and he went up the moor twice, because it is the only thing about us a dragon finds interesting. What is it that a dragon never gives, a king gives every day, and men break more often than bread? Think about what you have been chasing across this whole realm, and you will not need me to tell you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="837d8387-f392-4f13-8b36-91b64ee788a2" />
+            </objectives>
+        </step>
+        <step id="the-riddle">
+            <title>The Riddle</title>
+            <description>Return to Ysgarn the Dragonsworn, the speaker of Golestandt's kin, and answer the riddle.</description>
+            <goal>Answer Ysgarn the Dragonsworn's riddle in Dartmoor.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-dragonkin-speaker">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">What is it that a dragon never gives, a king gives every day, and men break more often than bread?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="an oath">
+                        <actions>
+                            <say-to-player target="event-player">An oath. Yes. And you did not flinch saying it, though you have spent a year watching oaths break. One thing more. The great one gives his account only to those who can stand on the moor. Tegbuk walks our ground and has never been driven off. Drive it off, and you are heard.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="lore-alb-dragonkin-speaker"
+                             phrase="an oath"
+                             prompt="The speaker asks: what does a dragon never give, a king give every day, and men break more often than bread? Answer: [an oath]." />
+            </objectives>
+        </step>
+        <step id="stand-on-the-moor">
+            <title>Stand on the Moor</title>
+            <description>Prove you can stand on the dragon's moor. Defeat the granite giant Tegbuk, who walks central Dartmoor.</description>
+            <goal>Defeat Tegbuk in Dartmoor.</goal>
+            <objectives>
+                <kill target="Tegbuk" match="name" />
+            </objectives>
+            <on-complete>
+                <message>Somewhere above the clouds a voice like a landslide laughs once, briefly, and is silent.</message>
+            </on-complete>
+        </step>
+        <step id="the-dragons-account">
+            <title>The Dragon's Account</title>
+            <description>You have been heard. Return to Ysgarn the Dragonsworn and ask for the great wyrm's account.</description>
+            <goal>Whisper to Ysgarn the Dragonsworn in Dartmoor about Golestandt's account.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-dragonkin-speaker">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The great one laughed. He has not laughed since the red banner fell. Ask for [the account], and I will give it in his words.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the account">
+                        <actions>
+                            <say-to-player target="event-player">These are his words. I watched the boy-king kneel on the high places of this island and give himself to the land, and the land took him, as it has taken few. I watched him bind his knights with an oath I thought foolish: to be merciful, when mercy is weakness; to be faithful, when faith is a short creature's trick. I watched it hold for a lifetime of men. I watched it fail at Camlann, and I watched the last knight throw the sword into the water anyway, weeping, because he had sworn. The woman asked me whether the oath failed. I told her yes. She smiled. Then I told her the rest: that I have watched this island for a thousand years and no other thing short-lived men made ever held so long, and that failing is not the same as being false. She stopped smiling. She said a dragon could not understand freedom. I said a dragon understands nothing else, and that is why I have never been anyone's king. Take this scale. Lay it on her stones and say my words over it, and she will not be able to unsay them.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="lore-alb-dragonkin-speaker"
+                             phrase="the account"
+                             prompt="The speaker will give Golestandt's account in his own words. Ask for [the account]." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_alb_dragon_testimony" count="1" />
+            </on-complete>
+        </step>
+        <step id="ninth-entry">
+            <title>The Ninth Entry</title>
+            <description>Bring Golestandt's testimony to Brother Gildas at Cornwall Station.</description>
+            <goal>Report to Brother Gildas at Cornwall Station.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-gildas-dartmoor">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Failing is not the same as being false. A dragon said that. I am going to write it in letters an inch high. Now listen. Morwen has her witnesses: a herald's token, a legion, a druid, a lake, a drowned court, a charter, a traitor's ledger, a battlefield, and a dragon who told her the oath failed. She will take them to the stones on Salisbury Plain, the Giants' Dance that Merlin raised as a tomb for the Britons, where Uther lies, where the old kings were made. There she means to unsay the Pendragon Oath itself, and let the land choose again. Keep that scale safe. When you are ready, meet me on Salisbury Plains, west of the stones. And bring your sword. I do not think she will be persuaded by a chronicle.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-alb-gildas-dartmoor" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="epic" money="60750" realmPoints="0" bountyPoints="0" />
+</quest>

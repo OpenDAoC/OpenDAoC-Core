@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-hib-lost-tribe-exile"
+     version="1"
+     name="Exile of Treibh Caillte"
+     model="288"
+     level="30"
+     size="50"
+     realm="3"
+     speed="150"
+     guild="The Lost Tribe">
+    <spawn regionId="241"
+           x="295300"
+           y="705300"
+           z="6456"
+           heading="3072" />
+    <equipment>
+        <item slot="TwoHandWeapon" model="16" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

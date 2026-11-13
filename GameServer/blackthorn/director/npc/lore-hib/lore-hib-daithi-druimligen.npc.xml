@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-hib-daithi-druimligen"
+     version="2"
+     name="Daithi"
+     model="302"
+     level="20"
+     size="50"
+     realm="3"
+     speed="200"
+     guild="Apprentice to the Ollamh">
+    <spawn regionId="241"
+           x="338474" y="421769" z="5363"
+           heading="1024" />
+    <equipment>
+        <item slot="TwoHandWeapon" model="2970" color="0" />
+        <item slot="FeetArmor" model="382" color="32" />
+        <item slot="TorsoArmor" model="378" color="30" />
+        <item slot="Cloak" model="57" color="32" />
+        <item slot="LegsArmor" model="379" color="32" />
+        <item slot="ArmsArmor" model="380" color="30" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

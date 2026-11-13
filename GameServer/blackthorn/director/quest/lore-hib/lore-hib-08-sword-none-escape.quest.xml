@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-hib-08"
+       version="2"
+       name="The Four Treasures VIII: The Sword That None Escape"
+       category="Epic"
+       startNpcId="lore-hib-daithi-druimligen"
+       minLevel="40"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="lore-hib-09">
+    <summary>Siabra riders have crossed from Connacht into Breifine carrying the echo of the Sword of Nuada wrapped in sealskin. Run them down, take it back, and look at last on the face of the woman who sent them.</summary>
+    <story>Nuada Airgetlam was the first king of the Tuatha in Eire. He lost his hand to Sreng at the first battle of Mag Tuired, and because a king must be whole he gave up the throne to Bres, who starved his people. Dian Cecht the physician made Nuada a hand of silver that moved like flesh, and Dian Cecht's son Miach did better and grew the flesh back, and for that his father killed him out of jealousy. Nuada was king again. When Lugh came, Nuada gave Lugh the leadership of the war, and at the second battle of Mag Tuired Nuada fell to Balor of the evil eye. His sword came from Findias. Once it left its sheath, no one it was drawn against escaped it.</story>
+    <notes>Chapter 8 of the Hibernia Realm Chronicle: Cethlenn reveals her face. Pursuit and ambush from Druim Ligen (Connacht) into western Breifine. No friendly NPCs stand in Emain Macha, so the chapter stays in Breifine. Existing NPCs: Guardian Selta and Wrenn Darkcloud (Druim Ligen), Dun Bolg's Warden (Dun Bolg, Breifine). New: Daithi (Druim Ligen road), Siabra Sword-Thief (spawned ambush), the Vision of Cethlenn (spawned). Hostile: bananach (L40-41, western Breifine).</notes>
+    <items>
+        <item id="lore_hib_sealskin_bundle"
+              name="Sealskin Bundle"
+              model="105"
+              description="A long bundle of black sealskin tied with seaweed cord. Something inside hums like a struck blade and does not stop." />
+        <item id="lore_hib_sword_echo"
+              name="Echo of the Sword of Findias"
+              model="674"
+              description="A hilt with no blade, cold as river ice. When you close your hand on it you feel the weight of a sword that is not there." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <quest-completed questId="lore-hib-07" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The riders who passed here were Siabra blades, not seekers. Come back at level {level}.</too-low>
+        <completed>We have three of the four. Only the Cauldron is left, and Cethlenn knows it. The Ollamh is going south to the Sheeroe Hills; she sent word for you to meet her at the Sheeroe road.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Daithi points north-east along the border road. "They went that way two nights ago. The bananach have been screaming in Breifine ever since."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="lore_hib_sealskin_bundle"
+                     count="1" />
+        <remove-item itemId="lore_hib_sword_echo"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="daithi-at-the-border">
+            <title>Riders on the Border</title>
+            <description>Daithi waits on the road south-east of Druim Ligen in Connacht. Hear what he has seen.</description>
+            <goal>Speak with Daithi south-east of Druim Ligen, Connacht.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-hib-daithi-druimligen">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Four riders, grey-faced, on horses that left no prints. One of them had a long bundle across his saddle, black sealskin, and the bundle was humming. The guards at Druim Ligen heard it too. Guardian Selta knows the old tales of Nuada better than I do, and Wrenn Darkcloud watched which way they went. The Sword is the third treasure. If Cethlenn gets it, she has as many as we do.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-hib-daithi-druimligen" />
+            </objectives>
+        </step>
+        <step id="nuada-and-the-riders">
+            <title>The Silver Hand</title>
+            <description>At Druim Ligen in Connacht, ask Guardian Selta about [Nuada] and ask Wrenn Darkcloud about the [sealskin] bundle.</description>
+            <goal>Whisper to Guardian Selta and Wrenn Darkcloud at Druim Ligen, Connacht.</goal>
+            <npc-behaviors>
+                <npc npcId="30f54d78-54e4-4194-b276-b895a2ceec4e">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The poet's boy says those riders carried the Sword of Nuada. Not the sword, he says, its echo, as if that were a small thing. Ask me about [Nuada], and you will know why it is not.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Nuada">
+                        <actions>
+                            <say-to-player target="event-player">Nuada of the silver hand. He lost the hand to Sreng of the Fir Bolg and gave up the kingship because a blemished man could not rule. Dian Cecht made him a hand of silver; Miach, the physician's son, made the flesh grow back, and his own father killed him for being the better healer. Three hundred and sixty-five herbs grew from Miach's grave. Nuada ruled again and gave the war to Lugh because Lugh was the better leader, which is a harder thing for a king to do than to fight. He died at Mag Tuired under Balor's eye. His sword was from Findias, and once drawn, no one escaped it. The echo of such a sword in a Fomor's hand would cut more than flesh. It would cut a binding.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+                <npc npcId="276c30c8-ea2f-4928-99a1-6a6bfb34f04e">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You want the riders. I watched them from the wall. Ask me about the [sealskin] and I will tell you the road.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="sealskin">
+                        <actions>
+                            <say-to-player target="event-player">Black sealskin, tied with weed. The humming carried right across the camp and set my teeth on edge. They rode north-east, over the hills into Breifine, toward Dun Bolg. The bananach were screaming that night. The war-furies always gather where a blade wants blood; follow the screaming and you will be on their trail. Ask at Dun Bolg; the keep's warden misses nothing that crosses the western valley.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="30f54d78-54e4-4194-b276-b895a2ceec4e"
+                             phrase="Nuada"
+                             prompt="Guardian Selta knows the old tales. Ask about [Nuada]." />
+                <whisper-npc npcId="276c30c8-ea2f-4928-99a1-6a6bfb34f04e"
+                             phrase="sealskin"
+                             prompt="Wrenn Darkcloud watched the riders go. Ask about the [sealskin] bundle." />
+            </objectives>
+        </step>
+        <step id="follow-the-screaming">
+            <title>Follow the Screaming</title>
+            <description>The bananach, war-spirits that gather where a blade wants blood, are screaming in the southwest of Breifine. Cut down four of them to follow the Sword's trail.</description>
+            <goal>Defeat 4 bananach in western Breifine.</goal>
+            <objectives>
+                <kill target="bananach"
+                      match="name"
+                      count="4" />
+            </objectives>
+            <on-complete>
+                <message>The fourth bananach dies with its face turned east, toward Dun Bolg. The riders passed this way.</message>
+            </on-complete>
+        </step>
+        <step id="the-warden-of-dun-bolg">
+            <title>The Warden of Dun Bolg</title>
+            <description>Dun Bolg's Warden keeps the keep of Dun Bolg in southwestern Breifine. Ask about the [riders].</description>
+            <goal>Whisper to Dun Bolg's Warden at Dun Bolg, Breifine.</goal>
+            <npc-behaviors>
+                <npc npcId="064e7502-b69b-434e-b094-68cf7ad56f94">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Dun Bolg. The fort of the Fir Bolg, the old name says, though no Fir Bolg has kept it in a thousand years. You have the look of someone hunting. Ask me about the [riders], if that is what you are after.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="riders">
+                        <actions>
+                            <say-to-player target="event-player">Four of them, camped in the hollow north-west of the keep two nights running. They do not light fires. Last night one rode on alone and three stayed, waiting for something, or someone. Go north-west into the hollow and they will find you before you find them. That is how the Siabra like it.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="064e7502-b69b-434e-b094-68cf7ad56f94"
+                             phrase="riders"
+                             prompt="Dun Bolg's Warden watches the western valley. Ask about the [riders]." />
+            </objectives>
+        </step>
+        <step id="ambush-in-the-hollow">
+            <title>Ambush in the Hollow</title>
+            <description>Go north-west from Dun Bolg into the hollow where the Siabra riders camp. They are waiting for you. Defeat the three Siabra Sword-Thieves.</description>
+            <goal>Defeat 3 Siabra Sword-Thieves in the hollow north-west of Dun Bolg, Breifine.</goal>
+            <on-start>
+                <spawn-npc-director definitionId="lore-hib-siabra-swordthief"
+                                    count="3"
+                                    regionId="241"
+                                    x="398500"
+                                    y="365500"
+                                    z="3721"
+                                    heading="1024" />
+            </on-start>
+            <objectives>
+                <kill mobId="lore-hib-siabra-swordthief"
+                      count="3" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_hib_sealskin_bundle"
+                           count="1" />
+                <message>The last Sword-Thief falls across a long bundle of black sealskin. It is humming.</message>
+            </on-complete>
+        </step>
+        <step id="unwrap-the-sealskin">
+            <title>What the Sealskin Hides</title>
+            <description>Use the Sealskin Bundle and cut it open.</description>
+            <goal>Use the Sealskin Bundle in Breifine.</goal>
+            <objectives>
+                <use-item itemId="lore_hib_sealskin_bundle" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="lore_hib_sealskin_bundle"
+                             count="1" />
+                <give-item itemId="lore_hib_sword_echo"
+                           count="1" />
+                <spawn-npc-director definitionId="lore-hib-cethlenn-vision"
+                                    count="1"
+                                    radius="200" />
+                <dialogue>Inside the sealskin is a hilt with no blade, cold as river ice. The moment you touch it, the air beside you darkens and wets, and a tall woman is standing there with seawater running off her hair onto ground that stays dry. She is not really there. She is looking at you all the same.</dialogue>
+            </on-complete>
+        </step>
+        <step id="her-face">
+            <title>Her Face</title>
+            <description>The Vision of Cethlenn stands before you in Breifine. Ask her about [Balor].</description>
+            <goal>Whisper to the Vision of Cethlenn in Breifine.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-hib-cethlenn-vision">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">So you are the one the Ollamh sends. You have my riders' blood on you and my Sword in your hand. Keep it a while. Nothing is ever kept from the sea for long. Ask me what you want to ask me. Ask me about [Balor].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Balor">
+                        <actions>
+                            <say-to-player target="event-player">My grandmother's husband. Balor of the evil eye, king of the Fomorians. As a boy he looked in at a window where his father's druids were brewing poison, and the fumes got into his eye, and ever after whatever that eye looked on died. It took four men to lift the lid with a polished handle. At Mag Tuired your Lugh, his own grandson, put a sling-stone through it, and the eye was knocked out through the back of his head and looked on the Fomorian host instead. You were taught that this was a victory. The eye did not die. It is lying in the deep, shut, waiting for someone to sing its lid open, and I have three verses of the four, sung backward, and soon the fourth. When it opens, the sea comes back over Eire, and every mound goes to the Siabra who were promised them, and every mouth that ever sang your lays goes quiet. Tell your Ollamh that Cethlenn the Younger is grateful for the map.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="lore-hib-cethlenn-vision"
+                             phrase="Balor"
+                             prompt="Cethlenn's vision is waiting for your question. Ask her about [Balor]." />
+            </objectives>
+            <on-complete>
+                <message>The vision folds in on itself like a wave going back out, and the ground where she stood is suddenly, briefly, soaked.</message>
+            </on-complete>
+        </step>
+        <step id="the-hilt-to-selta">
+            <title>The Hilt of Findias</title>
+            <description>Carry the Echo of the Sword of Findias back to Guardian Selta at Druim Ligen in Connacht.</description>
+            <goal>Give the Echo of the Sword of Findias to Guardian Selta at Druim Ligen, Connacht.</goal>
+            <objectives>
+                <deliver-item npcId="30f54d78-54e4-4194-b276-b895a2ceec4e"
+                              itemId="lore_hib_sword_echo" />
+            </objectives>
+            <on-complete>
+                <say npcId="30f54d78-54e4-4194-b276-b895a2ceec4e">Cold. Colder than a blade should be. I will keep it under guard until the Ollamh comes to sing it into its verse; Druim Ligen has held worse than this. Three verses sung backward, she said. That means she has sung them, or tried to; she has the shape of the lay even if she does not have the echoes, and she thinks one more will do. The fourth treasure is the Cauldron of the Dagda. Daithi says the Ollamh is going south, to the Sheeroe Hills, where the glimmer gather at the old ruins, and she wants you with her. Go. And keep your sword hand whole. Nuada would tell you that is worth more than a crown.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="48000" />
+</quest>

@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-hib-06"
+       version="1"
+       name="The Four Treasures VI: Night of the Siabra"
+       category="Epic"
+       startNpcId="lore-hib-ciarnat-bog"
+       minLevel="30"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="lore-hib-07">
+    <summary>Ollamh Ciarnat means to seal the Stone of Fal's echo into an old ring of stones in the Bog of Cullen, and the Siabra know the night she will do it. Ward the ring and hold it until the lay is done.</summary>
+    <story>The Siabra were of the Sidhe once, the people who went into the hollow hills when the Milesians took the surface of Eire. Not all the mounds were shared fairly. Some of the Sidhe were left with nothing but the cold places, and in the old wars a part of them went over to the Fomorians for a promise: help us, and when the sea comes back over Eire, the mounds will be yours. They never forgot the promise, even after the Fomorians were broken. Now a lord of theirs serves Cethlenn the Younger, and his blades are coming to the Bog to stop the Ollamh's song.</story>
+    <notes>Chapter 6 of the Hibernia Realm Chronicle. Hold: ward a ring in the northwestern Bog of Cullen (near the Abandoned Tent) and survive a three-minute night against summoned Siabra Nightblades. The SE Bog towns are level 46+, so the existing NPCs come from Innis Carthaig in neighbouring Lough Gur. Existing NPCs: Breachus the stable master and Blyanche the healer (Innis Carthaig). New: Ollamh Ciarnat (Bog ring), Siabra Nightblade (summoned waves). Hostile: siabra seeker (L30-31, northern Bog of Cullen).</notes>
+    <items>
+        <item id="lore_hib_rowan_wards"
+              name="Rowan Wards"
+              model="543"
+              description="Four rowan stakes bound with red thread. Rowan and red thread keep glamour from crossing a line, as every grandmother in Hibernia knows." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <quest-completed questId="lore-hib-05" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The Siabra who are coming are not scouts. Come back at level {level} or do not come at all.</too-low>
+        <completed>The Stone is sealed in the ring and the ring held. The Spear is the one that worries me now. Meet me in the Valley of Bri Leith.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Ciarnat looks at the sky. "Dusk comes early in the Bog. We have until then."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="lore_hib_rowan_wards"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="the-old-ring">
+            <title>The Old Ring</title>
+            <description>Ollamh Ciarnat waits at the old ring above the Abandoned Tent in the northwest of the Bog of Cullen. Hear her plan.</description>
+            <goal>Speak with Ollamh Ciarnat by the Abandoned Tent, Bog of Cullen.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-hib-ciarnat-bog">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Daithi told you what the knot said. Good. Then you know they are coming, and so do I, and I am going to sing anyway. These stones were raised by the Tuatha when the Stone of Fal still stood at Tara. A ring holds a verse the way a cup holds water. If I sing the Falias verse into it tonight, the Stone's echo will be sealed in the land where no glamour can lift it. The Siabra will try to stop me. They are the Sidhe who turned, who sold themselves to the Fomorians for a promise of mounds they never got. Breachus, the stable master at Innis Carthaig in Lough Gur, runs horses on the Bog road and has lost riders to their raids; ask him. And we will need rowan.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-hib-ciarnat-bog" />
+            </objectives>
+        </step>
+        <step id="rowan-and-red-thread">
+            <title>Rowan and Red Thread</title>
+            <description>Travel west to Innis Carthaig, the lake town of Lough Gur. Ask Breachus the stable master about the [Siabra raids], and ask Blyanche the healer for [rowan].</description>
+            <goal>Whisper to Breachus and Blyanche in Innis Carthaig, Lough Gur.</goal>
+            <npc-behaviors>
+                <npc npcId="43790bc3-c6c5-4d77-8f49-01a6d506ba57">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The poet's errand-runner. Half the Bog road knows by now; my riders talk. If you are going to stand in a ring at night out there, ask me about the [Siabra raids] first.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Siabra raids">
+                        <actions>
+                            <say-to-player target="event-player">I lost two riders and four horses on that road this autumn. They come in the hour after dusk, never before. Seekers first, to scout, then the blades. They do not shout and they do not run; they walk, and they fight like it costs them nothing. Their glamour will make a stone look like a man and a man look like a stone. Watch for the seekers in the north of the Bog this week. There are more than there should be. Kill the scouts before nightfall and the blades come in blind. And get rowan from Blyanche. Iron cuts them, but rowan stops their tricks.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+                <npc npcId="61083f80-fb7f-4a44-987b-22c17801d6d3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You look well enough to me. Unless you came about the [rowan]? Everyone has been asking about rowan this week.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="rowan">
+                        <actions>
+                            <say-to-player target="event-player">Rowan is the cross-tree. Its berries have a little star at the bottom, and the Sidhe cannot abide a star they did not put there. Red thread because blood is the oldest boundary there is. Take these four stakes. Drive them in a square around your ring, one to each quarter, and nothing that walks under a glamour can cross the line without the glamour falling off it. What is under the glamour may still cross, mind. That part is your business.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="43790bc3-c6c5-4d77-8f49-01a6d506ba57"
+                             phrase="Siabra raids"
+                             prompt="Breachus has lost riders on the Bog road. Ask about the [Siabra raids]." />
+                <whisper-npc npcId="61083f80-fb7f-4a44-987b-22c17801d6d3"
+                             phrase="rowan"
+                             prompt="Blyanche the healer keeps the old remedies. Ask her for [rowan]." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_hib_rowan_wards"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="blind-the-scouts">
+            <title>Blind the Scouts</title>
+            <description>Siabra seekers are scouting the north of the Bog of Cullen, east of the Abandoned Tent. Defeat three of them before dusk.</description>
+            <goal>Defeat 3 siabra seekers in the northern Bog of Cullen.</goal>
+            <objectives>
+                <kill target="siabra seeker"
+                      match="name"
+                      count="3" />
+            </objectives>
+            <on-complete>
+                <message>The third seeker dies with a silver whistle at his lips that he never got to blow. Dusk is coming. Return to the ring.</message>
+            </on-complete>
+        </step>
+        <step id="drive-the-stakes">
+            <title>The Rowan Line</title>
+            <description>Return to the old ring by the Abandoned Tent in the Bog of Cullen and use the Rowan Wards to drive the stakes at its four quarters. The night begins when the last stake goes in.</description>
+            <goal>Use the Rowan Wards at the old ring by the Abandoned Tent, Bog of Cullen.</goal>
+            <objectives>
+                <use-item itemId="lore_hib_rowan_wards" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="lore_hib_rowan_wards"
+                             count="1" />
+                <say npcId="lore-hib-ciarnat-bog">The line is drawn. Stand inside it with me. "From Falias came the Stone of Fal, that Morfessa the wise kept..." Do not let them reach me before the last word.</say>
+            </on-complete>
+        </step>
+        <step id="hold-the-ring">
+            <title>The Night of the Siabra</title>
+            <description>Ollamh Ciarnat is singing the Stone's verse into the ring. Hold the ring by the Abandoned Tent until her lay is done, and cut down the Siabra Nightblades that come out of the dark.</description>
+            <goal>Hold the ring for three minutes and defeat 6 Siabra Nightblades, Bog of Cullen.</goal>
+            <on-start>
+                <message>The light goes out of the Bog all at once. Shapes walk toward the ring from every side, and their faces are your friends' faces until they reach the rowan line.</message>
+                <spawn-npc-director definitionId="lore-hib-siabra-nightblade"
+                                    count="2"
+                                    radius="450" />
+                <spawn-npc-director definitionId="lore-hib-siabra-nightblade"
+                                    count="2"
+                                    radius="450"
+                                    delay="00:00:50" />
+                <message delay="00:01:30">A voice like cold water speaks out of the dark: "The Lady Cethlenn sends her regards to the Ollamh. Fiachra of the Siabra sends his blades."</message>
+                <spawn-npc-director definitionId="lore-hib-siabra-nightblade"
+                                    count="2"
+                                    radius="450"
+                                    delay="00:01:40" />
+            </on-start>
+            <objectives>
+                <timer duration="00:03:00" />
+                <kill mobId="lore-hib-siabra-nightblade"
+                      count="6" />
+            </objectives>
+            <on-complete>
+                <say npcId="lore-hib-ciarnat-bog">"...and it cries aloud beneath the one who is truly king." It is done. Feel that? The ground is humming. The Stone is sealed.</say>
+            </on-complete>
+        </step>
+        <step id="dawn-in-the-bog">
+            <title>Dawn in the Bog</title>
+            <description>The night is over. Speak with Ollamh Ciarnat at the ring by the Abandoned Tent.</description>
+            <goal>Speak with Ollamh Ciarnat by the Abandoned Tent, Bog of Cullen.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-hib-ciarnat-bog">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Fiachra. So her Siabra lord has a name too. We have two of the four now, the Stone sealed and the Spear bound, but I do not trust the Spear. The spearhead you brought me from the sea is still warm in my satchel, and it should not be. A binding holds only as well as the binder deserves the thing bound, and the Spear of Lugh was made for one who had every art. The old filidh said that to hold Lugh's Spear you must pass Lugh's tests. There are echoes of those tests in the Valley of Bri Leith, under the mound of Midir. Meet me there, at Ailidh's Retreat. And thank you. I could not have finished the verse alone.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-hib-ciarnat-bog" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="27000" />
+</quest>

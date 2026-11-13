@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-alb-dragonkin-speaker"
+     version="1"
+     name="Ysgarn the Dragonsworn"
+     model="32"
+     level="50"
+     size="52"
+     realm="1"
+     speed="200"
+     guild="Speaker of Golestandt's Kin"
+     protectFromNpcAttacks="true" thinkInterval="2000">
+    <spawn regionId="239" x="391000" y="750500" z="300" heading="2048" />
+    <equipment>
+        <item slot="TwoHandWeapon" model="19" color="0" />
+        <item slot="TorsoArmor" model="98" color="43" />
+        <item slot="Cloak" model="3790" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

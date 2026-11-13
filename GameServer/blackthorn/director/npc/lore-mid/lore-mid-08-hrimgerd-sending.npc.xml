@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-mid-08-hrimgerd-sending"
+     version="1"
+     name="Sending of Hrimgerd"
+     model="162"
+     level="45"
+     size="72"
+     realm="0"
+     speed="0"
+     guild="Frost-Daughter"
+     flags="1"
+     thinkInterval="2000">
+    <spawn regionId="240" x="699250" y="649000" z="3891" heading="3072" />
+    <equipment>
+        <item slot="TorsoArmor" model="245" color="0" />
+        <item slot="LegsArmor" model="246" color="0" />
+        <item slot="ArmsArmor" model="247" color="0" />
+        <item slot="HandsArmor" model="248" color="0" />
+        <item slot="FeetArmor" model="249" color="0" />
+        <item slot="Cloak" model="326" color="36" />
+        <item slot="TwoHandWeapon" model="566" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Look at me properly, little ash-sprout.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>

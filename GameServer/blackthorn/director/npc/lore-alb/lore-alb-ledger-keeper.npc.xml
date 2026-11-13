@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-alb-ledger-keeper"
+     version="1"
+     name="Cadwy the Ledger-Keeper"
+     model="32"
+     level="27"
+     size="52"
+     realm="0"
+     speed="200"
+     guild="The Unmade Word"
+     healthMultiplier="2">
+    <equipment>
+        <item slot="RightHandWeapon" model="5" color="46" />
+        <item slot="HeadArmor" model="824" color="13" />
+        <item slot="HandsArmor" model="85" color="44" />
+        <item slot="FeetArmor" model="160" color="44" />
+        <item slot="TorsoArmor" model="156" color="13" />
+        <item slot="Cloak" model="57" color="0" />
+        <item slot="LegsArmor" model="157" color="13" />
+        <item slot="ArmsArmor" model="158" color="13" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="100" aggroRange="600" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <say>My grandfather's grandfather swore to the Lord Mordred, and no one ever let him go. She did. I will not give her back.</say>
+        </actions>
+    </on-aggro>
+    <on-death>
+        <actions>
+            <broadcast radius="1200">Cadwy the Ledger-Keeper gasps, "Unsaid... and sworn again..."</broadcast>
+        </actions>
+    </on-death>
+</npc>

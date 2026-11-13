@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-alb-04"
+       version="2"
+       name="The Pendragon Oath IV: What the Lake Gave"
+       category="Epic"
+       startNpcId="lore-alb-gildas-barfog"
+       minLevel="20"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="lore-alb-05">
+    <summary>The water of Llyn Barfog has turned black, and drowned things walk its shore. Keep a vigil at the water's edge until the lake that gave Excalibur, and took it back, is able to answer you.</summary>
+    <story>Arthur's sword came out of a lake, held up by a hand in white samite, and at the end, after Camlann, Sir Bedivere threw it back and the same hand caught it. Gift and return: the plainest oath in Albion's story, sworn between a crown and the water. Brother Gildas has come to the shore of Llyn Barfog to learn whether that oath, too, has been read backward.</story>
+    <notes>Chapter 4 of the Albion Realm Chronicle. Vigil: timed hold (3 minutes) at the shore against spawned waves of lore-alb-drowned-unsworn while the lake answers. The waves spawn around the player at step start; the step starts when the player hands the vial to the Voice of the Lake, so the player is at the shore. Existing NPCs: Thomas ap Seyton, Olvryn Wynford, Gwartheg Yllyn. Hostile: cwn annwn.</notes>
+    <items>
+        <item id="lore_alb_black_water"
+              name="Vial of Black Water"
+              model="530"
+              description="Water from Llyn Barfog, dark as ink. It does not reflect your face." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <quest-completed questId="lore-alb-03" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The drowned things on the shore are beyond you yet. Come back to me at level {level}.</too-low>
+        <completed>The Lady kept her side. I did not know until now how badly I needed one oath in this land to hold. I have gone ahead to Cornwall Station; find me there when you are ready.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Brother Gildas closes his chronicle and, for once, simply looks at the water.</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="lore_alb_black_water" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="the-shepherds-report">
+            <title>The Merchant's Report</title>
+            <description>Brother Gildas asks you to hear the people who live by the lake first. Speak with Thomas ap Seyton at the Barfog Merchant House by the lake shore.</description>
+            <goal>Speak with Thomas ap Seyton at the Barfog Merchant House, Llyn Barfog.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-gildas-barfog">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Talk to the people who drink from this lake before you talk to the lake. Thomas ap Seyton saw it change. Start there.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="ff23b780-321c-4615-8eee-eee3919e17fd">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">It went black on a still night, a fortnight back. No storm, no flood. In the morning the herons had all flown and the water stood like a pane of jet. Since then there are men walking on the shore at dusk who come up out of it and do not breathe. If you want the why of it, ask Olvryn Wynford at the forge here. He remembers older tales than I do.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="ff23b780-321c-4615-8eee-eee3919e17fd" />
+            </objectives>
+        </step>
+        <step id="the-black-water">
+            <title>The Black Water</title>
+            <description>Ask Olvryn Wynford, the smith at the Barfog Merchant House, what the black water means.</description>
+            <goal>Whisper to Olvryn Wynford in Llyn Barfog about the black water.</goal>
+            <npc-behaviors>
+                <npc npcId="b514c609-0b8c-4fe6-8dee-5ea884160ac4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have been looking at the lake. Everyone does, now. Ask me about the [black water], and I will tell you what my mother told me.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="black water">
+                        <actions>
+                            <say-to-player target="event-player">My mother said Llyn Barfog has a lady, as all the deep lakes of the west do, and that the lady is courteous so long as she is answered courteously. Once she lent her white cattle, the Gwartheg y Llyn, to a farmer on this shore, and they made him rich, until he grew greedy and raised his hand to the old cow. Then the lady stood up out of the water and called them home, every one, and they walked into the lake and were gone. When a lake goes black, it is because something was asked of it that it could not give, and it has closed itself like a fist. The men who walk out of it are not hers. They are what was drowned in it over a thousand years, woken by whatever was asked. If you want to know what she was asked, you must ask about the sword. Go to Gwartheg Yllyn at the stables in the eastern hills; his family took its name from the lake's cattle, and they have kept the lake's tales longer than anyone.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="b514c609-0b8c-4fe6-8dee-5ea884160ac4"
+                             phrase="black water"
+                             prompt="Olvryn Wynford offers to tell you what the [black water] means." />
+            </objectives>
+        </step>
+        <step id="the-sword-in-the-water">
+            <title>The Sword in the Water</title>
+            <description>Ask Gwartheg Yllyn, at the stables in the eastern hills of Llyn Barfog, about Excalibur and the lake.</description>
+            <goal>Whisper to Gwartheg Yllyn at the east Llyn Barfog stables about Excalibur.</goal>
+            <npc-behaviors>
+                <npc npcId="709f76c5-290d-4c71-bdcf-744551715ec2">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Everyone in Albion knows the tale of [Excalibur], and almost everyone tells it wrong.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Excalibur">
+                        <actions>
+                            <say-to-player target="event-player">The sword from the stone was not Excalibur. That one broke. Arthur's true sword came from a lake: Merlin rowed him out, and a hand rose from the water clothed in white samite and held the blade up to him, and the Lady of the Lake asked only that he return it when its work was done. That is a bargain, friend, a sworn bargain. At the end, after Camlann, the king lay dying and told Sir Bedivere to throw the sword into the water. Twice Bedivere hid it, because it was too beautiful to lose, and twice Arthur knew he lied. The third time he threw it, and the hand rose again and caught it, and drew it under. Gift and return. The crown kept its word to the water. Now, if someone came to a lake of the west and asked the Lady to unsay that bargain, to call the gift a theft, or the return a lie, what would a lady do? I think she would close her water and say nothing at all.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="709f76c5-290d-4c71-bdcf-744551715ec2"
+                             phrase="Excalibur"
+                             prompt="Gwartheg Yllyn says almost everyone tells the tale wrong. Ask about [Excalibur]." />
+            </objectives>
+        </step>
+        <step id="draw-the-water">
+            <title>Draw the Water</title>
+            <description>When the water closed, the way to Annwn under it opened. The hounds of Annwn that run the hills of Llyn Barfog come up out of the lake with the black water still in their coats. Defeat three and wring out a vial of it.</description>
+            <goal>Defeat 3 cwn annwn in Llyn Barfog.</goal>
+            <objectives>
+                <kill target="cwn annwn" match="name" count="3" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_alb_black_water" count="1" />
+                <message>You wring the last hound's coat into a vial. The water is cold enough to ache and black as ink.</message>
+            </on-complete>
+        </step>
+        <step id="the-veiled-lady">
+            <title>The Veiled Lady</title>
+            <description>A veiled figure stands at the water's edge east of the Barfog Merchant House. Offer her the black water.</description>
+            <goal>Give the Vial of Black Water to the Voice of the Lake on the shore of Llyn Barfog.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-lake-voice">
+                    <on-interact>
+                        <actions>
+                            <emote name="No" />
+                            <say-to-player target="event-player">...</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="lore-alb-lake-voice"
+                              itemId="lore_alb_black_water" />
+            </objectives>
+            <on-complete>
+                <say npcId="lore-alb-lake-voice">You return what was taken, and ask nothing. That is courtesy. Stand with me, then, until my water clears. The drowned will come to stop it.</say>
+            </on-complete>
+        </step>
+        <step id="the-vigil">
+            <title>The Vigil</title>
+            <description>Stand at the shore of Llyn Barfog beside the Voice of the Lake until the water clears. The drowned unsworn will rise to stop you; put them down.</description>
+            <goal>Hold the shore of Llyn Barfog for 3 minutes and defeat 4 drowned unsworn.</goal>
+            <on-start>
+                <message>The black water heaves. Shapes stand up out of the shallows and wade toward the shore.</message>
+                <spawn-npc-director definitionId="lore-alb-drowned-unsworn" count="2" radius="450" />
+                <spawn-npc-director definitionId="lore-alb-drowned-unsworn" count="2" radius="450" delay="00:01:00" />
+                <message delay="00:01:00">More of the drowned break the surface.</message>
+                <spawn-npc-director definitionId="lore-alb-drowned-unsworn" count="2" radius="450" delay="00:02:00" />
+                <message delay="00:02:00">The water is paling at the centre of the lake. The last of the drowned come on.</message>
+            </on-start>
+            <objectives>
+                <timer duration="00:03:00" />
+                <kill mobId="lore-alb-drowned-unsworn" count="4" />
+            </objectives>
+            <on-complete>
+                <play-effect effectId="7011" />
+                <dialogue>The black runs out of Llyn Barfog like ink from wet cloth. The water is grey, then silver, then clear to the stones of the bottom, and for an instant you see a long shape lying down there, shining, before the light on the surface hides it.</dialogue>
+            </on-complete>
+        </step>
+        <step id="the-lake-answers">
+            <title>The Lake Answers</title>
+            <description>The water of Llyn Barfog is clear. The Voice of the Lake will speak now. Ask her about the sword's return.</description>
+            <goal>Whisper to the Voice of the Lake on the shore of Llyn Barfog.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-lake-voice">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">My water is my own again. You may ask me what you came to ask: the [sword returned].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="sword returned">
+                        <actions>
+                            <say-to-player target="event-player">I gave a sword to a young king who had not yet learned what a sword was for, and I asked one thing: give it back when the work is done. He kept that word. When he lay dying by the water, his last knight wept and lied to him twice and then obeyed, and I took the blade back from Bedivere's hand. That bargain is finished, and finished bargains are the strongest of all. A woman came to my shore under the new moon. She asked me to say that the gift had been a theft, that the crown took from the water what was never the crown's, so that she might call Arthur's whole reign a thing stolen from the land. I would not. A gift freely given and freely returned cannot be unsaid. So she spoke her unsaying into my water instead, and it went black, and the old drowned woke. She was clever. She is not wise. Tell your chronicler what she is looking for: oaths that broke badly, and the people who would be glad to be rid of them. In Cornwall there are families who swore to the wrong king a long time ago and have never been released. She will go to them next.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="lore-alb-lake-voice"
+                             phrase="sword returned"
+                             prompt="The Voice of the Lake will answer you now. Ask about the [sword returned]." />
+            </objectives>
+        </step>
+        <step id="fourth-entry">
+            <title>The Fourth Entry</title>
+            <description>Return to Brother Gildas on the shore of Llyn Barfog and tell him what the Voice of the Lake said.</description>
+            <goal>Report to Brother Gildas in Llyn Barfog.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-gildas-barfog">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Families who swore to the wrong king. There is only one wrong king in Albion's story: Mordred, who seized Camelot while Arthur fought across the sea. After Camlann his sworn men fled west into Cornwall, and their oaths were never released, only forgotten. If she means to unsay oaths, she will find willing hands among people who have carried a traitor's oath for a hundred years. She is not only arguing now. She is recruiting. Cornwall, then. I will go ahead to Cornwall Station.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-alb-gildas-barfog" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="epic" money="12000" realmPoints="0" bountyPoints="0" />
+</quest>

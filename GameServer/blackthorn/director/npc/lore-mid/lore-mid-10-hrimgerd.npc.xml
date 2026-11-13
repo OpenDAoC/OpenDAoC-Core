@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-mid-10-hrimgerd"
+     version="2"
+     name="Hrimgerd Frost-Daughter"
+     model="162"
+     level="54"
+     size="75"
+     realm="0"
+     speed="210"
+     guild="Frost-Daughter"
+     healthMultiplier="4"
+     respawnInterval="5m">
+    <spawn regionId="240" x="642550" y="581300" z="8283" heading="1024" />
+    <equipment>
+        <item slot="TorsoArmor" model="245" color="0" />
+        <item slot="LegsArmor" model="246" color="0" />
+        <item slot="ArmsArmor" model="247" color="0" />
+        <item slot="HandsArmor" model="248" color="0" />
+        <item slot="FeetArmor" model="249" color="0" />
+        <item slot="Cloak" model="326" color="36" />
+        <item slot="TwoHandWeapon" model="566" color="0" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="100" aggroRange="800" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <broadcast radius="3000">Hrimgerd Frost-Daughter says, "You broke my stones. Then I will cut the last rune in you."</broadcast>
+        </actions>
+    </on-aggro>
+    <on-death>
+        <actions>
+            <broadcast radius="3000">Hrimgerd Frost-Daughter whispers, "Tell my mother... no. Tell no one." The frost runs out of her like water.</broadcast>
+        </actions>
+    </on-death>
+</npc>

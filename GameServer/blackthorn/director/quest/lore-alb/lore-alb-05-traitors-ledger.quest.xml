@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-alb-05"
+       version="2"
+       name="The Pendragon Oath V: The Traitor's Ledger"
+       category="Epic"
+       startNpcId="lore-alb-gildas-cornwall"
+       minLevel="25"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="lore-alb-06">
+    <summary>The heirs of the men who swore to Mordred kept a ledger of their oaths, waiting for his cause to rise again. Follow a chain of informants across Cornwall to the mouth of the Catacombs of Cardova, and take the ledger from the grey woman's agent before she can call those oaths in.</summary>
+    <story>Mordred, Arthur's son by Morgause, held Camelot as regent while the king fought Lancelot across the sea, and seized the crown with forged news of Arthur's death. At Camlann father and son killed each other and the Round Table died with them. But Mordred's sworn men did not all die. Some fled west into Cornwall, and their oaths, sworn to a usurper, were never released. A ledger of those oaths, the story goes, passed from father to son. Brother Gildas is certain the woman in grey wants it.</story>
+    <notes>Chapter 5 of the Albion Realm Chronicle, the turn: the villain is first named here (Morwen of the Unmade Word). Moved from chapter 7 in the first bible draft because Lyonesse mobs are level 30-40 while Cornwall fits level 25. Pursuit: chain of three informants in Cornwall, then the hunt for her agent, Cadwy the Ledger-Keeper (lore-alb-ledger-keeper, spawned at fixed coordinates at the mouth of the Catacombs of Cardova when the step starts). Existing NPCs: Commander Hayward, Brice Yarley, Aserod Ilonus. Hostile: moor boogey (Cornwall).</notes>
+    <items>
+        <item id="lore_alb_traitors_ledger"
+              name="The Traitor's Ledger"
+              model="500"
+              description="A thick book bound in black calf, its pages ruled in columns: a name, a hand, a date, and the words I swear to the Lord Mordred. The newest entries are in a sharp young hand." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <quest-completed questId="lore-alb-04" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The men who keep Mordred's ledger kill quietly. Come back to me at level {level}.</too-low>
+        <completed>The ledger is in the Church's keeping now, and every name in it will be visited, kindly. She has a name now. I will meet you outside Caer Witrin in Avalon Marsh.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Brother Gildas has heard at Cornwall Station that strangers in grey cloaks have been crossing the moor by night.</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="lore_alb_traitors_ledger" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="mordreds-men">
+            <title>Mordred's Men</title>
+            <description>Ask Commander Hayward at Cornwall Station what became of Mordred's sworn men after Camlann.</description>
+            <goal>Whisper to Commander Hayward at Cornwall Station about Mordred.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-gildas-cornwall">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Cornwall remembers Mordred differently from Camelot. Ask Commander Hayward; people here will tell a stranger in armour what they would never tell a monk.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="c8a03e0b-cf81-4a84-94dc-f4d551c1e76e">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have the look of someone who came west to ask about [Mordred]. People do, every few years. They never like the answer.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Mordred">
+                        <actions>
+                            <say-to-player target="event-player">Camelot tells it as a tale of one traitor. It was not one. When Arthur crossed the sea to make war on Lancelot, he left Mordred regent, and Mordred forged letters saying the king was dead, and half the lords of Britain swore to him gladly, because they were tired of a war fought over a queen. When Arthur came home they met at Camlann, and a knight drew his sword to kill an adder during the parley, and both hosts took the flash of steel for treachery. By nightfall Mordred was dead on Arthur's spear and Arthur dying of Mordred's sword. Those who had sworn to Mordred and lived ran west, here, into Cornwall, and kept their heads down for a hundred years. Their oaths were never released, you understand. No one forgives a man who swore to the wrong king; they only forget him. Some families did not want to be forgotten. Go and ask Brice Yarley out at Yarley's Farm, south-west across the moor, about the strangers this season.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="c8a03e0b-cf81-4a84-94dc-f4d551c1e76e"
+                             phrase="Mordred"
+                             prompt="Commander Hayward guesses you came to ask about [Mordred]." />
+            </objectives>
+        </step>
+        <step id="the-strangers">
+            <title>The Strangers</title>
+            <description>Ask Brice Yarley at Yarley's Farm in west Cornwall about the strangers who have been seen this season.</description>
+            <goal>Speak with Brice Yarley at Yarley's Farm, west Cornwall.</goal>
+            <npc-behaviors>
+                <npc npcId="b4f465f8-1776-4c26-80ff-fd4e23a7a6be">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Strangers? Grey cloaks, yes. Four or five, buying lamp oil and rope by the barrel and paying in old coin. One of them was a local man I knew as a boy, Cadwy, whose family always kept to itself and kept a book nobody was let see. He had a grey cord at his wrist, knotted strangely, every turn of it backward. If you want to know what the knot means, Aserod Ilonus knows knots. And I will tell you this for free: Cadwy went down toward the Catacombs of Cardova with the oil, and he has not come up.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="b4f465f8-1776-4c26-80ff-fd4e23a7a6be" />
+            </objectives>
+        </step>
+        <step id="the-backward-knot">
+            <title>The Backward Knot</title>
+            <description>Ask Aserod Ilonus, on the road south of Cornwall Station, about the backward knot.</description>
+            <goal>Whisper to Aserod Ilonus in Cornwall about the knot.</goal>
+            <npc-behaviors>
+                <npc npcId="74252765-c644-4e2f-8ace-69ec06ed5f64">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A grey cord tied backward, every turn? You will want to know about the [knot], then.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="knot">
+                        <actions>
+                            <say-to-player target="event-player">A binding knot, tied in reverse, every turn of it. Sailors call it a liar's hitch: it looks fast and comes loose at a touch. In the old craft of Avalon, Morgana's craft, it is a sign of release. Whoever wears it has had an oath unsaid over them, and has sworn a new one to whoever unsaid it. So that is how she pays her people. She does not offer them gold. She offers them freedom from whatever they swore, and they swear to her instead. Cadwy's family carried a ledger of Mordred's oaths for a hundred years, waiting. If she has unsaid Cadwy's grandfather's oath and Cadwy has sworn to her, then every name in that ledger is hers to call in. Find him. He will be at the Catacombs of Cardova, south-west across the moor, somewhere he can work by lamp in peace.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="74252765-c644-4e2f-8ace-69ec06ed5f64"
+                             phrase="knot"
+                             prompt="Aserod Ilonus turns the grey cord over. Ask about the [knot]." />
+            </objectives>
+        </step>
+        <step id="down-into-cardova">
+            <title>Across the Moor</title>
+            <description>Cadwy's trail crosses the moor south-west of Cornwall Station toward the Catacombs of Cardova. The moor boogeys there have been stirred up by his passing; cut a way through them.</description>
+            <goal>Defeat 4 moor boogeys on the moor of Cornwall.</goal>
+            <objectives>
+                <kill target="moor boogey" match="name" count="4" />
+            </objectives>
+            <on-complete>
+                <message>Lamp oil, fresh, has been spilled along the path south-west. At the mouth of the Catacombs of Cardova, faintly, someone is reading aloud.</message>
+            </on-complete>
+        </step>
+        <step id="the-ledger-keeper">
+            <title>The Ledger-Keeper</title>
+            <description>Cadwy the Ledger-Keeper sits at the mouth of the Catacombs of Cardova in southern Cornwall, reading the old oaths aloud by lamplight. Stop him and take the ledger.</description>
+            <goal>Defeat Cadwy the Ledger-Keeper at the entrance of the Catacombs of Cardova.</goal>
+            <on-start>
+                <spawn-npc-director definitionId="lore-alb-ledger-keeper"
+                                    regionId="239"
+                                    x="384000"
+                                    y="680900"
+                                    z="6790"
+                                    heading="0" />
+            </on-start>
+            <objectives>
+                <kill mobId="lore-alb-ledger-keeper" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_alb_traitors_ledger" count="1" />
+                <message>Cadwy's ledger lies open where it fell, the lamp still burning beside it.</message>
+            </on-complete>
+        </step>
+        <step id="read-the-ledger">
+            <title>Read the Ledger</title>
+            <description>Open the Traitor's Ledger and read what Cadwy was writing.</description>
+            <goal>Use the Traitor's Ledger from your inventory.</goal>
+            <objectives>
+                <use-item itemId="lore_alb_traitors_ledger" />
+            </objectives>
+            <on-complete>
+                <dialogue>Page after page of names in faded brown ink, each with the same line: I swear to the Lord Mordred, against the Pendragon and all his house. Against many of them, in Cadwy's fresh black hand, a second line: Unsaid. Sworn again to Morwen of the Unmade Word. Forty-one names so marked. On the last page, in a different hand, sharp and young: These are free now, and theirs is the first company. The craft I learned on the Glass Isle can free the rest. The Isle keeps a charter that binds its mages to the crown; I go to read it backward. Morwen.</dialogue>
+            </on-complete>
+        </step>
+        <step id="seventh-entry">
+            <title>The Fifth Entry</title>
+            <description>Bring the Traitor's Ledger to Brother Gildas outside Cornwall Station.</description>
+            <goal>Give the Traitor's Ledger to Brother Gildas outside Cornwall Station.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-gildas-cornwall">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have it? Give it to me.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="lore-alb-gildas-cornwall"
+                              itemId="lore_alb_traitors_ledger" />
+            </objectives>
+            <on-complete>
+                <say npcId="lore-alb-gildas-cornwall">Morwen. Morwen of the Unmade Word. After a year of chasing a grey cloak, she has a name, and she signs it like a woman proud of her work. Forty-one families, forty-one oaths to a dead usurper, unsaid and sworn again to her. She is not a thief of oaths; she is raising a company, and she pays them in freedom. And look: the craft I learned on the Glass Isle. The knot is Avalon's old craft, Morgana's craft. Merlin drew up a charter on that isle with the Avalonian elders, binding its mages to the crown. If she reads it backward, every mage of Avalon is hers to recruit. Avalon Marsh, then, and quickly. I will meet you outside Caer Witrin.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic" money="18750" realmPoints="0" bountyPoints="0" />
+</quest>

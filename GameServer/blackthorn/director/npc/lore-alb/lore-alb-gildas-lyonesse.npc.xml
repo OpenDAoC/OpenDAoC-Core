@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-alb-gildas-lyonesse"
+     version="1"
+     name="Brother Gildas"
+     model="34"
+     level="30"
+     size="48"
+     realm="1"
+     speed="200"
+     guild="Chronicler of the Church"
+     thinkInterval="2000">
+    <spawn regionId="239" x="369400" y="679300" z="5520" heading="1024" />
+    <equipment>
+        <item slot="RightHandWeapon" model="14" color="0" />
+        <item slot="TorsoArmor" model="58" color="62" />
+        <item slot="Cloak" model="57" color="32" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <cue id="lore-alb-gildas-lyonesse-bark">
+        <repeat minimum="5m" maximum="9m">
+            <broadcast radius="600">Brother Gildas stands at the cliff edge, listening for bells under the sea.</broadcast>
+        </repeat>
+    </cue>
+</npc>

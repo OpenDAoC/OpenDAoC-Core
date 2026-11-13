@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-alb-07"
+       version="2"
+       name="The Pendragon Oath VII: The Drowned Court"
+       category="Epic"
+       startNpcId="lore-alb-gildas-lyonesse"
+       minLevel="35"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="lore-alb-08">
+    <summary>Lyonesse went under the sea in a single night, and its drowned court still keeps its ceremonies. Morwen has gone there to offer the drowned their freedom. Take a courtier's signet, wear it, and walk among the dead long enough to answer their seneschal's questions and learn what she asked of them.</summary>
+    <story>Between Cornwall and the western isles there was once a country of a hundred and forty churches and a city called the City of Lions. In one night the sea came over it. One rider escaped, Trevilian on a white horse, and the rest of Lyonesse went down with its bells still ringing. The drowned court keeps its old forms: it receives guests, it questions them, and it remembers every guest who came. Morwen of the Unmade Word was received there before you.</story>
+    <notes>Chapter 7 of the Albion Realm Chronicle (moved from chapter 5 in the first bible draft: Lyonesse mobs are level 30-40). Disguise: take and equip the Drowned Court Signet (equip-item), then answer the seneschal's two questions correctly by whisper. Lyonesse has no friendly NPCs, so the living witnesses are the Yarley family on the Cornish border above it. Existing NPCs: Patrick Yarley, John Yarley, Addard Yarley. Hostile: danaoin clerk (the drowned folk of Lyonesse).</notes>
+    <items>
+        <item id="lore_alb_drowned_signet"
+              name="Drowned Court Signet"
+              model="624"
+              description="A silver chain and a seal stamped with a lion rampant over waves, green with the sea. The dead of Lyonesse know their own by it.">
+            <stats level="25" quality="85" itemType="29" objectType="41" weight="2" />
+        </item>
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <quest-completed questId="lore-alb-06" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The drowned of Lyonesse would see through you and drown you twice. Come back to me at level {level}.</too-low>
+        <completed>The drowned who kept their oath to the end. I keep thinking of them. Camlann is next; meet me at Castle Sauvage in Forest Sauvage when you are ready.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Brother Gildas hands you a sprig of rosemary for remembrance and tells you not to eat anything the dead offer you.</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="lore_alb_drowned_signet" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="the-land-under-the-sea">
+            <title>The Land Under the Sea</title>
+            <description>Before you walk among the drowned, learn how they drowned. Ask Patrick Yarley at Yarley's Farm in west Cornwall, east of Lyonesse, about the sinking.</description>
+            <goal>Whisper to Patrick Yarley at Yarley's Farm, west Cornwall, about Lyonesse.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-gildas-lyonesse">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Yarleys have farmed the last land before the drowned country for six generations. They know the drowned better than any book in Camelot does. Ask Patrick Yarley first. Then we will see about walking among them.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="9636a111-8747-4143-aba3-103ff2a7f558">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">From the end of our top field you can see the bones of a kingdom, stranger. Do you even know what [Lyonesse] was?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Lyonesse">
+                        <actions>
+                            <say-to-player target="event-player">A green country, richer than Cornwall, with a hundred and forty churches and the City of Lions at its heart. Tristan was born a prince of it, before he went to Cornwall and loved King Mark's queen. Its lords were sworn to hold the sea-walls and the land behind them, and the land was sworn to feed them, as all of Albion's oaths were made. Then, in one night, the sea came over the walls. The tale says only one man outran it: Trevilian, on a white horse, who reached the high ground in Cornwall as the water closed behind him. The rest went under, court and church and city. Fishermen say that on still nights you can hear the bells of the drowned churches ringing under the waves. And the drowned court still sits. It still receives guests. It still asks them questions. It does not let the wrong guests leave.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="9636a111-8747-4143-aba3-103ff2a7f558"
+                             phrase="Lyonesse"
+                             prompt="Patrick Yarley asks whether you know what [Lyonesse] was." />
+            </objectives>
+        </step>
+        <step id="a-courtiers-signet">
+            <title>A Courtier's Signet</title>
+            <description>The drowned court knows its own by their signets. Take one from the danaoin clerks, the drowned court's clerks, who wander the ruins of north-east Lyonesse.</description>
+            <goal>Defeat 4 danaoin clerks in Lyonesse.</goal>
+            <objectives>
+                <kill target="danaoin clerk" match="name" count="4" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_alb_drowned_signet" count="1" />
+                <message>Around the last one's neck hangs a silver chain and a sea-green seal: a lion over waves. A courtier's signet of Lyonesse.</message>
+            </on-complete>
+        </step>
+        <step id="wear-the-signet">
+            <title>Wear the Signet</title>
+            <description>To pass among the drowned court, you must wear its sign. Put on the Drowned Court Signet.</description>
+            <goal>Equip the Drowned Court Signet in your necklace slot.</goal>
+            <objectives>
+                <equip-item itemId="lore_alb_drowned_signet" />
+            </objectives>
+            <on-complete>
+                <message>The chain is cold against your throat. For a moment you hear, very far off, bells.</message>
+            </on-complete>
+        </step>
+        <step id="the-forms-of-the-court">
+            <title>The Forms of the Court</title>
+            <description>John Yarley at Yarley's Farm has watched the drowned court receive its guests from the cliffs. Learn its forms before you go.</description>
+            <goal>Speak with John Yarley at Yarley's Farm, west Cornwall.</goal>
+            <npc-behaviors>
+                <npc npcId="e9b5bb68-7c8e-4992-80ba-929ec2072938">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You wear the lion over the waves. Then you mean to go before the seneschal. Listen, because I will not be there to help you. The drowned seneschal asks every guest two questions, always the same, and a wrong answer means you were never of Lyonesse. First he asks who was saved. There was only ever one: the rider on the white horse. Second he asks what the drowned still hear. Think on the fishermen's tale and you will have it. Speak your answers to him plainly, and do not run.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e9b5bb68-7c8e-4992-80ba-929ec2072938" />
+            </objectives>
+        </step>
+        <step id="who-was-saved">
+            <title>Who Was Saved</title>
+            <description>Go before the Drowned Seneschal among the danaoin ruins of north-east Lyonesse, wearing the signet, and answer his first question.</description>
+            <goal>Answer the Drowned Seneschal's first question in Lyonesse.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-drowned-seneschal">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A guest who wears the lion over the waves. The court receives you. But the forms must be kept. Tell me, guest: on the night the sea came, who was saved? Speak the name, if you know it. If you do not, you are no guest of ours.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Trevilian">
+                        <actions>
+                            <emote name="Bow" />
+                            <say-to-player target="event-player">Trevilian, on the white horse, who rode up out of the sea into Cornwall while we went down. It is well answered. Only one of us was saved, and we do not begrudge him. There is a second form.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="lore-alb-drowned-seneschal"
+                             phrase="Trevilian"
+                             prompt="The Drowned Seneschal asks who was saved on the night the sea came. Answer with the rider's name: [Trevilian]." />
+            </objectives>
+        </step>
+        <step id="what-the-drowned-hear">
+            <title>What the Drowned Hear</title>
+            <description>Answer the Drowned Seneschal's second question: what do the drowned of Lyonesse still hear?</description>
+            <goal>Answer the Drowned Seneschal's second question in Lyonesse.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-drowned-seneschal">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The second form, guest. Down here, in the dark and the cold, what do the drowned of Lyonesse still hear? Answer truly.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the bells">
+                        <actions>
+                            <say-to-player target="event-player">The bells. A hundred and forty churches, and their bells still ring when the tide turns. You are a true guest. Then I may tell you what the court has not told the living. A guest came before you, also wearing the lion, also answering well. She gave her name as the forms require: Morwen, of the Unmade Word, last pupil of Morgana of Avalon. She came to ask us a favour. She said the sea had no right to us, that our drowning was a judgement passed by a land enslaved to its crowns, and that if we would forswear our oath to the drowned land, unsay it, we might rise and walk in Albion again, free. Some of the court listened. Some of them rose. I did not. We swore to hold the walls, and the walls fell, and we drowned holding them. That is not a judgement. That is an oath kept to the end. She did not understand the difference. When I refused her, she said it did not matter: that there was an older field than ours where the oath had broken first, at a parley, over an adder in the heather, and she would wake its witnesses instead. Those of the court who rose went with her, north.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="lore-alb-drowned-seneschal"
+                             phrase="the bells"
+                             prompt="The Drowned Seneschal asks what the drowned of Lyonesse still hear. Answer: [the bells]." />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="lore_alb_drowned_signet" count="1" />
+                <message>As you leave the seneschal's presence the signet's chain parts and the seal crumbles to green sand in your hand. The court has let you go.</message>
+            </on-complete>
+        </step>
+        <step id="a-name-for-the-grey-woman">
+            <title>The Risen Drowned</title>
+            <description>Some of the drowned court rose and went north with Morwen. Ask Addard Yarley, the stable master at Yarley's Farm, what passed on the road.</description>
+            <goal>Speak with Addard Yarley at Yarley's Farm, west Cornwall.</goal>
+            <npc-behaviors>
+                <npc npcId="32b6e89b-0ef4-4359-8602-a642ec6c3894">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Riders. Nine nights back, past the paddock at the dead of night: men and women in sea-green, soaked through, on horses that left wet hoofprints and no sound. My stallions screamed and kicked their stalls to splinters. A woman in grey rode at the front with a lantern, and she reined in by my gate and asked me, courteous as a lady, the road north to the old battlefield, the one in the songs, where the forest meets the mountains. I told her. I would have told her anything. They rode north up the frontier road, and the hoofprints were still wet at noon.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="32b6e89b-0ef4-4359-8602-a642ec6c3894" />
+            </objectives>
+        </step>
+        <step id="fifth-entry">
+            <title>The Seventh Entry</title>
+            <description>Return to Brother Gildas at Yarley's Farm with what the seneschal and the stable master told you.</description>
+            <goal>Report to Brother Gildas at Yarley's Farm, west Cornwall.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-gildas-lyonesse">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">An oath kept to the end. The seneschal understood what she cannot. Think what she has done: the herald, the legion, the Keltoi pact, the lake, the Cornish families, the charter, and now she offers the drowned their freedom from an oath they kept to death. She does not hate Albion. She thinks Albion is a prisoner, bound to the crown by oaths it never chose, and she means to set it free whether it wishes to be free or not. And now she rides north to the field where the oath broke first. Camlann. A knight drew steel at an adder during the parley, both hosts took it for treachery, and the Round Table died by nightfall. If she wakes the dead of Camlann to witness that the Pendragon Oath failed there, she has her proof that it was rotten from the start. The battle is remembered in the north, where Forest Sauvage meets the Pennine Mountains. I will meet you at Castle Sauvage.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-alb-gildas-lyonesse" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="epic" money="36750" realmPoints="0" bountyPoints="0" />
+</quest>

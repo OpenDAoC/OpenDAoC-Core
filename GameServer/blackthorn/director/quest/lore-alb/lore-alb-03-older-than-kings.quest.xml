@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-alb-03"
+       version="2"
+       name="The Pendragon Oath III: Older Than Kings"
+       category="Epic"
+       startNpcId="lore-alb-gildas-campa"
+       minLevel="15"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="lore-alb-04">
+    <summary>Before Rome, the Britons swore their pacts to the land itself, in wells, stones and the hollow earth of the fogou. Gather the old offerings in Campacorentin Forest and carry them into the Keltoi Fogou to hear the land's side of the bargain.</summary>
+    <story>The Keltoi did not swear to kings. They swore to the land: to the spring that gave water, the stone that marked the boundary, and the hollow earth where the dead went down. A fogou is such a hollow, dug by hands that never heard of Rome. If the woman in grey is unpicking Albion's oaths, the oldest ones lie here, and Brother Gildas wants to know whether the land still answers at all.</story>
+    <notes>Chapter 3 of the Albion Realm Chronicle. Ritual: collect offerings from kills, use the bundle in the Keltoi Fogou (region 22), a vision of a Keltoi druid appears (spawned, fixed coordinates). Existing NPCs: Huntress Lenna, Ellard Fall, Scholar Nenet. Hostiles: forest cat, wood ogre scourge (Campacorentin), druid sacrificer (Keltoi Fogou).</notes>
+    <items>
+        <item id="lore_alb_keltoi_offering"
+              name="Keltoi Offering-Bundle"
+              model="543"
+              description="A rowan branch bound with sinew, hung with a tuft of cat-fur and a wood ogre's tooth: the three gifts of the old pact, from the beasts of the forest to the hollow earth." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <quest-completed questId="lore-alb-02" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The fogou's keepers do not suffer the untried. Come back to me at level {level}.</too-low>
+        <completed>The land did not swear to Arthur; Arthur swore to the land. I have not stopped thinking about it. Go to the shore of Llyn Barfog when you are ready.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Brother Gildas copies a line of ogham into his chronicle and frowns at it. He cannot read it. Not yet.</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="lore_alb_keltoi_offering" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="the-stone-keeper">
+            <title>The Huntress of Caer Ulfwych</title>
+            <description>Brother Gildas has heard that Huntress Lenna of Caer Ulfwych, in Campacorentin Forest, still remembers the old pacts. Ask about the Keltoi.</description>
+            <goal>Whisper to Huntress Lenna in Caer Ulfwych, Campacorentin Forest, about the Keltoi.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-gildas-campa">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Huntress Lenna at Caer Ulfwych is the one the foresters send their questions to. I asked politely and was told a monk would not understand. Perhaps you will be told more.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="d12e342a-d3e8-4b25-b245-01be12d14d7c">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The young monk sent you, did he? He asks good questions and writes everything down, which is the trouble. Some things are not kept on vellum. Still. You want to know about the [Keltoi].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Keltoi">
+                        <actions>
+                            <say-to-player target="event-player">Before the Eagle, before the Cross, this island belonged to the Keltoi, the people the Romans called Britons and painted men. They had no king over all of them, and they wanted none. What they had was the pact. Each tribe bound itself to the land it lived on: the spring gave water and was given silver, the boundary stone kept the field and was given blood at the turning of the year, and the hollow earth took the dead and was given offerings so that it would give the harvest back. The druids kept the pact and taught it by mouth, never by writing. Rome burned the druids on Mona and thought that ended it. It did not. The pact still holds in the fogous, the hollow ways the Keltoi dug into the hills. One lies under the south-east of this forest, the Keltoi Fogou. Something there has gone wrong. My hounds will not go near it. Gather the old offering first: fur from the forest cats of the south, a tooth from the wood ogre scourges of the western hills, and have Ellard Fall, our smith, bind them the old way. Then ask Scholar Nenet at the Lethantis camp in the north-west how one goes in.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="d12e342a-d3e8-4b25-b245-01be12d14d7c"
+                             phrase="Keltoi"
+                             prompt="Huntress Lenna looks you over and asks whether you truly want to hear about the [Keltoi]." />
+            </objectives>
+        </step>
+        <step id="gifts-of-the-forest">
+            <title>Gifts of the Forest</title>
+            <description>The old offering is taken from the forest itself. Hunt forest cats in the south of Campacorentin Forest and wood ogre scourges in its western hills, and keep what the pact asks for.</description>
+            <goal>Defeat 3 forest cats and 3 wood ogre scourges in Campacorentin Forest.</goal>
+            <objectives>
+                <kill target="forest cat" match="name" count="3" />
+                <kill target="wood ogre scourge" match="name" count="3" />
+            </objectives>
+            <on-complete>
+                <message>You have a tuft of cat-fur and a wood ogre's tooth. Huntress Lenna said the smith at Caer Ulfwych would know how the old offering is bound.</message>
+            </on-complete>
+        </step>
+        <step id="bind-the-offering">
+            <title>Bind the Offering</title>
+            <description>The old offering is bound on rowan with sinew, a smith's knot. Take the fur and tooth to Ellard Fall, the smith of Caer Ulfwych.</description>
+            <goal>Speak with Ellard Fall, the smith at Caer Ulfwych, Campacorentin Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="6ea914d8-4fcc-4f67-983f-70002ed59eb9">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lenna sent you with fur and a tooth? Then you want the old binding. My grandfather tied them for the harvest, before the priests frowned on it. Rowan for the branch, because rowan turns aside what should not pass. Sinew, not cord, because the gift must be of the animal and not of the loom. Three turns sunwise and never one back, because a binding tied backward is a binding undone. There. Carry it with the knot uppermost, and do not let anyone unpick it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="6ea914d8-4fcc-4f67-983f-70002ed59eb9" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_alb_keltoi_offering" count="1" />
+                <message>Ellard Fall hands you a rowan branch bound three turns sunwise with sinew, hung with fur and tooth. It is a crude thing. The pact was never meant to be pretty.</message>
+            </on-complete>
+        </step>
+        <step id="the-hollow-way">
+            <title>The Hollow Way</title>
+            <description>Scholar Nenet of the Lethantis Association studies the old hollow ways from the scholars' camp in north-west Campacorentin Forest. Ask how one goes into the fogou with an offering.</description>
+            <goal>Whisper to Scholar Nenet at the Lethantis camp, Campacorentin Forest, about the fogou.</goal>
+            <npc-behaviors>
+                <npc npcId="684ce8b0-34ba-4d51-bfc9-a7811af19d2b">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You smell of rowan and blood. You are going to the [fogou], then.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="fogou">
+                        <actions>
+                            <say-to-player target="event-player">The Association has argued over that word for forty years. It means only cave, in the old tongue of the west. The old tellers also said you went into one the way you went into a lord's hall: with a gift in your hands and your weapon down. The Keltoi Fogou has not had a gift in a long while. Its mouth lies in the south-east of the forest, among the druids' old stones, and the druids who still keep those stones have turned savage this season, as if they had forgotten who they were keeping them for. Get past them, go down into the fogou, and in its first hall, where the hollow way opens out, hold up the offering and wait. If the land still remembers the pact, it will send someone to answer.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="684ce8b0-34ba-4d51-bfc9-a7811af19d2b"
+                             phrase="fogou"
+                             prompt="Scholar Nenet guesses where you are bound. Ask about the [fogou]." />
+            </objectives>
+        </step>
+        <step id="keepers-gone-wild">
+            <title>Keepers Gone Savage</title>
+            <description>The druids who keep the stones at the mouth of the Keltoi Fogou have forgotten whom they serve. Fight through three druid sacrificers in south-east Campacorentin Forest to reach the fogou.</description>
+            <goal>Defeat 3 druid sacrificers near the Keltoi Fogou, Campacorentin Forest.</goal>
+            <objectives>
+                <kill target="druid sacrificer" match="name" count="3" />
+            </objectives>
+            <on-complete>
+                <message>The last keeper falls muttering words that might have been a prayer once. The mouth of the Keltoi Fogou lies open before you.</message>
+            </on-complete>
+        </step>
+        <step id="the-offering">
+            <title>The Offering</title>
+            <description>Go down into the Keltoi Fogou and, in its first hall, hold up the Keltoi Offering-Bundle and wait for the land to answer.</description>
+            <goal>Use the Keltoi Offering-Bundle in the first hall of the Keltoi Fogou.</goal>
+            <objectives>
+                <use-item itemId="lore_alb_keltoi_offering" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="lore_alb_keltoi_offering" count="1" />
+                <play-effect effectId="7011" />
+                <spawn-npc-director definitionId="lore-alb-keltoi-vision"
+                                    regionId="22"
+                                    x="30400"
+                                    y="31350"
+                                    z="16500"
+                                    heading="0" />
+                <dialogue>The rowan branch smoulders without flame. The air of the fogou thickens with the smell of peat-smoke and wet stone, and a little way into the hall a figure in undyed wool takes shape, leaning on a staff, a torc of twisted gold at its throat.</dialogue>
+            </on-complete>
+        </step>
+        <step id="the-druids-answer">
+            <title>The Druid's Answer</title>
+            <description>A vision of a Keltoi druid has risen in the first hall of the fogou. Hear what the land has to say.</description>
+            <goal>Speak with the Vision of a Keltoi Druid in the Keltoi Fogou.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-keltoi-vision">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A gift, and the weapon lowered. So the old courtesy is not quite dead. Listen, child of a younger people. We never swore to a king. When your Arthur was crowned, it was not the land that bowed to him; he went down on his knees to the land, as every true king of this island must, and the land took him. That is the Pendragon Oath under all its Roman and Christian dressing: the king is bound to the land, and through him the people. Now hear what grieves my keepers. A woman came down here, young, sharp, with a grey cloak and a voice like a blade drawn slowly. She did not ask what our pact was. She asked which of our pacts was the oldest, and whether it had ever been sworn to a crown. When I said no, never, she laughed, and said that was the proof she needed: that the land was free before the kings, and could be free again. Then she spoke our words backward, and my keepers forgot me. Go back to your monk. Tell him the land does not want to be unsworn. It wants to be asked.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-alb-keltoi-vision" />
+            </objectives>
+        </step>
+        <step id="third-entry">
+            <title>The Third Entry</title>
+            <description>Return to Brother Gildas near Caer Ulfwych in Campacorentin Forest with the druid's words.</description>
+            <goal>Report to Brother Gildas near Caer Ulfwych, Campacorentin Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-gildas-campa">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The king is bound to the land, not the land to the king. Every abbot in Camelot would call that heresy, and I believe it is simply true. So she wants proof the land was free before the crown, and she found it here. Then she is not merely unpicking oaths. She is arguing a case, and the land is the court. Think: what bound Arthur's crown to this land most visibly? Not a stone, not a cave. A sword, given out of a lake and given back to it. Llyn Barfog lies far to the north, and the shepherds there say the water has gone black. I am going. Follow when you can.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-alb-gildas-campa" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="epic" money="6750" realmPoints="0" bountyPoints="0" />
+</quest>

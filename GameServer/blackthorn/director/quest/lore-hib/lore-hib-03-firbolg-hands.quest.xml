@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-hib-03"
+       version="2"
+       name="The Four Treasures III: Fir Bolg Hands"
+       category="Epic"
+       startNpcId="6b7be6d0-9f1e-4cf0-af4d-adc208d10bcd"
+       minLevel="15"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="lore-hib-04">
+    <summary>The Siabra pretender paid his druids in pit-smelted silver, worked the way only the Fir Bolg ever worked it. Amargein the poet sends you after the silver's source, and a Fir Bolg smith in Tir na mBeo can make it speak.</summary>
+    <story>Before the Tuatha De Danann there were the Fir Bolg, the men of the bags, who carried the soil of Eire in leather sacks to make the stony hills green. Their king Eochaid mac Eirc ruled a land with no rain that fell out of season. When the Tuatha came, the Fir Bolg would not give up half of Eire, and at the first battle of Mag Tuired their champion Sreng struck off the hand of Nuada. They lost the field all the same, and the Tuatha gave them Connacht to keep. Their children's children still live among the Hibernians, and some of them still remember how to make metal answer a question.</story>
+    <notes>Chapter 3 of the Hibernia Realm Chronicle. Gather-and-forge. The bible's original setting was the Coruscating Mine, but its mobs are level 35+; the gathering is moved to Sheevra Miner Valley in the Silvermine Mts. (sheevra miner L13-14, Miner Cucugar L13 named). Existing NPCs: Amargein (Amargein's Hut, Silvermine Mts.), Una (Firbolg armourer, Tir na mBeo, Lough Derg). No new NPCs.</notes>
+    <items>
+        <item id="lore_hib_sheevra_ore"
+              name="Sheevra Silver Ore"
+              model="514"
+              description="A lump of dark ore glittering with silver. The sheevra dig it out of the eastern valley and sell it to anyone who asks no questions." />
+        <item id="lore_hib_cucugar_tally"
+              name="Cucugar's Tally-Stick"
+              model="543"
+              description="A notched stick recording a sale of silver. Beside the notches someone has scratched a little wave, and a fish." />
+        <item id="lore_hib_ogham_key"
+              name="Fir Bolg Ogham-Key"
+              model="584"
+              description="A silver key whose wards are cut in ogham. Fir Bolg smiths cut keys that can be turned in a thing to show who made it." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <quest-completed questId="lore-hib-02" />
+    </eligibility>
+    <giver-replies>
+        <too-low>Daithi's errand? The sheevra in the eastern valley would make short work of you as you are. Come back at level {level}.</too-low>
+        <completed>The key showed you the sea, did it not? Ollamh Ciarnat has gone to the Cliffs of Moher, to Druid Tobryn's camp. The sea-folk will want paying.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Amargein turns your description of the silver over in his mind the way a jeweller turns a stone.</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="lore_hib_sheevra_ore"
+                     count="5" />
+        <remove-item itemId="lore_hib_cucugar_tally"
+                     count="1" />
+        <remove-item itemId="lore_hib_ogham_key"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="the-older-people">
+            <title>The Older People</title>
+            <description>Amargein keeps a hut high on the southern ridge of the Silvermine Mountains. Ask him about [Mag Tuired] and the people who smelted silver before the Tuatha came.</description>
+            <goal>Whisper to Amargein at Amargein's Hut, Silvermine Mts.</goal>
+            <npc-behaviors>
+                <npc npcId="6b7be6d0-9f1e-4cf0-af4d-adc208d10bcd">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Pit-smelted, slag folded back in, the silver left black? Then the boy is right, it is Fir Bolg work, or work done by someone who learned from them. If you want to understand why that matters, ask me about [Mag Tuired].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Mag Tuired">
+                        <actions>
+                            <say-to-player target="event-player">There were two battles on the Plain of Pillars. The first was the Tuatha against the Fir Bolg, who had held Eire for thirty-seven years. Four days they fought. Sreng of the Fir Bolg struck the arm of Nuada the king and his hand fell in the grass, and for that wound Nuada could no longer be king. But the Fir Bolg lost a hundred thousand men, and Eochaid their king was killed at a well. The Tuatha were not cruel in victory. They gave Sreng his choice of the provinces, and he chose Connacht. The Fir Bolg kept their crafts there. Now: the sheevra in the valley to the north-east dig silver and sell it. Kill a few of the miners and bring me their ore, and find Miner Cucugar, who keeps their tally of who bought what. Then take it all to Una in Tir na mBeo. Her mother's line is Fir Bolg back to Sreng, and she still has their hands.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="6b7be6d0-9f1e-4cf0-af4d-adc208d10bcd"
+                             phrase="Mag Tuired"
+                             prompt="Amargein will tell you of the Fir Bolg and the first battle. Ask him about [Mag Tuired]." />
+            </objectives>
+        </step>
+        <step id="sheevra-ore">
+            <title>Silver from the Valley</title>
+            <description>Travel north-east to Sheevra Miner Valley in the Silvermine Mountains. Defeat five sheevra miners and take the silver ore they carry.</description>
+            <goal>Defeat 5 sheevra miners in Sheevra Miner Valley, Silvermine Mts.</goal>
+            <objectives>
+                <kill target="sheevra miner"
+                      match="name"
+                      count="5" />
+            </objectives>
+            <on-progress>
+                <give-item itemId="lore_hib_sheevra_ore"
+                           count="1" />
+            </on-progress>
+            <on-complete>
+                <message>Five lumps of black silver ore weigh down your pack. Miner Cucugar will have the tally.</message>
+            </on-complete>
+        </step>
+        <step id="cucugars-tally">
+            <title>Miner Cucugar's Tally</title>
+            <description>Miner Cucugar keeps the sheevra's record of sales in Sheevra Miner Valley. Defeat him and take his tally-stick.</description>
+            <goal>Defeat Miner Cucugar in Sheevra Miner Valley, Silvermine Mts.</goal>
+            <objectives>
+                <kill target="Miner Cucugar"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_hib_cucugar_tally"
+                           count="1" />
+                <message>Cucugar's tally-stick records one great sale of silver this season. The buyer's mark is a little wave and a fish.</message>
+            </on-complete>
+        </step>
+        <step id="fir-bolg-hands">
+            <title>Fir Bolg Hands</title>
+            <description>Carry the five lumps of Sheevra Silver Ore and Cucugar's Tally-Stick north to Una, the armourer, in Tir na mBeo.</description>
+            <goal>Give the ore and the tally-stick to Una in Tir na mBeo, Lough Derg.</goal>
+            <objectives>
+                <deliver-item npcId="98ee6f2e-2ab6-4138-814a-1b5693a5f193"
+                              itemId="lore_hib_sheevra_ore"
+                              count="5" />
+                <deliver-item npcId="98ee6f2e-2ab6-4138-814a-1b5693a5f193"
+                              itemId="lore_hib_cucugar_tally" />
+            </objectives>
+            <on-complete>
+                <say npcId="98ee6f2e-2ab6-4138-814a-1b5693a5f193">Amargein sent you, and you are carrying sheevra silver like it is bread. Sit. My people were the men of the bags. When we came to Eire the hills were bare rock, so we carried earth up them in leather sacks until they were green, and it is no small thing to make a hill. We lost Eire at Mag Tuired and we kept Connacht, and we kept this: a Fir Bolg smith can cut a key from a metal and turn it in that same metal's work, and the work remembers who paid for it. Give me a little time at the fire.</say>
+            </on-complete>
+        </step>
+        <step id="at-the-forge">
+            <title>At Una's Fire</title>
+            <description>Wait beside Una in Tir na mBeo for a minute while she smelts the ore and cuts an ogham-key from it.</description>
+            <goal>Wait a minute while Una forges the key in Tir na mBeo, Lough Derg.</goal>
+            <on-start>
+                <say npcId="98ee6f2e-2ab6-4138-814a-1b5693a5f193">Fire first. Then the slag folded back in, the old way, so the silver keeps its memory. Then the wards, cut in ogham: beith, luis, fearn, the letters of the trees.</say>
+            </on-start>
+            <objectives>
+                <timer duration="00:01:00" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_hib_ogham_key"
+                           count="1" />
+                <say npcId="98ee6f2e-2ab6-4138-814a-1b5693a5f193">There. It is cut from the same silver the pretender paid with. Turn it, and it will show you the hand that bought the metal. Do it out of my shop, if you would. What a key shows is not always pleasant.</say>
+            </on-complete>
+        </step>
+        <step id="turn-the-key">
+            <title>The Key Turns</title>
+            <description>Use the Fir Bolg Ogham-Key and see who bought the sheevra silver.</description>
+            <goal>Use the Fir Bolg Ogham-Key in Lough Derg.</goal>
+            <objectives>
+                <use-item itemId="lore_hib_ogham_key" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="lore_hib_ogham_key"
+                             count="1" />
+                <play-effect effectId="7011" />
+                <dialogue>The key turns in nothing, and you see: a grey sea under cliffs, a cave mouth with water washing in and out of it, scaled hands counting silver on a wet stone, and beyond them, a woman standing in the surf with her back turned. She is tall, and the sea does not move around her legs. Then the key goes cold and the vision is gone. The cliffs were the Cliffs of Moher. The scaled hands belonged to the koalinth, the sea-folk of the caverns there. Ollamh Ciarnat must hear this. Daithi said she meant to go north-west after the Stone was safe, to Druid Tobryn's camp on the Cliffs of Moher, where the filidh go to listen to the sea.</dialogue>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="6750" />
+</quest>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-alb-drowned-unsworn"
+     version="1"
+     name="drowned unsworn"
+     model="250"
+     level="21"
+     size="50"
+     realm="0"
+     speed="180"
+     guild=""
+     flags="1">
+    <equipment>
+        <item slot="RightHandWeapon" model="5" color="0" />
+        <item slot="TorsoArmor" model="98" color="53" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="100" aggroRange="600" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <say>The oath is unsaid. The water is ours.</say>
+        </actions>
+    </on-aggro>
+</npc>

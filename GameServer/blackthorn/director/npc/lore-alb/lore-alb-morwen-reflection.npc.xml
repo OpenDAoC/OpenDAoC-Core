@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-alb-morwen-reflection"
+     version="1"
+     name="Morwen of the Unmade Word"
+     model="5"
+     level="50"
+     size="48"
+     realm="0"
+     speed="0"
+     guild="The Unmade Word"
+     flags="17"
+     cloakHoodUp="false" thinkInterval="2000">
+    <equipment>
+        <item slot="TwoHandWeapon" model="19" color="0" />
+        <item slot="TorsoArmor" model="98" color="0" />
+        <item slot="Cloak" model="96" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-spawn>
+        <actions>
+            <play-effect effectId="208" target="self" radius="1400" />
+            <emote name="Ponder" />
+        </actions>
+    </on-spawn>
+</npc>

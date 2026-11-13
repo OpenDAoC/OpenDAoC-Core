@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-hib-04"
+       version="3"
+       name="The Four Treasures IV: The Sea-Folk's Toll"
+       category="Epic"
+       startNpcId="lore-hib-ciarnat-moher"
+       minLevel="20"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="lore-hib-05">
+    <summary>The koalinth of the Cliffs of Moher have netted the echo of the Spear of Lugh. Ollamh Ciarnat wants it back before the woman in the surf can buy it. The sea-folk will name a toll; you decide whether to pay it.</summary>
+    <story>Manannan mac Lir rides the sea as a man rides a plain, and the waves are his horses. He fostered Lugh in the Land of Promise and armed him for the war against the Fomorians, and every fisher on the western coast still throws back the first fish of the season as his share. The koalinth of the caverns under the Cliffs of Moher keep an older version of the same law: nothing taken from the sea leaves the sea for nothing. They have hauled up something that burns in their nets like a spear-head, and they will hold it until they are paid.</story>
+    <notes>Chapter 4 of the Hibernia Realm Chronicle. Negotiation with a choice: pay the toll (deliver the Silver Branch) or fight (kill the Koalinth Castellan, L26 named, Koalinth Caverns). Branch is resolved after a short tide timer by whether the player still carries the Silver Branch. Existing NPCs: Druid Tobryn, Pethos (Tobryn's camp, Cliffs of Moher), Brother Esras (western Cliffs). New: Ollamh Ciarnat (Cliffs), Koalinth Toll-Speaker (Koalinth Caverns, region 223).</notes>
+    <items>
+        <item id="lore_hib_silver_branch"
+              name="Silver Branch of Emain Ablach"
+              model="543"
+              description="A little branch of silver hung with three silver apples. When it is shaken it makes a music that eases grief. The filidh say Manannan gave one like it to Cormac mac Airt." />
+        <item id="lore_hib_sea_spearhead"
+              name="Sea-Worn Spearhead"
+              model="469"
+              description="A spearhead crusted with barnacles that is warm to the touch, warmer at the point. It is not the Spear of Lugh. It is what the Spear left behind in the world." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <quest-completed questId="lore-hib-03" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The koalinth do not bargain with the weak, and the cliffs are no place for the half-grown. Come back to me at level {level}.</too-low>
+        <completed>The spearhead is bound into my lay now, and the woman in the surf did not get it. Daithi is following her trail inland, toward Lough Gur and the lost tribe's hill.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Ciarnat looks south along the cliffs toward the koalinth caves. "Gorias gave the Spear to Lugh. Let us see what the sea gives back."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="lore_hib_silver_branch"
+                     count="1" />
+        <remove-item itemId="lore_hib_sea_spearhead"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="ciarnat-on-the-cliffs">
+            <title>The Ollamh on the Cliffs</title>
+            <description>Ollamh Ciarnat waits on the Cliffs of Moher just north-east of Druid Tobryn's camp. Tell her what the key showed you.</description>
+            <goal>Speak with Ollamh Ciarnat near Druid Tobryn's camp, Cliffs of Moher.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-hib-ciarnat-moher">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Scaled hands counting silver, and a woman standing in the surf. Yes. The fishers here have been talking of nothing else. Three nights ago the koalinth pulled something out of the sea that lit their caves red from inside, and every dog on the cliffs howled. The Spear of Lugh was never quiet; the old tellers say it thirsted, and had to be kept with its head in a cauldron of dark liquid or it would blaze up and burn the hall. Its echo is the same. Before we go to the koalinth, we need something they will respect. Druid Tobryn keeps Manannan's shrine here, and Pethos the fisher saw the haul. Speak to them both.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-hib-ciarnat-moher" />
+            </objectives>
+        </step>
+        <step id="manannans-share">
+            <title>Manannan's Share</title>
+            <description>At Druid Tobryn's camp on the Cliffs of Moher, ask Druid Tobryn about [Manannan] and ask Pethos about the koalinth [nets].</description>
+            <goal>Whisper to Druid Tobryn and Pethos at Tobryn's camp, Cliffs of Moher.</goal>
+            <npc-behaviors>
+                <npc npcId="7cf73c97-84d6-421d-b6b2-883707aefbb6">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Ollamh's companion. You want to go into the koalinth caves and come out with something of theirs. Then you had better know whose sea it is. Ask me about [Manannan].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Manannan">
+                        <actions>
+                            <say-to-player target="event-player">Manannan son of Lir. Where you see waves, he sees a plain of flowers, and his horse Enbarr runs on the water as on grass. He keeps Emain Ablach, the Isle of Apples, and a cloak of mist he can throw over anything he wishes hidden. He fostered Lugh, gave him the sword Fragarach and the horse to ride to the war. The koalinth do not worship him, but they keep his law: what is taken from the sea is paid for. Take this. It is a silver branch from Emain Ablach, or as near to one as any shrine on this coast holds. Manannan gave such a branch to Cormac mac Airt, and its music healed grief. The koalinth will know it. Whether you give it to them is your choice. Whether you come back with it is theirs.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+                <npc npcId="65d38a6d-6856-4027-946b-18dbbbd2f10f">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I was out past the point when they hauled it. If you want to know what I saw, ask me about their [nets].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="nets">
+                        <actions>
+                            <say-to-player target="event-player">Three koalinth in a skin boat, pulling a net heavy as a drowned cow. When it broke the water the whole net glowed like a forge, and one of them screamed and let go, and his hands were burned black. They got it ashore at the cave mouth south of here, under the cliff. And there was a woman on the rocks above, watching them. Tall. Wet hair. I rowed home fast. I did not like how she stood, as if the rock had been put there for her.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="7cf73c97-84d6-421d-b6b2-883707aefbb6"
+                             phrase="Manannan"
+                             prompt="Druid Tobryn keeps Manannan's shrine. Ask him about [Manannan]." />
+                <whisper-npc npcId="65d38a6d-6856-4027-946b-18dbbbd2f10f"
+                             phrase="nets"
+                             prompt="Pethos saw the koalinth haul. Ask him about their [nets]." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_hib_silver_branch"
+                           count="1" />
+                <message>Druid Tobryn places a small silver branch hung with three silver apples in your hands.</message>
+            </on-complete>
+        </step>
+        <step id="esras-of-gorias">
+            <title>Named for Esras</title>
+            <description>Brother Esras keeps a cell on the south-western Cliffs of Moher, west of the koalinth cave mouth. He is named for the master of Gorias. Ask him about [Gorias] before you go below.</description>
+            <goal>Whisper to Brother Esras on the western Cliffs of Moher.</goal>
+            <npc-behaviors>
+                <npc npcId="b5fc7a63-51e2-4d71-a772-beaab0f156e3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">My mother named me for a druid of a city nobody has seen. It has made me a patient man. You smell of salt and silver; you are going into the koalinth caves. Ask me about [Gorias] first.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Gorias">
+                        <actions>
+                            <say-to-player target="event-player">Gorias was the city of the Spear, and Esras its master gave it to the Tuatha. It came to Lugh because nothing else would hold it. The Fomorians feared it more than any sword. The Spear itself went with the Tuatha into the hills when the Milesians came, but a weapon that has drunk that much blood leaves a shape in the world, the way a foot leaves a print in wet sand. That is what the koalinth netted. Do not let it near your skin. And whatever toll they name, remember that the koalinth keep their word. It is people who walk out of the surf with dry clothes you should not trust.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="b5fc7a63-51e2-4d71-a772-beaab0f156e3"
+                             phrase="Gorias"
+                             prompt="Brother Esras is named for the master of Gorias. Ask him about [Gorias]." />
+            </objectives>
+        </step>
+        <step id="the-toll-speaker">
+            <title>The Toll-Speaker</title>
+            <description>Enter the Koalinth Caverns through the cave mouth on the southern Cliffs of Moher, south of Druid Tobryn's camp. The koalinth Toll-Speaker waits just inside the entrance.</description>
+            <goal>Speak with the Toll-Speaker inside the Koalinth Caverns entrance.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-hib-koalinth-tollspeaker">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Land-walker. You smell of the Lir-shrine and of silver. You come for the burning thing. Hear the toll. The sea gave it; the sea is owed. Give me the branch from the Isle of Apples, and the burning thing is yours, and the koalinth will say your name kindly. Or take it from the Castellan who guards it, deep in the caves where the pelagian crabs breed, and the sea will remember your name another way. Choose.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-hib-koalinth-tollspeaker" />
+            </objectives>
+        </step>
+        <step id="pay-or-fight"
+              requiredObjectives="1">
+            <title>Pay or Take</title>
+            <description>Pay the toll by giving the Silver Branch of Emain Ablach to the Toll-Speaker, or go deep into the Koalinth Caverns and take the Spear's echo from the Koalinth Castellan by force.</description>
+            <goal>Give the Toll-Speaker the Silver Branch, or defeat the Koalinth Castellan.</goal>
+            <objectives>
+                <deliver-item npcId="lore-hib-koalinth-tollspeaker"
+                              itemId="lore_hib_silver_branch" />
+                <kill target="Koalinth Castellan"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_hib_sea_spearhead"
+                           count="1" />
+                <message>A barnacled spearhead is in your hands, warm as a hearthstone. The caves around you are suddenly very quiet.</message>
+            </on-complete>
+            <transitions>
+                <transition to="the-tide-turns" />
+            </transitions>
+        </step>
+        <step id="the-tide-turns">
+            <title>The Tide Turns</title>
+            <description>The spearhead hums against your palm. Wait ten seconds in the Koalinth Caverns while the tide changes and the sea decides what it thinks of you.</description>
+            <goal>Wait ten seconds for the tide in the Koalinth Caverns.</goal>
+            <objectives>
+                <timer duration="00:00:10" />
+            </objectives>
+            <transitions>
+                <transition to="blood-on-the-water">
+                    <conditions>
+                        <has-item itemId="lore_hib_silver_branch" />
+                    </conditions>
+                </transition>
+                <transition to="the-toll-kept" />
+            </transitions>
+        </step>
+        <step id="the-toll-kept"
+              optional="true">
+            <title>The Toll Kept</title>
+            <description>You paid the sea its due. The Toll-Speaker in the Koalinth Caverns has something more to say. Ask about [Emain Ablach].</description>
+            <goal>Whisper to the Toll-Speaker inside the Koalinth Caverns entrance.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-hib-koalinth-tollspeaker">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The branch sings in my hand. The young ones have stopped crying. Ask me of [Emain Ablach], land-walker, and I will tell you a thing we told no one else.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Emain Ablach">
+                        <actions>
+                            <say-to-player target="event-player">The Isle of Apples is where the sea-lord sleeps between tides. We do not go there. But a woman came out of the deep water asking us to fetch the burning thing for her, and she offered silver from the mountains, a great weight of it. We said the toll was not silver. She laughed and said her people had taken tolls from Eire before ours were spawned, from every house, two-thirds of the corn and two-thirds of the milk and two-thirds of the children. Then she walked inland, south-east, toward the lake-roads. We do not know her name. We know what she is. Fomor. Go well, land-walker. You paid.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="lore-hib-koalinth-tollspeaker"
+                             phrase="Emain Ablach"
+                             prompt="The Toll-Speaker will tell you what the koalinth told no one else. Ask about [Emain Ablach]." />
+            </objectives>
+            <transitions>
+                <transition to="return-the-spearhead" />
+            </transitions>
+        </step>
+        <step id="blood-on-the-water"
+              optional="true">
+            <title>Blood on the Water</title>
+            <description>You took the spearhead by force and kept the branch. Return the Silver Branch of Emain Ablach to Druid Tobryn at his camp on the Cliffs of Moher.</description>
+            <goal>Give the Silver Branch to Druid Tobryn at his camp, Cliffs of Moher.</goal>
+            <objectives>
+                <deliver-item npcId="7cf73c97-84d6-421d-b6b2-883707aefbb6"
+                              itemId="lore_hib_silver_branch" />
+            </objectives>
+            <on-complete>
+                <say npcId="7cf73c97-84d6-421d-b6b2-883707aefbb6">You brought it back. So the toll was paid in koalinth blood instead. I will not tell you that was wrong; the Tuatha took Eire with spears too. But the sea keeps accounts. One more thing came up on the tide this morning, tangled in the Castellan's own net: a scrap of sealskin with a message to the koalinth in a hand I do not know. It promises silver for the burning thing and says the buyer will be waiting "on the lake-roads, by the hill of the lost". Fomorian work, that sealskin. They tanned hides like that before the Flood.</say>
+            </on-complete>
+        </step>
+        <step id="return-the-spearhead">
+            <title>The Spear's Echo</title>
+            <description>Carry the Sea-Worn Spearhead back to Ollamh Ciarnat near Druid Tobryn's camp on the Cliffs of Moher.</description>
+            <goal>Give the Sea-Worn Spearhead to Ollamh Ciarnat, Cliffs of Moher.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-hib-ciarnat-moher">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Careful. I can feel the heat of it from here. Give it to me.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="lore-hib-ciarnat-moher"
+                              itemId="lore_hib_sea_spearhead" />
+            </objectives>
+            <on-complete>
+                <say npcId="lore-hib-ciarnat-moher">There. I have sung it into the Gorias verse and it has gone quiet, like a hound told to lie down. Two echoes now: the Stone held at Tir na mBeo and the Spear is bound. And now we know what we are facing. A Fomor. The Fomorians came out of the sea before any of the peoples of Eire, and the Tuatha broke them at the second battle of Mag Tuired, when Lugh killed Balor of the evil eye. They did not all die. This one is walking inland, toward Lough Gur and Treibh Caillte, the hill of the lost tribe. Daithi has already gone after her; he has more courage than sense. Go to him.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="12000" />
+</quest>

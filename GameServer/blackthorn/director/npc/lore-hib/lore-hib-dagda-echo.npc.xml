@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-hib-dagda-echo"
+     version="1"
+     name="Echo of the Dagda"
+     model="302"
+     level="60"
+     size="80"
+     realm="3"
+     speed="0"
+     flags="1"
+     guild="The Good God">
+    <equipment>
+        <item slot="TwoHandWeapon" model="2970" color="0" />
+        <item slot="FeetArmor" model="387" color="44" />
+        <item slot="TorsoArmor" model="378" color="31" />
+        <item slot="Cloak" model="57" color="36" />
+        <item slot="LegsArmor" model="379" color="36" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

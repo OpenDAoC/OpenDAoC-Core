@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-alb-keltoi-vision"
+     version="1"
+     name="Vision of a Keltoi Druid"
+     model="14"
+     level="22"
+     size="52"
+     realm="1"
+     speed="200"
+     guild="The Old Pact"
+     flags="1"
+     protectFromNpcAttacks="true" thinkInterval="2000">
+    <equipment>
+        <item slot="RightHandWeapon" model="14" color="0" />
+        <item slot="TorsoArmor" model="98" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

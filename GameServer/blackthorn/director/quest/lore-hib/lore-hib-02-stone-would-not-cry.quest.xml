@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-hib-02"
+       version="3"
+       name="The Four Treasures II: The Stone That Would Not Cry"
+       category="Epic"
+       startNpcId="lore-hib-daithi-tirnambeo"
+       minLevel="10"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="lore-hib-03">
+    <summary>A stranger calling himself Conaire Stone-Heard claims a standing stone cried out beneath him and made him king of the Silvermine clans. Daithi, Ciarnat's apprentice, wants the truth before anyone kneels.</summary>
+    <story>The Lia Fail, the Stone of Destiny brought from Falias, stood at Tara and roared beneath the rightful king of Eire. It has been silent a long time. The tale says Cu Chulainn struck it with his sword when it would not cry out for his fosterling Lugaid, and after that it cried for no one but Conn of the Hundred Battles. Now a man with a voice like honey says a stone in the south cried for him. Hibernia has had false kings before. The Tuatha suffered Bres, who was handsome and generous with nothing, until a poet's satire raised blemishes on his face and the people saw him for what he was.</story>
+    <notes>Chapter 2 of the Hibernia Realm Chronicle. Investigation in Tir na mBeo (Lough Derg), unmasking in the Sacred Druid Grove (Silvermine Mts.). Existing NPCs: Ardghal Corcoran, Kaenia, Harper Jocelin (Tir na mBeo). New: Daithi, the False King (spawned hostile). Hostile: druid (L7-8, Sacred Druid Grove, Silvermine Mts.).</notes>
+    <items>
+        <item id="lore_hib_satire_stave"
+              name="Stave of Coirpre's Satire"
+              model="543"
+              description="A hazel stave notched with the satire Coirpre son of Etain made against Bres. A filidh's curse, meant to be spoken only to a king who rules falsely." />
+        <item id="lore_hib_glamour_stone"
+              name="Silvered Glamour-Stone"
+              model="514"
+              description="A smooth grey stone veined with silver. Held to the ear it gives a faint, cheap roar, like a shell pretending to be the sea." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <quest-completed questId="lore-hib-01" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The Ollamh sent you, I know, but this pretender has bought himself armed friends. Come back at level {level} and we will see what he is made of.</too-low>
+        <completed>The stone in my satchel still roars when I shake it. Amargein in the Silvermine hills will know whose hands smelted that silver.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Daithi grins, then remembers to look serious. "The Ollamh says you can hold a verse. Let us see if you can hold a lie up to the light."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="lore_hib_satire_stave"
+                     count="1" />
+        <remove-item itemId="lore_hib_glamour_stone"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="meet-daithi">
+            <title>The Apprentice</title>
+            <description>Daithi, Ollamh Ciarnat's apprentice, waits on the green at the north edge of Tir na mBeo. Hear what he has learned.</description>
+            <goal>Speak with Daithi at Tir na mBeo in Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-hib-daithi-tirnambeo">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You are the one who brought the cities back. Good. Here is what I have. Ten days ago a man came up the road calling himself Conaire Stone-Heard. He says that at an old standing stone in the south the stone cried aloud beneath his feet, the way the Lia Fail cried for the kings at Tara, and that the Silvermine clans owe him their oath. Half the town laughs. The other half is counting what he pays. Ardghal Corcoran says he heard the cry himself, Kaenia saw where the coin went, and Harper Jocelin has been making up verses about him. Ask them. I will be here, writing down everything.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-hib-daithi-tirnambeo" />
+            </objectives>
+        </step>
+        <step id="question-the-witnesses">
+            <title>Witnesses in Tir na mBeo</title>
+            <description>In Tir na mBeo ask Ardghal Corcoran how the stone [cried out], and ask Kaenia where the pretender's [silver] went.</description>
+            <goal>Whisper to Ardghal Corcoran and Kaenia in Tir na mBeo, Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="b2c8a7f3-45ee-462c-a79d-135c2156b4d4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Aye, I was there. Don't look at me like that, I know how it sounds. Ask me how it [cried out] and I'll tell you true, and you can decide if I'm a fool.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="cried out">
+                        <actions>
+                            <say-to-player target="event-player">He stepped onto the stone and it roared. A long low sound, like wind in a cave. Everyone went to their knees. Only, my grandfather told me the Lia Fail's cry could be heard across all Eire, at every hearth at once, and this one I could hear only standing close. And when he stepped off, it roared again, a little late. A stone that cries for a king should not need a moment to think about it.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+                <npc npcId="9685716e-85a8-4c50-a731-2dfb4e91b02a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Daithi sent you? That boy writes down everything, even the weather. Fine. If you want to know about the pretender, ask me where the [silver] went. Nobody else has.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="silver">
+                        <actions>
+                            <say-to-player target="event-player">He pays in silver, raw, not coin. Rough lumps still black from the smelting. And he does not pay townsfolk; he pays the hedge druids up in the Silvermine hills, the ones who keep the grove south-east of Howth and have no love for anyone. I watched his man count it out to them at the crossroads. A true king does not need to buy druids. The old kings had druids who told them no.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="b2c8a7f3-45ee-462c-a79d-135c2156b4d4"
+                             phrase="cried out"
+                             prompt="Ardghal Corcoran heard the stone himself. Ask him how it [cried out]." />
+                <whisper-npc npcId="9685716e-85a8-4c50-a731-2dfb4e91b02a"
+                             phrase="silver"
+                             prompt="Kaenia watched the pretender pay his followers. Ask her where the [silver] went." />
+            </objectives>
+        </step>
+        <step id="ask-the-harper">
+            <title>The Harper's Remedy</title>
+            <description>Harper Jocelin keeps the satires of the filidh. Ask her about [Bres], the false king of the Tuatha.</description>
+            <goal>Whisper to Harper Jocelin in Tir na mBeo, Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="23d1fb0f-ec86-48c3-97dc-bff190550e50">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Verses about the Stone-Heard? I wrote three. All of them unkind. If you want to know what a harper can do about a false king, ask me about [Bres].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Bres">
+                        <actions>
+                            <say-to-player target="event-player">When Nuada lost his hand at the first battle of Mag Tuired, a blemished man could not be king, so the Tuatha crowned Bres, half Fomorian, beautiful as a summer morning. He taxed them to the bone and fed his guests nothing. When the poet Coirpre came to his hall he got a dark little room, no fire, three dry cakes. So Coirpre made the first satire ever spoken in Eire, and by morning Bres's face was covered in red blotches, and a blemished king cannot rule. That is what we are for. Take this stave; my teacher cut Coirpre's words into it. Hold it up to your stone-king where he hides with his bought druids, and see what face he wears after.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="23d1fb0f-ec86-48c3-97dc-bff190550e50"
+                             phrase="Bres"
+                             prompt="Harper Jocelin knows how the filidh unmade a false king once. Ask her about [Bres]." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_hib_satire_stave"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="the-bought-druids">
+            <title>The Bought Druids</title>
+            <description>Travel south into the Silvermine Mountains to the Sacred Druid Grove east of Relcon's Watch. The druids there have taken the pretender's silver. Defeat four of them.</description>
+            <goal>Defeat 4 druids at the Sacred Druid Grove, Silvermine Mts.</goal>
+            <objectives>
+                <kill target="druid"
+                      match="name"
+                      count="4" />
+            </objectives>
+            <on-complete>
+                <message>The last druid falls with raw silver spilling from his belt pouch. Beyond the grove, a man in a fine cloak watches you from beside a standing stone.</message>
+            </on-complete>
+        </step>
+        <step id="speak-the-satire">
+            <title>Coirpre's Satire</title>
+            <description>At the Sacred Druid Grove, use the Stave of Coirpre's Satire and speak the satire against the false king.</description>
+            <goal>Use the Stave of Coirpre's Satire at the Sacred Druid Grove, Silvermine Mts.</goal>
+            <objectives>
+                <use-item itemId="lore_hib_satire_stave" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="lore_hib_satire_stave"
+                             count="1" />
+                <dialogue>You speak Coirpre's words aloud: "Without food quickly on a dish, without milk of a cow whereon a calf grows, without a man's lodging in the darkness of night, be that the luck of Bres." The man in the fine cloak cries out. Blotches spread over his handsome face, then the face itself slides away like water off glass, and what stands beneath it is grey-skinned and long-fingered, with eyes like a cat's.</dialogue>
+                <spawn-npc-director definitionId="lore-hib-false-king"
+                                    count="1"
+                                    regionId="241"
+                                    x="356100"
+                                    y="604100"
+                                    z="5229"
+                                    heading="2048" />
+            </on-complete>
+        </step>
+        <step id="unmask-the-king">
+            <title>The Face Beneath</title>
+            <description>The glamour has fallen. Defeat the creature that called itself Conaire Stone-Heard.</description>
+            <goal>Defeat the False King near the Sacred Druid Grove, Silvermine Mts.</goal>
+            <objectives>
+                <kill mobId="lore-hib-false-king" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_hib_glamour_stone"
+                           count="1" />
+                <message>The creature dies hissing. In its hand is a silver-veined stone that gives a hollow roar when shaken. There was never a crying stone, only this.</message>
+            </on-complete>
+        </step>
+        <step id="report-to-daithi">
+            <title>A Stone That Roars on Command</title>
+            <description>Bring the Silvered Glamour-Stone back to Daithi at Tir na mBeo.</description>
+            <goal>Give the Silvered Glamour-Stone to Daithi at Tir na mBeo, Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-hib-daithi-tirnambeo">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You are back, and in one piece. Did he have a stone? Show me.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="lore-hib-daithi-tirnambeo"
+                              itemId="lore_hib_glamour_stone" />
+            </objectives>
+            <on-complete>
+                <say npcId="lore-hib-daithi-tirnambeo">A glamour, and a Siabra under it. Grey skin, cat's eyes: that is how the old books describe them, the Sidhe who turned away. He did not want the Silvermine clans. He wanted to stand where the Stone's echo lies and see if it would answer to a lie. It did not. Look at this silver, though. It is smelted the old way, in a pit, with the slag folded back in. Nobody works silver like that now except the descendants of the Fir Bolg. There is a poet in the Silvermine hills named Amargein, named for the poet who sang Eire into being, and he knows the Fir Bolg better than anyone living. I will keep the stone for the Ollamh; go to Amargein's hut on the southern ridge and tell him what you saw. I will tell the Ollamh the Stone held.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="3000" />
+</quest>

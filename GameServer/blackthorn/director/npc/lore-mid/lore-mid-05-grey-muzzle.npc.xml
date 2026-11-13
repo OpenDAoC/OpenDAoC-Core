@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-mid-05-grey-muzzle"
+     version="2"
+     name="Grey-Muzzle"
+     model="395"
+     level="30"
+     size="55"
+     realm="0"
+     speed="0"
+     guild="Varulv of Skona"
+     thinkInterval="2000">
+    <spawn regionId="240" x="722250" y="928500" z="3652" heading="2048" />
+    <equipment>
+        <item slot="Cloak" model="669" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Hrrh. The old one smells you from here. Come closer, if you are pack.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>

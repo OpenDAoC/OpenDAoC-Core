@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-hib-ciarnat-bog"
+     version="1"
+     name="Ollamh Ciarnat"
+     model="315"
+     level="50"
+     size="50"
+     realm="3"
+     speed="180"
+     guild="Ollamh of the Filidh">
+    <spawn regionId="241"
+           x="356200"
+           y="715800"
+           z="6400"
+           heading="3072" />
+    <equipment>
+        <item slot="TwoHandWeapon" model="2970" color="0" />
+        <item slot="FeetArmor" model="382" color="32" />
+        <item slot="TorsoArmor" model="378" color="30" />
+        <item slot="Cloak" model="57" color="32" />
+        <item slot="LegsArmor" model="379" color="32" />
+        <item slot="ArmsArmor" model="380" color="30" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

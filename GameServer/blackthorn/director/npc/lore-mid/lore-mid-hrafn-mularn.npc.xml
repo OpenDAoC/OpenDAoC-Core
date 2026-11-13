@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-mid-hrafn-mularn"
+     version="1"
+     name="Hrafn"
+     model="159"
+     level="50"
+     size="55"
+     realm="2"
+     speed="0"
+     guild="Seeress Asvor's Escort"
+     thinkInterval="2000">
+    <spawn regionId="240" x="802200" y="723250" z="4700" heading="1024" />
+    <equipment>
+        <item slot="TorsoArmor" model="235" color="17" />
+        <item slot="LegsArmor" model="251" color="19" />
+        <item slot="ArmsArmor" model="237" color="17" />
+        <item slot="HandsArmor" model="253" color="19" />
+        <item slot="FeetArmor" model="254" color="19" />
+        <item slot="Cloak" model="326" color="74" />
+        <item slot="TwoHandWeapon" model="572" color="19" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Hrafn. Yes, one eye. No, not that one-eyed fellow. Ask the seeress what you came to ask.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>

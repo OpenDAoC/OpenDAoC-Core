@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-mid-02"
+       version="3"
+       name="The Kobold Who Counted"
+       category="Epic"
+       startNpcId="6d54eda9-b75a-40a8-8bbc-8ef13ca01de6"
+       minLevel="10"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="lore-mid-03">
+    <summary>The kobolds of Svealand have been counting the gnawing under the roots, but their rune-tally was carried off by vendo raiders. Recover it from the vendo near Prugor's vendo camp and decide who should keep it.</summary>
+    <story>Kobolds count. They count the coins in a purse, the steps in a tunnel, the days since a cousin last visited. Since midwinter the kobold diggers under Svealand have been cutting a notch into a bone tally for every stroke of the new gnawing they hear below the roots. It is the only measure anyone in Midgard has of how fast the World-Tree is being cut. Ten days ago the tally-keeper was robbed on the road through the Vale of Mularn, where the vendo have their bone-heaps, and the tally went with his pack.</story>
+    <notes>Chapter 2. Kind of play: recovery plus a choice. The bible placed this in Vendo Caverns, but the caverns hold level 16-34 mobs, so the tally is held by the level 11-13 vendo who camp around Prugor's vendo camp in the Vale of Mularn, near the caverns' mouth. Giver Erekith and elder Alomali are existing kobolds at Vasudheim (East Svealand). The choice step is resolved with near-npc: delivering to Erekith (Vasudheim) branches to kept-faith; delivering to Hrafn (near Prugor's vendo camp, far from Vasudheim) branches to struck-bargain.</notes>
+    <items>
+        <item id="lore_mid_rune_tally"
+              name="Kobold Rune-Tally"
+              model="497"
+              description="A long thigh-bone notched from end to end in neat kobold rows. The notches get closer together toward the bottom." />
+    </items>
+    <giver-replies>
+        <too-low>Little big-folk, the vendo would eat you and pick their teeth with the tally. Come back at level {level}.</too-low>
+        <completed>The tally is counted and the count is bad. The seeress is waiting in Fort Atla in Gotar, and so is the next thing that needs doing.</completed>
+    </giver-replies>
+    <eligibility>
+        <realm value="Midgard" />
+        <quest-completed questId="lore-mid-01" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="lore_mid_rune_tally"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="the-count">
+            <title>What Kobolds Count</title>
+            <description>Erekith in Vasudheim, East Svealand, knows what became of the kobolds' rune-tally. Ask him about it.</description>
+            <goal>Ask Erekith about the tally in Vasudheim, East Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="6d54eda9-b75a-40a8-8bbc-8ef13ca01de6">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hrafn's runner! He said you would be quick. Thrand told you about the [tally], I suppose. Thrand talks too much and never in the right order.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="tally">
+                        <actions>
+                            <say-to-player target="event-player">Since the dark of midwinter our diggers under Svealand have heard the new gnawing, and since midwinter we have counted it. One notch for every stroke, cut on a thigh-bone by the tally-keeper, old Knut Twelve-Fingers, who can count two things at once. Kobolds were made for the under-roads. When the dwarves went down into the mountains, we went down into the spaces between the roots, where nobody else could fit, and that is how we know the Tree better than anyone who walks on top of it. Ten days ago Knut was carrying the tally to the elders when the vendo jumped him on the road below Prugor's vendo camp. He got away with his life and nothing else. Speak with Alomali, our elder, before you go. He has read the first half of the count.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="6d54eda9-b75a-40a8-8bbc-8ef13ca01de6"
+                             phrase="tally"
+                             prompt="Erekith wrings his hands. Ask him about the kobolds' [tally]." />
+            </objectives>
+        </step>
+        <step id="the-elder">
+            <title>Alomali's Reckoning</title>
+            <description>Alomali, the kobold elder at Vasudheim, has read the first half of the tally. Hear what it said.</description>
+            <goal>Speak with Alomali in Vasudheim, East Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="e342c69d-7b98-4043-bf6e-b9dddf57fcb6">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I read it before Knut set out. In the first moon after midwinter, forty strokes a day. In the second moon, ninety. When Knut cut the last notch I saw, it was two hundred. Nidhogg is old and slow and patient; he has gnawed the same root since before the gods were born and he will gnaw it until the end. This is not patient. This is a hand in a hurry. There was something else on the bone, in Knut's little side-marks, the ones he uses for things that are not strokes. I did not have time to read them. The vendo who took it are bone-collectors, and they pile what they steal in the camps below Prugor's vendo camp, north-west of Mularn. Prugor himself takes the best of every pile. A bone that is covered in runes would be the best of any pile to a vendo.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e342c69d-7b98-4043-bf6e-b9dddf57fcb6" />
+            </objectives>
+        </step>
+        <step id="bone-collectors">
+            <title>The Bone-Heaps</title>
+            <description>The vendo bone-collectors around Prugor's vendo camp in the Vale of Mularn sort every stolen pack. Thin them out so you can reach Prugor's heap.</description>
+            <goal>Kill 5 vendo bone-collectors near Prugor's vendo camp, Vale of Mularn.</goal>
+            <objectives>
+                <kill target="vendo bone-collector"
+                      match="name"
+                      count="5" />
+            </objectives>
+            <on-complete>
+                <message>The bone-collectors' heaps hold kobold boots, a cracked lantern and a torn pack stitched with Knut's name, but no tally. The best of every pile goes to Prugor.</message>
+            </on-complete>
+        </step>
+        <step id="prugor">
+            <title>Prugor's Share</title>
+            <description>Prugor keeps the best of every stolen pile in his domain north-west of Mularn. Kill him and take back the kobolds' rune-tally.</description>
+            <goal>Defeat Prugor at Prugor's vendo camp, Vale of Mularn.</goal>
+            <objectives>
+                <kill target="Prugor"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_mid_rune_tally"
+                           count="1" />
+                <message>Prugor wore the tally on a thong around his neck like a trophy. The bone is whole.</message>
+            </on-complete>
+        </step>
+        <step id="read-the-side-marks">
+            <title>Knut's Side-Marks</title>
+            <description>Use the Kobold Rune-Tally and read the small side-marks Alomali did not have time to read.</description>
+            <goal>Use the Kobold Rune-Tally in the Vale of Mularn.</goal>
+            <objectives>
+                <use-item itemId="lore_mid_rune_tally" />
+            </objectives>
+            <on-complete>
+                <dialogue>Along the edge of the bone, beside the rows of strokes, Knut cut a second, smaller code. Most of the side-marks are a kobold's private remarks: a cave-in, a good mushroom patch, a cousin's wedding. Three are not. Three times the side-mark is the same: two legs, long, and beside them a rune for cold. Knut heard footsteps in the under-roads where no kobold had walked. Long legs. Bare feet on ice. The last side-mark, cut deep, sits beside the busiest stretch of the count, and it is a spindle.</dialogue>
+            </on-complete>
+        </step>
+        <step id="the-choice"
+              requiredObjectives="1">
+            <title>Whose Tally</title>
+            <description>Hrafn has ridden up to the vendo camps near Prugor's vendo camp and offers a bargain: hand him the tally so Asvor can read it, and he will pay the kobolds for it in his own way. Or carry it back to Erekith in Vasudheim as the kobolds' own property. Either one ends the matter.</description>
+            <goal>Give the tally to Erekith (Vasudheim) or to Hrafn (Prugor's vendo camp, Vale of Mularn).</goal>
+            <npc-behaviors>
+                <npc npcId="lore-mid-hrafn-vendo">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You found it. Good. Now listen before you ride off to Vasudheim. Asvor needs that bone in her hands; she reads things off objects that the rest of us cannot. The kobolds will want it back for their own count, and they are owed it, I do not pretend otherwise. So here is my bargain: give it to me, and I will send the kobolds a sack of silver and a promise that the seeress returns the bone when she is done. It is a fair price. It is also not the same thing as giving it back. Your choice. If you would rather do right by Erekith, take it to him yourself and Asvor will have to make do with what you tell her.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="6d54eda9-b75a-40a8-8bbc-8ef13ca01de6">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Is that the tally? Is that Knut's bone? Give it here, give it here, I have to see it with my own eyes.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="6d54eda9-b75a-40a8-8bbc-8ef13ca01de6"
+                              itemId="lore_mid_rune_tally" />
+                <deliver-item npcId="lore-mid-hrafn-vendo"
+                              itemId="lore_mid_rune_tally" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="lore_mid_rune_tally"
+                             count="1" />
+            </on-complete>
+            <transitions>
+                <transition to="kept-faith">
+                    <conditions>
+                        <near-npc value="6d54eda9-b75a-40a8-8bbc-8ef13ca01de6"
+                                  radius="1500" />
+                    </conditions>
+                </transition>
+                <transition to="struck-bargain" />
+            </transitions>
+        </step>
+        <step id="struck-bargain">
+            <title>The Price of a Bone</title>
+            <description>Hrafn has the tally. Ride back to Erekith in Vasudheim and tell him what was paid for it.</description>
+            <goal>Tell Erekith about Hrafn's bargain in Vasudheim, East Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="6d54eda9-b75a-40a8-8bbc-8ef13ca01de6">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Silver. He sent silver, and a promise. Well. Silver is silver and the old woman's promise is good, everyone says so. But a kobold's count is not a thing you sell, big-folk, it is a thing you keep, and Knut will be cutting a side-mark about this for a long time. Still, you brought it out of the vendo heaps, and that is more than anyone else did. Here is the count in plain words, so the seeress has it from both of us: two hundred strokes a day and rising, and long bare feet on the ice where no kobold walks, and a spindle. If someone is spinning down there, the seithkonur of Gotar will know of it. Asvor has gone ahead to Fort Atla. Go to her.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="6d54eda9-b75a-40a8-8bbc-8ef13ca01de6" />
+            </objectives>
+            <on-complete>
+                <complete-quest>The tally has gone to the seeress for a price, and the kobolds have taken the silver with sour faces. Seeress Asvor waits at Fort Atla in Gotar.</complete-quest>
+            </on-complete>
+        </step>
+        <step id="kept-faith">
+            <title>Knut's Bone Comes Home</title>
+            <description>The tally is back in kobold hands. Hear what Alomali reads from it now that it is whole.</description>
+            <goal>Speak with Alomali in Vasudheim, East Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="e342c69d-7b98-4043-bf6e-b9dddf57fcb6">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You brought it to us instead of to the one-eyed man and his silver. Kobolds remember that kind of thing, and we remember it longer than we remember grudges, which is saying a great deal. I have read the side-marks. Long bare feet on the ice. A rune for cold. A spindle. We will tell your seeress everything freely, and our diggers will listen for her from now on, which no silver could have bought. Someone is spinning under the roots, and there is only one place in Midgard where women spin fate with a distaff and a song: the seithkona camp in Gotar. Asvor has gone ahead to Fort Atla. Take her the count, and our thanks.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e342c69d-7b98-4043-bf6e-b9dddf57fcb6" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="3000"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

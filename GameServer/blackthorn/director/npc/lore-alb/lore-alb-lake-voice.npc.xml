@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-alb-lake-voice"
+     version="2"
+     name="Voice of the Lake"
+     model="7"
+     level="40"
+     size="48"
+     realm="1"
+     speed="200"
+     guild="Llyn Barfog"
+     flags="1"
+     protectFromNpcAttacks="true" thinkInterval="2000">
+    <spawn regionId="239" x="455500" y="401510" z="2216" heading="1024" />
+    <equipment>
+        <item slot="TorsoArmor" model="98" color="40" />
+        <item slot="Cloak" model="96" color="43" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

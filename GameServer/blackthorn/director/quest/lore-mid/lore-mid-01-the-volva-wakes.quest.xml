@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-mid-01"
+       version="2"
+       name="The Volva Wakes"
+       category="Epic"
+       startNpcId="lore-mid-asvor-mularn"
+       minLevel="5"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="lore-mid-02">
+    <summary>A seeress in Mularn has dreamt that the three Norns have stopped spinning. Hear her dream, gather what the four peoples of Midgard remember of the World-Tree, and bring her proof that its roots are being gnawed.</summary>
+    <story>Asvor is a volva, one of the old staff-bearing seeresses who once sat on the high seat at winter feasts and answered when the jarls asked what the year would bring. Three nights ago she woke screaming in Mularn. In her dream she stood at Urd's Well beneath the roots of Yggdrasil, and the three Norns who spin, measure and cut the thread of every life sat with their hands still in their laps. The roots above them were being gnawed, faster than the dragon Nidhogg alone could gnaw them, and frost was creeping up the wood. She needs someone young and unsworn to carry her questions to the elders of the Norsemen, the Dwarves, the Trolls and the Kobolds, because each people of Midgard remembers the Tree differently and the truth lies where their memories meet.</story>
+    <notes>Chapter 1 of The Gnawing at the Root (docs/quest-bibles/realm-lore-chronicles.md). Kind of play: prophecy and testimony. Elders are existing world NPCs: Dalikor (Norseman, Mularn), Gnup (Dwarf, Mularn), Gridash (Troll, Vasudheim in East Svealand) and Thrand (Kobold, west of Mularn). wood-eater worker is a real level 4 mob around the Wood-eater trees west of Mularn.</notes>
+    <items>
+        <item id="lore_mid_gnawed_root"
+              name="Gnawed Ash-Root"
+              model="543"
+              description="A finger of pale root torn from under the Wood-eater trees. The tooth-marks on it are too regular to be hunger." />
+        <item id="lore_mid_rime_root"
+              name="Rime-Cut Root"
+              model="543"
+              description="The same root, now furred with frost that does not melt in the hand. Under the rime the marks form a single straight stroke, cut again and again." />
+    </items>
+    <giver-replies>
+        <too-low>You are not yet old enough in the world for what I have seen, child. Come back to me at level {level}, and I will tell you why the Norns have stopped their hands.</too-low>
+        <completed>The four peoples have spoken and the root has shown its cut. Go on to Vasudheim. Erekith of the kobolds is waiting for the one who carries my questions.</completed>
+    </giver-replies>
+    <eligibility>
+        <realm value="Midgard" />
+    </eligibility>
+    <on-accept>
+        <message>Seeress Asvor grips her staff with both hands. "Sit, and let me tell it while I can still remember the shape of it."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="lore_mid_gnawed_root"
+                     count="1" />
+        <remove-item itemId="lore_mid_rime_root"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="the-dream">
+            <title>The Seeress's Dream</title>
+            <description>Seeress Asvor stands at the western edge of Mularn with her staff. Ask her what she saw at the foot of the World-Tree.</description>
+            <goal>Hear Seeress Asvor's dream at the western edge of Mularn, Vale of Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-mid-asvor-mularn">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You know the Tree, even if no one ever named it to you. Yggdrasil, the great ash. Its branches hold up Asgard and its roots run down through Midgard into the cold and the dark, and at one of those roots lies Urd's Well. Beside the well sit [the three spinners]. Ask me about them, and I will tell you what I saw.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the three spinners">
+                        <actions>
+                            <say-to-player target="event-player">Urd, who is what has been. Verdandi, who is what is becoming. Skuld, who is what shall be. They draw water from the well and pour it with white clay over the roots so the ash does not rot, and they spin the thread of every life born in the nine worlds, measure it and cut it. Three nights ago I stood among them. Their spindles hung still. Their hands lay in their laps. And above them the roots were being gnawed, not by Nidhogg alone, for I know the sound of the dragon's teeth from every volva who has dreamt before me. This was quicker and colder. Frost was climbing the wood. I am an old woman, and I cannot walk to every hearth in Midgard. You can. Go to the elders of the four peoples who stand on this earth and ask what their people remember of the Tree. Dalikor and Gnup are here in Mularn, Thrand keeps his own fire west of the town, and the troll Gridash sits in Vasudheim in East Svealand.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="lore-mid-asvor-mularn"
+                             phrase="the three spinners"
+                             prompt="Asvor's eyes are milky at the edges and very steady. Ask her about [the three spinners] she saw beneath the roots of Yggdrasil." />
+            </objectives>
+        </step>
+        <step id="four-peoples">
+            <title>What the Four Peoples Remember</title>
+            <description>Hear the account of each people of Midgard. Dalikor speaks for the Norsemen and Gnup for the Dwarves, both in Mularn. Thrand the kobold keeps his fire west of Mularn. Gridash speaks for the Trolls in Vasudheim, East Svealand.</description>
+            <goal>Hear Dalikor, Gnup, Thrand (Vale of Mularn) and Gridash (Vasudheim, East Svealand).</goal>
+            <npc-behaviors>
+                <npc npcId="fc6a5108-7a34-4883-bfa5-c09ab83546aa">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Asvor sent you? Then she has dreamt again, and she would not send a child to me for nothing. Every Norseman learns the beginning at his mother's knee. Ask me about [Ymir] and I will tell it the way my grandmother told it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Ymir">
+                        <actions>
+                            <say-to-player target="event-player">Before anything there was Ginnungagap, the yawning gap, with the fire of Muspelheim to the south and the ice of Niflheim to the north. Where the rime met the heat it dripped, and from the drops came Ymir, the first of the frost-giants. Odin and his brothers Vili and Ve slew him, and of his flesh they made the earth, of his blood the sea, of his bones the mountains and of his skull the sky. Midgard is a dead giant's body, made into a home. Then on the shore the three brothers found two trees and made of them the first man and woman, Ask and Embla, and gave them breath and wit and warmth. So we Norsemen are kin to the wood of the World-Tree, and every jotun who remembers Ymir remembers that we live in his bones. If something is gnawing the Tree, look first to those who have never forgiven that.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+                <npc npcId="b0320069-fd4b-43c1-abab-007a2152dd5f">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Norseman will have told you about the skull and the sky. He always leaves out the part about us. Ask me how the dwarves [woke in the stone].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="woke in the stone">
+                        <actions>
+                            <say-to-player target="event-player">When the gods made the world from Ymir's flesh, we were already in it, quickening in the dark like grubs in meat. The gods gave us the shape of men and the wit of smiths and sent us down into the earth, and down we stayed. That is why a dwarf hears the world before anyone else does. Here is what my cousins in the deep mines are saying, and you can tell your seeress I said it plainly: the stone has started to sweat cold. In high summer the galleries under the mountains frost over like a winter cellar, and the frost does not come from the air. It comes up from below, along the roots, where the Tree goes down through the rock. Stone remembers being Ymir's bone. Something is reminding it.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+                <npc npcId="a37d152c-7474-43eb-b89e-4d2b91cc2469">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The seeress's errand-runner, is it? Sit down, sit down, mind the fire. The big folk never ask a kobold anything until the roof falls in. Ask me what we [hear under the roots].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="hear under the roots">
+                        <actions>
+                            <say-to-player target="event-player">Kobolds dig where the roots of things go, little one. Our tunnels run between them like mice in a woodpile, and so we know their noise. A root creaks as it drinks, a root groans when the ground shifts, and a root, very far down, cries a little when Nidhogg bites it. That is old noise and we sleep through it. This winter there is new noise. A gnawing with a rhythm to it, the same stroke over and over, the way you would cut a rune if you were angry. My people under Svealand have started counting it. Kobolds count everything. If your seeress wants to know how fast the Tree is being cut, she should ask the kobolds who keep the tally at Vasudheim.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+                <npc npcId="0fc885c4-3974-4141-b003-54d03a61fcf3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Small one comes far, from the old woman with the staff. Trolls remember slow but trolls remember long. Ask about [the stones].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the stones">
+                        <actions>
+                            <say-to-player target="event-player">Before Norsemen came over the sea, trolls stood here. We are the stone the jotnar left behind when they went into the cold, and we chose to stay in Midgard. Our old stones stand all over the land, and each one is a troll who stood so long he forgot to move, and a troll who did not forget. Stones are how trolls keep memory. Now hear: in summer, frost grows on the stones. Not on top, where the sky touches. Underneath, where the root of the stone goes into the earth. Frost from below. That is jotun frost, the kind we remember from before, and it does not belong in Midgard. Tell old woman the trolls are listening.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="fc6a5108-7a34-4883-bfa5-c09ab83546aa"
+                             phrase="Ymir"
+                             prompt="Dalikor speaks for the Norsemen of Mularn. Ask him about [Ymir], the first giant." />
+                <whisper-npc npcId="b0320069-fd4b-43c1-abab-007a2152dd5f"
+                             phrase="woke in the stone"
+                             prompt="Gnup speaks for the dwarves of Mularn. Ask him how the dwarves [woke in the stone]." />
+                <whisper-npc npcId="a37d152c-7474-43eb-b89e-4d2b91cc2469"
+                             phrase="hear under the roots"
+                             prompt="Thrand speaks for the kobolds. Ask what kobolds [hear under the roots]." />
+                <whisper-npc npcId="0fc885c4-3974-4141-b003-54d03a61fcf3"
+                             phrase="the stones"
+                             prompt="Gridash speaks for the trolls at Vasudheim. Ask him about [the stones]." />
+            </objectives>
+            <on-complete>
+                <message>Four peoples, four memories, and in all of them the same frost coming up from below. Return to Seeress Asvor at the western edge of Mularn.</message>
+            </on-complete>
+        </step>
+        <step id="the-gnawers">
+            <title>Teeth in the Ash</title>
+            <description>Asvor wants proof she can hold. West of Mularn, around the Wood-eater trees, the wood-eaters have been chewing into the roots of the old trees as if something drove them. Kill wood-eater workers and dig out a gnawed root from their tunnels.</description>
+            <goal>Kill 6 wood-eater workers around the Wood-eater trees west of Mularn, Vale of Mularn.</goal>
+            <on-start>
+                <say npcId="lore-mid-asvor-mularn">Every people says the same thing in its own tongue: cold from below, along the roots. Words are not enough to wake a jarl. Bring me a root that has been gnawed. West of the town the wood-eaters are tunnelling into the old trees like they have never done before. Whatever bites the great Tree bites the small ones too.</say>
+            </on-start>
+            <objectives>
+                <kill target="wood-eater worker"
+                      match="name"
+                      count="6" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_mid_gnawed_root"
+                           count="1" />
+                <message>Under the last worker's tunnel you pull out a pale length of root. The tooth-marks on it are too even, as if the insects had been chewing along a line someone else had drawn.</message>
+            </on-complete>
+        </step>
+        <step id="read-the-root">
+            <title>The Line Under the Bite</title>
+            <description>Use the Gnawed Ash-Root and look closely at the marks before you carry it back to Asvor.</description>
+            <goal>Use the Gnawed Ash-Root anywhere in the Vale of Mularn.</goal>
+            <objectives>
+                <use-item itemId="lore_mid_gnawed_root" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="lore_mid_gnawed_root"
+                             count="1" />
+                <give-item itemId="lore_mid_rime_root"
+                           count="1" />
+                <dialogue>You turn the root in your fingers and the warmth of your hand draws out frost instead of sap. Rime spreads across the wood until the tooth-marks fill white, and beneath them you see what the wood-eaters were following: one straight stroke, cut into the root again and again, deep and deliberate. It is the shape of the rune Isa, ice, carved over itself until the root is more rune than wood.</dialogue>
+            </on-complete>
+        </step>
+        <step id="bring-the-root">
+            <title>The Seeress Reads the Rime</title>
+            <description>Bring the Rime-Cut Root to Seeress Asvor at the western edge of Mularn.</description>
+            <goal>Give the Rime-Cut Root to Seeress Asvor in Mularn, Vale of Mularn.</goal>
+            <objectives>
+                <deliver-item npcId="lore-mid-asvor-mularn"
+                              itemId="lore_mid_rime_root" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="lore_mid_rime_root"
+                             count="1" />
+                <say npcId="lore-mid-asvor-mularn">Isa. Ice. Cut over and over until the stroke goes into the heartwood. This is no animal and no dragon. Someone is carving runes into the roots of Midgard, and the runes they carve are the runes of Fimbulwinter. You know the word? The great winter, three winters with no summer between them, that comes before Ragnarok. Brothers kill brothers for bread, the wolves swallow the sun and the moon, and then the end. Fimbulwinter is not supposed to come by a carving knife. It is supposed to come when the Norns cut the last thread. Someone wants it early. Hrafn, come here and hear this.</say>
+            </on-complete>
+        </step>
+        <step id="meet-hrafn">
+            <title>The One-Eyed Escort</title>
+            <description>Asvor has called her escort, Hrafn, to her side at the western edge of Mularn. Speak with him.</description>
+            <goal>Speak with Hrafn beside Seeress Asvor in Mularn, Vale of Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-mid-hrafn-mularn">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">No. I am not Odin. I lost the eye to a Hibernian spear at the Emain gate when I was younger than you, and I have spent thirty years since watching people look at the empty socket and then at the sky. My name is Hrafn, I carried a shield for three jarls, and now I carry the seeress's bag. She will not ride and she will not hurry, so somebody must do the running. You heard her: someone is cutting Fimbul-runes into the roots. Thrand said the kobolds under Svealand keep a tally of the gnawing. Go to Vasudheim in East Svealand and find Erekith. If the kobolds have counted it, we will know how much time is left.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-mid-hrafn-mularn" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="750"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

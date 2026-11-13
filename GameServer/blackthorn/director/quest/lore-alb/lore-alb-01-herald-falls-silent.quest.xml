@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-alb-01"
+       version="2"
+       name="The Pendragon Oath I: The Herald Falls Silent"
+       category="Epic"
+       startNpcId="lore-alb-gildas-cotswold"
+       minLevel="5"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="lore-alb-02">
+    <summary>Pompin the Crier of Cotswold has lost his voice overnight. Brother Gildas, a young chronicler of the Church, asks you to learn why before the village forgets the King's peace.</summary>
+    <story>Every herald of Albion swears his office upon a token chipped from the Stone of the Oath, the stone at which Arthur's knights swore the Pendragon Oath when Camelot was raised. In Cotswold the herald's voice has failed, and his token is gone. Brother Gildas does not believe in coincidence. He believes in records, and he means to keep one.</story>
+    <notes>Chapter 1 of the Albion Realm Chronicle (docs/quest-bibles/realm-lore-chronicles.md). Town investigation in Cotswold. Existing NPCs: Pompin the Crier, Brother Lawrence, Stonemason Glover, the west-gate Veteran Guardsman (by id). Hostile: Scum (named ooze, L5, Scum Pond north-east of Cotswold, Camelot Hills, unique name).</notes>
+    <items>
+        <item id="lore_alb_cracked_oath_token"
+              name="Cracked Oath-Token"
+              model="514"
+              description="A chip of grey stone worn smooth by a herald's thumb. A fresh crack runs through the Pendragon dragon cut into its face." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+    </eligibility>
+    <giver-replies>
+        <too-low>Forgive me, friend. What I am chasing has already silenced a herald; I will not set it on someone so new to the road. Come back to me at level {level}.</too-low>
+        <completed>Pompin cries the King's peace again, though it costs him. I have written down all you found. When you are ready, I have gone ahead to the door of the Tomb of Mithra, east in Camelot Hills.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Brother Gildas opens a fresh page of his chronicle and writes your name at the top of it.</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="lore_alb_cracked_oath_token" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="silent-herald">
+            <title>A Voice Gone Hoarse</title>
+            <description>Brother Gildas asks you to speak with Pompin the Crier, who stands in the market of Cotswold and can no longer cry the news.</description>
+            <goal>Speak with Pompin the Crier in Cotswold, Camelot Hills.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-gildas-cotswold">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Pompin has cried the King's peace in this market every dawn for twenty years. This morning he opened his mouth and nothing came. Go to him, among the merchants on the east side of the village, and hear what he can still tell you. I will keep the page open.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="0678529b-aaae-4ccd-ab39-42c5325fdb6f">
+                    <on-interact>
+                        <actions>
+                            <emote name="Beg" />
+                            <say-to-player target="event-player">Hear... hear ye. No. It will not come. Every herald of Albion swears his office on a token cut from the Stone of the Oath, and I wore mine on a cord at my throat for twenty years. Last night it was taken while I slept, and at first light my voice went after it. Brother Lawrence has looked at my throat. Ask him what he found, for I cannot bear to say it twice.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="0678529b-aaae-4ccd-ab39-42c5325fdb6f" />
+            </objectives>
+        </step>
+        <step id="healers-judgement">
+            <title>The Healer's Judgement</title>
+            <description>Ask Brother Lawrence, the healer of Cotswold, what ails the herald's throat.</description>
+            <goal>Whisper to Brother Lawrence, the healer in Cotswold, about the oath-sickness.</goal>
+            <npc-behaviors>
+                <npc npcId="fe704973-4c96-4360-aa34-983ad5473eaa">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You come about Pompin. His throat is whole, child. No swelling, no fever, no rot. I have seen this only once before, in a knight who broke his word at the tourney and could not speak his own name for a season. The old brothers call it an [oath-sickness].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="oath-sickness">
+                        <actions>
+                            <say-to-player target="event-player">An oath is a binding, and a binding has two ends. When Pompin swore his office he tied his voice to the King's peace through that token. Cut the token and you cut the voice. But a token does not crack on its own, and a thief has no use for a herald's chip of stone. Someone wanted that oath unsaid. Go and ask Stonemason Glover by the south houses where the stone came from. He knows the Stone better than any priest.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="fe704973-4c96-4360-aa34-983ad5473eaa"
+                             phrase="oath-sickness"
+                             prompt="Brother Lawrence has found nothing wrong with Pompin's throat. Ask him about the [oath-sickness]." />
+            </objectives>
+        </step>
+        <step id="masons-memory">
+            <title>The Mason's Memory</title>
+            <description>Stonemason Glover works among the southern houses of Cotswold. Ask him about the Stone of the Oath.</description>
+            <goal>Whisper to Stonemason Glover in south Cotswold about the Stone of the Oath.</goal>
+            <npc-behaviors>
+                <npc npcId="f2874e1b-a614-4114-9686-d79dfe812879">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lawrence sent you? Then it is about the herald. Sit, if you want the story properly. Every mason in Albion learns it before he learns the chisel: the story of the [Stone of the Oath].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Stone of the Oath">
+                        <actions>
+                            <say-to-player target="event-player">When Arthur drew the sword and the lords of Britain at last knelt to Uther's son, he raised Camelot upon its hill and set a great grey stone at the heart of it. At that stone every knight of the Round Table swore the Pendragon Oath each year at Pentecost: to do no outrage nor murder, to flee treason, to give mercy to any who asked it, to take no battle in a wrongful quarrel. The masons who dressed the stone kept the chips, and from those chips every herald's token has been cut since, so that the King's peace is cried on the same stone the knights swore on. Arthur is gone and Camlann is a field of graves, yet the oath holds, because the stone still remembers it. If Pompin's token has cracked, someone has spoken the oath over it backwards. Find the token, and you will find who.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="f2874e1b-a614-4114-9686-d79dfe812879"
+                             phrase="Stone of the Oath"
+                             prompt="Stonemason Glover offers you a seat and the oldest story a mason knows. Ask him about the [Stone of the Oath]." />
+            </objectives>
+        </step>
+        <step id="night-watch">
+            <title>The Night Watch</title>
+            <description>Someone entered Cotswold in the night. Speak with the Veteran Guardsman who stood the watch at the western edge of the village.</description>
+            <goal>Speak with the Veteran Guardsman at the west road of Cotswold.</goal>
+            <npc-behaviors>
+                <npc npcId="58d5404f-440a-406e-b81b-5dc766c84cf3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I had the west road last night. Near the third bell a woman came up it in a grey cloak, with the hood well down, and asked the way to the herald's lodging as courteous as you please. I thought her a pilgrim. Before dawn I saw her go out again past the east fields with something small wrapped in cloth, and I thought nothing of it until the herald woke dumb. The shepherds say a woman in grey threw a bundle into Scum Pond, a long walk north-east of here, where the thing they call Scum lives in the muck. Whatever goes into that pond, Scum swallows. If she threw the token in, Scum has it now.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="58d5404f-440a-406e-b81b-5dc766c84cf3" />
+            </objectives>
+        </step>
+        <step id="scums-prize">
+            <title>Scum's Prize</title>
+            <description>Scum, the ooze that lurks in Scum Pond north-east of Cotswold, has swallowed the stolen token. Take it back from him.</description>
+            <goal>Defeat Scum at Scum Pond, north-east of Cotswold, Camelot Hills.</goal>
+            <objectives>
+                <kill target="Scum" match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_alb_cracked_oath_token" count="1" />
+                <message>In what is left of Scum lies a chip of grey stone on a herald's cord, cracked clean through the carved dragon. Whoever stole it wanted it gone, not sold.</message>
+            </on-complete>
+        </step>
+        <step id="listen-to-the-stone">
+            <title>Listen to the Stone</title>
+            <description>Brother Lawrence said a binding has two ends. Hold the Cracked Oath-Token and listen to what was spoken over it.</description>
+            <goal>Use the Cracked Oath-Token from your inventory.</goal>
+            <objectives>
+                <use-item itemId="lore_alb_cracked_oath_token" />
+            </objectives>
+            <on-complete>
+                <play-effect effectId="7011" />
+                <dialogue>The stone is cold, then colder. Under your thumb the carved dragon seems to turn its head away, and you hear the Pendragon Oath spoken softly in a woman's voice, every clause of it, but in the wrong order, last word first, as a weaver unpicks a seam. At the end, in place of the King's name, she says: Let the land choose again.</dialogue>
+            </on-complete>
+        </step>
+        <step id="return-the-token">
+            <title>A Voice Returned</title>
+            <description>Even cracked, the token is still the herald's. Return it to Pompin the Crier in Cotswold.</description>
+            <goal>Give the Cracked Oath-Token to Pompin the Crier in Cotswold.</goal>
+            <npc-behaviors>
+                <npc npcId="0678529b-aaae-4ccd-ab39-42c5325fdb6f">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You found it? Give it here. Please.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="0678529b-aaae-4ccd-ab39-42c5325fdb6f"
+                              itemId="lore_alb_cracked_oath_token" />
+            </objectives>
+            <on-complete>
+                <say npcId="0678529b-aaae-4ccd-ab39-42c5325fdb6f">Hear ye... hear ye, Cotswold! The King's peace is kept! It is a broken voice, but it is mine again. A cracked oath still binds if the one who swore it holds on. Tell the young brother so. Tell him I will cry every morning until the crack heals or I die of it.</say>
+            </on-complete>
+        </step>
+        <step id="first-entry">
+            <title>The First Entry</title>
+            <description>Tell Brother Gildas in Cotswold everything you heard: the oath-sickness, the Stone of the Oath, the woman in grey and the oath spoken backwards.</description>
+            <goal>Report to Brother Gildas at the western edge of Cotswold.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-gildas-cotswold">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Backwards, last word first. Let the land choose again. I have written it exactly as you said it. Listen: this is not a thief's mischief. The herald's oath is the smallest oath in Albion, and that is why she began with it, to see whether it could be done. If it can, then every oath this realm rests on can be unpicked the same way. The oldest sworn dead in Albion lie under Camelot Hills in the Tomb of Mithra: Roman soldiers, bound by their god before ever Arthur was born. If I were testing my craft upward, I would go there next. So will I. Meet me at the door of the tomb, east of here.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-alb-gildas-cotswold" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="epic" money="750" realmPoints="0" bountyPoints="0" />
+</quest>

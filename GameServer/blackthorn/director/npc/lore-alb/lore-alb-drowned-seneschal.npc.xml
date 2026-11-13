@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-alb-drowned-seneschal"
+     version="2"
+     name="Drowned Seneschal"
+     model="250"
+     level="40"
+     size="52"
+     realm="1"
+     speed="200"
+     guild="Court of Lyonesse"
+     flags="1"
+     protectFromNpcAttacks="true" thinkInterval="2000">
+    <spawn regionId="239" x="334000" y="647500" z="3037" heading="2048" />
+    <equipment>
+        <item slot="RightHandWeapon" model="14" color="0" />
+        <item slot="TorsoArmor" model="98" color="53" />
+        <item slot="Cloak" model="57" color="27" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

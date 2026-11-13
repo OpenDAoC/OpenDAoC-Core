@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-alb-camlann-wraith"
+     version="1"
+     name="wraith of Camlann"
+     model="2078"
+     level="41"
+     size="52"
+     realm="0"
+     speed="200"
+     guild="Mordred's Host"
+     flags="1">
+    <equipment>
+        <item slot="TwoHandWeapon" model="68" color="21" />
+        <item slot="HeadArmor" model="93" color="0" />
+        <item slot="HandsArmor" model="49" color="0" />
+        <item slot="FeetArmor" model="50" color="0" />
+        <item slot="TorsoArmor" model="46" color="0" />
+        <item slot="Cloak" model="92" color="0" />
+        <item slot="LegsArmor" model="47" color="0" />
+        <item slot="ArmsArmor" model="48" color="0" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="100" aggroRange="600" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <say>Treachery at the parley! Treachery!</say>
+        </actions>
+    </on-aggro>
+</npc>

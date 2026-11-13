@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-hib-siabra-swordthief"
+     version="1"
+     name="Siabra Sword-Thief"
+     model="347"
+     level="41"
+     size="50"
+     realm="0"
+     speed="220"
+     guild="Fiachra's Riders">
+    <equipment>
+        <item slot="RightHandWeapon" model="3" color="0" />
+        <item slot="HandsArmor" model="406" color="43" />
+        <item slot="FeetArmor" model="407" color="43" />
+        <item slot="TorsoArmor" model="403" color="39" />
+        <item slot="LegsArmor" model="404" color="39" />
+        <item slot="ArmsArmor" model="405" color="39" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="100"
+                    aggroRange="1500" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <say>The Lady said you would come. The Lady is always right.</say>
+        </actions>
+    </on-aggro>
+</npc>

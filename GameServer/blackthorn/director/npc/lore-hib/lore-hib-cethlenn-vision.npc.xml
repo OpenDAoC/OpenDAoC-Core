@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-hib-cethlenn-vision"
+     version="1"
+     name="Vision of Cethlenn"
+     model="388"
+     level="55"
+     size="60"
+     realm="3"
+     speed="0"
+     flags="1"
+     guild="Cethlenn the Younger">
+    <equipment>
+        <item slot="RightHandWeapon" model="456" color="0" />
+        <item slot="TorsoArmor" model="58" color="0" />
+        <item slot="Cloak" model="57" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-hib-koalinth-tollspeaker"
+     version="1"
+     name="Toll-Speaker"
+     model="136"
+     level="25"
+     size="50"
+     realm="3"
+     speed="150"
+     guild="Koalinth of the Caverns">
+    <spawn regionId="223"
+           x="27600"
+           y="32300"
+           z="17266"
+           heading="1024" />
+    <equipment>
+        <item slot="TwoHandWeapon" model="330" color="17" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

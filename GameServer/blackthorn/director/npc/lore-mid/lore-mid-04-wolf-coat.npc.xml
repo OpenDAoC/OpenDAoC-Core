@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-mid-04-wolf-coat"
+     version="1"
+     name="Skoll-Sworn Wolf-Coat"
+     model="156"
+     level="20"
+     size="52"
+     realm="0"
+     speed="220"
+     guild="Wolf-Age Cult"
+     cloakHoodUp="true">
+    <equipment>
+        <item slot="TorsoArmor" model="250" color="19" />
+        <item slot="LegsArmor" model="251" color="19" />
+        <item slot="ArmsArmor" model="252" color="19" />
+        <item slot="HandsArmor" model="253" color="19" />
+        <item slot="FeetArmor" model="254" color="19" />
+        <item slot="Cloak" model="57" color="43" />
+        <item slot="RightHandWeapon" model="578" color="0" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="100" aggroRange="1500" />
+    </behaviors>
+</npc>

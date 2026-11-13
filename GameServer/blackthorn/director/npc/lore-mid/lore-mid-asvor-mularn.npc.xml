@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-mid-asvor-mularn"
+     version="1"
+     name="Seeress Asvor"
+     model="167"
+     level="50"
+     size="48"
+     realm="2"
+     speed="0"
+     guild="Volva of Mularn"
+     thinkInterval="2000">
+    <spawn regionId="240" x="802500" y="723500" z="4719" heading="1024" />
+    <equipment>
+        <item slot="TorsoArmor" model="58" color="9" />
+        <item slot="Cloak" model="326" color="36" />
+        <item slot="TwoHandWeapon" model="327" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">The Norns are quiet tonight. I can hear the roots drinking, and something else besides. Sit with an old woman a while.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>

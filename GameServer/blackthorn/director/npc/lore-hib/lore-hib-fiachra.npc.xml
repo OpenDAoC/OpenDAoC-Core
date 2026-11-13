@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-hib-fiachra"
+     version="1"
+     name="Fiachra of the Siabra"
+     model="347"
+     level="47"
+     size="60"
+     realm="0"
+     speed="230"
+     guild="Lord of the Siabra">
+    <equipment>
+        <item slot="RightHandWeapon" model="3" color="0" />
+        <item slot="HandsArmor" model="406" color="43" />
+        <item slot="FeetArmor" model="407" color="43" />
+        <item slot="TorsoArmor" model="403" color="39" />
+        <item slot="LegsArmor" model="404" color="39" />
+        <item slot="ArmsArmor" model="405" color="39" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="100"
+                    aggroRange="1500" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <say>A truce in the Dagda's name binds my people. It does not bind me. I was promised a mound, and I will have it under the sea if I cannot have it under the sky.</say>
+        </actions>
+    </on-aggro>
+    <on-death>
+        <actions>
+            <broadcast radius="1500">Fiachra of the Siabra falls, and the glimmer of the Ward Ruins go still.</broadcast>
+        </actions>
+    </on-death>
+</npc>

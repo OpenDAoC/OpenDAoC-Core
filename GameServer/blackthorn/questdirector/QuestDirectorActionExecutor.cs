@@ -451,7 +451,9 @@ public static class QuestDirectorActionExecutor
         }
         while (remaining > 0)
         {
-            DbInventoryItem item = inventory.GetFirstItemByID(itemId, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+            // Quest items the player is wearing (disguises, tokens) count too, after the backpack.
+            DbInventoryItem item = inventory.GetFirstItemByID(itemId, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+                ?? inventory.GetFirstItemByID(itemId, eInventorySlot.MinEquipable, eInventorySlot.MaxEquipable);
             if (item == null) break;
             int take = Math.Min(remaining, Math.Max(1, item.Count));
             if (take < item.Count) inventory.RemoveCountFromStack(item, take);

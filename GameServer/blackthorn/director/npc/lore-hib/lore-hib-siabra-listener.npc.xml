@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-hib-siabra-listener"
+     version="1"
+     name="Siabra Listener"
+     model="339"
+     level="27"
+     size="50"
+     realm="0"
+     speed="230"
+     guild="Fiachra's Ears">
+    <equipment>
+        <item slot="RightHandWeapon" model="3" color="0" />
+        <item slot="HandsArmor" model="406" color="43" />
+        <item slot="FeetArmor" model="407" color="43" />
+        <item slot="TorsoArmor" model="403" color="39" />
+        <item slot="LegsArmor" model="404" color="39" />
+        <item slot="ArmsArmor" model="405" color="39" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="100"
+                    aggroRange="900" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <say>Every word was knotted, little exile. My lord will untie them one by one.</say>
+        </actions>
+    </on-aggro>
+</npc>

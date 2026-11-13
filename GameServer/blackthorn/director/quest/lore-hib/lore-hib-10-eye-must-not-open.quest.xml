@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-hib-10"
+       version="1"
+       name="The Four Treasures X: The Eye That Must Not Open"
+       category="Epic"
+       startNpcId="fd4154b7-5382-4670-a2b7-320c14bb45ea"
+       minLevel="50"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Cethlenn the Younger has taken Daithi to the Sacrificial Circle in the Cursed Forest to sing Balor's eye open with the lay alone. Carry Lugh's own answer to her, stand with Ollamh Ciarnat while she sings the last lay, and end it.</summary>
+    <story>At the second battle of Mag Tuired, Balor of the evil eye came onto the field, and four men lifted the lid of his eye with a polished handle through it, and whatever the eye looked on died. Nuada of the silver hand died under it. Then Lugh, Balor's own grandson, who had been kept out of the battle because the Tuatha could not bear to lose him, broke free of his guards, came to the front, and put a sling-stone through the eye. The stone drove it out through the back of Balor's head, and it looked upon the Fomorian host behind him, and they died. The filidh have sung that ending ever since. Cethlenn the Younger has learned to sing it backward.</story>
+    <notes>Chapter 10, the finale of the Hibernia Realm Chronicle. Tur Suil (region 190) is reached only through the unpopulated Shrouded Isles region 181, so the confrontation is at the Fomorian camp beside the Sacrificial Circle in the western Cursed Forest. Existing NPCs: Filidh Meilseior, Harper Eibhilin, Lobais (Tir na Nog). New: Ollamh Ciarnat (western Cursed Forest), Cethlenn the Younger (spawned boss) with her Balorian eye-guards. Hostile: fomorian cyclen (L48-49), fomorian wolfbeast (L49), western Cursed Forest. Keepsake cloak: model 467 (Celtic Cloak, docs/item-icons), stats copied from the level-50 Hibernian cloak template Ancient_Cracked_Stag_Hide.</notes>
+    <items>
+        <item id="lore_hib_tathlum"
+              name="Tathlum of the Lay"
+              model="514"
+              description="A sling-stone of hardened grey clay, heavy for its size. It is made the way the lay says Lugh's tathlum was made, and it has never been thrown." />
+        <item id="lore_hib_lay_of_four_treasures"
+              name="Lay of the Four Treasures"
+              model="499"
+              description="Ollamh Ciarnat's lay, written out whole in her hand: the four cities, the four masters, the four treasures, and a last verse that is new." />
+        <item id="lore_hib_cloak_four_treasures"
+              name="Mantle of the Four Treasures"
+              model="467"
+              templateId="Ancient_Cracked_Stag_Hide"
+              description="A Celtic mantle given by the filidh of Tir na Nog to the one who carried the four echoes home. Its border is embroidered with a stone, a spear, a sword and a cauldron, and an open hand." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <quest-completed questId="lore-hib-09" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The lay of Mag Tuired is not for the young. Come back at level {level}.</too-low>
+        <completed>The lay is whole, and it has a new last verse with your part in it. The filidh of Tir na Nog will be singing it long after both of us are gone.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Filidh Meilseior takes down a satchel of old staves and unties it with hands that are not quite steady.</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="lore_hib_tathlum"
+                     count="1" />
+        <remove-item itemId="lore_hib_lay_of_four_treasures"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="the-oldest-copy">
+            <title>The Oldest Copy</title>
+            <description>Filidh Meilseior keeps the oldest copy of the lay in Tir na Nog. Ask him about the second battle of [Mag Tuired].</description>
+            <goal>Whisper to Filidh Meilseior in Tir na Nog.</goal>
+            <npc-behaviors>
+                <npc npcId="fd4154b7-5382-4670-a2b7-320c14bb45ea">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ciarnat sent word ahead of you, and word of Daithi with it. I have the staves. If you want what is cut on them, ask me about [Mag Tuired], the second battle, the one that ended it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Mag Tuired">
+                        <actions>
+                            <say-to-player target="event-player">The second battle. The Tuatha against the Fomorians, Lugh leading. Goibniu forged the spears and Dian Cecht kept a well of healing behind the lines, and the Morrigan promised the Fomor king's heart's blood. Then Balor came, and Nuada died under his eye, and Lugh broke from his guard and threw. Here is what the copies in the towns leave out. Lugh's stone was a tathlum, made of the blood of toads and bears and vipers and hardened with the sea-sand, and it was made to be thrown once. Ciarnat asked me to make one the old way. I have. Take it. If the eye opens, this is what shuts it. A sword cannot do it. A spear could not do it. Only a stone thrown by someone who belongs to Eire.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="fd4154b7-5382-4670-a2b7-320c14bb45ea"
+                             phrase="Mag Tuired"
+                             prompt="Filidh Meilseior keeps the oldest staves. Ask about [Mag Tuired]." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_hib_tathlum"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="the-eye-and-the-boy">
+            <title>The Eye and the Boy</title>
+            <description>In Tir na Nog, ask Harper Eibhilin about [Balor's eye], and ask Lobais what he saw of [Daithi].</description>
+            <goal>Whisper to Harper Eibhilin and Lobais in Tir na Nog.</goal>
+            <npc-behaviors>
+                <npc npcId="76dec800-0c12-4b69-a67f-bd5cbfcf5ed1">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Meilseior has given you the stone, I see; you are holding your hand as if it were a bird. Ask me about [Balor's eye] before you go. There is a thing about it nobody likes to sing.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Balor's eye">
+                        <actions>
+                            <say-to-player target="event-player">It took four men and a polished handle to lift the lid. That is the thing. The eye could not open itself; it had to be opened by hands. Cethlenn has no hands of the Tuatha's blood to lift it, so she is using a voice instead, a voice that has learned the lay from a true poet. That is why she took Daithi. When the lay is sung backward by a filidh's mouth, the lid lifts. Sung forward, by the same mouth, it falls. Ciarnat knows. She will try to sing louder than her apprentice. Make sure she has the time.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+                <npc npcId="8e4a74a8-8e18-4b88-8f27-69b3bfa9989a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You are the poet's champion. I came in off the eastern road last night. Ask me about [Daithi]. I wish I had better news.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Daithi">
+                        <actions>
+                            <say-to-player target="event-player">I passed him at the edge of the Cursed Forest, where the road comes out of Bri Leith. He was walking east with a tall woman, and he was singing, and his eyes were open but there was nobody behind them. She had her hand on his shoulder like a mother. The Fomorians have a camp in the west of that forest, past the cave bears, by the old Sacrificial Circle. That is where they were going. I am sorry. I did not stop. I do not think I could have.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="76dec800-0c12-4b69-a67f-bd5cbfcf5ed1"
+                             phrase="Balor's eye"
+                             prompt="Harper Eibhilin knows the part of the tale nobody likes to sing. Ask about [Balor's eye]." />
+                <whisper-npc npcId="8e4a74a8-8e18-4b88-8f27-69b3bfa9989a"
+                             phrase="Daithi"
+                             prompt="Lobais came in off the eastern road. Ask what he saw of [Daithi]." />
+            </objectives>
+        </step>
+        <step id="the-fomorian-camp">
+            <title>The Fomorian Camp</title>
+            <description>Travel to the western Cursed Forest, east of the Valley of Bri Leith. Fomorians guard the approaches to the Sacrificial Circle. Defeat two fomorian cyclens and three fomorian wolfbeasts.</description>
+            <goal>Defeat 2 fomorian cyclens and 3 fomorian wolfbeasts in the western Cursed Forest.</goal>
+            <objectives>
+                <kill target="fomorian cyclen"
+                      match="name"
+                      count="2" />
+                <kill target="fomorian wolfbeast"
+                      match="name"
+                      count="3" />
+            </objectives>
+            <on-complete>
+                <message>The guards are down. From somewhere east of you, a young man's voice is singing the lay of the four cities. The words are right. The order is backward.</message>
+            </on-complete>
+        </step>
+        <step id="the-ollamh-waits">
+            <title>The Ollamh Waits</title>
+            <description>Ollamh Ciarnat waits in the western Cursed Forest, west of the Fomorian camp. Go to her.</description>
+            <goal>Speak with Ollamh Ciarnat in the western Cursed Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-hib-ciarnat-cursed">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Listen to him. That is my verse in his mouth, every word I taught him, turned inside out. I am going to sing it the right way round, from the beginning, louder than he can, and if I do it well enough he will hear me and stop. She will come at you to silence me. Do not let her. If you see the eye begin to open, you have Meilseior's stone. Lugh threw his from the front of the battle; you will have to be close. Are you ready? Then I begin. "Out of the north they came, the Tuatha De Danann..."</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-hib-ciarnat-cursed" />
+            </objectives>
+            <on-complete>
+                <spawn-npc-director definitionId="lore-hib-cethlenn"
+                                    count="1"
+                                    radius="400" />
+                <message>The backward singing falters. Out of the trees walks a tall woman with seawater running from her hair, and the air behind her is the colour of a bruise.</message>
+            </on-complete>
+        </step>
+        <step id="cethlenn-the-younger">
+            <title>Cethlenn the Younger</title>
+            <description>Cethlenn the Younger has come to silence the Ollamh. Defeat her in the western Cursed Forest while Ciarnat sings.</description>
+            <goal>Defeat Cethlenn the Younger in the western Cursed Forest.</goal>
+            <objectives>
+                <kill mobId="lore-hib-cethlenn" />
+            </objectives>
+            <on-complete>
+                <dialogue>Cethlenn falls, and as she falls she laughs, and turns her face toward the east. "It is already lifting," she says. Over the trees, low in the sky where no sun should be, a vast lid of grey cloud is drawing slowly back from something red.</dialogue>
+            </on-complete>
+        </step>
+        <step id="the-tathlum">
+            <title>The Tathlum</title>
+            <description>Balor's eye is opening over the Cursed Forest. Use the Tathlum of the Lay and throw it as Lugh threw his.</description>
+            <goal>Use the Tathlum of the Lay in the western Cursed Forest.</goal>
+            <objectives>
+                <use-item itemId="lore_hib_tathlum" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="lore_hib_tathlum"
+                             count="1" />
+                <play-effect effectId="7011" />
+                <dialogue>You throw. The stone goes up and up into the red, and at the same moment Ciarnat's voice reaches the last line of the four cities, and a second voice, younger and cracked, joins it on the last word. The lid of cloud falls shut like a door. The red is gone. The forest is only a forest, and somewhere ahead of you Daithi is sitting on the ground weeping, and singing, the right way round.</dialogue>
+            </on-complete>
+        </step>
+        <step id="the-last-verse">
+            <title>The Last Verse</title>
+            <description>Speak with Ollamh Ciarnat in the western Cursed Forest.</description>
+            <goal>Speak with Ollamh Ciarnat in the western Cursed Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-hib-ciarnat-cursed">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">He will be all right. He has a sore throat and a head full of things he did not choose to learn, and he will be a better poet for both. The eye is shut. Not dead; Lugh did not kill it either, and the filidh were honest enough to say so. It is shut because the lay holds it shut, and now the lay is whole again, with a new verse at the end that I made while you were throwing. Take it to Meilseior in Tir na Nog. Every filidh in Hibernia will learn it from his copy, and as long as it is sung, the four treasures stay where the Tuatha left them, and the sea stays where Manannan keeps it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-hib-ciarnat-cursed" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_hib_lay_of_four_treasures"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="the-lay-comes-home">
+            <title>The Lay Comes Home</title>
+            <description>Carry Ollamh Ciarnat's Lay of the Four Treasures back to Filidh Meilseior in Tir na Nog.</description>
+            <goal>Give the Lay of the Four Treasures to Filidh Meilseior in Tir na Nog.</goal>
+            <objectives>
+                <deliver-item npcId="fd4154b7-5382-4670-a2b7-320c14bb45ea"
+                              itemId="lore_hib_lay_of_four_treasures" />
+            </objectives>
+            <on-complete>
+                <say npcId="fd4154b7-5382-4670-a2b7-320c14bb45ea">"From Falias the Stone, from Gorias the Spear, from Findias the Sword, from Murias the Cauldron." And then: "And when the eye lifted a second time, one who was no king and no god, but belonged to Eire, threw the stone, and the poet sang it shut." That is you. You are in the lay now. That is the only kind of forever we have to give, but it has lasted longer than any king. Take this mantle. The filidh of Tir na Nog embroidered it while you were gone, on the chance you would come back. Wear it where people can see the border. Let them ask.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="75000">
+        <item itemId="lore_hib_cloak_four_treasures"
+              count="1" />
+    </rewards>
+</quest>

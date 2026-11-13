@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-mid-09"
+       version="2"
+       name="Troll-Law"
+       category="Epic"
+       startNpcId="4ba1c242-4c2b-416b-bd82-1cafc24d767e"
+       minLevel="45"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="lore-mid-10">
+    <summary>Only troll-law is older than the frost-giants' grudge. Earn the trolls' witness at Huginfel: carry home the heart-stones of fallen trolls, answer the law-speaker's riddle, and clear the drakulv from the Runic Stone Formation so the Thing can name Hrimgerd outlaw.</summary>
+    <story>The trolls stood in Midgard before the Norsemen sailed to it, the stone the jotnar left behind when they went into the cold. They chose this land, and they made a law for living in it before the gods had finished building their halls. Under troll-law the Thing can declare someone skoggangr, forest-gone: an outlaw no hearth will shelter, no stone will bear and no root will hold. If the stones of Midgard refuse Hrimgerd, her chisel will skid off them. But trolls do not hold a Thing for a stranger, and they do not give their witness for asking.</story>
+    <notes>Chapter 9. Kind of play: trial by troll custom, with a stone-carrying trial and a riddle of law; no holmgang. Trollheim holds level 50-80 mobs, so the trial plays at Huginfel (West Svealand), where the existing trolls Hurg, Halla and Valgard live, with real level 44-45 fallen troll in the Jamtland Mountains and real level 45-49 drakulv sacrificer at the Runic Stone Formation in Malmohus.</notes>
+    <items>
+        <item id="lore_mid_heart_stones"
+              name="Heart-Stones of the Fallen"
+              model="514"
+              description="Four grey stones the size of a fist, each taken from the chest of a troll who died far from home. They are heavier than they have any right to be." />
+        <item id="lore_mid_doom_stone"
+              name="Troll-Law Doom-Stone"
+              model="1883"
+              description="A red-veined stone cut with the Thing's doom: Hrimgerd Frost-Daughter, skoggangr. No hearth, no stone, no root." />
+    </items>
+    <giver-replies>
+        <too-low>Small one is too small for troll-law. Come back at level {level}.</too-low>
+        <completed>The Thing has spoken. The stones know her name now. Go to Jordheim, to the Gythja of Odin; the old woman says the end is at the Gate.</completed>
+    </giver-replies>
+    <eligibility>
+        <realm value="Midgard" />
+        <quest-completed questId="lore-mid-08" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="lore_mid_heart_stones"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="troll-law">
+            <title>Older Than the Gods' Halls</title>
+            <description>Hurg speaks for the trolls of Huginfel in West Svealand. Ask him for troll-law.</description>
+            <goal>Ask Hurg for troll-law at Huginfel, West Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="4ba1c242-4c2b-416b-bd82-1cafc24d767e">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The old woman's runner. Gridash sent word from Vasudheim, many moons ago, that you were coming one day. Trolls are patient. Ask about [troll-law].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="troll-law">
+                        <actions>
+                            <say-to-player target="event-player">Hrrm. Troll-law is the first law in Midgard. Before Norsemen, before dwarves came up out of the stone, trolls stood here and made the Thing: when there is wrong, the trolls stand in a ring of stones and say what is to be done, and what the Thing says, the stones remember forever. The worst thing the Thing can say is skoggangr. Forest-gone. The outlaw has no hearth, no friend, no stone to stand on, no root to hold. Every troll in Midgard and every stone a troll ever stood in will turn from her. Her chisel would slide off our land like rain off a roof. But the Thing does not gather for strangers. You must earn the trolls' witness. First, carry home our dead. In the Jamtland Mountains, near the place you call Invader's Retreat, there are trolls who died far from their stones and walk still, because their heart-stones cannot find their way home. Free four of them, and bring their hearts to Halla.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="4ba1c242-4c2b-416b-bd82-1cafc24d767e"
+                             phrase="troll-law"
+                             prompt="Hurg settles onto his heels like a boulder settling into a hillside. Ask him about [troll-law]." />
+            </objectives>
+        </step>
+        <step id="the-fallen">
+            <title>Trolls Who Died Far From Home</title>
+            <description>Fallen trolls wander near Invader's Retreat in the Jamtland Mountains, dead but unable to rest because their heart-stones are far from home. Release four of them and take their heart-stones.</description>
+            <goal>Kill 4 fallen trolls near Invader's Retreat, Jamtland Mountains.</goal>
+            <objectives>
+                <kill target="fallen troll"
+                      match="name"
+                      count="4" />
+            </objectives>
+            <on-progress>
+                <message>The fallen troll sinks to its knees and goes still, as if it were finally allowed to sit down. In its chest is a grey stone the size of a fist.</message>
+            </on-progress>
+            <on-complete>
+                <give-item itemId="lore_mid_heart_stones"
+                           count="1" />
+                <message>Four heart-stones, each heavier than it looks. You will have to carry them the whole way to Huginfel.</message>
+            </on-complete>
+        </step>
+        <step id="carry-them-home">
+            <title>The Stone-Carrying</title>
+            <description>Carry the Heart-Stones of the Fallen to Halla, who keeps the stones at Huginfel in West Svealand.</description>
+            <goal>Give the Heart-Stones of the Fallen to Halla at Huginfel, West Svealand.</goal>
+            <objectives>
+                <deliver-item npcId="f7d5d90d-960f-4928-83f6-cfb1d808e020"
+                              itemId="lore_mid_heart_stones" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="lore_mid_heart_stones"
+                             count="1" />
+                <say npcId="f7d5d90d-960f-4928-83f6-cfb1d808e020">You carried them. All the way, on your back, not in a cart. Halla can tell; a stone remembers who carried it. These four will go into the ring at the edge of Huginfel and stand there, and in a hundred winters they will be trolls again, or something like trolls. That is the first part. The second part is Valgard's. He speaks the law, and before he speaks it to the Thing he asks a riddle of whoever wants it spoken. Do not answer quick. Trolls do not like quick.</say>
+            </on-complete>
+        </step>
+        <step id="the-riddle">
+            <title>The Law-Speaker's Riddle</title>
+            <description>Valgard speaks the law for the trolls of Huginfel in West Svealand. Hear his riddle and answer it.</description>
+            <goal>Answer Valgard's riddle of law at Huginfel, West Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="80749526-dbbe-442d-9d02-8414a27c7866">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Halla says you carried four hearts. Good. Now hear the riddle. Thor once found a dwarf, Alvis, come to marry his daughter. Thor did not say no. He asked the dwarf questions: what is the earth called in each world, what is the sky called, the moon, the sun, the wind, the sea. Alvis was clever and answered every one, all night long, and did not see the sky going pale, and when the sun rose it turned him to stone where he sat. Trolls fear the sun too; you know this. So, here is the law-question. What does a law-troll fear more than the sun? Is it [the sun]? Is it [iron]? Or is it [a broken oath]?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the sun">
+                        <actions>
+                            <say-to-player target="event-player">No. The sun only turns a troll to stone, and a stone is a troll that has stopped hurrying. We do not fear what we will become. Think again.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="iron">
+                        <actions>
+                            <say-to-player target="event-player">Iron? Iron hurts. Hurt is not fear. Dwarves fear iron that is badly forged; trolls do not care. Think again.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="a broken oath">
+                        <actions>
+                            <emote name="Yes" />
+                            <say-to-player target="event-player">Yes. A broken oath. The sun makes a troll into a stone, but a broken oath makes a stone into nothing: it cracks the memory, and a troll is only memory standing up. That is why troll-law is kept, when every other law in Midgard is bargained with. And that is why the Thing can name the frost-woman. Her mother's people made an oath with Midgard when they went into the ice, that they would sleep and leave it be. She is breaking it for them. The law will hear that. One thing more, and then Hurg will call the Thing. The ring where we would hold it is not here; it is the old Thing-stones in Malmohus, the Runic Stone Formation. The drakulv have been killing on those stones, sacrificing to something cold, and a Thing cannot stand in a ring that has been bled on. Clear them off.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="80749526-dbbe-442d-9d02-8414a27c7866"
+                             phrase="a broken oath"
+                             prompt="Valgard waits as if he could wait until the mountains wear down. What does a law-troll fear more than the sun: [the sun], [iron], or [a broken oath]?" />
+            </objectives>
+        </step>
+        <step id="the-thing-stones">
+            <title>The Ring That Was Bled On</title>
+            <description>The drakulv sacrificers have been killing on the old troll Thing-stones at the Runic Stone Formation in Malmohus. Drive them off so the Thing can gather.</description>
+            <goal>Kill 6 drakulv sacrificers at the Runic Stone Formation, Malmohus.</goal>
+            <objectives>
+                <kill target="drakulv sacrificer"
+                      match="name"
+                      count="6" />
+            </objectives>
+            <on-complete>
+                <message>The sacrificers' blood-bowls lie overturned among the stones, and every one is rimed with frost. Hrimgerd paid for these sacrifices too. The ring is clear. Return to Hurg at Huginfel.</message>
+            </on-complete>
+        </step>
+        <step id="the-doom">
+            <title>Skoggangr</title>
+            <description>The ring is clear and the trolls' witness is earned. Return to Hurg at Huginfel in West Svealand and hear the Thing's doom.</description>
+            <goal>Speak with Hurg at Huginfel, West Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="4ba1c242-4c2b-416b-bd82-1cafc24d767e">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Thing stood in the ring at Malmohus last night, every troll who could walk there, and some who had to be carried. Valgard spoke the law. Halla brought the four hearts. Gridash came all the way from Vasudheim. And the Thing said: Hrimgerd Frost-Daughter, oath-breaker for her mother's people, is skoggangr. No hearth. No stone. No root. Every stone a troll ever stood in has heard it. Carry this doom-stone for the old woman; it is the Thing's word in a form she can hold. Her chisel will slip now. She will have to go to the one place in Midgard where the stones are not troll-stones, where the gods themselves set the rock. Your seeress says that is the Gate. Go first to the Gythja of Odin in Jordheim. She knows what waits there.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="4ba1c242-4c2b-416b-bd82-1cafc24d767e" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_mid_doom_stone"
+                           count="1" />
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="60750"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

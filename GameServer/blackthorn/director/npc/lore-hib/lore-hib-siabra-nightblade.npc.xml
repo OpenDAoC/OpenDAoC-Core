@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-hib-siabra-nightblade"
+     version="1"
+     name="Siabra Nightblade"
+     model="337"
+     level="30"
+     size="50"
+     realm="0"
+     speed="220"
+     guild="Fiachra's Blades">
+    <equipment>
+        <item slot="RightHandWeapon" model="1" color="0" />
+        <item slot="DistanceWeapon" model="570" color="0" />
+        <item slot="HandsArmor" model="406" color="43" />
+        <item slot="FeetArmor" model="407" color="43" />
+        <item slot="TorsoArmor" model="403" color="39" />
+        <item slot="Cloak" model="96" color="43" />
+        <item slot="LegsArmor" model="404" color="39" />
+        <item slot="ArmsArmor" model="405" color="39" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="100"
+                    aggroRange="1200" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <say>The poet's song ends tonight.</say>
+        </actions>
+    </on-aggro>
+</npc>

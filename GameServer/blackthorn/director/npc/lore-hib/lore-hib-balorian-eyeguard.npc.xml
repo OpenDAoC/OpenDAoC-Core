@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-hib-balorian-eyeguard"
+     version="1"
+     name="Balorian Eye-Guard"
+     model="403"
+     level="50"
+     size="50"
+     realm="0"
+     speed="200"
+     guild="Bearers of the Lid">
+    <equipment>
+        <item slot="DistanceWeapon" model="132" color="0" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="100"
+                    aggroRange="1200" />
+    </behaviors>
+</npc>

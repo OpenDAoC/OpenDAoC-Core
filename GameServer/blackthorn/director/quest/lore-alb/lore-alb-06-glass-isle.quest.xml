@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-alb-06"
+       version="2"
+       name="The Pendragon Oath VI: The Glass Isle"
+       category="Epic"
+       startNpcId="lore-alb-gildas-avalon"
+       minLevel="30"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="lore-alb-07">
+    <summary>Merlin's charter binds the mages of Avalon to Camelot, and Morwen of the Unmade Word learned her craft on the Glass Isle. Recover the Avalonian charter from the ruins of Avalon Marsh before she can finish unsaying it, and get it out alive.</summary>
+    <story>Avalon was the Isle of Apples, the Glass Isle, where Morgana ruled her court of enchantresses and where Arthur was carried to heal after Camlann. Its people, the tall Avalonians, were mages before Camelot was built, and they bound themselves to the realm by a charter Merlin drew up himself: their craft in Albion's defence, Albion's protection for their isle. When the marsh rose, the isle's halls sank with it. The charter lies somewhere in those ruins, and so, Brother Gildas fears, does Morwen.</story>
+    <notes>Chapter 6 of the Albion Realm Chronicle. Heist/recovery from the ruins, then an ambush by Morwen's agents (spawned lore-alb-unmade-cutthroat x3 around the player) on the way out. Existing NPCs: Magus Dimos, Dugan Advien, Enchanter Braesia. Hostiles: Undead Knight Fiedel (named L30, Avalon Marsh Church Ruins), Marsh Lord (named L34, Marsh Lord Ruins). Avalon Marsh is otherwise a low-level zone, so both kills are named mobs at the chapter level.</notes>
+    <items>
+        <item id="lore_alb_avalon_charter"
+              name="Avalonian Charter"
+              model="603"
+              description="A case of green glass, sealed with Merlin's sign, holding a charter in a hand older than Camelot. One clause has been scraped half away." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <quest-completed questId="lore-alb-05" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The ruins of the Glass Isle are guarded by things that were old when Merlin was young. Come back to me at level {level}.</too-low>
+        <completed>The charter holds, scraped but whole. Her agents were carrying orders for Lyonesse. Find me at Yarley's Farm in west Cornwall when you are ready.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Brother Gildas wraps his chronicle in oilcloth against the marsh damp and points you toward the ruins.</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="lore_alb_avalon_charter" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="the-isle-of-apples">
+            <title>The Isle of Apples</title>
+            <description>Ask Magus Dimos in Caer Witrin, Avalon Marsh, about the Avalonians and their charter with Camelot.</description>
+            <goal>Whisper to Magus Dimos in Caer Witrin, Avalon Marsh, about the Avalonians.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-gildas-avalon">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Avalonians remember their isle better than any monk could. Ask Magus Dimos what the charter was, and where it went when the marsh rose.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="b52145a4-d926-4e53-bc78-1b5eac5ac80b">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You want the story of the [Avalonians]? Everyone wants it once they have seen the ruins.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Avalonians">
+                        <actions>
+                            <say-to-player target="event-player">This marsh was an isle once, the Isle of Apples, the Glass Isle, standing out of a mere so still it shone. The Avalonians lived there: tall folk, long-lived, and mages before the first Pendragon was born. Morgana kept her court of enchantresses on the isle, and it was to Avalon the three queens carried Arthur in the black barge after Camlann. But before all that, when Arthur was young and Camelot only a hill, Merlin came to the isle and drew up a charter with the Avalonian elders. Their craft would defend the realm; the realm would defend their isle; and every mage of Avalon would be sworn to the crown by it. When the waters rose and the isle became this marsh, the halls went down into the mud with the charter still inside them. It has lain there since, guarded by what the waters left. Some of us think it is still binding. Some of us hope it is not. Dugan Advien, here in the caer, knows where the old halls lie.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="b52145a4-d926-4e53-bc78-1b5eac5ac80b"
+                             phrase="Avalonians"
+                             prompt="Magus Dimos offers you the story of the [Avalonians]." />
+            </objectives>
+        </step>
+        <step id="where-the-halls-went-down">
+            <title>Where the Halls Went Down</title>
+            <description>Dugan Advien in Caer Witrin knows which ruins held the charter. Ask the way.</description>
+            <goal>Speak with Dugan Advien in Caer Witrin, Avalon Marsh.</goal>
+            <npc-behaviors>
+                <npc npcId="8a61b8aa-5dd5-4eba-ba5e-c1a7ae8934d6">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The charter? You are the second to ask this month. The first was a woman in a grey cloak who paid in old silver and did not haggle, which is how I knew she was dangerous. I told her the truth, and I will tell you the same. The charter was kept in the hall of the elders, and the hall went down in the south-west of the marsh, in the ruins the Marsh Lord has made his seat. He sits on the vault and lets nothing out. The elders' seal for that vault was given into the keeping of the knights of the old church in the south-east of the marsh, and the last of them, Undead Knight Fiedel, still keeps it in the church ruins, dead as he is. You will want the seal before you face the Marsh Lord. If she went in, she has not come out with the charter, or the Marsh Lord would be dead. Go quickly.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="8a61b8aa-5dd5-4eba-ba5e-c1a7ae8934d6" />
+            </objectives>
+        </step>
+        <step id="into-the-ruins">
+            <title>The Knight of the Church Ruins</title>
+            <description>The elders' seal is kept by Undead Knight Fiedel in the Avalon Marsh Church Ruins, in the south-east of the marsh. Take it from him.</description>
+            <goal>Defeat Undead Knight Fiedel at the Avalon Marsh Church Ruins.</goal>
+            <objectives>
+                <kill target="Undead Knight Fiedel" match="name" />
+            </objectives>
+            <on-complete>
+                <message>Fiedel falls still clutching a seal of green glass stamped with Merlin's sign. Beside his bones, fresh in the mud, are the prints of small boots: someone came for the seal before you and could not take it from him.</message>
+            </on-complete>
+        </step>
+        <step id="the-warden-of-the-vault">
+            <title>The Warden of the Vault</title>
+            <description>The Marsh Lord sits on the vault of the elders in the Marsh Lord Ruins, in the south-west of Avalon Marsh. Defeat him and take the charter.</description>
+            <goal>Defeat the Marsh Lord at the Marsh Lord Ruins, south-west Avalon Marsh.</goal>
+            <objectives>
+                <kill target="Marsh Lord" match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_alb_avalon_charter" count="1" />
+                <message>Beneath the Marsh Lord's seat, opened with Fiedel's seal, lies a case of green glass sealed with Merlin's sign. Inside is the charter. One clause has been scraped half away, recently, by someone who could not finish before the Marsh Lord drove her off.</message>
+            </on-complete>
+        </step>
+        <step id="the-ambush">
+            <title>The Way Out</title>
+            <description>You are not alone in the ruins. Morwen's agents have waited for someone else to do the hard part. Fight them off.</description>
+            <goal>Defeat 3 agents of the Unmade Word in Avalon Marsh.</goal>
+            <on-start>
+                <message>A voice behind you says, quite calmly, "She will want that back." Grey-cloaked figures step out of the reeds.</message>
+                <spawn-npc-director definitionId="lore-alb-unmade-cutthroat" count="3" radius="400" />
+            </on-start>
+            <objectives>
+                <kill mobId="lore-alb-unmade-cutthroat" count="3" />
+            </objectives>
+            <on-complete>
+                <message>The last agent dies with a curious word on his lips, spoken backward. Each of them wore a grey cord knotted at the wrist, every knot tied the wrong way round.</message>
+            </on-complete>
+        </step>
+        <step id="reseal-the-charter">
+            <title>Reseal the Charter</title>
+            <description>Bring the Avalonian Charter to Enchanter Braesia at Adibard's Retreat in north-east Avalon Marsh, who can read the old hand and mend what was scraped.</description>
+            <goal>Give the Avalonian Charter to Enchanter Braesia at Adibard's Retreat.</goal>
+            <npc-behaviors>
+                <npc npcId="3227453e-6f48-47bc-84ac-919c6eef682e">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Is that Merlin's glass? Give it to me, slowly.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="3227453e-6f48-47bc-84ac-919c6eef682e"
+                              itemId="lore_alb_avalon_charter" />
+            </objectives>
+            <on-complete>
+                <say npcId="3227453e-6f48-47bc-84ac-919c6eef682e">Merlin's own hand, and the elders' marks beneath it. Here is the clause she scraped: and the craft of Avalon shall not be turned against the crown that keeps the isle, while the isle stands. While the isle stands. Do you see? The isle is a marsh now. She meant to argue that the clause expired when the waters rose, that every Avalonian mage is free of the crown because the Glass Isle is gone. It is a lawyer's trick dressed as liberation. I can renew the ink, and I will, but understand what she wanted: the mages of Avalon loosed from Camelot on the day she moves against it. She is gathering a war, not a philosophy. I knew her, you know. Morwen was the last girl Morgana brought to the isle, the cleverest of them, and the only one Morgana was ever afraid of. She could unmake a knot, a lock or a promise by speaking it backward. Morgana called her the Unmade Word, half in pride and half in fear.</say>
+            </on-complete>
+        </step>
+        <step id="sixth-entry">
+            <title>The Sixth Entry</title>
+            <description>Return to Brother Gildas outside Caer Witrin and tell him of the scraped clause, the grey-cloaked agents and what was said of Morwen.</description>
+            <goal>Report to Brother Gildas outside Caer Witrin, Avalon Marsh.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-alb-gildas-avalon">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Morgana's last pupil, the one even Morgana feared. And her agents carried this: a strip of vellum, folded small, in her sharp hand. To the company: the charter can wait. I go to the drowned court of Lyonesse to offer them what I offered the Cornish families. The sea took Lyonesse in a night, and the drowned have kept their court ever since, still bound to the land that killed them. If she can unsay their drowning-oath, she raises a court of the dead in Albion. The drowned are said to receive guests, and to question them, and to keep the wrong guests forever. We will need a way to pass among them. Meet me at Yarley's Farm in west Cornwall, the last farm before the drowned land.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-alb-gildas-avalon" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="epic" money="27000" realmPoints="0" bountyPoints="0" />
+</quest>

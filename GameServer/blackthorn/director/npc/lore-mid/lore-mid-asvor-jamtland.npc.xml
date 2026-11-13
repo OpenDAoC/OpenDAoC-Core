@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-mid-asvor-jamtland"
+     version="2"
+     name="Seeress Asvor"
+     model="167"
+     level="50"
+     size="48"
+     realm="2"
+     speed="0"
+     guild="Volva of Mularn"
+     thinkInterval="2000">
+    <spawn regionId="240" x="679653" y="657028" z="4403" heading="1024" />
+    <equipment>
+        <item slot="TorsoArmor" model="58" color="9" />
+        <item slot="Cloak" model="326" color="36" />
+        <item slot="TwoHandWeapon" model="327" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Listen. The iron leaves are ringing, and there is no wind.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>

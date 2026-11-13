@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="lore-hib-flagstone-champion"
+     version="1"
+     name="Champion of the Flagstone"
+     model="386"
+     level="37"
+     size="75"
+     realm="0"
+     speed="200"
+     flags="1"
+     guild="Echo of Ogma's Feat">
+    <equipment>
+        <item slot="RightHandWeapon" model="319" color="0" />
+        <item slot="HandsArmor" model="39" color="0" />
+        <item slot="FeetArmor" model="40" color="0" />
+        <item slot="TorsoArmor" model="36" color="0" />
+        <item slot="LegsArmor" model="37" color="0" />
+        <item slot="ArmsArmor" model="38" color="0" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="100"
+                    aggroRange="900" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <say>Ogma threw the flagstone out of Tara. Throw it back, little Samildanach.</say>
+        </actions>
+    </on-aggro>
+    <on-death>
+        <actions>
+            <broadcast radius="1500">The Champion of the Flagstone fades like mist off a lake.</broadcast>
+        </actions>
+    </on-death>
+</npc>

@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="lore-mid-06"
+       version="2"
+       name="The Fire That Waits"
+       category="Epic"
+       startNpcId="f8838a76-ebd6-4632-be6d-040b0fd465a9"
+       minLevel="30"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="lore-mid-07">
+    <summary>Hrimgerd has cut a fire-rune into the warding stone that keeps Surtr's kin in Muspelheim. Hold the stone against the fire-giants while Seeress Asvor reads it, then bring the reading home to Fort Veldon.</summary>
+    <story>The world began in the gap between the ice of Niflheim and the fire of Muspelheim, and the poem says it will end the same way: Fimbulwinter from the north, and from the south Surtr with his burning sword at the head of the sons of Muspel. Fort Veldon was built to watch the fire-giants. Somewhere in the lava country beyond it stands a warding stone the old rune-masters raised to keep the fire on its own side, and Asvor has gone there alone with nothing but her staff, because Hrimgerd's last rune pointed at it.</story>
+    <notes>Chapter 6. Kind of play: a timed hold with waves. Sydney, Viking Oddnaug and Cornelis are existing NPCs at Fort Veldon (Vale of Mularn, next to Muspelheim). fire giant lookout is a real level 27 mob. The hold step spawns NPC Director waves at fixed points around the warding stone; the step needs the four-minute timer and the Kindler's death.</notes>
+    <items>
+        <item id="lore_mid_stone_rubbing"
+              name="Rubbing of the Warding Stone"
+              model="499"
+              description="Charcoal on a sheet of birch-bark: the old ward-runes of the stone, and over them, scratched deep and recent, Hrimgerd's Kenaz. Beside the Kenaz there is a tool-mark no rune-master would make." />
+    </items>
+    <giver-replies>
+        <too-low>The sons of Muspel would burn you to the boots. Come back at level {level}.</too-low>
+        <completed>The stone held and the seeress is safe. Cornelis is still turning that rubbing over at his forge; he is the one to talk to now.</completed>
+    </giver-replies>
+    <eligibility>
+        <realm value="Midgard" />
+        <quest-completed questId="lore-mid-05" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="lore_mid_stone_rubbing"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="surtr">
+            <title>The Sons of Muspel</title>
+            <description>Sydney keeps watch at Fort Veldon, at the edge of the Vale of Mularn where the road climbs toward Muspelheim. Ask her about the fire-giants.</description>
+            <goal>Ask Sydney about Muspelheim at Fort Veldon, Vale of Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="f8838a76-ebd6-4632-be6d-040b0fd465a9">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The old seeress came through yesterday at dawn, leaning on that staff, and walked straight up the road toward the lava country as if she owned it. I could not stop her. Aredith's message says you know why. Ask me about [Surtr], and I will tell you what she has walked into.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Surtr">
+                        <actions>
+                            <say-to-player target="event-player">Muspelheim was the first world, before the ice, before Ymir: all fire and light, and no one who was not born there can live in it. Surtr sits at its border with a sword that burns brighter than the sun. At Ragnarok he rides north at the head of the sons of Muspel, and Bifrost breaks under their horses. He meets Freyr on the plain of Vigrid, and Freyr has no sword because he gave it away long ago for love of a giantess, and so Freyr dies, and then Surtr throws fire over all the world. The old rune-masters raised a warding stone in the lava country beyond us to keep the fire-giants on their side of the line, and Fort Veldon was built to watch the stone. If someone has cut a fire-rune into it, the fire-giants will already be gathering. Talk to Oddnaug on the walls; the lookouts report to her.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="f8838a76-ebd6-4632-be6d-040b0fd465a9"
+                             phrase="Surtr"
+                             prompt="Sydney looks east toward the glow over the mountains. Ask her about [Surtr]." />
+            </objectives>
+        </step>
+        <step id="the-lookouts-report">
+            <title>The Walls of Fort Veldon</title>
+            <description>Viking Oddnaug stands guard at Fort Veldon and hears the scouts' reports. Ask what they have seen.</description>
+            <goal>Speak with Viking Oddnaug at Fort Veldon, Vale of Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="cbfc049c-00f5-4dbc-bca2-90dd3f62157c">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The scouts say the fire-giant lookouts have left their high places and come down toward the flats, where the warding stone stands. That is new. The lookouts never come down. The seeress is already out there with her back to the stone. If you mean to help her, thin out the lookouts on the heights first, so nobody signals the fire-folk when you start fighting at the stone.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="cbfc049c-00f5-4dbc-bca2-90dd3f62157c" />
+            </objectives>
+        </step>
+        <step id="lookouts">
+            <title>Blind the Lookouts</title>
+            <description>Kill fire giant lookouts on the heights of eastern Muspelheim, around Fire Giant Lookout Highpoint, so they cannot signal the fire-folk when the stone is attacked.</description>
+            <goal>Kill 5 fire giant lookouts around Fire Giant Lookout Highpoint, Muspelheim.</goal>
+            <objectives>
+                <kill target="fire giant lookout"
+                      match="name"
+                      count="5" />
+            </objectives>
+            <on-complete>
+                <message>The heights fall silent. Below to the south-west, on the lava flats west of the raukomaz fields, one small figure in a dark cloak stands with her back to a tall grey stone.</message>
+            </on-complete>
+        </step>
+        <step id="the-warding-stone">
+            <title>The Seeress at the Stone</title>
+            <description>Seeress Asvor stands at the warding stone on the lava flats just south-west of Lord Fire Bridge in Muspelheim, due east of Fort Veldon. Speak with her, and tell her you will hold while she reads.</description>
+            <goal>Join Seeress Asvor at the warding stone south-west of Lord Fire Bridge, Muspelheim.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-mid-asvor-muspelheim">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">There you are. Look at it. The old ward-runes go round the stone like a belt, and across them, cut deep, is her Kenaz. The stone is cracking along it. I can read what she did, and maybe I can close it, but it will take me time, and the fire-folk can feel the crack the way you feel a draught under a door. They will come. Tell me you will [hold the stone], and I will begin.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="hold the stone">
+                        <actions>
+                            <say-to-player target="event-player">Then stand where I can see you. Keep them off me until I have the whole of it, and whatever comes last, do not let it touch the stone.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="lore-mid-asvor-muspelheim"
+                             phrase="hold the stone"
+                             prompt="Asvor lays her palm flat on the cracked stone. Tell her you will [hold the stone]." />
+            </objectives>
+        </step>
+        <step id="the-hold">
+            <title>The Fire That Waits</title>
+            <description>Hold the warding stone south-west of Lord Fire Bridge in Muspelheim against the fire-kin while Asvor reads it. The reading takes four minutes, and the sons of Muspel will send their Kindler last.</description>
+            <goal>Hold the warding stone in Muspelheim for 4 minutes and defeat Surt's Kindler.</goal>
+            <on-start>
+                <message>Asvor begins to chant over the stone. Heat rises from the flats. Something is coming.</message>
+                <spawn-npc-director definitionId="lore-mid-06-ember-thurs"
+                                    regionId="240"
+                                    x="858450"
+                                    y="681300"
+                                    z="1892"
+                                    heading="3072"
+                                    delay="00:00:05" />
+                <spawn-npc-director definitionId="lore-mid-06-ember-thurs"
+                                    regionId="240"
+                                    x="858350"
+                                    y="680500"
+                                    z="1892"
+                                    heading="3072"
+                                    delay="00:00:10" />
+                <spawn-npc-director definitionId="lore-mid-06-ember-thurs"
+                                    regionId="240"
+                                    x="857250"
+                                    y="681650"
+                                    z="1892"
+                                    heading="0"
+                                    delay="00:01:05" />
+                <spawn-npc-director definitionId="lore-mid-06-ember-thurs"
+                                    regionId="240"
+                                    x="858500"
+                                    y="681650"
+                                    z="1892"
+                                    heading="3072"
+                                    delay="00:01:10" />
+                <spawn-npc-director definitionId="lore-mid-06-ember-thurs"
+                                    regionId="240"
+                                    x="857150"
+                                    y="680400"
+                                    z="1892"
+                                    heading="1024"
+                                    delay="00:02:05" />
+                <spawn-npc-director definitionId="lore-mid-06-ember-thurs"
+                                    regionId="240"
+                                    x="858550"
+                                    y="680600"
+                                    z="1892"
+                                    heading="3072"
+                                    delay="00:02:10" />
+                <spawn-npc-director definitionId="lore-mid-06-kindler"
+                                    regionId="240"
+                                    x="858600"
+                                    y="681000"
+                                    z="1892"
+                                    heading="3072"
+                                    delay="00:03:00" />
+                <message delay="00:03:00">A fire-giant taller than the rest strides out of the heat-haze with a burning brand in its fist. Surt's Kindler has come for the stone.</message>
+            </on-start>
+            <objectives>
+                <timer duration="00:04:00" />
+                <kill mobId="lore-mid-06-kindler" />
+            </objectives>
+            <on-complete>
+                <message>The last of the fire-kin falls and the heat goes out of the air. Behind you Asvor lifts her hand from the stone.</message>
+            </on-complete>
+        </step>
+        <step id="the-reading">
+            <title>What the Stone Said</title>
+            <description>Speak with Seeress Asvor at the warding stone south-west of Lord Fire Bridge in Muspelheim.</description>
+            <goal>Speak with Seeress Asvor at the warding stone in Muspelheim.</goal>
+            <npc-behaviors>
+                <npc npcId="lore-mid-asvor-muspelheim">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">It holds. I have sung the crack shut, and it will stay shut as long as nobody cuts it again. Here is what the stone told me. She did not want fire to burn Midgard. She wanted fire to wake, so that the giants under the ice would feel it and stir. The end of the world comes from both sides at once, and she is trying to start it from both. And one thing more, which you must take to a smith, not a seeress. Her runes on the wood were cut with a knife. Her rune on this stone was cut with a chisel, and no chisel I know of cuts living rock that clean. Take this rubbing back to Fort Veldon and show it to Cornelis at the forge.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="lore-mid-asvor-muspelheim" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="lore_mid_stone_rubbing"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="the-forge">
+            <title>A Tool-Mark No Rune-Master Makes</title>
+            <description>Bring the Rubbing of the Warding Stone to Cornelis, the smith at Fort Veldon.</description>
+            <goal>Give the Rubbing of the Warding Stone to Cornelis at Fort Veldon, Vale of Mularn.</goal>
+            <objectives>
+                <deliver-item npcId="1414d64a-5a4d-44e3-b78d-33fe358949f5"
+                              itemId="lore_mid_stone_rubbing" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="lore_mid_stone_rubbing"
+                             count="1" />
+                <say npcId="1414d64a-5a4d-44e3-b78d-33fe358949f5">Hm. Look at the edge of that stroke, where it bites into the old rune. Clean as a cut cheese, and the chisel turned at the end without chipping. A human smith could not forge a chisel like that. A dwarf could not either, not in our time. That is svartalf work, dark-elf iron, the kind they made in the old days when they forged for the gods. Somebody bought a svartalf chisel. And if the svartalfar can make a tool that cuts these runes, they can make a key that unlocks them. Come back to me when you are ready to go bargaining with dark elves. I will tell you how.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="epic"
+             money="27000"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>
