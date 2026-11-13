@@ -11,17 +11,17 @@
        nextQuestId="lore-hib-06">
     <summary>The Fomorian woman walked inland to Treibh Caillte, the hill of the lost tribe. The exiles at its mouth speak only to their own. Go among them in their mantle and learn her name.</summary>
     <story>Treibh Caillte means the lost tribe. The tellers in Lough Gur disagree about who they were. Some say they were a sept of the Fir Bolg who would not take Connacht from the hand that beat them and went under the hill instead. Some say they were older still. All agree that what lives in the deep halls now wears fur and walks like a bear, and that the few who keep the cave mouth are exiles even from the exiles, trading with no one who does not wear the tribe's hide. A Fomor went in there with a sack of silver. Somebody saw her come out.</story>
-    <notes>Chapter 5 of the Hibernia Realm Chronicle: the turn. Disguise among the lost tribe at the Treibh Caillte entrance (Lough Gur); Cethlenn the Younger is named for the first time. The Treibh Caillte dungeon itself is level 28-43, so the chapter stays at its mouth. Existing NPCs: O'Rourke (Shannon Estuary), Malachy and the Nightshade Commander (Lough Gur). New: Daithi (Treibh Caillte road), the Exile of Treibh Caillte, the Siabra Listener (spawned hostile). Hostile: lugradan (L25-30, Lough Gur).</notes>
+    <notes>Chapter 5 of the Hibernia Realm Chronicle: the turn. Disguise among the lost tribe at the Treibh Caillte entrance (Lough Gur); Cethlenn the Younger is named for the first time. The Treibh Caillte dungeon itself is level 28-43, so the chapter stays at its mouth. Existing NPCs: O'Rourke (Shannon Estuary), Malachy and the Nightshade Commander (Lough Gur). New: Daithi (Treibh Caillte road), the Exile of Treibh Caillte, the Siabra Listener (spawned hostile). Hostile: luch catcher (L25-28, the hills around the Treibh Caillte mouth, Lough Gur).</notes>
     <items>
         <item id="lore_hib_lugradan_hides"
-              name="Bundle of Lugradan Hides"
+              name="Bundle of Luch Catcher Pelts"
               model="105"
-              description="Coarse hides and bone beads taken from the lugradan of Lough Gur, the stuff the exiles of Treibh Caillte stitch their mantles from." />
+              description="Spotted pelts and bone beads taken from the luch catchers of Lough Gur, the stuff the exiles of Treibh Caillte stitch their mantles from." />
         <item id="lore_hib_lost_tribe_mantle"
               name="Mantle of the Lost Tribe"
               model="96"
               templateId="BT_Furbane_Cloak916"
-              description="A heavy hooded mantle of lugradan hide sewn with bone beads in the pattern of the Treibh Caillte exiles. It smells of smoke and earth." />
+              description="A heavy hooded mantle of luch catcher pelts sewn with bone beads in the pattern of the Treibh Caillte exiles. It smells of smoke and earth." />
         <item id="lore_hib_listener_knot"
               name="Siabra Listener's Knot"
               model="621"
@@ -32,7 +32,7 @@
         <quest-completed questId="lore-hib-04" />
     </eligibility>
     <giver-replies>
-        <too-low>Lugradan tore my cloak to ribbons on the way here and I am not a fighting man. You will need to be at least level {level} for this road.</too-low>
+        <too-low>A luch catcher tore my cloak to ribbons on the way here and I am not a fighting man. You will need to be at least level {level} for this road.</too-low>
         <completed>Cethlenn. I have written the name at the top of a clean page and I cannot stop looking at it. The Ollamh has gone to the Bog of Cullen; the knot spoke of the stones there.</completed>
     </giver-replies>
     <on-accept>
@@ -101,7 +101,7 @@
                     </on-interact>
                     <on-whisper phrase="Treibh Caillte">
                         <actions>
-                            <say-to-player target="event-player">The lost tribe. My father said they were Fir Bolg who would not kneel. When Sreng took Connacht, some of his people said a gift from the victor is a chain with a ribbon on it, and they went under the hill rather than live as guests in their own land. Down there they changed. What lives in the deep halls walks on four feet as often as two. The ones at the mouth are exiles even from that, and they speak to nobody who does not wear the tribe's mantle: lugradan hide stitched with bone beads. Kill a few lugradan in the hills north of the cave and take the hides to the Nightshade Commander on the ridge north-east of here. Nightshades know more about wearing another skin than any tailor.</say-to-player>
+                            <say-to-player target="event-player">The lost tribe. My father said they were Fir Bolg who would not kneel. When Sreng took Connacht, some of his people said a gift from the victor is a chain with a ribbon on it, and they went under the hill rather than live as guests in their own land. Down there they changed. What lives in the deep halls walks on four feet as often as two. The ones at the mouth are exiles even from that, and they speak to nobody who does not wear the tribe's mantle: the spotted pelts of the luch catchers, stitched with bone beads. Kill a few of the great cats in the hills around the cave mouth and take the pelts to the Nightshade Commander on the ridge north-east of here. Nightshades know more about wearing another skin than any tailor.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -113,24 +113,24 @@
             </objectives>
         </step>
         <step id="lugradan-hides">
-            <title>Lugradan Hides</title>
-            <description>Hunt lugradan in the hills of western Lough Gur, north and east of the Treibh Caillte entrance, and take their hides and bone beads.</description>
-            <goal>Defeat 4 lugradan in Lough Gur.</goal>
+            <title>Luch Catcher Pelts</title>
+            <description>Hunt luch catchers in the hills of western Lough Gur around the Treibh Caillte entrance, and take their pelts. The exiles' bone beads are strung among the rocks where the cats den.</description>
+            <goal>Defeat 4 luch catchers in Lough Gur.</goal>
             <objectives>
-                <kill target="lugradan"
+                <kill target="luch catcher"
                       match="name"
                       count="4" />
             </objectives>
             <on-complete>
                 <give-item itemId="lore_hib_lugradan_hides"
                            count="1" />
-                <message>You roll the coarse hides and a string of bone beads into a bundle.</message>
+                <message>You roll the spotted pelts and a string of bone beads into a bundle.</message>
             </on-complete>
         </step>
         <step id="the-nightshades-needle">
             <title>The Nightshade's Needle</title>
-            <description>Take the Bundle of Lugradan Hides to the Nightshade Commander on the ridge north-east of the lake town in Lough Gur.</description>
-            <goal>Give the hides to the Nightshade Commander north-east of the lake town, Lough Gur.</goal>
+            <description>Take the Bundle of Luch Catcher Pelts to the Nightshade Commander on the ridge north-east of the lake town in Lough Gur.</description>
+            <goal>Give the pelts to the Nightshade Commander north-east of the lake town, Lough Gur.</goal>
             <objectives>
                 <deliver-item npcId="6d1797f1-6386-4b7f-b1e9-4a3076ccc663"
                               itemId="lore_hib_lugradan_hides" />

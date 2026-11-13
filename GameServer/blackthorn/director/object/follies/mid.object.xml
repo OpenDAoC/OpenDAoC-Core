@@ -36,8 +36,8 @@
     <object id="follies-mid-06-forge" name="Fort Veldon field forge" model="478" regionId="240" x="799880" y="679160" z="5309" heading="1024">
         <examine>A field forge. A small sign in dwarven runes reads: "Not for geese. Not for anything about geese."</examine>
     </object>
-    <!-- Chapter 7, the ice giants' heights in Yggdra Forest. Model: Pile of Stone 3544. -->
-    <object id="follies-mid-07-riddle-cairn" name="riddle cairn" model="3544" regionId="240" x="712000" y="720300" z="9343" heading="0">
+    <!-- Chapter 7, west edge of the clay jotun camp in Vanern Swamp. Model: Pile of Stone 3544. -->
+    <object id="follies-mid-07-riddle-cairn" name="riddle cairn" model="3544" regionId="240" x="645200" y="910200" z="1675" heading="0">
         <examine>A cairn with runes cut into every stone: "ASK ME ONE. ANSWER ME THREE. LOSE AND I SIT ON YOU." It is signed with a footprint.</examine>
     </object>
     <!-- Chapter 8, Spindelhalla. Models: cart 3483, Supply Crate 3473. -->
@@ -47,8 +47,8 @@
     <object id="follies-mid-08-plans-crate" name="svartalf plans crate" model="3473" regionId="125" x="32350" y="31450" z="16011" heading="2048">
         <examine>A crate of svartalf plans, each one a better way of stealing something that belongs to somebody else.</examine>
     </object>
-    <!-- Chapter 9, Svasud Faste in Uppland. Model: Rock Pile 3543. -->
-    <object id="follies-mid-09-law-rock" name="Svasud law-rock" model="3543" regionId="240" x="764950" y="669750" z="5736" heading="0">
+    <!-- Chapter 9, the market square of Galplen in Myrkwood Forest. Model: Rock Pile 3543. -->
+    <object id="follies-mid-09-law-rock" name="Galplen law-rock" model="3543" regionId="240" x="797720" y="892450" z="4744" heading="0">
         <examine>A law-rock for the Thing. Oaths sworn here are binding, witnessed, and remembered, which is exactly why most people swear them somewhere else.</examine>
     </object>
     <!-- Chapter 10, the linnorm's lair in Raumarik. Model: large pile of smoldering rubble 3849. -->

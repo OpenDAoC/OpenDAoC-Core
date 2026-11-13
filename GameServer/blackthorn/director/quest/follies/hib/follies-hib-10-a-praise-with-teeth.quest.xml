@@ -9,7 +9,7 @@
        maxLevel="50"
        repeatLimit="1">
     <summary>Bring Grainne the honey, the honest word and the tooth. Together you will compose a counter-praise and send the satire somewhere it belongs.</summary>
-    <story>Sweetness, truth and teeth: honey of the sidhe, a siabra's honest word, and a Fomorian's tooth. With them Grainne of the Sharp Tongue can compose a counter-praise, and a counter-praise cannot destroy a satire, only redirect it. The outlaw verse must land on someone. Grainne has decided it should be someone who deserves it, and in the north of Breifine there is a Fomorian called Balorson, son of the line of Balor of the Evil Eye, who has been telling anyone who will listen that no poet in Hibernia would dare.</story>
+    <story>Sweetness, truth and teeth: honey of the sidhe, a siabra's honest word, and a Fomorian's tooth. With them Grainne of the Sharp Tongue can compose a counter-praise, and a counter-praise cannot destroy a satire, only redirect it. The outlaw verse must land on someone. Grainne has decided it should be someone who deserves it, and in the Fomorian camp of the Cursed Forest there is a Fomorian called Balorson, son of the line of Balor of the Evil Eye, who has been telling anyone who will listen that no poet in Hibernia would dare.</story>
     <items>
         <item id="follies_hib_counter_praise"
               name="Grainne's Counter-Praise"
@@ -159,7 +159,7 @@
                     <on-whisper phrase="a Fomorian">
                         <actions>
                             <emote name="Cheer" />
-                            <say-to-player target="event-player">Balorson. North Breifine, on the hill among the gehks. Of the line of Balor himself, and he has been telling every traveller that no poet of Hibernia would dare to satirise him. Let us see. Take the counter-praise to the standing stone above his camp and read it aloud. The satire will come out of hiding to hear itself praised; satires are vain. Then it will look for the nearest deserving face.</say-to-player>
+                            <say-to-player target="event-player">Balorson. The Fomorian camp in the Cursed Forest, east of the Encampment where you found that tooth. Of the line of Balor himself, and he has been telling every traveller that no poet of Hibernia would dare to satirise him. Let us see. Take the counter-praise to the standing stone on the ridge above his camp and read it aloud. The satire will come out of hiding to hear itself praised; satires are vain. Then it will look for the nearest deserving face.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -176,8 +176,8 @@
         </step>
         <step id="read-it-aloud">
             <title>Read It from the Hill</title>
-            <description>Climb to the standing stone above Balorson's camp in the north of Breifine and read Grainne's Counter-Praise aloud.</description>
-            <goal>Read the counter-praise at the standing stone above Balorson's camp, Breifine.</goal>
+            <description>Climb to the standing stone on the ridge above the Fomorian camp in the Cursed Forest and read Grainne's Counter-Praise aloud.</description>
+            <goal>Read the counter-praise at the standing stone above the Fomorian camp, Cursed Forest.</goal>
             <objectives>
                 <interact-object target="follies-hib-10-hill-stone" />
             </objectives>
@@ -189,14 +189,22 @@
         </step>
         <step id="balorson-objects">
             <title>Very Personally</title>
-            <description>Balorson of the line of Balor is in a towering rage over his blisters and is looking for the poet responsible. That is you, now. Defeat him in the north of Breifine.</description>
-            <goal>Defeat Balorson in the Fomorian camp in the north of Breifine.</goal>
+            <description>Balorson of the line of Balor is in a towering rage over his blisters and is looking for the poet responsible. That is you, now. He is storming about the Fomorian camp below the ridge in the Cursed Forest. Defeat him.</description>
+            <goal>Defeat Balorson at the Fomorian camp, Cursed Forest.</goal>
+            <on-start>
+                <spawn-npc-director definitionId="follies-hib-balorson"
+                                    count="1"
+                                    regionId="241"
+                                    x="466100"
+                                    y="534000"
+                                    z="6480"
+                                    heading="3072" />
+            </on-start>
             <objectives>
-                <kill target="Balorson"
-                      match="name" />
+                <kill mobId="follies-hib-balorson" />
             </objectives>
             <on-complete>
-                <dialogue>Balorson topples like a felled oak, still clutching his face. The satire lifts off him, light and pleased with itself, and dissolves into the wind: it has finally hit something, and a satire that has struck true is finished. Far to the south, in Mag Mell, Jahan the merchant names a price and finds, to his great relief, that it does not rhyme.</dialogue>
+                <dialogue>Balorson topples like a felled oak, still clutching his face. The satire lifts off him, light and pleased with itself, and dissolves into the wind: it has finally hit something, and a satire that has struck true is finished. Far to the west, in Mag Mell, Jahan the merchant names a price and finds, to his great relief, that it does not rhyme.</dialogue>
             </on-complete>
         </step>
         <step id="retraction">

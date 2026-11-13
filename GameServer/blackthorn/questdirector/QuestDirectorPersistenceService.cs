@@ -30,8 +30,28 @@ public static class QuestDirectorPersistenceService
     {
         if (player?.DBCharacter == null || runtime == null) return;
         using var ownership = DirectorExecutionGate.For(player).Enter();
-        SaveSnapshot(GetRows(player), runtime.CreateSnapshot(), player.DBCharacter.ObjectId,
+        Dictionary<string, DbCharacterXQuestDirector> rows = GetRows(player);
+        rows.TryGetValue(runtime.QuestId, out DbCharacterXQuestDirector before);
+        var old = before == null ? default : (before.CurrentStepId, before.RuntimeStatus, before.ProgressJson);
+        SaveSnapshot(rows, runtime.CreateSnapshot(), player.DBCharacter.ObjectId,
             static (row, created) => created ? GameServer.Database.AddObject(row) : GameServer.Database.SaveObject(row));
+        if (rows.TryGetValue(runtime.QuestId, out DbCharacterXQuestDirector after) && NeedsIndicatorRepaint(before, old, after, runtime))
+            player.RefreshQuestIndicators();
+    }
+
+    // Repaint NPC quest indicators when the quest started, moved step or ended, or when progress changed on a
+    // step that has NPC objectives (talking to one of two NPCs clears that NPC's marker). Kill counts on a
+    // kill-only step change nothing visible.
+    private static bool NeedsIndicatorRepaint(DbCharacterXQuestDirector before, (string Step, int Status, string Progress) old,
+        DbCharacterXQuestDirector after, QuestDirectorRuntimeState runtime)
+    {
+        if (before == null || old.Step != after.CurrentStepId || old.Status != after.RuntimeStatus) return true;
+        if (old.Progress == after.ProgressJson) return false;
+        QuestDirectorStep step = runtime.CurrentStep;
+        if (step == null) return false;
+        foreach (QuestDirectorObjective objective in step.Objectives)
+            if (QuestDirectorRuntimeState.IsNpcObjective(objective.Type)) return true;
+        return false;
     }
 
     // Caller owns the player gate; detached snapshot tests use private row dictionaries.

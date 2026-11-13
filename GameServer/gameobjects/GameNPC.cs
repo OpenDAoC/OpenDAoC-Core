@@ -5942,6 +5942,9 @@ namespace DOL.GS
         /// </summary>		
         public bool CanShowInteractIndicator(GamePlayer player)
         {
+            if (global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.HasPendingNpcObjective(player, this))
+                return true;
+
             // browse Quests. // patch 0031
             List<AbstractQuest> dqs = new List<AbstractQuest>(player.QuestList.Keys);
 

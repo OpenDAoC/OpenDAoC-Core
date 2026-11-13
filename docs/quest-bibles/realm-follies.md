@@ -35,8 +35,10 @@ Chapter N requires `<quest-completed questId="follies-x-(N-1)" />` and has
    mix at least three objective types per chapter, 4-8 steps. Every step has
    `<title>`, `<description>`, `<goal>` naming the zone.
 5. **Travel with the levels.** Each chapter happens where a player of that level
-   already hunts (home zones, then classic dungeons and old frontiers, which are PvE on
-   Blackthorn).
+   already hunts (home zones, then classic dungeons and high-level PvE zones). Never use a
+   Frontier zone (`Zone.IsRvR`: the old frontiers, Darkness Falls, Thidranki and the RvR
+   dungeons) for givers, NPCs, objects or kill targets; kill-by-name targets must not spawn
+   in one at all.
 6. **No valkyries.** Albion and Midgard NPCs never carry instruments (Hibernian only).
    Every NPC Director NPC wears role-fitting equipment.
 7. **Rewards:** `<rewards experience="epic" money="M" realmPoints="0" bountyPoints="0">`
@@ -60,6 +62,12 @@ He grows braver chapter by chapter. Finale: the inventory balances except for on
 line, "one (1) kingdom, condition: dented", and Ambrose signs it over to the player's
 keeping. Keepsake: "Exchequer's Receipt for One Kingdom".
 
+Albion zones (no Frontier content): 1-2 Camelot Hills, 3 Salisbury Plains,
+4 Campacorentin Forest, 5 Cornwall, 6 Llyn Barfog (smith Olvryn Wynford, cyclops scouts),
+7 Lyonesse, 8 Cornwall Station + Lyonesse (Vault Keeper Kalea Eldwig, Danaoin clerks),
+9 City of Camelot + Dartmoor (granite giant stonecallers by Clud's Camp),
+10 City of Camelot + Dartmoor.
+
 ## Midgard - "The Saga of Bjarki the Adequate"
 
 Bjarki's mother has paid skald **Sigvor Half-Rhyme** for a saga about her son. Bjarki
@@ -71,6 +79,10 @@ tales. Lore: kobolds, dwarves, trolls, svartalfar, jotnar, Odin's ravens, the Th
 Jordheim, Ragnarok talk. Bjarki grows a spine; in chapter 10 he insists on doing the
 last deed himself, the player saves him, and the saga is renamed "The Saga of Bjarki's
 Friend". Keepsake: "Sigvor's Half-Finished Saga".
+Placement: no Frontier zones. Chapter 7's riddle jotun sits at the clay jotun camp in
+Vanern Swamp (lore NPCs at Vindsaul Faste); chapter 9's Thing meets at Galplen in
+Myrkwood (Vanah the skald trainer as lawspeaker, Hord, Sentry Gaaruun as plaintiff), and
+the singers are dark seithkona initiates north of the Vanern Swamp Encampment.
 
 ## Hibernia - "A Satire Most Unkind"
 
@@ -84,3 +96,8 @@ Fomorian's tooth) and cleaning up each mess. Lore: filid and satire, the Tuatha 
 Danann, the Fir Bolg, siabra, Fomorians, the sidhe mounds, geasa. Finale: the satire
 lands on a Fomorian who takes it very personally. Keepsake: "Grainne's Retracted
 Verse".
+Late chapters stay out of the Frontiers: VII in the Valley of the Amadan (Connacht,
+director "sensible touched ones"), IX a doorstop feud between Ita of the Cursed Forest
+Encampment and Breeya the smith of Brynach (Valley of Bri Leith) plus director
+tooth-sniffing fomorians in the Cursed Forest, X a director Balorson at the Cursed
+Forest Fomorian camp.

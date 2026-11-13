@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="follies-hib-balorson"
+     version="1"
+     name="Balorson"
+     model="402"
+     level="51"
+     size="140"
+     realm="0"
+     speed="200"
+     healthMultiplier="3"
+     guild="Of the Line of Balor">
+    <behaviors>
+        <aggressive aggroLevel="100"
+                    aggroRange="1500" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <say>Balorson points a huge finger at his blistered face. "YOU. You smell of ink and honey. WHO RHYMED MY NAME WITH 'PORRIDGE'?"</say>
+        </actions>
+    </on-aggro>
+    <on-death>
+        <actions>
+            <broadcast radius="1500">Balorson topples like a felled oak, still clutching his face, and the whole Fomorian camp goes very quiet.</broadcast>
+        </actions>
+    </on-death>
+</npc>

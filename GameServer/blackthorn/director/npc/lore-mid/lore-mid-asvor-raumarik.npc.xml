@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live"
-     id="lore-mid-asvor-jamtland"
-     version="2"
+     id="lore-mid-asvor-raumarik"
+     version="3"
      name="Seeress Asvor"
      model="167"
      level="50"
@@ -10,7 +10,7 @@
      speed="0"
      guild="Volva of Mularn"
      thinkInterval="2000">
-    <spawn regionId="240" x="679653" y="657028" z="4403" heading="1024" />
+    <spawn regionId="240" x="619450" y="776530" z="4631" heading="2048" />
     <equipment>
         <item slot="TorsoArmor" model="58" color="9" />
         <item slot="Cloak" model="326" color="36" />
@@ -21,7 +21,7 @@
     </behaviors>
     <on-interact>
         <actions>
-            <say-to-player target="event-player">Listen. The iron leaves are ringing, and there is no wind.</say-to-player>
+            <say-to-player target="event-player">Somewhere north of this ice is the Gate the Allfather rides out through, at the very end. I did not think I would come this close to it with these eyes.</say-to-player>
         </actions>
     </on-interact>
 </npc>

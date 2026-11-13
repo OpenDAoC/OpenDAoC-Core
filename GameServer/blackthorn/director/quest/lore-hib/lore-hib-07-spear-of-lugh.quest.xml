@@ -11,12 +11,12 @@
        nextQuestId="lore-hib-08">
     <summary>The Spear's echo will not lie quiet for anyone who has not passed Lugh's own tests. In the Valley of Bri Leith, prove the arts of the harp, the forge and arms the way Lugh proved them at the gate of Tara.</summary>
     <story>Lugh came to Tara while Nuada held a feast, and the doorkeeper would not let him in. "No one enters here without an art," the doorkeeper said. Lugh named himself a wright, and they had a wright. A smith, and they had a smith. A champion, a harper, a hero, a poet, a sorcerer, a physician, a cupbearer, a brazier, and they had one of each. "Then ask the king," said Lugh, "whether he has one man who has all these arts at once." So they called him Samildanach, skilled in all the arts together, and let him in. He beat them all at fidchell, played the three strains on the harp, and threw back the flagstone that Ogma had thrown. Then Nuada gave him the throne for thirteen days to lead the war against the Fomorians.</story>
-    <notes>Chapter 7 of the Hibernia Realm Chronicle. Trial: three tests of Lugh's many skills in the Valley of Bri Leith. Existing NPCs: Sentinel Giolladhe (Bri Leith's Outpost, the doorkeeper), Ailidh (Ailidh's Retreat, harp test), Breeya the Firbolg smith (Brynach, forge test), Mikka (near the Old Hermit's Camp, arms test). New: Ollamh Ciarnat (near Ailidh's Retreat), Champion of the Flagstone (spawned hostile). Hostile: empyrean guardian (L34-38, Empyrean Stones, Valley of Bri Leith).</notes>
+    <notes>Chapter 7 of the Hibernia Realm Chronicle. Trial: three tests of Lugh's many skills in the Valley of Bri Leith. Existing NPCs: Sentinel Giolladhe (Bri Leith's Outpost, the doorkeeper), Ailidh (Ailidh's Retreat, harp test), Breeya the Firbolg smith (Brynach, forge test), Mikka (near the Old Hermit's Camp, arms test). New: Ollamh Ciarnat (near Ailidh's Retreat), Champion of the Flagstone (spawned hostile). Hostile: glimmerling (L36-40, western Sheeroe Hills; the forge test is the one errand outside the valley).</notes>
     <items>
         <item id="lore_hib_empyrean_core"
-              name="Empyrean Core"
+              name="Glimmer Core"
               model="525"
-              description="A pale orb of hard light from the heart of an empyrean guardian. It does not cool, and it does not burn." />
+              description="A pale orb of hard light from the heart of a glimmerling of the Sheeroe Hills. It does not cool, and it does not burn." />
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -117,10 +117,10 @@
         </step>
         <step id="cores-for-the-forge">
             <title>Light for the Forge</title>
-            <description>The forge test needs a metal fit for Lugh. Go east to the Empyrean Stones in the Valley of Bri Leith and take four cores from empyrean guardians.</description>
-            <goal>Defeat 4 empyrean guardians at the Empyrean Stones, Valley of Bri Leith.</goal>
+            <description>The forge test needs a metal fit for Lugh: light that has hardened into something a smith can strike. Go south to the western Sheeroe Hills, where the glimmerlings drift among the old graves, and take four cores of light from them.</description>
+            <goal>Defeat 4 glimmerlings in the western Sheeroe Hills.</goal>
             <objectives>
-                <kill target="empyrean guardian"
+                <kill target="glimmerling"
                       match="name"
                       count="4" />
             </objectives>
@@ -134,8 +134,8 @@
         </step>
         <step id="three-blows">
             <title>Three Blows</title>
-            <description>Take the four Empyrean Cores to Breeya, the Firbolg smith at Brynach in the Valley of Bri Leith.</description>
-            <goal>Give 4 Empyrean Cores to Breeya at Brynach, Valley of Bri Leith.</goal>
+            <description>Take the four Glimmer Cores back to Breeya, the Firbolg smith at Brynach in the Valley of Bri Leith.</description>
+            <goal>Give 4 Glimmer Cores to Breeya at Brynach, Valley of Bri Leith.</goal>
             <objectives>
                 <deliver-item npcId="6db8708b-bd6b-40a7-b9cb-7a282ee3d59e"
                               itemId="lore_hib_empyrean_core"

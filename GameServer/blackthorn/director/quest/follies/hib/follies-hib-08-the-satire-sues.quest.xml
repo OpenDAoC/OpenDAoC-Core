@@ -176,7 +176,7 @@
                              prompt="Did it strike? [it missed]" />
             </objectives>
             <on-complete>
-                <dialogue>Filidh Mairtin rises. "Judgment. The satire was made with just cause, and Grainne is cleared. But a satire that misses its mark has no owner and no master; it is a stray, an outlaw verse, and any poet may unmake it with a counter-praise. As for costs: the file Grainne is fined one left shoe, payable to the court." Behind the rock, the satire gives a shriek of rage and flees north. Mairtin sits down again. "A counter-praise needs sweetness, truth and teeth. You have honey and an honest word, I see. For teeth, you want a Fomorian's tooth, and the only one I know of that is not still in a Fomorian is holding a door open at Dun Bolg, in Breifine."</dialogue>
+                <dialogue>Filidh Mairtin rises. "Judgment. The satire was made with just cause, and Grainne is cleared. But a satire that misses its mark has no owner and no master; it is a stray, an outlaw verse, and any poet may unmake it with a counter-praise. As for costs: the file Grainne is fined one left shoe, payable to the court." Behind the rock, the satire gives a shriek of rage and flees north. Mairtin sits down again. "A counter-praise needs sweetness, truth and teeth. You have honey and an honest word, I see. For teeth, you want a Fomorian's tooth, and the only one I know of that is not still in a Fomorian is holding a tent flap open at the Cursed Forest Encampment, in the Valley of Bri Leith."</dialogue>
             </on-complete>
         </step>
     </steps>

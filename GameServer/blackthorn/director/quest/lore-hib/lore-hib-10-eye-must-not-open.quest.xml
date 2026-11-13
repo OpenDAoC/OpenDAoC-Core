@@ -10,7 +10,7 @@
        repeatLimit="1">
     <summary>Cethlenn the Younger has taken Daithi to the Sacrificial Circle in the Cursed Forest to sing Balor's eye open with the lay alone. Carry Lugh's own answer to her, stand with Ollamh Ciarnat while she sings the last lay, and end it.</summary>
     <story>At the second battle of Mag Tuired, Balor of the evil eye came onto the field, and four men lifted the lid of his eye with a polished handle through it, and whatever the eye looked on died. Nuada of the silver hand died under it. Then Lugh, Balor's own grandson, who had been kept out of the battle because the Tuatha could not bear to lose him, broke free of his guards, came to the front, and put a sling-stone through the eye. The stone drove it out through the back of Balor's head, and it looked upon the Fomorian host behind him, and they died. The filidh have sung that ending ever since. Cethlenn the Younger has learned to sing it backward.</story>
-    <notes>Chapter 10, the finale of the Hibernia Realm Chronicle. Tur Suil (region 190) is reached only through the unpopulated Shrouded Isles region 181, so the confrontation is at the Fomorian camp beside the Sacrificial Circle in the western Cursed Forest. Existing NPCs: Filidh Meilseior, Harper Eibhilin, Lobais (Tir na Nog). New: Ollamh Ciarnat (western Cursed Forest), Cethlenn the Younger (spawned boss) with her Balorian eye-guards. Hostile: fomorian cyclen (L48-49), fomorian wolfbeast (L49), western Cursed Forest. Keepsake cloak: model 467 (Celtic Cloak, docs/item-icons), stats copied from the level-50 Hibernian cloak template Ancient_Cracked_Stag_Hide.</notes>
+    <notes>Chapter 10, the finale of the Hibernia Realm Chronicle. Tur Suil (region 190) is reached only through the unpopulated Shrouded Isles region 181, so the confrontation is at the Fomorian camp beside the Sacrificial Circle in the western Cursed Forest. Existing NPCs: Filidh Meilseior, Harper Eibhilin, Lobais (Tir na Nog). New: Ollamh Ciarnat (western Cursed Forest), Cethlenn the Younger (spawned boss) with her Balorian eye-guards. Hostile: three Balorian Eye-Guards (spawned, L50) at the Fomorian camp, western Cursed Forest; kills are by mob id because the camp's own fomorian cyclens and wolfbeasts share names with Frontier spawns. Keepsake cloak: model 467 (Celtic Cloak, docs/item-icons), stats copied from the level-50 Hibernian cloak template Ancient_Cracked_Stag_Hide.</notes>
     <items>
         <item id="lore_hib_tathlum"
               name="Tathlum of the Lay"
@@ -113,14 +113,19 @@
         </step>
         <step id="the-fomorian-camp">
             <title>The Fomorian Camp</title>
-            <description>Travel to the western Cursed Forest, east of the Valley of Bri Leith. Fomorians guard the approaches to the Sacrificial Circle. Defeat two fomorian cyclens and three fomorian wolfbeasts.</description>
-            <goal>Defeat 2 fomorian cyclens and 3 fomorian wolfbeasts in the western Cursed Forest.</goal>
+            <description>Travel to the western Cursed Forest, east of the Valley of Bri Leith. Fomorians camp by the Sacrificial Circle, and Cethlenn has set three Balorian Eye-Guards, the bearers of the lid, on its western approach. Defeat them.</description>
+            <goal>Defeat 3 Balorian Eye-Guards at the Fomorian camp in the western Cursed Forest.</goal>
+            <on-start>
+                <spawn-npc-director definitionId="lore-hib-balorian-eyeguard"
+                                    count="3"
+                                    regionId="241"
+                                    x="464700"
+                                    y="532450"
+                                    z="6580"
+                                    heading="1024" />
+            </on-start>
             <objectives>
-                <kill target="fomorian cyclen"
-                      match="name"
-                      count="2" />
-                <kill target="fomorian wolfbeast"
-                      match="name"
+                <kill mobId="lore-hib-balorian-eyeguard"
                       count="3" />
             </objectives>
             <on-complete>

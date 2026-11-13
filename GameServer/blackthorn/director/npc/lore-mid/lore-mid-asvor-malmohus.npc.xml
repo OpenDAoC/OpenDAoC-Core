@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live"
-     id="lore-mid-asvor-odinsgate"
-     version="2"
+     id="lore-mid-asvor-malmohus"
+     version="3"
      name="Seeress Asvor"
      model="167"
      level="50"
@@ -10,7 +10,7 @@
      speed="0"
      guild="Volva of Mularn"
      thinkInterval="2000">
-    <spawn regionId="240" x="640250" y="583270" z="7994" heading="2048" />
+    <spawn regionId="240" x="723100" y="973600" z="2930" heading="1024" />
     <equipment>
         <item slot="TorsoArmor" model="58" color="9" />
         <item slot="Cloak" model="326" color="36" />
@@ -21,7 +21,7 @@
     </behaviors>
     <on-interact>
         <actions>
-            <say-to-player target="event-player">This is the Gate the Allfather rides out through, at the very end. I did not think I would see it with these eyes.</say-to-player>
+            <say-to-player target="event-player">Listen. The iron leaves are ringing down there in the dark wood, and there is no wind.</say-to-player>
         </actions>
     </on-interact>
 </npc>

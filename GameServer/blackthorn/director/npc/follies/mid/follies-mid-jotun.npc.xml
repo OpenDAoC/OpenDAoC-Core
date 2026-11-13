@@ -15,7 +15,7 @@
     </behaviors>
     <on-interact>
         <actions>
-            <say-to-player target="event-player">Small one. You smell of skald-ink. Ask me a riddle or answer one. Those are the only two reasons anyone climbs up here, except to die, which is a third reason and a poor one.</say-to-player>
+            <say-to-player target="event-player">Small one. You smell of skald-ink. Ask me a riddle or answer one. Those are the only two reasons anyone wades out here, except to die, which is a third reason and a poor one. The clay ones never ask. The clay ones never answer.</say-to-player>
         </actions>
     </on-interact>
 </npc>

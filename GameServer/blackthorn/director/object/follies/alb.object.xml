@@ -23,25 +23,25 @@
     <object id="follies-alb-05-mooring-post" name="old rail on the moor" model="3400" regionId="239" x="389800" y="668400" z="5974" heading="1024">
         <examine>An old wooden rail on the open moor, marking the edge of a pool that sank into the peat long ago. The wood is damp at the foot, as if the pool still comes up at night to lean on it and think.</examine>
     </object>
-    <object id="follies-alb-06-tent" name="old tent" model="3401" regionId="239" x="621900" y="454700" z="4650" heading="0">
-        <examine>A sagging forester's tent. The centre pole hums faintly, as if remembering a battle, and also a better class of tent.</examine>
+    <object id="follies-alb-06-tent" name="old tent" model="3401" regionId="239" x="445968" y="381252" z="6515" heading="0">
+        <examine>A sagging tent, cut for someone with one eye and no sense of proportion. The centre pole hums faintly, as if remembering a battle, and also a better class of tent.</examine>
     </object>
-    <object id="follies-alb-06-forge" name="old forge" model="478" regionId="239" x="621400" y="454700" z="5073" heading="2048">
+    <object id="follies-alb-06-forge" name="old forge" model="478" regionId="239" x="447061" y="379560" z="6760" heading="2048">
         <examine>A cold forge with a scratched notice: REPAIRS READY TUESDAY. It does not say which Tuesday.</examine>
     </object>
     <object id="follies-alb-07-siege-perilous" name="Siege Perilous" model="3559" regionId="239" x="334600" y="661300" z="2761" heading="1024">
         <examine>A very comfortable chair, freshly re-covered, pulled up to an upholsterer's work desk and left there. A small tag on the seat reads: "RESERVED. NOT FOR YOU. PROBABLY."</examine>
     </object>
-    <object id="follies-alb-08-cairn" name="cairn" model="3543" regionId="239" x="570300" y="375300" z="5852" heading="0">
+    <object id="follies-alb-08-cairn" name="cairn" model="3543" regionId="239" x="332450" y="665400" z="2685" heading="0">
         <examine>A heap of stones. One near the top has been turned over recently and put back very neatly, the way a clerk would.</examine>
     </object>
-    <object id="follies-alb-08-cart" name="abandoned cart" model="3405" regionId="239" x="570950" y="376300" z="5426" heading="2048">
+    <object id="follies-alb-08-cart" name="abandoned cart" model="3405" regionId="239" x="334050" y="666300" z="2676" heading="2048">
         <examine>An abandoned cart that smells faintly of turnips, and gives you the strong feeling that someone was sitting on it a moment ago.</examine>
     </object>
-    <object id="follies-alb-08-crates" name="old crates" model="3411" regionId="239" x="570200" y="375900" z="5857" heading="3072">
+    <object id="follies-alb-08-crates" name="old crates" model="3411" regionId="239" x="333250" y="667300" z="2685" heading="3072">
         <examine>Crates and barrels, counted. Someone has chalked the total on the lid. You did not see them do it.</examine>
     </object>
-    <object id="follies-alb-09-book-chest" name="Merlin's book chest" model="1596" regionId="239" x="518600" y="320600" z="4884" heading="0">
+    <object id="follies-alb-09-book-chest" name="Merlin's book chest" model="1596" regionId="239" x="409900" y="719000" z="520" heading="0">
         <examine>A heavy chest stamped with the King's library seal and, underneath, in a smaller and more peevish hand: OVERDUE.</examine>
     </object>
     <object id="follies-alb-10-dent" name="flattened woodpile" model="3849" regionId="239" x="389000" y="725100" z="204" heading="0">

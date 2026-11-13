@@ -9,9 +9,9 @@
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="lore-hib-09">
-    <summary>Siabra riders have crossed from Connacht into Breifine carrying the echo of the Sword of Nuada wrapped in sealskin. Run them down, take it back, and look at last on the face of the woman who sent them.</summary>
+    <summary>Siabra riders have crossed from Connacht to the Cliffs of Moher carrying the echo of the Sword of Nuada wrapped in sealskin. Run them down, take it back, and look at last on the face of the woman who sent them.</summary>
     <story>Nuada Airgetlam was the first king of the Tuatha in Eire. He lost his hand to Sreng at the first battle of Mag Tuired, and because a king must be whole he gave up the throne to Bres, who starved his people. Dian Cecht the physician made Nuada a hand of silver that moved like flesh, and Dian Cecht's son Miach did better and grew the flesh back, and for that his father killed him out of jealousy. Nuada was king again. When Lugh came, Nuada gave Lugh the leadership of the war, and at the second battle of Mag Tuired Nuada fell to Balor of the evil eye. His sword came from Findias. Once it left its sheath, no one it was drawn against escaped it.</story>
-    <notes>Chapter 8 of the Hibernia Realm Chronicle: Cethlenn reveals her face. Pursuit and ambush from Druim Ligen (Connacht) into western Breifine. No friendly NPCs stand in Emain Macha, so the chapter stays in Breifine. Existing NPCs: Guardian Selta and Wrenn Darkcloud (Druim Ligen), Dun Bolg's Warden (Dun Bolg, Breifine). New: Daithi (Druim Ligen road), Siabra Sword-Thief (spawned ambush), the Vision of Cethlenn (spawned). Hostile: bananach (L40-41, western Breifine).</notes>
+    <notes>Chapter 8 of the Hibernia Realm Chronicle: Cethlenn reveals her face. Pursuit and ambush from Druim Ligen (Connacht) west to the Cliffs of Moher, where the riders mean to hand the Sword to the sea. No Frontier zones. Existing NPCs: Guardian Selta and Wrenn Darkcloud (Druim Ligen), Druid Tobryn (Tobryn's camp, Cliffs of Moher). New: Daithi (Druim Ligen road), Siabra Sword-Thief (spawned ambush on the high ground north-east of Tobryn's camp), the Vision of Cethlenn (spawned). Hostile: vehement guardian (L40-41, the stone ring north of Tobryn's camp).</notes>
     <items>
         <item id="lore_hib_sealskin_bundle"
               name="Sealskin Bundle"
@@ -31,7 +31,7 @@
         <completed>We have three of the four. Only the Cauldron is left, and Cethlenn knows it. The Ollamh is going south to the Sheeroe Hills; she sent word for you to meet her at the Sheeroe road.</completed>
     </giver-replies>
     <on-accept>
-        <message>Daithi points north-east along the border road. "They went that way two nights ago. The bananach have been screaming in Breifine ever since."</message>
+        <message>Daithi points west along the road to the sea. "They went that way two nights ago. The old guardians on the Cliffs of Moher have been raging ever since."</message>
     </on-accept>
     <on-abandon>
         <remove-item itemId="lore_hib_sealskin_bundle"
@@ -82,7 +82,7 @@
                     </on-interact>
                     <on-whisper phrase="sealskin">
                         <actions>
-                            <say-to-player target="event-player">Black sealskin, tied with weed. The humming carried right across the camp and set my teeth on edge. They rode north-east, over the hills into Breifine, toward Dun Bolg. The bananach were screaming that night. The war-furies always gather where a blade wants blood; follow the screaming and you will be on their trail. Ask at Dun Bolg; the keep's warden misses nothing that crosses the western valley.</say-to-player>
+                            <say-to-player target="event-player">Black sealskin, tied with weed. The humming carried right across the camp and set my teeth on edge. They rode west, toward the Cliffs of Moher and the sea. Sealskin, and riding for the sea; I do not like what that says about who waits for them. They will have passed the stone ring north of Druid Tobryn's camp, and the vehement guardians there wake for any blade that wants blood. Follow the raging and you will be on their trail. Then ask Tobryn; the druid misses nothing that crosses the cliffs.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -97,53 +97,53 @@
             </objectives>
         </step>
         <step id="follow-the-screaming">
-            <title>Follow the Screaming</title>
-            <description>The bananach, war-spirits that gather where a blade wants blood, are screaming in the southwest of Breifine. Cut down four of them to follow the Sword's trail.</description>
-            <goal>Defeat 4 bananach in western Breifine.</goal>
+            <title>Follow the Raging</title>
+            <description>The vehement guardians, old spirits of the stone ring north of Tobryn's camp on the Cliffs of Moher, wake for any blade that wants blood, and the Sword has roused them. Cut down four of them to follow its trail.</description>
+            <goal>Defeat 4 vehement guardians at the stone ring north of Tobryn's camp, Cliffs of Moher.</goal>
             <objectives>
-                <kill target="bananach"
+                <kill target="vehement guardian"
                       match="name"
                       count="4" />
             </objectives>
             <on-complete>
-                <message>The fourth bananach dies with its face turned east, toward Dun Bolg. The riders passed this way.</message>
+                <message>The fourth guardian sinks back into the stones with its face turned south, toward Tobryn's camp. The riders passed this way.</message>
             </on-complete>
         </step>
         <step id="the-warden-of-dun-bolg">
-            <title>The Warden of Dun Bolg</title>
-            <description>Dun Bolg's Warden keeps the keep of Dun Bolg in southwestern Breifine. Ask about the [riders].</description>
-            <goal>Whisper to Dun Bolg's Warden at Dun Bolg, Breifine.</goal>
+            <title>The Druid of the Cliffs</title>
+            <description>Druid Tobryn keeps his camp on the high road of the Cliffs of Moher. Ask him about the [riders].</description>
+            <goal>Whisper to Druid Tobryn at his camp, Cliffs of Moher.</goal>
             <npc-behaviors>
-                <npc npcId="064e7502-b69b-434e-b094-68cf7ad56f94">
+                <npc npcId="7cf73c97-84d6-421d-b6b2-883707aefbb6">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Dun Bolg. The fort of the Fir Bolg, the old name says, though no Fir Bolg has kept it in a thousand years. You have the look of someone hunting. Ask me about the [riders], if that is what you are after.</say-to-player>
+                            <say-to-player target="event-player">You again. The last time you came the sea-folk wanted a toll; now the stones up the hill have been raging for two nights. You have the look of someone hunting. Ask me about the [riders], if that is what you are after.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="riders">
                         <actions>
-                            <say-to-player target="event-player">Four of them, camped in the hollow north-west of the keep two nights running. They do not light fires. Last night one rode on alone and three stayed, waiting for something, or someone. Go north-west into the hollow and they will find you before you find them. That is how the Siabra like it.</say-to-player>
+                            <say-to-player target="event-player">Four of them, camped on the high ground north-east of my camp two nights running, where they can see both the road from Connacht and the sea. They do not light fires. Last night one rode down to the shore alone and three stayed, waiting for something, or someone. Go up onto the high ground and they will find you before you find them. That is how the Siabra like it.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <whisper-npc npcId="064e7502-b69b-434e-b094-68cf7ad56f94"
+                <whisper-npc npcId="7cf73c97-84d6-421d-b6b2-883707aefbb6"
                              phrase="riders"
-                             prompt="Dun Bolg's Warden watches the western valley. Ask about the [riders]." />
+                             prompt="Druid Tobryn watches the cliffs. Ask him about the [riders]." />
             </objectives>
         </step>
         <step id="ambush-in-the-hollow">
-            <title>Ambush in the Hollow</title>
-            <description>Go north-west from Dun Bolg into the hollow where the Siabra riders camp. They are waiting for you. Defeat the three Siabra Sword-Thieves.</description>
-            <goal>Defeat 3 Siabra Sword-Thieves in the hollow north-west of Dun Bolg, Breifine.</goal>
+            <title>Ambush on the High Ground</title>
+            <description>Go north-east from Tobryn's camp onto the high ground where the Siabra riders camp. They are waiting for you. Defeat the three Siabra Sword-Thieves.</description>
+            <goal>Defeat 3 Siabra Sword-Thieves on the high ground north-east of Tobryn's camp, Cliffs of Moher.</goal>
             <on-start>
                 <spawn-npc-director definitionId="lore-hib-siabra-swordthief"
                                     count="3"
                                     regionId="241"
-                                    x="398500"
-                                    y="365500"
-                                    z="3721"
+                                    x="250480"
+                                    y="445200"
+                                    z="5280"
                                     heading="1024" />
             </on-start>
             <objectives>
@@ -159,7 +159,7 @@
         <step id="unwrap-the-sealskin">
             <title>What the Sealskin Hides</title>
             <description>Use the Sealskin Bundle and cut it open.</description>
-            <goal>Use the Sealskin Bundle in Breifine.</goal>
+            <goal>Use the Sealskin Bundle on the Cliffs of Moher.</goal>
             <objectives>
                 <use-item itemId="lore_hib_sealskin_bundle" />
             </objectives>
@@ -176,8 +176,8 @@
         </step>
         <step id="her-face">
             <title>Her Face</title>
-            <description>The Vision of Cethlenn stands before you in Breifine. Ask her about [Balor].</description>
-            <goal>Whisper to the Vision of Cethlenn in Breifine.</goal>
+            <description>The Vision of Cethlenn stands before you on the Cliffs of Moher. Ask her about [Balor].</description>
+            <goal>Whisper to the Vision of Cethlenn on the Cliffs of Moher.</goal>
             <npc-behaviors>
                 <npc npcId="lore-hib-cethlenn-vision">
                     <on-interact>

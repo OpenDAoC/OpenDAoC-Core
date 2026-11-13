@@ -324,6 +324,21 @@ public static class QuestDirectorNpcBehaviorService
             : inventory.RemoveItem(item);
     }
 
+    /// <summary>NPC quest indicator: does any active Director quest's current step still need this NPC?</summary>
+    public static bool HasPendingNpcObjective(GamePlayer player, GameNPC npc)
+    {
+        if (player == null || npc == null || !Bindings.TryGetValue(player, out PlayerBindings bindings)) return false;
+        HashSet<string> npcIds = new(StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrWhiteSpace(npc.InternalID)) npcIds.Add(npc.InternalID);
+        if (!string.IsNullOrWhiteSpace(npc.Name)) npcIds.Add(npc.Name);
+        if (npc.Brain is NpcDirectorBrain director && !string.IsNullOrWhiteSpace(director.DefinitionId))
+            npcIds.Add(director.DefinitionId);
+        IReadOnlyList<QuestDirectorRuntimeState> runtimes = bindings.Snapshot;
+        for (int i = 0; i < runtimes.Count; i++)
+            if (runtimes[i].HasPendingNpcObjective(npcIds)) return true;
+        return false;
+    }
+
     internal static bool TryPromptCurrentWhisper(GamePlayer player, GameNPC npc)
     {
         if (player == null || npc == null || !Bindings.TryGetValue(player, out PlayerBindings bindings)) return false;

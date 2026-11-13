@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live"
      id="lore-alb-gildas-camlann"
-     version="2"
+     version="3"
      name="Brother Gildas"
      model="34"
      level="30"
@@ -10,7 +10,7 @@
      speed="200"
      guild="Chronicler of the Church"
      thinkInterval="2000">
-    <spawn regionId="239" x="584575" y="479228" z="2626" heading="3072" />
+    <spawn regionId="239" x="370600" y="679150" z="5580" heading="2048" />
     <equipment>
         <item slot="RightHandWeapon" model="14" color="0" />
         <item slot="TorsoArmor" model="58" color="62" />

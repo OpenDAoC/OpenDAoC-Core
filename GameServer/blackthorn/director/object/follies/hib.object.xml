@@ -43,12 +43,12 @@
     <object id="follies-hib-08-oath-stone" name="oath-cairn of the filid" model="3543" regionId="241" x="315950" y="676300" z="5194" heading="0">
         <examine>An old cairn on which poets swear to tell the truth in court. The top stone is worn smooth, where liars kept their hands.</examine>
     </object>
-    <!-- Chapter 9: Dun Bolg, Breifine -->
-    <object id="follies-hib-09-tooth-doorstop" name="suspicious heap of stones" model="3543" regionId="241" x="402650" y="369100" z="3875" heading="0">
-        <examine>A heap of stones by the store door. Poking out from under them is something long, yellow and pointed that is very much not a stone. The Warden of Dun Bolg would like you to stop looking at it like that.</examine>
+    <!-- Chapter 9: Ita's tent, Cursed Forest Encampment, Valley of Bri Leith -->
+    <object id="follies-hib-09-tooth-doorstop" name="suspicious heap of stones" model="3543" regionId="241" x="445500" y="525500" z="6448" heading="0">
+        <examine>A heap of stones by the flap of Ita's tent. Poking out from under them is something long, yellow and pointed that is very much not a stone. Ita would like you to stop looking at it like that.</examine>
     </object>
-    <!-- Chapter 10: above Balorson's camp, Breifine -->
-    <object id="follies-hib-10-hill-stone" name="hilltop standing stone" model="2603" regionId="241" x="425200" y="378950" z="4400" heading="0">
+    <!-- Chapter 10: ridge above the Fomorian camp, Cursed Forest -->
+    <object id="follies-hib-10-hill-stone" name="hilltop standing stone" model="2603" regionId="241" x="463600" y="533450" z="6725" heading="0">
         <examine>A standing stone with a fine view of the Fomorian camp below. A file could read a poem from here and be heard in every tent.</examine>
     </object>
 </objects>

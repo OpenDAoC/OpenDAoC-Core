@@ -49,18 +49,34 @@
         </step>
         <step id="sensible-touched">
             <title>Wise Words from the Touched</title>
-            <description>The amadan touched in the hills north-east of Basar are wandering about giving excellent advice. Put a stop to it.</description>
-            <goal>Defeat 4 amadan touched in the hills north-east of Basar, Connacht.</goal>
+            <description>Folk the Amadan has touched are wandering the Valley of the Amadan, north-east of Basar, giving excellent advice to anyone who passes. Put a stop to it.</description>
+            <goal>Defeat 4 sensible touched ones in the Valley of the Amadan, north-east of Basar, Connacht.</goal>
+            <on-start>
+                <spawn-npc-director definitionId="follies-hib-sensible-touched"
+                                    count="2"
+                                    regionId="241"
+                                    x="347250"
+                                    y="436550"
+                                    z="6495"
+                                    heading="1024" />
+                <spawn-npc-director definitionId="follies-hib-sensible-touched"
+                                    count="2"
+                                    regionId="241"
+                                    x="345550"
+                                    y="435950"
+                                    z="6640"
+                                    heading="3072" />
+                <message>Up the valley, a voice calls out, "Lovely day for it! Do remember to drink plenty of water!" It is the most menacing thing you have ever heard.</message>
+            </on-start>
             <objectives>
-                <kill target="amadan touched"
-                      match="name"
+                <kill mobId="follies-hib-sensible-touched"
                       count="4" />
             </objectives>
             <on-progress>
                 <message>As it falls, the touched one says calmly, "You should really stretch before a fight like this."</message>
             </on-progress>
             <on-complete>
-                <message>The last of them dies with the words "measure twice, cut once" on its lips. A trail of bad dancing leads further up the hill.</message>
+                <message>The last of them dies with the words "measure twice, cut once" on its lips. A trail of bad dancing leads further up the valley.</message>
             </on-complete>
         </step>
         <step id="fools-ring">

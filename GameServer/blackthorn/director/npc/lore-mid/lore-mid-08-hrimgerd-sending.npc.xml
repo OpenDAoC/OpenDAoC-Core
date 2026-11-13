@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live"
      id="lore-mid-08-hrimgerd-sending"
-     version="1"
+     version="2"
      name="Sending of Hrimgerd"
      model="162"
      level="45"
@@ -11,7 +11,7 @@
      guild="Frost-Daughter"
      flags="1"
      thinkInterval="2000">
-    <spawn regionId="240" x="699250" y="649000" z="3891" heading="3072" />
+    <spawn regionId="240" x="714000" y="976450" z="2808" heading="3072" />
     <equipment>
         <item slot="TorsoArmor" model="245" color="0" />
         <item slot="LegsArmor" model="246" color="0" />

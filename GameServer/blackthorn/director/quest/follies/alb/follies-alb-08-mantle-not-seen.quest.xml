@@ -9,9 +9,9 @@
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="follies-alb-09">
-    <summary>Gwenn, the King's mantle, makes its wearer unseen. Its ledger entry reads "not seen", which is either a loss or a glowing report. Search the Pennine Mountains for a cloak nobody can look at.</summary>
-    <story>Among Arthur's treasures was the mantle Gwenn: whoever is under it sees all and is seen by none. Its entry in Schedule IX says only "not seen", in the hand of a clerk who may have been making a joke and may not. Something in the Pennine Mountains has been counting the stores of Caer Sursbrooke without being there. Ambrose suspects the mantle. He also suspects the clerk.</story>
-    <notes>Caer Sursbrooke's Quartermaster 96458e15 (Pennine Mountains, 581372/366480). hill scrag: level 39-41 cluster around 570000-571000/374000-376000; search objects (Rock Pile 3543, cart 3405, crates and barrels 3411) use z of the nearest scrag rows. Mantle uses cloak model 96, object type 41 / item type 26 like 2_ftwm_cloak.</notes>
+    <summary>Gwenn, the King's mantle, makes its wearer unseen. Its ledger entry reads "not seen", which is either a loss or a glowing report. Search Lyonesse for a cloak nobody can look at.</summary>
+    <story>Among Arthur's treasures was the mantle Gwenn: whoever is under it sees all and is seen by none. Its entry in Schedule IX says only "not seen", in the hand of a clerk who may have been making a joke and may not. Something has been counting the vault at Cornwall Station without being there, and the Danaoin clerks of Lyonesse keep finding their ledgers already totted up. Ambrose suspects the mantle. He also suspects the clerk.</story>
+    <notes>Moved out of the Pennine Mountains (Frontier) 2026-11-13. Witness: Vault Keeper Kalea Eldwig 6b67e201 (Cornwall Station, 408971/651753). danaoin clerk: 82 rows, all Lyonesse, level 35-39; the chapter uses the cluster on flat ground around 332200-333900/665100-667500 (z 2685). Search objects (Rock Pile 3543, cart 3405, crates and barrels 3411) stand 230-350 from the nearest clerk rows with their z. Mantle uses cloak model 96, object type 41 / item type 26 like 2_ftwm_cloak.</notes>
     <items>
         <item id="follies_alb_mantle_gwenn" name="Mantle Gwenn (Presumably)" model="96" description="You are fairly sure you are holding it. It is hard to tell. The label is the only part anyone has ever seen.">
             <stats level="1" quality="100" objectType="41" itemType="26" weight="5" realm="1" />
@@ -37,7 +37,7 @@
                 <npc npcId="follies-alb-ambrose">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Item eight: mantle, royal, Gwenn. Whoever wears it cannot be seen. The ledger says "not seen". Is that its location or its condition? I've lost a night's sleep over it. But Caer Sursbrooke's Quartermaster in the Pennine Mountains writes that something unseen keeps counting the stores. Counting! Whoever has that mantle has the soul of a clerk. I feel we would get on.</say-to-player>
+                            <say-to-player target="event-player">Item eight: mantle, royal, Gwenn. Whoever wears it cannot be seen. The ledger says "not seen". Is that its location or its condition? I've lost a night's sleep over it. But Kalea Eldwig, the Vault Keeper at Cornwall Station, writes that something unseen keeps counting her vault. Counting! Whoever has that mantle has the soul of a clerk. I feel we would get on.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -48,25 +48,25 @@
         </step>
         <step id="the-witness">
             <title>Something Counting</title>
-            <description>Speak with Caer Sursbrooke's Quartermaster in Pennine Mountains about the thing nobody can see.</description>
-            <goal>Speak with Caer Sursbrooke's Quartermaster in Pennine Mountains.</goal>
+            <description>Speak with Vault Keeper Kalea Eldwig at Cornwall Station in Cornwall about the thing nobody can see.</description>
+            <goal>Speak with Kalea Eldwig at Cornwall Station in Cornwall.</goal>
             <npc-behaviors>
-                <npc npcId="96458e15-4704-4105-9295-f14a791b3762">
+                <npc npcId="6b67e201-e5b9-4378-a78d-8d5376ebf022">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Something is counting my stores. I come in of a morning and there's a tally chalked on the wall in a neat hand: arrows, nine hundred and four; oats, sixty sacks; one quartermaster, asleep. It's right every time. I have never been right once. Whatever it is goes out west past the hill scrags. You can hear them tripping over nothing.</say-to-player>
+                            <say-to-player target="event-player">Something is counting my vault. I come in of a morning and there's a tally chalked on the wall in a neat hand: arrows, nine hundred and four; oats, sixty sacks; one vault keeper, asleep. It's right every time. I have never been right once. Whatever it is goes off west into Lyonesse, to the Danaoin clerks in the drowned country. They've been shrieking for weeks that someone keeps doing their sums for them. And tripping over nothing.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="96458e15-4704-4105-9295-f14a791b3762" />
+                <interact-npc npcId="6b67e201-e5b9-4378-a78d-8d5376ebf022" />
             </objectives>
         </step>
         <step id="search-first">
             <title>Search by Touch</title>
-            <description>You cannot look for a thing that cannot be seen; you have to feel for it. Search the cairn and the abandoned cart in Pennine Mountains by hand.</description>
-            <goal>Search the cairn and the abandoned cart in Pennine Mountains.</goal>
+            <description>You cannot look for a thing that cannot be seen; you have to feel for it. Search the cairn and the abandoned cart among the Danaoin clerks in Lyonesse by hand.</description>
+            <goal>Search the cairn and the abandoned cart in Lyonesse.</goal>
             <objectives>
                 <interact-object target="follies-alb-08-cairn" />
                 <interact-object target="follies-alb-08-cart" />
@@ -77,10 +77,10 @@
         </step>
         <step id="the-tramplers">
             <title>Something Trod on It</title>
-            <description>The trail of flattened grass leads through ground the hill scrags keep stamping over, as if tripping on something. Clear five of them.</description>
-            <goal>Slay 5 hill scrags in Pennine Mountains.</goal>
+            <description>The trail of flattened grass leads through ground the Danaoin clerks keep stamping over, furious, as if tripping on something that has just corrected their arithmetic. Clear five of them.</description>
+            <goal>Slay 5 Danaoin clerks in Lyonesse.</goal>
             <objectives>
-                <kill target="hill scrag" match="name" count="5" />
+                <kill target="danaoin clerk" match="name" count="5" />
             </objectives>
             <on-complete>
                 <message>With the ground clear, you can see where the grass is pressed flat around nothing at all, heading for the old crates by the track.</message>
@@ -88,14 +88,14 @@
         </step>
         <step id="search-last">
             <title>Where Nothing Is</title>
-            <description>Feel through the old crates by the track in Pennine Mountains.</description>
-            <goal>Search the old crates in Pennine Mountains.</goal>
+            <description>Feel through the old crates by the track in Lyonesse.</description>
+            <goal>Search the old crates in Lyonesse.</goal>
             <objectives>
                 <interact-object target="follies-alb-08-crates" />
             </objectives>
             <on-complete>
                 <give-item itemId="follies_alb_mantle_gwenn" count="1" />
-                <message>Between two crates your hand closes on cloth that is not there. It is soft, heavy, and folded with extreme neatness. A small tag, the only visible part, reads "PROPERTY OF THE KING. COUNTED: 904 ARROWS, 60 SACKS OF OATS, 1 QUARTERMASTER (ASLEEP), 1 OF YOU."</message>
+                <message>Between two crates your hand closes on cloth that is not there. It is soft, heavy, and folded with extreme neatness. A small tag, the only visible part, reads "PROPERTY OF THE KING. COUNTED: 904 ARROWS, 60 SACKS OF OATS, 1 VAULT KEEPER (ASLEEP), 1 OF YOU."</message>
             </on-complete>
         </step>
         <step id="test-it">
@@ -111,10 +111,10 @@
         </step>
         <step id="can-you-see-me">
             <title>Can You See Me</title>
-            <description>Test the mantle on Caer Sursbrooke's Quartermaster. Whisper [can you see me].</description>
-            <goal>Whisper "can you see me" to Caer Sursbrooke's Quartermaster in Pennine Mountains.</goal>
+            <description>Test the mantle on Vault Keeper Kalea Eldwig at Cornwall Station. Whisper [can you see me].</description>
+            <goal>Whisper "can you see me" to Kalea Eldwig at Cornwall Station in Cornwall.</goal>
             <npc-behaviors>
-                <npc npcId="96458e15-4704-4105-9295-f14a791b3762">
+                <npc npcId="6b67e201-e5b9-4378-a78d-8d5376ebf022">
                     <on-interact>
                         <actions>
                             <say-to-player target="event-player">Hello? Is someone there? If you're there, say [can you see me], and I'll tell you no.</say-to-player>
@@ -123,13 +123,13 @@
                     <on-whisper phrase="can you see me">
                         <actions>
                             <emote name="Startled" />
-                            <say-to-player target="event-player">No! And stop counting my stores! Oh. It's you. Well, take it to your clerk and tell him the count's right, at least.</say-to-player>
+                            <say-to-player target="event-player">No! And stop counting my vault! Oh. It's you. Well, take it to your clerk and tell him the count's right, at least.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <whisper-npc npcId="96458e15-4704-4105-9295-f14a791b3762" phrase="can you see me" />
+                <whisper-npc npcId="6b67e201-e5b9-4378-a78d-8d5376ebf022" phrase="can you see me" />
             </objectives>
             <on-complete>
                 <message>Bring the mantle to Ambrose Tallyworth in Cotswold.</message>

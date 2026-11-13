@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live"
      id="lore-mid-08-iron-warden"
-     version="1"
+     version="2"
      name="Iron-Wood Warden"
      model="1384"
      level="44"
@@ -11,7 +11,7 @@
      guild="Hrimgerd's Door"
      healthMultiplier="3"
      respawnInterval="5m">
-    <spawn regionId="240" x="699850" y="649350" z="3889" heading="3072" />
+    <spawn regionId="240" x="714350" y="975700" z="2604" heading="3072" />
     <equipment>
         <item slot="RightHandWeapon" model="4" color="19" />
         <item slot="LeftHandWeapon" model="79" color="19" />
@@ -21,7 +21,7 @@
     </behaviors>
     <on-aggro>
         <actions>
-            <broadcast radius="2000">The Iron-Wood Warden's voice grinds like a glacier: "The frost-daughter's door is shut. Go back down the mountain."</broadcast>
+            <broadcast radius="2000">The Iron-Wood Warden's voice grinds like a glacier: "The frost-daughter's door is shut. Go back out of the wood."</broadcast>
         </actions>
     </on-aggro>
 </npc>

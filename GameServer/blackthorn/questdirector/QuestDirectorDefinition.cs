@@ -735,6 +735,38 @@ public sealed class QuestDirectorRuntimeState
         }
     }
 
+    /// <summary>
+    /// True while the current step still needs the player to talk to, whisper to or hand something to one of
+    /// <paramref name="npcIds"/>. Read without the gate (it feeds NPC quest indicators, built on packet threads):
+    /// a race only costs one stale indicator, which the next save repaints.
+    /// </summary>
+    internal bool HasPendingNpcObjective(IReadOnlySet<string> npcIds)
+    {
+        try
+        {
+            if (Status != QuestDirectorRuntimeStatus.Active || npcIds == null || npcIds.Count == 0) return false;
+            int stepIndex = CurrentStepIndex;
+            if (stepIndex < 0) return false;
+            QuestDirectorStep step = BoundDefinition.Steps[stepIndex];
+            QuestDirectorCompiledDefinition.Step compiled = _compiled.Steps[stepIndex];
+            for (int i = 0; i < step.Objectives.Count; i++)
+            {
+                QuestDirectorObjective objective = step.Objectives[i];
+                if (!IsNpcObjective(objective.Type) || !npcIds.Contains(objective.Target ?? string.Empty)) continue;
+                if (ObjectiveProgress.TryGetValue(compiled.ProgressKeys[i], out int done) && done >= compiled.Required[i]) continue;
+                return true;
+            }
+        }
+        catch (InvalidOperationException) { }
+        catch (IndexOutOfRangeException) { }
+        return false;
+    }
+
+    internal static bool IsNpcObjective(string type) =>
+        type.Equals("interact-npc", StringComparison.OrdinalIgnoreCase) ||
+        type.Equals("whisper-npc", StringComparison.OrdinalIgnoreCase) ||
+        type.Equals("deliver-item", StringComparison.OrdinalIgnoreCase);
+
     private QuestDirectorStep FindCurrentStep()
     {
         int index = IndexOfStep(CurrentStepId);

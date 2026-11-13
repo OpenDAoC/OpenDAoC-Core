@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-08"
-       version="3"
+       version="4"
        name="The Pendragon Oath VIII: Camlann Remembered"
        category="Epic"
        startNpcId="lore-alb-gildas-camlann"
@@ -10,15 +10,15 @@
        repeatLimit="1"
        nextQuestId="lore-alb-09">
     <summary>Morwen is waking the dead of Camlann to bear witness that the Pendragon Oath failed on that field. Find the shade of Sir Bedivere, watch the last battle play out again, and hold the field around him while the host of Mordred rises.</summary>
-    <story>Camlann was the last battle. A parley between Arthur and Mordred, a knight's sword drawn against an adder in the heather, and two hosts that took the flash of steel for treachery. By evening the Round Table was dead, Mordred lay on Arthur's spear, and only Sir Bedivere was left to carry the dying king to the water and throw Excalibur back. The battle is remembered in the north, where the forest meets the mountains, and the dead of it do not lie quiet. Morwen of the Unmade Word has gone there to call them as witnesses.</story>
-    <notes>Chapter 8 of the Albion Realm Chronicle: Morwen shows her face. Memory: Bedivere's shade replays Camlann in delayed dialogue, then the player holds the field (timer + kills of spawned lore-alb-camlann-wraith) and Morwen's reflection (lore-alb-morwen-reflection, peace flag, not targetable for combat) appears and speaks. Existing NPCs: Sir Tilian (Huntmaster_BT swallows whispers), Earl Grael, Caer Boldiam's Quartermaster. Hostile: hollow man (Pennine Mountains).</notes>
+    <story>Camlann was the last battle. A parley between Arthur and Mordred, a knight's sword drawn against an adder in the heather, and two hosts that took the flash of steel for treachery. By evening the Round Table was dead, Mordred lay on Arthur's spear, and only Sir Bedivere was left to carry the dying king to the water and throw Excalibur back. Geoffrey of Monmouth put the field on the river Camel in Cornwall, and the Cornish have never doubted him: the battle is remembered on the high moor north-west of Yarley's Farm, and the dead of it do not lie quiet. Morwen of the Unmade Word has gone there to call them as witnesses.</story>
+    <notes>Chapter 8 of the Albion Realm Chronicle: Morwen shows her face. Memory: Bedivere's shade replays Camlann in delayed dialogue, then the player holds the field (timer + kills of spawned lore-alb-camlann-wraith) and Morwen's reflection (lore-alb-morwen-reflection, peace flag, not targetable for combat) appears and speaks. Moved out of the Frontier (Forest Sauvage / Pennine Mountains) on 2026-11-13: Camlann is now the Cornish tradition's field on the river Camel, the moor between the two greater boogey camps north-west of Yarley's Farm, west Cornwall (Bedivere's shade at 365300,665200). Existing NPCs: Byron Yarley and Brice Yarley (Yarley's Farm), Veteran Guardsman Esmond (Cornwall Station). Gildas gives the chapter at the north edge of Yarley's Farm and takes the report at Cornwall Station as lore-alb-gildas-dartmoor, the chapter 9 giver. Hostile: greater boogey (Cornwall only, level 35-41).</notes>
     <eligibility>
         <realm value="Albion" />
         <quest-completed questId="lore-alb-07" />
     </eligibility>
     <giver-replies>
         <too-low>The dead of Camlann were the best knights who ever lived. Come back to me at level {level}.</too-low>
-        <completed>I have seen her face now, through you. Young. Certain. I keep thinking she would have made a fine chronicler. Find me at Cornwall Station, north of Dartmoor, when you are ready.</completed>
+        <completed>I have seen her face now, through you. Young. Certain. I keep thinking she would have made a fine chronicler. I am at Cornwall Station, north of Dartmoor, when you are ready.</completed>
     </giver-replies>
     <on-accept>
         <message>Brother Gildas says a prayer for the dead of Camlann, all of them, on both sides of the field.</message>
@@ -26,58 +26,58 @@
     <steps>
         <step id="where-camlann-is-remembered">
             <title>Where Camlann Is Remembered</title>
-            <description>Ask Sir Tilian, the old knight of Castle Sauvage, Forest Sauvage, where the dead of Camlann are said to walk.</description>
-            <goal>Whisper to Sir Tilian at Castle Sauvage about Camlann.</goal>
+            <description>Ask Byron Yarley, whose family has farmed the edge of the moor for generations, where the dead of Camlann are said to walk.</description>
+            <goal>Whisper to Byron Yarley at Yarley's Farm, west Cornwall, about Camlann.</goal>
             <npc-behaviors>
                 <npc npcId="lore-alb-gildas-camlann">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The soldiers of the north know where the old field lies better than any map. Ask Sir Tilian. He has kept this castle's watch longer than anyone.</say-to-player>
+                            <say-to-player target="event-player">The people of this farm know where the old field lies better than any map. Ask Byron Yarley. His family has farmed the edge of that moor longer than anyone.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
-                <npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e">
+                <npc npcId="a5b3e44e-a322-4ccb-bc1c-aa0fb7b10f9c">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The monk's friend. You want to know about [Camlann]. Everyone up here does, this month. The dead have been restless.</say-to-player>
+                            <say-to-player target="event-player">The monk's friend. You want to know about [Camlann]. Everyone does, this month. The dead have been restless.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Camlann">
                         <actions>
-                            <say-to-player target="event-player">Scholars quarrel over where Camlann was fought. The dead do not. They walk where they walk, and for as long as there have been soldiers on this frontier, the men on watch have seen armoured shapes in the mist on the hollow men's moor north-west of Caer Boldiam, in the eastern Pennine Mountains, forming up in two lines, facing each other, never closing. This last fortnight they have closed. Our patrols hear steel at night where there is no one, and two of the young knights came back white-haired. If you mean to go out there, speak with Earl Grael first. Some of the old soldiers know the story better than the songs do.</say-to-player>
+                            <say-to-player target="event-player">Scholars in Camelot quarrel over where Camlann was fought. Nobody in Cornwall does. It was on the Camel, and the field is the high moor north-west of this farm, past the giants' bones. For as long as there have been Yarleys here, the shepherds have seen armoured shapes in the mist up there, forming up in two lines, facing each other, never closing. Even the boogeys keep to two camps on either side of the hollow, as if they remember. This last fortnight the lines have closed. We hear steel at night where there is no one, and my cousin came down off the moor with his hair gone white. If you mean to go up there, speak with Brice first. Our grandmother taught him the story, and she knew it better than the songs do.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <whisper-npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e"
+                <whisper-npc npcId="a5b3e44e-a322-4ccb-bc1c-aa0fb7b10f9c"
                              phrase="Camlann"
-                             prompt="Sir Tilian knows why you have come. Ask about [Camlann]." />
+                             prompt="Byron Yarley knows why you have come. Ask about [Camlann]." />
             </objectives>
         </step>
         <step id="the-last-knight">
             <title>The Last Knight</title>
-            <description>Speak with Earl Grael at Castle Sauvage, who knows the story of Sir Bedivere better than the songs do.</description>
-            <goal>Speak with Earl Grael at Castle Sauvage.</goal>
+            <description>Speak with Brice Yarley at Yarley's Farm, who had the story of Sir Bedivere from his grandmother and knows it better than the songs do.</description>
+            <goal>Speak with Brice Yarley at Yarley's Farm, west Cornwall.</goal>
             <npc-behaviors>
-                <npc npcId="a3c09be1-dda5-4afa-af0c-65003785090f">
+                <npc npcId="b4f465f8-1776-4c26-80ff-fd4e23a7a6be">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Bedivere. Everyone remembers Lancelot and Gawain, and nobody remembers the man who was there at the end. He was the king's marshal, one-handed some say, and the last of the Round Table standing when the field went quiet. He carried Arthur to the water. Twice the king told him to throw Excalibur in, and twice he hid it and came back and lied, because he could not bear to lose the last beautiful thing. Twice the king knew he lied. The third time he threw it. Remember that, out on the field: the last knight of the Round Table failed his oath twice, and kept it the third time, and that was enough. If his shade walks out there with the others, he will be the one who stands guard over something. He always was.</say-to-player>
+                            <say-to-player target="event-player">Bedivere. My grandmother told it every winter. Everyone remembers Lancelot and Gawain, and nobody remembers the man who was there at the end. He was the king's marshal, one-handed some say, and the last of the Round Table standing when the field went quiet. He carried Arthur to the water. Twice the king told him to throw Excalibur in, and twice he hid it and came back and lied, because he could not bear to lose the last beautiful thing. Twice the king knew he lied. The third time he threw it. Remember that, out on the field: the last knight of the Round Table failed his oath twice, and kept it the third time, and that was enough. If his shade walks out there with the others, he will be the one who stands guard over something. He always was.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="a3c09be1-dda5-4afa-af0c-65003785090f" />
+                <interact-npc npcId="b4f465f8-1776-4c26-80ff-fd4e23a7a6be" />
             </objectives>
         </step>
         <step id="the-restless-field">
             <title>The Restless Field</title>
-            <description>Something has stirred the land around the old field of Camlann, on the moor north-west of Caer Boldiam in the eastern Pennine Mountains. Clear the hollow men gathering there.</description>
-            <goal>Defeat 4 hollow men north-west of Caer Boldiam, Pennine Mountains.</goal>
+            <description>Something has stirred the land around the old field of Camlann, on the high moor north-west of Yarley's Farm in west Cornwall. Clear the greater boogeys gathering in their two camps on either side of the field.</description>
+            <goal>Defeat 4 greater boogeys on the moor north-west of Yarley's Farm, Cornwall.</goal>
             <objectives>
-                <kill target="hollow man" match="name" count="4" />
+                <kill target="greater boogey" match="name" count="4" />
             </objectives>
             <on-complete>
                 <message>In the quiet after the fighting you hear, very faintly, horns: two calls, from two directions, answering each other.</message>
@@ -85,8 +85,8 @@
         </step>
         <step id="the-shade-of-bedivere">
             <title>The Shade of Bedivere</title>
-            <description>A grey knight stands guard on the old field on the hollow men's moor north-west of Caer Boldiam in the eastern Pennine Mountains. Go to him.</description>
-            <goal>Speak with the Shade of Sir Bedivere north-west of Caer Boldiam, Pennine Mountains.</goal>
+            <description>A grey knight stands guard on the old field, on the high moor between the two boogey camps north-west of Yarley's Farm, west Cornwall. Go to him.</description>
+            <goal>Speak with the Shade of Sir Bedivere on the moor north-west of Yarley's Farm, Cornwall.</goal>
             <npc-behaviors>
                 <npc npcId="lore-alb-bedivere-shade">
                     <on-interact>
@@ -109,7 +109,7 @@
         </step>
         <step id="hold-the-field">
             <title>Hold the Field</title>
-            <description>The host of Mordred rises to silence Bedivere's testimony. Stand beside his shade on the hollow men's moor north-west of Caer Boldiam in the eastern Pennine Mountains and hold until the dawn of the memory.</description>
+            <description>The host of Mordred rises to silence Bedivere's testimony. Stand beside his shade on the high moor north-west of Yarley's Farm, west Cornwall, and hold until the dawn of the memory.</description>
             <goal>Hold beside Bedivere's shade for 2 minutes 30 seconds and defeat 5 wraiths of Camlann.</goal>
             <on-start>
                 <spawn-npc-director definitionId="lore-alb-camlann-wraith" count="2" radius="450" delay="00:00:40" />
@@ -129,7 +129,7 @@
         <step id="bedivere-testifies">
             <title>Bedivere's Testimony</title>
             <description>Morwen has gone. Ask the Shade of Sir Bedivere what he would say to her about Excalibur and the oath.</description>
-            <goal>Whisper to the Shade of Sir Bedivere north-west of Caer Boldiam, Pennine Mountains.</goal>
+            <goal>Whisper to the Shade of Sir Bedivere on the moor north-west of Yarley's Farm, Cornwall.</goal>
             <npc-behaviors>
                 <npc npcId="lore-alb-bedivere-shade">
                     <on-interact>
@@ -152,36 +152,36 @@
         </step>
         <step id="the-unsworn-witness">
             <title>The Unsworn Witness</title>
-            <description>One witness in Albion never swore to anyone. Ask Caer Boldiam's Quartermaster, at the keep south-east of the field, who Bedivere could have meant.</description>
-            <goal>Speak with Caer Boldiam's Quartermaster in the Pennine Mountains.</goal>
+            <description>One witness in Albion never swore to anyone. Ask Veteran Guardsman Esmond at Cornwall Station, who has watched the edge of Dartmoor most of his life, who Bedivere could have meant.</description>
+            <goal>Speak with Veteran Guardsman Esmond at Cornwall Station, Cornwall.</goal>
             <npc-behaviors>
-                <npc npcId="21b564df-5004-4ba8-ae1a-6abf8616e389">
+                <npc npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">A witness who never swore to anyone, and old enough to have seen Camlann? There is only one creature in Albion that fits. Golestandt, the great wyrm of Dartmoor. Dragons swear to nothing; it is beneath them. The old tales say a dragon of Albion watched the whole of Arthur's reign from the high moor and saw the end of it, and that the dragon-kin who serve him keep his account. If Morwen wants an unsworn voice to say the Pendragon Oath was a lie, a dragon would be the perfect witness. Gods help anyone who tries to ask it.</say-to-player>
+                            <say-to-player target="event-player">A witness who never swore to anyone, and old enough to have seen Camlann? There is only one creature in Albion that fits, and on a clear night you can see his kin's fires from this gate. Golestandt, the great wyrm of Dartmoor, just south of here. Dragons swear to nothing; it is beneath them. The old tales say a dragon of Albion watched the whole of Arthur's reign from the high moor and saw the end of it, and that the dragon-kin who serve him keep his account. If Morwen wants an unsworn voice to say the Pendragon Oath was a lie, a dragon would be the perfect witness. Gods help anyone who tries to ask it.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="21b564df-5004-4ba8-ae1a-6abf8616e389" />
+                <interact-npc npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7" />
             </objectives>
         </step>
         <step id="eighth-entry">
             <title>The Eighth Entry</title>
-            <description>Return to Brother Gildas outside Castle Sauvage with Morwen's words and Bedivere's answer.</description>
-            <goal>Report to Brother Gildas outside Castle Sauvage, Forest Sauvage.</goal>
+            <description>Brother Gildas has gone ahead to Cornwall Station, on the edge of Dartmoor. Bring him Morwen's words and Bedivere's answer.</description>
+            <goal>Report to Brother Gildas at Cornwall Station, Cornwall.</goal>
             <npc-behaviors>
-                <npc npcId="lore-alb-gildas-camlann">
+                <npc npcId="lore-alb-gildas-dartmoor">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You saw her. Say it again, all of it, slowly. Let the land choose again. The oath did not save them; it killed them. And Bedivere: the oath is what we come back to after. I have both on one page now, facing each other, like the two lines at Camlann. If she goes to Golestandt for her last witness, and the dragon tells her what she wants, she will carry that testimony to the stones of Salisbury where the old kings were raised and unsay the Pendragon Oath itself. We must reach the dragon-kin of Dartmoor first, and we must be worthy of being answered. I do not know how one is worthy of a dragon. We will find out. I will go ahead to Cornwall Station, north of the moor.</say-to-player>
+                            <say-to-player target="event-player">You saw her. Say it again, all of it, slowly. Let the land choose again. The oath did not save them; it killed them. And Bedivere: the oath is what we come back to after. I have both on one page now, facing each other, like the two lines at Camlann. If she goes to Golestandt for her last witness, and the dragon tells her what she wants, she will carry that testimony to the stones of Salisbury where the old kings were raised and unsay the Pendragon Oath itself. We must reach the dragon-kin of Dartmoor first, and we must be worthy of being answered. I do not know how one is worthy of a dragon. We will find out, starting here, on the edge of the moor.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="lore-alb-gildas-camlann" />
+                <interact-npc npcId="lore-alb-gildas-dartmoor" />
             </objectives>
         </step>
     </steps>

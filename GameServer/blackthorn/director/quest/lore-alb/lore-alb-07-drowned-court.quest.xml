@@ -26,7 +26,7 @@
     </eligibility>
     <giver-replies>
         <too-low>The drowned of Lyonesse would see through you and drown you twice. Come back to me at level {level}.</too-low>
-        <completed>The drowned who kept their oath to the end. I keep thinking of them. Camlann is next; meet me at Castle Sauvage in Forest Sauvage when you are ready.</completed>
+        <completed>The drowned who kept their oath to the end. I keep thinking of them. Camlann is next; meet me at the north edge of Yarley's Farm when you are ready.</completed>
     </giver-replies>
     <on-accept>
         <message>Brother Gildas hands you a sprig of rosemary for remembrance and tells you not to eat anything the dead offer you.</message>
@@ -167,7 +167,7 @@
                 <npc npcId="32b6e89b-0ef4-4359-8602-a642ec6c3894">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Riders. Nine nights back, past the paddock at the dead of night: men and women in sea-green, soaked through, on horses that left wet hoofprints and no sound. My stallions screamed and kicked their stalls to splinters. A woman in grey rode at the front with a lantern, and she reined in by my gate and asked me, courteous as a lady, the road north to the old battlefield, the one in the songs, where the forest meets the mountains. I told her. I would have told her anything. They rode north up the frontier road, and the hoofprints were still wet at noon.</say-to-player>
+                            <say-to-player target="event-player">Riders. Nine nights back, past the paddock at the dead of night: men and women in sea-green, soaked through, on horses that left wet hoofprints and no sound. My stallions screamed and kicked their stalls to splinters. A woman in grey rode at the front with a lantern, and she reined in by my gate and asked me, courteous as a lady, the road north to the old battlefield, the one in the songs, up on the high moor past the giants' bones. I told her. I would have told her anything. They rode north up the moor road, and the hoofprints were still wet at noon.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -184,7 +184,7 @@
                 <npc npcId="lore-alb-gildas-lyonesse">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">An oath kept to the end. The seneschal understood what she cannot. Think what she has done: the herald, the legion, the Keltoi pact, the lake, the Cornish families, the charter, and now she offers the drowned their freedom from an oath they kept to death. She does not hate Albion. She thinks Albion is a prisoner, bound to the crown by oaths it never chose, and she means to set it free whether it wishes to be free or not. And now she rides north to the field where the oath broke first. Camlann. A knight drew steel at an adder during the parley, both hosts took it for treachery, and the Round Table died by nightfall. If she wakes the dead of Camlann to witness that the Pendragon Oath failed there, she has her proof that it was rotten from the start. The battle is remembered in the north, where Forest Sauvage meets the Pennine Mountains. I will meet you at Castle Sauvage.</say-to-player>
+                            <say-to-player target="event-player">An oath kept to the end. The seneschal understood what she cannot. Think what she has done: the herald, the legion, the Keltoi pact, the lake, the Cornish families, the charter, and now she offers the drowned their freedom from an oath they kept to death. She does not hate Albion. She thinks Albion is a prisoner, bound to the crown by oaths it never chose, and she means to set it free whether it wishes to be free or not. And now she rides north to the field where the oath broke first. Camlann. A knight drew steel at an adder during the parley, both hosts took it for treachery, and the Round Table died by nightfall. If she wakes the dead of Camlann to witness that the Pendragon Oath failed there, she has her proof that it was rotten from the start. The Cornish have always said it was fought here, by the river Camel, and that the field is the high moor north-west of this very farm. That is where she has gone. I will meet you at the north edge of the farm.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>

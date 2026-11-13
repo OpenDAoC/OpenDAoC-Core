@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="follies-hib-sensible-touched"
+     version="1"
+     name="sensible touched one"
+     model="675"
+     level="34"
+     size="50"
+     realm="0"
+     speed="200"
+     guild="Touched by the Amadan">
+    <behaviors>
+        <aggressive aggroLevel="100"
+                    aggroRange="1000" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <say>The touched one turns to you with a horribly reasonable expression. "Before we fight, have you considered putting a little something aside each week? No? Then have at you."</say>
+        </actions>
+    </on-aggro>
+    <on-death>
+        <actions>
+            <broadcast radius="1000">The sensible touched one falls, murmuring that it really ought to have made a will.</broadcast>
+        </actions>
+    </on-death>
+</npc>

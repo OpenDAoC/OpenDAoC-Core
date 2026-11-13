@@ -9,9 +9,9 @@
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="follies-alb-10">
-    <summary>Merlin borrowed three books on the King's account and never brought them back. The fine is now larger than Albion. Find the books in Snowdonia and answer the riddle that guards them.</summary>
+    <summary>Merlin borrowed three books on the King's account and never brought them back. The fine is now larger than Albion. Find the books on Dartmoor and answer the riddle that guards them.</summary>
     <story>Before Nimue sealed him away, Merlin borrowed three books on the King's library account. They were never returned. The fine has been compounding for centuries, and the Exchequer, as the King's executor, owes it. Ambrose would very much like not to owe Albion's entire value to a librarian.</story>
-    <notes>Librarian Ophus 6fb9d70c (City of Camelot, region 10). angry bwca: 96 rows, level 45-47, Snowdonia around 516915/324467; book chest (Bandit Chest model 1596) at 518600/320600 by the bwca at 518858/320271/4466. No owl exists among DB mob models, so the riddle-keeper is a librarian ghost (Merlin's Shelf-Ward) using the grey spectre model 441.</notes>
+    <notes>Moved out of Snowdonia (Frontier) 2026-11-13. Librarian Ophus 6fb9d70c (City of Camelot, region 10). Lore: Geoffrey of Monmouth has Merlin move the Giants' Dance (Stonehenge), so his hideaway is among the granite giants. granite giant stonecaller: 63 rows, all Dartmoor, level 45-48, main cluster around Clud's Camp 409300-413100/716400-720600 (z 520); book chest (Bandit Chest model 1596) at 409900/719000/520, 690+ from the nearest stonecaller rows. No owl exists among DB mob models, so the riddle-keeper is a librarian ghost (Merlin's Shelf-Ward) using the grey spectre model 441.</notes>
     <items>
         <item id="follies_alb_merlins_books" name="Merlin's Overdue Books (Three)" model="500" description="On Dragons, Red and White; Towers, Why They Fall Down; and Stones, Moving, a Practical Guide. Margins full of notes. Some of the notes are rude about the margins." />
     </items>
@@ -52,7 +52,7 @@
                 <npc npcId="6fb9d70c-d86f-479d-b751-560d87951b6a">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Merlin. Three volumes. Due back the week of Camlann, which I accept was a busy week. The fine compounds daily. At present it exceeds the value of Albion by roughly one Albion. Merlin's last known address is a hollow in the hills of Snowdonia, out among the bwca. He was always fond of those hills; it was in Wales he first made his name, explaining two dragons to a king. The books will be there. Merlin never shelved anything anywhere else.</say-to-player>
+                            <say-to-player target="event-player">Merlin. Three volumes. Due back the week of Camlann, which I accept was a busy week. The fine compounds daily. At present it exceeds the value of Albion by roughly one Albion. Merlin's last known address is a hollow on Dartmoor, out among the granite giants by Clud's Camp. He was always fond of giants; he once moved their whole Dance of standing stones across the sea to Salisbury, and the giants have been reading up on how ever since. The books will be there. Merlin never shelved anything anywhere else.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -63,16 +63,16 @@
         </step>
         <step id="the-approach">
             <title>Mind the Shelving</title>
-            <description>The books are hidden in Snowdonia, where angry bwca prowl. Clear five of them from the approach.</description>
-            <goal>Slay 5 angry bwca in Snowdonia.</goal>
+            <description>The books are hidden on Dartmoor, near Clud's Camp, where the granite giant stonecallers have been practising from "Stones, Moving". Clear five of them from the approach.</description>
+            <goal>Slay 5 granite giant stonecallers in Dartmoor.</goal>
             <objectives>
-                <kill target="angry bwca" match="name" count="5" />
+                <kill target="granite giant stonecaller" match="name" count="5" />
             </objectives>
         </step>
         <step id="the-chest">
             <title>Shelved</title>
-            <description>Find Merlin's book chest in Snowdonia and open it.</description>
-            <goal>Open Merlin's book chest in Snowdonia.</goal>
+            <description>Find Merlin's book chest near Clud's Camp in Dartmoor and open it.</description>
+            <goal>Open Merlin's book chest in Dartmoor.</goal>
             <objectives>
                 <interact-object target="follies-alb-09-book-chest" />
             </objectives>
@@ -84,7 +84,7 @@
         <step id="the-riddle">
             <title>The Shelf-Ward's Question</title>
             <description>The Shelf-Ward will not let the books go without an answer to its riddle. Speak to Merlin's Shelf-Ward, then whisper the answer.</description>
-            <goal>Answer the Shelf-Ward's riddle in Snowdonia (one word, four letters).</goal>
+            <goal>Answer the Shelf-Ward's riddle in Dartmoor (one word, four letters).</goal>
             <npc-behaviors>
                 <npc npcId="follies-alb-shelf-ward">
                     <on-interact>

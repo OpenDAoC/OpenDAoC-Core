@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-07"
-       version="3"
+       version="4"
        name="The Dark Elves' Price"
        category="Epic"
        startNpcId="1414d64a-5a4d-44e3-b78d-33fe358949f5"
@@ -9,22 +9,22 @@
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="lore-mid-08">
-    <summary>Only svartalf iron can cut Hrimgerd's runes, and only svartalf iron can unmake them. Bargain with the svartalf smith of Gotar for a rune-key, gather his impossible price in Yggdra Forest, and have a dwarf witness the forging.</summary>
+    <summary>Only svartalf iron can cut Hrimgerd's runes, and only svartalf iron can unmake them. Bargain with the svartalf smith of Gotar for a rune-key, gather his impossible price in Skona Ravine, and have a dwarf witness the forging.</summary>
     <story>Every great treasure of the gods came out of a dark forge under the earth. The sons of Ivaldi made Odin's spear Gungnir, the ship Skidbladnir and Sif's golden hair; the brothers Brokkr and Eitri made Mjolnir, the ring Draupnir and the boar Gullinbursti to win a bet against Loki; and the dark smiths made Gleipnir from six things that no longer exist. Hrimgerd bought a svartalf chisel to cut her runes. Cornelis of Fort Veldon says the same forges can make a key that unlocks them, if you can meet a svartalf's price without being cheated.</story>
-    <notes>Chapter 7. Kind of play: negotiation and gather-and-forge. The svartalf smith (Svartalf Merchant Town, Gotar) and Ostaden (dwarf, Jordheim) are existing NPCs. The bible places materials in Yggdra Forest and Raumarik; Raumarik's mobs are level 42 and up, so all three materials come from real level 32-35 Yggdra Forest mobs: taiga cat, frost orm and gelid mass. The negotiation step accepts either reply.</notes>
+    <notes>Chapter 7. Kind of play: negotiation and gather-and-forge. The svartalf smith (Svartalf Merchant Town, Gotar) and Ostaden (dwarf, Jordheim) are existing NPCs. The bible placed the materials in Yggdra Forest, a Frontier zone, so all three come from real level 36-40 Skona Ravine mobs (PvE): timber cat (around the Island of Fjalar and Galar), green orm (the western edge) and wolverine (the Wolverine Camp). Item id lore_mid_gelid_heart is kept for in-progress players but is now the wolverine's sinews (model 619, as Pawper's Sinew). The negotiation step accepts either reply.</notes>
     <items>
         <item id="lore_mid_cat_pads"
-              name="Silent Pads of a Taiga Cat"
+              name="Silent Pads of a Timber Cat"
               model="542"
-              description="The forepaws of a taiga cat. Set them on stone and they make no sound at all." />
+              description="The forepaws of a timber cat. Set them on stone and they make no sound at all." />
         <item id="lore_mid_orm_breath"
-              name="Frost Orm's Breath"
+              name="Green Orm's Breath"
               model="586"
-              description="A drinking horn stoppered with wax. Inside, the last breath of a frost orm fogs the horn from the inside." />
+              description="A drinking horn stoppered with wax. Inside, the last breath of a green orm fogs the horn from the inside." />
         <item id="lore_mid_gelid_heart"
-              name="Heart of a Gelid Mass"
-              model="595"
-              description="A fist of ice from the centre of a gelid mass. It is the root of the ice, the part that does not melt." />
+              name="Sinews of a Wolverine"
+              model="619"
+              description="A coil of grey sinew from a Skona wolverine, the strongest thing in the ravine for its size. It will not stretch and it will not snap." />
         <item id="lore_mid_witness_rune"
               name="Dwarf's Witness-Rune"
               model="514"
@@ -36,7 +36,7 @@
     </items>
     <giver-replies>
         <too-low>The dark elves would sell you your own boots and you would thank them. Come back at level {level}.</too-low>
-        <completed>The key is true-forged, and it is pulling north. Asvor has gone up to Jamtland, to the edge of the Iron Wood.</completed>
+        <completed>The key is true-forged, and it is pulling north. Asvor has gone down into Malmohus, to the edge of the Iron Wood.</completed>
     </giver-replies>
     <eligibility>
         <realm value="Midgard" />
@@ -93,12 +93,12 @@
                     </on-interact>
                     <on-whisper phrase="haggle">
                         <actions>
-                            <say-to-player target="event-player">Ha! The smith at Veldon taught you something. Very well, no names, no blood. The key must be quenched in things that should not be. You know how Gleipnir was made, from the footfall of a cat and the breath of a fish and the roots of a mountain. I will take their cousins from Yggdra Forest, where the cold has the right flavour: the silent pads of a taiga cat, the last breath of a frost orm caught in a horn, and the heart of a gelid mass, which is the root of the ice. Bring me those, and the key is yours. You will want a dwarf to witness the forging. Everybody always does.</say-to-player>
+                            <say-to-player target="event-player">Ha! The smith at Veldon taught you something. Very well, no names, no blood. The key must be quenched in things that should not be. You know how Gleipnir was made, from the footfall of a cat and the breath of a fish and the sinews of a bear. I will take their cousins from Skona Ravine, where the old dwarves Fjalar and Galar once brewed a mead out of a murdered wise man, so the ground has the right flavour: the silent pads of a timber cat, the last breath of a green orm caught in a horn, and the sinews of a wolverine, which is a bear that has forgotten how small it is. Bring me those, and the key is yours. You will want a dwarf to witness the forging. Everybody always does.</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="name your price">
                         <actions>
-                            <say-to-player target="event-player">You want me to name my price? I just did, and you have refused it with your face. Very well. Here is the price I will take from someone who is clearly not going to give me their name: the silent pads of a taiga cat, the last breath of a frost orm caught in a horn, and the heart of a gelid mass, all from Yggdra Forest where the cold is old enough. They are the cousins of the things Gleipnir was made from, and a key that is quenched in them can undo a fetter. You will want a dwarf to witness the forging. Everybody always does.</say-to-player>
+                            <say-to-player target="event-player">You want me to name my price? I just did, and you have refused it with your face. Very well. Here is the price I will take from someone who is clearly not going to give me their name: the silent pads of a timber cat, the last breath of a green orm caught in a horn, and the sinews of a wolverine, all from Skona Ravine, where the ground remembers Fjalar and Galar. They are the cousins of the things Gleipnir was made from, and a key that is quenched in them can undo a fetter. You will want a dwarf to witness the forging. Everybody always does.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -114,16 +114,16 @@
         </step>
         <step id="impossible-things">
             <title>Things That Should Not Be</title>
-            <description>Gather the svartalf's price in Yggdra Forest: the pads of a taiga cat, the breath of a frost orm and the heart of a gelid mass. Taiga cats prowl the southern edge of the forest, frost orms coil in its south-eastern corner, and gelid masses drift through its eastern woods, where a few cats and orms roam among them.</description>
-            <goal>Kill 4 taiga cats, 4 frost orms and 4 gelid masses in Yggdra Forest.</goal>
+            <description>Gather the svartalf's price in Skona Ravine: the pads of a timber cat, the breath of a green orm and the sinews of a wolverine. Timber cats prowl the western ravine around the Island of Fjalar and Galar, green orms coil along the western edge of the ravine, and wolverines den at the Wolverine Camp.</description>
+            <goal>Kill 4 timber cats, 4 green orms and 4 wolverines in Skona Ravine.</goal>
             <objectives>
-                <kill target="taiga cat"
+                <kill target="timber cat"
                       match="name"
                       count="4" />
-                <kill target="frost orm"
+                <kill target="green orm"
                       match="name"
                       count="4" />
-                <kill target="gelid mass"
+                <kill target="wolverine"
                       match="name"
                       count="4" />
             </objectives>
@@ -134,7 +134,7 @@
                            count="1" />
                 <give-item itemId="lore_mid_gelid_heart"
                            count="1" />
-                <message>You have the cat's silent pads, a horn fogged with the orm's last breath and a heart of ice that will not melt. Before the svartalf has them, a dwarf should see them.</message>
+                <message>You have the cat's silent pads, a horn fogged with the orm's last breath and a coil of sinew that will not snap. Before the svartalf has them, a dwarf should see them.</message>
             </on-complete>
         </step>
         <step id="dwarf-witness">
@@ -158,7 +158,7 @@
             <objectives>
                 <whisper-npc npcId="e461a04c-66ed-4391-bc61-86f1e3c07eaf"
                              phrase="true-forged"
-                             prompt="Ostaden squints at your horn and your ice. Ask him to make the key [true-forged]." />
+                             prompt="Ostaden squints at your horn and your sinews. Ask him to make the key [true-forged]." />
             </objectives>
             <on-complete>
                 <give-item itemId="lore_mid_witness_rune"
@@ -182,7 +182,7 @@
             <on-complete>
                 <give-item itemId="lore_mid_rune_key"
                            count="1" />
-                <say npcId="1b46440f-04e1-436c-ab1e-3de300a99ac0">A dwarf's witness-stone. Of course. Ostaden always did think the worst of us, and he is usually right, which is the most irritating thing about him. Very well, it goes in the bow. There. Cat-pads in the quench, orm-breath in the bellows, ice-heart in the bit. A key of my iron with no teeth, only runes. It will undo any rune that my cousin's chisel cut, and it will do nothing at all for the very tall lady, which I suspect is going to cost me a customer. Hold it up and see where it wants to go.</say>
+                <say npcId="1b46440f-04e1-436c-ab1e-3de300a99ac0">A dwarf's witness-stone. Of course. Ostaden always did think the worst of us, and he is usually right, which is the most irritating thing about him. Very well, it goes in the bow. There. Cat-pads in the quench, orm-breath in the bellows, sinew bound round the bit. A key of my iron with no teeth, only runes. It will undo any rune that my cousin's chisel cut, and it will do nothing at all for the very tall lady, which I suspect is going to cost me a customer. Hold it up and see where it wants to go.</say>
             </on-complete>
         </step>
         <step id="the-key-pulls">
@@ -193,7 +193,7 @@
                 <use-item itemId="lore_mid_rune_key" />
             </objectives>
             <on-complete>
-                <dialogue>The key turns in your palm like a compass needle and settles pointing north, over Svealand and Yggdra Forest, toward the high country of Jamtland. Frost creeps up the bit and the runes along it glow faintly blue. Where it points, somebody has cut a great many runes, all with the same chisel, all at once. The old maps call that country the edge of the Iron Wood. Asvor has already gone there.</dialogue>
+                <dialogue>The key turns in your palm like a compass needle and settles pointing toward Malmohus, the ore-country beyond Skona Ravine, where the dark wood grows thick and the drakulv hunt. Frost creeps up the bit and the runes along it glow faintly blue. Where it points, somebody has cut a great many runes, all with the same chisel, all at once. The old songs say the edge of the Iron Wood comes down into Midgard there. Asvor has already gone there.</dialogue>
                 <remove-item itemId="lore_mid_rune_key" count="1" />
                 <message>Its work done, the rune-key cools and cracks along its seam. You leave the pieces where it led you; svartalf work does not like to be carried home.</message>
             </on-complete>

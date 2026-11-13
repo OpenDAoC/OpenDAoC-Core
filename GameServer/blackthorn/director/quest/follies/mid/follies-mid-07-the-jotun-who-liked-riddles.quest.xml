@@ -9,9 +9,9 @@
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="follies-mid-08">
-    <summary>Odin himself once won a riddle contest against the wise jotun Vafthrudnir. Sigvor wants Bjarki to do the same. A jotun on the ice giants' heights of Yggdra Forest has been waiting a long time for someone to try.</summary>
-    <story>Goosebane hums. The saga sells. Sigvor wants wisdom next, because the best sagas show that a hero has a head as well as a sword arm. In the old poem, Odin wagered his own head against the jotun Vafthrudnir's and won with a question nobody else could answer. Up on the frozen heights of Yggdra Forest, among the ice giants, a jotun called Hrokkvir Frost-Brow has built a cairn of riddles and sits on anyone who loses. Sigvor has heard he is rather good. She has also heard that he is rather heavy.</story>
-    <notes>Yggdra Forest: Vindsaul Faste and the ice giants' heights (around 712500, 719500). Existing NPCs at Vindsaul Faste: Gothi of the Juton (88382fde-7566-4a27-8647-fbc42a34c048); Gythja of the Aesir (d8385f38-cf84-4e1c-9837-3174d08c4fea). Object: follies-mid-07-riddle-cairn. Spawned friendly: follies-mid-jotun (Hrokkvir Frost-Brow), placed at the cairn when it is touched. Riddles: the waves (Aegir's daughters), Huginn and Muninn, Bifrost; the player wins with Odin's question to Vafthrudnir.</notes>
+    <summary>Odin himself once won a riddle contest against the wise jotun Vafthrudnir. Sigvor wants Bjarki to do the same. A jotun among the clay jotuns of Vanern Swamp has been waiting a long time for someone to try.</summary>
+    <story>Goosebane hums. The saga sells. Sigvor wants wisdom next, because the best sagas show that a hero has a head as well as a sword arm. In the old poem, Odin wagered his own head against the jotun Vafthrudnir's and won with a question nobody else could answer. Down in Vanern Swamp, at the edge of the clay jotuns' camp, an old frost jotun called Hrokkvir Frost-Brow has built a cairn of riddles and sits on anyone who loses. He came down from the ice long ago to find better company and has not found it yet: the clay jotuns have never answered a single riddle. Sigvor has heard he is rather good. She has also heard that he is rather heavy.</story>
+    <notes>Vindsaul Faste (West Svealand) for the lore NPCs; the riddle cairn stands at the west edge of the clay jotun camp in Vanern Swamp (around 645200, 910200; clay jotuns level 40-42 nearby), north-west of the Vanern Swamp Encampment teleporter. Moved out of Yggdra Forest (Frontier) 2026-11-13. Existing NPCs at Vindsaul Faste: Gothi of the Juton (88382fde-7566-4a27-8647-fbc42a34c048); Gythja of the Aesir (d8385f38-cf84-4e1c-9837-3174d08c4fea). Object: follies-mid-07-riddle-cairn. Spawned friendly: follies-mid-jotun (Hrokkvir Frost-Brow), placed at the cairn when it is touched. Riddles: the waves (Aegir's daughters), Huginn and Muninn, Bifrost; the player wins with Odin's question to Vafthrudnir.</notes>
     <eligibility>
         <realm value="Midgard" />
         <quest-completed questId="follies-mid-06" />
@@ -37,7 +37,7 @@
                     </on-interact>
                     <on-whisper phrase="a riddle contest">
                         <actions>
-                            <say-to-player target="event-player">There is a jotun on the ice giants' heights in Yggdra Forest who keeps a riddle cairn. Go to Vindsaul Faste first, just south of the forest. The gothi there who keeps the lore of the jotnar will tell you how to win. Odin did not win by being clever. He won by cheating, beautifully.</say-to-player>
+                            <say-to-player target="event-player">There is an old frost jotun living among the clay jotuns of Vanern Swamp who keeps a riddle cairn. Go to Vindsaul Faste in West Svealand first. The gothi there who keeps the lore of the jotnar will tell you how to win. Odin did not win by being clever. He won by cheating, beautifully.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -84,21 +84,21 @@
         </step>
         <step id="the-cairn">
             <title>The Riddle Cairn</title>
-            <description>Climb to the ice giants' heights north-east of Vindsaul Faste, in Yggdra Forest, and touch the riddle cairn to call its keeper.</description>
-            <goal>Touch the riddle cairn on the ice giants' heights in Yggdra Forest.</goal>
+            <description>Go to Vanern Swamp, to the west edge of the clay jotun camp north-west of the Vanern Swamp Encampment, and touch the riddle cairn to call its keeper.</description>
+            <goal>Touch the riddle cairn at the clay jotun camp in Vanern Swamp.</goal>
             <objectives>
                 <interact-object target="follies-mid-07-riddle-cairn" />
             </objectives>
             <on-complete>
                 <spawn-npc-director definitionId="follies-mid-jotun" count="1"
-                                    regionId="240" x="712150" y="720450" z="9613" heading="2048" />
-                <dialogue>The ground shakes, then shakes again, politely. A jotun with frost in his eyebrows steps out from behind the ice and sits down beside the cairn with a sound like a glacier settling. "At last," says Hrokkvir Frost-Brow. "Someone to talk to."</dialogue>
+                                    regionId="240" x="645050" y="910350" z="1665" heading="2048" />
+                <dialogue>The ground shakes, then shakes again, politely. A jotun with frost still in his eyebrows wades out of the reeds, shoos away a clay jotun, and sits down beside the cairn with a sound like a glacier settling into mud. "At last," says Hrokkvir Frost-Brow. "Someone to talk to."</dialogue>
             </on-complete>
         </step>
         <step id="his-riddles">
             <title>Three Riddles</title>
             <description>Hrokkvir Frost-Brow asks three riddles about the world. Answer them all.</description>
-            <goal>Answer Hrokkvir Frost-Brow's three riddles at the cairn in Yggdra Forest.</goal>
+            <goal>Answer Hrokkvir Frost-Brow's three riddles at the cairn in Vanern Swamp.</goal>
             <npc-behaviors>
                 <npc npcId="follies-mid-jotun">
                     <on-interact>
@@ -159,7 +159,7 @@
         <step id="your-riddle">
             <title>Odin's Question</title>
             <description>Your turn. Ask Hrokkvir the question Odin asked Vafthrudnir, in Bjarki's name.</description>
-            <goal>Ask Hrokkvir Frost-Brow Odin's question at the cairn in Yggdra Forest.</goal>
+            <goal>Ask Hrokkvir Frost-Brow Odin's question at the cairn in Vanern Swamp.</goal>
             <npc-behaviors>
                 <npc npcId="follies-mid-jotun">
                     <on-interact>
@@ -181,7 +181,7 @@
                              prompt="It is your turn to ask. Ask Hrokkvir [what Odin whispered]." />
             </objectives>
             <on-complete>
-                <message>Hrokkvir Frost-Brow turns his enormous back on you and refuses to say another word until you leave. Somewhere down the slope, a small avalanche goes off in sympathy.</message>
+                <message>Hrokkvir Frost-Brow turns his enormous back on you and refuses to say another word until you leave. Somewhere out in the swamp, a clay jotun claps slowly, without knowing why.</message>
             </on-complete>
         </step>
         <step id="a-wise-hero">
@@ -193,7 +193,7 @@
                     <on-interact>
                         <actions>
                             <emote name="Laugh" />
-                            <say-to-player target="event-player">The cheating question? Ha! Hrokkvir will be sulking for a hundred winters. Good. It gives the rest of us a rest from his riddles.</say-to-player>
+                            <say-to-player target="event-player">The cheating question? Ha! Hrokkvir will be sulking for a hundred winters. Good. It gives the clay jotuns a rest from his riddles, and they have earned it.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>

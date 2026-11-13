@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live"
      id="lore-alb-bedivere-shade"
-     version="2"
+     version="3"
      name="Shade of Sir Bedivere"
      model="74"
      level="45"
@@ -11,7 +11,7 @@
      guild="Last of the Round Table"
      flags="1"
      protectFromNpcAttacks="true" thinkInterval="2000">
-    <spawn regionId="239" x="612800" y="400400" z="5018" heading="1024" />
+    <spawn regionId="239" x="365300" y="665200" z="5985" heading="2048" />
     <equipment>
         <item slot="RightHandWeapon" model="5" color="0" />
         <item slot="HeadArmor" model="95" color="0" />
