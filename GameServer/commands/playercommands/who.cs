@@ -71,6 +71,7 @@ namespace DOL.GS.Commands
 			// no params
 			if (args.Length == 1)
 			{
+				DisplayOnlineCount(client, clientsList.Count, GameLoop.GameLoopTime);
 				string commandName = AutobotsOnly ? "WHOBOT" : "WHO";
 				DisplayMessage(client, $"Type /{commandName} HELP for variations on the {commandName} command.");
 				return;
@@ -179,14 +180,7 @@ namespace DOL.GS.Commands
 				DisplayMessage(client, str);
 			}
 
-			if (resultCount == 0)
-			{
-				DisplayMessage(client, MESSAGE_NO_MATCHES);
-			}
-			else if (resultCount > MAX_RESULT_SIZE)
-			{
-				DisplayMessage(client, MESSAGE_RESULT_TRUNCATED);
-			}
+			DisplayResultCount(client, resultCount, resultMessages.Count, GameLoop.GameLoopTime);
 
 			filters = null;
 		}
@@ -259,7 +253,7 @@ namespace DOL.GS.Commands
 				AppendStandingRank(result: result, player: player);
 			}
 
-			bool hideZone = source.Account.PrivLevel == (uint)ePrivLevel.Player && player.HidesLocationFrom(source.Player);
+			bool hideZone = ShouldHideLocation(player, source, GameLoop.GameLoopTime);
 			// Read once; the target can zone or log out while the list is being built.
 			Zone playerZone = player.CurrentZone;
 
@@ -326,6 +320,52 @@ namespace DOL.GS.Commands
 			}
 
 			return result.ToString();
+		}
+
+		internal static bool CanSeeWhoDetails(GameClient source, long currentTime)
+		{
+			if (source == null)
+				return false;
+
+			if (source.Account.PrivLevel != (uint)ePrivLevel.Player)
+				return true;
+
+			GamePlayer observer = source.Player;
+			return observer != null && observer.EnteredGame
+				&& currentTime - observer.EnteredGameTime > 30 * 60 * 1000;
+		}
+
+		internal void DisplayOnlineCount(GameClient client, int count, long currentTime)
+		{
+			if (CanSeeWhoDetails(client, currentTime))
+			{
+				string noun = AutobotsOnly ? "autobot" : "player";
+				DisplayMessage(client, $"{count} {noun}{(count == 1 ? string.Empty : "s")} currently online.");
+			}
+		}
+
+		internal void DisplayResultCount(GameClient client, int count, int displayed, long currentTime)
+		{
+			if (count == 0)
+				DisplayMessage(client, MESSAGE_NO_MATCHES);
+			else if (CanSeeWhoDetails(client, currentTime))
+			{
+				string noun = AutobotsOnly ? "autobot" : "player";
+				string truncated = count > displayed ? $" Showing the first {displayed}." : string.Empty;
+				DisplayMessage(client, $"{count} {noun}{(count == 1 ? string.Empty : "s")} matched your search.{truncated}");
+			}
+			else if (count > MAX_RESULT_SIZE)
+				DisplayMessage(client, MESSAGE_RESULT_TRUNCATED);
+		}
+
+		internal static bool ShouldHideLocation(GamePlayer player, GameClient source, long currentTime)
+		{
+			if (source == null || source.Account.PrivLevel != (uint)ePrivLevel.Player || !player.HidesLocationFrom(source.Player))
+				return false;
+
+			// The session warmup only lifts automatic RvR redaction, never explicit /anon loc.
+			return player.AnonymousMode == eAnonymousMode.Location
+				|| !CanSeeWhoDetails(source, currentTime);
 		}
 
 		private static HashSet<string> BuildActiveLfgCharacterIds()
@@ -429,9 +469,7 @@ namespace DOL.GS.Commands
 						return true;
 				}
 				// Matching on zone name would hand back the location the line formatter withholds.
-				bool zoneHidden = m_source != null
-					&& m_source.Account.PrivLevel == (uint) ePrivLevel.Player
-					&& player.HidesLocationFrom(m_source.Player);
+				bool zoneHidden = ShouldHideLocation(player, m_source, GameLoop.GameLoopTime);
 
 				Zone zone = player.CurrentZone;
 
@@ -552,7 +590,7 @@ namespace DOL.GS.Commands
 
 				// Listing someone here reveals they are in the frontiers, which is the
 				// location a hidden player is withholding.
-				if (m_source != null && m_source.Account.PrivLevel == (uint)ePrivLevel.Player && player.HidesLocationFrom(m_source.Player))
+				if (ShouldHideLocation(player, m_source, GameLoop.GameLoopTime))
 					return false;
 
 				if (player.Client.Account.PrivLevel == (uint)ePrivLevel.Admin && zone.IsRvR)

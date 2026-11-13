@@ -468,8 +468,16 @@ namespace DOL.GS
         public bool EnteredGame
         {
             get { return m_enteredGame; }
-            set { m_enteredGame = value; }
+            set
+            {
+                if (value && !m_enteredGame)
+                    EnteredGameTime = GameLoop.GameLoopTime;
+
+                m_enteredGame = value;
+            }
         }
+
+        internal long EnteredGameTime { get; private set; }
 
         protected DateTime m_previousLoginDate = DateTime.MinValue;
         /// <summary>
