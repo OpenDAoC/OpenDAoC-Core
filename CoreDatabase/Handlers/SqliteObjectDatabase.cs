@@ -35,64 +35,64 @@ namespace DOL.Database.Handlers
             {
                 type = "TEXT";
             }
-            else if (bind.ValueType == typeof(char))
+            else if (bind.StorageType == typeof(char))
             {
                 type = "UNSIGNED SMALLINT(5)";
             }
-            else if (bind.ValueType == typeof(sbyte))
+            else if (bind.StorageType == typeof(sbyte))
             {
                 // override to prevent byte conversion
                 type = "SMALLINT(3)";
             }
-            else if (bind.ValueType == typeof(short))
+            else if (bind.StorageType == typeof(short))
             {
                 type = "SMALLINT(6)";
             }
-            else if (bind.ValueType == typeof(int))
+            else if (bind.StorageType == typeof(int))
             {
                 type = "INT(11)";
             }
-            else if (bind.ValueType == typeof(long))
+            else if (bind.StorageType == typeof(long))
             {
                 type = "BIGINT(20)";
             }
-            else if (bind.ValueType == typeof(byte))
+            else if (bind.StorageType == typeof(byte))
             {
                 type = "UNSIGNED TINYINT(3)";
             }
-            else if (bind.ValueType == typeof(ushort))
+            else if (bind.StorageType == typeof(ushort))
             {
                 type = "UNSIGNED SMALLINT(5)";
             }
-            else if (bind.ValueType == typeof(uint))
+            else if (bind.StorageType == typeof(uint))
             {
                 type = "UNSIGNED INT(10)";
             }
-            else if (bind.ValueType == typeof(ulong))
+            else if (bind.StorageType == typeof(ulong))
             {
                 type = "UNSIGNED BIGINT(20)";
             }
-            else if (bind.ValueType == typeof(bool))
+            else if (bind.StorageType == typeof(bool))
             {
                 type = "TINYINT(1)";
             }
-            else if (bind.ValueType == typeof(DateTime))
+            else if (bind.StorageType == typeof(DateTime))
             {
                 type = "DATETIME";
             }
-            else if (bind.ValueType == typeof(float))
+            else if (bind.StorageType == typeof(float))
             {
                 type = "FLOAT";
             }
-            else if (bind.ValueType == typeof(double))
+            else if (bind.StorageType == typeof(double))
             {
                 type = "DOUBLE";
             }
-            else if (bind.ValueType == typeof(object))
+            else if (bind.StorageType == typeof(object))
             {
                 type = "TEXT";
             }
-            else if (bind.ValueType == typeof(string))
+            else if (bind.StorageType == typeof(string))
             {
                 if (bind.DataElement != null && bind.DataElement.Varchar > 0)
                 {
@@ -133,7 +133,7 @@ namespace DOL.Database.Handlers
         {
             try
             {
-                if (value != null && bind.ValueType == typeof(ulong))
+                if (value != null && value != DBNull.Value && bind.StorageType == typeof(ulong))
                 {
                     bind.SetValue(obj, unchecked((ulong)Convert.ToInt64(value)));
                     return;
@@ -167,11 +167,11 @@ namespace DOL.Database.Handlers
             {
                 defaultDef = "DEFAULT NULL";
             }
-            else if (bind.ValueType == typeof(DateTime))
+            else if (bind.StorageType == typeof(DateTime))
             {
                 defaultDef = "NOT NULL DEFAULT '2000-01-01 00:00:00'";
             }
-            else if (bind.ValueType == typeof(string))
+            else if (bind.StorageType == typeof(string))
             {
                 defaultDef = "NOT NULL DEFAULT ''";
             }
@@ -181,7 +181,7 @@ namespace DOL.Database.Handlers
             }
 
             // Force Case Insensitive Text Field to Match MySQL Behavior
-            if (bind.ValueType == typeof(string))
+            if (bind.StorageType == typeof(string))
                 defaultDef = string.Format("{0} {1}", defaultDef, "COLLATE NOCASE");
 
             return string.Format("`{0}` {1} {2}", bind.ColumnName, type, defaultDef);
@@ -514,9 +514,9 @@ namespace DOL.Database.Handlers
                         var columns = matchingColumns.Select(match => {
                         if (match.bind.DataElement != null && match.bind.DataElement.AllowDbNull == false && match.col.AllowDbNull == true)
                                                                     {
-                                                                        if (match.bind.ValueType == typeof(DateTime))
+                                                                        if (match.bind.StorageType == typeof(DateTime))
                                                                             return new { Target = match.bind.ColumnName, Source = string.Format("IFNULL(`{0}`, {1})", match.bind.ColumnName, "'2000-01-01 00:00:00'") };
-                                                                        if (match.bind.ValueType == typeof(string))
+                                                                        if (match.bind.StorageType == typeof(string))
                                                                             return new { Target = match.bind.ColumnName, Source = string.Format("IFNULL(`{0}`, {1})", match.bind.ColumnName, "''") };
 
                                                                         return new { Target = match.bind.ColumnName, Source = string.Format("IFNULL(`{0}`, {1})", match.bind.ColumnName, "0") };

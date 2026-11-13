@@ -20,9 +20,13 @@ namespace DOL.Database
 		/// </summary>
 		public Type ValueType { get; }
 		/// <summary>
+		/// Non-nullable CLR type used for relational columns and value conversion.
+		/// </summary>
+		public Type StorageType { get; }
+		/// <summary>
 		/// Value type used by the in-memory DataTable representation.
 		/// </summary>
-		public Type DataColumnType { get { return DataElement != null && DataElement.Json ? typeof(string) : ValueType; } }
+		public Type DataColumnType { get { return DataElement != null && DataElement.Json ? typeof(string) : StorageType; } }
 		/// <summary>
 		/// Indicates that this binding is stored as JSON.
 		/// </summary>
@@ -80,6 +84,7 @@ namespace DOL.Database
 					return;
 			}
 			
+			StorageType = Nullable.GetUnderlyingType(ValueType) ?? ValueType;
 			ColumnName = Member.Name;
 			DataElement = Member.GetCustomAttributes<DataElement>().FirstOrDefault();
 			Relation = Member.GetCustomAttributes<Relation>().FirstOrDefault();

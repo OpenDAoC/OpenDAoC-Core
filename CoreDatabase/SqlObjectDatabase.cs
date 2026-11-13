@@ -608,7 +608,7 @@ namespace DOL.Database
         {
             // Primary Key
             var primary = tableHandler.FieldElementBindings.Where(bind => bind.PrimaryKey != null)
-                .Select(bind => new { ColumnName = string.Format("`{0}`", bind.ColumnName), ParamName = string.Format("@{0}", bind.ColumnName), ParamType = bind.ValueType }).ToArray();
+                .Select(bind => new { ColumnName = string.Format("`{0}`", bind.ColumnName), ParamName = string.Format("@{0}", bind.ColumnName), ParamType = bind.StorageType }).ToArray();
 
             if (!primary.Any())
                 throw new DatabaseException(string.Format("Table {0} has no primary key for finding by key...", tableHandler.TableName));
@@ -782,40 +782,45 @@ namespace DOL.Database
         /// <param name="value">Object Value to Fill</param>
         protected virtual void DatabaseSetValue(DataObject obj, ElementBinding bind, object value)
         {
-            if (value == null || value.GetType().IsInstanceOfType(DBNull.Value))
+            if (value == null || value == DBNull.Value)
+            {
+                // Preserve SQL NULL for nullable values, including constructor-initialized members.
+                if (bind.ValueType != bind.StorageType)
+                    bind.SetValue(obj, null);
                 return;
+            }
 
             try
             {
                 if (bind.IsJson)
                     bind.SetValue(obj, DeserializeJsonValue(Convert.ToString(value), bind.ValueType));
-                else if (bind.ValueType == typeof(bool))
+                else if (bind.StorageType == typeof(bool))
                     bind.SetValue(obj, Convert.ToBoolean(value));
-                else if (bind.ValueType == typeof(char))
+                else if (bind.StorageType == typeof(char))
                     bind.SetValue(obj, Convert.ToChar(value));
-                else if (bind.ValueType == typeof(sbyte))
+                else if (bind.StorageType == typeof(sbyte))
                     bind.SetValue(obj, Convert.ToSByte(value));
-                else if (bind.ValueType == typeof(short))
+                else if (bind.StorageType == typeof(short))
                     bind.SetValue(obj, Convert.ToInt16(value));
-                else if (bind.ValueType == typeof(int))
+                else if (bind.StorageType == typeof(int))
                     bind.SetValue(obj, Convert.ToInt32(value));
-                else if (bind.ValueType == typeof(long))
+                else if (bind.StorageType == typeof(long))
                     bind.SetValue(obj, Convert.ToInt64(value));
-                else if (bind.ValueType == typeof(byte))
+                else if (bind.StorageType == typeof(byte))
                     bind.SetValue(obj, Convert.ToByte(value));
-                else if (bind.ValueType == typeof(ushort))
+                else if (bind.StorageType == typeof(ushort))
                     bind.SetValue(obj, Convert.ToUInt16(value));
-                else if (bind.ValueType == typeof(uint))
+                else if (bind.StorageType == typeof(uint))
                     bind.SetValue(obj, Convert.ToUInt32(value));
-                else if (bind.ValueType == typeof(ulong))
+                else if (bind.StorageType == typeof(ulong))
                     bind.SetValue(obj, Convert.ToUInt64(value));
-                else if (bind.ValueType == typeof(DateTime))
+                else if (bind.StorageType == typeof(DateTime))
                     bind.SetValue(obj, Convert.ToDateTime(value));
-                else if (bind.ValueType == typeof(float))
+                else if (bind.StorageType == typeof(float))
                     bind.SetValue(obj, Convert.ToSingle(value));
-                else if (bind.ValueType == typeof(double))
+                else if (bind.StorageType == typeof(double))
                     bind.SetValue(obj, Convert.ToDouble(value));
-                else if (bind.ValueType == typeof(string))
+                else if (bind.StorageType == typeof(string))
                     bind.SetValue(obj, Convert.ToString(value));
                 else
                     bind.SetValue(obj, value);
@@ -847,7 +852,7 @@ namespace DOL.Database
             if (binding.IsJson)
                 return new QueryParameter(name, SerializeJsonValue(value), typeof(string));
 
-            return new QueryParameter(name, value, binding.ValueType);
+            return new QueryParameter(name, value, binding.StorageType);
         }
 
         private static string SerializeJsonValue(object value)

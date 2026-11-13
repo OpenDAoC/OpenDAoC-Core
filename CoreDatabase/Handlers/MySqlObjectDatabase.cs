@@ -50,64 +50,64 @@ namespace DOL.Database.Handlers
             {
                 type = "LONGTEXT";
             }
-            else if (bind.ValueType == typeof(char))
+            else if (bind.StorageType == typeof(char))
             {
                 type = "SMALLINT(5) UNSIGNED";
             }
-            else if (bind.ValueType == typeof(DateTime))
+            else if (bind.StorageType == typeof(DateTime))
             {
                 type = "DATETIME";
             }
-            else if (bind.ValueType == typeof(sbyte))
+            else if (bind.StorageType == typeof(sbyte))
             {
                 type = "TINYINT(3)";
             }
-            else if (bind.ValueType == typeof(short))
+            else if (bind.StorageType == typeof(short))
             {
                 type = "SMALLINT(6)";
             }
-            else if (bind.ValueType == typeof(int))
+            else if (bind.StorageType == typeof(int))
             {
                 type = "INT(11)";
             }
-            else if (bind.ValueType == typeof(long))
+            else if (bind.StorageType == typeof(long))
             {
                 type = "BIGINT(20)";
             }
-            else if (bind.ValueType == typeof(byte))
+            else if (bind.StorageType == typeof(byte))
             {
                 type = "TINYINT(3) UNSIGNED";
             }
-            else if (bind.ValueType == typeof(ushort))
+            else if (bind.StorageType == typeof(ushort))
             {
                 type = "SMALLINT(5) UNSIGNED";
             }
-            else if (bind.ValueType == typeof(uint))
+            else if (bind.StorageType == typeof(uint))
             {
                 type = "INT(10) UNSIGNED";
             }
-            else if (bind.ValueType == typeof(ulong))
+            else if (bind.StorageType == typeof(ulong))
             {
                 type = "BIGINT(20) UNSIGNED";
             }
-            else if (bind.ValueType == typeof(float))
+            else if (bind.StorageType == typeof(float))
             {
                 // Float Value have less precision than C# Single.
                 type = "DOUBLE";
             }
-            else if (bind.ValueType == typeof(double))
+            else if (bind.StorageType == typeof(double))
             {
                 type = "DOUBLE";
             }
-            else if (bind.ValueType == typeof(bool))
+            else if (bind.StorageType == typeof(bool))
             {
                 type = "TINYINT(1)";
             }
-            else if (bind.ValueType == typeof(object))
+            else if (bind.StorageType == typeof(object))
             {
                 type = "LONGTEXT";
             }
-            else if (bind.ValueType == typeof(string))
+            else if (bind.StorageType == typeof(string))
             {
                 if (bind.DataElement != null && bind.DataElement.Varchar > 0)
                 {
@@ -133,7 +133,7 @@ namespace DOL.Database.Handlers
 
             if (bind.PrimaryKey != null && bind.PrimaryKey.AutoIncrement)
             {
-                if (bind.ValueType == typeof(ulong) || bind.ValueType == typeof(long))
+                if (bind.StorageType == typeof(ulong) || bind.StorageType == typeof(long))
                     type = "BIGINT(20)";
                 else
                     type = "INT(11)";
@@ -167,11 +167,11 @@ namespace DOL.Database.Handlers
             {
                 defaultDef = "DEFAULT NULL";
             }
-            else if (bind.ValueType == typeof(DateTime))
+            else if (bind.StorageType == typeof(DateTime))
             {
                 defaultDef = "NOT NULL DEFAULT '2000-01-01 00:00:00'";
             }
-            else if (numberTypes.Contains(bind.ValueType))
+            else if (numberTypes.Contains(bind.StorageType))
             {
                 defaultDef = "NOT NULL DEFAULT 0";
             }
@@ -415,9 +415,9 @@ namespace DOL.Database.Handlers
                             {
                                 cmd.CommandText = string.Format("UPDATE `{0}` SET {1} WHERE {2}"
                                                                 , table.TableName
-                                                                , string.Join(", ", nullToNonNull.Select(bind => string.Format("`{0}` = IFNULL(`{0}`, {1})", bind.ColumnName, bind.ValueType == typeof(DateTime)
+                                                                , string.Join(", ", nullToNonNull.Select(bind => string.Format("`{0}` = IFNULL(`{0}`, {1})", bind.ColumnName, bind.StorageType == typeof(DateTime)
                                                                                                                                 ? "'2000-01-01 00:00:00'"
-                                                                                                                                : bind.ValueType == typeof(string)
+                                                                                                                                : bind.StorageType == typeof(string)
                                                                                                                                 ? "''"
                                                                                                                                 : "0")))
                                                                 , string.Join(" OR ", nullToNonNull.Select(bind => string.Format("`{0}` IS NULL", bind.ColumnName)))
