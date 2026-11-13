@@ -870,7 +870,10 @@ export default function LauncherLfgListings() {
                     idPrefix="lfg-join"
                     realm={selectedPosting.realm || undefined}
                     value={joinPlayer}
-                    onChange={setJoinPlayer}
+                    onChange={(next) => {
+                      setJoinPlayer(next);
+                      setJoinError("");
+                    }}
                     known={accountCharacters.map((character) => ({
                       name: character.name,
                       classId: character.classId,

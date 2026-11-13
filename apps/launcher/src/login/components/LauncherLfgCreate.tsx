@@ -189,6 +189,55 @@ function DateTimePicker({
   );
 }
 
+// Typed values apply on blur or Enter, clamped to the allowed range.
+function StepperInput({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}) {
+  const [draft, setDraft] = React.useState(String(value));
+  React.useEffect(() => setDraft(String(value)), [value]);
+  const commit = () => {
+    const parsed = parseInt(draft, 10);
+    const next = Number.isNaN(parsed)
+      ? value
+      : Math.min(max, Math.max(min, parsed));
+    setDraft(String(next));
+    if (next !== value) onChange(next);
+  };
+  return (
+    <input
+      className="li-lfg-stepper-input"
+      inputMode="numeric"
+      aria-label={label}
+      value={draft}
+      onChange={(e) => setDraft(e.target.value.replace(/\D/g, "").slice(0, 2))}
+      onFocus={(e) => e.target.select()}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          commit();
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          onChange(Math.min(max, value + 1));
+        } else if (e.key === "ArrowDown") {
+          e.preventDefault();
+          onChange(Math.max(min, value - 1));
+        }
+      }}
+    />
+  );
+}
+
 function Stepper({
   label,
   value,
@@ -214,7 +263,13 @@ function Stepper({
         >
           −
         </button>
-        <strong>{value}</strong>
+        <StepperInput
+          label={label}
+          value={value}
+          min={min}
+          max={max}
+          onChange={onChange}
+        />
         <button
           type="button"
           aria-label={`Increase ${label}`}

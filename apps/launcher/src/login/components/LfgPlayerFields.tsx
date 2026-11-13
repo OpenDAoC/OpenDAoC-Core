@@ -78,22 +78,76 @@ export default function LfgPlayerFields({
     );
   };
 
+  const [open, setOpen] = React.useState(false);
+  const typed = value.name.trim().toLowerCase();
+  // Once a known name is picked, offer every character again so it can be swapped.
+  const picked = suggestions.some((c) => c.name.toLowerCase() === typed);
+  const matches = suggestions.filter(
+    (c) => picked || c.name.toLowerCase().startsWith(typed),
+  );
+  const showList = open && matches.length > 0;
+
   return (
     <div className="li-lfg-player">
       <label className="li-lfg-field li-lfg-player-name">
         <span>Character name</span>
+        {/* Own list instead of <datalist>: CEF draws the native popup at the wrong place. */}
         <input
           maxLength={24}
           placeholder="Name"
-          list={`${idPrefix}-names`}
+          autoComplete="off"
+          role="combobox"
+          aria-controls={`${idPrefix}-names`}
+          aria-expanded={showList}
           value={value.name}
-          onChange={(e) => setName(e.target.value)}
+          onFocus={() => setOpen(true)}
+          onClick={() => setOpen(true)}
+          onBlur={() => setOpen(false)}
+          onChange={(e) => {
+            setName(e.target.value);
+            setOpen(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && showList) {
+              e.stopPropagation();
+              setOpen(false);
+            }
+          }}
         />
-        <datalist id={`${idPrefix}-names`}>
-          {suggestions.map((c) => (
-            <option key={c.name} value={c.name} />
-          ))}
-        </datalist>
+        {showList && (
+          <ul
+            id={`${idPrefix}-names`}
+            className="li-lfg-name-list"
+            role="listbox"
+          >
+            {matches.map((c) => (
+              <li
+                key={c.name}
+                role="option"
+                aria-selected={c.name.toLowerCase() === typed}
+              >
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    setName(c.name);
+                    setOpen(false);
+                  }}
+                >
+                  <strong
+                    className={
+                      c.name.toLowerCase() === typed ? "is-selected" : ""
+                    }
+                  >
+                    {c.name}
+                  </strong>
+                  <span>L{c.level}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </label>
       <label className="li-lfg-field">
         <span>Class</span>

@@ -6142,3 +6142,73 @@
   flex: 1 1 auto;
   min-width: 0;
 }
+
+/* ---- Character name suggestions ---- */
+.li-lfg-player-name {
+  position: relative;
+}
+
+.li-lfg-name-list {
+  position: absolute;
+  z-index: 20;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 14rem;
+  margin: 2px 0 0;
+  padding: 0.2rem 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid rgba(220, 195, 140, 0.35);
+  border-radius: 2px;
+  background: #141214;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+}
+
+.li-lfg-name-list button {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  background: transparent;
+  color: rgba(240, 233, 221, 0.95);
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.li-lfg-name-list button:hover {
+  background: rgba(195, 157, 72, 0.14);
+}
+
+.li-lfg-name-list strong {
+  font-weight: 500;
+}
+
+.li-lfg-name-list span {
+  color: rgba(177, 167, 150, 0.72);
+}
+
+.li-lfg-name-list strong.is-selected {
+  color: rgba(226, 190, 120, 0.95);
+}
+
+.li-lfg-stepper .li-lfg-stepper-input {
+  width: 2.6rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: rgba(240, 233, 221, 0.95);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: center;
+  outline: none;
+}
+
+.li-lfg-stepper .li-lfg-stepper-input:focus {
+  border-bottom-color: rgba(220, 195, 140, 0.55);
+}

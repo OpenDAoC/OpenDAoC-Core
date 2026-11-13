@@ -110,10 +110,11 @@ public static partial class GroupPlannerService
                                 return PlannerResult.Fail("This account already has a reserved place.");
                     bool typedApplicant = IsTyped(request.CharacterId);
                     var character = string.IsNullOrEmpty(request.CharacterId) ? null : BTUtils.GetPlayer(request.CharacterId);
-                    if (typedApplicant && (request.Level < posting.DBPosting.MinLevel || (posting.DBPosting.MaxLevel > 0 && request.Level > posting.DBPosting.MaxLevel)))
+                    int appliedLevel = request.Level > 0 ? request.Level : character?.Level ?? 0;
+                    if ((typedApplicant || request.Level > 0) && (appliedLevel < posting.DBPosting.MinLevel || (posting.DBPosting.MaxLevel > 0 && appliedLevel > posting.DBPosting.MaxLevel)))
                         return PlannerResult.Fail("This player's level is outside the group's level range.");
                     if (!typedApplicant && string.IsNullOrEmpty(request.DiscordUserId) && (character == null || !SameAccount(character.AccountName, request.AccountName) || character.Realm != posting.DBPosting.Realm ||
-                        character.Level < posting.DBPosting.MinLevel || (posting.DBPosting.MaxLevel > 0 && character.Level > posting.DBPosting.MaxLevel)))
+                        request.Level <= 0 && (character.Level < posting.DBPosting.MinLevel || (posting.DBPosting.MaxLevel > 0 && character.Level > posting.DBPosting.MaxLevel))))
                         return PlannerResult.Fail("This character is no longer eligible for the group.");
                     request.AcceptedAt = DateTime.UtcNow;
                 }
@@ -324,7 +325,17 @@ public static partial class GroupPlannerService
             return null;
         }
         foreach (var character in owned.Values)
-            if (string.Equals(character.Name, name, StringComparison.OrdinalIgnoreCase)) return character;
+            if (string.Equals(character.Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                // Keep the real id (for invites and messages) but use the class and level the
+                // player typed; their character may have levelled since, or be a different spec.
+                if (command.level is < 1 or > 50 || command.classId <= 0) return character;
+                return new DbCoreCharacter
+                {
+                    ObjectId = character.ObjectId, Name = character.Name, AccountName = character.AccountName,
+                    Realm = character.Realm, Class = command.classId, Level = command.level
+                };
+            }
         var realm = command.classId is > 0 and <= byte.MaxValue && Enum.IsDefined((eCharacterClass)command.classId)
             ? DOL.GS.Bots.BotRoles.RealmOf((eCharacterClass)command.classId) : eRealm.None;
         if (realm == eRealm.None)
