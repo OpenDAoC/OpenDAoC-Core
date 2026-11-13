@@ -243,6 +243,9 @@ export default function LauncherLfgCreate({
   const [minLevel, setMinLevel] = React.useState(1);
   const [maxLevel, setMaxLevel] = React.useState(50);
   const [places, setPlaces] = React.useState(7);
+  const [duration, setDuration] = React.useState(0);
+  const [notes, setNotes] = React.useState("");
+  const [discordName, setDiscordName] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
 
@@ -279,8 +282,16 @@ export default function LauncherLfgCreate({
     start.getTime() < Date.now() - 5 * 60000
       ? "Pick a time in the future."
       : "";
+  const discordProblem =
+    discordName.trim() &&
+    !/^@?[A-Za-z0-9_.]{2,32}(#\d{4})?$/.test(discordName.trim())
+      ? "Discord usernames use letters, numbers, dots and underscores."
+      : "";
+  const end =
+    duration > 0 ? new Date(start.getTime() + duration * 3600000) : null;
   const canSubmit =
     !busy &&
+    !discordProblem &&
     !leaderProblem &&
     objective.trim().length > 0 &&
     !levelProblem &&
@@ -306,6 +317,9 @@ export default function LauncherLfgCreate({
         objective: objective.trim(),
         activityType: activity,
         startTime: start.toISOString(),
+        ...(end ? { endTime: end.toISOString() } : {}),
+        notes: notes.trim(),
+        discordName: discordName.trim().replace(/^@/, ""),
         minLevel,
         maxLevel,
         roles: [{ role: 0, countNeeded: places }],
@@ -388,6 +402,25 @@ export default function LauncherLfgCreate({
                     ))}
                   </div>
                 </div>
+                <label className="li-lfg-field">
+                  <span>Details and setup (optional)</span>
+                  <textarea
+                    rows={4}
+                    maxLength={1000}
+                    placeholder="e.g. Looking for a tank, two healers and a bard. Bring speed."
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                  />
+                </label>
+                <label className="li-lfg-field">
+                  <span>Your Discord username (optional)</span>
+                  <input
+                    maxLength={40}
+                    placeholder="So players can message you"
+                    value={discordName}
+                    onChange={(e) => setDiscordName(e.target.value)}
+                  />
+                </label>
                 <div className="li-lfg-steppers">
                   <Stepper
                     label="Min level"
@@ -425,12 +458,39 @@ export default function LauncherLfgCreate({
                   <em> · {timeZone}</em>
                 </span>
                 <DateTimePicker value={start} onChange={setStart} />
+                <label className="li-lfg-field li-lfg-duration">
+                  <span>
+                    Ends
+                    {end ? (
+                      <em>
+                        {" "}
+                        ·{" "}
+                        {end.toLocaleString([], {
+                          weekday: "short",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </em>
+                    ) : null}
+                  </span>
+                  <select
+                    value={duration}
+                    onChange={(e) => setDuration(Number(e.target.value))}
+                  >
+                    <option value={0}>No set end</option>
+                    {[1, 1.5, 2, 3, 4, 6, 8].map((hours) => (
+                      <option key={hours} value={hours}>
+                        After {hours} {hours === 1 ? "hour" : "hours"}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
             </div>
           }
-          {error || levelProblem || timeProblem ? (
+          {error || levelProblem || timeProblem || discordProblem ? (
             <div className="li-lfg-feedback li-lfg-feedback-error" role="alert">
-              {error || levelProblem || timeProblem}
+              {error || levelProblem || timeProblem || discordProblem}
             </div>
           ) : null}
         </div>

@@ -327,6 +327,9 @@ namespace DOL.GS
                 PendingRequestCount = roles.Sum(role => role.JoinRequests.Count(request => request.IsPending)),
                 ExternalCode = posting.DBPosting.ExternalCode,
                 PromoteMessage = posting.DBPosting.PromoteMessage,
+                EndTime = posting.DBPosting.EndTime,
+                Notes = posting.DBPosting.Notes,
+                DiscordName = posting.DBPosting.DiscordName,
                 Roles = roles,
                 SnapshotAt = now
             };
@@ -1155,6 +1158,9 @@ namespace DOL.GS
         public int PendingRequestCount { get; set; }
         public string ExternalCode { get; set; }
         public string PromoteMessage { get; set; }
+        public DateTime EndTime { get; set; }
+        public string Notes { get; set; }
+        public string DiscordName { get; set; }
         public List<LfgPostingRoleSnapshot> Roles { get; set; }
         public DateTime SnapshotAt { get; set; }
     }

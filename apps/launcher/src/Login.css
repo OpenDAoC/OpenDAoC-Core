@@ -6004,3 +6004,141 @@
   border-color: rgba(235, 130, 120, 0.7);
   background: rgba(170, 55, 45, 0.4);
 }
+
+/* ---- Group details, contact and chat ---- */
+.li-lfg-modal.li-lfg-modal-wide {
+  width: min(100%, 880px);
+  height: min(760px, calc(100vh - 2.5rem));
+  max-height: min(760px, calc(100vh - 2.5rem));
+}
+
+.li-lfg-modal-wide .li-lfg-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+}
+
+.li-lfg-field textarea,
+.li-lfg-chat-form input {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+  color: rgba(240, 233, 221, 0.95);
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 0.85rem;
+  outline: none;
+}
+
+.li-lfg-field textarea:focus,
+.li-lfg-chat-form input:focus {
+  border-color: rgba(220, 195, 140, 0.55);
+}
+
+.li-lfg-create textarea {
+  resize: vertical;
+  min-height: 4.5rem;
+  font: inherit;
+}
+
+.li-lfg-duration {
+  margin-top: 0.7rem;
+}
+
+.li-lfg-about {
+  display: grid;
+  gap: 0.7rem;
+  margin-bottom: 1rem;
+}
+
+.li-lfg-notes {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: rgba(232, 224, 210, 0.88);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.li-lfg-contact {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.8rem;
+  color: rgba(177, 167, 150, 0.8);
+}
+
+.li-lfg-contact strong {
+  color: rgba(242, 234, 220, 0.95);
+  font-weight: 600;
+}
+
+.li-lfg-contact .li-lfg-secondary-btn {
+  padding: 0.2rem 0.65rem;
+  font-size: 0.75rem;
+}
+
+.li-lfg-chat {
+  margin-top: 1rem;
+}
+
+.li-lfg-chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  height: 13rem;
+  overflow-y: auto;
+  padding: 0.7rem;
+  border: 1px solid rgba(214, 196, 160, 0.14);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.li-lfg-chat-message {
+  max-width: 80%;
+}
+
+.li-lfg-chat-message.is-mine {
+  align-self: flex-end;
+  text-align: right;
+}
+
+.li-lfg-chat-meta {
+  display: flex;
+  gap: 0.45rem;
+  align-items: baseline;
+  font-size: 0.72rem;
+  color: rgba(177, 167, 150, 0.72);
+}
+
+.li-lfg-chat-message.is-mine .li-lfg-chat-meta {
+  justify-content: flex-end;
+}
+
+.li-lfg-chat-meta strong {
+  color: rgba(242, 234, 220, 0.92);
+}
+
+.li-lfg-chat-meta span {
+  color: rgba(226, 190, 120, 0.85);
+}
+
+.li-lfg-chat-message p {
+  margin: 0.15rem 0 0;
+  font-size: 0.83rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: rgba(232, 224, 210, 0.9);
+}
+
+.li-lfg-chat-form {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.li-lfg-chat-form input {
+  flex: 1 1 auto;
+  min-width: 0;
+}

@@ -3,6 +3,7 @@ import { eCharacterClass } from "../../utils/eCharacterClass";
 import { usePlayerInfo } from "../../btui/components/PlayerInfoProvider";
 import { httpGet, httpPost } from "../../http/http";
 import LauncherLfgCreate from "./LauncherLfgCreate";
+import LfgGroupChat from "./LfgGroupChat";
 import LfgPlayerFields, {
   emptyLfgPlayer,
   lfgPlayerCommand,
@@ -57,6 +58,9 @@ interface LfgPosting {
   formattedAge?: string;
   formattedTimeUntil?: string;
   startTime?: string;
+  endTime?: string | null;
+  notes?: string;
+  discordName?: string;
   groupMembers?: LfgCharacter[];
 }
 
@@ -150,6 +154,16 @@ function formatLocalStart(startTime: string | undefined): string {
   });
 }
 
+function formatLocalEnd(endTime: string | null | undefined): string {
+  if (!endTime) return "";
+  const trimmed = endTime.trim();
+  const date = new Date(
+    /(?:z|[+-]\d{2}:?\d{2})$/i.test(trimmed) ? trimmed : `${trimmed}Z`,
+  );
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
 function getClassName(classId: number): string {
   return eCharacterClass[classId] || "Unknown class";
 }
@@ -232,6 +246,7 @@ export default function LauncherLfgListings() {
   const [createOpen, setCreateOpen] = React.useState(false);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
+  const [copiedDiscord, setCopiedDiscord] = React.useState(false);
   const mountedRef = React.useRef(false);
 
   const loadPostings = React.useCallback(async () => {
@@ -582,7 +597,7 @@ export default function LauncherLfgListings() {
           onClick={closeDetails}
         >
           <div
-            className="li-lfg-modal"
+            className="li-lfg-modal li-lfg-modal-wide"
             role="dialog"
             aria-modal="true"
             aria-labelledby="lfg-detail-title"
@@ -636,6 +651,8 @@ export default function LauncherLfgListings() {
                           <span className="li-lfg-modal-meta-sub">
                             {" · "}
                             {formatLocalStart(selectedPosting.startTime)}
+                            {formatLocalEnd(selectedPosting.endTime) &&
+                              ` – ${formatLocalEnd(selectedPosting.endTime)}`}
                           </span>
                         )}
                       </strong>
@@ -662,6 +679,37 @@ export default function LauncherLfgListings() {
             </header>
 
             <div className="li-lfg-modal-body">
+              {(selectedPosting.notes || selectedPosting.discordName) && (
+                <section className="li-lfg-about">
+                  {selectedPosting.notes && (
+                    <p className="li-lfg-notes">{selectedPosting.notes}</p>
+                  )}
+                  {selectedPosting.discordName && (
+                    <div className="li-lfg-contact">
+                      <span>Leader on Discord</span>
+                      <strong>@{selectedPosting.discordName}</strong>
+                      <button
+                        type="button"
+                        className="li-lfg-secondary-btn"
+                        onClick={() => {
+                          void navigator.clipboard
+                            ?.writeText(selectedPosting.discordName || "")
+                            .then(() => {
+                              setCopiedDiscord(true);
+                              window.setTimeout(
+                                () => setCopiedDiscord(false),
+                                1500,
+                              );
+                            })
+                            .catch(() => undefined);
+                        }}
+                      >
+                        {copiedDiscord ? "Copied" : "Copy"}
+                      </button>
+                    </div>
+                  )}
+                </section>
+              )}
               <div className="li-lfg-detail-grid li-lfg-detail-grid-single">
                 <section className="li-lfg-detail-section">
                   <div
@@ -790,6 +838,10 @@ export default function LauncherLfgListings() {
                     </div>
                   )}
                 </section>
+              )}
+
+              {(selectedPosting.isOwnPosting || myRequest?.isAccepted) && (
+                <LfgGroupChat postingId={selectedPosting.postingId} />
               )}
 
               {manageError && (

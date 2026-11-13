@@ -438,6 +438,9 @@ namespace DOL.GS
                         pendingRequestCount = p.PendingRequestCount,
                         externalCode = p.ExternalCode,
                         promoteMessage = p.PromoteMessage,
+                        endTime = p.EndTime > DateTime.MinValue ? (DateTime?)LfgPostingApiMapper.AsUtcTimestamp(p.EndTime) : null,
+                        notes = p.Notes ?? "",
+                        discordName = p.DiscordName ?? "",
                         groupMembers =  groupMembers
                     };
                     postingList.Add(postingDto);

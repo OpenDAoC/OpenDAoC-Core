@@ -243,6 +243,34 @@ namespace DOL.Database
             set { Dirty = true; m_creatorLevel = value; }
         }
 
+        private DateTime m_endTime;
+        private string m_notes;
+        private string m_discordName;
+
+        // Planned finish; DateTime.MinValue when the leader gave none.
+        [DataElement(AllowDbNull = true)]
+        public DateTime EndTime
+        {
+            get => m_endTime;
+            set { Dirty = true; m_endTime = value; }
+        }
+
+        // Longer free text from the leader, e.g. the setup they are looking for.
+        [DataElement(AllowDbNull = true)]
+        public string Notes
+        {
+            get => m_notes;
+            set { Dirty = true; m_notes = value; }
+        }
+
+        // Discord username the leader chose to share so players can contact them.
+        [DataElement(AllowDbNull = true, Varchar = 40)]
+        public string DiscordName
+        {
+            get => m_discordName;
+            set { Dirty = true; m_discordName = value; }
+        }
+
         [DataElement(AllowDbNull = false)]
         public string PromoteMessage
         {

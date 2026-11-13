@@ -41,6 +41,7 @@ public static partial class GroupPlannerService
         var posting = LFGPostingService.Instance.GetPostingById(command.postingId);
         if (posting == null || posting.IsExpired()) return PlannerResult.Fail("This group has closed or expired. Refresh the planner.");
         bool isOwner = IsOwner(owned, accountName, posting.DBPosting);
+        if (command.action is "chat" or "chat-send") return Chat(posting, accountName, isOwner, command);
         if (command.action == "apply")
         {
             var character = ResolveCharacter(owned, command, out bool typed, out string invalid);
@@ -145,6 +146,17 @@ public static partial class GroupPlannerService
         if (command.startTime.Offset != TimeSpan.Zero) command.startTime = command.startTime.ToUniversalTime();
         var start = command.startTime.UtcDateTime;
         if (start < DateTime.UtcNow.AddMinutes(-5) || start > DateTime.UtcNow.AddDays(21)) return PlannerResult.Fail("Choose a start time within the next 21 days.");
+        var end = DateTime.MinValue;
+        if (command.endTime != default)
+        {
+            end = command.endTime.UtcDateTime;
+            if (end <= start || end > start.AddHours(24)) return PlannerResult.Fail("Choose an end time after the start, at most 24 hours later.");
+        }
+        var notes = command.notes?.Trim() ?? "";
+        if (notes.Length > 1000) return PlannerResult.Fail("Keep the details under 1000 characters.");
+        var discordName = command.discordName?.Trim().TrimStart('@') ?? "";
+        if (discordName.Length > 0 && !System.Text.RegularExpressions.Regex.IsMatch(discordName, @"^[A-Za-z0-9_.]{2,32}(#\d{4})?$"))
+            return PlannerResult.Fail("Enter a valid Discord username.");
         if (command.roles == null || command.roles.Count == 0 || command.roles.Count > 7) return PlannerResult.Fail("Add 1–7 available places.");
         var roles = new List<CreateLFGPostingNeededRoleDto>();
         var uniqueRoles = new HashSet<eLFGClassRole>();
@@ -172,9 +184,16 @@ public static partial class GroupPlannerService
             posting.DBPosting.CreatorAccountName = accountName;
             posting.DBPosting.CreatorClass = creator.Class;
             posting.DBPosting.CreatorLevel = creator.Level;
-            GameServer.Database.SaveObject(posting.DBPosting);
-            LFGPostingService.Instance.RebuildPostingSnapshots();
         }
+        posting.DBPosting.Notes = notes;
+        posting.DBPosting.DiscordName = discordName;
+        if (end > DateTime.MinValue)
+        {
+            posting.DBPosting.EndTime = end;
+            posting.DBPosting.ExpiresAt = end;
+        }
+        GameServer.Database.SaveObject(posting.DBPosting);
+        LFGPostingService.Instance.RebuildPostingSnapshots();
         return new PlannerResult { success = true, message = "Group planned. Players can now apply in game, on the website or through Discord.", postingId = posting.DBPosting.ObjectId };
     }
 
@@ -255,6 +274,40 @@ public static partial class GroupPlannerService
         if (!GameServer.ServerRules.IsAllowedToGroup(leader, target, false)) return PlannerResult.Fail("Those characters cannot group together.");
         target.Out.SendGroupInviteCommand(leader, $"{leader.Name} invites you to join the planned group.");
         return PlannerResult.Ok($"In-game invitation sent to {target.Name}.");
+    }
+
+    // Private room for the leader and accepted players. "chat" returns messages after
+    // command.since (all when unset); "chat-send" posts command.text first.
+    private static PlannerResult Chat(LFGPosting posting, string accountName, bool isOwner, PlannerCommand command)
+    {
+        string author = isOwner ? posting.DBPosting.CreatorName : null;
+        if (author == null)
+            foreach (var role in posting.Roles)
+                foreach (var request in role.JoinRequests)
+                    if (request.IsAccepted && !request.IsRejected && SameAccount(request.AccountName, accountName))
+                        author = request.CharacterName;
+        if (author == null) return PlannerResult.Fail("Only the leader and accepted players can use the group chat.");
+        if (command.action == "chat-send")
+        {
+            var text = command.text?.Trim() ?? "";
+            if (text.Length == 0 || text.Length > 500) return PlannerResult.Fail("Messages are 1–500 characters.");
+            GameServer.Database.AddObject(new DbLfgChatMessage
+            {
+                ObjectId = Guid.NewGuid().ToString(), PostingId = posting.DBPosting.ObjectId, AccountName = accountName,
+                AuthorName = author, Text = text, CreatedAt = DateTime.UtcNow
+            });
+        }
+        var rows = GameServer.Database.SelectObjects<DbLfgChatMessage>(DB.Column("PostingId").IsEqualTo(posting.DBPosting.ObjectId));
+        var since = command.since == default ? DateTime.MinValue : command.since.UtcDateTime;
+        var result = new PlannerResult { success = true, messages = new() };
+        foreach (var row in rows.Where(r => r.CreatedAt > since).OrderBy(r => r.CreatedAt).TakeLast(200))
+            result.messages.Add(new PlannerChatMessage
+            {
+                id = row.ObjectId, author = row.AuthorName, text = row.Text, mine = SameAccount(row.AccountName, accountName),
+                leader = string.Equals(row.AuthorName, posting.DBPosting.CreatorName, StringComparison.OrdinalIgnoreCase),
+                sentAt = new DateTimeOffset(DateTime.SpecifyKind(row.CreatedAt, DateTimeKind.Utc))
+            });
+        return result;
     }
 
     // A leader or applicant is either one of the account's characters (picked by id, or a typed
@@ -356,6 +409,10 @@ public sealed class PlannerCommand
     public int maxLevel { get; set; } = 50;
     public DateTimeOffset startTime { get; set; }
     public DateTimeOffset endTime { get; set; }
+    public string notes { get; set; }
+    public string discordName { get; set; }
+    public string text { get; set; }
+    public DateTimeOffset since { get; set; }
     public int realm { get; set; }
     public string availabilityId { get; set; }
     public string invitationId { get; set; }
@@ -371,6 +428,7 @@ public sealed class PlannerResult
     public List<PlannerPosting> postings { get; set; }
     public List<PlannerAvailability> availability { get; set; } = new();
     public List<PlannerInvitation> invitations { get; set; } = new();
+    public List<PlannerChatMessage> messages { get; set; }
     public static PlannerResult Fail(string error) => new() { error = error };
     public static PlannerResult Ok(string message) => new() { success = true, message = message };
 }
@@ -415,4 +473,14 @@ public sealed class PlannerRequest
 public sealed class PlannerCharacter : AccountCharacterDto
 {
     public string className { get; set; }
+}
+
+public sealed class PlannerChatMessage
+{
+    public string id { get; set; }
+    public string author { get; set; }
+    public string text { get; set; }
+    public bool mine { get; set; }
+    public bool leader { get; set; }
+    public DateTimeOffset sentAt { get; set; }
 }
