@@ -165,9 +165,13 @@ public static class QuestDirectorJournalService
     {
         if (compiledStep.Required.Length == 1)
         {
-            target = compiledStep.Required[0];
+            bool isTimer = compiledStep.ObjectivesByType.TryGetValue("timer", out int[] singleTimerIndexes) &&
+                singleTimerIndexes.Length == 1;
+            target = isTimer ? 1 : compiledStep.Required[0];
             runtime.ObjectiveProgress.TryGetValue(compiledStep.ProgressKeys[0], out current);
-            current = Math.Min(target, current);
+            current = isTimer
+                ? (current >= compiledStep.Required[0] ? 1 : 0)
+                : Math.Min(target, current);
             return;
         }
 
