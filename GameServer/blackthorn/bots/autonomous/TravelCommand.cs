@@ -9,7 +9,7 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&travel",
-        ePrivLevel.Player,
+        ePrivLevel.GM,
         "The quickest way from here to an NPC: on foot, teleporters, horse routes and your recall stone.",
         "/travel <npc name> - e.g. /travel Vasudheim")]
     public class TravelCommandHandler : AbstractCommandHandler, ICommandHandler

@@ -75,7 +75,7 @@ export const FEATURES: HelpFeature[] = [
   },
   {
     id: "levelling",
-    title: "Many Roads to Fifty",
+    title: "Many Roads to 50",
     tagline: "Quests, exploration, hunting, tasks and RvR",
     image: HELP_IMAGES.explore,
     body: [
@@ -203,12 +203,30 @@ export const FEATURES: HelpFeature[] = [
     image: HELP_IMAGES.dungeon,
     body: [
       "Classic dungeons are full of named monsters, quests and loot worth the trip.",
-      "Use /travel to find the quickest way to an NPC, and /bosscheck to see which world bosses are up.",
+      "Check /zonebonuses before you head out to see which zones pay extra today.",
     ],
     commands: [
-      { command: "/travel", description: "Quickest route to an NPC" },
-      { command: "/bosscheck", description: "Which world bosses are alive" },
       { command: "/zonebonuses", description: "Active zone bonuses" },
+      { command: "/lfgpost", description: "Post and browse group listings" },
+    ],
+  },
+  {
+    id: "endgame",
+    title: "Endgame PvE",
+    tagline: "Frontier nameds, epic dungeons and raids",
+    image: HELP_IMAGES.rvr,
+    body: [
+      "Reached 50? The named monsters of the Old Frontiers are the best hunting for a group. Each one drops its own items, and these are among the best items in the game. They also drop crafting patterns, with more and rarer patterns from the strongest.",
+      "Step up to the epic dungeons: Doden's Gruva, Hall of the Corrupt and Marfach Caverns, then the Summoner's Hall and Darkness Falls lords and princes, each with its own drops.",
+      "The raids at the top are Legion in Darkness Falls and your realm's dragon in the frontier: Golestandt, Gjalpinulva or Cuuldurach the Glimmer King. They drop the best items and patterns, and slaying them counts toward your realm's PvE objectives.",
+      "Not sure what a monster drops? Kill every named monster in a zone to earn that zone's tome. The tome reveals the zone's items in the item database (/items), so you can see what each named drops and plan your hunts. /tome list shows which tomes you have and which are still missing.",
+      "Raise your realm standing to watch the bosses with /bosscheck, and gather a raid with /lfgpost.",
+    ],
+    commands: [
+      { command: "/items", description: "Item database", opens: true },
+      { command: "/tome list", description: "Your zone tomes" },
+      { command: "/bosscheck", description: "Which world bosses are alive" },
+      { command: "/lfgpost", description: "Post and browse group listings" },
     ],
   },
   {
@@ -314,6 +332,11 @@ export const FAQ: { question: string; answer: string }[] = [
       "Yes. Downlevel with /downlevel, or group up and let the leader turn on /downlevel sync on.",
   },
   {
+    question: "What should my group do at level 50?",
+    answer:
+      "Hunt named monsters in the Old Frontiers: their own drops are among the best items in the game, and they drop crafting patterns too. Earn a zone's tome to see its items in /items. Then move on to the epic dungeons, Darkness Falls and the raids against Legion and the dragons.",
+  },
+  {
     question: "What happens to my orbs when I die?",
     answer:
       "Ethereal orbs you carry drop when you die, and enemies who kill you can claim them. Spend them before risky fights.",
@@ -412,9 +435,9 @@ export const COMMAND_GROUPS: HelpCommandGroup[] = [
   {
     title: "Adventuring",
     commands: [
-      { command: "/travel", description: "Quickest way from here to an NPC" },
       { command: "/bosscheck", description: "Which world bosses are alive" },
       { command: "/zonebonuses", description: "Active zone bonuses" },
+      { command: "/tome list", description: "Your unlocked and missing zone tomes" },
       {
         command: "/baf",
         description: "Which nearby monsters your target could bring",
