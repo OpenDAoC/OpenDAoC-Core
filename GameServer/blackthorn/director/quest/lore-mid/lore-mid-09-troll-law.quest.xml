@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-09"
-       version="4"
+       version="5"
        name="Troll-Law"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="4ba1c242-4c2b-416b-bd82-1cafc24d767e"
        minLevel="45"
        maxLevel="50"

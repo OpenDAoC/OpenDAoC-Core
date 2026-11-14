@@ -23,6 +23,8 @@ public sealed record QuestDirectorDefinition(
     IReadOnlyList<SpellDirectorDefinition> Spells = null)
 {
     public string Category { get; init; } = "Epic";
+    /// <summary>Optional launcher look for the quest (BTUIQuest.CustomDesign), e.g. "lore" for the Realm Chronicles. Empty keeps the default look.</summary>
+    public string Design { get; init; } = string.Empty;
     /// <summary>Author-only provenance and unresolved world-data notes. Never shown to players.</summary>
     public string Notes { get; init; } = string.Empty;
     public string NextQuestId { get; init; } = string.Empty;

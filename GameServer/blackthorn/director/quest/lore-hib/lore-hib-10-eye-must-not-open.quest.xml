@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-10"
-       version="2"
+       version="3"
        name="The Four Treasures X: The Eye That Must Not Open"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="fd4154b7-5382-4670-a2b7-320c14bb45ea"
        minLevel="50"
        maxLevel="50"

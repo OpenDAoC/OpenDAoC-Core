@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-05"
-       version="4"
+       version="5"
        name="The Four Treasures V: The Lost Tribe"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="lore-hib-fearghal"
        minLevel="25"
        maxLevel="50"

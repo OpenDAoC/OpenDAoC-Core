@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-09"
-       version="4"
+       version="5"
        name="The Pendragon Oath IX: The Dragon's Witness"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="c8a03e0b-cf81-4a84-94dc-f4d551c1e76e"
        minLevel="45"
        maxLevel="50"

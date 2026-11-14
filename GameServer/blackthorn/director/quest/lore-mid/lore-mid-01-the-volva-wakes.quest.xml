@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-01"
-       version="2"
+       version="3"
        name="The Volva Wakes"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="lore-mid-asvor-mularn"
        minLevel="5"
        maxLevel="50"

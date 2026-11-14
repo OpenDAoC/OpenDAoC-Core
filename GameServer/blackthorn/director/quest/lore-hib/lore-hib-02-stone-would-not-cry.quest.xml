@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-02"
-       version="4"
+       version="5"
        name="The Four Treasures II: The Stone That Would Not Cry"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="lore-hib-daithi-tirnambeo"
        minLevel="10"
        maxLevel="50"

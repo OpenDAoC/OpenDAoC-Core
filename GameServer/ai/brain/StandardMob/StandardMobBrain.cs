@@ -128,6 +128,7 @@ namespace DOL.AI.Brain
         // [BT]
         long m_nextTownCraftPromptTick = 0;
         long m_totalThinks = 0;
+        public long TotalThinks => m_totalThinks; // [BT] Shown by /mob state.
 
         public override void Think()
         {

@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-06"
-       version="3"
+       version="4"
        name="The Fire That Waits"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="f8838a76-ebd6-4632-be6d-040b0fd465a9"
        minLevel="30"
        maxLevel="50"

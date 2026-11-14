@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-04"
-       version="3"
+       version="4"
        name="The Pendragon Oath IV: What the Lake Gave"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="lore-alb-heledd"
        minLevel="20"
        maxLevel="50"

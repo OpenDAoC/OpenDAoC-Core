@@ -386,13 +386,16 @@ namespace DOL.GS
 					itemList.RemoveAt(0);
 				}
 
+				// The next item runs on its own new CraftTimer. This timer is finished: returning
+				// non-zero would reschedule it (cancelling the Stop above) and the stale timer would
+				// fire again, stop the new timer and fail on the already salvaged item.
 				if (BeginNextQueued(player, itemList) > 0)
-					return 1;
+					return 0;
 			}
 
 			player.TempProperties.SetProperty(SALVAGE_QUEUE, null);
 			AutoTrinket.OnSalvageComplete(player);
-			return 1;
+			return 0;
 		}
 
 		protected static int ProceedSiege(ECSGameTimer timer)

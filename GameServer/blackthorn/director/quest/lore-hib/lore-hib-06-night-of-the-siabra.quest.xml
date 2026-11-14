@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-06"
-       version="2"
+       version="3"
        name="The Four Treasures VI: Night of the Siabra"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="lore-hib-sadhbh"
        minLevel="30"
        maxLevel="50"

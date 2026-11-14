@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-08"
-       version="4"
+       version="5"
        name="The Iron Wood"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="lore-mid-thjodolf"
        minLevel="40"
        maxLevel="50"

@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-04"
-       version="4"
+       version="5"
        name="The Four Treasures IV: The Sea-Folk's Toll"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="7cf73c97-84d6-421d-b6b2-883707aefbb6"
        minLevel="20"
        maxLevel="50"

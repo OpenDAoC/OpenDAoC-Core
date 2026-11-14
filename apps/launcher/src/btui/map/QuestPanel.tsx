@@ -8,7 +8,7 @@ import ThidrankiParticipation from "../components/ThidrankiParticipation";
 import QuestStepCount from "../components/QuestStepCount";
 import { QuestCategory } from "../journal";
 import { Quest, QuestStep } from "../../models/Quest";
-import { isQuestReadyToFinish } from "../questState";
+import { isLoreQuest, isQuestReadyToFinish } from "../questState";
 import { abandonQuestAndSync } from "../abandonedQuests";
 import { isCompanionWindow } from "../../http/http";
 import { canShareQuest, shareQuestsWithGroup } from "../questSharing";
@@ -31,6 +31,9 @@ const TAB_LABEL_ACTIVE = "ysabeauBold relative truncate text-btgold";
 // Only quests the player is actually on can drive a heatmap, and they are the
 // only ones spread across zones - every other category is already one zone.
 const CURRENT_QUESTS_CATEGORY = "Current Quests";
+// Realm Chronicle rows: a thin gold edge and parchment-coloured name.
+const LORE_ROW_ACCENT = "shadow-[inset_2px_0_0_#8a7444]";
+const LORE_NAME_COLOR = "text-[#d9c8a0]";
 
 const questZoneLabel = (quest?: Quest) => quest?.zone?.trim() || "Other Quests";
 
@@ -630,7 +633,9 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                             </div>
                           )}
                           <div
-                            className="flex w-full items-center gap-1.5 border-b border-neutral-900 bg-black/55 pr-2 transition-colors last:border-b-0 hover:bg-neutral-900"
+                            className={`flex w-full items-center gap-1.5 border-b border-neutral-900 bg-black/55 pr-2 transition-colors last:border-b-0 hover:bg-neutral-900 ${
+                              isLoreQuest(quest) ? LORE_ROW_ACCENT : ""
+                            }`}
                             onContextMenu={(event) =>
                               openQuestContextMenu(quest, event)
                             }
@@ -643,7 +648,9 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                               className={`flex min-h-[34px] min-w-0 flex-1 items-center gap-2 py-1 pl-3 pr-1 text-left text-sm ${
                                 selectedQuestId === quest.id
                                   ? "text-yellow-300"
-                                  : "text-neutral-300"
+                                  : isLoreQuest(quest)
+                                    ? LORE_NAME_COLOR
+                                    : "text-neutral-300"
                               } ${
                                 quest.isLocked || !quest.playerHas
                                   ? "opacity-60"

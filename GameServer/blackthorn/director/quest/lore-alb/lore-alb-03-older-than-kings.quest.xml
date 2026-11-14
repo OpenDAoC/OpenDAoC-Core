@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-03"
-       version="3"
+       version="4"
        name="The Pendragon Oath III: Older Than Kings"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="2d8a2743-274f-4967-aa97-25e1258706d7"
        minLevel="15"
        maxLevel="50"

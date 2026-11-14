@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-01"
-       version="2"
+       version="3"
        name="The Four Treasures I: The Poet's Missing Verse"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="lore-hib-ciarnat-magmell"
        minLevel="5"
        maxLevel="50"

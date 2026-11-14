@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-04"
-       version="4"
+       version="5"
        name="The Wolf-Age"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="lore-mid-ulfar"
        minLevel="20"
        maxLevel="50"

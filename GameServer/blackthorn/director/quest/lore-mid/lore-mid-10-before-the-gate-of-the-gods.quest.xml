@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-10"
-       version="4"
+       version="5"
        name="Before the Gate of the Gods"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="6a3b9e17-c11e-4ad1-a626-8e7c0a0e3c76"
        minLevel="50"
        maxLevel="50"

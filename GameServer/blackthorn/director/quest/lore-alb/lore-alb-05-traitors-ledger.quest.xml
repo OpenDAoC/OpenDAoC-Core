@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-05"
-       version="3"
+       version="4"
        name="The Pendragon Oath V: The Traitor's Ledger"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="lore-alb-petroc"
        minLevel="25"
        maxLevel="50"

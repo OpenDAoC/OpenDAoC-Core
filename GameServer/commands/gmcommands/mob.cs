@@ -3526,6 +3526,18 @@ namespace DOL.GS.Commands
 				if (fsm != null)
 					text.Add($"FSM State: {fsm.GetType().FullName}");
 
+				// [BT] Whether the brain is actually thinking. A brain that is not in the NPC service, or whose next
+				// think is far in the past, leaves the attack loop running on its own.
+				long now = GameLoop.GameLoopTime;
+				int serviceId = brain.ServiceObjectId.Value;
+				string scheduled = serviceId switch
+				{
+					ServiceObjectId.UNSET_ID => "no (stopped)",
+					ServiceObjectId.SLEEPING_ID => "yes (waiting)",
+					_ => "yes (running)"
+				};
+				text.Add($"Thinking: {scheduled} IsActive={brain.IsActive} VisibleToPlayers={targetMob.IsVisibleToPlayers}");
+				text.Add($"NextThinkIn: {brain.NextThinkTick - now}ms Interval: {brain.ThinkInterval}ms" + (standardBrain != null ? $" TotalThinks: {standardBrain.TotalThinks}" : ""));
 				text.Add("");
 			}
 
@@ -3541,6 +3553,13 @@ namespace DOL.GS.Commands
 
 			if (targetMob.TargetObject != null)
 				text.Add("TargetObject: " + targetMob.TargetObject.Name);
+
+			// [BT] Inputs of the AGGRO state's "stop hunting a stealthed player" check.
+			if (targetMob.TargetObject is GamePlayer targetPlayer)
+			{
+				bool dropsTarget = targetMob.IsAttacking && targetPlayer.IsStealthed;
+				text.Add($"TargetStealthed: {targetPlayer.IsStealthed} IsAttacking: {targetMob.IsAttacking} StealthDropDue: {dropsTarget}");
+			}
 
 			if (targetMob.IsInterrupted(out GameLiving lastInterrupter))
 				text.Add("LastInterrupter: " + lastInterrupter.Name);
@@ -3573,7 +3592,21 @@ namespace DOL.GS.Commands
 					text.Add(attacker.Name);
 			}
 
+			text.Add("");
+			text.Add($"ServerBuild: {GetServerBuildTime()}");
 			client.Out.SendCustomTextWindow("Mob State", text);
+
+			static string GetServerBuildTime()
+			{
+				try
+				{
+					return System.IO.File.GetLastWriteTimeUtc(typeof(GameNPC).Assembly.Location).ToString("yyyy-MM-dd HH:mm") + " UTC";
+				}
+				catch
+				{
+					return "unknown";
+				}
+			}
 		}
 
 		private void trigger(GameClient client, GameNPC targetMob, string[] args)
