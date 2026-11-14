@@ -170,11 +170,16 @@ namespace DOL.AI.Brain
             }
 
             // this was added in 1.88 : https://camelotherald.fandom.com/wiki/Patch_Notes:_Version_1.88
-            // Stop hunting player entering in stealth
-            if (_brain.Body.TargetObject != null && _brain.Body.TargetObject is GamePlayer p)
+            // Stop hunting a player entering stealth. AttackState can already be false when a mob is
+            // kiting its target, so checking it here leaves the mob in AGGRO and following the player.
+            GamePlayer stealthedTarget = _brain.Body.TargetObject as GamePlayer;
+            if (stealthedTarget == null && _brain.Body.FollowTarget is GamePlayer followedPlayer)
+                stealthedTarget = followedPlayer;
+
+            if (stealthedTarget?.IsStealthed == true)
             {
-                if (_brain.Body.IsAttacking && p.IsStealthed)
-                    _brain.FSM.SetCurrentState(eFSMStateType.IDLE);
+                _brain.FSM.SetCurrentState(eFSMStateType.IDLE);
+                return;
             }
 
             base.Think();
