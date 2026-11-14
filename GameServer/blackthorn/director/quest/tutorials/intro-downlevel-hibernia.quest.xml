@@ -42,7 +42,7 @@
         </step>
         <step id="grey">
             <title>Too Strong to Learn</title>
-            <description>Defeat a ghostly siabra at the siabra haunts past the stalls at your full level. Notice how little it fights back, and how little experience it gives.</description>
+            <description>Defeat a ghostly siabra at the siabra haunts past the stalls at your full level. Ghostly siabra spawn only at night, so return after dark. Notice how little it fights back, and how little experience it gives.</description>
             <objectives>
                 <kill mobId="ghostly siabra" match="name" count="1" />
             </objectives>
@@ -50,7 +50,7 @@
                 <npc npcId="veteran-cathal-hib">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Go on, put down one ghostly siabra as you are now. It'll barely scratch you. That's the problem.</say-to-player>
+                            <say-to-player target="event-player">Go on, put down one ghostly siabra as you are now. They spawn only at night, so return after dark. It'll barely scratch you. That's the problem.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
