@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-05"
-       version="5"
+       version="6"
        name="The Four Treasures V: The Lost Tribe"
        category="Journal"
        storyline="Realm Chronicles"
@@ -31,7 +31,6 @@
     </items>
     <eligibility>
         <realm value="Hibernia" />
-        <quest-completed questId="lore-hib-04" />
     </eligibility>
     <giver-replies>
         <too-low>The luch catchers took half my calves on this road last week, and I am a drover, not a fighting man. You will need to be at least level {level} for it.</too-low>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-alb-04"
-       version="1"
+       version="2"
        name="The Late King's Effects 4: Dagger, Royal, Used for Cheese"
        category="Journal"
        storyline="Realm Follies"
@@ -18,7 +18,6 @@
     </items>
     <eligibility>
         <realm value="Albion" />
-        <quest-completed questId="follies-alb-03" />
     </eligibility>
     <giver-replies>
         <too-low>The man who has the dagger has a temper and a cheese, and both are above your level. Come back at {level}.</too-low>

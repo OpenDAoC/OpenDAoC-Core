@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-alb-10"
-       version="1"
+       version="2"
        name="The Late King's Effects 10: Kingdom, One, Dented"
        category="Journal"
        storyline="Realm Follies"
@@ -19,7 +19,6 @@
     </items>
     <eligibility>
         <realm value="Albion" />
-        <quest-completed questId="follies-alb-09" />
     </eligibility>
     <giver-replies>
         <too-low>The last line is the biggest. Come back at level {level}, and bring your best boots.</too-low>

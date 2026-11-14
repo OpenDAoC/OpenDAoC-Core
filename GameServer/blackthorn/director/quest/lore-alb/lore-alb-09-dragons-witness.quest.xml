@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-09"
-       version="5"
+       version="6"
        name="The Pendragon Oath IX: The Dragon's Witness"
        category="Journal"
        storyline="Realm Chronicles"
@@ -22,7 +22,6 @@
     </items>
     <eligibility>
         <realm value="Albion" />
-        <quest-completed questId="lore-alb-08" />
     </eligibility>
     <giver-replies>
         <too-low>The brother's letter says you are coming, and I say dragons do not parley with the half-grown. Come back to me at level {level}.</too-low>

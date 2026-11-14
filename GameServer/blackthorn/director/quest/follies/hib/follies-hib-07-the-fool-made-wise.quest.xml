@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-hib-07"
-       version="1"
+       version="2"
        name="A Satire Most Unkind VII: The Fool Made Wise"
        category="Journal"
        storyline="Realm Follies"
@@ -20,7 +20,6 @@
     </items>
     <eligibility>
         <realm value="Hibernia" />
-        <quest-completed questId="follies-hib-06" />
     </eligibility>
     <on-accept>
         <message>A crow brings a note from Grainne: "It called the Amadan WISE? That is not satire, that is cruelty. I am almost impressed. Almost."</message>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-alb-02"
-       version="1"
+       version="2"
        name="The Late King's Effects 2: Ship, One, Does Not Float"
        category="Journal"
        storyline="Realm Follies"
@@ -21,7 +21,6 @@
     </items>
     <eligibility>
         <realm value="Albion" />
-        <quest-completed questId="follies-alb-01" />
     </eligibility>
     <giver-replies>
         <too-low>A ship inspection, at your age? Come back at level {level}. The keep isn't going anywhere. That is rather the problem.</too-low>

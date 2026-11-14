@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-mid-04"
-       version="1"
+       version="2"
        name="The Saga of Bjarki IV: A Wolf in Wolf's Clothing"
        category="Journal"
        storyline="Realm Follies"
@@ -33,7 +33,6 @@
     </items>
     <eligibility>
         <realm value="Midgard" />
-        <quest-completed questId="follies-mid-03" />
     </eligibility>
     <on-accept>
         <message>Sigvor holds up a wolf-helm. "Genuine ulfhednar work," she says. "Do not read the label."</message>

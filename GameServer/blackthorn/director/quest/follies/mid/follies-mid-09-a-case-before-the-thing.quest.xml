@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-mid-09"
-       version="1"
+       version="2"
        name="The Saga of Bjarki IX: A Case Before the Thing"
        category="Journal"
        storyline="Realm Follies"
@@ -15,7 +15,6 @@
     <notes>Galplen, Myrkwood Forest (moved out of Svasud Faste, Uppland, a Frontier zone, 2026-11-13). Existing Galplen NPCs: Vanah, Skald Trainer, acting as lawspeaker, since a lawspeaker recites the law from memory like a skald (f980ccf8-e33b-4045-b201-dba82c989092); Hord, healer of Galplen (2f8278e6-ca26-460a-8fee-924b7d5e53e5); Sentry Gaaruun, troll sentry on the east side of Galplen, as plaintiff and Digby's cousin (86bb8eb3-6c7c-48f4-9fbc-a5cbd67c5bcc). The singers are dark seithkona initiates (level 44, 11 spawns) just north of the Vanern Swamp Encampment teleporter (around 685400, 928000). Object: follies-mid-09-law-rock in the Galplen market square. Negotiation: settle the case with a deed and a verse instead of wergild. Lore: nid (insulting verse) under Norse law; seid witches chanting a nid as a curse.</notes>
     <eligibility>
         <realm value="Midgard" />
-        <quest-completed questId="follies-mid-08" />
     </eligibility>
     <on-accept>
         <message>Sigvor hands you the summons, holding it by one corner. "Be humble. Be honest. Do not, under any circumstances, recite anything."</message>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-02"
-       version="5"
+       version="6"
        name="The Pendragon Oath II: The Legion Under the Hill"
        category="Journal"
        storyline="Realm Chronicles"
@@ -22,7 +22,6 @@
     </items>
     <eligibility>
         <realm value="Albion" />
-        <quest-completed questId="lore-alb-01" />
     </eligibility>
     <giver-replies>
         <too-low>Gildas writes well of you, but the tomb's dead are older and harder than anything in Scum Pond. Come back to me at level {level}.</too-low>

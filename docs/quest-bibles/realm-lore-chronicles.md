@@ -8,7 +8,8 @@ generic fetch filler.
 
 Quest ids: `lore-alb-01` .. `lore-alb-10`, `lore-mid-01` .. `lore-mid-10`,
 `lore-hib-01` .. `lore-hib-10`. Folders: `director/quest/lore-{alb,mid,hib}`,
-`director/npc/lore-{alb,mid,hib}`. Chapter N requires `quest-completed lore-x-(N-1)`.
+`director/npc/lore-{alb,mid,hib}`. Chapters do not require the previous one;
+any chapter can be started from its own `minLevel`.
 Each quest's `nextQuestId` points at the next chapter.
 
 ## Rules every chapter follows

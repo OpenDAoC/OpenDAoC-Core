@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-mid-10"
-       version="1"
+       version="2"
        name="The Saga of Bjarki X: The Saga of Bjarki's Friend"
        category="Journal"
        storyline="Realm Follies"
@@ -20,7 +20,6 @@
     </items>
     <eligibility>
         <realm value="Midgard" />
-        <quest-completed questId="follies-mid-09" />
     </eligibility>
     <on-accept>
         <message>Sigvor is already buckling on her sword. Then she unbuckles it. "No. I am a skald. I would only rhyme at the thing. Go. Go now."</message>

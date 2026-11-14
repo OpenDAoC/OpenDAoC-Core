@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-06"
-       version="4"
+       version="5"
        name="The Pendragon Oath VI: The Glass Isle"
        category="Journal"
        storyline="Realm Chronicles"
@@ -22,7 +22,6 @@
     </items>
     <eligibility>
         <realm value="Albion" />
-        <quest-completed questId="lore-alb-05" />
     </eligibility>
     <giver-replies>
         <too-low>The ruins of the Glass Isle are guarded by things that were old when Merlin was young. Come back to me at level {level}.</too-low>

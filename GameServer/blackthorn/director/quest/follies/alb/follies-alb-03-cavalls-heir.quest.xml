@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-alb-03"
-       version="1"
+       version="2"
        name="The Late King's Effects 3: Hound, Royal, Still Pending"
        category="Journal"
        storyline="Realm Follies"
@@ -18,7 +18,6 @@
     </items>
     <eligibility>
         <realm value="Albion" />
-        <quest-completed questId="follies-alb-02" />
     </eligibility>
     <giver-replies>
         <too-low>The wild hounds of Salisbury Plains bite above your station. Come back at level {level}.</too-low>

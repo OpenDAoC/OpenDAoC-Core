@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-09"
-       version="5"
+       version="6"
        name="The Four Treasures IX: The Cauldron's Hunger"
        category="Journal"
        storyline="Realm Chronicles"
@@ -26,7 +26,6 @@
     </items>
     <eligibility>
         <realm value="Hibernia" />
-        <quest-completed questId="lore-hib-08" />
     </eligibility>
     <giver-replies>
         <too-low>Fiachra's glimmer would eat you before you reached the ruins. Come back at level {level}.</too-low>

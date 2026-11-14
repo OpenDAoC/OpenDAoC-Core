@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-mid-07"
-       version="1"
+       version="2"
        name="The Saga of Bjarki VII: The Jotun Who Liked Riddles"
        category="Journal"
        storyline="Realm Follies"
@@ -15,7 +15,6 @@
     <notes>Vindsaul Faste (West Svealand) for the lore NPCs; the riddle cairn stands at the west edge of the clay jotun camp in Vanern Swamp (around 645200, 910200; clay jotuns level 40-42 nearby), north-west of the Vanern Swamp Encampment teleporter. Moved out of Yggdra Forest (Frontier) 2026-11-13. Existing NPCs at Vindsaul Faste: Gothi of the Juton (88382fde-7566-4a27-8647-fbc42a34c048); Gythja of the Aesir (d8385f38-cf84-4e1c-9837-3174d08c4fea). Object: follies-mid-07-riddle-cairn. Spawned friendly: follies-mid-jotun (Hrokkvir Frost-Brow), placed at the cairn when it is touched. Riddles: the waves (Aegir's daughters), Huginn and Muninn, Bifrost; the player wins with Odin's question to Vafthrudnir.</notes>
     <eligibility>
         <realm value="Midgard" />
-        <quest-completed questId="follies-mid-06" />
     </eligibility>
     <on-accept>
         <message>Sigvor taps her temple. "A head for wisdom. Try to bring yours back on top of you."</message>

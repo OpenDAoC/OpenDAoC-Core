@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-hib-04"
-       version="1"
+       version="2"
        name="A Satire Most Unkind IV: A Bandit of Taste"
        category="Journal"
        storyline="Realm Follies"
@@ -31,7 +31,6 @@
     </items>
     <eligibility>
         <realm value="Hibernia" />
-        <quest-completed questId="follies-hib-03" />
     </eligibility>
     <on-accept>
         <message>A crow brings a note from Grainne: "Bandits? It has joined BANDITS? I gave that satire the best years of my fortnight."</message>

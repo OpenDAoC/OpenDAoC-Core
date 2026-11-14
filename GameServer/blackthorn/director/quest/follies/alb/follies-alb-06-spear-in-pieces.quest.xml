@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-alb-06"
-       version="1"
+       version="2"
        name="The Late King's Effects 6: Spear, Royal, Some Assembly Required"
        category="Journal"
        storyline="Realm Follies"
@@ -21,7 +21,6 @@
     </items>
     <eligibility>
         <realm value="Albion" />
-        <quest-completed questId="follies-alb-05" />
     </eligibility>
     <giver-replies>
         <too-low>The pieces are in country that would eat a clerk, and you as well, for now. Come back at level {level}.</too-low>

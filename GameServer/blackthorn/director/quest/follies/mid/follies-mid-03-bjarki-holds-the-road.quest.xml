@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-mid-03"
-       version="1"
+       version="2"
        name="The Saga of Bjarki III: Bjarki Holds the Road"
        category="Journal"
        storyline="Realm Follies"
@@ -15,7 +15,6 @@
     <notes>East Svealand, Vasudheim and the road west of it. Existing NPCs: Barkeep Kanar of Vasudheim (3cb1d156-450b-4d16-84a4-ec5db0d81c0c); Kjell of Vasudheim (c585ed88-58bd-4a8e-bd55-da866ba05609). Object: follies-mid-03-banner at 764400, 747300 (open road, out of guard range). Spawned hostile: follies-mid-greylag (level 15, cockatrice model 455 at small size; there is no goose model in the world). Waves: 3 on planting, 3 at 45 s, 3 at 90 s; hold 2:30 and kill 8.</notes>
     <eligibility>
         <realm value="Midgard" />
-        <quest-completed questId="follies-mid-02" />
     </eligibility>
     <on-accept>
         <message>Bjarki shows you an empty banner-sleeve, holding it with both hands as if it might bite. "My uncle's banner is already out on the road. He says not to get it bitten. I said I could not promise that."</message>

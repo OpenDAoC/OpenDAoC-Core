@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-mid-06"
-       version="1"
+       version="2"
        name="The Saga of Bjarki VI: Goosebane"
        category="Journal"
        storyline="Realm Follies"
@@ -33,7 +33,6 @@
     </items>
     <eligibility>
         <realm value="Midgard" />
-        <quest-completed questId="follies-mid-05" />
     </eligibility>
     <on-accept>
         <message>Bjarki shakes your hand very firmly. "I have a name for it already. You will like it. Everyone will like it."</message>

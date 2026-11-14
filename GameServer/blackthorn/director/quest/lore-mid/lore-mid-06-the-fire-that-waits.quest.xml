@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-06"
-       version="4"
+       version="5"
        name="The Fire That Waits"
        category="Journal"
        storyline="Realm Chronicles"
@@ -26,7 +26,6 @@
     </giver-replies>
     <eligibility>
         <realm value="Midgard" />
-        <quest-completed questId="lore-mid-05" />
     </eligibility>
     <on-abandon>
         <remove-item itemId="lore_mid_stone_rubbing"

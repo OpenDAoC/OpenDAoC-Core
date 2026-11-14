@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-alb-08"
-       version="1"
+       version="2"
        name="The Late King's Effects 8: Mantle, Royal, Not Seen"
        category="Journal"
        storyline="Realm Follies"
@@ -20,7 +20,6 @@
     </items>
     <eligibility>
         <realm value="Albion" />
-        <quest-completed questId="follies-alb-07" />
     </eligibility>
     <giver-replies>
         <too-low>Searching for an invisible cloak in that country is hard enough at level {level}. Come back then.</too-low>

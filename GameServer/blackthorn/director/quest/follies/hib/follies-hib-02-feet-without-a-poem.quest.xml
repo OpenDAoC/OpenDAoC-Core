@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-hib-02"
-       version="1"
+       version="2"
        name="A Satire Most Unkind II: Feet Without a Poem"
        category="Journal"
        storyline="Realm Follies"
@@ -20,7 +20,6 @@
     </items>
     <eligibility>
         <realm value="Hibernia" />
-        <quest-completed questId="follies-hib-01" />
     </eligibility>
     <on-accept>
         <message>A crow lands beside you with a note from Grainne: "Catch the feet and the satire limps. A limping satire is a slow satire. Also, do not let Jocelin sing; he will rhyme you into a ditch."</message>

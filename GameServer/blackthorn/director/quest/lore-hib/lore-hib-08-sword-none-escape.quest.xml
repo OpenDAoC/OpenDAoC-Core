@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-08"
-       version="4"
+       version="5"
        name="The Four Treasures VIII: The Sword That None Escape"
        category="Journal"
        storyline="Realm Chronicles"
@@ -26,7 +26,6 @@
     </items>
     <eligibility>
         <realm value="Hibernia" />
-        <quest-completed questId="lore-hib-07" />
     </eligibility>
     <giver-replies>
         <too-low>The riders who passed here were Siabra blades, not seekers. Come back at level {level}.</too-low>

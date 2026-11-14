@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-10"
-       version="5"
+       version="6"
        name="Before the Gate of the Gods"
        category="Journal"
        storyline="Realm Chronicles"
@@ -44,7 +44,6 @@
     </giver-replies>
     <eligibility>
         <realm value="Midgard" />
-        <quest-completed questId="lore-mid-09" />
     </eligibility>
     <on-abandon>
         <remove-item itemId="lore_mid_new_thread"

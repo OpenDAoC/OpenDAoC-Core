@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-03"
-       version="4"
+       version="5"
        name="The Pendragon Oath III: Older Than Kings"
        category="Journal"
        storyline="Realm Chronicles"
@@ -22,7 +22,6 @@
     </items>
     <eligibility>
         <realm value="Albion" />
-        <quest-completed questId="lore-alb-02" />
     </eligibility>
     <giver-replies>
         <too-low>The fogou's keepers do not suffer the untried. Come back to me at level {level}.</too-low>

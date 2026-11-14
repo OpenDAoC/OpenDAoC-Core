@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-07"
-       version="4"
+       version="5"
        name="The Four Treasures VII: Spear of Lugh"
        category="Journal"
        storyline="Realm Chronicles"
@@ -22,7 +22,6 @@
     </items>
     <eligibility>
         <realm value="Hibernia" />
-        <quest-completed questId="lore-hib-06" />
     </eligibility>
     <giver-replies>
         <too-low>Lugh's tests were set for a champion. Come back when you are level {level} and we will see if you are one.</too-low>

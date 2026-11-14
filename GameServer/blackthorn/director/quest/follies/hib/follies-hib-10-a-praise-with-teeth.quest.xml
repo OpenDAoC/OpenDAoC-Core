@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-hib-10"
-       version="1"
+       version="2"
        name="A Satire Most Unkind X: A Praise with Teeth"
        category="Journal"
        storyline="Realm Follies"
@@ -9,7 +9,7 @@
        minLevel="50"
        maxLevel="50"
        repeatLimit="1">
-    <summary>Bring Grainne the honey, the honest word and the tooth. Together you will compose a counter-praise and send the satire somewhere it belongs.</summary>
+    <summary>Bring Grainne the honey, the honest word and the tooth if you have them; she can make do if not. Together you will compose a counter-praise and send the satire somewhere it belongs.</summary>
     <story>Sweetness, truth and teeth: honey of the sidhe, a siabra's honest word, and a Fomorian's tooth. With them Grainne of the Sharp Tongue can compose a counter-praise, and a counter-praise cannot destroy a satire, only redirect it. The outlaw verse must land on someone. Grainne has decided it should be someone who deserves it, and in the Fomorian camp of the Cursed Forest there is a Fomorian called Balorson, son of the line of Balor of the Evil Eye, who has been telling anyone who will listen that no poet in Hibernia would dare.</story>
     <items>
         <item id="follies_hib_counter_praise"
@@ -23,7 +23,6 @@
     </items>
     <eligibility>
         <realm value="Hibernia" />
-        <quest-completed questId="follies-hib-09" />
     </eligibility>
     <on-accept>
         <message>Grainne cracks her knuckles. "Sweetness, truth and teeth. Give them here, one at a time. And stand back. Further. You have seen what happens to people who stand near me when I compose."</message>
@@ -33,6 +32,33 @@
                      count="1" />
     </on-abandon>
     <steps>
+        <step id="back-to-grainne">
+            <title>Grainne Waits</title>
+            <description>Grainne of the Sharp Tongue is ready to compose. Go to her in Mag Mell.</description>
+            <goal>Speak to Grainne of the Sharp Tongue in Mag Mell, Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-hib-grainne">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Well? Let me see what you have brought me.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-hib-grainne" />
+            </objectives>
+            <transitions>
+                <transition to="three-gifts">
+                    <conditions>
+                        <has-item itemId="follies_hib_sidhe_honey" />
+                        <has-item itemId="follies_hib_honest_word" />
+                        <has-item itemId="follies_hib_fomorian_tooth" />
+                    </conditions>
+                </transition>
+                <transition to="grainne-makes-do" />
+            </transitions>
+        </step>
         <step id="three-gifts">
             <title>Sweetness, Truth and Teeth</title>
             <description>Give Grainne of the Sharp Tongue in Mag Mell the Honey of the Sidhe, the Siabra's Honest Word and the Fomorian's Tooth.</description>
@@ -72,6 +98,27 @@
                 <deliver-item npcId="follies-hib-grainne"
                               itemId="follies_hib_fomorian_tooth" />
             </objectives>
+            <transitions>
+                <transition to="compose-the-praise" />
+            </transitions>
+        </step>
+        <step id="grainne-makes-do">
+            <title>Make Do and Mend</title>
+            <description>You have come without the honey, the honest word and the tooth. Speak to Grainne of the Sharp Tongue in Mag Mell; she has a way round it.</description>
+            <goal>Speak to Grainne of the Sharp Tongue in Mag Mell, Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="follies-hib-grainne">
+                    <on-interact>
+                        <actions>
+                            <emote name="Shrug" />
+                            <say-to-player target="event-player">No honey, no honest word, no tooth. Of course not. Very well: a poet who waits for perfect ingredients writes nothing. I have a pot of ordinary honey, I shall imagine the honesty, and you have teeth. Stand still and look sincere.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="follies-hib-grainne" />
+            </objectives>
         </step>
         <step id="compose-the-praise">
             <title>Three Lines and a Turn</title>
@@ -81,7 +128,7 @@
                 <npc npcId="follies-hib-grainne">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">A counter-praise is three lines and a turn. You carried the pieces, so you choose the words. The sweet line: [sweet as the honey under the hill], or [sweet as a cake]? The true line: [true as a siabra's sorry], or [true as a merchant's scales]? The sharp line: [sharp as a Fomorian's tooth], or [sharp as a nettle]? Whisper me your choices.</say-to-player>
+                            <say-to-player target="event-player">A counter-praise is three lines and a turn. You stood in front of me, so you choose the words. The sweet line: [sweet as the honey under the hill], or [sweet as a cake]? The true line: [true as a siabra's sorry], or [true as a merchant's scales]? The sharp line: [sharp as a Fomorian's tooth], or [sharp as a nettle]? Whisper me your choices.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="sweet as a cake">

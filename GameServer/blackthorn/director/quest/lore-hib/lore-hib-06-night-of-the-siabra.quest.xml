@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-06"
-       version="3"
+       version="4"
        name="The Four Treasures VI: Night of the Siabra"
        category="Journal"
        storyline="Realm Chronicles"
@@ -22,7 +22,6 @@
     </items>
     <eligibility>
         <realm value="Hibernia" />
-        <quest-completed questId="lore-hib-05" />
     </eligibility>
     <giver-replies>
         <too-low>The Siabra who are coming are not scouts. Come back at level {level} or do not come at all.</too-low>

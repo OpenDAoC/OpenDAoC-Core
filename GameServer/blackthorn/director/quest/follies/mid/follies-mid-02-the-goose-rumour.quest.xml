@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-mid-02"
-       version="1"
+       version="2"
        name="The Saga of Bjarki II: The Goose Rumour"
        category="Journal"
        storyline="Realm Follies"
@@ -15,7 +15,6 @@
     <notes>Vale of Mularn: Mularn and Haggerfel. Existing NPCs: Kalbin, Healer of Mularn (cc5f2dad-e4a9-45cb-ae57-b52001d8bba1); Skjald, Mularn Town Guide (22825929-9093-4789-b8e8-efd10c937167); Yolafson, Stable Master of Haggerfel (4c8daed5-a357-40f3-8eee-3ddd9f5c09f4); Hilde, Smith of Haggerfel (d82e2877-fb74-44e1-b25a-c2ace0ea7f00). Objects: follies-mid-02-tavern-barrel (Mularn tavern), follies-mid-02-down-sacks (Haggerfel smithy). Pay-off: the source is Bjarki's own proud mother.</notes>
     <eligibility>
         <realm value="Midgard" />
-        <quest-completed questId="follies-mid-01" />
     </eligibility>
     <on-accept>
         <message>Sigvor closes her book with a snap. "Find the mouth this rumour came out of. Then we will see about closing it."</message>

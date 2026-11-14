@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-hib-09"
-       version="1"
+       version="2"
        name="A Satire Most Unkind IX: The Doorstop Treaty"
        category="Journal"
        storyline="Realm Follies"
@@ -20,7 +20,6 @@
     </items>
     <eligibility>
         <realm value="Hibernia" />
-        <quest-completed questId="follies-hib-08" />
     </eligibility>
     <on-accept>
         <message>A crow brings a note from Grainne: "I paid the court one left shoe. It was Seanbhrog's shoe. I thought that was fitting. Now: teeth. Be diplomatic. Traders are like poets, only with better prices."</message>

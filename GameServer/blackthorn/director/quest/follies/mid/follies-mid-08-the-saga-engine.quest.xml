@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-mid-08"
-       version="1"
+       version="2"
        name="The Saga of Bjarki VIII: The Saga-Engine"
        category="Journal"
        storyline="Realm Follies"
@@ -21,7 +21,6 @@
     </items>
     <eligibility>
         <realm value="Midgard" />
-        <quest-completed questId="follies-mid-07" />
     </eligibility>
     <on-accept>
         <message>Sigvor's hand is on her sword hilt and she does not seem to know it. "Bring back my pages. Break the machine. In that order, or the other one, I do not mind."</message>

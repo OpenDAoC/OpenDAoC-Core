@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-08"
-       version="6"
+       version="7"
        name="The Pendragon Oath VIII: Camlann Remembered"
        category="Journal"
        storyline="Realm Chronicles"
@@ -16,7 +16,6 @@
     <notes>Chapter 8 of the Albion Realm Chronicle: Morwen shows her face. Memory: Bedivere's shade replays Camlann in delayed dialogue, then the player holds the field (timer + kills of spawned lore-alb-camlann-wraith) and Morwen's reflection (lore-alb-morwen-reflection, peace flag, not targetable for combat) appears and speaks. Place: west Cornwall (zone 6, PvE), the moor north of Yarley's Farm, on the Cornish tradition that Camlann was fought by the River Camel. Moved out of Forest Sauvage / Pennine Mountains 2026-11-13 (no quest content in RvR zones). Giver: Sir Elidyr (lore-alb-elidyr, new; keeper of the roll of Camlann's dead, now at Cornwall Station, descended from a knight who fell there). Existing NPCs at Cornwall Station: Edern (Weapon Merchant), Minstrel of Albion (Hastener), Jack Landrey (Armor Merchant). Hostile: greater boogey (Cornwall only, L35-41). Bedivere's shade stands among the giant skeletons on the moor north of Yarley's Farm.</notes>
     <eligibility>
         <realm value="Albion" />
-        <quest-completed questId="lore-alb-07" />
     </eligibility>
     <giver-replies>
         <too-low>The dead of Camlann were the best knights who ever lived, and the brother asks me not to send you to them half-grown. Come back to me at level {level}.</too-low>

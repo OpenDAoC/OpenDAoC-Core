@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-mid-05"
-       version="1"
+       version="2"
        name="The Saga of Bjarki V: Under the Table"
        category="Journal"
        storyline="Realm Follies"
@@ -21,7 +21,6 @@
     </items>
     <eligibility>
         <realm value="Midgard" />
-        <quest-completed questId="follies-mid-04" />
     </eligibility>
     <on-accept>
         <message>Sigvor presses a folded page into your hand. "My best verses. Recite them between rounds. They will give you courage."</message>

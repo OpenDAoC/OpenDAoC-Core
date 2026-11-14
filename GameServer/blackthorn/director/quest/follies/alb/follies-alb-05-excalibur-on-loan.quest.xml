@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-alb-05"
-       version="1"
+       version="2"
        name="The Late King's Effects 5: Sword, Royal, On Loan to a Lake"
        category="Journal"
        storyline="Realm Follies"
@@ -19,7 +19,6 @@
     </items>
     <eligibility>
         <realm value="Albion" />
-        <quest-completed questId="follies-alb-04" />
     </eligibility>
     <giver-replies>
         <too-low>The Cornish moor is no place for a junior signatory. Come back at level {level}.</too-low>

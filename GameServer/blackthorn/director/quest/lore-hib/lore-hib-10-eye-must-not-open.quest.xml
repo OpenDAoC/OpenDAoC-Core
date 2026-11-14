@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-10"
-       version="3"
+       version="4"
        name="The Four Treasures X: The Eye That Must Not Open"
        category="Journal"
        storyline="Realm Chronicles"
@@ -30,7 +30,6 @@
     </items>
     <eligibility>
         <realm value="Hibernia" />
-        <quest-completed questId="lore-hib-09" />
     </eligibility>
     <giver-replies>
         <too-low>The lay of Mag Tuired is not for the young. Come back at level {level}.</too-low>

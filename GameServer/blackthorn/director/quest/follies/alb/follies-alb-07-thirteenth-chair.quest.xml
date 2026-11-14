@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-alb-07"
-       version="1"
+       version="2"
        name="The Late King's Effects 7: Chair, Thirteenth, Perilous"
        category="Journal"
        storyline="Realm Follies"
@@ -18,7 +18,6 @@
     </items>
     <eligibility>
         <realm value="Albion" />
-        <quest-completed questId="follies-alb-06" />
     </eligibility>
     <giver-replies>
         <too-low>The chair destroys the unworthy, and at your level that is everyone. Come back at level {level}.</too-low>

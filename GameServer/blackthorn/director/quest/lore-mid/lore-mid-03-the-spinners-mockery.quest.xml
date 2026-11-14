@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-03"
-       version="4"
+       version="5"
        name="The Spinner's Mockery"
        category="Journal"
        storyline="Realm Chronicles"
@@ -34,7 +34,6 @@
     </giver-replies>
     <eligibility>
         <realm value="Midgard" />
-        <quest-completed questId="lore-mid-02" />
     </eligibility>
     <on-abandon>
         <remove-item itemId="lore_mid_false_thread"

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-04"
-       version="5"
+       version="6"
        name="The Four Treasures IV: The Sea-Folk's Toll"
        category="Journal"
        storyline="Realm Chronicles"
@@ -26,7 +26,6 @@
     </items>
     <eligibility>
         <realm value="Hibernia" />
-        <quest-completed questId="lore-hib-03" />
     </eligibility>
     <giver-replies>
         <too-low>The koalinth do not bargain with the weak, and Manannan's cliffs are no place for the half-grown. Come back to me at level {level}.</too-low>

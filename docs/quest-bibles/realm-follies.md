@@ -11,8 +11,10 @@ Quest ids: `follies-alb-01` .. `follies-alb-10`, `follies-mid-01` .. `follies-mi
 `follies-hib-01` .. `follies-hib-10`.
 Folders (under `GameServer/blackthorn/director/`):
 `quest/follies/{alb,mid,hib}/`, `npc/follies/{alb,mid,hib}/`, `object/follies/{alb,mid,hib}.object.xml`.
-Chapter N requires `<quest-completed questId="follies-x-(N-1)" />` and has
-`nextQuestId` pointing at chapter N+1.
+Chapters do not require the previous one: any chapter can be started from its own
+`minLevel`. `nextQuestId` still points at chapter N+1 so finishing one leads on to the next.
+No chapter may depend on an item from an earlier chapter without an optional step that
+skips it (see follies-hib-10).
 
 ## Rules every chapter follows
 

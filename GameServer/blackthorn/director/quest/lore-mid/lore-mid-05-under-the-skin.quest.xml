@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-05"
-       version="5"
+       version="6"
        name="Under the Skin"
        category="Journal"
        storyline="Realm Chronicles"
@@ -41,7 +41,6 @@
     </giver-replies>
     <eligibility>
         <realm value="Midgard" />
-        <quest-completed questId="lore-mid-04" />
     </eligibility>
     <on-abandon>
         <remove-item itemId="lore_mid_raw_pelt"

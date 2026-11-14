@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-10"
-       version="5"
+       version="6"
        name="The Pendragon Oath X: The Once and Future Oath"
        category="Journal"
        storyline="Realm Chronicles"
@@ -31,7 +31,6 @@
     </items>
     <eligibility>
         <realm value="Albion" />
-        <quest-completed questId="lore-alb-09" />
     </eligibility>
     <giver-replies>
         <too-low>Brother Gildas writes that this is the end of his chronicle, and it is no place for anyone who is not yet at the height of their strength. Come back to me at level {level}.</too-low>

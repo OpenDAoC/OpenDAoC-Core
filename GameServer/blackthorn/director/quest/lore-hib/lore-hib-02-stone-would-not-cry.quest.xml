@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-02"
-       version="5"
+       version="6"
        name="The Four Treasures II: The Stone That Would Not Cry"
        category="Journal"
        storyline="Realm Chronicles"
@@ -26,7 +26,6 @@
     </items>
     <eligibility>
         <realm value="Hibernia" />
-        <quest-completed questId="lore-hib-01" />
     </eligibility>
     <giver-replies>
         <too-low>The Ollamh sent you, I know, but this pretender has bought himself armed friends. Come back at level {level} and we will see what he is made of.</too-low>

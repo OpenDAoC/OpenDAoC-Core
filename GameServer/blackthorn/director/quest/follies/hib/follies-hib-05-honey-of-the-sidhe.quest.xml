@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-hib-05"
-       version="1"
+       version="2"
        name="A Satire Most Unkind V: Honey of the Sidhe"
        category="Journal"
        storyline="Realm Follies"
@@ -20,7 +20,6 @@
     </items>
     <eligibility>
         <realm value="Hibernia" />
-        <quest-completed questId="follies-hib-04" />
     </eligibility>
     <on-accept>
         <message>A crow brings a note from Grainne: "Bring me honey of the sidhe. For a counter-praise. Do NOT taste it, or you will come back to me in the reign of somebody's grandson."</message>
