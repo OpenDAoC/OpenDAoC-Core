@@ -33,12 +33,19 @@ namespace DOL.GS.Bots
         internal bool IsClimbing => _climb.HasValue;
 
         /// <summary>
-        /// Off-mesh links in a straight path: a Jump-flagged node starts one, and it ends at the next node
-        /// that is not flagged (as <see cref="Pathfinder"/> reads them). Null when the path has none.
+        /// Off-mesh links in a straight path. A link is a node flagged Jump but not Walk (the connection's
+        /// own polygon) and ends at the next node. The ground around a ladder foot is flagged Walk and Jump
+        /// too, so its corners come back flagged as well: those are walked, not merged into the climb,
+        /// which slid the bot diagonally through the wall to the last of them. A run of Jump nodes without
+        /// a connection node is read as <see cref="Pathfinder"/> reads it: from the first to the next
+        /// unflagged node, or to the last node when the path ends inside the run. Dropping that last case
+        /// (a goal at a ladder foot, seen from the top) left bots standing in the ladder top for good,
+        /// every step down refused. Null when the path has none.
         /// </summary>
-        private static List<OffMeshLink> FindLinks(WrappedPathfindingNode[] nodes, int count)
+        internal static List<OffMeshLink> FindLinks(WrappedPathfindingNode[] nodes, int count)
         {
             List<OffMeshLink> links = null;
+            count = Math.Min(count, nodes.Length);
             for (int i = 0; i < count; i++)
             {
                 if ((nodes[i].Flags & EDtPolyFlags.Jump) == 0)
@@ -46,9 +53,18 @@ namespace DOL.GS.Bots
                 int end = i + 1;
                 while (end < count && (nodes[end].Flags & EDtPolyFlags.Jump) != 0)
                     end++;
-                if (end >= count)
-                    break;
-                (links ??= new()).Add(new OffMeshLink(nodes[i].Position, nodes[end].Position));
+
+                bool connection = false;
+                for (int k = i; k < end; k++)
+                {
+                    if ((nodes[k].Flags & EDtPolyFlags.Walk) != 0)
+                        continue;
+                    connection = true;
+                    if (k + 1 < count)
+                        (links ??= new()).Add(new OffMeshLink(nodes[k].Position, nodes[k + 1].Position));
+                }
+                if (!connection && Math.Min(end, count - 1) > i)
+                    (links ??= new()).Add(new OffMeshLink(nodes[i].Position, nodes[Math.Min(end, count - 1)].Position));
                 i = end - 1;
             }
             return links;
