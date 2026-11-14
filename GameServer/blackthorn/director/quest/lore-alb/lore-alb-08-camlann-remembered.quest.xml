@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-08"
-       version="5"
+       version="6"
        name="The Pendragon Oath VIII: Camlann Remembered"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="lore-alb-elidyr"
        minLevel="40"
        maxLevel="50"

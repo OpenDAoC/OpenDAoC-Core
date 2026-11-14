@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-03"
-       version="3"
+       version="4"
        name="The Four Treasures III: Fir Bolg Hands"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="6b7be6d0-9f1e-4cf0-af4d-adc208d10bcd"
        minLevel="15"
        maxLevel="50"

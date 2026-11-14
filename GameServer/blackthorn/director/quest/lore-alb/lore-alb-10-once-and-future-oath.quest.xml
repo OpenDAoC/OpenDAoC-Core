@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-10"
-       version="4"
+       version="5"
        name="The Pendragon Oath X: The Once and Future Oath"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="lore-alb-wenna"
        minLevel="50"
        maxLevel="50"

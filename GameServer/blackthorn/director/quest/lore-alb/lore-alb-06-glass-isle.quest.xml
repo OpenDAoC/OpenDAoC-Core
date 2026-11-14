@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-06"
-       version="3"
+       version="4"
        name="The Pendragon Oath VI: The Glass Isle"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="9cb0f364-00bb-43f5-bdc3-672c9dbe93ff"
        minLevel="30"
        maxLevel="50"

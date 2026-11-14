@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-02"
-       version="4"
+       version="5"
        name="The Kobold Who Counted"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="6d54eda9-b75a-40a8-8bbc-8ef13ca01de6"
        minLevel="10"
        maxLevel="50"

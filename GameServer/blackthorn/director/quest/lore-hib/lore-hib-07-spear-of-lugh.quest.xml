@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-07"
-       version="3"
+       version="4"
        name="The Four Treasures VII: Spear of Lugh"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="ce6b19ab-325d-4ac4-adde-154d6858728c"
        minLevel="35"
        maxLevel="50"

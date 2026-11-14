@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-03"
-       version="3"
+       version="4"
        name="The Spinner's Mockery"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="lore-mid-thordis"
        minLevel="15"
        maxLevel="50"

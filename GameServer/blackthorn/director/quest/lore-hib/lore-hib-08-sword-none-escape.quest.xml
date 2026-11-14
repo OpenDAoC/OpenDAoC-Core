@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-08"
-       version="3"
+       version="4"
        name="The Four Treasures VIII: The Sword That None Escape"
-       category="Epic"
+       category="Journal"
+       design="lore"
        startNpcId="30f54d78-54e4-4194-b276-b895a2ceec4e"
        minLevel="40"
        maxLevel="50"

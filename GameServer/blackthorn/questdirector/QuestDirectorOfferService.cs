@@ -80,6 +80,7 @@ public static class QuestDirectorOfferService
             Creator = "QuestDirectorOffer",
             Name = offer.Name,
             Category = offer.Category,
+            CustomDesign = offer.Design,
             StoryText = BuildOfferStory(offer),
             Summary = offer.Summary,
             MinLevel = (byte)Math.Clamp(offer.MinLevel, 0, byte.MaxValue),

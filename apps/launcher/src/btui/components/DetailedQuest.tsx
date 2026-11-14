@@ -13,6 +13,7 @@ import { isCompanionWindow } from "../../http/http";
 import { usePlayerInfo } from "./PlayerInfoProvider";
 import QuestObjectiveGroup from "./QuestObjectiveGroup";
 import QuestStepCount from "./QuestStepCount";
+import { isLoreQuest } from "../questState";
 import { useIconVersion } from "../hooks/useIconVersion";
 import { useTooltipCompareItems } from "../hooks/useTooltipCompareItems";
 import QuestRewardTooltip from "./QuestRewardTooltip";
@@ -172,6 +173,9 @@ export default function DetailedQuest({
               className={`text-[13px] leading-none mt-0.5 ${quest.nameColor ?? "text-neutral-500"}`}
             >
               Lvl. {quest.recommendedLevel}
+              {isLoreQuest(quest) && (
+                <span className="text-[#b59c63]"> · Realm Chronicle</span>
+              )}
             </div>
           )}
         </div>

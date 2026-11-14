@@ -3,6 +3,10 @@ import { MapMarkerType } from "./components/MapMarker";
 
 export const ButtonQuestFinishType = 1;
 
+/** Realm Chronicle lore quests: listed with ordinary quests, drawn with a faint gold accent. */
+export const isLoreQuest = (quest: Quest | undefined) =>
+  quest?.customDesign === "lore";
+
 export const isAreaQuestValue = (value: unknown) =>
   String(value ?? "").toLowerCase() === "areaquest";
 
