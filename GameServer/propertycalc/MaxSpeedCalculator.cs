@@ -38,8 +38,9 @@ namespace DOL.GS.PropertyCalc
             else if (!living.IsStealthed)
                 speedIncrease = SPEED4;
 
-            if (living is GameNPC { IsNamed: true })
-                return (int) Math.Round(GamePlayer.PLAYER_BASE_SPEED * SPRINT * 0.9 * Math.Min(1.0, speedIncrease));
+            // [BT] @Zyfrig/boulderling: not intended to add that, named npcs should have the same speed logic like normal npcs
+            //if (living is GameNPC { IsNamed: true })
+            //    return (int) Math.Round(GamePlayer.PLAYER_BASE_SPEED * SPRINT * 0.9 * Math.Min(1.0, speedIncrease));
 
             double maxSpeedBase = living.MaxSpeedBase;
 
