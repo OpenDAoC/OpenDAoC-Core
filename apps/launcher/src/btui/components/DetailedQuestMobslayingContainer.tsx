@@ -3,6 +3,7 @@ import DAoCButton from "./DAoCButton";
 import { completeQuest, getMobSlayingGroups, PlayerInfo } from "../api/player";
 import { abandonQuestAndSync } from "../abandonedQuests";
 import ConfirmDialog from "./ConfirmDialog";
+import QuestActionsMenu from "./QuestActionsMenu";
 import { useState, useEffect } from "react";
 import { Quest, QuestStep } from "../../models/Quest";
 import { useQuery } from "@tanstack/react-query";
@@ -159,14 +160,6 @@ export default function DetailedQuestMobslayingContainer({
           </div>
         </div>
 
-        {quest.finishType === 1 && !allStepsComplete && !quest.isFinished && (
-          <div
-            className="ml-auto mr-[10px] shrink-0 cursor-pointer text-[12px] text-red-400 hover:text-red-300"
-            onClick={tryAbandonQuest}
-          >
-            Abandon
-          </div>
-        )}
         {quest.finishType === 1 && allStepsComplete && !quest.isFinished ? (
           <DAoCButton
             className="ml-auto shrink-0"
@@ -181,6 +174,14 @@ export default function DetailedQuestMobslayingContainer({
             Completed
           </div>
         ) : null}
+        <QuestActionsMenu
+          questId={quest.id}
+          onAbandon={
+            quest.finishType === 1 && !allStepsComplete && !quest.isFinished
+              ? tryAbandonQuest
+              : undefined
+          }
+        />
       </div>
       <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto bg-neutral-950/90 px-2 py-2">
         <div className="text-sm">
