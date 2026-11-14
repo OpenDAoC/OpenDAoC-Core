@@ -7,6 +7,7 @@ import DAoCButton from "./DAoCButton";
 import { completeQuest } from "../api/player";
 import { abandonQuestAndSync } from "../abandonedQuests";
 import ConfirmDialog from "./ConfirmDialog";
+import QuestActionsMenu from "./QuestActionsMenu";
 import { useState, useEffect } from "react";
 import { Quest, QuestStep } from "../../models/Quest";
 import { isCompanionWindow } from "../../http/http";
@@ -186,51 +187,48 @@ export default function DetailedQuest({
           )}
         </div>
 
-        {(showHeatmapToggle || showAbandonButton) && (
-          <div className="ml-auto mr-[10px] flex shrink-0 items-center gap-5">
-            {showHeatmapToggle && (
-              <Tooltip
-                overlayClassName="pop-in pointer-events-none"
-                destroyTooltipOnHide={true}
-                placement="top"
-                trigger={["hover"]}
-                getTooltipContainer={() => document.body}
-                overlay={
-                  <div className="px-2 py-1 bg-black text-white">
-                    {isHeatmapEnabled
-                      ? "Hide this quest's heatmap."
-                      : "Show this quest's heatmap on the map. Several quests can be shown at once."}
-                  </div>
-                }
+        <div className="ml-auto flex shrink-0 items-center gap-3">
+          {showHeatmapToggle && (
+            <Tooltip
+              overlayClassName="pop-in pointer-events-none"
+              destroyTooltipOnHide={true}
+              placement="top"
+              trigger={["hover"]}
+              getTooltipContainer={() => document.body}
+              overlay={
+                <div className="px-2 py-1 bg-black text-white">
+                  {isHeatmapEnabled
+                    ? "Hide this quest's heatmap."
+                    : "Show this quest's heatmap on the map. Several quests can be shown at once."}
+                </div>
+              }
+            >
+              <button
+                type="button"
+                onClick={() => onToggleHeatmap!(quest)}
+                className="flex h-[22px] w-[22px] shrink-0 items-center justify-center"
               >
-                <button
-                  type="button"
-                  onClick={() => onToggleHeatmap!(quest)}
-                  className="flex h-[22px] w-[22px] shrink-0 items-center justify-center"
-                >
-                  <img
-                    src="/client/ui/eye.webp"
-                    alt="Toggle quest heatmap"
-                    draggable={false}
-                    className={`h-[22px] w-[22px] object-contain ${
-                      isHeatmapEnabled
-                        ? HEATMAP_ACTIVE_ICON_FILTER
-                        : "opacity-60 hover:opacity-100"
-                    }`}
-                  />
-                </button>
-              </Tooltip>
-            )}
-            {showAbandonButton && (
-              <div
-                className="cursor-pointer text-[12px] text-red-400 hover:text-red-300"
-                onClick={tryAbandonQuest}
-              >
-                Abandon
-              </div>
-            )}
-          </div>
-        )}
+                <img
+                  src="/client/ui/eye.webp"
+                  alt="Toggle quest heatmap"
+                  draggable={false}
+                  className={`h-[22px] w-[22px] object-contain ${
+                    isHeatmapEnabled
+                      ? HEATMAP_ACTIVE_ICON_FILTER
+                      : "opacity-60 hover:opacity-100"
+                  }`}
+                />
+              </button>
+            </Tooltip>
+          )}
+          {quest.isFinished ? (
+            <div className="shrink-0 text-[11px] text-btgold">Completed</div>
+          ) : null}
+          <QuestActionsMenu
+            questId={quest.id}
+            onAbandon={showAbandonButton ? tryAbandonQuest : undefined}
+          />
+        </div>
         {/*{quest.finishType === 1 && allStepsComplete && !quest.isFinished ? (
           <DAoCButton
             className="ml-auto shrink-0"
@@ -240,11 +238,6 @@ export default function DetailedQuest({
             Finish Quest
           </DAoCButton>
         ) : null} */}
-        {quest.isFinished ? (
-          <div className="ml-auto shrink-0 text-[11px] text-btgold">
-            Completed
-          </div>
-        ) : null}
       </div>
       <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto bg-neutral-950/90 px-3 py-2">
         {!quest?.isLocked && (

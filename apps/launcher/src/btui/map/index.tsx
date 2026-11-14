@@ -1574,13 +1574,6 @@ function Map() {
                     {sharedQuestError}
                   </p>
                 )}
-                {selectedQuest && (
-                  <div className="border-b border-neutral-700 bg-neutral-950 p-2">
-                    <LinkInChatButton
-                      request={{ kind: "quest", questId: selectedQuest.id }}
-                    />
-                  </div>
-                )}
                 {showNpcQuestList &&
                   (!selectedQuestId || selectedQuestId <= 0) &&
                   !customRightSide &&
