@@ -29,6 +29,10 @@ namespace DOL.GS.Bots
             return kind != SiegeJobKind.None;
         }
 
+        /// <summary>One line for the siege news: what this bot with a job is really doing.</summary>
+        internal string SiegeJobReport() => $"{_bot.Name} {SiegeJob} {SiegeJobTarget?.Name}"
+            + $" ({(SiegeJobTarget is GameObject t && t.CurrentRegion == _bot.CurrentRegion ? (int) _bot.GetDistanceTo(t) : -1)} away): {_lastDecision}; {LastTactic}";
+
         private bool HasSiegeJob => _realmObjective is { Siege: true } && SiegeJob != SiegeJobKind.None;
 
         /// <summary>Carries out this bot's siege job; false when it has none (or it just ended).</summary>

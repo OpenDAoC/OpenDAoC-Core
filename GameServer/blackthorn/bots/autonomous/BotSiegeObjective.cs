@@ -30,6 +30,10 @@ namespace DOL.GS.Bots
         internal long NextBuildAttemptAt;
         internal const long BuildRetryMilliseconds = 20_000;
         internal bool? GatesHeld;
+        /// <summary>Where bots with nothing to do wait while the gates are left to the ram: outside the ram's
+        /// gate, on the rally side. Null while the bots may hit the gates themselves.</summary>
+        internal volatile System.Runtime.CompilerServices.StrongBox<Vector3> WaitPoint;
+        internal GameKeepDoor WaitDoor;
         internal long SiteSince;
         internal long RamSince;
         internal long LastRamHit;
@@ -38,6 +42,7 @@ namespace DOL.GS.Bots
         internal volatile GameObject SalvageTarget;
         internal long SalvageRequestedAt;
         internal long IdleSince;
+        internal long NextJobReportAt;
         internal int Gathered, Contributed, Delivered, Repairs, Salvaged, Destroyed;
 
         // Planner-only bookkeeping (service thread).
@@ -150,6 +155,16 @@ namespace DOL.GS.Bots
                     AutoBotObjectiveNews.Add(objective, holding ? $"{keep.Name}: siege open, leaving the gates to the ram and fighting the guards"
                         : $"{keep.Name}: bots hit the gates themselves ({(SiegeAwardService.GetSiege(keep.KeepID) == null ? "siege not open yet" : Status(objective))})");
                 }
+                if (!holding)
+                {
+                    s.WaitPoint = null;
+                    s.WaitDoor = null;
+                }
+                else if (objective.NearestClosedGate(s.Builder, objective.Rally.Position) is GameKeepDoor gate && gate != s.WaitDoor)
+                {
+                    s.WaitDoor = gate;
+                    s.WaitPoint = new(WaitSpot(gate, objective.Rally.Position));
+                }
             }
             BotPlayer builder = s.Builder;
             bool assigned = false;
@@ -234,6 +249,15 @@ namespace DOL.GS.Bots
                 assigned |= gatherer.Brain.SetSiegeJob(SiegeJobKind.Gather, pile);
             }
 
+            // Once a minute: who has a job and what they are actually doing, to see a stuck job from the news.
+            if (now >= s.NextJobReportAt)
+            {
+                s.NextJobReportAt = now + 60_000;
+                List<string> jobs = able.Where(bot => bot.Brain.SiegeJob != SiegeJobKind.None).Take(6).Select(bot => bot.Brain.SiegeJobReport()).ToList();
+                if (jobs.Count > 0)
+                    AutoBotObjectiveNews.Add(objective, $"{keep.Name}: jobs: {string.Join(" | ", jobs)}");
+            }
+
             if (objective.Phase != BotObjectivePhase.Holding)
                 return;
             s.IdleSince = assigned || s.SalvageTarget != null ? 0 : s.IdleSince == 0 ? now : s.IdleSince;
@@ -273,6 +297,19 @@ namespace DOL.GS.Bots
                 && PathfindingProvider.Instance.GetClosestPoint(zone, rally, 256f, 256f, 2048f, PathfindingProvider.Instance.DefaultFilters) is Vector3 ground)
                 rally = ground;
             return new AutoBotObjective(done.Realm, new WorldPoint(next.Region, rally), null, next, siege: true) { Loop = true };
+        }
+
+        /// <summary>A navmesh point 700 units out from <paramref name="gate"/> towards <paramref name="rally"/>.</summary>
+        private static Vector3 WaitSpot(GameKeepDoor gate, Vector3 rally)
+        {
+            Vector3 door = new(gate.X, gate.Y, gate.Z);
+            float distance = Vector3.Distance(door, rally);
+            Vector3 spot = distance <= 1 ? door : door + (rally - door) / distance * Math.Min(700, distance);
+            Zone zone = gate.CurrentRegion?.GetZone((int) spot.X, (int) spot.Y);
+            if (zone != null && zone.IsPathfindingEnabled
+                && PathfindingProvider.Instance.GetClosestPoint(zone, spot, 256f, 256f, 1024f, PathfindingProvider.Instance.DefaultFilters) is Vector3 ground)
+                spot = ground;
+            return spot;
         }
 
         private static float Distance(AbstractGameKeep a, AbstractGameKeep b)

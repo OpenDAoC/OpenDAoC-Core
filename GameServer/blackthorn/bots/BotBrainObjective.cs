@@ -135,6 +135,25 @@ namespace DOL.GS.Bots
             LastTactic = $"realm objective: {objective.Name}, {objective.Phase}";
             if (objective.Siege && ThinkSiegeJob(objective, elapsed, now))
                 return;
+            // Siege raiders with no job and no guard to fight wait outside the ram's gate, not back at the rally.
+            if (objective.Siege && objective.Phase == BotObjectivePhase.Attacking && ReadyForRealmRaid(objective)
+                && objective.SiegeState.WaitPoint is { } wait && _bot.CurrentRegionID == rally.Region)
+            {
+                StandUp();
+                if (Vector3.DistanceSquared(new Vector3(_bot.X, _bot.Y, _bot.Z), wait.Value) > 350 * 350)
+                {
+                    LastTactic = "siege: going to wait by the gate for the ram";
+                    WalkTo(wait.Value, 200, elapsed);
+                    return;
+                }
+                LastTactic = "siege: waiting by the gate for the ram";
+                if (TrySpreadOut(null, 0, elapsed))
+                    return;
+                StopMoving();
+                if (!TrySummonPet())
+                    TryBuffGroup(now);
+                return;
+            }
 
             // Every eligible member navigates independently, including members separated from their party.
             if (objective.AtRally(_bot))
