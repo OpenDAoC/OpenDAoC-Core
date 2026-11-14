@@ -142,7 +142,9 @@ namespace DOL.GS
             if (Callback != null)
                 Interval = Callback.Invoke(this);
 
-            if (Interval <= 0)
+            // A callback that stopped its own timer (without restarting it) is done, whatever it returned.
+            // Rescheduling would re-add the timer and cancel the pending removal.
+            if (Interval <= 0 || !IsAlive)
             {
                 Stop();
                 return;
