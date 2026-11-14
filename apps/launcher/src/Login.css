@@ -6212,3 +6212,100 @@
 .li-lfg-stepper .li-lfg-stepper-input:focus {
   border-bottom-color: rgba(220, 195, 140, 0.55);
 }
+
+/* ---- Realm filter ---- */
+.li-lfg-realm-filter {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(11, 10, 11, 0.35);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.li-lfg-realm-tab {
+  --realm: 220, 195, 140;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 0 0 auto;
+  padding: 0.3rem 0.65rem 0.3rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: rgba(200, 190, 172, 0.7);
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition:
+    color 120ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.li-lfg-realm-tab--1 {
+  --realm: 214, 92, 82;
+}
+
+.li-lfg-realm-tab--2 {
+  --realm: 98, 146, 222;
+}
+
+.li-lfg-realm-tab--3 {
+  --realm: 104, 186, 112;
+}
+
+.li-lfg-realm-tab img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  opacity: 0.55;
+  filter: grayscale(0.6);
+  transition:
+    opacity 120ms ease,
+    filter 120ms ease;
+}
+
+.li-lfg-realm-tab em {
+  min-width: 1.1rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(200, 190, 172, 0.65);
+  font-size: 0.66rem;
+  font-style: normal;
+  line-height: 1.1rem;
+  text-align: center;
+}
+
+.li-lfg-realm-tab:hover {
+  color: rgba(240, 233, 221, 0.92);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.li-lfg-realm-tab:hover img {
+  opacity: 0.85;
+}
+
+.li-lfg-realm-tab.is-active {
+  border-color: rgba(var(--realm), 0.45);
+  background: rgba(var(--realm), 0.12);
+  color: rgba(244, 238, 226, 0.97);
+}
+
+.li-lfg-realm-tab.is-active img {
+  opacity: 1;
+  filter: none;
+}
+
+.li-lfg-realm-tab.is-active em {
+  background: rgba(var(--realm), 0.3);
+  color: rgba(250, 245, 236, 0.95);
+}
+
+.li-lfg-realm-tab:focus-visible {
+  outline: 1px solid rgba(var(--realm), 0.7);
+  outline-offset: 1px;
+}

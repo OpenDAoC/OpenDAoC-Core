@@ -88,6 +88,17 @@ const REALM_ICON_PATHS: Record<number, string> = {
   3: "/client/realm/hibernia.webp",
 };
 
+const REALM_FILTER_KEY = "bt.lfg.realmFilter";
+
+function readRealmFilter(): number {
+  try {
+    const value = Number(window.localStorage.getItem(REALM_FILTER_KEY));
+    return value >= 1 && value <= 3 ? value : 0;
+  } catch {
+    return 0;
+  }
+}
+
 function getRealmName(realm: number): string {
   return REALM_NAMES[realm] || "Unknown realm";
 }
@@ -288,11 +299,28 @@ export default function LauncherLfgListings() {
   const pendingApplications = selectedPosting
     ? getPendingApplications(selectedPosting)
     : [];
+  const [realmFilter, setRealmFilterState] = React.useState(readRealmFilter);
+  const setRealmFilter = (realm: number) => {
+    setRealmFilterState(realm);
+    try {
+      window.localStorage.setItem(REALM_FILTER_KEY, String(realm));
+    } catch {
+      // Filter still works for this session.
+    }
+  };
+  const realmCounts = React.useMemo(() => {
+    const counts: Record<number, number> = { 1: 0, 2: 0, 3: 0 };
+    for (const posting of postings)
+      counts[posting.realm] = (counts[posting.realm] || 0) + 1;
+    return counts;
+  }, [postings]);
+
   const prioritizedPostings = React.useMemo(() => {
     const attentionPostings: LfgPosting[] = [];
     const regularPostings: LfgPosting[] = [];
 
     for (const posting of postings) {
+      if (realmFilter && posting.realm !== realmFilter) continue;
       const hasNewApplication =
         posting.isOwnPosting === true &&
         getPendingApplicationCount(posting) > 0;
@@ -301,7 +329,7 @@ export default function LauncherLfgListings() {
     }
 
     return [...attentionPostings, ...regularPostings];
-  }, [postings]);
+  }, [postings, realmFilter]);
 
   React.useEffect(() => {
     if (!selectedPosting) return;
@@ -482,6 +510,31 @@ export default function LauncherLfgListings() {
         </div>
       </header>
 
+      <div
+        className="li-lfg-realm-filter"
+        role="tablist"
+        aria-label="Filter by realm"
+      >
+        {[0, 1, 2, 3].map((realm) => {
+          const count = realm ? realmCounts[realm] || 0 : postings.length;
+          const icon = realm ? getRealmIconPath(realm) : undefined;
+          return (
+            <button
+              type="button"
+              role="tab"
+              key={realm}
+              aria-selected={realmFilter === realm}
+              className={`li-lfg-realm-tab li-lfg-realm-tab--${realm}${realmFilter === realm ? " is-active" : ""}`}
+              onClick={() => setRealmFilter(realm)}
+            >
+              {icon && <img src={icon} alt="" draggable={false} />}
+              <span>{realm ? getRealmName(realm) : "All realms"}</span>
+              <em>{count}</em>
+            </button>
+          );
+        })}
+      </div>
+
       <div className="li-lfg-listings-body">
         {isLoading ? (
           <div className="li-lfg-listings-empty">
@@ -500,6 +553,17 @@ export default function LauncherLfgListings() {
               onClick={() => setCreateOpen(true)}
             >
               Start one
+            </button>
+          </div>
+        ) : prioritizedPostings.length === 0 ? (
+          <div className="li-lfg-listings-empty">
+            <p>No {getRealmName(realmFilter)} groups right now.</p>
+            <button
+              type="button"
+              className="li-lfg-create-btn"
+              onClick={() => setRealmFilter(0)}
+            >
+              Show all realms
             </button>
           </div>
         ) : (
