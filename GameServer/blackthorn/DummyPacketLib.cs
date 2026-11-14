@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -42,6 +42,8 @@ namespace DOL.GS
         public List<DummyPacketSound> Sounds { get; } = new();
 
         public List<DummyTimerWindow> TimerWindows { get; } = new();
+
+        public List<(string Caption, List<string> Lines)> CustomTextWindows { get; } = new();
 
         public List<ushort> TargetObjectIds { get; } = new();
 
@@ -210,7 +212,7 @@ namespace DOL.GS
         public void SendUpdatePlayerSkills(bool updateInternalCache) { }
         public void SendNonHybridSpellLines(bool updateInternalCache) { }
         public void SendUpdateWeaponAndArmorStats() { }
-        public void SendCustomTextWindow(string caption, IList<string> text) { }
+        public void SendCustomTextWindow(string caption, IList<string> text) { if (Capture) CustomTextWindows.Add((caption, text == null ? new List<string>() : new List<string>(text))); }
         public void SendEncumbrance() { }
         public void SendAddFriends(string[] friendNames) { }
         public void SendRemoveFriends(string[] friendNames) { }
