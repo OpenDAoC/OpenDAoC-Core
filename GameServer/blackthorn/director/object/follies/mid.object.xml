@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<objects visibility="live">
+<objects visibility="draft">
     <!-- Chapter 1, Vale of Mularn: Gularg's stables and the hobgoblin hill. Models from worldobject (fence 4222, haystack 3480, cart 3406). -->
     <object id="follies-mid-01-goat-pen" name="chewed goat pen" model="4222" regionId="240" x="803950" y="722180" z="4688" heading="1024">
         <examine>A goat pen. The fence is whole, which has never once stopped Snorri. There are tooth marks all along the top rail, and the notice saying "Do Not Eat The Pen" has been eaten.</examine>

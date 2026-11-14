@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live"
+<npc visibility="draft"
      id="follies-mid-bjarki"
      version="1"
      name="Bjarki the Adequate"

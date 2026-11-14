@@ -4,7 +4,7 @@
      fence 3400, tent 3401, Forge 478, cart 3405, Bandit Chest 1596, large pile of smoldering rubble 3849)
      plus Desk and Chair Prop 3559 (desk_prop.nif; housing chairs such as 1348 draw as loot bags when placed as
      world objects, their chair NIF is only the HouseItem column); z copied from the nearest mob row. -->
-<objects visibility="live">
+<objects visibility="draft">
     <object id="follies-alb-01-haystack" name="haystack" model="3480" regionId="239" x="560700" y="511300" z="2280" heading="1024">
         <examine>An ordinary Cotswold haystack. Something inside it sniffs at you, then turns its back with great dignity.</examine>
     </object>
