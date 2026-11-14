@@ -222,6 +222,8 @@ namespace DOL.GS.Bots
             {
                 objective.Forced = true;
                 objective.Phase = BotObjectivePhase.Attacking;
+                objective.AttackStartedAt = GameLoop.GameLoopTime;
+                AutoBotObjectiveNews.Add(objective, $"{objective.Name}: attack forced by a GM with {objective.Arrived}/{objective.Participants} bots at the rally");
             }
         });
 
@@ -391,6 +393,10 @@ namespace DOL.GS.Bots
                 }
                 if (objective.Phase == BotObjectivePhase.Gathering && objective.ReadyToAttack(now))
                     objective.Phase = BotObjectivePhase.Attacking;
+                // Before the siege planner runs: its wait-for-the-ram window counts from here. However the attack
+                // began (rally quorum, /autobot objective force), a missing start made that window long over.
+                if (objective.Phase == BotObjectivePhase.Attacking && objective.AttackStartedAt == 0)
+                    objective.AttackStartedAt = now;
                 bool done = objective.Keep != null ? objective.Keep.Realm == objective.Realm
                     : !objective.Target.IsAlive || objective.Target.ObjectState != GameObject.eObjectState.Active;
                 if (objective.Siege)
@@ -407,8 +413,6 @@ namespace DOL.GS.Bots
                     objective.Phase = BotObjectivePhase.Complete;
                 if (objective.Phase != before)
                 {
-                    if (objective.Phase == BotObjectivePhase.Attacking)
-                        objective.AttackStartedAt = now;
                     AutoBotObjectiveNews.Add(objective, PhaseNews(objective, before, now));
                     if (objective.Phase == BotObjectivePhase.Complete && objective.Loop && BotSiegeObjective.Next(objective) is AutoBotObjective next)
                         (replacements ??= new()).Add(((int) objective.Realm, next));
