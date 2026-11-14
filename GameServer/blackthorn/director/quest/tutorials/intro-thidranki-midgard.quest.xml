@@ -208,5 +208,10 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="epic" money="1000" realmPoints="0" bountyPoints="0" />
+    <rewards experience="epic" money="1000" realmPoints="0" bountyPoints="0">
+        <item itemId="weak_draught_of_subsistence_buff2" count="1" />
+        <item itemId="improved_draught_of_power2" count="1" />
+        <item itemId="improved_draught_of_endurance2" count="1" />
+        <item itemId="improved_draught_of_healing2" count="1" />
+    </rewards>
 </quest>
