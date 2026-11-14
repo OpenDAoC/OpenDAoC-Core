@@ -2598,7 +2598,11 @@ namespace DOL.GS.Spells
 				playerCaster = m_caster as GamePlayer;
 
 			if (m_spellLine.KeyName is GlobalSpellsLines.Item_Effects && m_spellItem != null)
+			{
 				spellLevel = m_spellItem.Template.LevelRequirement > 0 ? m_spellItem.Template.LevelRequirement : m_spellItem.Level;
+				// [BT] A bolstered player's procs and charges hit like their scaled level.
+				spellLevel = BolsterItemSpells.GetSpellLevel(playerCaster, m_spellItem, spellLevel);
+			}
 			else if (m_spellLine.KeyName is GlobalSpellsLines.Realm_Spells or GlobalSpellsLines.Reserved_Spells || playerCaster == null)
 				spellLevel = m_caster.EffectiveLevel; // NPCs go there too.
 			else

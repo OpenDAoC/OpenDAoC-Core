@@ -459,7 +459,7 @@ namespace DOL.GS
             return "Magical effects require this item to be lower than purple con to you.";
         }
 
-        private static bool IsPotion(DbInventoryItem item)
+        public static bool IsPotion(DbInventoryItem item)
         {
             return item.Object_Type == (int)eObjectType.Magical &&
                    (item.Item_Type == (int)eInventorySlot.FirstBackpack || item.Item_Type == 41);
@@ -891,6 +891,17 @@ namespace DOL.GS
 
                 SpellCrafting.AppendSpellcraftEnhancementDelveInfo(output, client.Player, this);
 
+                // [BT] The proc and charge numbers below are already the bolstered ones.
+                if (ProcSpellID != 0 || ProcSpellID1 != 0 || SpellID != 0 || SpellID1 != 0)
+                {
+                    string bolsterLine = BolsterItemSpells.GetDelveLine(client.Player, this);
+                    if (bolsterLine != null)
+                    {
+                        output.Add(bolsterLine);
+                        output.Add(" ");
+                    }
+                }
+
 
                 #region Proc1
                 if (ProcSpellID != 0)
@@ -909,7 +920,7 @@ namespace DOL.GS
                     SpellLine line = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
                     if (line != null)
                     {
-                        Spell procSpell = SkillBase.FindSpell(ProcSpellID, line);
+                        Spell procSpell = BolsterItemSpells.GetScaledSpell(client.Player, this, SkillBase.FindSpell(ProcSpellID, line));
 
                         if (procSpell != null)
                         {
@@ -957,7 +968,7 @@ namespace DOL.GS
                     SpellLine line = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
                     if (line != null)
                     {
-                        Spell procSpell = SkillBase.FindSpell(ProcSpellID1, line);
+                        Spell procSpell = BolsterItemSpells.GetScaledSpell(client.Player, this, SkillBase.FindSpell(ProcSpellID1, line));
 
                         if (procSpell != null)
                         {
@@ -994,7 +1005,7 @@ namespace DOL.GS
                     SpellLine chargeEffectsLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
                     if (chargeEffectsLine != null)
                     {
-                        Spell spell = SkillBase.FindSpell(SpellID, chargeEffectsLine);
+                        Spell spell = BolsterItemSpells.GetScaledSpell(client.Player, this, SkillBase.FindSpell(SpellID, chargeEffectsLine));
                         if (spell != null)
                         {
                             ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(client.Player, spell, chargeEffectsLine);
@@ -1033,7 +1044,7 @@ namespace DOL.GS
                     SpellLine chargeEffectsLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
                     if (chargeEffectsLine != null)
                     {
-                        Spell spell = SkillBase.FindSpell(SpellID1, chargeEffectsLine);
+                        Spell spell = BolsterItemSpells.GetScaledSpell(client.Player, this, SkillBase.FindSpell(SpellID1, chargeEffectsLine));
                         if (spell != null)
                         {
                             ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(client.Player, spell, chargeEffectsLine);

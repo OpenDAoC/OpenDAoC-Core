@@ -725,6 +725,12 @@ namespace DOL.GS.ServerProperties
         public static int THIDRANKI_WALL_RESIST;
 
         /// <summary>
+        /// [BT] Scale item procs and charges for bolstered players (Thidranki, Old Frontiers).
+        /// </summary>
+        [ServerProperty("blackthorn", "bolster_scale_item_spells", "Scale item procs and charges up for bolstered players (Thidranki, Old Frontiers)", true)]
+        public static bool BOLSTER_SCALE_ITEM_SPELLS;
+
+        /// <summary>
         /// Sets the disabled commands for the server split by ;
         /// </summary>
         [ServerProperty("server", "disabled_commands", "Serialized list of disabled commands separated by semi-colon, example /realm;/toon;/quit", "")]

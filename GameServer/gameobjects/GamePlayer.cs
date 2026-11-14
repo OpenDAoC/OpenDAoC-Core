@@ -8610,6 +8610,9 @@ namespace DOL.GS
                 spell = SkillBase.FindSpell(useItem.SpellID1, chargeEffectLine);
             }
 
+            // [BT] Bolster scales charges like it scales the rest of the player.
+            spell = BolsterItemSpells.GetScaledSpell(this, useItem, spell);
+
             if (spell != null)
             {
                 GameLiving target = TargetObject as GameLiving;
@@ -8631,7 +8634,7 @@ namespace DOL.GS
 
                         if (spell.SubSpellID > 0)
                         {
-                            Spell subspell = SkillBase.GetSpellByID(spell.SubSpellID);
+                            Spell subspell = BolsterItemSpells.GetScaledSpell(this, useItem, SkillBase.GetSpellByID(spell.SubSpellID));
                             if (subspell != null)
                             {
                                 ISpellHandler subSpellHandler = ScriptMgr.CreateSpellHandler(this, subspell, chargeEffectLine);
@@ -11347,7 +11350,8 @@ namespace DOL.GS
             // AND exclude zone-restricted effects (they manage themselves)
             var effectsToCancel = effectListComponent.GetSpellEffects()
                 .Where(e => e.SpellHandler?.Spell != null
-                         && !excludedSpellIds.Contains(e.SpellHandler.Spell.ID)
+                         // A bolster-scaled charge buff must not outlive the bolster.
+                         && (!excludedSpellIds.Contains(e.SpellHandler.Spell.ID) || BolsterItemSpells.IsScaled(e.SpellHandler.Spell))
                          && e is not IZoneRestricted)
                 .ToList();
 

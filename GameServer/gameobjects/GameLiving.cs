@@ -980,6 +980,10 @@ namespace DOL.GS
 						}
 					}
 
+					// [BT] Bolster scales procs like it scales the rest of the player.
+					if (ad.Attacker is GamePlayer procPlayer)
+						procSpell = BolsterItemSpells.GetScaledSpell(procPlayer, weapon, procSpell);
+
 					ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(ad.Attacker, procSpell, spellLine);
 
 					if (spellHandler != null)
@@ -1052,6 +1056,10 @@ namespace DOL.GS
 				spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
 
 			spell = DarknessFallsMerchantDropService.GetLevelScaledProcSpell(armor, spell);
+
+			// [BT] Bolster scales reactive procs too.
+			if (this is GamePlayer armorPlayer)
+				spell = BolsterItemSpells.GetScaledSpell(armorPlayer, armor, spell);
 
 			if (spell.Target is eSpellTarget.ENEMY && !IsWithinRadius(attacker, ReactiveProcRange))
 				return;
