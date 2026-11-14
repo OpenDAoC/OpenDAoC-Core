@@ -4,6 +4,7 @@
        version="1"
        name="The Saga of Bjarki III: Bjarki Holds the Road"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="follies-mid-bjarki"
        minLevel="15"
        maxLevel="50"

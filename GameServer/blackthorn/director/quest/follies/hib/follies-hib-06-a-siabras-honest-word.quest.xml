@@ -4,6 +4,7 @@
        version="1"
        name="A Satire Most Unkind VI: A Siabra's Honest Word"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="4aa7c3b1-1ce2-4094-bcc9-449c5c883ca6"
        minLevel="30"
        maxLevel="50"

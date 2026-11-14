@@ -4,6 +4,7 @@
        version="1"
        name="A Satire Most Unkind IV: A Bandit of Taste"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6"
        minLevel="20"
        maxLevel="50"

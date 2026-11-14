@@ -4,6 +4,7 @@
        version="1"
        name="A Satire Most Unkind II: Feet Without a Poem"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="23d1fb0f-ec86-48c3-97dc-bff190550e50"
        minLevel="10"
        maxLevel="50"

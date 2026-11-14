@@ -4,6 +4,7 @@
        version="6"
        name="The Pendragon Oath VIII: Camlann Remembered"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="lore-alb-elidyr"
        minLevel="40"

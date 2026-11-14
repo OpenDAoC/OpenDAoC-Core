@@ -4,6 +4,7 @@
        version="1"
        name="The Late King's Effects 6: Spear, Royal, Some Assembly Required"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="follies-alb-ambrose"
        minLevel="30"
        maxLevel="50"

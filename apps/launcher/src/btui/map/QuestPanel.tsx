@@ -31,7 +31,7 @@ const TAB_LABEL_ACTIVE = "ysabeauBold relative truncate text-btgold";
 // Only quests the player is actually on can drive a heatmap, and they are the
 // only ones spread across zones - every other category is already one zone.
 const CURRENT_QUESTS_CATEGORY = "Current Quests";
-// Realm Chronicle rows: a thin gold edge and parchment-coloured name.
+// Storyline rows (Realm Chronicles, Realm Follies) get a thin gold edge; lore rows also a parchment-coloured name.
 const LORE_ROW_ACCENT = "shadow-[inset_2px_0_0_#8a7444]";
 const LORE_NAME_COLOR = "text-[#d9c8a0]";
 
@@ -634,7 +634,9 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                           )}
                           <div
                             className={`flex w-full items-center gap-1.5 border-b border-neutral-900 bg-black/55 pr-2 transition-colors last:border-b-0 hover:bg-neutral-900 ${
-                              isLoreQuest(quest) ? LORE_ROW_ACCENT : ""
+                              isLoreQuest(quest) || quest.storyline
+                                ? LORE_ROW_ACCENT
+                                : ""
                             }`}
                             onContextMenu={(event) =>
                               openQuestContextMenu(quest, event)
@@ -656,6 +658,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                                   ? "opacity-60"
                                   : ""
                               }`}
+                              title={quest.storyline}
                             >
                               <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
                                 {isQuestReadyToFinish(quest) ? (
@@ -691,12 +694,25 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                               </span>
                               <span className="min-w-0 flex-1 truncate">
                                 {quest.name}{" "}
-                                {category.name !== "Introduction" && (
-                                  <span className={quest.nameColor}>
-                                    (Lvl. {quest.recommendedLevel})
+                                {category.name !== "Introduction" &&
+                                  !quest.storyline && (
+                                    <span className={quest.nameColor}>
+                                      (Lvl. {quest.recommendedLevel})
+                                    </span>
+                                  )}
+                                <QuestStepCount quest={quest} />
+                                {quest.storyline && (
+                                  <span className="block truncate text-[11px] leading-tight text-[#c9a65a]/80">
+                                    {quest.storyline}
+                                    {category.name !== "Introduction" && (
+                                      <span
+                                        className={`ml-1.5 ${quest.nameColor ?? ""}`}
+                                      >
+                                        Lvl. {quest.recommendedLevel}
+                                      </span>
+                                    )}
                                   </span>
                                 )}
-                                <QuestStepCount quest={quest} />
                               </span>
                             </div>
                             {!allowHeatmaps && (

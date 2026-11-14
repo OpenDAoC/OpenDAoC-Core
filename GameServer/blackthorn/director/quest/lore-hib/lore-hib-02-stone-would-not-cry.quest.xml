@@ -4,6 +4,7 @@
        version="5"
        name="The Four Treasures II: The Stone That Would Not Cry"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="lore-hib-daithi-tirnambeo"
        minLevel="10"

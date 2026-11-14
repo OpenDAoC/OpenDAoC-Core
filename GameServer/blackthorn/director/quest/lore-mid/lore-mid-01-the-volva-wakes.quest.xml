@@ -4,6 +4,7 @@
        version="3"
        name="The Volva Wakes"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="lore-mid-asvor-mularn"
        minLevel="5"

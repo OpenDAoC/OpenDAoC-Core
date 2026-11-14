@@ -31,7 +31,8 @@ export const shouldAutoRevealQuest = (quest?: Quest) =>
   !quest ||
   !!quest.playerHas ||
   !!quest.isFinished ||
-  quest.category === "Epic";
+  quest.category === "Epic" ||
+  !!quest.storyline;
 
 const QuestDetailView: React.FC<QuestDetailViewProps> = ({
   selectedQuest,

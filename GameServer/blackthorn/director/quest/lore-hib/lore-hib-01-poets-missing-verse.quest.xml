@@ -4,6 +4,7 @@
        version="3"
        name="The Four Treasures I: The Poet's Missing Verse"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="lore-hib-ciarnat-magmell"
        minLevel="5"

@@ -4,6 +4,7 @@
        version="1"
        name="The Saga of Bjarki VIII: The Saga-Engine"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="follies-mid-sigvor"
        minLevel="40"
        maxLevel="50"

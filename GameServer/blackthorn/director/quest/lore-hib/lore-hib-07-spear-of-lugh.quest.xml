@@ -4,6 +4,7 @@
        version="4"
        name="The Four Treasures VII: Spear of Lugh"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="ce6b19ab-325d-4ac4-adde-154d6858728c"
        minLevel="35"

@@ -4,6 +4,7 @@
        version="3"
        name="The Four Treasures VI: Night of the Siabra"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="lore-hib-sadhbh"
        minLevel="30"

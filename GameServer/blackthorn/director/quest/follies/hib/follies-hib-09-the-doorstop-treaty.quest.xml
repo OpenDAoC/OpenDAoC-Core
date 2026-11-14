@@ -4,6 +4,7 @@
        version="1"
        name="A Satire Most Unkind IX: The Doorstop Treaty"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="5be79466-87cc-4d51-be10-41a29b6a1cd6"
        minLevel="45"
        maxLevel="50"

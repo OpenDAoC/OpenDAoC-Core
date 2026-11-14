@@ -4,6 +4,7 @@
        version="4"
        name="The Spinner's Mockery"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="lore-mid-thordis"
        minLevel="15"

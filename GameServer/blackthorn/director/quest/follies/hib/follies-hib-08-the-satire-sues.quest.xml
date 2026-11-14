@@ -4,6 +4,7 @@
        version="1"
        name="A Satire Most Unkind VIII: The Satire Sues"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="b43faabb-b8a0-4af4-80ea-253c2110ca3a"
        minLevel="40"
        maxLevel="50"

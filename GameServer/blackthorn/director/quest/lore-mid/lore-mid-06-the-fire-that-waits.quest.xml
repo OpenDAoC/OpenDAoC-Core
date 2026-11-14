@@ -4,6 +4,7 @@
        version="4"
        name="The Fire That Waits"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="f8838a76-ebd6-4632-be6d-040b0fd465a9"
        minLevel="30"

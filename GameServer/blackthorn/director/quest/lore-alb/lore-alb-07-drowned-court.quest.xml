@@ -4,6 +4,7 @@
        version="4"
        name="The Pendragon Oath VII: The Drowned Court"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="a5b3e44e-a322-4ccb-bc1c-aa0fb7b10f9c"
        minLevel="35"

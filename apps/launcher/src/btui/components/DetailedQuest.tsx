@@ -173,8 +173,14 @@ export default function DetailedQuest({
               className={`text-[13px] leading-none mt-0.5 ${quest.nameColor ?? "text-neutral-500"}`}
             >
               Lvl. {quest.recommendedLevel}
-              {isLoreQuest(quest) && (
-                <span className="text-[#b59c63]"> · Realm Chronicle</span>
+              {quest.storyline ? (
+                <span className="ml-1.5 text-[#c9a65a]/80">
+                  {quest.storyline}
+                </span>
+              ) : (
+                isLoreQuest(quest) && (
+                  <span className="text-[#b59c63]"> · Realm Chronicle</span>
+                )
               )}
             </div>
           )}

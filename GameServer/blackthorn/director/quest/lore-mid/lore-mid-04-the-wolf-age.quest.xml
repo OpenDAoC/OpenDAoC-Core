@@ -4,6 +4,7 @@
        version="5"
        name="The Wolf-Age"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="lore-mid-ulfar"
        minLevel="20"

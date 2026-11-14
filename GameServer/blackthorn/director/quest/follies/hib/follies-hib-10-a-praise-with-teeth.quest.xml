@@ -4,6 +4,7 @@
        version="1"
        name="A Satire Most Unkind X: A Praise with Teeth"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="follies-hib-grainne"
        minLevel="50"
        maxLevel="50"

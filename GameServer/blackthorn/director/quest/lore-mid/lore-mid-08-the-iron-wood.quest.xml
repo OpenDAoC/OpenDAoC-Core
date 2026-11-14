@@ -4,6 +4,7 @@
        version="5"
        name="The Iron Wood"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="lore-mid-thjodolf"
        minLevel="40"

@@ -1296,6 +1296,7 @@ namespace DOL.GS
                 Zone = Zone,
                 ZoneId = ZoneId,
                 Category = Category,
+                Storyline = Storyline,
                 Markers = markers ?? EmptyMarkers,
                 FinalRewards = FinalRewards,
                 OptionalRewards = OptionalRewards
@@ -1346,6 +1347,7 @@ namespace DOL.GS
             Zone = quest.Zone?.Description;
             ZoneId = quest.Zone?.ID;
             Category = quest.Category;
+            Storyline = (quest as global::Blackthorn.GS.QuestDirector.QuestDirectorJournalQuest)?.Storyline;
 
             FinalRewards = GetCachedQuestRewardItems(quest, optional: false);
             OptionalRewards = GetCachedQuestRewardItems(quest, optional: true);
@@ -1767,6 +1769,8 @@ namespace DOL.GS
             set;
         }
         public bool IsTimeTrial { get; set; }
+        /// <summary>Quest Director chain name; BTMap labels the quest with it.</summary>
+        public string Storyline { get; set; }
         public bool IsAreaQuest
         {
             get;

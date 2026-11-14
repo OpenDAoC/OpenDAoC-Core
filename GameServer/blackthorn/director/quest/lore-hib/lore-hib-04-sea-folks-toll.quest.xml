@@ -4,6 +4,7 @@
        version="5"
        name="The Four Treasures IV: The Sea-Folk's Toll"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="7cf73c97-84d6-421d-b6b2-883707aefbb6"
        minLevel="20"

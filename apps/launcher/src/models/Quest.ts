@@ -25,6 +25,8 @@ export class Quest {
   customDesign?: string;
   type?: string;
   isTimeTrial?: boolean;
+  // Quest Director chain name (e.g. "Realm Follies"); such quests get a small accent in BTMap.
+  storyline?: string;
   questType?: string;
   isAreaQuest?: boolean;
 

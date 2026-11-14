@@ -4,6 +4,7 @@
        version="1"
        name="The Saga of Bjarki VII: The Jotun Who Liked Riddles"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="follies-mid-sigvor"
        minLevel="35"
        maxLevel="50"

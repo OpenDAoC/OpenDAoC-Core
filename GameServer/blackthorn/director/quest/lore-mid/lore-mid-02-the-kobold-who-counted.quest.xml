@@ -4,6 +4,7 @@
        version="5"
        name="The Kobold Who Counted"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="6d54eda9-b75a-40a8-8bbc-8ef13ca01de6"
        minLevel="10"

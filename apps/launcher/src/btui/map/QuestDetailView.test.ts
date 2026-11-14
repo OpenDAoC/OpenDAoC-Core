@@ -14,6 +14,17 @@ describe("QuestDetailView exploration reveal", () => {
     ).toBe(true);
   });
 
+  it("auto reveals available storyline quests listed under their zone", () => {
+    expect(
+      shouldAutoRevealQuest({
+        category: "Journal",
+        storyline: "Realm Follies",
+        playerHas: false,
+        isFinished: false,
+      } as Quest),
+    ).toBe(true);
+  });
+
   it("still conceals ordinary unexplored available quests", () => {
     expect(
       shouldAutoRevealQuest({

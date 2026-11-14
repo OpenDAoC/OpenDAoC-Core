@@ -4,6 +4,7 @@
        version="5"
        name="The Pendragon Oath IX: The Dragon's Witness"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="c8a03e0b-cf81-4a84-94dc-f4d551c1e76e"
        minLevel="45"

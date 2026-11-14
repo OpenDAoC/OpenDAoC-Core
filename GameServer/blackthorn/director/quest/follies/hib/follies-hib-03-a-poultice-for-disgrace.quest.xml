@@ -4,6 +4,7 @@
        version="1"
        name="A Satire Most Unkind III: A Poultice for Disgrace"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="d0666e4f-9fd5-4349-af0b-b35c011eeadd"
        minLevel="15"
        maxLevel="50"

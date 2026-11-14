@@ -4,6 +4,7 @@
        version="4"
        name="The Pendragon Oath VI: The Glass Isle"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="9cb0f364-00bb-43f5-bdc3-672c9dbe93ff"
        minLevel="30"

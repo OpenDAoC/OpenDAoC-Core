@@ -218,6 +218,7 @@ public sealed class QuestDirectorJournalQuest : PlayerRewardQuestProgress, IQues
     public string QuestInstanceIdentity => $"quest-director:{_runtime.QuestId}";
     internal string DirectorQuestId => _runtime.QuestId;
     public override string Name { get => _runtime.BoundDefinition.Name; set { } }
+    public string Storyline => string.IsNullOrEmpty(_runtime.BoundDefinition.Storyline) ? null : _runtime.BoundDefinition.Storyline;
     public override int Level { get => Math.Clamp(_runtime.BoundDefinition.MinLevel, 1, 50); set { } }
     public override int Step { get => Math.Max(1, IndexOfCurrentStep() + 1); set { } }
     public override string Story => QuestDirectorJournalService.BuildDescription(_runtime);

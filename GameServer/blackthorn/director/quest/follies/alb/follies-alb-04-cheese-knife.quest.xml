@@ -4,6 +4,7 @@
        version="1"
        name="The Late King's Effects 4: Dagger, Royal, Used for Cheese"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="follies-alb-ambrose"
        minLevel="20"
        maxLevel="50"

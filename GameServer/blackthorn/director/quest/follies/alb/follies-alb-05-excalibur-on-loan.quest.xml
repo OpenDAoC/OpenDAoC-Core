@@ -4,6 +4,7 @@
        version="1"
        name="The Late King's Effects 5: Sword, Royal, On Loan to a Lake"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="follies-alb-ambrose"
        minLevel="25"
        maxLevel="50"

@@ -4,6 +4,7 @@
        version="6"
        name="The Dark Elves' Price"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="1414d64a-5a4d-44e3-b78d-33fe358949f5"
        minLevel="35"

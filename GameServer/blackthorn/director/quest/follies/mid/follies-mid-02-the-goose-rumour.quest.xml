@@ -4,6 +4,7 @@
        version="1"
        name="The Saga of Bjarki II: The Goose Rumour"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="follies-mid-sigvor"
        minLevel="10"
        maxLevel="50"

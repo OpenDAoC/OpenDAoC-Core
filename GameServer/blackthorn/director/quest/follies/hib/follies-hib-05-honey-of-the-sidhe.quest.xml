@@ -4,6 +4,7 @@
        version="1"
        name="A Satire Most Unkind V: Honey of the Sidhe"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="528dc314-1f20-4a88-bf77-d20332ad4362"
        minLevel="25"
        maxLevel="50"

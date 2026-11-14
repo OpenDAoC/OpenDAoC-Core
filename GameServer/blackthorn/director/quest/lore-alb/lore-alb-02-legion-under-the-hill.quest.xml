@@ -4,6 +4,7 @@
        version="5"
        name="The Pendragon Oath II: The Legion Under the Hill"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="lore-alb-aldwyn"
        minLevel="10"

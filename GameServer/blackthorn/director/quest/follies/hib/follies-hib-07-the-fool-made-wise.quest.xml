@@ -4,6 +4,7 @@
        version="1"
        name="A Satire Most Unkind VII: The Fool Made Wise"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="dff3789d-23e6-42e9-b85a-9598821c1c9e"
        minLevel="35"
        maxLevel="50"

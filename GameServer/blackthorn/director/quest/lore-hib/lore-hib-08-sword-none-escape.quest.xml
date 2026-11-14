@@ -4,6 +4,7 @@
        version="4"
        name="The Four Treasures VIII: The Sword That None Escape"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="30f54d78-54e4-4194-b276-b895a2ceec4e"
        minLevel="40"

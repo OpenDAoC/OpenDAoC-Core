@@ -95,6 +95,7 @@ public static class QuestDirectorXmlLoader
         return new(visibility, id, Int(root,"version",1,1,int.MaxValue,path), name, Text(root.Element("summary")), Text(root.Element("story")), Int(root,"minLevel",1,1,50,path), Int(root,"maxLevel",50,1,50,path), Int(root,"repeatLimit",1,0,int.MaxValue,path), startNpc, ParseItems(root.Element("items"),path), ParseConditions(root.Element("eligibility"),path), onAccept, onDecline, steps, rewards, onAbandon, state, path, root.Element("spells") is XElement spells ? SpellDirectorXmlLoader.ParseContainer(spells, path) : SpellDirectorDefinitionExtensions.Empty)
         {
             Category = Optional(root, "category", "Epic").Trim(),
+            Storyline = Optional(root, "storyline", string.Empty).Trim(),
             Design = Optional(root, "design", string.Empty).Trim(),
             Notes = Text(root.Element("notes")),
             NextQuestId = Optional(root, "nextQuestId", string.Empty).Trim(),

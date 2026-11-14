@@ -4,6 +4,7 @@
        version="5"
        name="The Pendragon Oath X: The Once and Future Oath"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="lore-alb-wenna"
        minLevel="50"

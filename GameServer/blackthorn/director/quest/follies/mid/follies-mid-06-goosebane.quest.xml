@@ -4,6 +4,7 @@
        version="1"
        name="The Saga of Bjarki VI: Goosebane"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="follies-mid-bjarki"
        minLevel="30"
        maxLevel="50"

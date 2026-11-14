@@ -185,6 +185,7 @@ public static class QuestDirectorOfferService
             steps,
             markers);
         availableQuest.Category = template.Category;
+        availableQuest.Storyline = string.IsNullOrEmpty(offer.Storyline) ? null : offer.Storyline;
         return availableQuest;
     }
 

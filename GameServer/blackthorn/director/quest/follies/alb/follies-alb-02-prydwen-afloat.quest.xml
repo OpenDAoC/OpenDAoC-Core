@@ -4,6 +4,7 @@
        version="1"
        name="The Late King's Effects 2: Ship, One, Does Not Float"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="follies-alb-ambrose"
        minLevel="10"
        maxLevel="50"

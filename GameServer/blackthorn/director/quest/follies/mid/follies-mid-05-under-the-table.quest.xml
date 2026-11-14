@@ -4,6 +4,7 @@
        version="1"
        name="The Saga of Bjarki V: Under the Table"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="follies-mid-sigvor"
        minLevel="25"
        maxLevel="50"

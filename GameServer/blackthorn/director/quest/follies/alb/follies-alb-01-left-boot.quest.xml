@@ -4,6 +4,7 @@
        version="1"
        name="The Late King's Effects 1: Boot, Royal, Left"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="follies-alb-ambrose"
        minLevel="5"
        maxLevel="50"

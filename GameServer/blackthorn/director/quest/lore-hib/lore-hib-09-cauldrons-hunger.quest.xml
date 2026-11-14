@@ -4,6 +4,7 @@
        version="5"
        name="The Four Treasures IX: The Cauldron's Hunger"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="lore-hib-lorcan"
        minLevel="45"

@@ -4,6 +4,7 @@
        version="5"
        name="Troll-Law"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="4ba1c242-4c2b-416b-bd82-1cafc24d767e"
        minLevel="45"

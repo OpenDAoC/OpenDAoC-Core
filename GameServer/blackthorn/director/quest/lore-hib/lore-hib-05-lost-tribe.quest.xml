@@ -4,6 +4,7 @@
        version="5"
        name="The Four Treasures V: The Lost Tribe"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="lore-hib-fearghal"
        minLevel="25"

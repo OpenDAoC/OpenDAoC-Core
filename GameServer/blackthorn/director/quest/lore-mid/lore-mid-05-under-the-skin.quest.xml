@@ -4,6 +4,7 @@
        version="5"
        name="Under the Skin"
        category="Journal"
+       storyline="Realm Chronicles"
        design="lore"
        startNpcId="d671a94d-f35f-40bd-b802-e9564f14d060"
        minLevel="25"

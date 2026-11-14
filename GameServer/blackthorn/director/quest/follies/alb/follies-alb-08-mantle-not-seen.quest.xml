@@ -4,6 +4,7 @@
        version="1"
        name="The Late King's Effects 8: Mantle, Royal, Not Seen"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="follies-alb-ambrose"
        minLevel="40"
        maxLevel="50"

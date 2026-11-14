@@ -4,6 +4,7 @@
        version="1"
        name="The Late King's Effects 9: Books, Borrowed, Very Overdue"
        category="Journal"
+       storyline="Realm Follies"
        startNpcId="follies-alb-ambrose"
        minLevel="45"
        maxLevel="50"
