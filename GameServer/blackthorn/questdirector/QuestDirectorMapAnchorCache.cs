@@ -97,7 +97,16 @@ internal static class QuestDirectorMapAnchorCache
                 for (int objectiveIndex = 0; objectiveIndex < step.Objectives.Count; objectiveIndex++)
                 {
                     QuestDirectorObjective objective = step.Objectives[objectiveIndex];
-                    if (objective == null || string.IsNullOrWhiteSpace(objective.Target)) continue;
+                    if (objective == null) continue;
+                    if (!string.IsNullOrWhiteSpace(objective.MapTarget))
+                    {
+                        if (objective.MapMatch.Equals("name", StringComparison.OrdinalIgnoreCase))
+                            names.Add(objective.MapTarget);
+                        else
+                            ids.Add(objective.MapTarget);
+                    }
+
+                    if (string.IsNullOrWhiteSpace(objective.Target)) continue;
                     if (objective.Type.Equals("kill", StringComparison.OrdinalIgnoreCase) &&
                         objective.Match.Equals("name", StringComparison.OrdinalIgnoreCase))
                     {

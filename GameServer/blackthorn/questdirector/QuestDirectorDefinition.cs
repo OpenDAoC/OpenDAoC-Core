@@ -67,7 +67,19 @@ public sealed record QuestDirectorNpcBehavior(string NpcId, string DirectorId, I
 public sealed record QuestDirectorTransition(string To, IReadOnlyList<QuestDirectorCondition> Conditions);
 
 public sealed record QuestDirectorCondition(string Type, string Name, string Value, int Count, int Radius, bool Negate);
-public sealed record QuestDirectorObjective(string Type, string Target, string ItemId, string AreaId, string Phrase, int Count, int DurationMs, string Prompt = "", string Match = "id");
+/// <summary>Objective matching data plus an optional map-only anchor that does not affect progression.</summary>
+public sealed record QuestDirectorObjective(
+    string Type,
+    string Target,
+    string ItemId,
+    string AreaId,
+    string Phrase,
+    int Count,
+    int DurationMs,
+    string Prompt = "",
+    string Match = "id",
+    string MapTarget = "",
+    string MapMatch = "id");
 public sealed record QuestDirectorAction(
     string Type,
     string Target,
@@ -823,6 +835,7 @@ public sealed class QuestDirectorRuntimeState
         if (!string.Equals(objective.Type, signal.Type, StringComparison.OrdinalIgnoreCase)) return false;
         string actualTarget = (objective.Type.Equals("kill", StringComparison.OrdinalIgnoreCase) ||
             objective.Type.Equals("interact-object", StringComparison.OrdinalIgnoreCase) ||
+            objective.Type.Equals("sit-object", StringComparison.OrdinalIgnoreCase) ||
             objective.Type.Equals("interact-npc", StringComparison.OrdinalIgnoreCase)) &&
             objective.Match.Equals("name", StringComparison.OrdinalIgnoreCase)
                 ? signal.TargetName
@@ -880,6 +893,7 @@ public sealed class QuestDirectorRuntimeState
         {
             "interact-npc" => $"Talk to {target}{count}.",
             "interact-object" => $"Interact with {target}{count}.",
+            "sit-object" => $"Sit by {target}{count}.",
             "whisper-npc" => $"Whisper ‘{objective.Phrase}’ to {target}{count}.",
             "kill" => string.IsNullOrWhiteSpace(objective.Target) ? $"Defeat {count} creatures." : $"Defeat {target}{count}.",
             "collect-item" => $"Collect {item}{count}.",

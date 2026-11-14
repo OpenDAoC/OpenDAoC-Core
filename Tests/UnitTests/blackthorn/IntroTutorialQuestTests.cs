@@ -43,6 +43,20 @@ public sealed class IntroTutorialQuestTests
     }
 
     [Theory]
+    [InlineData("intro-downlevel-albion", "brown bear")]
+    [InlineData("intro-downlevel-midgard", "venomspitter")]
+    [InlineData("intro-downlevel-hibernia", "red wolfhound")]
+    public void DownlevelColorCommandMapsTheTargetWithoutChangingCommandProgression(string questId, string mapTarget)
+    {
+        QuestDirectorObjective objective = Assert.Single(Load(questId).Steps.Single(step => step.Id == "color").Objectives);
+
+        Assert.Equal("use-command", objective.Type);
+        Assert.Equal("downlevel color", objective.Target);
+        Assert.Equal(mapTarget, objective.MapTarget);
+        Assert.Equal("name", objective.MapMatch);
+    }
+
+    [Theory]
     [InlineData("intro-enhancing-albion", "enhancer-maud-alb")]
     [InlineData("intro-enhancing-midgard", "enhancer-ottar-mid")]
     [InlineData("intro-enhancing-hibernia", "enhancer-brid-hib")]

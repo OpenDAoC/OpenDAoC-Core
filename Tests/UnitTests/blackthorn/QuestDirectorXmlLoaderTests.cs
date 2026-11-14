@@ -86,6 +86,42 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal("giver", behavior.NpcId); Assert.Empty(behavior.DirectorId); Assert.Equal(2, behavior.Events.Count);
     }
 
+    [Fact]
+    public void ParsesMapTargetSeparatelyFromCommandTarget()
+    {
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.Parse(Valid.Replace(
+            "<whisper-npc npcId=\"giver\" phrase=\"Oath\" />",
+            "<use-command command=\"downlevel color\" mapTarget=\"red wolfhound\" mapMatch=\"name\" />"));
+
+        QuestDirectorObjective objective = Assert.Single(definition.Steps[0].Objectives);
+        Assert.Equal("use-command", objective.Type);
+        Assert.Equal("downlevel color", objective.Target);
+        Assert.Equal("red wolfhound", objective.MapTarget);
+        Assert.Equal("name", objective.MapMatch);
+
+        QuestDirectorRuntimeState runtime = new(definition);
+        QuestDirectorProgressResult progress = runtime.ApplyObjectiveSignal(new QuestDirectorObjectiveSignal("use-command", "downlevel color"));
+        Assert.True(progress.Matched);
+        Assert.True(progress.StepCompleted);
+    }
+
+    [Fact]
+    public void ParsesSitObjectObjectiveAndRequiresItsEquippedItemSignal()
+    {
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.Parse(Valid.Replace(
+            "<whisper-npc npcId=\"giver\" phrase=\"Oath\" />",
+            "<sit-object target=\"campfire\" itemId=\"gurite_cloak\" />"));
+
+        QuestDirectorObjective objective = Assert.Single(definition.Steps[0].Objectives);
+        Assert.Equal("sit-object", objective.Type);
+        Assert.Equal("campfire", objective.Target);
+        Assert.Equal("gurite_cloak", objective.ItemId);
+
+        QuestDirectorRuntimeState runtime = new(definition);
+        Assert.False(runtime.ApplyObjectiveSignal(new("sit-object", "campfire")).Matched);
+        Assert.True(runtime.ApplyObjectiveSignal(new("sit-object", "campfire", ItemId: "gurite_cloak")).StepCompleted);
+    }
+
     [Fact] public void ParsesAuthorNotesWithoutExposingThemAsStory()
     {
         QuestDirectorDefinition definition = QuestDirectorXmlLoader.Parse(Valid.Replace(

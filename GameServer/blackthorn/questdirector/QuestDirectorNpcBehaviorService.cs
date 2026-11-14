@@ -261,6 +261,65 @@ public static class QuestDirectorNpcBehaviorService
         return Progress(player, new("interact-object", item.InternalID, TargetName: item.Name), null);
     }
 
+    /// <summary>Progress a sit-by-object objective when the player sits within interaction range of its target.</summary>
+    public static bool HandleSit(GamePlayer player)
+    {
+        if (player == null || !player.IsSitting || !Bindings.TryGetValue(player, out PlayerBindings bindings)) return false;
+
+        using var ownership = DirectorExecutionGate.For(player).Enter();
+        FlushEvents(player);
+        bool matched = false;
+        IReadOnlyList<QuestDirectorRuntimeState> runtimes = bindings.Snapshot;
+        for (int runtimeIndex = runtimes.Count - 1; runtimeIndex >= 0; runtimeIndex--)
+        {
+            QuestDirectorRuntimeState runtime = runtimes[runtimeIndex];
+            if (runtime.Status != QuestDirectorRuntimeStatus.Active) continue;
+
+            QuestDirectorStep step = runtime.CurrentStep;
+            if (step == null) continue;
+            for (int objectiveIndex = 0; objectiveIndex < step.Objectives.Count; objectiveIndex++)
+            {
+                QuestDirectorObjective objective = step.Objectives[objectiveIndex];
+                if (!objective.Type.Equals("sit-object", StringComparison.OrdinalIgnoreCase) ||
+                    !DirectorObjectRegistry.TryGetSpawned(objective.Target, out DirectorStaticObject target) ||
+                    target.ObjectState != GameObject.eObjectState.Active ||
+                    target.CurrentRegionID != player.CurrentRegionID ||
+                    !player.IsWithinRadius(target, WorldMgr.INTERACT_DISTANCE))
+                    continue;
+
+                string equippedItemId = EquippedItemId(player, objective.ItemId);
+                if (!string.IsNullOrWhiteSpace(objective.ItemId) && string.IsNullOrWhiteSpace(equippedItemId))
+                    continue;
+
+                matched |= Progress(player, new("sit-object", target.InternalID, ItemId: equippedItemId, TargetName: target.Name), runtime);
+                break;
+            }
+        }
+
+        return matched;
+    }
+
+    private static string EquippedItemId(GamePlayer player, string requiredItemId)
+    {
+        if (string.IsNullOrWhiteSpace(requiredItemId)) return string.Empty;
+        lock (player.Inventory.Lock)
+        {
+            for (int slot = (int)eInventorySlot.MinEquipable; slot <= (int)eInventorySlot.MaxEquipable; slot++)
+            {
+                DbInventoryItem item = player.Inventory.GetItem((eInventorySlot)slot);
+                if (item != null && SameItemId(requiredItemId, item.Id_nb)) return item.Id_nb;
+            }
+        }
+        return string.Empty;
+    }
+
+    private static bool SameItemId(string requiredItemId, string actualItemId)
+    {
+        if (string.Equals(requiredItemId, actualItemId, StringComparison.OrdinalIgnoreCase)) return true;
+        int uniqueSeparator = actualItemId?.IndexOf(DbItemUnique.UNIQUE_SEPARATOR, StringComparison.Ordinal) ?? -1;
+        return uniqueSeparator > 0 && string.Equals(requiredItemId, actualItemId[..uniqueSeparator], StringComparison.OrdinalIgnoreCase);
+    }
+
     internal static bool RunInteractionPipeline(
         Func<bool> offer,
         Func<bool> reminder,

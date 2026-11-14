@@ -10512,6 +10512,8 @@ namespace DOL.GS
 
             IsSitting = sit;
             UpdatePlayerStatus();
+            if (sit)
+                global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.HandleSit(this);
         }
 
         protected override bool CanSetGroundTarget()

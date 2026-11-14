@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-hib-04"
-       version="2"
+       version="3"
        name="A Satire Most Unkind IV: A Bandit of Taste"
        category="Journal"
        storyline="Realm Follies"
@@ -99,7 +99,8 @@
             <description>Still wearing the gurite cloak, go to the gurite campfire south-east of Innis Carthaig and sit down like you belong there.</description>
             <goal>Sit by the gurite campfire south-east of Innis Carthaig, Lough Gur.</goal>
             <objectives>
-                <interact-object target="follies-hib-04-gurite-fire" />
+                <sit-object target="follies-hib-04-gurite-fire"
+                            itemId="follies_hib_gurite_cloak" />
             </objectives>
             <on-complete>
                 <message>You sit by the fire and grunt in a bandit-like way. The air shivers. A voice from nowhere says, "Ooh, a new one. Shall I do a verse about the chieftess's chin?"</message>

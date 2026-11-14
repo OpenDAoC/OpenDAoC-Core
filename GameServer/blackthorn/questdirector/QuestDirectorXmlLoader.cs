@@ -25,7 +25,7 @@ public sealed class QuestDirectorLoadException : Exception
 
 public static class QuestDirectorXmlLoader
 {
-    private static readonly HashSet<string> Objectives = new(StringComparer.OrdinalIgnoreCase) { "interact-npc", "interact-object", "whisper-npc", "kill", "collect-item", "use-item", "equip-item", "use-command", "deliver-item", "enter-area", "timer", "quest-completed", "reach-level", "encounter" };
+    private static readonly HashSet<string> Objectives = new(StringComparer.OrdinalIgnoreCase) { "interact-npc", "interact-object", "sit-object", "whisper-npc", "kill", "collect-item", "use-item", "equip-item", "use-command", "deliver-item", "enter-area", "timer", "quest-completed", "reach-level", "encounter" };
     private static readonly HashSet<string> Conditions = new(StringComparer.OrdinalIgnoreCase) { "level", "realm", "class", "class-any", "quest-completed", "quest-completed-any", "quest-active", "quest-step", "has-item", "state-is", "in-area", "near-npc" };
     private static readonly HashSet<string> Actions = new(StringComparer.OrdinalIgnoreCase) { "say", "message", "dialogue", "give-item", "remove-item", "grant-experience", "grant-money", "set-state", "clear-state", "start-timer", "start-quest", "complete-quest", "fail-quest", "abandon-quest", "follow-db-path", "die-npc", "despawn-summons", "play-effect", "spawn-npc-director", "start-attack" };
     private static readonly HashSet<string> RawMovement = new(StringComparer.OrdinalIgnoreCase) { "x", "y", "z", "heading", "destinationX", "destinationY", "destinationZ" };
@@ -214,11 +214,14 @@ public static class QuestDirectorXmlLoader
             string phrase = Optional(element, "phrase", string.Empty).Trim();
             string prompt = Optional(element, "prompt", string.Empty).Trim();
             string match = Optional(element, "match", "id").Trim().ToLowerInvariant();
+            string mapTarget = Optional(element, "mapTarget", string.Empty).Trim();
+            string mapMatch = Optional(element, "mapMatch", "id").Trim().ToLowerInvariant();
             int durationMs = Duration(element, "duration", 0, path);
             switch (type)
             {
                 case "interact-npc": RequireValue(target, element, path, $"<{type}> requires its target NPC or mob ID."); break;
                 case "interact-object": RequireValue(target, element, path, "<interact-object> requires its target object ID or name."); break;
+                case "sit-object": RequireValue(target, element, path, "<sit-object> requires its target object ID or name."); break;
                 case "whisper-npc": RequireValue(target, element, path, "<whisper-npc> requires npcId."); RequireValue(phrase, element, path, "<whisper-npc> requires phrase."); break;
                 case "collect-item": case "use-item": case "equip-item": RequireValue(itemId, element, path, $"<{type}> requires itemId."); break;
                 case "use-command": RequireValue(target, element, path, "<use-command> requires command."); break;
@@ -233,11 +236,13 @@ public static class QuestDirectorXmlLoader
                 case "timer" when durationMs <= 0: throw Error(path, element, "<timer> requires a positive duration.");
             }
             if (match is not "id" and not "name") throw Error(path, element, $"<{type}> match must be 'id' or 'name'.");
-            if (match == "name" && type is not ("kill" or "interact-npc" or "interact-object")) throw Error(path, element, "match='name' is currently supported only by <kill>, <interact-npc>, and <interact-object> objectives.");
+            if (match == "name" && type is not ("kill" or "interact-npc" or "interact-object" or "sit-object")) throw Error(path, element, "match='name' is currently supported only by <kill>, <interact-npc>, <interact-object>, and <sit-object> objectives.");
+            if (mapMatch is not "id" and not "name") throw Error(path, element, $"<{type}> mapMatch must be 'id' or 'name'.");
+            if (string.IsNullOrWhiteSpace(mapTarget) && mapMatch != "id") throw Error(path, element, $"<{type}> mapMatch requires mapTarget.");
             if (type == "whisper-npc" && !string.IsNullOrWhiteSpace(prompt) &&
                 prompt.IndexOf($"[{phrase}]", StringComparison.OrdinalIgnoreCase) < 0)
                 throw Error(path, element, $"<whisper-npc> prompt must contain its clickable phrase '[{phrase}]'.");
-            result.Add(new(type, target, itemId, areaId, phrase, Int(element, "count", 1, 1, int.MaxValue, path), durationMs, prompt, match));
+            result.Add(new(type, target, itemId, areaId, phrase, Int(element, "count", 1, 1, int.MaxValue, path), durationMs, prompt, match, mapTarget, mapMatch));
         }
         return result;
     }

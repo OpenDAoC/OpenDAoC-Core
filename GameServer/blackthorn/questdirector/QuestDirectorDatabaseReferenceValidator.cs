@@ -41,6 +41,12 @@ public sealed class QuestDirectorReferenceRequirements
                 CollectConditions(result, step.Conditions);
                 foreach (QuestDirectorObjective objective in step.Objectives)
                 {
+                    if (!string.IsNullOrWhiteSpace(objective.MapTarget))
+                    {
+                        if (objective.MapMatch.Equals("name", StringComparison.OrdinalIgnoreCase)) Add(result.MobNames, objective.MapTarget);
+                        else Add(result.Mobs, objective.MapTarget);
+                    }
+
                     switch (objective.Type)
                     {
                         case "interact-npc":

@@ -114,7 +114,7 @@
             <title>Choose Your Foe</title>
             <description>Target a red wolfhound and type /downlevel yellow (or orange, or red). The Custom finds the level that makes it con that colour.</description>
             <objectives>
-                <use-command command="downlevel color" />
+                <use-command command="downlevel color" mapTarget="red wolfhound" mapMatch="name" />
             </objectives>
             <npc-behaviors>
                 <npc npcId="veteran-cathal-hib">
