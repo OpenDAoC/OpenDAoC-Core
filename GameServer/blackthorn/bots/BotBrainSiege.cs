@@ -1,0 +1,338 @@
+using System.Linq;
+using System.Numerics;
+using DOL.Database;
+using DOL.GS.Commands;
+using DOL.GS.Keeps;
+
+namespace DOL.GS.Bots
+{
+    /// <summary>Siege objective jobs (see <see cref="BotSiegeObjective"/>): build and run a ram, gather and
+    /// bring supplies, salvage, repair and deliver. Every step and failure goes to /autobot objective news siege.</summary>
+    public sealed partial class BotBrain
+    {
+        internal SiegeJobKind SiegeJob { get; private set; }
+        internal GameObject SiegeJobTarget { get; private set; }
+        private long _siegeNoteAt;
+        private long _nextRamMove;
+        private GameLiving _repairing;
+        private int _repairingHealth;
+        private bool _toldWoodworking;
+
+        /// <summary>Set by the planner on the bot service thread. Always true, so the planner can or its results.</summary>
+        internal bool SetSiegeJob(SiegeJobKind kind, GameObject target)
+        {
+            if (SiegeJob != kind || SiegeJobTarget != target)
+            {
+                SiegeJob = kind;
+                SiegeJobTarget = target;
+            }
+            return kind != SiegeJobKind.None;
+        }
+
+        private bool HasSiegeJob => _realmObjective is { Siege: true } && SiegeJob != SiegeJobKind.None;
+
+        /// <summary>Carries out this bot's siege job; false when it has none (or it just ended).</summary>
+        private bool ThinkSiegeJob(AutoBotObjective objective, long elapsed, long now)
+        {
+            // A ram is let go as soon as its operator does anything else.
+            if (SiegeJob != SiegeJobKind.Ram && _bot.SiegeWeapon is GameSiegeWeapon held)
+                held.ReleaseControl();
+            if (!HasSiegeJob || SiegeJobTarget is not GameObject target)
+                return false;
+            if (target.ObjectState != GameObject.eObjectState.Active || target.CurrentRegion != _bot.CurrentRegion)
+            {
+                SetSiegeJob(SiegeJobKind.None, null);
+                return false;
+            }
+            StandUp();
+            return SiegeJob switch
+            {
+                SiegeJobKind.Build => target is GameSiegeBuildSite site ? Contribute(objective, site, elapsed) : PlaceRam(objective, target as GameKeepDoor, elapsed),
+                SiegeJobKind.Supply => Contribute(objective, (GameSiegeBuildSite) target, elapsed),
+                SiegeJobKind.Ram => RunRam(objective, (GameSiegeRam) target, elapsed, now),
+                SiegeJobKind.Gather => Gather(objective, (GameSupplyPile) target, elapsed),
+                SiegeJobKind.Salvage => Salvage(objective, target, elapsed, now),
+                SiegeJobKind.Repair => Repair(objective, (GameLiving) target, elapsed, now),
+                SiegeJobKind.Deliver => Deliver(objective, (GameKeepGuard) target, elapsed),
+                _ => false
+            };
+        }
+
+        private bool Approach(GameObject target, int range, long elapsed)
+        {
+            if (_bot.IsWithinRadius(target, range))
+            {
+                StopMoving();
+                return true;
+            }
+            if (_bot.attackComponent.AttackState)
+                _bot.attackComponent.StopAttack();
+            WalkTo(new Vector3(target.X, target.Y, target.Z), System.Math.Max(40, range - 60), elapsed);
+            return false;
+        }
+
+        private string HeardLast() => _bot.Out is DummyPacketLib packets ? packets.RecentMessages().LastOrDefault() ?? string.Empty : string.Empty;
+
+        private void News(AutoBotObjective objective, string text) => AutoBotObjectiveNews.Add(objective, $"{_bot.Name}: {text}");
+
+        /// <summary>News about something that went wrong, at most every 30 s per bot.</summary>
+        private void Trouble(AutoBotObjective objective, string text)
+        {
+            long now = GameLoop.GameLoopTime;
+            if (now < _siegeNoteAt)
+                return;
+            _siegeNoteAt = now + 30_000;
+            News(objective, text);
+        }
+
+        private bool PlaceRam(AutoBotObjective objective, GameKeepDoor door, long elapsed)
+        {
+            if (door == null || !door.IsAlive || door.State == eDoorState.Open)
+                return false;
+            LastTactic = $"siege: taking a ram blueprint to {door.Name}";
+            if (!Approach(door, 300, elapsed))
+                return true;
+
+            BotSiegeState state = objective.SiegeState;
+            System.Threading.Interlocked.Increment(ref state.BuildAttempts);
+            GameSiegeBlueprint blueprint = GameSiegeBlueprint.Create(eObjectType.SiegeRam, 0);
+            if (blueprint == null || !_bot.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, blueprint))
+            {
+                News(objective, $"could not get a mini ram blueprint into its pack (try {state.BuildAttempts}/{BotSiegeState.MaxBuildAttempts})");
+                return true;
+            }
+            blueprint.Use(_bot);
+            GameSiegeBuildSite site = null;
+            foreach (GameNPC npc in _bot.GetNPCsInRadius(800))
+                if (npc is GameSiegeBuildSite placed && placed.PlacedById == _bot.ObjectId && placed.ObjectState == GameObject.eObjectState.Active)
+                    site = placed;
+            if (site == null)
+            {
+                if (_bot.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Contains(blueprint))
+                    _bot.Inventory.RemoveItem(blueprint);
+                News(objective, $"failed to place a mini ram at {door.Name} (try {state.BuildAttempts}/{BotSiegeState.MaxBuildAttempts}): {HeardLast()}");
+                return true;
+            }
+            state.Site = site;
+            state.SiteSince = GameLoop.GameLoopTime;
+            News(objective, $"placed a {site.Name} at {door.Name} ({site.ResourcesRequired} supplies needed)");
+            return true;
+        }
+
+        private bool Contribute(AutoBotObjective objective, GameSiegeBuildSite site, long elapsed)
+        {
+            if (site.ResourcesContributed >= site.ResourcesRequired)
+                return false;
+            int carried = SupplyStore.CountCarried(_bot);
+            if (carried <= 0)
+            {
+                // The builder waits by its site for the gatherers.
+                LastTactic = $"siege: waiting by the {site.Name} for supplies ({site.ResourcesContributed}/{site.ResourcesRequired})";
+                Approach(site, 400, elapsed);
+                return true;
+            }
+            LastTactic = $"siege: bringing {carried} supplies to the {site.Name}";
+            if (!Approach(site, 200, elapsed))
+                return true;
+            int before, after;
+            lock (site)
+            {
+                before = site.ResourcesContributed;
+                site.Interact(_bot);
+                after = site.ResourcesContributed;
+            }
+            if (after <= before)
+            {
+                Trouble(objective, $"could not add supplies to the {site.Name}: {HeardLast()}");
+                return true;
+            }
+            System.Threading.Interlocked.Add(ref objective.SiegeState.Contributed, after - before);
+            bool built = site.ObjectState != GameObject.eObjectState.Active;
+            News(objective, $"put {after - before} supplies into the {site.Name} ({after}/{site.ResourcesRequired})" + (built ? " and finished it" : string.Empty));
+            if (built)
+                foreach (GameNPC npc in _bot.GetNPCsInRadius(800))
+                    if (npc is GameSiegeRam ram && ram.PlacedById == site.PlacedById)
+                    {
+                        objective.SiegeState.Ram = ram;
+                        objective.SiegeState.RamSince = GameLoop.GameLoopTime;
+                        objective.SiegeState.Site = null;
+                    }
+            return true;
+        }
+
+        private bool RunRam(AutoBotObjective objective, GameSiegeRam ram, long elapsed, long now)
+        {
+            if (!ram.IsAlive)
+                return false;
+            BotSiegeState state = objective.SiegeState;
+            Vector3 ramAt = new(ram.X, ram.Y, ram.Z);
+            GameKeepDoor door = ram.TargetObject is GameKeepDoor aimed && aimed.IsAlive && aimed.State != eDoorState.Open ? aimed : objective.NearestClosedGate(_bot, ramAt);
+            if (door == null)
+            {
+                if (ram.Owner == _bot)
+                {
+                    ram.ReleaseControl();
+                    News(objective, $"no closed gate left for the {ram.Name}; let it go after {state.RamShots} swings");
+                }
+                return false;
+            }
+            LastTactic = $"siege: running the {ram.Name} against {door.Name}";
+            if (!Approach(ram, 200, elapsed))
+                return true;
+            if (_bot.attackComponent.AttackState)
+                _bot.attackComponent.StopAttack();
+            if (_bot.IsCasting)
+                return true;
+            if (ram.Owner != _bot)
+            {
+                ram.TakeControl(_bot);
+                if (ram.Owner != _bot)
+                {
+                    Trouble(objective, $"could not take control of the {ram.Name}: {HeardLast()}");
+                    return true;
+                }
+                News(objective, $"took control of the {ram.Name}");
+            }
+            _bot.TargetObject = door;
+            if (!ram.IsWithinRadius(door, ram.attackComponent.AttackRange))
+            {
+                if (!ram.IsMoving && now >= _nextRamMove)
+                {
+                    _nextRamMove = now + 8000;
+                    ram.Move();
+                    News(objective, $"driving the {ram.Name} to {door.Name} ({(int) ram.GetDistanceTo(door)} away)");
+                }
+                return true;
+            }
+            if (ram.IsMoving || ram.SiegeWeaponTimer?.IsAlive == true)
+                return true;
+            if (ram.CurrentState == GameSiegeWeapon.eState.Ready && ram.TargetObject == door)
+            {
+                int health = door.HealthPercent;
+                ram.Fire();
+                state.LastRamHit = now;
+                int shots = System.Threading.Interlocked.Increment(ref state.RamShots);
+                if (shots == 1 || shots % 5 == 0)
+                    News(objective, $"{ram.Name} swing {shots} at {door.Name} ({health}% health)");
+            }
+            else if ((ram.CurrentState & GameSiegeWeapon.eState.Aimed) == 0 || ram.TargetObject != door)
+                ram.Aim();
+            else
+                ram.Arm(false);
+            return true;
+        }
+
+        private bool Gather(AutoBotObjective objective, GameSupplyPile pile, long elapsed)
+        {
+            if (pile.Supplies <= 0)
+                return false;
+            LastTactic = $"siege: fetching the {pile.Name}";
+            if (!Approach(pile, 100, elapsed))
+                return true;
+            int before = SupplyStore.CountCarried(_bot);
+            pile.Interact(_bot);
+            int got = SupplyStore.CountCarried(_bot) - before;
+            if (got <= 0)
+            {
+                Trouble(objective, $"could not take from the {pile.Name}: {HeardLast()}");
+                BotSiegeObjective.Skip(objective, pile);
+                return false;
+            }
+            System.Threading.Interlocked.Add(ref objective.SiegeState.Gathered, got);
+            News(objective, $"picked up {got} {(pile.Fresh ? "battlefield supplies" : "supplies")} ({pile.Supplies} left in the pile, carrying {before + got})");
+            return true;
+        }
+
+        private bool Salvage(AutoBotObjective objective, GameObject siege, long elapsed, long now)
+        {
+            BotSiegeState state = objective.SiegeState;
+            LastTactic = $"siege: salvaging the {siege.Name}";
+            // Salvage takes 5 s within range, so stay put once asked.
+            if (!Approach(siege, 300, elapsed) || state.SalvageTarget == siege)
+                return true;
+            ISupplyInvested invested = (ISupplyInvested) siege;
+            _bot.TargetObject = siege;
+            state.SalvageTarget = siege;
+            state.SalvageRequestedAt = now;
+            SiegeRecoveryService.RequestSalvage(_bot, siege);
+            News(objective, $"asked to salvage the {siege.Name} placed by {invested.PlacedByName} (expects {SiegeRecoveryService.GetSalvageReturn(invested.SuppliesInvested)} of {invested.SuppliesInvested} supplies): {HeardLast()}");
+            return true;
+        }
+
+        private bool Repair(AutoBotObjective objective, GameLiving part, long elapsed, long now)
+        {
+            if (_repairing == part)
+            {
+                int health = part.HealthPercent;
+                if (health != _repairingHealth)
+                {
+                    System.Threading.Interlocked.Increment(ref objective.SiegeState.Repairs);
+                    News(objective, $"repaired {part.Name}: {_repairingHealth}% -> {health}% ({SupplyStore.CountCarried(_bot)} supplies left)");
+                }
+                else
+                    Trouble(objective, $"repair of {part.Name} did nothing: {HeardLast()}");
+                _repairing = null;
+            }
+            if (!part.IsAlive || part.HealthPercent >= 100)
+                return false;
+            if (_bot.GetCraftingSkillValue(eCraftingSkill.WoodWorking) < 1)
+            {
+                _bot.AddCraftingSkill(eCraftingSkill.WoodWorking, 1);
+                if (!_toldWoodworking)
+                {
+                    _toldWoodworking = true;
+                    News(objective, "learned woodworking 1 to repair (bots have no crafting skills)");
+                }
+            }
+            LastTactic = $"siege: repairing {part.Name} ({part.HealthPercent}%)";
+            if (!Approach(part, 250, elapsed) || _bot.IsMoving)
+                return true;
+            _bot.TargetObject = part;
+            RepairCommandHandler repair = new();
+            if (!repair.PreFireChecks(_bot, part))
+            {
+                Trouble(objective, $"cannot repair {part.Name} ({part.HealthPercent}%): {HeardLast()}");
+                BotSiegeObjective.Skip(objective, part);
+                return false;
+            }
+            _repairing = part;
+            _repairingHealth = part.HealthPercent;
+            repair.StartRepair(_bot, part);
+            return true;
+        }
+
+        private bool Deliver(AutoBotObjective objective, GameKeepGuard guard, long elapsed)
+        {
+            if (!guard.IsAlive || guard.Realm != _bot.Realm)
+                return false;
+            LastTactic = $"siege: delivering supplies to {guard.Name}";
+            if (!Approach(guard, 150, elapsed))
+                return true;
+            int delivered = 0, fresh = 0;
+            foreach (DbInventoryItem item in _bot.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).ToList())
+            {
+                if (!SupplyStore.IsSupply(item))
+                    continue;
+                int count = System.Math.Max(1, item.Count), before = SupplyStore.CountCarried(_bot);
+                bool isFresh = SupplyStore.IsFresh(item);
+                if (!guard.ReceiveItem(_bot, item))
+                    break;
+                int handed = before - SupplyStore.CountCarried(_bot);
+                delivered += handed;
+                if (isFresh)
+                    fresh += handed;
+            }
+            if (delivered <= 0)
+            {
+                Trouble(objective, $"{guard.Name} would not take supplies: {HeardLast()}");
+                BotSiegeObjective.Skip(objective, guard);
+                return false;
+            }
+            System.Threading.Interlocked.Add(ref objective.SiegeState.Delivered, delivered);
+            AbstractGameKeep keep = guard.Component?.Keep;
+            News(objective, $"delivered {delivered} supplies to {guard.Name} ({fresh} battlefield, credited as contribution); "
+                + $"{keep?.Name} now holds {SupplyStore.GetKeepTotal(keep)}/{SupplyStore.GetKeepCapacity()}");
+            return true;
+        }
+    }
+}

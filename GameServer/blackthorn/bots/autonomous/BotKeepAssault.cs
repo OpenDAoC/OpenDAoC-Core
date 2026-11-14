@@ -39,7 +39,13 @@ namespace DOL.GS.Bots
                 if (next != current)
                 {
                     if (next == null)
+                    {
                         party.KeepAssaultRetryAt = now + RetryMilliseconds;
+                        AutoBotObjectiveNews.Add(current, $"{party.Leader?.Name ?? "a party"}'s party stopped attacking {current.Name} after {(now - current.Started) / 1000} s ("
+                            + (current.Keep.Realm == current.Realm ? "keep taken" : "gave up") + ")");
+                    }
+                    else
+                        AutoBotObjectiveNews.Add(next, $"{party.Leader?.Name}'s party ({party.Members.Count} bots, level {party.Level}) started attacking {next.Name}, held by {GlobalConstants.RealmToName(next.Keep.Realm)}");
                     party.KeepAssault = next;
                     changed = true;
                 }
@@ -89,7 +95,7 @@ namespace DOL.GS.Bots
                 if (lord == null || !GameServer.ServerRules.IsAllowedToAttack(leader, lord, true))
                     continue;
                 WorldPoint rally = new(leader.CurrentRegionID, new Vector3(leader.X, leader.Y, leader.Z));
-                return new AutoBotObjective(leader.Realm, rally, null, keep, started: now)
+                return new AutoBotObjective(leader.Realm, rally, null, keep, started: now, assault: true)
                 {
                     Forced = true,
                     Phase = BotObjectivePhase.Attacking

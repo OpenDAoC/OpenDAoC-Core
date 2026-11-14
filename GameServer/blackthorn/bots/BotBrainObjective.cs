@@ -32,6 +32,9 @@ namespace DOL.GS.Bots
                 return;
             bool clearing = _realmObjective != null && objective == null;
             _realmObjective = objective;
+            SetSiegeJob(SiegeJobKind.None, null);
+            _repairing = null;
+            _bot.SiegeWeapon?.ReleaseControl();
             _objectiveAvoidance = objective == null ? null : new BotObjectiveAvoidance(_bot);
             _objectiveCrossings.Clear();
             _nextStalledObjectiveRouteCheck = 0;
@@ -130,6 +133,8 @@ namespace DOL.GS.Bots
             AutoBotObjective objective = _realmObjective;
             WorldPoint rally = objective.Rally;
             LastTactic = $"realm objective: {objective.Name}, {objective.Phase}";
+            if (objective.Siege && ThinkSiegeJob(objective, elapsed, now))
+                return;
 
             // Every eligible member navigates independently, including members separated from their party.
             if (objective.AtRally(_bot))

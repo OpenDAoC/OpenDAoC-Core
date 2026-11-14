@@ -36,6 +36,9 @@ namespace DOL.GS.Commands
         "/autobot objective status|force|clear <realm> - inspect or clear that realm's objective",
         "/autobot objective force <realm> - stop waiting for the rally and attack now",
         "/autobot objective port [realm] - teleport every live autobot heading to an objective (all realms if none given) to its rally point",
+        "/autobot objective set <realm> siege - select an enemy keep: a keep raid that also builds and runs a ram, gathers supply piles, destroys enemy siege, then salvages, repairs and delivers, and moves on to the next keep",
+        "/autobot objective piles <realm> - drop a supply pile now at that realm's siege keep",
+        "/autobot objective news <siege|keep|npc|warfront|assault|all> [count] - the last things autobots did on that kind of objective",
         "/autobot quests <name|all> <on|off> - toggle one party or persist the global quest switch",
         "/autobot economy <name> <on|off|crafter|adventurer> - economy activity and roles",
         "/autobot stopall|startall - freeze every autobot in place (no thinking, moving or fighting), or let them all carry on",
@@ -463,6 +466,19 @@ namespace DOL.GS.Commands
         {
             string action = Arg(args, 2)?.ToLowerInvariant();
             string realmArg = Arg(args, 3);
+            if (action == "news")
+            {
+                ObjectiveNews(player, realmArg, Arg(args, 4));
+                return;
+            }
+            if (action == "piles")
+            {
+                if (realmArg == null || !TryParseRealm(realmArg, out eRealm pileRealm))
+                    Message(player, "/autobot objective piles <alb|mid|hib> - drop a supply pile now at that realm's siege keep");
+                else
+                    Message(player, AutoBotObjectives.SpawnPile(pileRealm));
+                return;
+            }
             if (action == "port")
             {
                 if (realmArg != null && !TryParseRealm(realmArg, out _))
@@ -476,7 +492,7 @@ namespace DOL.GS.Commands
             }
             if (realmArg == null || !TryParseRealm(realmArg, out eRealm realm))
             {
-                Message(player, "/autobot objective set <alb|mid|hib> <dragon|npc|keep>, or /autobot objective status|force|clear <alb|mid|hib>");
+                Message(player, "/autobot objective set <alb|mid|hib> <dragon|npc|keep|siege>, or /autobot objective status|force|clear <alb|mid|hib>");
                 return;
             }
             if (action == "clear")
@@ -491,13 +507,34 @@ namespace DOL.GS.Commands
             }
             else if (action == "status")
                 Message(player, AutoBotObjectives.Status(realm));
-            else if (action == "set" && Arg(args, 4)?.ToLowerInvariant() is "dragon" or "npc" or "keep")
+            else if (action == "set" && Arg(args, 4)?.ToLowerInvariant() is "dragon" or "npc" or "keep" or "siege")
             {
-                AutoBotObjectives.TrySet(player, realm, Arg(args, 4).Equals("keep", StringComparison.OrdinalIgnoreCase), out string message);
+                string kind = Arg(args, 4).ToLowerInvariant();
+                AutoBotObjectives.TrySet(player, realm, kind == "keep", out string message, siege: kind == "siege");
                 Message(player, message);
             }
             else
-                Message(player, "/autobot objective set <realm> <dragon|npc|keep>, or /autobot objective status|force|clear <realm>");
+                Message(player, "/autobot objective set <realm> <dragon|npc|keep|siege>, or /autobot objective status|force|clear <realm>");
+        }
+
+        private static void ObjectiveNews(GamePlayer player, string typeArg, string countArg)
+        {
+            if (!AutoBotObjectiveNews.TryParseType(typeArg, out string type))
+            {
+                Message(player, $"/autobot objective news <{string.Join("|", AutoBotObjectiveNews.Types)}|all> [count] - what autobots did on that kind of objective, newest last");
+                return;
+            }
+            int count = int.TryParse(countArg, out int n) ? Math.Clamp(n, 1, 100) : 20;
+            List<AutoBotObjectiveNews.Entry> news = AutoBotObjectiveNews.Latest(type, count);
+            if (news.Count == 0)
+            {
+                Message(player, $"No {type} objective news since the server started.");
+                return;
+            }
+            DateTime now = DateTime.UtcNow;
+            Message(player, $"Last {news.Count} {type} objective events, newest last:");
+            foreach (AutoBotObjectiveNews.Entry entry in news)
+                Message(player, AutoBotObjectiveNews.Format(entry, now));
         }
 
         private static void Spawn(GamePlayer player, string[] args)

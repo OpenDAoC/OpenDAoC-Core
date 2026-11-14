@@ -6,7 +6,8 @@ using DOL.GS.Keeps;
 
 namespace DOL.GS.Bots
 {
-    internal enum BotObjectivePhase { Gathering, Attacking, Complete }
+    /// <summary>Holding: a siege objective's keep was taken; bots salvage, repair and deliver before it completes.</summary>
+    internal enum BotObjectivePhase { Gathering, Attacking, Holding, Complete }
 
     internal sealed class AutoBotObjective
     {
@@ -17,6 +18,16 @@ namespace DOL.GS.Bots
         internal readonly GameLiving[] KeepTargets;
         /// <summary>An Old Thidranki raid on the central keep, started by <see cref="ThidrankiWarfront"/>.</summary>
         internal readonly bool Warfront;
+        /// <summary>A siege test raid (/autobot objective set realm siege): bots also build, run and salvage a ram,
+        /// gather supply piles, repair and deliver; see <see cref="BotSiegeObjective"/>.</summary>
+        internal readonly bool Siege;
+        /// <summary>An idle party's own keep attack, started by <see cref="BotKeepAssault"/>.</summary>
+        internal readonly bool Assault;
+        /// <summary>Siege raids only: after this keep, go on to the nearest enemy keep in the region.</summary>
+        internal bool Loop;
+        internal readonly BotSiegeState SiegeState;
+        internal long AttackStartedAt;
+        internal long HoldingSince;
         internal readonly long Started;
         internal BotObjectivePhase Phase;
         /// <summary>Set by /autobot objective force: attack now, without waiting for the rally quorum.</summary>
@@ -25,9 +36,14 @@ namespace DOL.GS.Bots
         internal int Arrived;
         internal string Name => Keep?.Name ?? Target.Name;
 
-        internal AutoBotObjective(eRealm realm, WorldPoint rally, GameNPC target, AbstractGameKeep keep, bool warfront = false, long started = 0)
+        internal AutoBotObjective(eRealm realm, WorldPoint rally, GameNPC target, AbstractGameKeep keep, bool warfront = false, long started = 0,
+            bool siege = false, bool assault = false)
         {
             Warfront = warfront;
+            Siege = siege && keep != null;
+            Assault = assault;
+            if (Siege)
+                SiegeState = new BotSiegeState();
             Started = started;
             Realm = realm;
             Rally = rally;
@@ -65,10 +81,20 @@ namespace DOL.GS.Bots
             if (Keep == null)
                 return CanAttack(bot, Target) ? Target : null;
 
+            // Siege raids destroy enemy siege engines and build sites around the keep first.
+            if (Siege && SiegeState.EnemySiegeNear(bot) is GameLiving engine)
+                return engine;
+
             // Keep raids go for the lord: break only the closed gates on the way to him, then kill him.
             GameLiving lord = Lord(bot);
             if (lord != null)
-                return bot.Brain.GateOnPathTo(lord, this) ?? lord;
+            {
+                GameLiving gate = bot.Brain.GateOnPathTo(lord, this);
+                // Siege raids leave the gates to their ram for a while and fight the guards outside meanwhile.
+                if (gate != null && Siege && SiegeState.HoldGates(this, GameLoop.GameLoopTime))
+                    return NearestGuard(bot);
+                return gate ?? lord;
+            }
 
             // No lord to reach (dead, or the keep has none): break the closed gates, then the defenders.
             GameLiving best = null;
@@ -81,7 +107,7 @@ namespace DOL.GS.Bots
                 if (d < distance) { best = target; distance = d; }
             }
             if (best != null)
-                return best;
+                return Siege && SiegeState.HoldGates(this, GameLoop.GameLoopTime) ? NearestGuard(bot) : best;
             foreach (GameLiving target in KeepTargets)
             {
                 if (target is not GameNPC || !CanAttack(bot, target))
@@ -93,6 +119,24 @@ namespace DOL.GS.Bots
         }
 
         internal bool IsKeepTarget(GameLiving target) => KeepTargets != null && System.Array.IndexOf(KeepTargets, target) >= 0;
+
+        /// <summary>The nearest live, attackable guard other than the lord.</summary>
+        private GameLiving NearestGuard(BotPlayer bot)
+        {
+            GameLiving best = null;
+            long distance = long.MaxValue;
+            foreach (GameLiving target in KeepTargets)
+            {
+                if (target is not GameKeepGuard || target is GuardLord || !CanAttack(bot, target))
+                    continue;
+                long d = DistanceSquared(target, bot);
+                if (d < distance) { best = target; distance = d; }
+            }
+            return best;
+        }
+
+        /// <summary>The closed, attackable gate nearest <paramref name="point"/>, at any distance.</summary>
+        internal GameKeepDoor NearestClosedGate(BotPlayer bot, Vector3 point) => ClosedGateNear(bot, point, 1_000_000);
 
         private GameLiving Lord(BotPlayer bot)
         {
@@ -167,7 +211,8 @@ namespace DOL.GS.Bots
         {
             AutoBotObjective objective = Objectives[(int) realm];
             return objective == null ? $"{realm}: no objective."
-                : $"{realm}: {objective.Name}, {objective.Phase}; {objective.Arrived}/{objective.Participants} level 40+ bots at rally (90% required). Rally: region {objective.Rally.Region}, {objective.Rally.Position}.";
+                : $"{realm}: {(objective.Siege ? "siege of " : string.Empty)}{objective.Name}, {objective.Phase}; {objective.Arrived}/{objective.Participants} level 40+ bots at rally (90% required). Rally: region {objective.Rally.Region}, {objective.Rally.Position}."
+                    + (objective.Siege ? " " + BotSiegeObjective.Status(objective) : string.Empty);
         }
 
         internal static void Force(eRealm realm) => Commands.Enqueue(() =>
@@ -205,10 +250,31 @@ namespace DOL.GS.Bots
                 : $"Ported {ported} autobots to the rally point of {objectives.Count} objective(s).";
         }
 
-        internal static void Clear(eRealm realm) => Commands.Enqueue(() => { Objectives[(int) realm] = null; _nextCount = 0; });
-
-        internal static bool TrySet(GamePlayer gm, eRealm realm, bool keepRaid, out string message)
+        internal static void Clear(eRealm realm) => Commands.Enqueue(() =>
         {
+            if (Objectives[(int) realm] is AutoBotObjective cleared)
+                AutoBotObjectiveNews.Add(cleared, $"{cleared.Name}: cleared by a GM ({cleared.Phase})");
+            Objectives[(int) realm] = null;
+            _nextCount = 0;
+        });
+
+        /// <summary>The GM objectives of the three realms (nulls included), for event handlers.</summary>
+        internal static AutoBotObjective[] Current => new[] { Objectives[1], Objectives[2], Objectives[3] };
+
+        /// <summary>Drops a supply pile now at the keep of a realm's siege objective instead of waiting for the next spawn.</summary>
+        internal static string SpawnPile(eRealm realm)
+        {
+            AutoBotObjective objective = Objectives[(int) realm];
+            if (objective is not { Siege: true })
+                return $"{realm} has no siege objective.";
+            GameSupplyPile pile = SiegeSupplyPileService.SpawnNow(objective.Keep);
+            return pile == null ? $"No open ground found for a pile around {objective.Keep.Name}."
+                : $"Dropped {pile.Supplies} battlefield supplies near {objective.Keep.Name} at {pile.X}, {pile.Y}, {pile.Z}.";
+        }
+
+        internal static bool TrySet(GamePlayer gm, eRealm realm, bool keepRaid, out string message, bool siege = false)
+        {
+            keepRaid |= siege;
             AbstractGameKeep keep = gm.TargetObject is IKeepItem item ? item.Component?.Keep
                 : (gm.TargetObject as GameKeepComponent)?.Keep;
             GameNPC npc = gm.TargetObject as GameNPC;
@@ -236,18 +302,28 @@ namespace DOL.GS.Bots
                     return false;
                 }
             }
+            if (siege && !SiegeAwardService.IsSiegeKeep(keep))
+            {
+                message = $"{keep.Name} cannot be sieged (towers and portal keeps never open a siege); select a keep.";
+                return false;
+            }
             WorldPoint rally = new(gm.CurrentRegionID, new Vector3(gm.X, gm.Y, gm.Z));
             Commands.Enqueue(() =>
             {
-                Objectives[(int) realm] = new AutoBotObjective(realm, rally, keepRaid ? null : npc, keepRaid ? keep : null);
+                AutoBotObjective set = new(realm, rally, keepRaid ? null : npc, keepRaid ? keep : null, siege: siege) { Loop = siege };
+                Objectives[(int) realm] = set;
                 _nextCount = 0;
+                AutoBotObjectiveNews.Add(set, $"{set.Name}: set by {gm.Name}, rally in region {rally.Region} at {(int) rally.Position.X}, {(int) rally.Position.Y}");
+                if (siege)
+                    BotSiegeObjective.Started(set);
             });
             int coming = 0;
             foreach (BotParty party in AutoBotManager.LiveParties)
                 foreach (BotPlayer bot in party.Members)
                     if (bot.Realm == realm && bot.Level >= 40)
                         coming++;
-            message = $"{realm} objective queued: {(keepRaid ? keep.Name : npc.Name)}. {coming} level 40+ autobots will rally at your position and attack once at least 90% arrive.";
+            message = $"{realm} {(siege ? "siege" : "objective")} queued: {(keepRaid ? keep.Name : npc.Name)}. {coming} level 40+ autobots will rally at your position and attack once at least 90% arrive."
+                + (siege ? " They build and run a ram, gather supply piles and destroy enemy siege; once the keep is taken they salvage, repair and deliver, then go on to the next enemy keep. /autobot objective news siege shows what they did." : string.Empty);
             return true;
         }
 
@@ -290,10 +366,13 @@ namespace DOL.GS.Bots
             if (now < _nextCount)
                 return;
             _nextCount = now + 1000;
+            List<(int Realm, AutoBotObjective Next)> replacements = null;
             foreach (AutoBotObjective objective in System.Linq.Enumerable.Concat(Objectives, ThidrankiWarfront.Objectives))
             {
                 if (objective == null)
                     continue;
+                BotObjectivePhase before = objective.Phase;
+                SiegeParticipants.Clear();
                 objective.Participants = objective.Arrived = 0;
                 foreach (BotParty party in AutoBotManager.LiveParties)
                 {
@@ -304,16 +383,60 @@ namespace DOL.GS.Bots
                         if (For(bot) != objective)
                             continue;
                         objective.Participants++;
+                        if (objective.Siege)
+                            SiegeParticipants.Add(bot);
                         if (objective.AtRally(bot) && !bot.InCombat && !bot.IsCasting)
                             objective.Arrived++;
                     }
                 }
                 if (objective.Phase == BotObjectivePhase.Gathering && objective.ReadyToAttack(now))
                     objective.Phase = BotObjectivePhase.Attacking;
-                if (objective.Keep != null ? objective.Keep.Realm == objective.Realm
-                    : !objective.Target.IsAlive || objective.Target.ObjectState != GameObject.eObjectState.Active)
+                bool done = objective.Keep != null ? objective.Keep.Realm == objective.Realm
+                    : !objective.Target.IsAlive || objective.Target.ObjectState != GameObject.eObjectState.Active;
+                if (objective.Siege)
+                {
+                    // A taken keep is held a while for salvage, repairs and deliveries; the siege planner completes it.
+                    if (done && objective.Phase is BotObjectivePhase.Gathering or BotObjectivePhase.Attacking)
+                    {
+                        objective.Phase = BotObjectivePhase.Holding;
+                        objective.HoldingSince = now;
+                    }
+                    BotSiegeObjective.Update(objective, SiegeParticipants, now);
+                }
+                else if (done)
                     objective.Phase = BotObjectivePhase.Complete;
+                if (objective.Phase != before)
+                {
+                    if (objective.Phase == BotObjectivePhase.Attacking)
+                        objective.AttackStartedAt = now;
+                    AutoBotObjectiveNews.Add(objective, PhaseNews(objective, before, now));
+                    if (objective.Phase == BotObjectivePhase.Complete && objective.Loop && BotSiegeObjective.Next(objective) is AutoBotObjective next)
+                        (replacements ??= new()).Add(((int) objective.Realm, next));
+                }
+            }
+            if (replacements == null)
+                return;
+            foreach ((int realm, AutoBotObjective next) in replacements)
+            {
+                if (Objectives[realm] == null)
+                    continue;
+                Objectives[realm] = next;
+                AutoBotObjectiveNews.Add(next, $"{next.Name}: next siege, rally in region {next.Rally.Region} at {(int) next.Rally.Position.X}, {(int) next.Rally.Position.Y}");
+                BotSiegeObjective.Started(next);
             }
         }
+
+        private static readonly List<BotPlayer> SiegeParticipants = new();
+
+        private static string PhaseNews(AutoBotObjective objective, BotObjectivePhase before, long now) => objective.Phase switch
+        {
+            BotObjectivePhase.Attacking => $"{objective.Name}: attacking with {objective.Arrived}/{objective.Participants} bots at the rally"
+                + (objective.Forced ? " (forced)" : string.Empty),
+            BotObjectivePhase.Holding => $"{objective.Name}: taken {(now - objective.AttackStartedAt) / 60_000} min after the attack began; holding it to salvage, repair and deliver",
+            BotObjectivePhase.Complete => objective.Keep != null
+                ? $"{objective.Name}: complete ({(objective.Keep.Realm == objective.Realm ? "keep held" : "keep not taken")}), {objective.Participants} bots on it"
+                : $"{objective.Name}: dead or gone, objective complete with {objective.Participants} bots on it",
+            _ => $"{objective.Name}: {before} -> {objective.Phase}"
+        };
     }
 }
