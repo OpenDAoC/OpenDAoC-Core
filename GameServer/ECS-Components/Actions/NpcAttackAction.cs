@@ -65,6 +65,17 @@ namespace DOL.GS
                 }
             }
 
+            // Standard mobs must not complete a pending melee attack against a player who
+            // stealthed after the mob started following them. Controlled pets have their own
+            // owner-detection rules in the block above and are intentionally excluded here.
+            if (_npcOwner.Brain is StandardMobBrain standardBrain &&
+                _npcOwner.Brain is not IControlledBrain &&
+                _target is GamePlayer standardStealthedPlayer && standardStealthedPlayer.IsStealthed)
+            {
+                standardBrain.StopFollowingStealthedPlayer(standardStealthedPlayer);
+                return false;
+            }
+
             if (!_npcOwner.IsAttacking)
                 return false;
 

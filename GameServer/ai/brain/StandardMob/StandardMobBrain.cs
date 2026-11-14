@@ -866,7 +866,19 @@ namespace DOL.AI.Brain
             GameLiving newTarget = CalculateNextAttackTarget();
 
             if (newTarget == null)
+            {
+                StopFollowingStealthedPlayer();
                 return;
+            }
+
+            // A custom threat strategy must not allow a standard mob to keep attacking a
+            // stealthed player. If another visible target is available, it was selected above;
+            // otherwise clear the stale attack/follow state below.
+            if (newTarget is GamePlayer stealthedTarget && stealthedTarget.IsStealthed)
+            {
+                StopFollowingStealthedPlayer(stealthedTarget);
+                return;
+            }
 
             if (Body.TargetObject == null)
             {
@@ -883,6 +895,33 @@ namespace DOL.AI.Brain
                 Body.StopAttack();
             else
                 Body.StartAttack(newTarget);
+        }
+
+        /// <summary>
+        /// Clears a standard mob's pending attack and follow request for a stealthed player.
+        /// This is also used by the attack action as a last line of defense before a hit.
+        /// </summary>
+        public virtual bool StopFollowingStealthedPlayer(GamePlayer expectedTarget = null)
+        {
+            GamePlayer stealthedTarget = expectedTarget;
+
+            if (stealthedTarget == null)
+            {
+                if (Body.TargetObject is GamePlayer target && target.IsStealthed)
+                    stealthedTarget = target;
+                else if (Body.FollowTarget is GamePlayer followedTarget && followedTarget.IsStealthed)
+                    stealthedTarget = followedTarget;
+            }
+
+            if (stealthedTarget == null || !stealthedTarget.IsStealthed)
+                return false;
+
+            RemoveFromAggroList(stealthedTarget);
+            Body.StopMoving();
+            Body.StopAttack();
+            Body.StopCurrentSpellcast();
+            Body.TargetObject = null;
+            return true;
         }
 
         public virtual void Disengage()
