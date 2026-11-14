@@ -39,6 +39,17 @@ namespace DOL.GS
             return base.AddToWorld();
         }
 
+        /// <summary>Most supplies one gather takes; another interact is needed for more.</summary>
+        public const int SuppliesPerGather = 10;
+        /// <summary>Gathering takes this long per supply: 10 s for a full load of 10.</summary>
+        public const int MillisecondsPerSupply = 1000;
+        private const int PickupAnimationMilliseconds = 2500;
+        private const int GatherMoveTolerance = 120;
+        private const string GatherTimerProperty = "BLACKTHORN_SUPPLY_PILE_GATHER";
+
+        /// <summary>Whether the player is in the middle of gathering from a pile.</summary>
+        public static bool IsGathering(GamePlayer player) => player?.TempProperties.GetProperty<ECSGameTimer>(GatherTimerProperty) is { IsAlive: true };
+
         public override bool Interact(GamePlayer player)
         {
             if (!base.Interact(player))
@@ -53,21 +64,93 @@ namespace DOL.GS
                 return false;
             }
 
+            if (Supplies <= 0 || ObjectState != eObjectState.Active)
+                return false;
+
+            if (IsGathering(player))
+            {
+                player.Out.SendMessage("You are already gathering supplies.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return true;
+            }
+
+            int amount = Math.Min(SuppliesPerGather, Supplies);
+            int seconds = amount * MillisecondsPerSupply / 1000;
+            string kind = Fresh ? "battlefield supplies" : "supplies";
+            player.Out.SendMessage($"You begin gathering {amount} {kind}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendTimerWindow($"Gathering {kind}", seconds);
+            player.Emote(eEmote.PlayerPickup);
+
+            ECSGameTimer timer = new(player, GatherTick, PickupAnimationMilliseconds);
+            timer.Properties.SetProperty("pile", this);
+            timer.Properties.SetProperty("amount", amount);
+            timer.Properties.SetProperty("doneAt", GameLoop.GameLoopTime + amount * MillisecondsPerSupply);
+            timer.Properties.SetProperty("start", new Point3D(player.X, player.Y, player.Z));
+            player.TempProperties.SetProperty(GatherTimerProperty, timer);
+            return true;
+        }
+
+        /// <summary>Plays the pick-up animation again until the gather is done, then hands the supplies over.</summary>
+        private static int GatherTick(ECSGameTimer timer)
+        {
+            if (timer.Owner is not GamePlayer player)
+                return 0;
+            GameSupplyPile pile = timer.Properties.GetProperty<GameSupplyPile>("pile");
+            long doneAt = timer.Properties.GetProperty<long>("doneAt");
+            Point3D start = timer.Properties.GetProperty<Point3D>("start");
+
+            string interrupted = null;
+            if (!player.IsAlive || player.ObjectState != eObjectState.Active)
+                interrupted = string.Empty;
+            else if (pile == null || pile.ObjectState != eObjectState.Active || pile.Supplies <= 0)
+                interrupted = "The pile is gone.";
+            else if (start.GetDistanceTo(player) > GatherMoveTolerance)
+                interrupted = "Moving interrupts your gathering.";
+            else if (player.IsCasting || player.attackComponent.AttackState)
+                interrupted = "You stop gathering.";
+            if (interrupted != null)
+            {
+                Stop(player, timer);
+                if (interrupted.Length > 0)
+                    player.Out.SendMessage(interrupted, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return 0;
+            }
+
+            long now = GameLoop.GameLoopTime;
+            if (now < doneAt)
+            {
+                player.Emote(eEmote.PlayerPickup);
+                return (int) Math.Min(PickupAnimationMilliseconds, doneAt - now);
+            }
+
+            Stop(player, timer);
+            pile.Finish(player, timer.Properties.GetProperty<int>("amount"));
+            return 0;
+        }
+
+        private static void Stop(GamePlayer player, ECSGameTimer timer)
+        {
+            if (player.TempProperties.GetProperty<ECSGameTimer>(GatherTimerProperty) == timer)
+                player.TempProperties.RemoveProperty(GatherTimerProperty);
+            player.Out.SendCloseTimerWindow();
+        }
+
+        private void Finish(GamePlayer player, int amount)
+        {
             int given;
 
             lock (this)
             {
                 if (Supplies <= 0 || ObjectState != eObjectState.Active)
-                    return false;
+                    return;
 
-                given = SupplyStore.Give(player, Supplies, Fresh);
+                given = SupplyStore.Give(player, Math.Min(amount, Supplies), Fresh);
                 Supplies -= given;
             }
 
             if (given <= 0)
             {
                 player.Out.SendMessage("You cannot carry any more supplies.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return true;
+                return;
             }
 
             string kind = Fresh ? "battlefield supplies" : "supplies";
@@ -78,15 +161,13 @@ namespace DOL.GS
             if (Supplies <= 0)
             {
                 Delete();
-                return true;
+                return;
             }
 
             UpdateName();
 
             foreach (GamePlayer nearby in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                 ClientService.UpdateObjectForPlayer(nearby, this);
-
-            return true;
         }
 
         public override void Delete()

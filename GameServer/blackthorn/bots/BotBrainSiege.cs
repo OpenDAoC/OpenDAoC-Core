@@ -225,8 +225,31 @@ namespace DOL.GS.Bots
             return true;
         }
 
+        /// <summary>Supplies carried when this bot started its current pile gather; -1 while none is pending.</summary>
+        private int _gatherCarriedBefore = -1;
+
         private bool Gather(AutoBotObjective objective, GameSupplyPile pile, long elapsed)
         {
+            // A gather takes 1 s per supply (at most 10 each time): stand still with the pick-up animation.
+            if (GameSupplyPile.IsGathering(_bot))
+            {
+                LastTactic = $"siege: gathering from the {pile.Name}";
+                return true;
+            }
+            if (_gatherCarriedBefore >= 0)
+            {
+                int carried = SupplyStore.CountCarried(_bot);
+                int got = carried - _gatherCarriedBefore;
+                _gatherCarriedBefore = -1;
+                if (got <= 0)
+                {
+                    Trouble(objective, $"gathered nothing from the {pile.Name}: {HeardLast()}");
+                    BotSiegeObjective.Skip(objective, pile);
+                    return false;
+                }
+                System.Threading.Interlocked.Add(ref objective.SiegeState.Gathered, got);
+                News(objective, $"picked up {got} {(pile.Fresh ? "battlefield supplies" : "supplies")} ({pile.Supplies} left in the pile, carrying {carried})");
+            }
             if (pile.Supplies <= 0)
                 return false;
             LastTactic = $"siege: fetching the {pile.Name}";
@@ -234,15 +257,13 @@ namespace DOL.GS.Bots
                 return true;
             int before = SupplyStore.CountCarried(_bot);
             pile.Interact(_bot);
-            int got = SupplyStore.CountCarried(_bot) - before;
-            if (got <= 0)
+            if (!GameSupplyPile.IsGathering(_bot))
             {
                 Trouble(objective, $"could not take from the {pile.Name}: {HeardLast()}");
                 BotSiegeObjective.Skip(objective, pile);
                 return false;
             }
-            System.Threading.Interlocked.Add(ref objective.SiegeState.Gathered, got);
-            News(objective, $"picked up {got} {(pile.Fresh ? "battlefield supplies" : "supplies")} ({pile.Supplies} left in the pile, carrying {before + got})");
+            _gatherCarriedBefore = before;
             return true;
         }
 
