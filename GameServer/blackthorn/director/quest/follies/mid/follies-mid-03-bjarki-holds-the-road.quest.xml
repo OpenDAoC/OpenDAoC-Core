@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-mid-03"
-       version="2"
+       version="3"
        name="The Saga of Bjarki III: Bjarki Holds the Road"
        category="Journal"
        storyline="Realm Follies"
@@ -99,12 +99,12 @@
             <description>The greylag muster is coming for the banner. Hold the road beneath it until the muster breaks, and cut down the furious greylags as they come.</description>
             <goal>Hold the road at Bjarki's banner and kill 8 furious greylags, west of Vasudheim.</goal>
             <on-start>
-                <spawn-npc-director definitionId="follies-mid-greylag" count="3"
+                <spawn-npc-director definitionId="follies-mid-greylag" attack="event-player" count="3"
                                     regionId="240" x="764900" y="747700" z="4552" heading="3072" />
-                <spawn-npc-director definitionId="follies-mid-greylag" count="3"
+                <spawn-npc-director definitionId="follies-mid-greylag" attack="event-player" count="3"
                                     regionId="240" x="764000" y="747850" z="4552" heading="1024"
                                     delay="00:00:45" />
-                <spawn-npc-director definitionId="follies-mid-greylag" count="3"
+                <spawn-npc-director definitionId="follies-mid-greylag" attack="event-player" count="3"
                                     regionId="240" x="764750" y="746800" z="4552" heading="0"
                                     delay="00:01:30" />
                 <message>The first greylags crest the rise, heads low, wings wide. Another flight is circling behind them.</message>

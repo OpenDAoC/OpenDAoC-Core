@@ -91,6 +91,12 @@ public sealed record QuestDirectorAction(
     int SpawnRadius = 0)
 {
     /// <summary>
+    /// spawn-npc-director only (attack="event-player"): each spawned NPC charges the player at once,
+    /// whatever the level difference, instead of waiting for the player to wander into aggro range.
+    /// </summary>
+    public bool AttackPlayer { get; init; }
+
+    /// <summary>
     /// give-item only: false hands out an ordinary item (tradeable, usable on
     /// other NPCs) instead of a protected quest item.
     /// </summary>

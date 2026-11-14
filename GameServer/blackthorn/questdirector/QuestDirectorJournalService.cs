@@ -156,7 +156,7 @@ public static class QuestDirectorJournalService
         return true;
     }
 
-    private static void GetGoalProgress(
+    internal static void GetGoalProgress(
         QuestDirectorRuntimeState runtime,
         QuestDirectorCompiledDefinition.Step compiledStep,
         int requiredObjectives,
@@ -167,6 +167,20 @@ public static class QuestDirectorJournalService
         {
             target = compiledStep.Required[0];
             runtime.ObjectiveProgress.TryGetValue(compiledStep.ProgressKeys[0], out current);
+            current = Math.Min(target, current);
+            return;
+        }
+
+        // A "hold" step pairs a timer with one counted objective (kill 8 greylags). Players read the
+        // goal as that count, so show it rather than "objectives done" (1/2 once the timer ran out).
+        if (requiredObjectives >= compiledStep.Required.Length &&
+            compiledStep.ObjectivesByType.TryGetValue("timer", out int[] timers) &&
+            timers.Length == compiledStep.Required.Length - 1)
+        {
+            int counted = 0;
+            while (Array.IndexOf(timers, counted) >= 0) counted++;
+            target = compiledStep.Required[counted];
+            runtime.ObjectiveProgress.TryGetValue(compiledStep.ProgressKeys[counted], out current);
             current = Math.Min(target, current);
             return;
         }
@@ -270,19 +284,10 @@ public sealed class QuestDirectorJournalQuest : PlayerRewardQuestProgress, IQues
             int target = 1;
             if (index == activeIndex)
             {
-                QuestDirectorCompiledDefinition.Step step = compiled.Steps[index];
-                if (step.Required.Length == 1)
-                {
-                    target = Math.Min(short.MaxValue, step.Required[0]);
-                    runtime.ObjectiveProgress.TryGetValue(step.ProgressKeys[0], out current);
-                    current = Math.Min(target, current);
-                }
-                else
-                {
-                    target = runtime.CurrentStep.RequiredObjectives;
-                    for (int objectiveIndex = 0; objectiveIndex < step.Required.Length; objectiveIndex++)
-                        if (runtime.ObjectiveProgress.TryGetValue(step.ProgressKeys[objectiveIndex], out int progress) && progress >= step.Required[objectiveIndex]) current++;
-                }
+                QuestDirectorJournalService.GetGoalProgress(
+                    runtime, compiled.Steps[index], runtime.CurrentStep.RequiredObjectives, out current, out target);
+                target = Math.Min(short.MaxValue, target);
+                current = Math.Min(target, current);
                 goal.BTUIStepDescription = QuestDirectorJournalService.BuildGoalDescription(runtime);
             }
             goal.Target = target;

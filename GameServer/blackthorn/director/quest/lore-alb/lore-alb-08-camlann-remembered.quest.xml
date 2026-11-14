@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-08"
-       version="7"
+       version="8"
        name="The Pendragon Oath VIII: Camlann Remembered"
        category="Journal"
        storyline="Realm Chronicles"
@@ -113,10 +113,10 @@
             <description>The host of Mordred rises to silence Bedivere's testimony. Stand beside his shade on the moor north of Yarley's Farm in west Cornwall and hold until the dawn of the memory.</description>
             <goal>Hold beside Bedivere's shade for 2 minutes 30 seconds and defeat 5 wraiths of Camlann.</goal>
             <on-start>
-                <spawn-npc-director definitionId="lore-alb-camlann-wraith" count="2" radius="450" delay="00:00:40" />
-                <spawn-npc-director definitionId="lore-alb-camlann-wraith" count="2" radius="450" delay="00:01:20" />
+                <spawn-npc-director definitionId="lore-alb-camlann-wraith" attack="event-player" count="2" radius="450" delay="00:00:40" />
+                <spawn-npc-director definitionId="lore-alb-camlann-wraith" attack="event-player" count="2" radius="450" delay="00:01:20" />
                 <message delay="00:01:20">More of the dead come up out of the heather, Mordred's banner over them.</message>
-                <spawn-npc-director definitionId="lore-alb-camlann-wraith" count="2" radius="450" delay="00:02:00" />
+                <spawn-npc-director definitionId="lore-alb-camlann-wraith" attack="event-player" count="2" radius="450" delay="00:02:00" />
             </on-start>
             <objectives>
                 <timer duration="00:02:30" />

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-06"
-       version="5"
+       version="6"
        name="The Pendragon Oath VI: The Glass Isle"
        category="Journal"
        storyline="Realm Chronicles"
@@ -111,7 +111,7 @@
             <goal>Defeat 3 agents of the Unmade Word in Avalon Marsh.</goal>
             <on-start>
                 <message>A voice behind you says, quite calmly, "She will want that back." Grey-cloaked figures step out of the reeds.</message>
-                <spawn-npc-director definitionId="lore-alb-unmade-cutthroat" count="3" radius="400" />
+                <spawn-npc-director definitionId="lore-alb-unmade-cutthroat" attack="event-player" count="3" radius="400" />
             </on-start>
             <objectives>
                 <kill mobId="lore-alb-unmade-cutthroat" count="3" />

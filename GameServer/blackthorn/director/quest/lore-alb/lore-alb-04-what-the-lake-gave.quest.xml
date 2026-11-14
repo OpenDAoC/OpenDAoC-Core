@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-04"
-       version="5"
+       version="6"
        name="The Pendragon Oath IV: What the Lake Gave"
        category="Journal"
        storyline="Realm Chronicles"
@@ -146,10 +146,10 @@
             <goal>Hold the shore of Llyn Barfog for 3 minutes and defeat 4 drowned unsworn.</goal>
             <on-start>
                 <message>The black water heaves. Shapes stand up out of the shallows and wade toward the shore.</message>
-                <spawn-npc-director definitionId="lore-alb-drowned-unsworn" count="2" radius="450" />
-                <spawn-npc-director definitionId="lore-alb-drowned-unsworn" count="2" radius="450" delay="00:01:00" />
+                <spawn-npc-director definitionId="lore-alb-drowned-unsworn" attack="event-player" count="2" radius="450" />
+                <spawn-npc-director definitionId="lore-alb-drowned-unsworn" attack="event-player" count="2" radius="450" delay="00:01:00" />
                 <message delay="00:01:00">More of the drowned break the surface.</message>
-                <spawn-npc-director definitionId="lore-alb-drowned-unsworn" count="2" radius="450" delay="00:02:00" />
+                <spawn-npc-director definitionId="lore-alb-drowned-unsworn" attack="event-player" count="2" radius="450" delay="00:02:00" />
                 <message delay="00:02:00">The water is paling at the centre of the lake. The last of the drowned come on.</message>
             </on-start>
             <objectives>

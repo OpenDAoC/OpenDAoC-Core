@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-08"
-       version="5"
+       version="6"
        name="The Four Treasures VIII: The Sword That None Escape"
        category="Journal"
        storyline="Realm Chronicles"
@@ -139,7 +139,7 @@
             <description>Go north-west from Parthanan Farm into the hollow where the Siabra riders camp. They are waiting for you. Defeat the three Siabra Sword-Thieves.</description>
             <goal>Defeat 3 Siabra Sword-Thieves in the hollow north-west of Parthanan Farm, Connacht.</goal>
             <on-start>
-                <spawn-npc-director definitionId="lore-hib-siabra-swordthief"
+                <spawn-npc-director definitionId="lore-hib-siabra-swordthief" attack="event-player"
                                     count="3"
                                     regionId="241"
                                     x="289895"

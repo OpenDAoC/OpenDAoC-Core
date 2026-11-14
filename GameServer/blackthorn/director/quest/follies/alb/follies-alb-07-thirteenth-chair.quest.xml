@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-alb-07"
-       version="2"
+       version="3"
        name="The Late King's Effects 7: Chair, Thirteenth, Perilous"
        category="Journal"
        storyline="Realm Follies"
@@ -83,9 +83,9 @@
             <description>Every unworthy knight who ever wanted the Siege Perilous has come back to dispute it. Hold the chair for ninety heartbeats and send six claimants packing.</description>
             <goal>Hold the Siege Perilous for 1:30 and defeat 6 unworthy claimants in Lyonesse.</goal>
             <on-start>
-                <spawn-npc-director definitionId="follies-alb-unworthy-claimant" count="2" radius="350" />
-                <spawn-npc-director definitionId="follies-alb-unworthy-claimant" count="2" radius="350" delay="00:00:30" />
-                <spawn-npc-director definitionId="follies-alb-unworthy-claimant" count="2" radius="350" delay="00:01:00" />
+                <spawn-npc-director definitionId="follies-alb-unworthy-claimant" attack="event-player" count="2" radius="350" />
+                <spawn-npc-director definitionId="follies-alb-unworthy-claimant" attack="event-player" count="2" radius="350" delay="00:00:30" />
+                <spawn-npc-director definitionId="follies-alb-unworthy-claimant" attack="event-player" count="2" radius="350" delay="00:01:00" />
             </on-start>
             <objectives>
                 <timer duration="00:01:30" />

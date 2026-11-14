@@ -287,7 +287,10 @@ public static class QuestDirectorActionExecutor
                     if (!spawned)
                         Log.Error($"Quest Director could not spawn NPC Director definition '{action.Target}': {spawnError}");
                     else
+                    {
                         runtime?.TrackDirectorNpc(spawnedNpc);
+                        if (action.AttackPlayer) StartSpawnAttack(spawnedNpc, player);
+                    }
                 }
                 break;
             }
@@ -461,6 +464,16 @@ public static class QuestDirectorActionExecutor
             remaining -= take;
         }
         return remaining;
+    }
+
+    private static void StartSpawnAttack(GameNPC npc, GamePlayer player)
+    {
+        if (npc == null || player == null || !player.IsAlive || npc.Brain is not StandardMobBrain brain) return;
+        if (npc.CurrentRegionID != player.CurrentRegionID) return;
+        using var ownership = DirectorExecutionGate.For(npc).Enter();
+        brain.AddToAggroList(player, 100, true);
+        npc.TargetObject = player;
+        npc.attackComponent.RequestStartAttack(player);
     }
 
     private static void WarnMissingItem(string itemId, string context) =>

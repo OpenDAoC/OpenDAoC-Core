@@ -307,6 +307,12 @@ public static class QuestDirectorOfferService
             {
                 if (DirectorObjectRegistry.TryGetSpawned(objective.Target, out DirectorStaticObject target) && target.CurrentZone != null)
                     AddPoint(target.X, target.Y, target.Z, target.CurrentZone, target.InternalID, points, seen);
+                else if (DirectorObjectRegistry.TryGetById(objective.Target, out DirectorObjectDefinition definition))
+                {
+                    // Not spawned yet (reload in progress): fall back to the definition's placement.
+                    Zone zone = WorldMgr.GetRegion(definition.RegionId)?.GetZone(definition.X, definition.Y);
+                    if (zone != null) AddPoint(definition.X, definition.Y, definition.Z, zone, objective.Target, points, seen);
+                }
                 continue;
             }
 
@@ -324,6 +330,11 @@ public static class QuestDirectorOfferService
                     {
                         Zone zone = WorldMgr.GetRegion(director.Spawn.RegionId)?.GetZone(director.Spawn.X, director.Spawn.Y);
                         if (zone != null) AddPoint(director.Spawn.X, director.Spawn.Y, director.Spawn.Z, zone, objective.Target, points, seen);
+                    }
+                    else
+                    {
+                        // Summoned by this step (a wave or an ambush): mark where the step spawns it.
+                        AddStepSpawnPoints(step, objective.Target, points, seen);
                     }
                     continue;
                 }
@@ -344,6 +355,22 @@ public static class QuestDirectorOfferService
             }
         }
         return points.ToArray();
+    }
+
+    private static void AddStepSpawnPoints(QuestDirectorStep step, string definitionId, List<BTUIQuestMapPoint> points, HashSet<string> seen)
+    {
+        if (step.OnStart == null) return;
+        for (int index = 0; index < step.OnStart.Count; index++)
+        {
+            QuestDirectorAction action = step.OnStart[index];
+            if (action.Spawn == null ||
+                !action.Type.Equals("spawn-npc-director", StringComparison.OrdinalIgnoreCase) ||
+                !action.Target.Equals(definitionId, StringComparison.OrdinalIgnoreCase))
+                continue;
+            Zone zone = WorldMgr.GetRegion(action.Spawn.RegionId)?.GetZone(action.Spawn.X, action.Spawn.Y);
+            if (zone != null)
+                AddPoint(action.Spawn.X, action.Spawn.Y, action.Spawn.Z, zone, $"{definitionId}@{index}", points, seen);
+        }
     }
 
     private static void AddMapTargetPoints(string target, string match, List<BTUIQuestMapPoint> points, HashSet<string> seen)

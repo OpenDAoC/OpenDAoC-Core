@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-06"
-       version="4"
+       version="5"
        name="The Four Treasures VI: Night of the Siabra"
        category="Journal"
        storyline="Realm Chronicles"
@@ -127,15 +127,15 @@
             <goal>Hold the ring for three minutes and defeat 6 Siabra Nightblades, Bog of Cullen.</goal>
             <on-start>
                 <message>The light goes out of the Bog all at once. Shapes walk toward the ring from every side, and their faces are your friends' faces until they reach the rowan line.</message>
-                <spawn-npc-director definitionId="lore-hib-siabra-nightblade"
+                <spawn-npc-director definitionId="lore-hib-siabra-nightblade" attack="event-player"
                                     count="2"
                                     radius="450" />
-                <spawn-npc-director definitionId="lore-hib-siabra-nightblade"
+                <spawn-npc-director definitionId="lore-hib-siabra-nightblade" attack="event-player"
                                     count="2"
                                     radius="450"
                                     delay="00:00:50" />
                 <message delay="00:01:30">A voice like cold water speaks out of the dark: "The Lady Cethlenn sends her regards to the Ollamh. Fiachra of the Siabra sends his blades."</message>
-                <spawn-npc-director definitionId="lore-hib-siabra-nightblade"
+                <spawn-npc-director definitionId="lore-hib-siabra-nightblade" attack="event-player"
                                     count="2"
                                     radius="450"
                                     delay="00:01:40" />

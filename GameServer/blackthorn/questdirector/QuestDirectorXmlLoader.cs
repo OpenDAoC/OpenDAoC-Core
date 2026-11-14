@@ -444,6 +444,8 @@ public static class QuestDirectorXmlLoader
                 case "spawn-npc-director":
                     target = Optional(element, "definitionId", target).Trim();
                     RequireValue(target, element, path, "<spawn-npc-director> requires definitionId.");
+                    if (element.Attribute("attack") is XAttribute attack && !attack.Value.Equals("event-player", StringComparison.OrdinalIgnoreCase))
+                        throw Error(path, element, "<spawn-npc-director> attack must be \"event-player\".");
                     break;
                 case "play-effect":
                     RequireValue(value, element, path, "<play-effect> requires effectId.");
@@ -476,7 +478,9 @@ public static class QuestDirectorXmlLoader
                     ? Int(element, "radius", 0, 0, 5000, path)
                     : 0)
             {
-                QuestItem = Bool(element, "questItem", true, path)
+                QuestItem = Bool(element, "questItem", true, path),
+                AttackPlayer = element.Name.LocalName.Equals("spawn-npc-director", StringComparison.OrdinalIgnoreCase) &&
+                    element.Attribute("attack") != null
             });
         }
         return result;

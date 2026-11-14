@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="follies-hib-05"
-       version="2"
+       version="3"
        name="A Satire Most Unkind V: Honey of the Sidhe"
        category="Journal"
        storyline="Realm Follies"
@@ -63,14 +63,14 @@
             <description>The sidhe are driving the satire's stray couplets out of the mound, and every one of them will try to get back in. Hold the doorstep until the sidhe are done, and break the couplets as they come.</description>
             <goal>Hold the sidhe doorstep and break the stray couplets, Valley of Bri Leith.</goal>
             <on-start>
-                <spawn-npc-director definitionId="follies-hib-stray-couplet"
+                <spawn-npc-director definitionId="follies-hib-stray-couplet" attack="event-player"
                                     count="2"
                                     regionId="241"
                                     x="411150"
                                     y="537350"
                                     z="4928"
                                     heading="2048" />
-                <spawn-npc-director definitionId="follies-hib-stray-couplet"
+                <spawn-npc-director definitionId="follies-hib-stray-couplet" attack="event-player"
                                     count="3"
                                     regionId="241"
                                     x="410350"
@@ -78,7 +78,7 @@
                                     z="4928"
                                     heading="1024"
                                     delay="00:00:40" />
-                <spawn-npc-director definitionId="follies-hib-stray-couplet"
+                <spawn-npc-director definitionId="follies-hib-stray-couplet" attack="event-player"
                                     count="3"
                                     regionId="241"
                                     x="411000"
@@ -86,7 +86,7 @@
                                     z="4928"
                                     heading="3072"
                                     delay="00:01:20" />
-                <spawn-npc-director definitionId="follies-hib-bitter-quatrain"
+                <spawn-npc-director definitionId="follies-hib-bitter-quatrain" attack="event-player"
                                     count="1"
                                     regionId="241"
                                     x="410750"
