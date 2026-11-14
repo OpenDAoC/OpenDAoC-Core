@@ -95,11 +95,13 @@ namespace DOL.GS.Bots
 
             BotSiegeState state = objective.SiegeState;
             System.Threading.Interlocked.Increment(ref state.BuildAttempts);
+            state.NextBuildAttemptAt = GameLoop.GameLoopTime + BotSiegeState.BuildRetryMilliseconds;
             GameSiegeBlueprint blueprint = GameSiegeBlueprint.Create(eObjectType.SiegeRam, 0);
             if (blueprint == null || !_bot.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, blueprint))
             {
                 News(objective, $"could not get a mini ram blueprint into its pack (try {state.BuildAttempts}/{BotSiegeState.MaxBuildAttempts})");
-                return true;
+                SetSiegeJob(SiegeJobKind.None, null);
+                return false;
             }
             blueprint.Use(_bot);
             GameSiegeBuildSite site = null;
@@ -111,7 +113,8 @@ namespace DOL.GS.Bots
                 if (_bot.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Contains(blueprint))
                     _bot.Inventory.RemoveItem(blueprint);
                 News(objective, $"failed to place a mini ram at {door.Name} (try {state.BuildAttempts}/{BotSiegeState.MaxBuildAttempts}): {HeardLast()}");
-                return true;
+                SetSiegeJob(SiegeJobKind.None, null);
+                return false;
             }
             state.Site = site;
             state.SiteSince = GameLoop.GameLoopTime;

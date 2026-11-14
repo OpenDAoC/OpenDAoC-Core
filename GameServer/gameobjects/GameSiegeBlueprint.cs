@@ -60,7 +60,8 @@ namespace DOL.GS
 				};
 			}
 
-			return GameInventoryItem.Create(template) as GameSiegeBlueprint;
+			// A database template without the blueprint ClassType would make a plain item.
+			return GameInventoryItem.Create(template) as GameSiegeBlueprint ?? new GameSiegeBlueprint(template);
 		}
 
 		private static string GetBlueprintId(eObjectType siegeType, byte level)

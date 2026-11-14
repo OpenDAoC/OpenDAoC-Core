@@ -585,6 +585,12 @@ namespace DOL.GS.Bots
                 OrderedTarget = null;
             }
 
+            // Siege work (placing and running the ram, fetching supplies, salvage, repairs, deliveries) beats the
+            // fight around it: in a keep fight guards and wall archers always hit someone in the party, so helping
+            // them first meant the job never ran. Only an enemy player right on top of this bot is fought off.
+            if (HasSiegeJob)
+                return Party?.PlayerRetaliationTarget(_bot) is GamePlayer close && close.IsWithinRadius(_bot, 400) ? close : null;
+
             // Enemy players spotted by the party or attacking any member take priority over PvE.
             if (Party?.PlayerRetaliationTarget(_bot) is GamePlayer aggressor)
                 return aggressor;

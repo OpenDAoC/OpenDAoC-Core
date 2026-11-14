@@ -26,6 +26,10 @@ namespace DOL.GS.Bots
         internal volatile GameSiegeRam Ram;
         internal volatile GameKeepDoor RamDoor;
         internal int BuildAttempts;
+        /// <summary>A failed placement is retried this much later, not on the very next think.</summary>
+        internal long NextBuildAttemptAt;
+        internal const long BuildRetryMilliseconds = 20_000;
+        internal bool? GatesHeld;
         internal long SiteSince;
         internal long RamSince;
         internal long LastRamHit;
@@ -129,11 +133,24 @@ namespace DOL.GS.Bots
                 return;
 
             List<BotPlayer> able = participants.Where(bot => bot.IsAlive && bot.ObjectState == GameObject.eObjectState.Active
-                && bot.CurrentRegionID == keep.Region && bot.JoinedOwner && bot.IsWithinRadius(new Point3D(keep.X, keep.Y, keep.Z), ServerProperties.Properties.KEEP_SIEGE_RADIUS * 2)).ToList();
+                && bot.CurrentRegionID == keep.Region && bot.JoinedOwner).ToList();
             if (able.Count == 0)
                 return;
             if (s.Builder == null || !able.Contains(s.Builder))
+            {
                 s.Builder = able.FirstOrDefault(bot => bot.Role != BotRole.Healer) ?? able[0];
+                AutoBotObjectiveNews.Add(objective, $"{keep.Name}: {s.Builder.Name} ({s.Builder.CharacterClass.Name}) is the ram builder; {able.Count} bots in the region");
+            }
+            if (objective.Phase == BotObjectivePhase.Attacking)
+            {
+                bool holding = s.HoldGates(objective, now);
+                if (s.GatesHeld != holding)
+                {
+                    s.GatesHeld = holding;
+                    AutoBotObjectiveNews.Add(objective, holding ? $"{keep.Name}: siege open, leaving the gates to the ram and fighting the guards"
+                        : $"{keep.Name}: bots hit the gates themselves ({(SiegeAwardService.GetSiege(keep.KeepID) == null ? "siege not open yet" : Status(objective))})");
+                }
+            }
             BotPlayer builder = s.Builder;
             bool assigned = false;
             HashSet<BotPlayer> busy = new() { builder };
@@ -147,9 +164,11 @@ namespace DOL.GS.Bots
                     assigned |= builder.Brain.SetSiegeJob(SiegeJobKind.Ram, ram);
                 else if (site != null)
                     assigned |= builder.Brain.SetSiegeJob(SiegeJobKind.Build, site);
-                else if (s.BuildAttempts < BotSiegeState.MaxBuildAttempts)
+                else if (s.BuildAttempts < BotSiegeState.MaxBuildAttempts && now >= s.NextBuildAttemptAt)
                 {
                     GameKeepDoor door = objective.NearestClosedGate(builder, objective.Rally.Position);
+                    if (door == null && s.RamDoor != null)
+                        AutoBotObjectiveNews.Add(objective, $"{keep.Name}: no closed gate left for a ram");
                     s.RamDoor = door;
                     if (door != null)
                         assigned |= builder.Brain.SetSiegeJob(SiegeJobKind.Build, door);
@@ -275,8 +294,9 @@ namespace DOL.GS.Bots
 
         private static IEnumerable<GameLiving> Damaged(AbstractGameKeep keep)
         {
+            // Broken gates (no health left) are what most needs repairing after a siege.
             foreach (GameKeepDoor door in keep.Doors.Values)
-                if (door.IsAlive && door.IsAttackableDoor && door.HealthPercent < 100)
+                if (door.IsAttackableDoor && door.ObjectState == GameObject.eObjectState.Active && door.HealthPercent < 100)
                     yield return door;
             foreach (GameKeepComponent component in keep.KeepComponents)
                 if (component.IsAlive && !component.IsRaized && component.HealthPercent < 100)
