@@ -96,6 +96,9 @@ namespace DOL.GS.Keeps
 
 				m_lastAttackedByEnemyTick = value;
 				HandleMapMarkerCombatStateChange(wasInCombat);
+
+				if (!wasInCombat && InCombat)
+					SiegeAwardService.OnCombatStarted(this);
 			}
 		}
 
@@ -561,7 +564,14 @@ namespace DOL.GS.Keeps
 		public eRealm Realm
 		{
 			get	{ return (eRealm)DBKeep.Realm; }
-			set	{ DBKeep.Realm = (byte)value; }
+			set
+			{
+				bool changed = DBKeep.Realm != (byte)value;
+				DBKeep.Realm = (byte)value;
+
+				if (changed)
+					RealmOwnershipBonus.Invalidate();
+			}
 		}
 
 		/// <summary>
@@ -1020,6 +1030,7 @@ namespace DOL.GS.Keeps
 				targetLevel = 5;
 
 			int previousHeight = Height;
+			int previousLevel = Level;
 			this.Level = targetLevel;
 			int newHeight = Height;
 			bool appearanceUpdated = PathfindingProvider.Instance.UpdateKeepAppearance(this);
@@ -1056,6 +1067,7 @@ namespace DOL.GS.Keeps
 				ResetPlayersOfKeep();
 
 			this.SaveIntoDatabase();
+			SiegeAwardService.OnKeepLevelChanged(this, previousLevel, Level);
 		}
 
 

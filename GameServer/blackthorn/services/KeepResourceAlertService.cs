@@ -46,17 +46,17 @@ namespace DOL.GS
                 {
                     state.LastAlertTime = now;
                     state.RespawnedSinceLastMessage = 0;
-                    message = $"{keep.Name}: {respawned} guard(s) respawned, then resources ran out again. {waiting} waiting{FormatCount(CountDown(keep, state), ", {0} more down")}.";
+                    message = $"{keep.Name}: {respawned} guard(s) respawned, then supplies ran out again. {waiting} waiting{FormatCount(CountDown(keep, state), ", {0} more down")}.";
                 }
                 else if (wasEmpty)
                 {
                     state.LastAlertTime = now;
-                    message = $"{keep.Name} is out of resources. {waiting} guard(s) are waiting to respawn{FormatCount(CountDown(keep, state), ", {0} more are down")}.";
+                    message = $"{keep.Name} is out of supplies. {waiting} guard(s) are waiting to respawn{FormatCount(CountDown(keep, state), ", {0} more are down")}.";
                 }
                 else if (Properties.KEEP_RESOURCE_ALERT_INTERVAL > 0 && now - state.LastAlertTime >= Properties.KEEP_RESOURCE_ALERT_INTERVAL * 60000L)
                 {
                     state.LastAlertTime = now;
-                    message = $"{keep.Name} is still out of resources. {waiting} guard(s) waiting{FormatCount(CountDown(keep, state), ", {0} more down")}.";
+                    message = $"{keep.Name} is still out of supplies. {waiting} guard(s) waiting{FormatCount(CountDown(keep, state), ", {0} more down")}.";
                 }
             }
 
@@ -95,8 +95,8 @@ namespace DOL.GS
                 down = CountDown(keep, state);
             }
 
-            int available = FrontierResourceStore.GetAvailable(keep, keep.Realm);
-            KeepGuildMgr.SendMessageToGuild($"{keep.Name}: {respawned} waiting guard(s) respawned. {available} resource(s) left{FormatCount(down, "; {0} guard(s) still down will each need 1")}.", keep.Guild);
+            int available = SupplyStore.GetAvailable(keep, keep.Realm);
+            KeepGuildMgr.SendMessageToGuild($"{keep.Name}: {respawned} waiting guard(s) respawned. {available} supplies left{FormatCount(down, "; {0} guard(s) still down will each need 1")}.", keep.Guild);
         }
 
         private static void Prune(AbstractGameKeep keep, AlertState state)

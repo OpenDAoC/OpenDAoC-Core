@@ -346,6 +346,16 @@ namespace DOL.GS.Keeps
                 return FrontierResourceStore.HandleKeepResourceDeposit(resourcePlayer, item, Component.Keep);
             }
 
+            if (source is GamePlayer supplyPlayer
+                && supplyPlayer.Realm != eRealm.None
+                && supplyPlayer.Realm == Realm
+                && Component?.Keep?.Realm == supplyPlayer.Realm
+                && SupplyStore.IsSupply(item)
+                && SupplyStore.IsStorageKeep(Component?.Keep))
+            {
+                return SupplyStore.HandleKeepDeposit(supplyPlayer, item, Component.Keep);
+            }
+
             return ReceiveGuardItem(source, item);
         }
 
@@ -781,11 +791,11 @@ namespace DOL.GS.Keeps
         public override int RespawnTimerCallback(ECSGameTimer respawnTimer)
         {
             AbstractGameKeep keep = Component?.Keep;
-            FrontierResourceReceipt receipt = null;
+            SupplyReceipt receipt = null;
 
-            if (keep != null && FrontierResourceStore.IsStorageKeep(keep) && !IsAlive && ObjectState != eObjectState.Active
+            if (keep != null && SupplyStore.IsStorageKeep(keep) && !IsAlive && ObjectState != eObjectState.Active
                 && !IsResourceRespawnExempt
-                && !FrontierResourceStore.TryConsume(keep, keep.Realm, GUARD_RESPAWN_RESOURCE_COST, out receipt))
+                && !SupplyStore.TryConsume(keep, keep.Realm, GUARD_RESPAWN_RESOURCE_COST, out receipt))
             {
                 KeepResourceAlertService.ReportWaiting(this, keep);
                 return GUARD_RESPAWN_RESOURCE_RECHECK_MS;
@@ -798,7 +808,7 @@ namespace DOL.GS.Keeps
                 if (ObjectState == eObjectState.Active)
                     KeepResourceAlertService.ReportRespawned(this, keep);
                 else
-                    FrontierResourceStore.Refund(receipt);
+                    SupplyStore.Refund(receipt);
             }
 
             RefreshTemplate();

@@ -33,23 +33,8 @@ namespace DOL.GS
 
         public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
         {
-            if (Camp != null && source is GamePlayer player && player.Realm == Camp.Realm && FrontierResourceStore.IsResource(item))
-            {
-                eRealm resourceRealm = KeepReforgeService.GetFrontierResourceRealm(item);
-                int carriedBefore = KeepReforgeService.GetCarriedFrontierResourceCount(player, KeepReforgeService.GetFrontierResourceKind(resourceRealm));
-                int accepted = FrontierResourceStore.DepositToCamp(player, item, Camp);
-
-                if (accepted <= 0)
-                {
-                    player.Out.SendMessage($"{Camp.CampName} cannot hold any more resources.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return false;
-                }
-
-                player.Out.SendMessage($"You hand over {accepted} resources. The camp now holds {FrontierResourceStore.GetCampTotal(Camp)}/{FrontierResourceStore.GetCampCapacity()} resources.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                int unrewarded = KeepReforgeService.TakeUnrewardedCampTurnIn(player, resourceRealm, carriedBefore, accepted, null, Camp);
-                KeepReforgeService.RecordStorageTurnIn(player, resourceRealm, accepted, unrewarded, null, Camp);
-                return true;
-            }
+            if (Camp != null && source is GamePlayer player && player.Realm == Camp.Realm && SupplyStore.IsSupply(item))
+                return SupplyStore.HandleCampDeposit(player, item, Camp);
 
             return base.ReceiveItem(source, item);
         }

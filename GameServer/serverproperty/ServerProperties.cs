@@ -2393,25 +2393,25 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Maximum frontier resources a supply camp can store
 		/// </summary>
-		[ServerProperty("camp", "camp_resource_cap", "Maximum frontier resources a supply camp can store", 100)]
+		[ServerProperty("camp", "camp_resource_cap", "Maximum supplies a supply camp can store", 100)]
 		public static int CAMP_RESOURCE_CAP;
 
 		/// <summary>
 		/// Seconds between each frontier resource a held supply camp generates
 		/// </summary>
-		[ServerProperty("camp", "camp_resource_interval", "Seconds between each frontier resource a held supply camp generates", 60)]
+		[ServerProperty("camp", "camp_resource_interval", "Seconds between each supply a held supply camp generates", 60)]
 		public static int CAMP_RESOURCE_INTERVAL;
 
 		/// <summary>
 		/// Maximum frontier resources a keep can store
 		/// </summary>
-		[ServerProperty("camp", "keep_resource_cap", "Maximum frontier resources a keep can store", 250)]
+		[ServerProperty("camp", "keep_resource_cap", "Maximum supplies a keep can store", 250)]
 		public static int KEEP_RESOURCE_CAP;
 
 		/// <summary>
-		/// Percent faster a held supply camp generates frontier resources for each enemy relic its realm holds
+		/// Percent faster a held supply camp generates supplies for each enemy relic its realm holds
 		/// </summary>
-		[ServerProperty("camp", "relic_camp_resource_rate_percent", "Percent faster a held supply camp generates frontier resources for each enemy relic its realm holds", 25)]
+		[ServerProperty("camp", "relic_camp_resource_rate_percent", "Percent faster a held supply camp generates supplies for each enemy relic its realm holds", 25)]
 		public static int RELIC_CAMP_RESOURCE_RATE_PERCENT;
 
 		/// <summary>
@@ -2432,49 +2432,49 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Frontier resources needed to build a mini ram
 		/// </summary>
-		[ServerProperty("camp", "siege_resource_cost_mini_ram", "Frontier resources needed to build a mini ram", 10)]
+		[ServerProperty("camp", "siege_resource_cost_mini_ram", "Supplies needed to build a mini ram", 10)]
 		public static int SIEGE_RESOURCE_COST_MINI_RAM;
 
 		/// <summary>
 		/// Frontier resources needed to build a light ram
 		/// </summary>
-		[ServerProperty("camp", "siege_resource_cost_light_ram", "Frontier resources needed to build a light ram", 15)]
+		[ServerProperty("camp", "siege_resource_cost_light_ram", "Supplies needed to build a light ram", 15)]
 		public static int SIEGE_RESOURCE_COST_LIGHT_RAM;
 
 		/// <summary>
 		/// Frontier resources needed to build a medium ram
 		/// </summary>
-		[ServerProperty("camp", "siege_resource_cost_medium_ram", "Frontier resources needed to build a medium ram", 20)]
+		[ServerProperty("camp", "siege_resource_cost_medium_ram", "Supplies needed to build a medium ram", 20)]
 		public static int SIEGE_RESOURCE_COST_MEDIUM_RAM;
 
 		/// <summary>
 		/// Frontier resources needed to build a heavy ram
 		/// </summary>
-		[ServerProperty("camp", "siege_resource_cost_heavy_ram", "Frontier resources needed to build a heavy ram", 25)]
+		[ServerProperty("camp", "siege_resource_cost_heavy_ram", "Supplies needed to build a heavy ram", 25)]
 		public static int SIEGE_RESOURCE_COST_HEAVY_RAM;
 
 		/// <summary>
 		/// Frontier resources needed to build a catapult
 		/// </summary>
-		[ServerProperty("camp", "siege_resource_cost_catapult", "Frontier resources needed to build a catapult", 15)]
+		[ServerProperty("camp", "siege_resource_cost_catapult", "Supplies needed to build a catapult", 15)]
 		public static int SIEGE_RESOURCE_COST_CATAPULT;
 
 		/// <summary>
 		/// Frontier resources needed to build a palintone
 		/// </summary>
-		[ServerProperty("camp", "siege_resource_cost_palintone", "Frontier resources needed to build a palintone", 20)]
+		[ServerProperty("camp", "siege_resource_cost_palintone", "Supplies needed to build a palintone", 20)]
 		public static int SIEGE_RESOURCE_COST_PALINTONE;
 
 		/// <summary>
 		/// Frontier resources needed to build a ballista
 		/// </summary>
-		[ServerProperty("camp", "siege_resource_cost_ballista", "Frontier resources needed to build a ballista", 15)]
+		[ServerProperty("camp", "siege_resource_cost_ballista", "Supplies needed to build a ballista", 15)]
 		public static int SIEGE_RESOURCE_COST_BALLISTA;
 
 		/// <summary>
 		/// Frontier resources needed to build a trebuchet
 		/// </summary>
-		[ServerProperty("camp", "siege_resource_cost_trebuchet", "Frontier resources needed to build a trebuchet", 30)]
+		[ServerProperty("camp", "siege_resource_cost_trebuchet", "Supplies needed to build a trebuchet", 30)]
 		public static int SIEGE_RESOURCE_COST_TREBUCHET;
 
 		#endregion

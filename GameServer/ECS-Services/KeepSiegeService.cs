@@ -353,6 +353,8 @@ namespace DOL.GS
             if (linkedKeepID == 0)
                 return;
 
+            SiegeAwardService.RecordCampOrPostCapture(linkedKeepID, participants);
+
             lock (_poolLock)
             {
                 if (!_keepPools.TryGetValue(linkedKeepID, out KeepSiegePool pool) || !pool.IsActive)
@@ -646,6 +648,8 @@ namespace DOL.GS
             if (killer == null || victim == null)
                 return;
 
+            SiegeAwardService.RecordKill(killer);
+
             // Find keep pools where this player is a defender
             lock (_poolLock)
             {
@@ -665,6 +669,8 @@ namespace DOL.GS
             if (assister == null || victim == null)
                 return;
 
+            SiegeAwardService.RecordAssist(assister);
+
             lock (_poolLock)
             {
                 foreach (var pool in _keepPools.Values)
@@ -682,6 +688,9 @@ namespace DOL.GS
         {
             if (attacker == null || damage <= 0)
                 return;
+
+            if (target is GameLiving livingTarget && livingTarget.Realm != attacker.Realm)
+                SiegeAwardService.RecordDamage(attacker, damage);
 
             if (!IsSiegeRelevantTarget(target))
                 return;
@@ -729,6 +738,8 @@ namespace DOL.GS
             if (healer == null || healing <= 0)
                 return;
 
+            SiegeAwardService.RecordHealing(healer, healing);
+
             if (!IsSiegeRelevantTarget(target))
                 return;
 
@@ -750,6 +761,8 @@ namespace DOL.GS
             if (deadPlayer == null)
                 return;
 
+            SiegeAwardService.RecordDeath(deadPlayer);
+
             lock (_poolLock)
             {
                 foreach (var pool in _keepPools.Values)
@@ -767,6 +780,8 @@ namespace DOL.GS
         {
             if (player == null || damage <= 0)
                 return;
+
+            SiegeAwardService.RecordSiegeWork(player, damage);
 
             lock (_poolLock)
             {

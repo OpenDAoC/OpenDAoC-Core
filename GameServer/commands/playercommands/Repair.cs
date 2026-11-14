@@ -255,11 +255,11 @@ namespace DOL.GS.Commands
 			if (resourceKeep != null)
 			{
 				int resourceCost = GetResourcesForOneTick(resourceKeep);
-				int resourceDifference = resourceCost - FrontierResourceStore.CountCarried(player) - FrontierResourceStore.GetAvailable(resourceKeep, player.Realm);
+				int resourceDifference = resourceCost - SupplyStore.CountCarried(player) - SupplyStore.GetAvailable(resourceKeep, player.Realm);
 
 				if (resourceDifference > 0)
 				{
-					DisplayMessage(player, $"You need another {resourceDifference} resource{(resourceDifference > 1 ? "s" : "")}! Each repair needs {resourceCost}, taken from your pack first and then from keep storage.");
+					DisplayMessage(player, $"You need another {resourceDifference} suppl{(resourceDifference > 1 ? "ies" : "y")}! Each repair needs {resourceCost}, taken from your pack first and then from keep storage.");
 					return false;
 				}
 			}
@@ -324,11 +324,11 @@ namespace DOL.GS.Commands
 
 				if (resourceKeep != null && !TryConsumeResources(player, resourceKeep, GetResourcesForOneTick(resourceKeep)))
 				{
-					DisplayMessage(player, "You do not have enough resources to repair the component!");
+					DisplayMessage(player, "You do not have enough supplies to repair the component!");
 					return 0;
 				}
 
-				// A repair paid for in frontier resources restores more for each enemy relic the realm
+				// A repair paid for in supplies restores more for each enemy relic the realm
 				// holds. One paid for in wood is unaffected.
 				int repairPercent = resourceKeep != null
 					? RelicBonusPolicy.GetRepairPercent(basePercent: StructureRepairPercent, state: RelicMgr.GetRealmState(player.Realm), percentPerEnemyRelic: Properties.RELIC_REPAIR_BONUS_PERCENT)
@@ -424,17 +424,17 @@ namespace DOL.GS.Commands
 
 		private static int GetResourcesForOneTick(AbstractGameKeep keep)
 		{
-			return FrontierResourceStore.GetOwnedLinkedCamp(keep, keep.Realm) != null ? 3 : 5;
+			return SupplyStore.GetOwnedLinkedCamp(keep, keep.Realm) != null ? 3 : 5;
 		}
 
 		private static bool TryConsumeResources(GamePlayer player, AbstractGameKeep keep, int cost)
 		{
-			int carried = Math.Min(FrontierResourceStore.CountCarried(player), cost);
+			int carried = Math.Min(SupplyStore.CountCarried(player), cost);
 
-			if (!FrontierResourceStore.TryConsume(keep, player.Realm, cost - carried))
+			if (!SupplyStore.TryConsume(keep, player.Realm, cost - carried, out _))
 				return false;
 
-			FrontierResourceStore.TakeCarried(player, carried);
+			SupplyStore.TakeCarried(player, carried);
 			return true;
 		}
 

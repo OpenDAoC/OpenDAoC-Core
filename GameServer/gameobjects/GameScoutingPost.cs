@@ -654,6 +654,8 @@ namespace DOL.GS
 				FrontierParticipationService.PlayerRefreshesScoutingPost(btPlayer, scalingFactor);
 			}
 
+			SiegeAwardService.RecordPostRefresh(refresher, LinkedKeepID);
+
 			SaveToDatabase();
 		}
 

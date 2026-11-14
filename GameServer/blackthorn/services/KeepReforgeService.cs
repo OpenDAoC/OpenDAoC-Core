@@ -3020,6 +3020,7 @@ namespace DOL.GS
                 return;
 
             FrontierResourceStore.ClearKeep(keep);
+            SupplyStore.ClearKeep(keep);
 
             DbKeepReforgeOrder sourceOrder = null;
             if (orders != null)

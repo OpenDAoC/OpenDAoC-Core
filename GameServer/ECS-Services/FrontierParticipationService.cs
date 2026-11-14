@@ -75,6 +75,12 @@ namespace DOL.GS
             }
         }
 
+        /// <summary>Pays one contribution tick to a player right now, outside the timer. For GM tools and test seeds.</summary>
+        public static bool AwardNow(BTPlayer player)
+        {
+            return player?.FrontierParticipant != null && ProcessAward(player.FrontierParticipant);
+        }
+
         private static bool ProcessAward(FrontierParticipant part)
         {
             GamePlayer participant = part.Participator;
@@ -104,10 +110,14 @@ namespace DOL.GS
                 _ => (int)(baseRP * Math.Exp(-0.13 * (participant.RealmLevel - 35)))
             };
 
-            var awardXP = (int)Math.Round(baseXP * awardScalar);
-            var awardRP = (int)Math.Round(realmLevelModifiedRP * awardScalar);
-            var awardGold = (int)Math.Round(baseGold * awardScalar);
-            var awardBPs = (int)Math.Round(baseBPs * awardScalar);
+            // Keep ownership bonus, taken from the map as it stands when this tick pays.
+            RealmOwnershipBonus.Result ownership = RealmOwnershipBonus.Calculate(participant.Realm);
+            double ownershipMultiplier = ownership.Multiplier;
+
+            var awardXP = (int)Math.Round(baseXP * awardScalar * ownershipMultiplier);
+            var awardRP = (int)Math.Round(realmLevelModifiedRP * awardScalar * ownershipMultiplier);
+            var awardGold = (int)Math.Round(baseGold * awardScalar * ownershipMultiplier);
+            var awardBPs = (int)Math.Round(baseBPs * awardScalar * ownershipMultiplier);
 
             if(awardXP > 0) participant.GainExperience(eXPSource.Task, awardXP, false);
             if(awardRP > 0) participant.GainRealmPoints(awardRP, false);
@@ -115,6 +125,14 @@ namespace DOL.GS
             if(awardBPs > 0) participant.GainBountyPoints(awardBPs, false);
 
             bool anyReward = awardXP > 0 || awardRP > 0 || awardGold > 0 || awardBPs > 0;
+
+            if (anyReward)
+            {
+                participant.Out.SendMessage(ownership.Percent > 0
+                        ? $"Keep ownership bonus: +{ownership.Percent}% ({string.Join("; ", ownership.Breakdown)})."
+                        : "Keep ownership bonus: none. Hold a keep in each frontier, and every keep at home, for up to +20%.",
+                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
 
             // If player had contribution but received no rewards, provide debug information
             if (!anyReward && totalEffort >= 10)
@@ -332,6 +350,35 @@ namespace DOL.GS
         /// only from inside the camp's credit radius, the same test the realm standing award makes,
         /// so someone who stayed behind is not carried by the rest of their group.
         /// </summary>
+        /// <summary>
+        /// Contribution for supplies handed in at a keep or camp. Only supplies that may still earn
+        /// delivery credit reach here (see <see cref="SupplyDeliveryCredit"/>); the withdrawal
+        /// balance then offsets anything the player took back out of storage and still owes.
+        /// </summary>
+        public static int PlayerSuppliesKeep(BTPlayer supplier, int depositedAmount)
+        {
+            if (supplier == null) return 0;
+            if (supplier.CurrentRegionID == 249) return 0; // Don't count Darkness Falls
+            if (depositedAmount <= 0) return 0;
+
+            int amount = supplier.FrontierParticipant.RecordKeepSupplyDeposit(depositedAmount);
+            if (amount <= 0) return 0;
+
+            var effortResult = supplier.FrontierParticipant.AddEffortAndGetTotal(amount);
+            if (effortResult.gained > 0)
+            {
+                SendContributionUpdateMessage(supplier.FrontierParticipant, effortResult.gained, effortResult.totalEffort);
+                if (supplier.Settings != null)
+                {
+                    supplier.Settings.TotalEffort = effortResult.totalEffort;
+                    supplier.Settings.LastBountyUpdate = DateTime.UtcNow;
+                    supplier.Settings.Dirty = true;
+                }
+            }
+
+            return amount;
+        }
+
         public static void PlayerCapturesSupplyCamp(BTPlayer capturer, GameSupplyCamp camp)
         {
             if (capturer == null || camp == null) return;
@@ -588,6 +635,7 @@ namespace DOL.GS
         private int _guardKills;
         private int _mobKills;
         private int _totalEffort;
+        private int _keepSupplyWithdrawalBalance;
         private long _personalBountyPool;
         private long _stealableBountyPool;
 
@@ -669,6 +717,51 @@ namespace DOL.GS
             var result = AddEffortAndGetTotal(amount);
             IncrementKill(type);
             return result;
+        }
+
+        public int KeepSupplyWithdrawalBalance
+        {
+            get { return Volatile.Read(ref _keepSupplyWithdrawalBalance); }
+        }
+
+        public void RecordKeepSupplyWithdrawal(int amount)
+        {
+            if (amount <= 0)
+                return;
+
+            Interlocked.Add(ref _keepSupplyWithdrawalBalance, amount);
+        }
+
+        /// <summary>Withdrawn supplies that were put back or spent, which settles that much of the balance.</summary>
+        public void SettleKeepSupplyWithdrawal(int amount)
+        {
+            if (amount <= 0)
+                return;
+
+            while (true)
+            {
+                int balance = Volatile.Read(ref _keepSupplyWithdrawalBalance);
+                int updated = Math.Max(0, balance - amount);
+
+                if (Interlocked.CompareExchange(ref _keepSupplyWithdrawalBalance, updated, balance) == balance)
+                    return;
+            }
+        }
+
+        public int RecordKeepSupplyDeposit(int amount)
+        {
+            if (amount <= 0)
+                return 0;
+
+            while (true)
+            {
+                int balance = Volatile.Read(ref _keepSupplyWithdrawalBalance);
+                int amountOffsetByWithdrawals = Math.Min(amount, balance);
+                int updatedBalance = balance - amountOffsetByWithdrawals;
+
+                if (Interlocked.CompareExchange(ref _keepSupplyWithdrawalBalance, updatedBalance, balance) == balance)
+                    return amount - amountOffsetByWithdrawals;
+            }
         }
 
         public int AddEffortAndGetGained(int amount)

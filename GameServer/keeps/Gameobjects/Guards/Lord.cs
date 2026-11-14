@@ -391,12 +391,12 @@ namespace DOL.GS.Keeps
 
             if (FrontierResourceStore.IsStorageKeep(keep) && keep.Realm == player.Realm)
             {
-                message += $"This keep holds {FrontierResourceStore.GetKeepTotal(keep)}/{FrontierResourceStore.GetKeepCapacity()} resources.\n";
+                message += $"This keep holds {SupplyStore.GetKeepTotal(keep)}/{SupplyStore.GetKeepCapacity()} supplies and {FrontierResourceStore.GetKeepTotal(keep)}/{FrontierResourceStore.GetKeepCapacity()} reforging resources.\n";
 
-                GameSupplyCamp camp = FrontierResourceStore.GetOwnedLinkedCamp(keep, keep.Realm);
+                GameSupplyCamp camp = SupplyStore.GetOwnedLinkedCamp(keep, keep.Realm);
 
                 if (camp != null)
-                    message += $"Its supply camp holds {FrontierResourceStore.GetCampTotal(camp)}/{FrontierResourceStore.GetCampCapacity()} resources.\n";
+                    message += $"Its supply camp holds {SupplyStore.GetCampTotal(camp)}/{SupplyStore.GetCampCapacity()} supplies.\n";
 
                 hasOptions = true;
             }

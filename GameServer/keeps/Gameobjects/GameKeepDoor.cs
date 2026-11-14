@@ -688,6 +688,11 @@ namespace DOL.GS.Keeps
                 State = eDoorState.Open;
                 BroadcastDoorStatus();
                 SaveIntoDatabase();
+
+                // The keep building's own door (not the outer gate) is what lets a siege replace earlier siege awards.
+                if (Component?.Keep is GameKeep && IsAttackableDoor && !IsGatehouseDoor
+                    && Component.Skin is (int)GameKeepComponent.eComponentSkin.Keep or (int)GameKeepComponent.eComponentSkin.NewSkinKeep)
+                    SiegeAwardService.OnInnerDoorBreached(Component.Keep);
             }
         }
 

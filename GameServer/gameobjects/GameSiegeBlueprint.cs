@@ -393,6 +393,8 @@ namespace DOL.GS
 					SiegeType = siegeType,
 					SiegeLevel = SiegeLevel,
 					ResourcesRequired = GameSiegeBuildSite.GetResourceCost(siegeType, SiegeLevel),
+					PlacedById = player.ObjectId,
+					PlacedByName = player.Name,
 					Name = $"{GetSiegeName(siegeType, SiegeLevel)} Build Site"
 				};
 			}
@@ -415,7 +417,7 @@ namespace DOL.GS
 			player.Inventory.RemoveCountFromStack(this, 1);
 
 			if (deployed is GameSiegeBuildSite buildSite)
-				player.Out.SendMessage($"You placed a {buildSite.Name}. It needs {buildSite.ResourcesRequired} resources to build.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage($"You placed a {buildSite.Name}. It needs {buildSite.ResourcesRequired} supplies to build.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			else
 				player.Out.SendMessage($"You deployed a {deployed.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 

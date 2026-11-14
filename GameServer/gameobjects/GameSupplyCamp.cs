@@ -269,7 +269,7 @@ namespace DOL.GS
             {
                 double rate = RelicBonusPolicy.GetCampResourceRateMultiplier(RelicMgr.GetRealmState(Realm), Properties.RELIC_CAMP_RESOURCE_RATE_PERCENT);
                 string relicNote = rate > 1.0 ? $", {(rate - 1.0) * 100.0:0.#}% faster for your realm's enemy relics" : string.Empty;
-                player.Out.SendMessage($"Resources: {FrontierResourceStore.GetCampTotal(this)}/{FrontierResourceStore.GetCampCapacity()}, one every {GetCurrentResourceIntervalMs() / 1000.0:0.#}s{relicNote}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"Supplies: {SupplyStore.GetCampTotal(this)}/{SupplyStore.GetCampCapacity()}, one every {GetCurrentResourceIntervalMs() / 1000.0:0.#}s{relicNote}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
             int immunity = GetCaptureImmunityRemaining();
@@ -604,7 +604,7 @@ namespace DOL.GS
         private void GenerateResource()
         {
             if (Realm != eRealm.None)
-                FrontierResourceStore.GenerateCampResources(this, FrontierMobilityPolicy.GetFrontierRealm(CurrentRegionID), 1);
+                SupplyStore.GenerateCampSupplies(this, 1);
         }
 
         private class ResourceGenerationTimer : ECSGameTimerWrapperBase

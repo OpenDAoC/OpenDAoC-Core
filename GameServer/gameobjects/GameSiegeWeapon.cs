@@ -14,8 +14,14 @@ namespace DOL.GS
 	/// <summary>
 	/// Description resumee de GameSiegeWeapon.
 	/// </summary>
-	public class GameSiegeWeapon : GameMovingObject
+	public class GameSiegeWeapon : GameMovingObject, ISupplyInvested
 	{
+		/// <summary>Supplies that went into building it; salvage or destruction gives part of them back once.</summary>
+		public int SuppliesInvested { get; set; }
+		public string PlacedById { get; set; }
+		public string PlacedByName { get; set; }
+		public bool RecoveryPaid { get; set; }
+
 		public bool EnableToMove { get; set; }
 
 		public GameSiegeWeapon() : base(new BlankBrain())
@@ -255,6 +261,7 @@ namespace DOL.GS
 
 		public override void Die(GameObject killer)
 		{
+			SiegeRecoveryService.OnDestroyed(this, killer);
 			StopDecay();
 			ReleaseControl();
 			Delete();

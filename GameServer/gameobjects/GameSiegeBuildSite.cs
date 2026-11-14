@@ -6,12 +6,19 @@ using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
-	public class GameSiegeBuildSite : GameMovingObject
+	public class GameSiegeBuildSite : GameMovingObject, ISupplyInvested
 	{
 		public eObjectType SiegeType { get; set; }
 		public byte SiegeLevel { get; set; }
+		/// <summary>Supplies put in so far.</summary>
 		public int ResourcesContributed { get; set; }
+		/// <summary>Supplies needed to finish it.</summary>
 		public int ResourcesRequired { get; set; }
+
+		public int SuppliesInvested { get => ResourcesContributed; set => ResourcesContributed = value; }
+		public string PlacedById { get; set; }
+		public string PlacedByName { get; set; }
+		public bool RecoveryPaid { get; set; }
 
 		public GameSiegeBuildSite() : base(new BlankBrain())
 		{
@@ -80,21 +87,21 @@ namespace DOL.GS
 		private void Contribute(GamePlayer player)
 		{
 			int remaining = ResourcesRequired - ResourcesContributed;
-			int fromCarried = FrontierResourceStore.TakeCarried(player, remaining);
+			int fromCarried = SupplyStore.TakeCarried(player, remaining);
 			remaining -= fromCarried;
 
 			AbstractGameKeep keep = GetStorageKeep();
 			int fromKeep = 0;
 			GameSupplyCamp camp = null;
-			int fromStores = remaining > 0 && keep != null ? FrontierResourceStore.ConsumeUpTo(keep, player.Realm, remaining, out fromKeep, out camp) : 0;
+			int fromStores = remaining > 0 && keep != null ? SupplyStore.ConsumeUpTo(keep, player.Realm, remaining, out fromKeep, out camp) : 0;
 			int fromCamp = fromStores - fromKeep;
 			int contributed = fromCarried + fromStores;
 
 			if (contributed <= 0 && ResourcesContributed < ResourcesRequired)
 			{
 				player.Out.SendMessage($"=== {GetSiegeName()} Build Site ===", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				player.Out.SendMessage($"Progress: {ResourcesContributed}/{ResourcesRequired} resources", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				player.Out.SendMessage(keep != null ? "Neither you nor your realm's stores here have any resources to contribute!" : "You have no resources to contribute!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage($"Progress: {ResourcesContributed}/{ResourcesRequired} supplies", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage(keep != null ? "Neither you nor your realm's stores here have any supplies to contribute!" : "You have no supplies to contribute!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
@@ -103,18 +110,23 @@ namespace DOL.GS
 			Health = Math.Min(Health + MaxHealth - oldMaxHealth, MaxHealth);
 
 			if (fromCarried > 0)
-				player.Out.SendMessage($"You contributed {fromCarried} carried resources to the {GetSiegeName()} build site.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage($"You contributed {fromCarried} carried supplies to the {GetSiegeName()} build site.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
 			if (fromKeep > 0)
-				player.Out.SendMessage($"You drew {fromKeep} resources from your realm's stores at {keep.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage($"You drew {fromKeep} supplies from your realm's stores at {keep.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
 			if (fromCamp > 0)
-				player.Out.SendMessage($"You drew {fromCamp} resources from {camp.CampName}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage($"You drew {fromCamp} supplies from {camp.CampName}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-			player.Out.SendMessage($"Progress: {ResourcesContributed}/{ResourcesRequired} resources", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Progress: {ResourcesContributed}/{ResourcesRequired} supplies", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
 			if (contributed > 0)
-				BroadcastToNearby($"{player.Name} contributed {contributed} resources to the {GetSiegeName()} build site.", player);
+			{
+				BroadcastToNearby($"{player.Name} contributed {contributed} supplies to the {GetSiegeName()} build site.", player);
+
+				AbstractGameKeep siegeKeep = GameServer.KeepManager.GetClosestKeepToSpot(CurrentRegionID, X, Y, Z, Properties.KEEP_SIEGE_RADIUS);
+				SiegeAwardService.RecordSiegeBuild(player, siegeKeep, contributed);
+			}
 
 			if (ResourcesContributed >= ResourcesRequired)
 				BuildSiege(player);
@@ -169,6 +181,9 @@ namespace DOL.GS
 			siege.CurrentRegion = CurrentRegion;
 			siege.Realm = Realm;
 			siege.Level = SiegeLevel;
+			siege.SuppliesInvested = ResourcesContributed;
+			siege.PlacedById = PlacedById;
+			siege.PlacedByName = PlacedByName;
 
 			switch (SiegeType)
 			{
@@ -308,6 +323,7 @@ namespace DOL.GS
 		public override void Die(GameObject killer)
 		{
 			string message = $"The {GetSiegeName()} build site has been destroyed!";
+			SiegeRecoveryService.OnDestroyed(this, killer);
 
 			foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.INFO_DISTANCE))
 				player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);

@@ -3453,6 +3453,13 @@ namespace DOL.GS
 					return FrontierResourceStore.HandleKeepResourceDeposit(resourcePlayer, item, keep);
 			}
 
+			if (source is GamePlayer supplyPlayer && SupplyStore.IsSupply(item))
+			{
+				AbstractGameKeep keep = FrontierResourceStore.GetSupplyMasterDepositKeep(this, supplyPlayer);
+				if (keep != null)
+					return SupplyStore.HandleKeepDeposit(supplyPlayer, item, keep);
+			}
+
 			var eventArgs = new ReceiveItemEventArgs(source, this, item);
 			if (source is GamePlayer eventPlayer && item != null)
 			{

@@ -9,7 +9,8 @@ namespace DOL.GS
         PlayerDeath,
         GuardDeath,
         Bounty,
-        WallRepair
+        WallRepair,
+        KeepSupply
     }
 
 }
