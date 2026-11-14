@@ -33,6 +33,19 @@ namespace DOL.Database
             return permadeathActive || (hardcoreActive && !character.HCCompleted);
         }
 
+        /// <summary>
+        /// A Hardcore run (without Permadeath) that ended in death: the character is reset to a new level 1
+        /// character instead of staying sealed. It stays locked until the reset has run.
+        /// </summary>
+        public static bool NeedsHardcoreReset(this DbCoreCharacter character)
+        {
+            if (character == null || character.DeathCount == 0 || character.HCCompleted)
+                return false;
+
+            bool hardcoreActive = character.HCFlag || character.HasCharacterMode(CharacterMode.Hardcore);
+            return hardcoreActive && !character.HasCharacterMode(CharacterMode.Permadeath);
+        }
+
         /// <summary>The ghost model is presentation only; preserve the saved player model.</summary>
         public static ushort GetCharacterSelectionModel(this DbCoreCharacter character)
         {

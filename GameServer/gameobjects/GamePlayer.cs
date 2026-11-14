@@ -927,6 +927,14 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Hardcore without Permadeath: death resets the character to a new level 1 character instead of sealing it.
+        /// </summary>
+        public bool HardcoreDeathResets
+        {
+            get { return HCFlag && !HCCompleted && !HasCharacterMode(CharacterMode.Permadeath); }
+        }
+
+        /// <summary>
         /// gets or sets the guildnote for this player
         /// (delegate to property in DBCharacter)
         /// </summary>
@@ -2503,12 +2511,17 @@ namespace DOL.GS
             Out.SendPlayerQuit(false);
             Quit(true);
             SaveIntoDatabase();
+
+            // Hardcore (without Permadeath) is not sealed: the character comes back as a new level 1 character.
+            if (DBCharacter.NeedsHardcoreReset())
+                HardcoreCharacterReset.Reset(Client, DBCharacter);
+
             return 0;
         }
 
         private string GetPermanentDeathModeName()
         {
-            return HCFlag ? "Hardcore" : "Permadeath";
+            return HardcoreDeathResets ? "Hardcore" : "Permadeath";
         }
 
         /// <summary>
@@ -7114,7 +7127,10 @@ namespace DOL.GS
                 if (HasPermanentDeathMode)
                 {
                     Out.SendMessage("Your " + GetPermanentDeathModeName() + " run is over. Your spirit is being drawn back to the character creation hall.", eChatType.CT_YourDeath, eChatLoc.CL_SystemWindow);
-                    Out.SendMessage("When the final moments pass, this fallen character will remain sealed and you will be returned to character selection.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    if (HardcoreDeathResets)
+                        Out.SendMessage("When the final moments pass, you will be returned to character selection and this character will begin again as a new level 1 character.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    else
+                        Out.SendMessage("When the final moments pass, this fallen character will remain sealed and you will be returned to character selection.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
                 else
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Die.ReleaseToReturn"), eChatType.CT_YourDeath, eChatLoc.CL_SystemWindow);

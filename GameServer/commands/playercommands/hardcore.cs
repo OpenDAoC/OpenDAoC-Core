@@ -34,7 +34,12 @@ namespace DOL.GS
 
             GameServer.Database.SaveObject(player.DBCharacter);
 
-            if (notify)
+            if (!notify)
+                return;
+
+            if (player.HardcoreDeathResets)
+                player.Out.SendMessage("Your character has fallen in Hardcore mode. It will begin again as a new level 1 character.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            else
                 player.Out.SendMessage("Your character has fallen in a permanent-death mode. This character is now sealed in stone and cannot be played again.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
 
@@ -45,6 +50,7 @@ namespace DOL.GS
 
             // If player has died while a permanent-death mode was active, keep the character
             // visible in character select but prevent bypassing the lock by reconnecting.
+            // A Hardcore character is reset to level 1 when the account is next at character select.
             if (player.HasPermanentDeathMode && player.DeathCount > 0)
             {
                 if (Log.IsWarnEnabled)
@@ -62,7 +68,7 @@ namespace DOL.GS.Commands
     [Cmd(
         "&hardcore",
         ePrivLevel.Player,
-        "Flags a player as Hardcore. Dying after activating Hardcore will result in the character deletion.",
+        "Flags a player as Hardcore. Dying before level 50 resets the character to a new level 1 character.",
         "/hardcore on")]
     public class HardcoreCommandHandler : AbstractCommandHandler, ICommandHandler
     {
@@ -76,7 +82,7 @@ namespace DOL.GS.Commands
 
             if (client.Player.HCFlag)
             {
-                client.Out.SendMessage("Your Hardcore mode is ON! Death will result in the character deletion.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                client.Out.SendMessage("Your Hardcore mode is ON! Death will reset your character to a new level 1 character.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return;
             }
 
@@ -95,7 +101,7 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            client.Out.SendCustomDialog("Do you really want to activate Hardcore mode? Death will be permanent until you complete level 50.", new CustomDialogResponse(HardcoreResponseHandler));
+            client.Out.SendCustomDialog("Do you really want to activate Hardcore mode? Until you complete level 50, death resets this character to a new level 1 character.", new CustomDialogResponse(HardcoreResponseHandler));
         }
 
         protected virtual void HardcoreResponseHandler(GamePlayer player, byte response)
@@ -110,7 +116,7 @@ namespace DOL.GS.Commands
 
                 player.Emote(eEmote.StagFrenzy);
                 player.HCFlag = true;
-                player.Out.SendMessage("Your HARDCORE mode is ON. Your character will be deleted at death.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("Your HARDCORE mode is ON. If you die before level 50, your character will begin again as a new level 1 character.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
             else
                 player.Out.SendMessage("Use the command again if you change your mind.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);

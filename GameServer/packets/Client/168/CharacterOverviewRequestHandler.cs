@@ -10,6 +10,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 		protected override void HandlePacketInternal(GameClient client, GSPacketIn packet)
 		{
+			// A Hardcore character that died is shown (and played) as a new level 1 character.
+			HardcoreCharacterReset.ResetPending(client);
 		
 			// This actually prevents 1124 from entering the game. Should it be > instead of >=?
 			if (client.Version >= GameClient.eClientVersion.Version1124) // 1124 support

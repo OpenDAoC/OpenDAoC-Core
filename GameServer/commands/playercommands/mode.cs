@@ -365,7 +365,7 @@ namespace DOL.GS.Commands
         private static void DisplayAvailableModes(GamePlayer player)
         {
             player.Out.SendMessage("Available modes:", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage("hardcore - Death is permanent until you complete level 50.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage("hardcore - Until you complete level 50, death resets your character to a new level 1 character.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             player.Out.SendMessage("permadeath - Death is always permanent.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             player.Out.SendMessage("nightmare - Nightmare character mode flag.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             player.Out.SendMessage("i50 - Instant-50 character mode flag.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -452,7 +452,7 @@ namespace DOL.GS.Commands
         {
             return mode switch
             {
-                CharacterMode.Hardcore => "Do you really want to activate Hardcore mode? Death will be permanent until you complete level 50.",
+                CharacterMode.Hardcore => "Do you really want to activate Hardcore mode? Until you complete level 50, death resets this character to a new level 1 character.",
                 CharacterMode.Permadeath => "Do you really want to activate Permadeath mode? Death will always be permanent.",
                 CharacterMode.Nightmare => "Do you really want to activate Nightmare mode?",
                 CharacterMode.I50 => "Do you really want to activate i50 mode?",

@@ -222,6 +222,9 @@ namespace DOL.GS.PacketHandler.Client.v168
                     charSlot = client.Account.Realm * 100 + realmOffset + (client.CharacterPage == 2 ? 10 : 0);
                 }
 
+                // A Hardcore character that died is rebuilt as a new level 1 character before it can be played.
+                HardcoreCharacterReset.ResetPending(client);
+
                 for (int i = 0; i < client.Account.Characters.Length; i++)
                 {
                     if (client.Account.Characters[i] != null && client.Account.Characters[i].AccountSlot == charSlot)
