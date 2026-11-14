@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using DOL.GS;
 using DOL.Logging;
 
 namespace Blackthorn.UnitTests;
@@ -17,5 +18,6 @@ internal static class TestLoggingInitializer
     internal static void Initialize()
     {
         LoggerManager.InitializeWithExplicitLibrary(configurationFilePath: null, loggingLibrary: LogLibrary.None);
+        ServiceObjectStore.Init();
     }
 }

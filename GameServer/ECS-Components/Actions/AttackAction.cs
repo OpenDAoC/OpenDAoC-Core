@@ -560,7 +560,7 @@ namespace DOL.GS
         ///
         /// The caller is still responsible for setting RangeAttackComponent.RangedAttackType/RangedAttackState/
         /// AttackStartTime and AttackComponent.AttackState, then registering the AttackComponent for ticking
-        /// (ServiceObjectStore.Add). No traditional (non-hybrid) code path calls this.
+        /// (ServiceObjectId.Register). No traditional (non-hybrid) code path calls this.
         ///
         /// Also resets '_nextRangedTick' to now: this AttackAction instance is created once per player and lives
         /// for their whole session, so without this, a hand-off inherits whatever '_interval'-based scheduling

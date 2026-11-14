@@ -803,7 +803,7 @@ namespace DOL.GS
                         bool hasSpellEffect = camp.Effect == EchoCampEffect.SpellEffect;
                         smb.FSM.Add(new EchoCampCircleState(smb, camp, startAngleFraction, hasSpellEffect));
                         smb.FSM.SetCurrentState(eFSMStateType.ROAMING); // Force orbit immediately, skip WAKING_UP→IDLE transition
-                        smb.Start(); // Always call — ServiceObjectStore.Add is idempotent; re-registers dormant brains
+                        smb.Start(); // Always call — registration is idempotent and starts an inactive brain when needed.
                     }
                 }
 

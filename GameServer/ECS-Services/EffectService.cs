@@ -27,7 +27,7 @@ namespace DOL.GS
 
             try
             {
-                _view = ServiceObjectStore.UpdateAndGetView<ECSGameEffect>(ServiceObjectType.Effect);
+                _view = ServiceObjectStore.UpdateAndGetView<ECSGameEffect>(GameLoop.GameLoopTime);
             }
             catch (Exception e)
             {
@@ -37,7 +37,7 @@ namespace DOL.GS
                 return;
             }
 
-            _view.ExecuteForEach(TickInternal);
+            GameLoop.ExecuteView(_view, TickInternal);
 
             if (Diagnostics.CheckServiceObjectCount)
                 Diagnostics.PrintServiceObjectCount(ServiceName, ref EntityCount, _view.TotalValidCount);
@@ -85,7 +85,7 @@ namespace DOL.GS
                 // such as double poison application keeping both effect instances alive, and doesn't exempt from performing this check.
                 // See commit 3104fc40059361fcc96d29c4b189770bc6094dad
 
-                ServiceObjectStore.Remove(effect);
+                effect.ServiceObjectId.Unregister();
                 return;
             }
 
@@ -96,7 +96,7 @@ namespace DOL.GS
 
                 // Attempt to end the effect normally, but always remove it from the store.
                 effect.End();
-                ServiceObjectStore.Remove(effect);
+                effect.ServiceObjectId.Unregister();
                 return;
             }
 

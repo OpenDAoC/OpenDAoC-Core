@@ -973,7 +973,7 @@ public sealed class GameLabWorld : IDisposable, IAsyncDisposable
         {
             foreach (ECSGameTimer timer in GetOwnedTimers())
                 timer.Stop();
-            _ = ServiceObjectStore.UpdateAndGetView<ECSGameTimer>(ServiceObjectType.Timer);
+            _ = ServiceObjectStore.UpdateAndGetView<ECSGameTimer>(GameLoop.GameLoopTime);
 
             for (int i = _createdObjects.Count - 1; i >= 0; i--)
             {
@@ -1214,7 +1214,7 @@ public sealed class GameLabWorld : IDisposable, IAsyncDisposable
 
     private List<ECSGameTimer> GetOwnedTimers()
     {
-        ServiceObjectView<ECSGameTimer> view = ServiceObjectStore.UpdateAndGetView<ECSGameTimer>(ServiceObjectType.Timer);
+        ServiceObjectView<ECSGameTimer> view = ServiceObjectStore.UpdateAndGetView<ECSGameTimer>(GameLoop.GameLoopTime);
         if (view.IsSharded)
             return view.Shards
                 .SelectMany((shard, index) => shard.Skip(view.ShardStartIndices[index]))

@@ -66,7 +66,7 @@ namespace DOL.GS.PropertyCalc
                 int specDebuff = Math.Abs(living.SpecDebuffCategory[property]);
 
                 // [BT] Apply Undaunted resistance to strength debuffs
-                if (living is GamePlayer undauntedPlayer && property == eProperty.Strength && undauntedPlayer.HasAbilityType(typeof(RealmAbilities.BlackthornOF_Undaunted)))
+                if (living is GamePlayer undauntedPlayer && property == eProperty.Strength && undauntedPlayer.HasAbility(typeof(RealmAbilities.BlackthornOF_Undaunted)))
                 {
                     double resistance = RealmAbilities.BlackthornOF_Undaunted.GetStrengthDebuffResistance();
                     baseDebuff = (int)(baseDebuff * (1.0 - resistance));

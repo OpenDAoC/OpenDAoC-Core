@@ -88,7 +88,7 @@ namespace DOL.GS
     // This class serves two purposes:
     // * Wraps a `LinkedListNode<GameObject>`, representing a game object in a `SubZone`.
     // * Serves as an object to be added to `ServiceObjectStore` and consumed by `ZoneService`, to move the game object from one `SubZone` to another.
-    public class SubZoneObject : IServiceObject
+    public class SubZoneObject : IServiceObject<SubZoneObject>
     {
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
@@ -104,7 +104,7 @@ namespace DOL.GS
         public SubZoneObject(GameObject obj)
         {
             Node = new(obj);
-            ServiceObjectId = new(this, ServiceObjectType.SubZoneObject);
+            ServiceObjectId = ServiceObjectFactory.CreateId(this);
         }
 
         public void InitiateSubZoneTransition(Zone destinationZone, SubZone destinationSubZone)
@@ -127,7 +127,7 @@ namespace DOL.GS
                 if (_isTransitionQueued)
                     return;
 
-                if (!ServiceObjectStore.Add(this))
+                if (!ServiceObjectId.Register())
                 {
                     // If adding failed, we must revert the state to be non-pending.
                     if (log.IsErrorEnabled)
@@ -153,7 +153,7 @@ namespace DOL.GS
             if (!_isTransitionQueued)
                 return;
 
-            if (!ServiceObjectStore.Remove(this))
+            if (!ServiceObjectId.Unregister())
             {
                 if (log.IsErrorEnabled)
                     log.Error($"SubZone transition for {Node.Value} couldn't be removed from {nameof(ServiceObjectStore)}.");

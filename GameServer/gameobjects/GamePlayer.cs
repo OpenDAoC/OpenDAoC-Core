@@ -3887,7 +3887,7 @@ namespace DOL.GS
         /// <returns>list of Skill's</returns>
         public virtual IList GetNonTrainableSkillList()
         {
-            return GetAllAbilities();
+            return GetAbilities();
         }
 
         /// <summary>
@@ -6658,7 +6658,7 @@ namespace DOL.GS
         /// <returns></returns>
         public override int GetWeaponStat(DbInventoryItem weapon)
         {
-            if (HasAbilityType(typeof(BlackthornOF_AgileStrikes)))
+            if (HasAbility(typeof(BlackthornOF_AgileStrikes)))
                 return (GetModified(eProperty.Strength) + GetModified(eProperty.Dexterity)) >> 1; // BT
             
             if (weapon != null)
@@ -13909,7 +13909,7 @@ namespace DOL.GS
                         range = levelDiff * 20 + 125;
 
                     // See Hidden only works against non assassin classes, if they don't have Camouflage enabled.
-                    if (HasAbilityType(typeof(AtlasOF_SeeHidden)) &&
+                    if (HasAbility(typeof(AtlasOF_SeeHidden)) &&
                         !enemyPlayer.CharacterClass.IsAssassin &&
                         !enemyPlayer.effectListComponent.ContainsEffectForEffectType(eEffect.Camouflage))
                     {

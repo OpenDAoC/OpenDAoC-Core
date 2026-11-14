@@ -415,9 +415,18 @@ namespace DOL.GS
 				InitComponent(MailMgr.Init(), "Mail Manager Initialization");
 
 				//---------------------------------------------------------------
+				//Try to initialize the game loop
+				if (!InitComponent(GameLoop.Init(), "GameLoop Init"))
+					return false;
+
+				//---------------------------------------------------------------
+				//Try to initialize the service object store before regions are loaded
+				if (!InitComponent(ServiceObjectStore.Init(), "Service Object Store Initialization"))
+					return false;
+
+				//---------------------------------------------------------------
 				//Try to initialize the WorldMgr in early state
-				RegionData[] regionsData;
-				if (!InitComponent(WorldMgr.EarlyInit(out regionsData), "World Manager PreInitialization"))
+				if (!InitComponent(WorldMgr.EarlyInit(out RegionData[] regionsData), "World Manager PreInitialization"))
 					return false;
 
 				if (!InitComponent(ServerLineOfSight.Init(), "Server Line of Sight Initialization"))
@@ -613,10 +622,6 @@ namespace DOL.GS
 				// Browser clients reach the game port through WebSockets (websocket_bridge_port).
 				IPAddress gameIp = Configuration.IP.Equals(IPAddress.Any) || Configuration.IP.Equals(IPAddress.IPv6Any) ? IPAddress.Loopback : Configuration.IP;
 				InitComponent(Network.WebSocketGameBridge.Start(new IPEndPoint(gameIp, Configuration.Port)), "WebSocketGameBridge Start");
-
-				if (!InitComponent(GameLoop.Init(), "GameLoop Init"))
-					return false;
-
 				if (!InitComponent(StatPrint.Init(), "StatPrint Init"))
 					return false;
 
@@ -646,6 +651,8 @@ namespace DOL.GS
 
 				if (log.IsInfoEnabled)
 					log.Info($"GarbageCollection IsServerGC: {System.Runtime.GCSettings.IsServerGC}, latency mode {System.Runtime.GCSettings.LatencyMode}" );
+
+				GameLoop.Start();
 
 				//---------------------------------------------------------------
 				//Open the server, players can now connect
@@ -1421,7 +1428,7 @@ namespace DOL.GS
 				}
 			}
 
-			GameLoop.Exit();
+			GameLoop.Stop();
 			GameEventMgr.Notify(ScriptEvent.Unloaded);
 			GameEventMgr.Notify(GameServerEvent.Stopped, this);
 			GameEventMgr.RemoveAllHandlers();

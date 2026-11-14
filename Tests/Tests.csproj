@@ -62,6 +62,18 @@
       <Compile Remove="Bots\**" />
       <Compile Remove="Benchmarks\**" />
     </ItemGroup>
+    <ItemGroup>
+      <!-- Upstream's ServiceObject scheduler tests live directly under UnitTests,
+           outside Blackthorn's xUnit subproject. Re-include only that NUnit suite. -->
+      <Compile Include="UnitTests\TestServiceObject.cs" />
+      <Compile Include="UnitTests\TestTickExecutor.cs" />
+      <Compile Include="UnitTests\UT_ServiceObjectArray.cs" />
+      <Compile Include="UnitTests\UT_ServiceObjectId.cs" />
+      <Compile Include="UnitTests\UT_ServiceObjectStore.cs" />
+      <Compile Include="UnitTests\UT_ServiceObjectView.cs" />
+      <Compile Include="UnitTests\UT_SchedulableServiceObjectArray.cs" />
+      <Compile Include="UnitTests\UT_ShardedServiceObjectArray.cs" />
+    </ItemGroup>
     <Target Name="CopyFiles" AfterTargets="AfterBuild">
         <Copy SourceFiles="@(ScriptFiles)" DestinationFiles="@(ScriptFiles->'$(MSBuildProjectDirectory)\$(OutputPath)\..\scripts\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
         <Copy SourceFiles="@(DbUpdaterFiles)" DestinationFiles="@(DbUpdaterFiles->'$(MSBuildProjectDirectory)\$(OutputPath)\..\scripts\dbupdater\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />

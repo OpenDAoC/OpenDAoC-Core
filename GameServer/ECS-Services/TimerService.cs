@@ -25,7 +25,7 @@ namespace DOL.GS
 
             try
             {
-                _view = ServiceObjectStore.UpdateAndGetView<ECSGameTimer>(ServiceObjectType.Timer);
+                _view = ServiceObjectStore.UpdateAndGetView<ECSGameTimer>(GameLoop.GameLoopTime);
             }
             catch (Exception e)
             {
@@ -35,7 +35,7 @@ namespace DOL.GS
                 return;
             }
 
-            _view.ExecuteForEach(TickInternal);
+            GameLoop.ExecuteView(_view, TickInternal);
 
             if (Diagnostics.CheckServiceObjectCount)
                 Diagnostics.PrintServiceObjectCount(ServiceName, ref EntityCount, _view.TotalValidCount);
@@ -80,7 +80,7 @@ namespace DOL.GS
         }
     }
 
-    public class ECSGameTimer : IShardedServiceObject
+    public class ECSGameTimer : IShardedServiceObject<ECSGameTimer>
     {
         public delegate int ECSTimerCallback(ECSGameTimer timer);
 
@@ -102,7 +102,7 @@ namespace DOL.GS
         public ECSGameTimer(GameObject timerOwner)
         {
             Owner = timerOwner;
-            ServiceObjectId = new(this, ServiceObjectType.Timer);
+            ServiceObjectId = ServiceObjectFactory.CreateId(this);
         }
 
         public ECSGameTimer(GameObject timerOwner, ECSTimerCallback callback) : this(timerOwner)
@@ -127,13 +127,13 @@ namespace DOL.GS
             Interval = interval;
             NextTick = GameLoop.GameLoopTime + interval;
 
-            if (ServiceObjectStore.Add(this))
+            if (ServiceObjectId.Register())
                 IsAlive = true;
         }
 
         public void Stop()
         {
-            if (ServiceObjectStore.Remove(this))
+            if (ServiceObjectId.Unregister())
                 IsAlive = false;
         }
 

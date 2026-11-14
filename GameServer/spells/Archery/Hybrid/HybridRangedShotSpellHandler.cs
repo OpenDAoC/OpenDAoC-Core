@@ -98,7 +98,7 @@ namespace DOL.GS.Spells
             // would silently break follow-up/queued shots (their CheckBeginCast runs immediately after the
             // previous shot's draw finishes, almost always while it's still AttackState == true). A new hand-off
             // simply supersedes whatever the previous one was doing once this cast's own draw completes —
-            // ServiceObjectStore.Add is idempotent, so there's no risk of double-registering with the tick
+            // ServiceObjectId.Register is idempotent, so there's no risk of double-registering with the tick
             // service. Pressing the real ranged-attack button while a hybrid shot is holding still works
             // correctly the other way — AttackComponent.StartAttack already cancels an in-progress spell cast.
 
@@ -191,7 +191,7 @@ namespace DOL.GS.Spells
             rangeAttackComponent.AttackStartTime = _drawStartTick;
             attackComponent.attackAction.SkipDrawPhase();
             attackComponent.AttackState = true;
-            ServiceObjectStore.Add(attackComponent);
+            attackComponent.ServiceObjectId.Register();
 
             NudgeReadyToFire(player);
         }
