@@ -177,6 +177,7 @@ ResetFn g_reset_original{};
 EndSceneFn g_end_scene_original{};
 void* g_reset_target{};
 void* g_end_scene_target{};
+void* g_set_clip_plane_target{};
 void* g_get_device_state_target{};
 GetDeviceStateFn g_get_device_state_original{};
 void* g_get_device_data_target{};
@@ -5165,19 +5166,32 @@ std::vector<std::string> g_draw_dump;
 // "first back-buffer EndScene after the UI update", which flashed: other full back-buffer passes can
 // come before the world scene and the world then covered BTUI. Where the UI pass does not run
 // (loading screens, character select) BTUI is drawn at every back-buffer EndScene instead.
-// With btmod's D3D worker (btui_stats_panel d3d-queue) the game thread only records D3D calls and
-// EndScene runs on the worker. Drawing here on the game thread then deadlocks once zoning ends:
-// DrawSurfaces' state block Apply holds the device lock while btmod's Sync waits for the worker, and
-// the worker waits for that lock. So the UI-scene draw only runs on the thread that runs EndScene.
+// With btmod's D3D worker (btui_stats_panel d3d-queue) the game thread only records D3D calls and a
+// worker replays them. Any device call from the game thread here (DrawSurfaces' Get*, state block
+// Apply) waits in btmod's Sync for the worker while holding the device lock, and the worker waits for
+// that lock: the client hung after zoning (#1261). So the game thread only records SetClipPlane with
+// a tag index. The bridge's inline hook on the real SetClipPlane, which btmod's replay calls through,
+// meets the tag in stream order right after the UI scene's begin and transforms, on whichever thread
+// drives the device, swallows it and draws BTUI there. Without the worker the tag arrives at once.
 using VoidFn = void(__cdecl*)();
+using SetClipPlaneFn = HRESULT(WINAPI*)(IDirect3DDevice9*, DWORD, const float*);
 constexpr std::uintptr_t kNativeUiDrawVa = 0x0047e64aU;
 constexpr std::uintptr_t kUiSceneBeginVa = 0x00575ff7U;
+// Not a real clip plane index (D3D9 has at most 6).
+constexpr DWORD kBtuiDrawTag = 0x42545549U;
 VoidFn g_native_ui_draw_original{};
 VoidFn g_ui_scene_begin_original{};
-IDirect3DDevice9* g_last_device{};
+SetClipPlaneFn g_set_clip_plane_original{};
+std::atomic<IDirect3DDevice9*> g_last_device{};
 int g_native_ui_depth{};
-std::atomic<ULONGLONG> g_ui_pass_draw_tick{};
-std::atomic<DWORD> g_end_scene_thread{};
+// Back-buffer EndScenes since BTUI was last drawn in the native UI scene. SetClipPlaneHook and
+// EndSceneHook run on the same thread (btmod's worker, or the game thread without it). A world frame
+// has two or three (world, UI, sometimes an empty one), so more than 8 means the UI pass stopped
+// (loading screen, character select).
+// Counted in frames rather than time, so a long frame (a hitch while models load) does not draw BTUI
+// a second time at the world's EndScene.
+int g_end_scenes_since_ui_draw{1000};
+constexpr int kUiPassLostAfterEndScenes = 8;
 
 void __cdecl NativeUiDrawHook()
 {
@@ -5189,12 +5203,22 @@ void __cdecl NativeUiDrawHook()
 void __cdecl UiSceneBeginHook()
 {
     g_ui_scene_begin_original();
-    if (g_native_ui_depth <= 0 || g_last_device == nullptr) return;
-    if (g_end_scene_thread.load(std::memory_order_acquire) != GetCurrentThreadId()) return;
-    if (!IsPrimaryBackBuffer(g_last_device)) return;
-    if (g_draw_dump_recording) g_draw_dump.push_back("---- BTUI (native UI scene) ----");
-    DrawSurfaces(g_last_device);
-    g_ui_pass_draw_tick.store(GetTickCount64(), std::memory_order_release);
+    IDirect3DDevice9* const device = g_last_device.load(std::memory_order_acquire);
+    if (g_native_ui_depth <= 0 || device == nullptr || g_set_clip_plane_original == nullptr) return;
+    static const float kNoPlane[4]{};
+    device->SetClipPlane(kBtuiDrawTag, kNoPlane);
+}
+
+HRESULT WINAPI SetClipPlaneHook(IDirect3DDevice9* device, DWORD index, const float* plane)
+{
+    if (index != kBtuiDrawTag) return g_set_clip_plane_original(device, index, plane);
+    if (IsPrimaryBackBuffer(device))
+    {
+        if (g_draw_dump_recording) g_draw_dump.push_back("---- BTUI (native UI scene) ----");
+        DrawSurfaces(device);
+        g_end_scenes_since_ui_draw = 0;
+    }
+    return D3D_OK;
 }
 
 // ---- One-frame draw-call recorder (diagnostics) --------------------------
@@ -5326,11 +5350,10 @@ HRESULT WINAPI EndSceneHook(IDirect3DDevice9* device)
 #ifdef BTUI_CHAT_PROFILE
         btui::chat_profile::Frame();
 #endif
-        g_last_device = device;
-        g_end_scene_thread.store(GetCurrentThreadId(), std::memory_order_release);
-        // In the world BTUI is drawn inside the native UI scene (UiSceneBeginHook) when that runs on this thread.
-        const ULONGLONG ui_pass_tick = g_ui_pass_draw_tick.load(std::memory_order_acquire);
-        const bool ui_pass_active = ui_pass_tick != 0 && GetTickCount64() - ui_pass_tick < 250;
+        g_last_device.store(device, std::memory_order_release);
+        // In the world BTUI is drawn inside the native UI scene (SetClipPlaneHook).
+        if (g_end_scenes_since_ui_draw <= kUiPassLostAfterEndScenes) ++g_end_scenes_since_ui_draw;
+        const bool ui_pass_active = g_end_scenes_since_ui_draw <= kUiPassLostAfterEndScenes;
         if (!ui_pass_active)
         {
             if (g_draw_dump_recording) g_draw_dump.push_back("---- BTUI ----");
@@ -5655,6 +5678,7 @@ bool FindHookTargets(void** reset_target, void** end_scene_target)
         void** vtable = *reinterpret_cast<void***>(device);
         *reset_target = vtable[kResetVtableIndex];
         *end_scene_target = vtable[kEndSceneVtableIndex];
+        g_set_clip_plane_target = vtable[55];  // SetClipPlane
         success = *reset_target != nullptr && *end_scene_target != nullptr;
         device->Release();
     }
@@ -5760,6 +5784,10 @@ bool InstallHooks()
                 reinterpret_cast<void**>(&g_native_ui_draw_original)) == MH_OK &&
             MH_CreateHook(reinterpret_cast<void*>(ui_scene_begin), reinterpret_cast<void*>(&UiSceneBeginHook),
                 reinterpret_cast<void**>(&g_ui_scene_begin_original)) == MH_OK &&
+            g_set_clip_plane_target != nullptr &&
+            MH_CreateHook(g_set_clip_plane_target, reinterpret_cast<void*>(&SetClipPlaneHook),
+                reinterpret_cast<void**>(&g_set_clip_plane_original)) == MH_OK &&
+            MH_EnableHook(g_set_clip_plane_target) == MH_OK &&
             MH_EnableHook(reinterpret_cast<void*>(native_ui_draw)) == MH_OK &&
             MH_EnableHook(reinterpret_cast<void*>(ui_scene_begin)) == MH_OK)
             DebugMessage(L"BTUI drawn under the native UI.");
