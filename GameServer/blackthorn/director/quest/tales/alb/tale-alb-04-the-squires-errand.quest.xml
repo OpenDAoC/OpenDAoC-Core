@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-alb-04"
-       version="1"
+       version="2"
        name="The Squire's Errand"
        category="Journal"
        storyline="Local Tales"
@@ -17,6 +17,46 @@
               name="Sir Cadan's Shield Badge"
               model="509"
               description="A bronze shield badge, green with marsh water, bearing a white tower on a field that was once blue." />
+        <item id="tale_alb_04_reward_acu"
+              name="Sir Cadan's Badge-Stone"
+              model="115"
+              description="Sir Edmun's thanks for the truth about Hywel's errand. (Acuity, for casters.)">
+            <stats level="18" quality="100" itemType="24" objectType="41" weight="1" bonus="13"
+                   bonus1="11" bonus1Type="3"
+                   bonus2="11" bonus2Type="156"
+                   bonus3="2" bonus3Type="19"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_04_reward_str"
+              name="Squire's Courage"
+              model="110"
+              description="Sir Edmun's thanks for the truth about Hywel's errand. (Strength, for fighters.)">
+            <stats level="18" quality="100" itemType="24" objectType="41" weight="1" bonus="13"
+                   bonus1="11" bonus1Type="3"
+                   bonus2="11" bonus2Type="1"
+                   bonus3="2" bonus3Type="19"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_04_reward_dex"
+              name="Hywel's Secret"
+              model="113"
+              description="Sir Edmun's thanks for the truth about Hywel's errand. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="18" quality="100" itemType="24" objectType="41" weight="1" bonus="13"
+                   bonus1="11" bonus1Type="3"
+                   bonus2="11" bonus2Type="2"
+                   bonus3="2" bonus3Type="19"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_04_reward_qui"
+              name="Marsh-Fire Jewel"
+              model="112"
+              description="Sir Edmun's thanks for the truth about Hywel's errand. (Quickness, for fighters who want speed.)">
+            <stats level="18" quality="100" itemType="24" objectType="41" weight="1" bonus="13"
+                   bonus1="11" bonus1Type="3"
+                   bonus2="11" bonus2Type="4"
+                   bonus3="2" bonus3Type="19"
+                   realm="1" />
+        </item>
     </items>
     <eligibility>
         <realm value="Albion" />
@@ -181,5 +221,10 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="auto" money="auto" />
+    <rewards experience="auto" money="auto">
+        <item itemId="tale_alb_04_reward_acu" count="1" choice="true" />
+        <item itemId="tale_alb_04_reward_str" count="1" choice="true" />
+        <item itemId="tale_alb_04_reward_dex" count="1" choice="true" />
+        <item itemId="tale_alb_04_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

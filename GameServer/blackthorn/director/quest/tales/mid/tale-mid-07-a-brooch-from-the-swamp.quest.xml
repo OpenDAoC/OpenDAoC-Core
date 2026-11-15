@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-mid-07"
-       version="1"
+       version="2"
        name="A Brooch from the Swamp"
        category="Journal"
        storyline="Local Tales"
@@ -21,6 +21,46 @@
               name="Ugal's Bridal Brooch"
               model="509"
               description="A cloak-brooch of four black orm scales set in a ring of iron, with a small green stone at the centre. It is plainly made and very strong." />
+        <item id="tale_mid_07_reward_acu"
+              name="Foster-Father's Bracer"
+              model="622"
+              description="Ugal sends it back with the brooch, for whoever carried it. (Acuity, for casters.)">
+            <stats level="33" quality="100" itemType="33" objectType="41" weight="5" bonus="23"
+                   bonus1="21" bonus1Type="3"
+                   bonus2="22" bonus2Type="156"
+                   bonus3="3" bonus3Type="11"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_07_reward_str"
+              name="Ugal's Bracer"
+              model="622"
+              description="Ugal sends it back with the brooch, for whoever carried it. (Strength, for fighters.)">
+            <stats level="33" quality="100" itemType="33" objectType="41" weight="5" bonus="23"
+                   bonus1="21" bonus1Type="3"
+                   bonus2="22" bonus2Type="1"
+                   bonus3="3" bonus3Type="11"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_07_reward_dex"
+              name="Orm-Scale Bracer"
+              model="622"
+              description="Ugal sends it back with the brooch, for whoever carried it. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="33" quality="100" itemType="33" objectType="41" weight="5" bonus="23"
+                   bonus1="21" bonus1Type="3"
+                   bonus2="22" bonus2Type="2"
+                   bonus3="3" bonus3Type="11"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_07_reward_qui"
+              name="Wedding-Road Bracer"
+              model="622"
+              description="Ugal sends it back with the brooch, for whoever carried it. (Quickness, for fighters who want speed.)">
+            <stats level="33" quality="100" itemType="33" objectType="41" weight="5" bonus="23"
+                   bonus1="21" bonus1Type="3"
+                   bonus2="22" bonus2Type="4"
+                   bonus3="3" bonus3Type="11"
+                   realm="2" />
+        </item>
     </items>
     <giver-replies>
         <too-low>The Vanern Swamp would swallow you, love. Come back at level {level}.</too-low>
@@ -139,5 +179,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="tale_mid_07_reward_acu" count="1" choice="true" />
+        <item itemId="tale_mid_07_reward_str" count="1" choice="true" />
+        <item itemId="tale_mid_07_reward_dex" count="1" choice="true" />
+        <item itemId="tale_mid_07_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

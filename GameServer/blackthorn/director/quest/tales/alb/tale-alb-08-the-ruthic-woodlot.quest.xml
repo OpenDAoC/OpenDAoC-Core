@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-alb-08"
-       version="1"
+       version="2"
        name="The Ruthic Woodlot"
        category="Journal"
        storyline="Local Tales"
@@ -17,6 +17,46 @@
               name="Living Beech Twig"
               model="543"
               description="A green beech twig with a bud at the tip, cut from a tree that was walking. It is warm, and it smells of rain." />
+        <item id="tale_alb_08_reward_acu"
+              name="Beech-Nut Pendant"
+              model="624"
+              description="A silver chain from Thule Ruthic with a beech-nut cast in silver. (Acuity, for casters.)">
+            <stats level="38" quality="100" itemType="29" objectType="41" weight="3" bonus="27"
+                   bonus1="25" bonus1Type="3"
+                   bonus2="26" bonus2Type="156"
+                   bonus3="3" bonus3Type="16"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_08_reward_str"
+              name="Woodcutter's Pendant"
+              model="624"
+              description="A silver chain from Thule Ruthic with a beech-nut cast in silver. (Strength, for fighters.)">
+            <stats level="38" quality="100" itemType="29" objectType="41" weight="3" bonus="27"
+                   bonus1="25" bonus1Type="3"
+                   bonus2="26" bonus2Type="1"
+                   bonus3="3" bonus3Type="16"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_08_reward_dex"
+              name="Walking-Tree Pendant"
+              model="624"
+              description="A silver chain from Thule Ruthic with a beech-nut cast in silver. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="38" quality="100" itemType="29" objectType="41" weight="3" bonus="27"
+                   bonus1="25" bonus1Type="3"
+                   bonus2="26" bonus2Type="2"
+                   bonus3="3" bonus3Type="16"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_08_reward_qui"
+              name="Pendant of the Planted Twig"
+              model="624"
+              description="A silver chain from Thule Ruthic with a beech-nut cast in silver. (Quickness, for fighters who want speed.)">
+            <stats level="38" quality="100" itemType="29" objectType="41" weight="3" bonus="27"
+                   bonus1="25" bonus1Type="3"
+                   bonus2="26" bonus2Type="4"
+                   bonus3="3" bonus3Type="16"
+                   realm="1" />
+        </item>
     </items>
     <eligibility>
         <realm value="Albion" />
@@ -116,5 +156,10 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="auto" money="auto" />
+    <rewards experience="auto" money="auto">
+        <item itemId="tale_alb_08_reward_acu" count="1" choice="true" />
+        <item itemId="tale_alb_08_reward_str" count="1" choice="true" />
+        <item itemId="tale_alb_08_reward_dex" count="1" choice="true" />
+        <item itemId="tale_alb_08_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

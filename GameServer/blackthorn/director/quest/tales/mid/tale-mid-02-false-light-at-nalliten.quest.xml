@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-mid-02"
-       version="1"
+       version="2"
        name="The False Light at Nalliten"
        category="Journal"
        storyline="Local Tales"
@@ -17,6 +17,46 @@
               name="Trolki's Shuttered Lamp"
               model="1876"
               description="A ship's lamp with a sliding iron shutter, the kind a man uses when he wants a light to be seen from the sea and not from the land." />
+        <item id="tale_mid_02_reward_acu"
+              name="True-Light Ring"
+              model="2522"
+              description="Gautr's thanks for the true light at Nalliten. (Acuity, for casters.)">
+            <stats level="8" quality="100" itemType="35" objectType="41" weight="2" bonus="6"
+                   bonus1="5" bonus1Type="3"
+                   bonus2="5" bonus2Type="156"
+                   bonus3="1" bonus3Type="15"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_02_reward_str"
+              name="Beacon-Keeper's Ring"
+              model="2521"
+              description="Gautr's thanks for the true light at Nalliten. (Strength, for fighters.)">
+            <stats level="8" quality="100" itemType="35" objectType="41" weight="2" bonus="6"
+                   bonus1="5" bonus1Type="3"
+                   bonus2="5" bonus2Type="1"
+                   bonus3="1" bonus3Type="15"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_02_reward_dex"
+              name="Wrecker's Lamp Ring"
+              model="2520"
+              description="Gautr's thanks for the true light at Nalliten. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="8" quality="100" itemType="35" objectType="41" weight="2" bonus="6"
+                   bonus1="5" bonus1Type="3"
+                   bonus2="5" bonus2Type="2"
+                   bonus3="1" bonus3Type="15"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_02_reward_qui"
+              name="Ring of the Nalliten Shore"
+              model="2525"
+              description="Gautr's thanks for the true light at Nalliten. (Quickness, for fighters who want speed.)">
+            <stats level="8" quality="100" itemType="35" objectType="41" weight="2" bonus="6"
+                   bonus1="5" bonus1Type="3"
+                   bonus2="5" bonus2Type="4"
+                   bonus3="1" bonus3Type="15"
+                   realm="2" />
+        </item>
     </items>
     <giver-replies>
         <too-low>The north shore is rough ground for one so young. Come back at level {level}.</too-low>
@@ -123,5 +163,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="tale_mid_02_reward_acu" count="1" choice="true" />
+        <item itemId="tale_mid_02_reward_str" count="1" choice="true" />
+        <item itemId="tale_mid_02_reward_dex" count="1" choice="true" />
+        <item itemId="tale_mid_02_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

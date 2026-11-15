@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-01"
-       version="4"
+       version="5"
        name="The Pendragon Oath I: The Herald Falls Silent"
        category="Journal"
        storyline="Realm Chronicles"
@@ -19,6 +19,42 @@
               name="Cracked Oath-Token"
               model="514"
               description="A chip of grey stone worn smooth by a herald's thumb. A fresh crack runs through the Pendragon dragon cut into its face." />
+        <item id="lore_alb_01_reward_acu"
+              name="Gildas's Inkstone Ring"
+              model="2522"
+              description="Pompin the Crier pressed this ring on you when his voice came back. (Acuity, for casters.)">
+            <stats level="5" quality="100" itemType="35" objectType="41" weight="2" bonus="4"
+                   bonus1="4" bonus1Type="3"
+                   bonus2="4" bonus2Type="156"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_01_reward_str"
+              name="Bell-Ringer's Band"
+              model="2521"
+              description="Pompin the Crier pressed this ring on you when his voice came back. (Strength, for fighters.)">
+            <stats level="5" quality="100" itemType="35" objectType="41" weight="2" bonus="4"
+                   bonus1="4" bonus1Type="3"
+                   bonus2="4" bonus2Type="1"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_01_reward_dex"
+              name="Cotswold Messenger's Ring"
+              model="2520"
+              description="Pompin the Crier pressed this ring on you when his voice came back. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="5" quality="100" itemType="35" objectType="41" weight="2" bonus="4"
+                   bonus1="4" bonus1Type="3"
+                   bonus2="4" bonus2Type="2"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_01_reward_qui"
+              name="Ring of the Running Herald"
+              model="2525"
+              description="Pompin the Crier pressed this ring on you when his voice came back. (Quickness, for fighters who want speed.)">
+            <stats level="5" quality="100" itemType="35" objectType="41" weight="2" bonus="4"
+                   bonus1="4" bonus1Type="3"
+                   bonus2="4" bonus2Type="4"
+                   realm="1" />
+        </item>
     </items>
     <eligibility>
         <realm value="Albion" />
@@ -187,5 +223,10 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="auto" money="auto" realmPoints="0" bountyPoints="0" />
+    <rewards experience="auto" money="auto" realmPoints="0" bountyPoints="0">
+        <item itemId="lore_alb_01_reward_acu" count="1" choice="true" />
+        <item itemId="lore_alb_01_reward_str" count="1" choice="true" />
+        <item itemId="lore_alb_01_reward_dex" count="1" choice="true" />
+        <item itemId="lore_alb_01_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

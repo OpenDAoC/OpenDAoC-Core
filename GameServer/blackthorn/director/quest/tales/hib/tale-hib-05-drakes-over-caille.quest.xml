@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-hib-05"
-       version="1"
+       version="2"
        name="Drakes Over Caille"
        category="Journal"
        storyline="Local Tales"
@@ -17,6 +17,46 @@
               name="Faerie Drake Egg"
               model="587"
               description="A warm egg the size of two fists, its shell faintly green and rough as lichen. Something inside it shifts when you hold it." />
+        <item id="tale_hib_05_reward_acu"
+              name="Faerie-Drake Scale Belt"
+              model="597"
+              description="Olane sewed shed faerie-drake scales onto a goatskin belt. (Acuity, for casters.)">
+            <stats level="23" quality="100" itemType="32" objectType="41" weight="5" bonus="16"
+                   bonus1="15" bonus1Type="3"
+                   bonus2="15" bonus2Type="156"
+                   bonus3="2" bonus3Type="15"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_05_reward_str"
+              name="Goatherd's Belt"
+              model="597"
+              description="Olane sewed shed faerie-drake scales onto a goatskin belt. (Strength, for fighters.)">
+            <stats level="23" quality="100" itemType="32" objectType="41" weight="5" bonus="16"
+                   bonus1="15" bonus1Type="3"
+                   bonus2="15" bonus2Type="1"
+                   bonus3="2" bonus3Type="15"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_05_reward_dex"
+              name="Nest-Robber's Belt"
+              model="597"
+              description="Olane sewed shed faerie-drake scales onto a goatskin belt. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="23" quality="100" itemType="32" objectType="41" weight="5" bonus="16"
+                   bonus1="15" bonus1Type="3"
+                   bonus2="15" bonus2Type="2"
+                   bonus3="2" bonus3Type="15"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_05_reward_qui"
+              name="Caille Wind Belt"
+              model="597"
+              description="Olane sewed shed faerie-drake scales onto a goatskin belt. (Quickness, for fighters who want speed.)">
+            <stats level="23" quality="100" itemType="32" objectType="41" weight="5" bonus="16"
+                   bonus1="15" bonus1Type="3"
+                   bonus2="15" bonus2Type="4"
+                   bonus3="2" bonus3Type="15"
+                   realm="3" />
+        </item>
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -112,5 +152,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="tale_hib_05_reward_acu" count="1" choice="true" />
+        <item itemId="tale_hib_05_reward_str" count="1" choice="true" />
+        <item itemId="tale_hib_05_reward_dex" count="1" choice="true" />
+        <item itemId="tale_hib_05_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

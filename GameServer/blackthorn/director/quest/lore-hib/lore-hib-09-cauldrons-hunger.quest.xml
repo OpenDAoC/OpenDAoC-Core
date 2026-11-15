@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-09"
-       version="6"
+       version="7"
        name="The Four Treasures IX: The Cauldron's Hunger"
        category="Journal"
        storyline="Realm Chronicles"
@@ -23,6 +23,46 @@
               name="Echo of the Cauldron of Murias"
               model="632"
               description="A cauldron no bigger than a cupped hand, black and warm. It is always a little fuller than it was a moment ago." />
+        <item id="lore_hib_09_reward_acu"
+              name="Girdle of the Good God"
+              model="1601"
+              description="Its buckle is a small bronze cauldron. (Acuity, for casters.)">
+            <stats level="45" quality="100" itemType="32" objectType="41" weight="5" bonus="32"
+                   bonus1="29" bonus1Type="3"
+                   bonus2="30" bonus2Type="156"
+                   bonus3="4" bonus3Type="15"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_09_reward_str"
+              name="Girdle of the Dagda's Club"
+              model="1601"
+              description="Its buckle is a small bronze cauldron. (Strength, for fighters.)">
+            <stats level="45" quality="100" itemType="32" objectType="41" weight="5" bonus="32"
+                   bonus1="29" bonus1Type="3"
+                   bonus2="30" bonus2Type="1"
+                   bonus3="4" bonus3Type="15"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_09_reward_dex"
+              name="Girdle of the Harp Uaithne"
+              model="1601"
+              description="Its buckle is a small bronze cauldron. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="45" quality="100" itemType="32" objectType="41" weight="5" bonus="32"
+                   bonus1="29" bonus1Type="3"
+                   bonus2="30" bonus2Type="2"
+                   bonus3="4" bonus3Type="15"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_09_reward_qui"
+              name="Girdle of the Ever-Full Cauldron"
+              model="1601"
+              description="Its buckle is a small bronze cauldron. (Quickness, for fighters who want speed.)">
+            <stats level="45" quality="100" itemType="32" objectType="41" weight="5" bonus="32"
+                   bonus1="29" bonus1Type="3"
+                   bonus2="30" bonus2Type="4"
+                   bonus3="4" bonus3Type="15"
+                   realm="3" />
+        </item>
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -236,5 +276,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="lore_hib_09_reward_acu" count="1" choice="true" />
+        <item itemId="lore_hib_09_reward_str" count="1" choice="true" />
+        <item itemId="lore_hib_09_reward_dex" count="1" choice="true" />
+        <item itemId="lore_hib_09_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

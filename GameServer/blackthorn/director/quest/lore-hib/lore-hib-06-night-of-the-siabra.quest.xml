@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-06"
-       version="5"
+       version="6"
        name="The Four Treasures VI: Night of the Siabra"
        category="Journal"
        storyline="Realm Chronicles"
@@ -19,6 +19,46 @@
               name="Rowan Wards"
               model="543"
               description="Four rowan stakes bound with red thread. Rowan and red thread keep glamour from crossing a line, as every grandmother in Hibernia knows." />
+        <item id="lore_hib_06_reward_acu"
+              name="Ring of Sadhbh's Seal"
+              model="2522"
+              description="Pressed into your hand by Fili Sadhbh when the Stone's echo was sealed. (Acuity, for casters.)">
+            <stats level="30" quality="100" itemType="35" objectType="41" weight="2" bonus="21"
+                   bonus1="20" bonus1Type="3"
+                   bonus2="21" bonus2Type="156"
+                   bonus3="2" bonus3Type="14"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_06_reward_str"
+              name="Ring of the Night Watch"
+              model="2521"
+              description="Pressed into your hand by Fili Sadhbh when the Stone's echo was sealed. (Strength, for fighters.)">
+            <stats level="30" quality="100" itemType="35" objectType="41" weight="2" bonus="21"
+                   bonus1="20" bonus1Type="3"
+                   bonus2="21" bonus2Type="1"
+                   bonus3="2" bonus3Type="14"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_06_reward_dex"
+              name="Siabra-Bane Band"
+              model="2520"
+              description="Pressed into your hand by Fili Sadhbh when the Stone's echo was sealed. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="30" quality="100" itemType="35" objectType="41" weight="2" bonus="21"
+                   bonus1="20" bonus1Type="3"
+                   bonus2="21" bonus2Type="2"
+                   bonus3="2" bonus3Type="14"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_06_reward_qui"
+              name="Moonrise Ring"
+              model="2525"
+              description="Pressed into your hand by Fili Sadhbh when the Stone's echo was sealed. (Quickness, for fighters who want speed.)">
+            <stats level="30" quality="100" itemType="35" objectType="41" weight="2" bonus="21"
+                   bonus1="20" bonus1Type="3"
+                   bonus2="21" bonus2Type="4"
+                   bonus3="2" bonus3Type="14"
+                   realm="3" />
+        </item>
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -168,5 +208,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="lore_hib_06_reward_acu" count="1" choice="true" />
+        <item itemId="lore_hib_06_reward_str" count="1" choice="true" />
+        <item itemId="lore_hib_06_reward_dex" count="1" choice="true" />
+        <item itemId="lore_hib_06_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

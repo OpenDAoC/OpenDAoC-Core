@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-alb-10"
-       version="1"
+       version="2"
        name="The Last Pour at Wheal Treloar"
        category="Journal"
        storyline="Local Tales"
@@ -21,6 +21,46 @@
               name="Last Ingot of Wheal Treloar"
               model="519"
               description="A bar of white Dartmoor tin, still faintly warm, stamped with the Treloar mark: a hammer over a running stream." />
+        <item id="tale_alb_10_reward_acu"
+              name="Black-Tin Ring"
+              model="2522"
+              description="Cast from the last pour of Wheal Treloar. (Acuity, for casters.)">
+            <stats level="48" quality="100" itemType="35" objectType="41" weight="2" bonus="34"
+                   bonus1="32" bonus1Type="3"
+                   bonus2="32" bonus2Type="156"
+                   bonus3="4" bonus3Type="15"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_10_reward_str"
+              name="Stonecrush Ring"
+              model="2521"
+              description="Cast from the last pour of Wheal Treloar. (Strength, for fighters.)">
+            <stats level="48" quality="100" itemType="35" objectType="41" weight="2" bonus="34"
+                   bonus1="32" bonus1Type="3"
+                   bonus2="32" bonus2Type="1"
+                   bonus3="4" bonus3Type="15"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_10_reward_dex"
+              name="Blowing-House Ring"
+              model="2520"
+              description="Cast from the last pour of Wheal Treloar. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="48" quality="100" itemType="35" objectType="41" weight="2" bonus="34"
+                   bonus1="32" bonus1Type="3"
+                   bonus2="32" bonus2Type="2"
+                   bonus3="4" bonus3Type="15"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_10_reward_qui"
+              name="Last-Pour Ring"
+              model="2525"
+              description="Cast from the last pour of Wheal Treloar. (Quickness, for fighters who want speed.)">
+            <stats level="48" quality="100" itemType="35" objectType="41" weight="2" bonus="34"
+                   bonus1="32" bonus1Type="3"
+                   bonus2="32" bonus2Type="4"
+                   bonus3="4" bonus3Type="15"
+                   realm="1" />
+        </item>
     </items>
     <eligibility>
         <realm value="Albion" />
@@ -143,5 +183,10 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="auto" money="auto" />
+    <rewards experience="auto" money="auto">
+        <item itemId="tale_alb_10_reward_acu" count="1" choice="true" />
+        <item itemId="tale_alb_10_reward_str" count="1" choice="true" />
+        <item itemId="tale_alb_10_reward_dex" count="1" choice="true" />
+        <item itemId="tale_alb_10_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-02"
-       version="6"
+       version="7"
        name="The Pendragon Oath II: The Legion Under the Hill"
        category="Journal"
        storyline="Realm Chronicles"
@@ -19,6 +19,46 @@
               name="Tarnished Phalera"
               model="483"
               description="A bronze disc awarded to a Roman soldier for valour. On the back, scratched with a knife point: SACRAMENTVM, and beneath it, newer and finer, the same word reversed." />
+        <item id="lore_alb_02_reward_acu"
+              name="Father's Arm-Ring"
+              model="598"
+              description="Bronze from the Legion under the hill, cleaned and blessed by Brother Gildas. (Acuity, for casters.)">
+            <stats level="10" quality="100" itemType="33" objectType="41" weight="5" bonus="7"
+                   bonus1="6" bonus1Type="3"
+                   bonus2="7" bonus2Type="156"
+                   bonus3="1" bonus3Type="13"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_02_reward_str"
+              name="Lion's Arm-Ring"
+              model="598"
+              description="Bronze from the Legion under the hill, cleaned and blessed by Brother Gildas. (Strength, for fighters.)">
+            <stats level="10" quality="100" itemType="33" objectType="41" weight="5" bonus="7"
+                   bonus1="6" bonus1Type="3"
+                   bonus2="7" bonus2Type="1"
+                   bonus3="1" bonus3Type="13"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_02_reward_dex"
+              name="Raven's Arm-Ring"
+              model="598"
+              description="Bronze from the Legion under the hill, cleaned and blessed by Brother Gildas. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="10" quality="100" itemType="33" objectType="41" weight="5" bonus="7"
+                   bonus1="6" bonus1Type="3"
+                   bonus2="7" bonus2Type="2"
+                   bonus3="1" bonus3Type="13"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_02_reward_qui"
+              name="Sun-Runner's Arm-Ring"
+              model="598"
+              description="Bronze from the Legion under the hill, cleaned and blessed by Brother Gildas. (Quickness, for fighters who want speed.)">
+            <stats level="10" quality="100" itemType="33" objectType="41" weight="5" bonus="7"
+                   bonus1="6" bonus1Type="3"
+                   bonus2="7" bonus2Type="4"
+                   bonus3="1" bonus3Type="13"
+                   realm="1" />
+        </item>
     </items>
     <eligibility>
         <realm value="Albion" />
@@ -233,5 +273,10 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="auto" money="auto" realmPoints="0" bountyPoints="0" />
+    <rewards experience="auto" money="auto" realmPoints="0" bountyPoints="0">
+        <item itemId="lore_alb_02_reward_acu" count="1" choice="true" />
+        <item itemId="lore_alb_02_reward_str" count="1" choice="true" />
+        <item itemId="lore_alb_02_reward_dex" count="1" choice="true" />
+        <item itemId="lore_alb_02_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-01"
-       version="3"
+       version="4"
        name="The Four Treasures I: The Poet's Missing Verse"
        category="Journal"
        storyline="Realm Chronicles"
@@ -19,6 +19,42 @@
               name="Ogham-Scored Thighbone"
               model="497"
               description="An old bone scored along its edge with ogham strokes. Someone cut a verse into it so that it would outlast the mouth that sang it." />
+        <item id="lore_hib_01_reward_acu"
+              name="Ollamh's Ring of the Lost Verse"
+              model="2522"
+              description="A ring of the filidh, given by Ollamh Ciarnat when the verse came home. (Acuity, for casters.)">
+            <stats level="5" quality="100" itemType="35" objectType="41" weight="2" bonus="4"
+                   bonus1="4" bonus1Type="3"
+                   bonus2="4" bonus2Type="156"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_01_reward_str"
+              name="Ring of the Battle-Lay"
+              model="2521"
+              description="A ring of the filidh, given by Ollamh Ciarnat when the verse came home. (Strength, for fighters.)">
+            <stats level="5" quality="100" itemType="35" objectType="41" weight="2" bonus="4"
+                   bonus1="4" bonus1Type="3"
+                   bonus2="4" bonus2Type="1"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_01_reward_dex"
+              name="Harper's Ring"
+              model="2520"
+              description="A ring of the filidh, given by Ollamh Ciarnat when the verse came home. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="5" quality="100" itemType="35" objectType="41" weight="2" bonus="4"
+                   bonus1="4" bonus1Type="3"
+                   bonus2="4" bonus2Type="2"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_01_reward_qui"
+              name="Ring of the Quick Rhyme"
+              model="2525"
+              description="A ring of the filidh, given by Ollamh Ciarnat when the verse came home. (Quickness, for fighters who want speed.)">
+            <stats level="5" quality="100" itemType="35" objectType="41" weight="2" bonus="4"
+                   bonus1="4" bonus1Type="3"
+                   bonus2="4" bonus2Type="4"
+                   realm="3" />
+        </item>
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -190,5 +226,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="lore_hib_01_reward_acu" count="1" choice="true" />
+        <item itemId="lore_hib_01_reward_str" count="1" choice="true" />
+        <item itemId="lore_hib_01_reward_dex" count="1" choice="true" />
+        <item itemId="lore_hib_01_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

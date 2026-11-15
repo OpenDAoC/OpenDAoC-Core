@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-10"
-       version="4"
+       version="5"
        name="The Four Treasures X: The Eye That Must Not Open"
        category="Journal"
        storyline="Realm Chronicles"
@@ -12,7 +12,7 @@
        repeatLimit="1">
     <summary>Cethlenn the Younger has taken Eimhin, the youngest of Ollamh Ciarnat's school, to the Sacrificial Circle in the Cursed Forest to sing Balor's eye open with the lay alone. Carry Lugh's own answer to her, stand with Fili Aodhan while he sings the last lay, and end it.</summary>
     <story>At the second battle of Mag Tuired, Balor of the evil eye came onto the field, and four men lifted the lid of his eye with a polished handle through it, and whatever the eye looked on died. Nuada of the silver hand died under it. Then Lugh, Balor's own grandson, who had been kept out of the battle because the Tuatha could not bear to lose him, broke free of his guards, came to the front, and put a sling-stone through the eye. The stone drove it out through the back of Balor's head, and it looked upon the Fomorian host behind him, and they died. The filidh have sung that ending ever since. Cethlenn the Younger has learned to sing it backward.</story>
-    <notes>Chapter 10, the finale of the Hibernia Realm Chronicle. Tur Suil (region 190) is reached only through the unpopulated Shrouded Isles region 181, so the confrontation is at the Fomorian camp beside the Sacrificial Circle in the western Cursed Forest. Existing NPCs: Filidh Meilseior, Harper Eibhilin, Lobais (Tir na Nog). New: Fili Aodhan (Ciarnat's eldest pupil, her voice in the field while she holds the bindings in Mag Mell; western Cursed Forest), Cethlenn the Younger (spawned boss) with her Balorian eye-guards. Eimhin (Ciarnat's runner, taken by Cethlenn) is never spawned. Hostile: forest poacher (L54) and levian-al (L52) on the road north of the Sacrificial Circle, western Cursed Forest (the fomorian kinds there also spawn in frontier zones, so they are not kill targets). Keepsake cloak: model 467 (Celtic Cloak, docs/item-icons), stats copied from the level-50 Hibernian cloak template Ancient_Cracked_Stag_Hide.</notes>
+    <notes>Chapter 10, the finale of the Hibernia Realm Chronicle. Tur Suil (region 190) is reached only through the unpopulated Shrouded Isles region 181, so the confrontation is at the Fomorian camp beside the Sacrificial Circle in the western Cursed Forest. Existing NPCs: Filidh Meilseior, Harper Eibhilin, Lobais (Tir na Nog). New: Fili Aodhan (Ciarnat's eldest pupil, her voice in the field while she holds the bindings in Mag Mell; western Cursed Forest), Cethlenn the Younger (spawned boss) with her Balorian eye-guards. Eimhin (Ciarnat's runner, taken by Cethlenn) is never spawned. Hostile: forest poacher (L54) and levian-al (L52) on the road north of the Sacrificial Circle, western Cursed Forest (the fomorian kinds there also spawn in frontier zones, so they are not kill targets). Reward: choice of four keepsake cloaks, Cauldron/Sword/Spear/Stone (model 467, Celtic Cloak): the stats of the old Ancient_Cracked_Stag_Hide copy (Con 30; body and spirit now 4%, so utility stays within 1.2 x level) with Acuity, Strength, Dexterity or Quickness 30 in place of Intelligence.</notes>
     <items>
         <item id="lore_hib_tathlum"
               name="Tathlum of the Lay"
@@ -22,11 +22,50 @@
               name="Lay of the Four Treasures"
               model="499"
               description="Ollamh Ciarnat's lay, written out whole in Fili Aodhan's hand: the four cities, the four masters, the four treasures, and a last verse that is new." />
-        <item id="lore_hib_cloak_four_treasures"
-              name="Mantle of the Four Treasures"
+        <item id="lore_hib_cloak_cauldron"
+              name="Mantle of the Cauldron"
               model="467"
-              templateId="Ancient_Cracked_Stag_Hide"
-              description="A Celtic mantle given by the filidh of Tir na Nog to the one who carried the four echoes home. Its border is embroidered with a stone, a spear, a sword and a cauldron, and an open hand." />
+              description="A Celtic mantle given by the filidh of Tir na Nog to the one who carried the four echoes home. Its border is embroidered with a stone, a spear, a sword and a cauldron, and an open hand. The cauldron of Murias is stitched larger than the rest. (Acuity: for casters.)">
+            <stats level="50" quality="100" itemType="26" objectType="41" weight="10" bonus="35"
+                   bonus1="30" bonus1Type="3"
+                   bonus2="30" bonus2Type="156"
+                   bonus3="4" bonus3Type="11"
+                   bonus4="4" bonus4Type="18"
+                   levelRequirement="50" realm="3" />
+        </item>
+        <item id="lore_hib_cloak_sword"
+              name="Mantle of the Sword"
+              model="467"
+              description="A Celtic mantle given by the filidh of Tir na Nog to the one who carried the four echoes home. Its border is embroidered with a stone, a spear, a sword and a cauldron, and an open hand. The sword of Findias is stitched larger than the rest. (Strength: for fighters who rely on strength.)">
+            <stats level="50" quality="100" itemType="26" objectType="41" weight="10" bonus="35"
+                   bonus1="30" bonus1Type="3"
+                   bonus2="30" bonus2Type="1"
+                   bonus3="4" bonus3Type="11"
+                   bonus4="4" bonus4Type="18"
+                   levelRequirement="50" realm="3" />
+        </item>
+        <item id="lore_hib_cloak_spear"
+              name="Mantle of the Spear"
+              model="467"
+              description="A Celtic mantle given by the filidh of Tir na Nog to the one who carried the four echoes home. Its border is embroidered with a stone, a spear, a sword and a cauldron, and an open hand. The spear of Gorias is stitched larger than the rest. (Dexterity: for archers, stealthers and hybrids.)">
+            <stats level="50" quality="100" itemType="26" objectType="41" weight="10" bonus="35"
+                   bonus1="30" bonus1Type="3"
+                   bonus2="30" bonus2Type="2"
+                   bonus3="4" bonus3Type="11"
+                   bonus4="4" bonus4Type="18"
+                   levelRequirement="50" realm="3" />
+        </item>
+        <item id="lore_hib_cloak_stone"
+              name="Mantle of the Stone"
+              model="467"
+              description="A Celtic mantle given by the filidh of Tir na Nog to the one who carried the four echoes home. Its border is embroidered with a stone, a spear, a sword and a cauldron, and an open hand. The stone of Falias is stitched larger than the rest. (Quickness: for fighters who want speed.)">
+            <stats level="50" quality="100" itemType="26" objectType="41" weight="10" bonus="35"
+                   bonus1="30" bonus1Type="3"
+                   bonus2="30" bonus2Type="4"
+                   bonus3="4" bonus3Type="11"
+                   bonus4="4" bonus4Type="18"
+                   levelRequirement="50" realm="3" />
+        </item>
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -212,7 +251,9 @@
     </steps>
     <rewards experience="auto"
              money="auto">
-        <item itemId="lore_hib_cloak_four_treasures"
-              count="1" />
+        <item itemId="lore_hib_cloak_cauldron" count="1" choice="true" />
+        <item itemId="lore_hib_cloak_sword" count="1" choice="true" />
+        <item itemId="lore_hib_cloak_spear" count="1" choice="true" />
+        <item itemId="lore_hib_cloak_stone" count="1" choice="true" />
     </rewards>
 </quest>

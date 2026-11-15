@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-hib-09"
-       version="1"
+       version="2"
        name="Marsh-Fever in Siopa"
        category="Journal"
        storyline="Local Tales"
@@ -25,6 +25,46 @@
               name="Kerwin's Fever-Draught"
               model="99"
               description="A flask of dark, bitter liquid that is still warm. Kerwin has written on the stopper: ALL OF IT. NO ARGUING." />
+        <item id="tale_hib_09_reward_acu"
+              name="Bog-Healer's Girdle"
+              model="1601"
+              description="Kerwin's spare girdle, its pouches still smelling of bog-myrtle. (Acuity, for casters.)">
+            <stats level="43" quality="100" itemType="32" objectType="41" weight="5" bonus="30"
+                   bonus1="28" bonus1Type="3"
+                   bonus2="28" bonus2Type="156"
+                   bonus3="4" bonus3Type="11"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_09_reward_str"
+              name="Causeway Porter's Girdle"
+              model="1601"
+              description="Kerwin's spare girdle, its pouches still smelling of bog-myrtle. (Strength, for fighters.)">
+            <stats level="43" quality="100" itemType="32" objectType="41" weight="5" bonus="30"
+                   bonus1="28" bonus1Type="3"
+                   bonus2="28" bonus2Type="1"
+                   bonus3="4" bonus3Type="11"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_09_reward_dex"
+              name="Leech-Gatherer's Girdle"
+              model="1601"
+              description="Kerwin's spare girdle, its pouches still smelling of bog-myrtle. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="43" quality="100" itemType="32" objectType="41" weight="5" bonus="30"
+                   bonus1="28" bonus1Type="3"
+                   bonus2="28" bonus2Type="2"
+                   bonus3="4" bonus3Type="11"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_09_reward_qui"
+              name="Fever-Breaker's Girdle"
+              model="1601"
+              description="Kerwin's spare girdle, its pouches still smelling of bog-myrtle. (Quickness, for fighters who want speed.)">
+            <stats level="43" quality="100" itemType="32" objectType="41" weight="5" bonus="30"
+                   bonus1="28" bonus1Type="3"
+                   bonus2="28" bonus2Type="4"
+                   bonus3="4" bonus3Type="11"
+                   realm="3" />
+        </item>
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -143,5 +183,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="tale_hib_09_reward_acu" count="1" choice="true" />
+        <item itemId="tale_hib_09_reward_str" count="1" choice="true" />
+        <item itemId="tale_hib_09_reward_dex" count="1" choice="true" />
+        <item itemId="tale_hib_09_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

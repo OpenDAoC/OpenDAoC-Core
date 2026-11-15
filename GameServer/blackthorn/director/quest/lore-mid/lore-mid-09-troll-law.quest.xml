@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-09"
-       version="6"
+       version="7"
        name="Troll-Law"
        category="Journal"
        storyline="Realm Chronicles"
@@ -23,6 +23,46 @@
               name="Troll-Law Doom-Stone"
               model="1883"
               description="A red-veined stone cut with the Thing's doom: Hrimgerd Frost-Daughter, skoggangr. No hearth, no stone, no root." />
+        <item id="lore_mid_09_reward_acu"
+              name="Lawspeaker's Belt"
+              model="1601"
+              description="The trolls of Huginfel gave it as their witness. (Acuity, for casters.)">
+            <stats level="45" quality="100" itemType="32" objectType="41" weight="5" bonus="32"
+                   bonus1="29" bonus1Type="3"
+                   bonus2="30" bonus2Type="156"
+                   bonus3="4" bonus3Type="12"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_09_reward_str"
+              name="Troll-Witness Belt"
+              model="1601"
+              description="The trolls of Huginfel gave it as their witness. (Strength, for fighters.)">
+            <stats level="45" quality="100" itemType="32" objectType="41" weight="5" bonus="32"
+                   bonus1="29" bonus1Type="3"
+                   bonus2="30" bonus2Type="1"
+                   bonus3="4" bonus3Type="12"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_09_reward_dex"
+              name="Belt of the Huginfel Thing"
+              model="1601"
+              description="The trolls of Huginfel gave it as their witness. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="45" quality="100" itemType="32" objectType="41" weight="5" bonus="32"
+                   bonus1="29" bonus1Type="3"
+                   bonus2="30" bonus2Type="2"
+                   bonus3="4" bonus3Type="12"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_09_reward_qui"
+              name="Belt of the Won-Back Heart"
+              model="1601"
+              description="The trolls of Huginfel gave it as their witness. (Quickness, for fighters who want speed.)">
+            <stats level="45" quality="100" itemType="32" objectType="41" weight="5" bonus="32"
+                   bonus1="29" bonus1Type="3"
+                   bonus2="30" bonus2Type="4"
+                   bonus3="4" bonus3Type="12"
+                   realm="2" />
+        </item>
     </items>
     <giver-replies>
         <too-low>Small one is too small for troll-law. Come back at level {level}.</too-low>
@@ -165,5 +205,10 @@
     <rewards experience="auto"
              money="auto"
              realmPoints="0"
-             bountyPoints="0" />
+             bountyPoints="0">
+        <item itemId="lore_mid_09_reward_acu" count="1" choice="true" />
+        <item itemId="lore_mid_09_reward_str" count="1" choice="true" />
+        <item itemId="lore_mid_09_reward_dex" count="1" choice="true" />
+        <item itemId="lore_mid_09_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

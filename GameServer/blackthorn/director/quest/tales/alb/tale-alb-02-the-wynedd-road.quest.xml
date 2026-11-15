@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-alb-02"
-       version="1"
+       version="2"
        name="The Wynedd Road"
        category="Journal"
        storyline="Local Tales"
@@ -21,6 +21,46 @@
               name="Bolt of Camelot Linen"
               model="522"
               description="A bolt of fine white linen, still in its waxed wrapping, with a seamstress's chalk marks along the selvedge." />
+        <item id="tale_alb_02_reward_acu"
+              name="Wedding-Linen Sash"
+              model="597"
+              description="Lynnet sewed it from the last of the wedding linen. (Acuity, for casters.)">
+            <stats level="8" quality="100" itemType="32" objectType="41" weight="5" bonus="6"
+                   bonus1="5" bonus1Type="3"
+                   bonus2="5" bonus2Type="156"
+                   bonus3="1" bonus3Type="17"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_02_reward_str"
+              name="Carter's Sash"
+              model="597"
+              description="Lynnet sewed it from the last of the wedding linen. (Strength, for fighters.)">
+            <stats level="8" quality="100" itemType="32" objectType="41" weight="5" bonus="6"
+                   bonus1="5" bonus1Type="3"
+                   bonus2="5" bonus2Type="1"
+                   bonus3="1" bonus3Type="17"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_02_reward_dex"
+              name="Seamstress's Needle-Sash"
+              model="597"
+              description="Lynnet sewed it from the last of the wedding linen. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="8" quality="100" itemType="32" objectType="41" weight="5" bonus="6"
+                   bonus1="5" bonus1Type="3"
+                   bonus2="5" bonus2Type="2"
+                   bonus3="1" bonus3Type="17"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_02_reward_qui"
+              name="Midsummer Ribbon"
+              model="597"
+              description="Lynnet sewed it from the last of the wedding linen. (Quickness, for fighters who want speed.)">
+            <stats level="8" quality="100" itemType="32" objectType="41" weight="5" bonus="6"
+                   bonus1="5" bonus1Type="3"
+                   bonus2="5" bonus2Type="4"
+                   bonus3="1" bonus3Type="17"
+                   realm="1" />
+        </item>
     </items>
     <eligibility>
         <realm value="Albion" />
@@ -127,5 +167,10 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="auto" money="auto" />
+    <rewards experience="auto" money="auto">
+        <item itemId="tale_alb_02_reward_acu" count="1" choice="true" />
+        <item itemId="tale_alb_02_reward_str" count="1" choice="true" />
+        <item itemId="tale_alb_02_reward_dex" count="1" choice="true" />
+        <item itemId="tale_alb_02_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

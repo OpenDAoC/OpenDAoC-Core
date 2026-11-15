@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-03"
-       version="5"
+       version="6"
        name="The Four Treasures III: Fir Bolg Hands"
        category="Journal"
        storyline="Realm Chronicles"
@@ -27,6 +27,46 @@
               name="Fir Bolg Ogham-Key"
               model="584"
               description="A silver key whose wards are cut in ogham. Fir Bolg smiths cut keys that can be turned in a thing to show who made it." />
+        <item id="lore_hib_03_reward_acu"
+              name="Cluricaun's Wage"
+              model="619"
+              description="Pit-smelted silver, worked the old Fir Bolg way. (Acuity, for casters.)">
+            <stats level="15" quality="100" itemType="33" objectType="41" weight="5" bonus="10"
+                   bonus1="10" bonus1Type="3"
+                   bonus2="11" bonus2Type="156"
+                   bonus3="1" bonus3Type="13"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_03_reward_str"
+              name="Pit-Silver Bracelet"
+              model="619"
+              description="Pit-smelted silver, worked the old Fir Bolg way. (Strength, for fighters.)">
+            <stats level="15" quality="100" itemType="33" objectType="41" weight="5" bonus="10"
+                   bonus1="10" bonus1Type="3"
+                   bonus2="11" bonus2Type="1"
+                   bonus3="1" bonus3Type="13"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_03_reward_dex"
+              name="Fir Bolg Smith's Bracelet"
+              model="619"
+              description="Pit-smelted silver, worked the old Fir Bolg way. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="15" quality="100" itemType="33" objectType="41" weight="5" bonus="10"
+                   bonus1="10" bonus1Type="3"
+                   bonus2="11" bonus2Type="2"
+                   bonus3="1" bonus3Type="13"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_03_reward_qui"
+              name="Bracelet of the Bog Road"
+              model="619"
+              description="Pit-smelted silver, worked the old Fir Bolg way. (Quickness, for fighters who want speed.)">
+            <stats level="15" quality="100" itemType="33" objectType="41" weight="5" bonus="10"
+                   bonus1="10" bonus1Type="3"
+                   bonus2="11" bonus2Type="4"
+                   bonus3="1" bonus3Type="13"
+                   realm="3" />
+        </item>
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -149,5 +189,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="lore_hib_03_reward_acu" count="1" choice="true" />
+        <item itemId="lore_hib_03_reward_str" count="1" choice="true" />
+        <item itemId="lore_hib_03_reward_dex" count="1" choice="true" />
+        <item itemId="lore_hib_03_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

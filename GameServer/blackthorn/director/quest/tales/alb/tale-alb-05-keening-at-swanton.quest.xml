@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-alb-05"
-       version="1"
+       version="2"
        name="Keening at Swanton"
        category="Journal"
        storyline="Local Tales"
@@ -17,6 +17,46 @@
               name="Elinor's Betrothal Ring"
               model="103"
               description="A thin copper ring, worn smooth on the inside. It is cold, and stays cold however long you hold it." />
+        <item id="tale_alb_05_reward_acu"
+              name="Elinor's Locket"
+              model="101"
+              description="Timmo's thanks; inside is a curl of hair and a pressed heather flower. (Acuity, for casters.)">
+            <stats level="23" quality="100" itemType="29" objectType="41" weight="3" bonus="16"
+                   bonus1="15" bonus1Type="3"
+                   bonus2="15" bonus2Type="156"
+                   bonus3="2" bonus3Type="18"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_05_reward_str"
+              name="Vigil-Keeper's Locket"
+              model="101"
+              description="Timmo's thanks; inside is a curl of hair and a pressed heather flower. (Strength, for fighters.)">
+            <stats level="23" quality="100" itemType="29" objectType="41" weight="3" bonus="16"
+                   bonus1="15" bonus1Type="3"
+                   bonus2="15" bonus2Type="1"
+                   bonus3="2" bonus3Type="18"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_05_reward_dex"
+              name="Heather-Flower Locket"
+              model="101"
+              description="Timmo's thanks; inside is a curl of hair and a pressed heather flower. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="23" quality="100" itemType="29" objectType="41" weight="3" bonus="16"
+                   bonus1="15" bonus1Type="3"
+                   bonus2="15" bonus2Type="2"
+                   bonus3="2" bonus3Type="18"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_05_reward_qui"
+              name="Locket of the Last Keening"
+              model="101"
+              description="Timmo's thanks; inside is a curl of hair and a pressed heather flower. (Quickness, for fighters who want speed.)">
+            <stats level="23" quality="100" itemType="29" objectType="41" weight="3" bonus="16"
+                   bonus1="15" bonus1Type="3"
+                   bonus2="15" bonus2Type="4"
+                   bonus3="2" bonus3Type="18"
+                   realm="1" />
+        </item>
     </items>
     <eligibility>
         <realm value="Albion" />
@@ -117,5 +157,10 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="auto" money="auto" />
+    <rewards experience="auto" money="auto">
+        <item itemId="tale_alb_05_reward_acu" count="1" choice="true" />
+        <item itemId="tale_alb_05_reward_str" count="1" choice="true" />
+        <item itemId="tale_alb_05_reward_dex" count="1" choice="true" />
+        <item itemId="tale_alb_05_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

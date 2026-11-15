@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-mid-10"
-       version="1"
+       version="2"
        name="A Pelt for Olgara"
        category="Journal"
        storyline="Local Tales"
@@ -17,6 +17,46 @@
               name="Frost-Bound Bear Pelt"
               model="100"
               description="A huge white pelt, rime still caught in the fur. Two arrows' holes in it, both Eyvind's, and one spear-thrust, yours." />
+        <item id="tale_mid_10_reward_acu"
+              name="Olgara's Ring"
+              model="2522"
+              description="Olgara's thanks for bringing Eyvind's pelt home. (Acuity, for casters.)">
+            <stats level="48" quality="100" itemType="35" objectType="41" weight="2" bonus="34"
+                   bonus1="32" bonus1Type="3"
+                   bonus2="32" bonus2Type="156"
+                   bonus3="4" bonus3Type="12"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_10_reward_str"
+              name="Frost-Bear Ring"
+              model="2521"
+              description="Olgara's thanks for bringing Eyvind's pelt home. (Strength, for fighters.)">
+            <stats level="48" quality="100" itemType="35" objectType="41" weight="2" bonus="34"
+                   bonus1="32" bonus1Type="3"
+                   bonus2="32" bonus2Type="1"
+                   bonus3="4" bonus3Type="12"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_10_reward_dex"
+              name="Eyvind's Ring"
+              model="2520"
+              description="Olgara's thanks for bringing Eyvind's pelt home. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="48" quality="100" itemType="35" objectType="41" weight="2" bonus="34"
+                   bonus1="32" bonus1Type="3"
+                   bonus2="32" bonus2Type="2"
+                   bonus3="4" bonus3Type="12"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_10_reward_qui"
+              name="Raumarik Wind Ring"
+              model="2525"
+              description="Olgara's thanks for bringing Eyvind's pelt home. (Quickness, for fighters who want speed.)">
+            <stats level="48" quality="100" itemType="35" objectType="41" weight="2" bonus="34"
+                   bonus1="32" bonus1Type="3"
+                   bonus2="32" bonus2Type="4"
+                   bonus3="4" bonus3Type="12"
+                   realm="2" />
+        </item>
     </items>
     <giver-replies>
         <too-low>Raumarik would kill you before it noticed you. Come back at level {level}.</too-low>
@@ -140,5 +180,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="tale_mid_10_reward_acu" count="1" choice="true" />
+        <item itemId="tale_mid_10_reward_str" count="1" choice="true" />
+        <item itemId="tale_mid_10_reward_dex" count="1" choice="true" />
+        <item itemId="tale_mid_10_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-08"
-       version="6"
+       version="7"
        name="The Four Treasures VIII: The Sword That None Escape"
        category="Journal"
        storyline="Realm Chronicles"
@@ -23,6 +23,46 @@
               name="Echo of the Sword of Findias"
               model="674"
               description="A hilt with no blade, cold as river ice. When you close your hand on it you feel the weight of a sword that is not there." />
+        <item id="lore_hib_08_reward_acu"
+              name="Torc of the Silver Hand"
+              model="624"
+              description="A silver torc that the Siabra riders carried west across Connacht. (Acuity, for casters.)">
+            <stats level="40" quality="100" itemType="29" objectType="41" weight="3" bonus="28"
+                   bonus1="27" bonus1Type="3"
+                   bonus2="27" bonus2Type="156"
+                   bonus3="3" bonus3Type="17"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_08_reward_str"
+              name="Torc of the Sword of Light"
+              model="624"
+              description="A silver torc that the Siabra riders carried west across Connacht. (Strength, for fighters.)">
+            <stats level="40" quality="100" itemType="29" objectType="41" weight="3" bonus="28"
+                   bonus1="27" bonus1Type="3"
+                   bonus2="27" bonus2Type="1"
+                   bonus3="3" bonus3Type="17"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_08_reward_dex"
+              name="Torc of the Riders' Road"
+              model="624"
+              description="A silver torc that the Siabra riders carried west across Connacht. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="40" quality="100" itemType="29" objectType="41" weight="3" bonus="28"
+                   bonus1="27" bonus1Type="3"
+                   bonus2="27" bonus2Type="2"
+                   bonus3="3" bonus3Type="17"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_08_reward_qui"
+              name="Torc of Druim Ligen"
+              model="624"
+              description="A silver torc that the Siabra riders carried west across Connacht. (Quickness, for fighters who want speed.)">
+            <stats level="40" quality="100" itemType="29" objectType="41" weight="3" bonus="28"
+                   bonus1="27" bonus1Type="3"
+                   bonus2="27" bonus2Type="4"
+                   bonus3="3" bonus3Type="17"
+                   realm="3" />
+        </item>
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -216,5 +256,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="lore_hib_08_reward_acu" count="1" choice="true" />
+        <item itemId="lore_hib_08_reward_str" count="1" choice="true" />
+        <item itemId="lore_hib_08_reward_dex" count="1" choice="true" />
+        <item itemId="lore_hib_08_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-hib-02"
-       version="1"
+       version="2"
        name="The Tapping in the Enchanted Grove"
        category="Journal"
        storyline="Local Tales"
@@ -12,6 +12,48 @@
     <summary>Gormghlaith of Howth has not seen her son Colla since he walked out toward the Enchanted Grove two days ago. The luricaduane there are cobblers, and folk in Howth say that a child who follows the sound of their little hammers does not always find his way back.</summary>
     <story>East of Howth, where the Silvermine road drops into a wooded hollow, the luricaduane keep their grove. They make shoes no human foot will ever wear, and they tap at them through the night. Most people in Howth hear the tapping and close their shutters. Colla, who is fourteen and has never closed a shutter in his life, heard it and went to see.</story>
     <notes>Local Tales, Hibernia 2 (L8). Howth, Silvermine Mts. Kills: luricaduane (L6-8) and the single enchanted luricaduane (L9) in the Enchanted Grove. Existing NPCs: Gormghlaith (giver), Banba (both Howth). New NPC: tale-hib-colla at the west edge of the grove.</notes>
+    <items>
+        <item id="tale_hib_02_reward_acu"
+              name="Bracelet of the Lost Hours"
+              model="619"
+              description="Gormghlaith's thanks for bringing Colla home. (Acuity, for casters.)">
+            <stats level="8" quality="100" itemType="33" objectType="41" weight="5" bonus="6"
+                   bonus1="5" bonus1Type="3"
+                   bonus2="5" bonus2Type="156"
+                   bonus3="1" bonus3Type="14"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_02_reward_str"
+              name="Colla's Bracelet"
+              model="619"
+              description="Gormghlaith's thanks for bringing Colla home. (Strength, for fighters.)">
+            <stats level="8" quality="100" itemType="33" objectType="41" weight="5" bonus="6"
+                   bonus1="5" bonus1Type="3"
+                   bonus2="5" bonus2Type="1"
+                   bonus3="1" bonus3Type="14"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_02_reward_dex"
+              name="Luricaduane-Silver Bracelet"
+              model="619"
+              description="Gormghlaith's thanks for bringing Colla home. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="8" quality="100" itemType="33" objectType="41" weight="5" bonus="6"
+                   bonus1="5" bonus1Type="3"
+                   bonus2="5" bonus2Type="2"
+                   bonus3="1" bonus3Type="14"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_02_reward_qui"
+              name="Grove-Runner's Bracelet"
+              model="619"
+              description="Gormghlaith's thanks for bringing Colla home. (Quickness, for fighters who want speed.)">
+            <stats level="8" quality="100" itemType="33" objectType="41" weight="5" bonus="6"
+                   bonus1="5" bonus1Type="3"
+                   bonus2="5" bonus2Type="4"
+                   bonus3="1" bonus3Type="14"
+                   realm="3" />
+        </item>
+    </items>
     <eligibility>
         <realm value="Hibernia" />
     </eligibility>
@@ -108,5 +150,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="tale_hib_02_reward_acu" count="1" choice="true" />
+        <item itemId="tale_hib_02_reward_str" count="1" choice="true" />
+        <item itemId="tale_hib_02_reward_dex" count="1" choice="true" />
+        <item itemId="tale_hib_02_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

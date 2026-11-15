@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-07"
-       version="5"
+       version="6"
        name="The Four Treasures VII: Spear of Lugh"
        category="Journal"
        storyline="Realm Chronicles"
@@ -19,6 +19,46 @@
               name="Ollipheist Gall"
               model="590"
               description="The black gall of an ollipheist of the Shannon, heavy and cold. It smells of the river bottom, and it hisses where it touches iron." />
+        <item id="lore_hib_07_reward_acu"
+              name="Arm-Ring of the Ildanach"
+              model="598"
+              description="Given to those who pass Lugh's own tests. (Acuity, for casters.)">
+            <stats level="35" quality="100" itemType="33" objectType="41" weight="5" bonus="24"
+                   bonus1="23" bonus1Type="3"
+                   bonus2="23" bonus2Type="156"
+                   bonus3="3" bonus3Type="19"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_07_reward_str"
+              name="Arm-Ring of the Champion's Test"
+              model="598"
+              description="Given to those who pass Lugh's own tests. (Strength, for fighters.)">
+            <stats level="35" quality="100" itemType="33" objectType="41" weight="5" bonus="24"
+                   bonus1="23" bonus1Type="3"
+                   bonus2="23" bonus2Type="1"
+                   bonus3="3" bonus3Type="19"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_07_reward_dex"
+              name="Arm-Ring of the Sling-Stone"
+              model="598"
+              description="Given to those who pass Lugh's own tests. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="35" quality="100" itemType="33" objectType="41" weight="5" bonus="24"
+                   bonus1="23" bonus1Type="3"
+                   bonus2="23" bonus2Type="2"
+                   bonus3="3" bonus3Type="19"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_07_reward_qui"
+              name="Arm-Ring of the Long Hand"
+              model="598"
+              description="Given to those who pass Lugh's own tests. (Quickness, for fighters who want speed.)">
+            <stats level="35" quality="100" itemType="33" objectType="41" weight="5" bonus="24"
+                   bonus1="23" bonus1Type="3"
+                   bonus2="23" bonus2Type="4"
+                   bonus3="3" bonus3Type="19"
+                   realm="3" />
+        </item>
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -206,5 +246,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="lore_hib_07_reward_acu" count="1" choice="true" />
+        <item itemId="lore_hib_07_reward_str" count="1" choice="true" />
+        <item itemId="lore_hib_07_reward_dex" count="1" choice="true" />
+        <item itemId="lore_hib_07_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

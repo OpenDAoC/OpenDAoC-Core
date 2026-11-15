@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-07"
-       version="7"
+       version="8"
        name="The Dark Elves' Price"
        category="Journal"
        storyline="Realm Chronicles"
@@ -35,6 +35,46 @@
               name="Svartalf Rune-Key"
               model="584"
               description="A key of dark-elf iron with no teeth, only runes along the bit. Ostaden's witness-stone is set in the bow." />
+        <item id="lore_mid_07_reward_acu"
+              name="Bracer of the Svartalf's Bargain"
+              model="622"
+              description="Svartalf iron, bargained for at a price. (Acuity, for casters.)">
+            <stats level="35" quality="100" itemType="33" objectType="41" weight="5" bonus="24"
+                   bonus1="23" bonus1Type="3"
+                   bonus2="23" bonus2Type="156"
+                   bonus3="3" bonus3Type="19"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_07_reward_str"
+              name="Black-Iron Bracer"
+              model="622"
+              description="Svartalf iron, bargained for at a price. (Strength, for fighters.)">
+            <stats level="35" quality="100" itemType="33" objectType="41" weight="5" bonus="24"
+                   bonus1="23" bonus1Type="3"
+                   bonus2="23" bonus2Type="1"
+                   bonus3="3" bonus3Type="19"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_07_reward_dex"
+              name="Rune-Cutter's Bracer"
+              model="622"
+              description="Svartalf iron, bargained for at a price. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="35" quality="100" itemType="33" objectType="41" weight="5" bonus="24"
+                   bonus1="23" bonus1Type="3"
+                   bonus2="23" bonus2Type="2"
+                   bonus3="3" bonus3Type="19"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_07_reward_qui"
+              name="Bracer of the Dark Forge"
+              model="622"
+              description="Svartalf iron, bargained for at a price. (Quickness, for fighters who want speed.)">
+            <stats level="35" quality="100" itemType="33" objectType="41" weight="5" bonus="24"
+                   bonus1="23" bonus1Type="3"
+                   bonus2="23" bonus2Type="4"
+                   bonus3="3" bonus3Type="19"
+                   realm="2" />
+        </item>
     </items>
     <giver-replies>
         <too-low>The dark elves would sell you your own boots and you would thank them. Come back at level {level}.</too-low>
@@ -203,5 +243,10 @@
     <rewards experience="auto"
              money="auto"
              realmPoints="0"
-             bountyPoints="0" />
+             bountyPoints="0">
+        <item itemId="lore_mid_07_reward_acu" count="1" choice="true" />
+        <item itemId="lore_mid_07_reward_str" count="1" choice="true" />
+        <item itemId="lore_mid_07_reward_dex" count="1" choice="true" />
+        <item itemId="lore_mid_07_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

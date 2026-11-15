@@ -34,6 +34,12 @@ Quest ids: `tale-alb-01` .. `tale-alb-10`, `tale-mid-01` .. `tale-mid-10`,
    objects, escort-free travel, timed hold, choice with branch). Every step has
    `<title>`, `<description>` and a `<goal>` of at most 94 characters naming the zone.
 5. **Rewards:** `<rewards experience="auto" money="auto">` (QuestDirectorRewardCalculator).
+   Every tale also offers one jewellery piece (ring, bracer, necklace,
+   belt or jewel, rotating through the chain) in four versions to choose from: Con + Acuity,
+   Strength, Dexterity or Quickness plus one resist, sized so the item utility (stats 2/3, resists 2 per point,
+   as ItemUtilityCalculator) is between 0.9 and 1.2 x quest level, aiming at 1.05 x. Every item has its own name.
+   Ids are `<quest_id>_reward_{acu,str,dex,qui}`, models from docs/item-icons
+   (rings and jewels coloured by stat: blue Acuity, red Strength, green Dexterity, yellow Quickness). Same rule as the Realm Chronicles.
    Never hand-pick amounts.
 6. **Category:** `category="Journal"`, no `design` attribute. `visibility="live"`,
    `repeatLimit="1"`, `minLevel` = the tale's level, `maxLevel="50"`.

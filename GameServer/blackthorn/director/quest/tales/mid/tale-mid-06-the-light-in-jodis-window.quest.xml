@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-mid-06"
-       version="1"
+       version="2"
        name="The Light in Jodis's Window"
        category="Journal"
        storyline="Local Tales"
@@ -17,6 +17,46 @@
               name="Ulfgeir's Drinking Horn"
               model="586"
               description="A hunter's horn, rimmed in tarnished silver. Scratched into the silver, small and careful: J." />
+        <item id="tale_mid_06_reward_acu"
+              name="Ulfgeir's Ring"
+              model="2522"
+              description="Ulfgeir's ring, which Jodis wants worn, not kept. (Acuity, for casters.)">
+            <stats level="28" quality="100" itemType="35" objectType="41" weight="2" bonus="20"
+                   bonus1="19" bonus1Type="3"
+                   bonus2="19" bonus2Type="156"
+                   bonus3="2" bonus3Type="18"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_06_reward_str"
+              name="Lamp-Lighter's Ring"
+              model="2521"
+              description="Ulfgeir's ring, which Jodis wants worn, not kept. (Strength, for fighters.)">
+            <stats level="28" quality="100" itemType="35" objectType="41" weight="2" bonus="20"
+                   bonus1="19" bonus1Type="3"
+                   bonus2="19" bonus2Type="1"
+                   bonus3="2" bonus3Type="18"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_06_reward_dex"
+              name="Window-Glass Ring"
+              model="2520"
+              description="Ulfgeir's ring, which Jodis wants worn, not kept. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="28" quality="100" itemType="35" objectType="41" weight="2" bonus="20"
+                   bonus1="19" bonus1Type="3"
+                   bonus2="19" bonus2Type="2"
+                   bonus3="2" bonus3Type="18"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_06_reward_qui"
+              name="Ring of the Cold Trail"
+              model="2525"
+              description="Ulfgeir's ring, which Jodis wants worn, not kept. (Quickness, for fighters who want speed.)">
+            <stats level="28" quality="100" itemType="35" objectType="41" weight="2" bonus="20"
+                   bonus1="19" bonus1Type="3"
+                   bonus2="19" bonus2Type="4"
+                   bonus3="2" bonus3Type="18"
+                   realm="2" />
+        </item>
     </items>
     <giver-replies>
         <too-low>The high ground in Skona is no place for you yet. Come back at level {level}.</too-low>
@@ -122,5 +162,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="tale_mid_06_reward_acu" count="1" choice="true" />
+        <item itemId="tale_mid_06_reward_str" count="1" choice="true" />
+        <item itemId="tale_mid_06_reward_dex" count="1" choice="true" />
+        <item itemId="tale_mid_06_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

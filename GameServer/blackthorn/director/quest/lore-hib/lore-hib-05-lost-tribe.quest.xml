@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-05"
-       version="6"
+       version="7"
        name="The Four Treasures V: The Lost Tribe"
        category="Journal"
        storyline="Realm Chronicles"
@@ -28,6 +28,46 @@
               name="Siabra Listener's Knot"
               model="621"
               description="A knot of grey hair bound with silver wire. Siabra spies tie what they overhear into such knots and carry them home to be untied and spoken." />
+        <item id="lore_hib_05_reward_acu"
+              name="Exile's Prayer-Cord"
+              model="597"
+              description="Woven by the exiles of Treibh Caillte. (Acuity, for casters.)">
+            <stats level="25" quality="100" itemType="32" objectType="41" weight="5" bonus="18"
+                   bonus1="16" bonus1Type="3"
+                   bonus2="17" bonus2Type="156"
+                   bonus3="2" bonus3Type="11"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_05_reward_str"
+              name="Hillfolk's Girdle"
+              model="597"
+              description="Woven by the exiles of Treibh Caillte. (Strength, for fighters.)">
+            <stats level="25" quality="100" itemType="32" objectType="41" weight="5" bonus="18"
+                   bonus1="16" bonus1Type="3"
+                   bonus2="17" bonus2Type="1"
+                   bonus3="2" bonus3Type="11"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_05_reward_dex"
+              name="Belt of the Hidden Path"
+              model="597"
+              description="Woven by the exiles of Treibh Caillte. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="25" quality="100" itemType="32" objectType="41" weight="5" bonus="18"
+                   bonus1="16" bonus1Type="3"
+                   bonus2="17" bonus2Type="2"
+                   bonus3="2" bonus3Type="11"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_05_reward_qui"
+              name="Wanderer's Sash"
+              model="597"
+              description="Woven by the exiles of Treibh Caillte. (Quickness, for fighters who want speed.)">
+            <stats level="25" quality="100" itemType="32" objectType="41" weight="5" bonus="18"
+                   bonus1="16" bonus1Type="3"
+                   bonus2="17" bonus2Type="4"
+                   bonus3="2" bonus3Type="11"
+                   realm="3" />
+        </item>
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -221,5 +261,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="lore_hib_05_reward_acu" count="1" choice="true" />
+        <item itemId="lore_hib_05_reward_str" count="1" choice="true" />
+        <item itemId="lore_hib_05_reward_dex" count="1" choice="true" />
+        <item itemId="lore_hib_05_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

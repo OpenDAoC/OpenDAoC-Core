@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-09"
-       version="6"
+       version="7"
        name="The Pendragon Oath IX: The Dragon's Witness"
        category="Journal"
        storyline="Realm Chronicles"
@@ -19,6 +19,46 @@
               name="Scale of Golestandt's Testimony"
               model="106"
               description="A single scale of dark red, larger than a shield-boss and warm to the touch. The dragon-kin say a scale given freely carries the wyrm's word, and that no lie can be spoken over it." />
+        <item id="lore_alb_09_reward_acu"
+              name="Golestandt's Memory"
+              model="1601"
+              description="Set with a shed scale of Golestandt, the dragon of Dartmoor. (Acuity, for casters.)">
+            <stats level="45" quality="100" itemType="32" objectType="41" weight="5" bonus="32"
+                   bonus1="29" bonus1Type="3"
+                   bonus2="30" bonus2Type="156"
+                   bonus3="4" bonus3Type="15"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_09_reward_str"
+              name="Wyrm-Hide Girdle"
+              model="1601"
+              description="Set with a shed scale of Golestandt, the dragon of Dartmoor. (Strength, for fighters.)">
+            <stats level="45" quality="100" itemType="32" objectType="41" weight="5" bonus="32"
+                   bonus1="29" bonus1Type="3"
+                   bonus2="30" bonus2Type="1"
+                   bonus3="4" bonus3Type="15"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_09_reward_dex"
+              name="Belt of the Coiled Tail"
+              model="1601"
+              description="Set with a shed scale of Golestandt, the dragon of Dartmoor. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="45" quality="100" itemType="32" objectType="41" weight="5" bonus="32"
+                   bonus1="29" bonus1Type="3"
+                   bonus2="30" bonus2Type="2"
+                   bonus3="4" bonus3Type="15"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_09_reward_qui"
+              name="Dartmoor Wingscale Belt"
+              model="1601"
+              description="Set with a shed scale of Golestandt, the dragon of Dartmoor. (Quickness, for fighters who want speed.)">
+            <stats level="45" quality="100" itemType="32" objectType="41" weight="5" bonus="32"
+                   bonus1="29" bonus1Type="3"
+                   bonus2="30" bonus2Type="4"
+                   bonus3="4" bonus3Type="15"
+                   realm="1" />
+        </item>
     </items>
     <eligibility>
         <realm value="Albion" />
@@ -207,5 +247,10 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="auto" money="auto" realmPoints="0" bountyPoints="0" />
+    <rewards experience="auto" money="auto" realmPoints="0" bountyPoints="0">
+        <item itemId="lore_alb_09_reward_acu" count="1" choice="true" />
+        <item itemId="lore_alb_09_reward_str" count="1" choice="true" />
+        <item itemId="lore_alb_09_reward_dex" count="1" choice="true" />
+        <item itemId="lore_alb_09_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

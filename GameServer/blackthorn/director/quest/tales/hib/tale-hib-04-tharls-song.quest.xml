@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-hib-04"
-       version="1"
+       version="2"
        name="What the Curmudgeons Sang"
        category="Journal"
        storyline="Local Tales"
@@ -21,6 +21,46 @@
               name="Aine's Feast-Day Brooch"
               model="509"
               description="A silver ring-brooch with a long pin, worked with interlaced birds. One bird's eye is a chip of green glass; the other is missing." />
+        <item id="tale_hib_04_reward_acu"
+              name="Curmudgeon's Song-Stone"
+              model="101"
+              description="Rolney will not say thank you, so he gives you this instead. (Acuity, for casters.)">
+            <stats level="18" quality="100" itemType="29" objectType="41" weight="3" bonus="13"
+                   bonus1="11" bonus1Type="3"
+                   bonus2="11" bonus2Type="156"
+                   bonus3="2" bonus3Type="16"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_04_reward_str"
+              name="Rolney's Pride"
+              model="101"
+              description="Rolney will not say thank you, so he gives you this instead. (Strength, for fighters.)">
+            <stats level="18" quality="100" itemType="29" objectType="41" weight="3" bonus="13"
+                   bonus1="11" bonus1Type="3"
+                   bonus2="11" bonus2Type="1"
+                   bonus3="2" bonus3Type="16"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_04_reward_dex"
+              name="Mardagh Shore Pendant"
+              model="101"
+              description="Rolney will not say thank you, so he gives you this instead. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="18" quality="100" itemType="29" objectType="41" weight="3" bonus="13"
+                   bonus1="11" bonus1Type="3"
+                   bonus2="11" bonus2Type="2"
+                   bonus3="2" bonus3Type="16"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_04_reward_qui"
+              name="Pendant of the Returned Brooch"
+              model="101"
+              description="Rolney will not say thank you, so he gives you this instead. (Quickness, for fighters who want speed.)">
+            <stats level="18" quality="100" itemType="29" objectType="41" weight="3" bonus="13"
+                   bonus1="11" bonus1Type="3"
+                   bonus2="11" bonus2Type="4"
+                   bonus3="2" bonus3Type="16"
+                   realm="3" />
+        </item>
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -139,5 +179,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="tale_hib_04_reward_acu" count="1" choice="true" />
+        <item itemId="tale_hib_04_reward_str" count="1" choice="true" />
+        <item itemId="tale_hib_04_reward_dex" count="1" choice="true" />
+        <item itemId="tale_hib_04_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

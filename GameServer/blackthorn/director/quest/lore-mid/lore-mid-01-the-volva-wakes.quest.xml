@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-01"
-       version="3"
+       version="4"
        name="The Volva Wakes"
        category="Journal"
        storyline="Realm Chronicles"
@@ -23,6 +23,42 @@
               name="Rime-Cut Root"
               model="543"
               description="The same root, now furred with frost that does not melt in the hand. Under the rime the marks form a single straight stroke, cut again and again." />
+        <item id="lore_mid_01_reward_acu"
+              name="Seeress's Dream-Ring"
+              model="2522"
+              description="Given by the seeress of Mularn who dreamt the Norns had stopped spinning. (Acuity, for casters.)">
+            <stats level="5" quality="100" itemType="35" objectType="41" weight="2" bonus="4"
+                   bonus1="4" bonus1Type="3"
+                   bonus2="4" bonus2Type="156"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_01_reward_str"
+              name="Ring of the Mularn Hearth"
+              model="2521"
+              description="Given by the seeress of Mularn who dreamt the Norns had stopped spinning. (Strength, for fighters.)">
+            <stats level="5" quality="100" itemType="35" objectType="41" weight="2" bonus="4"
+                   bonus1="4" bonus1Type="3"
+                   bonus2="4" bonus2Type="1"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_01_reward_dex"
+              name="Spindle-Ring"
+              model="2520"
+              description="Given by the seeress of Mularn who dreamt the Norns had stopped spinning. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="5" quality="100" itemType="35" objectType="41" weight="2" bonus="4"
+                   bonus1="4" bonus1Type="3"
+                   bonus2="4" bonus2Type="2"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_01_reward_qui"
+              name="Ring of the Waking Norn"
+              model="2525"
+              description="Given by the seeress of Mularn who dreamt the Norns had stopped spinning. (Quickness, for fighters who want speed.)">
+            <stats level="5" quality="100" itemType="35" objectType="41" weight="2" bonus="4"
+                   bonus1="4" bonus1Type="3"
+                   bonus2="4" bonus2Type="4"
+                   realm="2" />
+        </item>
     </items>
     <giver-replies>
         <too-low>You are not yet old enough in the world for what I have seen, child. Come back to me at level {level}, and I will tell you why the Norns have stopped their hands.</too-low>
@@ -205,5 +241,10 @@
     <rewards experience="auto"
              money="auto"
              realmPoints="0"
-             bountyPoints="0" />
+             bountyPoints="0">
+        <item itemId="lore_mid_01_reward_acu" count="1" choice="true" />
+        <item itemId="lore_mid_01_reward_str" count="1" choice="true" />
+        <item itemId="lore_mid_01_reward_dex" count="1" choice="true" />
+        <item itemId="lore_mid_01_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

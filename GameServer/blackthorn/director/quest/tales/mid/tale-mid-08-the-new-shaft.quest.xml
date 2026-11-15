@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-mid-08"
-       version="1"
+       version="2"
        name="The New Shaft"
        category="Journal"
        storyline="Local Tales"
@@ -17,6 +17,46 @@
               name="Averrius's Sealing Stone"
               model="514"
               description="A fist-sized grey stone cut with a single bind-rune. Averrius says it was his grandmother's, and that it has been used before." />
+        <item id="tale_mid_08_reward_acu"
+              name="Doorward's Pendant"
+              model="101"
+              description="Averrius has worn it at the door of Spindelhalla for thirty years. (Acuity, for casters.)">
+            <stats level="38" quality="100" itemType="29" objectType="41" weight="3" bonus="27"
+                   bonus1="25" bonus1Type="3"
+                   bonus2="26" bonus2Type="156"
+                   bonus3="3" bonus3Type="16"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_08_reward_str"
+              name="Shaft-Breaker's Pendant"
+              model="101"
+              description="Averrius has worn it at the door of Spindelhalla for thirty years. (Strength, for fighters.)">
+            <stats level="38" quality="100" itemType="29" objectType="41" weight="3" bonus="27"
+                   bonus1="25" bonus1Type="3"
+                   bonus2="26" bonus2Type="1"
+                   bonus3="3" bonus3Type="16"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_08_reward_dex"
+              name="Pendant of the Listening Ear"
+              model="101"
+              description="Averrius has worn it at the door of Spindelhalla for thirty years. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="38" quality="100" itemType="29" objectType="41" weight="3" bonus="27"
+                   bonus1="25" bonus1Type="3"
+                   bonus2="26" bonus2Type="2"
+                   bonus3="3" bonus3Type="16"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_08_reward_qui"
+              name="Spindelhalla Key-Pendant"
+              model="101"
+              description="Averrius has worn it at the door of Spindelhalla for thirty years. (Quickness, for fighters who want speed.)">
+            <stats level="38" quality="100" itemType="29" objectType="41" weight="3" bonus="27"
+                   bonus1="25" bonus1Type="3"
+                   bonus2="26" bonus2Type="4"
+                   bonus3="3" bonus3Type="16"
+                   realm="2" />
+        </item>
     </items>
     <giver-replies>
         <too-low>Spindelhalla eats people your size. Come back at level {level}.</too-low>
@@ -130,5 +170,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="tale_mid_08_reward_acu" count="1" choice="true" />
+        <item itemId="tale_mid_08_reward_str" count="1" choice="true" />
+        <item itemId="tale_mid_08_reward_dex" count="1" choice="true" />
+        <item itemId="tale_mid_08_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-mid-04"
-       version="1"
+       version="2"
        name="Hallvard's Stave"
        category="Journal"
        storyline="Local Tales"
@@ -17,6 +17,46 @@
               name="Hallvard's Rune-Stave"
               model="612"
               description="A long ash stave cut from end to end with tiny runes and lines: burrows, web-roads, the dates the arachites were seen. The last line is unfinished." />
+        <item id="tale_mid_04_reward_acu"
+              name="Hallvard's Rune-Jewel"
+              model="115"
+              description="A rune-cut stone from Hallvard's stave. (Acuity, for casters.)">
+            <stats level="18" quality="100" itemType="24" objectType="41" weight="1" bonus="13"
+                   bonus1="11" bonus1Type="3"
+                   bonus2="11" bonus2Type="156"
+                   bonus3="2" bonus3Type="14"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_04_reward_str"
+              name="Scout's Tunnel-Stone"
+              model="110"
+              description="A rune-cut stone from Hallvard's stave. (Strength, for fighters.)">
+            <stats level="18" quality="100" itemType="24" objectType="41" weight="1" bonus="13"
+                   bonus1="11" bonus1Type="3"
+                   bonus2="11" bonus2Type="1"
+                   bonus3="2" bonus3Type="14"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_04_reward_dex"
+              name="Mapmaker's Jewel"
+              model="113"
+              description="A rune-cut stone from Hallvard's stave. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="18" quality="100" itemType="24" objectType="41" weight="1" bonus="13"
+                   bonus1="11" bonus1Type="3"
+                   bonus2="11" bonus2Type="2"
+                   bonus3="2" bonus3Type="14"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_04_reward_qui"
+              name="Arachite Silk-Stone"
+              model="112"
+              description="A rune-cut stone from Hallvard's stave. (Quickness, for fighters who want speed.)">
+            <stats level="18" quality="100" itemType="24" objectType="41" weight="1" bonus="13"
+                   bonus1="11" bonus1Type="3"
+                   bonus2="11" bonus2Type="4"
+                   bonus3="2" bonus3Type="14"
+                   realm="2" />
+        </item>
     </items>
     <giver-replies>
         <too-low>The arachites would wrap you up and hang you in a tree. Come back at level {level}.</too-low>
@@ -176,5 +216,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="tale_mid_04_reward_acu" count="1" choice="true" />
+        <item itemId="tale_mid_04_reward_str" count="1" choice="true" />
+        <item itemId="tale_mid_04_reward_dex" count="1" choice="true" />
+        <item itemId="tale_mid_04_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

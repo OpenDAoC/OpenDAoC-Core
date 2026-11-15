@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-hib-06"
-       version="1"
+       version="2"
        name="The West Road from Druim Cain"
        category="Journal"
        storyline="Local Tales"
@@ -17,6 +17,46 @@
               name="Bundle of Stolen Purses"
               model="609"
               description="A dozen small purses tied together on a thong. Several are embroidered with drovers' initials. One holds nothing but a child's tooth wrapped in wool." />
+        <item id="tale_hib_06_reward_acu"
+              name="Warden's Seal Ring"
+              model="2522"
+              description="Meagane gives it to those who keep the west road open. (Acuity, for casters.)">
+            <stats level="28" quality="100" itemType="35" objectType="41" weight="2" bonus="20"
+                   bonus1="19" bonus1Type="3"
+                   bonus2="19" bonus2Type="156"
+                   bonus3="2" bonus3Type="19"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_06_reward_str"
+              name="Druim Cain Road Ring"
+              model="2521"
+              description="Meagane gives it to those who keep the west road open. (Strength, for fighters.)">
+            <stats level="28" quality="100" itemType="35" objectType="41" weight="2" bonus="20"
+                   bonus1="19" bonus1Type="3"
+                   bonus2="19" bonus2Type="1"
+                   bonus3="2" bonus3Type="19"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_06_reward_dex"
+              name="Waylayer's Ring"
+              model="2520"
+              description="Meagane gives it to those who keep the west road open. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="28" quality="100" itemType="35" objectType="41" weight="2" bonus="20"
+                   bonus1="19" bonus1Type="3"
+                   bonus2="19" bonus2Type="2"
+                   bonus3="2" bonus3Type="19"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_06_reward_qui"
+              name="West Road Courier's Ring"
+              model="2525"
+              description="Meagane gives it to those who keep the west road open. (Quickness, for fighters who want speed.)">
+            <stats level="28" quality="100" itemType="35" objectType="41" weight="2" bonus="20"
+                   bonus1="19" bonus1Type="3"
+                   bonus2="19" bonus2Type="4"
+                   bonus3="2" bonus3Type="19"
+                   realm="3" />
+        </item>
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -108,5 +148,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="tale_hib_06_reward_acu" count="1" choice="true" />
+        <item itemId="tale_hib_06_reward_str" count="1" choice="true" />
+        <item itemId="tale_hib_06_reward_dex" count="1" choice="true" />
+        <item itemId="tale_hib_06_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

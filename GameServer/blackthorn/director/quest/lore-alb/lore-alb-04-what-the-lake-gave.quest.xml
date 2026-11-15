@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-04"
-       version="6"
+       version="7"
        name="The Pendragon Oath IV: What the Lake Gave"
        category="Journal"
        storyline="Realm Chronicles"
@@ -19,6 +19,46 @@
               name="Vial of Black Water"
               model="530"
               description="Water from Llyn Barfog, dark as ink. It does not reflect your face." />
+        <item id="lore_alb_04_reward_acu"
+              name="Tear of the Lady"
+              model="115"
+              description="A stone that came up clear out of the black water of Llyn Barfog. (Acuity, for casters.)">
+            <stats level="20" quality="100" itemType="24" objectType="41" weight="1" bonus="14"
+                   bonus1="12" bonus1Type="3"
+                   bonus2="13" bonus2Type="156"
+                   bonus3="2" bonus3Type="12"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_04_reward_str"
+              name="Barfog's Heartstone"
+              model="110"
+              description="A stone that came up clear out of the black water of Llyn Barfog. (Strength, for fighters.)">
+            <stats level="20" quality="100" itemType="24" objectType="41" weight="1" bonus="14"
+                   bonus1="12" bonus1Type="3"
+                   bonus2="13" bonus2Type="1"
+                   bonus3="2" bonus3Type="12"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_04_reward_dex"
+              name="Drowned Knight's Eye"
+              model="113"
+              description="A stone that came up clear out of the black water of Llyn Barfog. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="20" quality="100" itemType="24" objectType="41" weight="1" bonus="14"
+                   bonus1="12" bonus1Type="3"
+                   bonus2="13" bonus2Type="2"
+                   bonus3="2" bonus3Type="12"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_04_reward_qui"
+              name="Black-Water Glint"
+              model="112"
+              description="A stone that came up clear out of the black water of Llyn Barfog. (Quickness, for fighters who want speed.)">
+            <stats level="20" quality="100" itemType="24" objectType="41" weight="1" bonus="14"
+                   bonus1="12" bonus1Type="3"
+                   bonus2="13" bonus2Type="4"
+                   bonus3="2" bonus3Type="12"
+                   realm="1" />
+        </item>
     </items>
     <eligibility>
         <realm value="Albion" />
@@ -203,5 +243,10 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="auto" money="auto" realmPoints="0" bountyPoints="0" />
+    <rewards experience="auto" money="auto" realmPoints="0" bountyPoints="0">
+        <item itemId="lore_alb_04_reward_acu" count="1" choice="true" />
+        <item itemId="lore_alb_04_reward_str" count="1" choice="true" />
+        <item itemId="lore_alb_04_reward_dex" count="1" choice="true" />
+        <item itemId="lore_alb_04_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

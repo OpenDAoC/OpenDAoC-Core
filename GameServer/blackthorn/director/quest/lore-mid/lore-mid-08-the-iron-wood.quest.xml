@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-08"
-       version="6"
+       version="7"
        name="The Iron Wood"
        category="Journal"
        storyline="Realm Chronicles"
@@ -19,6 +19,46 @@
               name="Iron-Leaf Talisman"
               model="101"
               description="A necklace of iron leaves, each one thin as a birch leaf and edged sharp. The dark seithkonur of Vanern wear them to show they have walked in the Iron Wood." />
+        <item id="lore_mid_08_reward_acu"
+              name="Root-Torc of the Iron Wood"
+              model="623"
+              description="Twisted from a root of the Iron Wood in Vanern Swamp. (Acuity, for casters.)">
+            <stats level="40" quality="100" itemType="29" objectType="41" weight="3" bonus="28"
+                   bonus1="27" bonus1Type="3"
+                   bonus2="27" bonus2Type="156"
+                   bonus3="3" bonus3Type="16"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_08_reward_str"
+              name="Clay-Jotun's Torc"
+              model="623"
+              description="Twisted from a root of the Iron Wood in Vanern Swamp. (Strength, for fighters.)">
+            <stats level="40" quality="100" itemType="29" objectType="41" weight="3" bonus="28"
+                   bonus1="27" bonus1Type="3"
+                   bonus2="27" bonus2Type="1"
+                   bonus3="3" bonus3Type="16"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_08_reward_dex"
+              name="Torc of the Twisted Root"
+              model="623"
+              description="Twisted from a root of the Iron Wood in Vanern Swamp. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="40" quality="100" itemType="29" objectType="41" weight="3" bonus="28"
+                   bonus1="27" bonus1Type="3"
+                   bonus2="27" bonus2Type="2"
+                   bonus3="3" bonus3Type="16"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_08_reward_qui"
+              name="Torc of the Swamp Wind"
+              model="623"
+              description="Twisted from a root of the Iron Wood in Vanern Swamp. (Quickness, for fighters who want speed.)">
+            <stats level="40" quality="100" itemType="29" objectType="41" weight="3" bonus="28"
+                   bonus1="27" bonus1Type="3"
+                   bonus2="27" bonus2Type="4"
+                   bonus3="3" bonus3Type="16"
+                   realm="2" />
+        </item>
     </items>
     <giver-replies>
         <too-low>The clay jotuns would tread you into the mire before you saw a single iron leaf. Come back at level {level}.</too-low>
@@ -200,5 +240,10 @@
     <rewards experience="auto"
              money="auto"
              realmPoints="0"
-             bountyPoints="0" />
+             bountyPoints="0">
+        <item itemId="lore_mid_08_reward_acu" count="1" choice="true" />
+        <item itemId="lore_mid_08_reward_str" count="1" choice="true" />
+        <item itemId="lore_mid_08_reward_dex" count="1" choice="true" />
+        <item itemId="lore_mid_08_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

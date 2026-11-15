@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-hib-03"
-       version="1"
+       version="2"
        name="Arrowheads for the Encampment"
        category="Journal"
        storyline="Local Tales"
@@ -17,6 +17,46 @@
               name="Elven Arrowhead"
               model="512"
               description="A leaf-shaped arrowhead of grey flint, finely knapped. The eriu have bored a hole through it to weight a fishing line." />
+        <item id="tale_hib_03_reward_acu"
+              name="Spectre-Light Jewel"
+              model="115"
+              description="Blarcyn found it among the elven arrowheads. (Acuity, for casters.)">
+            <stats level="13" quality="100" itemType="24" objectType="41" weight="1" bonus="9"
+                   bonus1="8" bonus1Type="3"
+                   bonus2="9" bonus2Type="156"
+                   bonus3="1" bonus3Type="18"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_03_reward_str"
+              name="Encampment Watchstone"
+              model="110"
+              description="Blarcyn found it among the elven arrowheads. (Strength, for fighters.)">
+            <stats level="13" quality="100" itemType="24" objectType="41" weight="1" bonus="9"
+                   bonus1="8" bonus1Type="3"
+                   bonus2="9" bonus2Type="1"
+                   bonus3="1" bonus3Type="18"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_03_reward_dex"
+              name="Elven Arrowhead Jewel"
+              model="113"
+              description="Blarcyn found it among the elven arrowheads. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="13" quality="100" itemType="24" objectType="41" weight="1" bonus="9"
+                   bonus1="8" bonus1Type="3"
+                   bonus2="9" bonus2Type="2"
+                   bonus3="1" bonus3Type="18"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_03_reward_qui"
+              name="Fisher's Weight-Stone"
+              model="112"
+              description="Blarcyn found it among the elven arrowheads. (Quickness, for fighters who want speed.)">
+            <stats level="13" quality="100" itemType="24" objectType="41" weight="1" bonus="9"
+                   bonus1="8" bonus1Type="3"
+                   bonus2="9" bonus2Type="4"
+                   bonus3="1" bonus3Type="18"
+                   realm="3" />
+        </item>
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -113,5 +153,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="tale_hib_03_reward_acu" count="1" choice="true" />
+        <item itemId="tale_hib_03_reward_str" count="1" choice="true" />
+        <item itemId="tale_hib_03_reward_dex" count="1" choice="true" />
+        <item itemId="tale_hib_03_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

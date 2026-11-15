@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-alb-01"
-       version="2"
+       version="3"
        name="Iron for the Plough"
        category="Journal"
        storyline="Local Tales"
@@ -17,6 +17,42 @@
               name="Cracked Ploughshare"
               model="519"
               description="The iron share of a widow's plough, cracked clean across where it struck a buried stone. Someone has scratched the letter A into the socket." />
+        <item id="tale_alb_01_reward_acu"
+              name="Ploughshare Ring"
+              model="2522"
+              description="Master Parisch Ealyn forged it from the offcuts of the widow's ploughshare. (Acuity, for casters.)">
+            <stats level="2" quality="100" itemType="35" objectType="41" weight="2" bonus="1"
+                   bonus1="1" bonus1Type="3"
+                   bonus2="2" bonus2Type="156"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_01_reward_str"
+              name="Anvil-Struck Ring"
+              model="2521"
+              description="Master Parisch Ealyn forged it from the offcuts of the widow's ploughshare. (Strength, for fighters.)">
+            <stats level="2" quality="100" itemType="35" objectType="41" weight="2" bonus="1"
+                   bonus1="1" bonus1Type="3"
+                   bonus2="2" bonus2Type="1"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_01_reward_dex"
+              name="Apprentice's Tong-Ring"
+              model="2520"
+              description="Master Parisch Ealyn forged it from the offcuts of the widow's ploughshare. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="2" quality="100" itemType="35" objectType="41" weight="2" bonus="1"
+                   bonus1="1" bonus1Type="3"
+                   bonus2="2" bonus2Type="2"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_01_reward_qui"
+              name="Hedge-Leaper's Ring"
+              model="2525"
+              description="Master Parisch Ealyn forged it from the offcuts of the widow's ploughshare. (Quickness, for fighters who want speed.)">
+            <stats level="2" quality="100" itemType="35" objectType="41" weight="2" bonus="1"
+                   bonus1="1" bonus1Type="3"
+                   bonus2="2" bonus2Type="4"
+                   realm="1" />
+        </item>
     </items>
     <eligibility>
         <realm value="Albion" />
@@ -121,5 +157,10 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="auto" money="auto" />
+    <rewards experience="auto" money="auto">
+        <item itemId="tale_alb_01_reward_acu" count="1" choice="true" />
+        <item itemId="tale_alb_01_reward_str" count="1" choice="true" />
+        <item itemId="tale_alb_01_reward_dex" count="1" choice="true" />
+        <item itemId="tale_alb_01_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

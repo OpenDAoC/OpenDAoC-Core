@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-hib-10"
-       version="1"
+       version="2"
        name="The Barrow of Alainn Bin"
        category="Journal"
        storyline="Local Tales"
@@ -25,6 +25,46 @@
               name="Midwinter Drinking-Horn"
               model="586"
               description="A cow's horn bound at the rim with bronze, stained dark inside from many midwinter feasts." />
+        <item id="tale_hib_10_reward_acu"
+              name="Torc of the Mothers"
+              model="623"
+              description="Chieftess Dana's thanks for her mothers' barrow. (Acuity, for casters.)">
+            <stats level="48" quality="100" itemType="29" objectType="41" weight="3" bonus="34"
+                   bonus1="32" bonus1Type="3"
+                   bonus2="32" bonus2Type="156"
+                   bonus3="4" bonus3Type="18"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_10_reward_str"
+              name="Chieftess's Torc"
+              model="623"
+              description="Chieftess Dana's thanks for her mothers' barrow. (Strength, for fighters.)">
+            <stats level="48" quality="100" itemType="29" objectType="41" weight="3" bonus="34"
+                   bonus1="32" bonus1Type="3"
+                   bonus2="32" bonus2Type="1"
+                   bonus3="4" bonus3Type="18"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_10_reward_dex"
+              name="Barrow-Warden's Torc"
+              model="623"
+              description="Chieftess Dana's thanks for her mothers' barrow. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="48" quality="100" itemType="29" objectType="41" weight="3" bonus="34"
+                   bonus1="32" bonus1Type="3"
+                   bonus2="32" bonus2Type="2"
+                   bonus3="4" bonus3Type="18"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_10_reward_qui"
+              name="Torc of Alainn Bin"
+              model="623"
+              description="Chieftess Dana's thanks for her mothers' barrow. (Quickness, for fighters who want speed.)">
+            <stats level="48" quality="100" itemType="29" objectType="41" weight="3" bonus="34"
+                   bonus1="32" bonus1Type="3"
+                   bonus2="32" bonus2Type="4"
+                   bonus3="4" bonus3Type="18"
+                   realm="3" />
+        </item>
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -141,5 +181,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="tale_hib_10_reward_acu" count="1" choice="true" />
+        <item itemId="tale_hib_10_reward_str" count="1" choice="true" />
+        <item itemId="tale_hib_10_reward_dex" count="1" choice="true" />
+        <item itemId="tale_hib_10_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

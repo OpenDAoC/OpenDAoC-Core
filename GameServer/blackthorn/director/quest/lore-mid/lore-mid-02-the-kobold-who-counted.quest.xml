@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-02"
-       version="6"
+       version="7"
        name="The Kobold Who Counted"
        category="Journal"
        storyline="Realm Chronicles"
@@ -19,6 +19,46 @@
               name="Kobold Rune-Tally"
               model="497"
               description="A long thigh-bone notched from end to end in neat kobold rows. The notches get closer together toward the bottom." />
+        <item id="lore_mid_02_reward_acu"
+              name="Rune-Tally Arm-Ring"
+              model="598"
+              description="An arm-ring notched with a kobold's rune-tally. (Acuity, for casters.)">
+            <stats level="10" quality="100" itemType="33" objectType="41" weight="5" bonus="7"
+                   bonus1="6" bonus1Type="3"
+                   bonus2="7" bonus2Type="156"
+                   bonus3="1" bonus3Type="13"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_02_reward_str"
+              name="Root-Gnawer's Arm-Ring"
+              model="598"
+              description="An arm-ring notched with a kobold's rune-tally. (Strength, for fighters.)">
+            <stats level="10" quality="100" itemType="33" objectType="41" weight="5" bonus="7"
+                   bonus1="6" bonus1Type="3"
+                   bonus2="7" bonus2Type="1"
+                   bonus3="1" bonus3Type="13"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_02_reward_dex"
+              name="Counting Kobold's Arm-Ring"
+              model="598"
+              description="An arm-ring notched with a kobold's rune-tally. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="10" quality="100" itemType="33" objectType="41" weight="5" bonus="7"
+                   bonus1="6" bonus1Type="3"
+                   bonus2="7" bonus2Type="2"
+                   bonus3="1" bonus3Type="13"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_02_reward_qui"
+              name="Arm-Ring of the Hundredth Notch"
+              model="598"
+              description="An arm-ring notched with a kobold's rune-tally. (Quickness, for fighters who want speed.)">
+            <stats level="10" quality="100" itemType="33" objectType="41" weight="5" bonus="7"
+                   bonus1="6" bonus1Type="3"
+                   bonus2="7" bonus2Type="4"
+                   bonus3="1" bonus3Type="13"
+                   realm="2" />
+        </item>
     </items>
     <giver-replies>
         <too-low>Little big-folk, the vendo would eat you and pick their teeth with the tally. Come back at level {level}.</too-low>
@@ -193,5 +233,10 @@
     <rewards experience="auto"
              money="auto"
              realmPoints="0"
-             bountyPoints="0" />
+             bountyPoints="0">
+        <item itemId="lore_mid_02_reward_acu" count="1" choice="true" />
+        <item itemId="lore_mid_02_reward_str" count="1" choice="true" />
+        <item itemId="lore_mid_02_reward_dex" count="1" choice="true" />
+        <item itemId="lore_mid_02_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

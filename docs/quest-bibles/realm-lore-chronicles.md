@@ -37,9 +37,16 @@ Each quest's `nextQuestId` points at the next chapter.
 6. **No valkyries.** Midgard and Albion NPCs never carry instruments (lutes, drums,
    harps, flutes are Hibernian). Every NPC Director NPC wears role-fitting equipment.
 7. **Rewards:** `<rewards experience="auto" money="auto">` (priced from the steps at minLevel by QuestDirectorRewardCalculator)
-   copper (750 at 5 ... 75000 at 50). Chapter 10 also gives a unique realm keepsake
-   cloak (inline `<items>` template, model chosen from docs/item-icons, no stats
-   beyond what a level-50 quest cloak normally has).
+   copper (750 at 5 ... 75000 at 50). Chapter 10 also offers a choice of four realm keepsake
+   cloaks (`choice="true"`, inline `<items>` with `<stats>`, model chosen from docs/item-icons):
+   all share Con 30 and two 4% resists (utility 56), and the second stat is Acuity, Strength, Dexterity or
+   Quickness 30, so every class has one worth wearing.
+   Every other chapter (and every Local Tale) offers one jewellery piece (ring, bracer, necklace,
+   belt or jewel, rotating through the chain) in four versions to choose from: Con + Acuity,
+   Strength, Dexterity or Quickness plus one resist, sized so the item utility (stats 2/3, resists 2 per point,
+   as ItemUtilityCalculator) is between 0.9 and 1.2 x quest level, aiming at 1.05 x. Every item has its own name.
+   Ids are `<quest_id>_reward_{acu,str,dex,qui}`, models from docs/item-icons
+   (rings and jewels coloured by stat: blue Acuity, red Strength, green Dexterity, yellow Quickness).
 8. **Placement:** every fixed spawn stands on open navmesh ground, at least 250 units
    from other realm NPCs and 120 from monsters (seed `lore-quests` "Check all").
 

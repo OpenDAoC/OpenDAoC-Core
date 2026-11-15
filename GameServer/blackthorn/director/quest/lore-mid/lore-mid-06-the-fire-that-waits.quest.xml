@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-06"
-       version="7"
+       version="8"
        name="The Fire That Waits"
        category="Journal"
        storyline="Realm Chronicles"
@@ -19,6 +19,46 @@
               name="Rubbing of the Warding Stone"
               model="499"
               description="Charcoal on a sheet of birch-bark: the old ward-runes of the stone, and over them, scratched deep and recent, Hrimgerd's Kenaz. Beside the Kenaz there is a tool-mark no rune-master would make." />
+        <item id="lore_mid_06_reward_acu"
+              name="Ring of the Broken Rune"
+              model="2522"
+              description="Cut from the warding stone after Hrimgerd's fire-rune was broken. (Acuity, for casters.)">
+            <stats level="30" quality="100" itemType="35" objectType="41" weight="2" bonus="21"
+                   bonus1="20" bonus1Type="3"
+                   bonus2="21" bonus2Type="156"
+                   bonus3="2" bonus3Type="15"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_06_reward_str"
+              name="Surtr-Ward Ring"
+              model="2521"
+              description="Cut from the warding stone after Hrimgerd's fire-rune was broken. (Strength, for fighters.)">
+            <stats level="30" quality="100" itemType="35" objectType="41" weight="2" bonus="21"
+                   bonus1="20" bonus1Type="3"
+                   bonus2="21" bonus2Type="1"
+                   bonus3="2" bonus3Type="15"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_06_reward_dex"
+              name="Ember-Band"
+              model="2520"
+              description="Cut from the warding stone after Hrimgerd's fire-rune was broken. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="30" quality="100" itemType="35" objectType="41" weight="2" bonus="21"
+                   bonus1="20" bonus1Type="3"
+                   bonus2="21" bonus2Type="2"
+                   bonus3="2" bonus3Type="15"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_06_reward_qui"
+              name="Ring of the Running Flame"
+              model="2525"
+              description="Cut from the warding stone after Hrimgerd's fire-rune was broken. (Quickness, for fighters who want speed.)">
+            <stats level="30" quality="100" itemType="35" objectType="41" weight="2" bonus="21"
+                   bonus1="20" bonus1Type="3"
+                   bonus2="21" bonus2Type="4"
+                   bonus3="2" bonus3Type="15"
+                   realm="2" />
+        </item>
     </items>
     <giver-replies>
         <too-low>The sons of Muspel would burn you to the boots. Come back at level {level}.</too-low>
@@ -214,5 +254,10 @@
     <rewards experience="auto"
              money="auto"
              realmPoints="0"
-             bountyPoints="0" />
+             bountyPoints="0">
+        <item itemId="lore_mid_06_reward_acu" count="1" choice="true" />
+        <item itemId="lore_mid_06_reward_str" count="1" choice="true" />
+        <item itemId="lore_mid_06_reward_dex" count="1" choice="true" />
+        <item itemId="lore_mid_06_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

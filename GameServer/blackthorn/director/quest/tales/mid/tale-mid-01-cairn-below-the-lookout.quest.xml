@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-mid-01"
-       version="1"
+       version="2"
        name="The Cairn Below the Lookout"
        category="Journal"
        storyline="Local Tales"
@@ -17,6 +17,42 @@
               name="Hallbjorn's Arm-Ring"
               model="622"
               description="A plain gold arm-ring, worn thin on the inside where it sat against a working arm for sixty years." />
+        <item id="tale_mid_01_reward_acu"
+              name="Grandfather's Arm-Ring"
+              model="598"
+              description="The twin of the arm-ring from his grandfather's cairn. (Acuity, for casters.)">
+            <stats level="2" quality="100" itemType="33" objectType="41" weight="5" bonus="1"
+                   bonus1="1" bonus1Type="3"
+                   bonus2="2" bonus2Type="156"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_01_reward_str"
+              name="Thorgil's Arm-Ring"
+              model="598"
+              description="The twin of the arm-ring from his grandfather's cairn. (Strength, for fighters.)">
+            <stats level="2" quality="100" itemType="33" objectType="41" weight="5" bonus="1"
+                   bonus1="1" bonus1Type="3"
+                   bonus2="2" bonus2Type="1"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_01_reward_dex"
+              name="Cairn-Stone Arm-Ring"
+              model="598"
+              description="The twin of the arm-ring from his grandfather's cairn. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="2" quality="100" itemType="33" objectType="41" weight="5" bonus="1"
+                   bonus1="1" bonus1Type="3"
+                   bonus2="2" bonus2Type="2"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_01_reward_qui"
+              name="Lookout's Arm-Ring"
+              model="598"
+              description="The twin of the arm-ring from his grandfather's cairn. (Quickness, for fighters who want speed.)">
+            <stats level="2" quality="100" itemType="33" objectType="41" weight="5" bonus="1"
+                   bonus1="1" bonus1Type="3"
+                   bonus2="2" bonus2Type="4"
+                   realm="2" />
+        </item>
     </items>
     <giver-replies>
         <too-low>The north road is no place for you yet. Come back when you have seen level {level}.</too-low>
@@ -121,5 +157,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="tale_mid_01_reward_acu" count="1" choice="true" />
+        <item itemId="tale_mid_01_reward_str" count="1" choice="true" />
+        <item itemId="tale_mid_01_reward_dex" count="1" choice="true" />
+        <item itemId="tale_mid_01_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

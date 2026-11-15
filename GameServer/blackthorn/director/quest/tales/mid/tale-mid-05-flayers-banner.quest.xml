@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-mid-05"
-       version="1"
+       version="2"
        name="The Flayers' Banner"
        category="Journal"
        storyline="Local Tales"
@@ -17,6 +17,46 @@
               name="Torn Flayers' Banner"
               model="1881"
               description="A long strip of red wool, scorched and torn, with a troll's fist still showing in black thread. It is much heavier than cloth should be." />
+        <item id="tale_mid_05_reward_acu"
+              name="Banner-Bearer's Belt"
+              model="597"
+              description="A troll flayer's belt, given by Flayer Rosil. (Acuity, for casters.)">
+            <stats level="23" quality="100" itemType="32" objectType="41" weight="5" bonus="16"
+                   bonus1="15" bonus1Type="3"
+                   bonus2="15" bonus2Type="156"
+                   bonus3="2" bonus3Type="17"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_05_reward_str"
+              name="Flayer's Belt"
+              model="597"
+              description="A troll flayer's belt, given by Flayer Rosil. (Strength, for fighters.)">
+            <stats level="23" quality="100" itemType="32" objectType="41" weight="5" bonus="16"
+                   bonus1="15" bonus1Type="3"
+                   bonus2="15" bonus2Type="1"
+                   bonus3="2" bonus3Type="17"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_05_reward_dex"
+              name="Tomb-Door Belt"
+              model="597"
+              description="A troll flayer's belt, given by Flayer Rosil. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="23" quality="100" itemType="32" objectType="41" weight="5" bonus="16"
+                   bonus1="15" bonus1Type="3"
+                   bonus2="15" bonus2Type="2"
+                   bonus3="2" bonus3Type="17"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_05_reward_qui"
+              name="Belt of the Risen Banner"
+              model="597"
+              description="A troll flayer's belt, given by Flayer Rosil. (Quickness, for fighters who want speed.)">
+            <stats level="23" quality="100" itemType="32" objectType="41" weight="5" bonus="16"
+                   bonus1="15" bonus1Type="3"
+                   bonus2="15" bonus2Type="4"
+                   bonus3="2" bonus3Type="17"
+                   realm="2" />
+        </item>
     </items>
     <giver-replies>
         <too-low>The draugr would add you to their number. Come back at level {level}.</too-low>
@@ -122,5 +162,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="tale_mid_05_reward_acu" count="1" choice="true" />
+        <item itemId="tale_mid_05_reward_str" count="1" choice="true" />
+        <item itemId="tale_mid_05_reward_dex" count="1" choice="true" />
+        <item itemId="tale_mid_05_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

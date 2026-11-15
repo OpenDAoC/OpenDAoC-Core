@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-alb-03"
-       version="1"
+       version="2"
        name="Maud O'Riley's Bracelet"
        category="Journal"
        storyline="Local Tales"
@@ -21,6 +21,46 @@
               name="Mended Silver Bracelet"
               model="619"
               description="A plain silver bracelet, straightened and given a new clasp. Inside is engraved: L. to M., for always." />
+        <item id="tale_alb_03_reward_acu"
+              name="Maud's Remembrance"
+              model="619"
+              description="Larson O'Riley had the smith make a twin of his wife's bracelet for you. (Acuity, for casters.)">
+            <stats level="13" quality="100" itemType="33" objectType="41" weight="5" bonus="9"
+                   bonus1="8" bonus1Type="3"
+                   bonus2="9" bonus2Type="156"
+                   bonus3="1" bonus3Type="18"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_03_reward_str"
+              name="Larson's Promise"
+              model="619"
+              description="Larson O'Riley had the smith make a twin of his wife's bracelet for you. (Strength, for fighters.)">
+            <stats level="13" quality="100" itemType="33" objectType="41" weight="5" bonus="9"
+                   bonus1="8" bonus1Type="3"
+                   bonus2="9" bonus2Type="1"
+                   bonus3="1" bonus3Type="18"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_03_reward_dex"
+              name="Downs-Grave Bracelet"
+              model="619"
+              description="Larson O'Riley had the smith make a twin of his wife's bracelet for you. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="13" quality="100" itemType="33" objectType="41" weight="5" bonus="9"
+                   bonus1="8" bonus1Type="3"
+                   bonus2="9" bonus2Type="2"
+                   bonus3="1" bonus3Type="18"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_03_reward_qui"
+              name="Lantern-Watch Bracelet"
+              model="619"
+              description="Larson O'Riley had the smith make a twin of his wife's bracelet for you. (Quickness, for fighters who want speed.)">
+            <stats level="13" quality="100" itemType="33" objectType="41" weight="5" bonus="9"
+                   bonus1="8" bonus1Type="3"
+                   bonus2="9" bonus2Type="4"
+                   bonus3="1" bonus3Type="18"
+                   realm="1" />
+        </item>
     </items>
     <eligibility>
         <realm value="Albion" />
@@ -119,5 +159,10 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="auto" money="auto" />
+    <rewards experience="auto" money="auto">
+        <item itemId="tale_alb_03_reward_acu" count="1" choice="true" />
+        <item itemId="tale_alb_03_reward_str" count="1" choice="true" />
+        <item itemId="tale_alb_03_reward_dex" count="1" choice="true" />
+        <item itemId="tale_alb_03_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-mid-09"
-       version="1"
+       version="2"
        name="Ketil's Pyre"
        category="Journal"
        storyline="Local Tales"
@@ -16,6 +16,48 @@
         <too-low>The ground west of here is no place for you yet. Come back at level {level}.</too-low>
         <completed>Bergthora sleeps by our fire now. She snores. I have never been so glad to hear anybody snore.</completed>
     </giver-replies>
+    <items>
+        <item id="tale_mid_09_reward_acu"
+              name="Pyre-Smoke Belt"
+              model="1601"
+              description="Bergthora gives you her husband's belt. (Acuity, for casters.)">
+            <stats level="43" quality="100" itemType="32" objectType="41" weight="5" bonus="30"
+                   bonus1="28" bonus1Type="3"
+                   bonus2="28" bonus2Type="156"
+                   bonus3="4" bonus3Type="12"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_09_reward_str"
+              name="Ketil's Belt"
+              model="1601"
+              description="Bergthora gives you her husband's belt. (Strength, for fighters.)">
+            <stats level="43" quality="100" itemType="32" objectType="41" weight="5" bonus="30"
+                   bonus1="28" bonus1Type="3"
+                   bonus2="28" bonus2Type="1"
+                   bonus3="4" bonus3Type="12"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_09_reward_dex"
+              name="Steading Belt"
+              model="1601"
+              description="Bergthora gives you her husband's belt. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="43" quality="100" itemType="32" objectType="41" weight="5" bonus="30"
+                   bonus1="28" bonus1Type="3"
+                   bonus2="28" bonus2Type="2"
+                   bonus3="4" bonus3Type="12"
+                   realm="2" />
+        </item>
+        <item id="tale_mid_09_reward_qui"
+              name="Belt of the Drowned Reeve"
+              model="1601"
+              description="Bergthora gives you her husband's belt. (Quickness, for fighters who want speed.)">
+            <stats level="43" quality="100" itemType="32" objectType="41" weight="5" bonus="30"
+                   bonus1="28" bonus1Type="3"
+                   bonus2="28" bonus2Type="4"
+                   bonus3="4" bonus3Type="12"
+                   realm="2" />
+        </item>
+    </items>
     <eligibility>
         <realm value="Midgard" />
     </eligibility>
@@ -186,5 +228,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="tale_mid_09_reward_acu" count="1" choice="true" />
+        <item itemId="tale_mid_09_reward_str" count="1" choice="true" />
+        <item itemId="tale_mid_09_reward_dex" count="1" choice="true" />
+        <item itemId="tale_mid_09_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

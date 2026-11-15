@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-02"
-       version="8"
+       version="9"
        name="The Four Treasures II: The Stone That Would Not Cry"
        category="Journal"
        storyline="Realm Chronicles"
@@ -23,6 +23,46 @@
               name="Silvered Glamour-Stone"
               model="514"
               description="A smooth grey stone veined with silver. Held to the ear it gives a faint, cheap roar, like a shell pretending to be the sea." />
+        <item id="lore_hib_02_reward_acu"
+              name="Splinter of the Lia Fail"
+              model="101"
+              description="A chip of the standing stone that would not cry for a false king. (Acuity, for casters.)">
+            <stats level="10" quality="100" itemType="29" objectType="41" weight="3" bonus="7"
+                   bonus1="6" bonus1Type="3"
+                   bonus2="7" bonus2Type="156"
+                   bonus3="1" bonus3Type="16"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_02_reward_str"
+              name="Stone-Heard Pendant"
+              model="101"
+              description="A chip of the standing stone that would not cry for a false king. (Strength, for fighters.)">
+            <stats level="10" quality="100" itemType="29" objectType="41" weight="3" bonus="7"
+                   bonus1="6" bonus1Type="3"
+                   bonus2="7" bonus2Type="1"
+                   bonus3="1" bonus3Type="16"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_02_reward_dex"
+              name="Pendant of the Silent Stone"
+              model="101"
+              description="A chip of the standing stone that would not cry for a false king. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="10" quality="100" itemType="29" objectType="41" weight="3" bonus="7"
+                   bonus1="6" bonus1Type="3"
+                   bonus2="7" bonus2Type="2"
+                   bonus3="1" bonus3Type="16"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_02_reward_qui"
+              name="Pendant of the King Who Wasn't"
+              model="101"
+              description="A chip of the standing stone that would not cry for a false king. (Quickness, for fighters who want speed.)">
+            <stats level="10" quality="100" itemType="29" objectType="41" weight="3" bonus="7"
+                   bonus1="6" bonus1Type="3"
+                   bonus2="7" bonus2Type="4"
+                   bonus3="1" bonus3Type="16"
+                   realm="3" />
+        </item>
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -198,5 +238,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="lore_hib_02_reward_acu" count="1" choice="true" />
+        <item itemId="lore_hib_02_reward_str" count="1" choice="true" />
+        <item itemId="lore_hib_02_reward_dex" count="1" choice="true" />
+        <item itemId="lore_hib_02_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

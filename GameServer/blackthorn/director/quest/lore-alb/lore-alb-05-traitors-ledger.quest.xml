@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-05"
-       version="5"
+       version="6"
        name="The Pendragon Oath V: The Traitor's Ledger"
        category="Journal"
        storyline="Realm Chronicles"
@@ -19,6 +19,46 @@
               name="The Traitor's Ledger"
               model="500"
               description="A thick book bound in black calf, its pages ruled in columns: a name, a hand, a date, and the words I swear to the Lord Mordred. The newest entries are in a sharp young hand." />
+        <item id="lore_alb_05_reward_acu"
+              name="Clerk's Ledger-Cord"
+              model="597"
+              description="Cut from the cover of the traitors' ledger after it was burned. (Acuity, for casters.)">
+            <stats level="25" quality="100" itemType="32" objectType="41" weight="5" bonus="18"
+                   bonus1="16" bonus1Type="3"
+                   bonus2="17" bonus2Type="156"
+                   bonus3="2" bonus3Type="17"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_05_reward_str"
+              name="Oathbreaker's Buckle"
+              model="597"
+              description="Cut from the cover of the traitors' ledger after it was burned. (Strength, for fighters.)">
+            <stats level="25" quality="100" itemType="32" objectType="41" weight="5" bonus="18"
+                   bonus1="16" bonus1Type="3"
+                   bonus2="17" bonus2Type="1"
+                   bonus3="2" bonus3Type="17"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_05_reward_dex"
+              name="Cutpurse's Ledger-Strap"
+              model="597"
+              description="Cut from the cover of the traitors' ledger after it was burned. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="25" quality="100" itemType="32" objectType="41" weight="5" bonus="18"
+                   bonus1="16" bonus1Type="3"
+                   bonus2="17" bonus2Type="2"
+                   bonus3="2" bonus3Type="17"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_05_reward_qui"
+              name="Belt of the Burned Page"
+              model="597"
+              description="Cut from the cover of the traitors' ledger after it was burned. (Quickness, for fighters who want speed.)">
+            <stats level="25" quality="100" itemType="32" objectType="41" weight="5" bonus="18"
+                   bonus1="16" bonus1Type="3"
+                   bonus2="17" bonus2Type="4"
+                   bonus3="2" bonus3Type="17"
+                   realm="1" />
+        </item>
     </items>
     <eligibility>
         <realm value="Albion" />
@@ -170,5 +210,10 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="auto" money="auto" realmPoints="0" bountyPoints="0" />
+    <rewards experience="auto" money="auto" realmPoints="0" bountyPoints="0">
+        <item itemId="lore_alb_05_reward_acu" count="1" choice="true" />
+        <item itemId="lore_alb_05_reward_str" count="1" choice="true" />
+        <item itemId="lore_alb_05_reward_dex" count="1" choice="true" />
+        <item itemId="lore_alb_05_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

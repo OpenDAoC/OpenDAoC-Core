@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-08"
-       version="8"
+       version="9"
        name="The Pendragon Oath VIII: Camlann Remembered"
        category="Journal"
        storyline="Realm Chronicles"
@@ -14,6 +14,48 @@
     <summary>Morwen is waking the dead of Camlann to bear witness that the Pendragon Oath failed on that field. Find the shade of Sir Bedivere, watch the last battle play out again, and hold the field around him while the host of Mordred rises.</summary>
     <story>Camlann was the last battle. A parley between Arthur and Mordred, a knight's sword drawn against an adder in the heather, and two hosts that took the flash of steel for treachery. By evening the Round Table was dead, Mordred lay on Arthur's spear, and only Sir Bedivere was left to carry the dying king to the water and throw Excalibur back. Cornwall remembers it on the high moor of the west, above the River Camel, where the old land once ran on into Lyonesse before the sea took it, and the dead of it do not lie quiet. Morwen of the Unmade Word has gone there to call them as witnesses.</story>
     <notes>Chapter 8 of the Albion Realm Chronicle: Morwen shows her face. Memory: Bedivere's shade replays Camlann in delayed dialogue, then the player holds the field (timer + kills of spawned lore-alb-camlann-wraith) and Morwen's reflection (lore-alb-morwen-reflection, peace flag, not targetable for combat) appears and speaks. Place: west Cornwall (zone 6, PvE), the moor north of Yarley's Farm, on the Cornish tradition that Camlann was fought by the River Camel. Moved out of Forest Sauvage / Pennine Mountains 2026-11-13 (no quest content in RvR zones). Giver: Sir Elidyr (lore-alb-elidyr, new; keeper of the roll of Camlann's dead, now at Cornwall Station, descended from a knight who fell there). Existing NPCs at Cornwall Station: Edern (Weapon Merchant), Minstrel of Albion (Hastener), Jack Landrey (Armor Merchant). Hostile: greater boogey (Cornwall only, L35-41). Bedivere's shade stands among the giant skeletons on the moor north of Yarley's Farm.</notes>
+    <items>
+        <item id="lore_alb_08_reward_acu"
+              name="Torc of the Last Counsel"
+              model="623"
+              description="Worn by a knight who fell at Camlann, returned by his shade. (Acuity, for casters.)">
+            <stats level="40" quality="100" itemType="29" objectType="41" weight="3" bonus="28"
+                   bonus1="27" bonus1Type="3"
+                   bonus2="27" bonus2Type="156"
+                   bonus3="3" bonus3Type="19"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_08_reward_str"
+              name="Torc of Camlann's Shieldwall"
+              model="623"
+              description="Worn by a knight who fell at Camlann, returned by his shade. (Strength, for fighters.)">
+            <stats level="40" quality="100" itemType="29" objectType="41" weight="3" bonus="28"
+                   bonus1="27" bonus1Type="3"
+                   bonus2="27" bonus2Type="1"
+                   bonus3="3" bonus3Type="19"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_08_reward_dex"
+              name="Torc of the Fallen Archer"
+              model="623"
+              description="Worn by a knight who fell at Camlann, returned by his shade. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="40" quality="100" itemType="29" objectType="41" weight="3" bonus="28"
+                   bonus1="27" bonus1Type="3"
+                   bonus2="27" bonus2Type="2"
+                   bonus3="3" bonus3Type="19"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_08_reward_qui"
+              name="Torc of the Rider Who Fled"
+              model="623"
+              description="Worn by a knight who fell at Camlann, returned by his shade. (Quickness, for fighters who want speed.)">
+            <stats level="40" quality="100" itemType="29" objectType="41" weight="3" bonus="28"
+                   bonus1="27" bonus1Type="3"
+                   bonus2="27" bonus2Type="4"
+                   bonus3="3" bonus3Type="19"
+                   realm="1" />
+        </item>
+    </items>
     <eligibility>
         <realm value="Albion" />
     </eligibility>
@@ -186,5 +228,10 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="auto" money="auto" realmPoints="0" bountyPoints="0" />
+    <rewards experience="auto" money="auto" realmPoints="0" bountyPoints="0">
+        <item itemId="lore_alb_08_reward_acu" count="1" choice="true" />
+        <item itemId="lore_alb_08_reward_str" count="1" choice="true" />
+        <item itemId="lore_alb_08_reward_dex" count="1" choice="true" />
+        <item itemId="lore_alb_08_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

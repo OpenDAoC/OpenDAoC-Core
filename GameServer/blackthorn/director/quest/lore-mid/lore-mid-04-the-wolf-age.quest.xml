@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-04"
-       version="7"
+       version="8"
        name="The Wolf-Age"
        category="Journal"
        storyline="Realm Chronicles"
@@ -23,6 +23,46 @@
               name="Baron Falwur's Mock-Fetter"
               model="599"
               description="A ribbon of grey silk cut cleanly in two. Each half is embroidered with six small pictures: a cat's paw, a woman's beard, a mountain's root, a bear, a fish and a bird." />
+        <item id="lore_mid_04_reward_acu"
+              name="Belt of the Howling Sign"
+              model="597"
+              description="Taken from the wolf cult of Myrkwood. (Acuity, for casters.)">
+            <stats level="20" quality="100" itemType="32" objectType="41" weight="5" bonus="14"
+                   bonus1="12" bonus1Type="3"
+                   bonus2="13" bonus2Type="156"
+                   bonus3="2" bonus3Type="17"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_04_reward_str"
+              name="Fenris-Hide Belt"
+              model="597"
+              description="Taken from the wolf cult of Myrkwood. (Strength, for fighters.)">
+            <stats level="20" quality="100" itemType="32" objectType="41" weight="5" bonus="14"
+                   bonus1="12" bonus1Type="3"
+                   bonus2="13" bonus2Type="1"
+                   bonus3="2" bonus3Type="17"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_04_reward_dex"
+              name="Belt of the Wolf's Track"
+              model="597"
+              description="Taken from the wolf cult of Myrkwood. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="20" quality="100" itemType="32" objectType="41" weight="5" bonus="14"
+                   bonus1="12" bonus1Type="3"
+                   bonus2="13" bonus2Type="2"
+                   bonus3="2" bonus3Type="17"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_04_reward_qui"
+              name="Belt of the Hunting Moon"
+              model="597"
+              description="Taken from the wolf cult of Myrkwood. (Quickness, for fighters who want speed.)">
+            <stats level="20" quality="100" itemType="32" objectType="41" weight="5" bonus="14"
+                   bonus1="12" bonus1Type="3"
+                   bonus2="13" bonus2Type="4"
+                   bonus3="2" bonus3Type="17"
+                   realm="2" />
+        </item>
     </items>
     <giver-replies>
         <too-low>The werewolves of Myrkwood would make short work of you. Come back at level {level}, and bring a shield.</too-low>
@@ -171,5 +211,10 @@
     <rewards experience="auto"
              money="auto"
              realmPoints="0"
-             bountyPoints="0" />
+             bountyPoints="0">
+        <item itemId="lore_mid_04_reward_acu" count="1" choice="true" />
+        <item itemId="lore_mid_04_reward_str" count="1" choice="true" />
+        <item itemId="lore_mid_04_reward_dex" count="1" choice="true" />
+        <item itemId="lore_mid_04_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

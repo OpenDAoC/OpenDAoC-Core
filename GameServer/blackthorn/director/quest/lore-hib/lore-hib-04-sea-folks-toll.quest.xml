@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-04"
-       version="6"
+       version="7"
        name="The Four Treasures IV: The Sea-Folk's Toll"
        category="Journal"
        storyline="Realm Chronicles"
@@ -23,6 +23,46 @@
               name="Sea-Worn Spearhead"
               model="469"
               description="A spearhead crusted with barnacles that is warm to the touch, warmer at the point. It is not the Spear of Lugh. It is what the Spear left behind in the world." />
+        <item id="lore_hib_04_reward_acu"
+              name="Koalinth Pearl"
+              model="115"
+              description="A sea-glass stone the koalinth took as toll and gave back. (Acuity, for casters.)">
+            <stats level="20" quality="100" itemType="24" objectType="41" weight="1" bonus="14"
+                   bonus1="12" bonus1Type="3"
+                   bonus2="13" bonus2Type="156"
+                   bonus3="2" bonus3Type="12"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_04_reward_str"
+              name="Moher Cliffstone"
+              model="110"
+              description="A sea-glass stone the koalinth took as toll and gave back. (Strength, for fighters.)">
+            <stats level="20" quality="100" itemType="24" objectType="41" weight="1" bonus="14"
+                   bonus1="12" bonus1Type="3"
+                   bonus2="13" bonus2Type="1"
+                   bonus3="2" bonus3Type="12"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_04_reward_dex"
+              name="Net-Caught Sea-Glass"
+              model="113"
+              description="A sea-glass stone the koalinth took as toll and gave back. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="20" quality="100" itemType="24" objectType="41" weight="1" bonus="14"
+                   bonus1="12" bonus1Type="3"
+                   bonus2="13" bonus2Type="2"
+                   bonus3="2" bonus3Type="12"
+                   realm="3" />
+        </item>
+        <item id="lore_hib_04_reward_qui"
+              name="Spume Jewel"
+              model="112"
+              description="A sea-glass stone the koalinth took as toll and gave back. (Quickness, for fighters who want speed.)">
+            <stats level="20" quality="100" itemType="24" objectType="41" weight="1" bonus="14"
+                   bonus1="12" bonus1Type="3"
+                   bonus2="13" bonus2Type="4"
+                   bonus3="2" bonus3Type="12"
+                   realm="3" />
+        </item>
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -243,5 +283,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="lore_hib_04_reward_acu" count="1" choice="true" />
+        <item itemId="lore_hib_04_reward_str" count="1" choice="true" />
+        <item itemId="lore_hib_04_reward_dex" count="1" choice="true" />
+        <item itemId="lore_hib_04_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

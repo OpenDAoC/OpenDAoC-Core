@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-06"
-       version="6"
+       version="7"
        name="The Pendragon Oath VI: The Glass Isle"
        category="Journal"
        storyline="Realm Chronicles"
@@ -19,6 +19,46 @@
               name="Avalonian Charter"
               model="603"
               description="A case of green glass, sealed with Merlin's sign, holding a charter in a hand older than Camelot. One clause has been scraped half away." />
+        <item id="lore_alb_06_reward_acu"
+              name="Merlin's Charter Ring"
+              model="2522"
+              description="A ring of Avalon glass that rings faintly when struck. (Acuity, for casters.)">
+            <stats level="30" quality="100" itemType="35" objectType="41" weight="2" bonus="21"
+                   bonus1="20" bonus1Type="3"
+                   bonus2="21" bonus2Type="156"
+                   bonus3="2" bonus3Type="14"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_06_reward_str"
+              name="Glass-Smith's Ring"
+              model="2521"
+              description="A ring of Avalon glass that rings faintly when struck. (Strength, for fighters.)">
+            <stats level="30" quality="100" itemType="35" objectType="41" weight="2" bonus="21"
+                   bonus1="20" bonus1Type="3"
+                   bonus2="21" bonus2Type="1"
+                   bonus3="2" bonus3Type="14"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_06_reward_dex"
+              name="Mist-Wreathed Band"
+              model="2520"
+              description="A ring of Avalon glass that rings faintly when struck. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="30" quality="100" itemType="35" objectType="41" weight="2" bonus="21"
+                   bonus1="20" bonus1Type="3"
+                   bonus2="21" bonus2Type="2"
+                   bonus3="2" bonus3Type="14"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_06_reward_qui"
+              name="Ring of the Apple Isle"
+              model="2525"
+              description="A ring of Avalon glass that rings faintly when struck. (Quickness, for fighters who want speed.)">
+            <stats level="30" quality="100" itemType="35" objectType="41" weight="2" bonus="21"
+                   bonus1="20" bonus1Type="3"
+                   bonus2="21" bonus2Type="4"
+                   bonus3="2" bonus3Type="14"
+                   realm="1" />
+        </item>
     </items>
     <eligibility>
         <realm value="Albion" />
@@ -159,5 +199,10 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="auto" money="auto" realmPoints="0" bountyPoints="0" />
+    <rewards experience="auto" money="auto" realmPoints="0" bountyPoints="0">
+        <item itemId="lore_alb_06_reward_acu" count="1" choice="true" />
+        <item itemId="lore_alb_06_reward_str" count="1" choice="true" />
+        <item itemId="lore_alb_06_reward_dex" count="1" choice="true" />
+        <item itemId="lore_alb_06_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

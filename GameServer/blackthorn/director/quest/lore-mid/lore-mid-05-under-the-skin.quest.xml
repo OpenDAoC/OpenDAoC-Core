@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-05"
-       version="6"
+       version="7"
        name="Under the Skin"
        category="Journal"
        storyline="Realm Chronicles"
@@ -34,6 +34,46 @@
               name="Frost-Rune Stave"
               model="543"
               description="A rune-stave of black ash cut with Fimbul-runes, cold enough to burn. Down one side someone has signed it in the old way." />
+        <item id="lore_mid_05_reward_acu"
+              name="Frost-Woman's Promise"
+              model="115"
+              description="A yellow stone the werewolves of Skona Ravine wore as an eye. (Acuity, for casters.)">
+            <stats level="25" quality="100" itemType="24" objectType="41" weight="1" bonus="18"
+                   bonus1="16" bonus1Type="3"
+                   bonus2="17" bonus2Type="156"
+                   bonus3="2" bonus3Type="11"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_05_reward_str"
+              name="Varulv's Eye"
+              model="110"
+              description="A yellow stone the werewolves of Skona Ravine wore as an eye. (Strength, for fighters.)">
+            <stats level="25" quality="100" itemType="24" objectType="41" weight="1" bonus="18"
+                   bonus1="16" bonus1Type="3"
+                   bonus2="17" bonus2Type="1"
+                   bonus3="2" bonus3Type="11"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_05_reward_dex"
+              name="Skinwalker's Jewel"
+              model="113"
+              description="A yellow stone the werewolves of Skona Ravine wore as an eye. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="25" quality="100" itemType="24" objectType="41" weight="1" bonus="18"
+                   bonus1="16" bonus1Type="3"
+                   bonus2="17" bonus2Type="2"
+                   bonus3="2" bonus3Type="11"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_05_reward_qui"
+              name="Moon-Eye of Skona"
+              model="112"
+              description="A yellow stone the werewolves of Skona Ravine wore as an eye. (Quickness, for fighters who want speed.)">
+            <stats level="25" quality="100" itemType="24" objectType="41" weight="1" bonus="18"
+                   bonus1="16" bonus1Type="3"
+                   bonus2="17" bonus2Type="4"
+                   bonus3="2" bonus3Type="11"
+                   realm="2" />
+        </item>
     </items>
     <giver-replies>
         <too-low>The varulv of Skona would smell the fear on you before the skin. Come back at level {level}.</too-low>
@@ -196,5 +236,10 @@
     <rewards experience="auto"
              money="auto"
              realmPoints="0"
-             bountyPoints="0" />
+             bountyPoints="0">
+        <item itemId="lore_mid_05_reward_acu" count="1" choice="true" />
+        <item itemId="lore_mid_05_reward_str" count="1" choice="true" />
+        <item itemId="lore_mid_05_reward_dex" count="1" choice="true" />
+        <item itemId="lore_mid_05_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

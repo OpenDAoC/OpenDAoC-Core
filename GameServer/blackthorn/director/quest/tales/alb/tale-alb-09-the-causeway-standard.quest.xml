@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-alb-09"
-       version="1"
+       version="2"
        name="The Causeway Standard"
        category="Journal"
        storyline="Local Tales"
@@ -21,6 +21,46 @@
               name="Cornwall Station Company Standard"
               model="555"
               description="A guard company's standard, the blue faded almost to grey and the white tower stained with marsh water, but whole. The pole has been cut down to a drowned soldier's height." />
+        <item id="tale_alb_09_reward_acu"
+              name="Belt of the Company Roll"
+              model="597"
+              description="The Guardian Sergeant's own belt, from the company that held the causeway. (Acuity, for casters.)">
+            <stats level="43" quality="100" itemType="32" objectType="41" weight="5" bonus="30"
+                   bonus1="28" bonus1Type="3"
+                   bonus2="28" bonus2Type="156"
+                   bonus3="4" bonus3Type="17"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_09_reward_str"
+              name="Spearman's Belt"
+              model="597"
+              description="The Guardian Sergeant's own belt, from the company that held the causeway. (Strength, for fighters.)">
+            <stats level="43" quality="100" itemType="32" objectType="41" weight="5" bonus="30"
+                   bonus1="28" bonus1Type="3"
+                   bonus2="28" bonus2Type="1"
+                   bonus3="4" bonus3Type="17"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_09_reward_dex"
+              name="Causeway Scout's Belt"
+              model="597"
+              description="The Guardian Sergeant's own belt, from the company that held the causeway. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="43" quality="100" itemType="32" objectType="41" weight="5" bonus="30"
+                   bonus1="28" bonus1Type="3"
+                   bonus2="28" bonus2Type="2"
+                   bonus3="4" bonus3Type="17"
+                   realm="1" />
+        </item>
+        <item id="tale_alb_09_reward_qui"
+              name="Midsummer Leave Belt"
+              model="597"
+              description="The Guardian Sergeant's own belt, from the company that held the causeway. (Quickness, for fighters who want speed.)">
+            <stats level="43" quality="100" itemType="32" objectType="41" weight="5" bonus="30"
+                   bonus1="28" bonus1Type="3"
+                   bonus2="28" bonus2Type="4"
+                   bonus3="4" bonus3Type="17"
+                   realm="1" />
+        </item>
     </items>
     <eligibility>
         <realm value="Albion" />
@@ -126,5 +166,10 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="auto" money="auto" />
+    <rewards experience="auto" money="auto">
+        <item itemId="tale_alb_09_reward_acu" count="1" choice="true" />
+        <item itemId="tale_alb_09_reward_str" count="1" choice="true" />
+        <item itemId="tale_alb_09_reward_dex" count="1" choice="true" />
+        <item itemId="tale_alb_09_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

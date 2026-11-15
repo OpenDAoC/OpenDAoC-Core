@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-10"
-       version="6"
+       version="7"
        name="Before the Gate of the Gods"
        category="Journal"
        storyline="Realm Chronicles"
@@ -12,30 +12,55 @@
        repeatLimit="1">
     <summary>Outlawed by troll-law, Hrimgerd Frost-Daughter has gone to the one ground in Midgard the gods set themselves: the high ground of Raumarik, where Valgrind, the gate of the slain, stands nearest to Midgard. Break her last Fimbul-runes, end her, and stand with Asvor's fosterling Gunnvor and the seeress's staff while the Norns take up their spindles again.</summary>
     <story>Every stone in Midgard that a troll ever stood in has turned from Hrimgerd, and her chisel slips on them. The only rock left to her is the rock the gods set. The skalds sing of Valgrind, the gate of the slain, holy before holy doors, through which the einherjar will ride out at the very end; its shadow falls on Midgard on the high ground of Raumarik, where the savage winterwolves den and the sons of Sleipnir run on the fells. There, in the snow, she is cutting the last three Fimbul-runes into the roots where they come closest to the sky. If she finishes, the long winter comes, three winters with no summer, and the ice opens. The Gythja of Odin in Jordheim knows what the end looks like. Asvor is too old for that climb. She has sent her staff up to Raumarik in the hands of her foster-daughter Gunnvor, and with it whatever price she means to pay.</story>
-    <notes>Chapter 10, the finale. Kind of play: a temple briefing, then an assault on three Fimbul-rune stones and Hrimgerd herself at the savage winterwolves' high ground in Raumarik (real level 51-55 savage winterwolf, which spawns in no RvR zone), then the vision of the Norns and a closing at Jordheim. The bible placed the finale at Odin's Gate, an RvR frontier zone; it now plays west of the red daggers' camp in Raumarik (PvE), the 'Gate' being Valgrind of the poems rather than the zone. The Gythja of Odin and the Gothi of Tyr are existing Jordheim NPCs. Volva Gunnvor (lore-mid-gunnvor), Asvor's foster-daughter, holds Asvor's staff on the south-western edge of the wolves' high ground; Asvor pays her sight from her high seat in Mularn and never leaves it. Reward includes the Midgard keepsake cloak (model 326, Norse Cloak, from docs/item-icons); its stats copy the existing level 50 Midgard cloak template Cloak_of_Overcoming_Aptitude (bonus 35, +15 Strength, +9 Constitution, +40 hit points).</notes>
+    <notes>Chapter 10, the finale. Kind of play: a temple briefing, then an assault on three Fimbul-rune stones and Hrimgerd herself at the savage winterwolves' high ground in Raumarik (real level 51-55 savage winterwolf, which spawns in no RvR zone), then the vision of the Norns and a closing at Jordheim. The bible placed the finale at Odin's Gate, an RvR frontier zone; it now plays west of the red daggers' camp in Raumarik (PvE), the 'Gate' being Valgrind of the poems rather than the zone. The Gythja of Odin and the Gothi of Tyr are existing Jordheim NPCs. Volva Gunnvor (lore-mid-gunnvor), Asvor's foster-daughter, holds Asvor's staff on the south-western edge of the wolves' high ground; Asvor pays her sight from her high seat in Mularn and never leaves it. Reward: choice of four keepsake cloaks, Urd/Verdandi/Skuld/Unfrayed Thread (model 326, Norse Cloak): Con 30 + 4% cold and energy, and Acuity, Strength, Dexterity or Quickness 30 so every class has one.</notes>
     <items>
         <item id="lore_mid_new_thread"
               name="First Thread of the New Spinning"
               model="537"
               description="A single thread, warm and faintly gold, that Gunnvor drew out of the air with Asvor's staff under Valgrind's shadow when the Norns' spindles turned again." />
-        <item id="lore_mid_norn_cloak"
+        <item id="lore_mid_cloak_urd"
+              name="Mantle of Urd"
+              model="326"
+              description="A Norse cloak given at Jordheim to the one who carried Seeress Asvor's questions from Mularn to the Gate of the Gods. A single gold thread is woven through the hem. It does not fray. Its clasp is carved with Urd, the Norn of what was. (Acuity: for casters.)">
+            <stats level="50" quality="100" itemType="26" objectType="41" weight="15" bonus="35"
+                   bonus1="30" bonus1Type="3"
+                   bonus2="30" bonus2Type="156"
+                   bonus3="4" bonus3Type="12"
+                   bonus4="4" bonus4Type="14"
+                   levelRequirement="50" realm="2" />
+        </item>
+        <item id="lore_mid_cloak_verdandi"
+              name="Mantle of Verdandi"
+              model="326"
+              description="A Norse cloak given at Jordheim to the one who carried Seeress Asvor's questions from Mularn to the Gate of the Gods. A single gold thread is woven through the hem. It does not fray. Its clasp is carved with Verdandi, the Norn of what is. (Strength: for fighters who rely on strength.)">
+            <stats level="50" quality="100" itemType="26" objectType="41" weight="15" bonus="35"
+                   bonus1="30" bonus1Type="3"
+                   bonus2="30" bonus2Type="1"
+                   bonus3="4" bonus3Type="12"
+                   bonus4="4" bonus4Type="14"
+                   levelRequirement="50" realm="2" />
+        </item>
+        <item id="lore_mid_cloak_skuld"
+              name="Mantle of Skuld"
+              model="326"
+              description="A Norse cloak given at Jordheim to the one who carried Seeress Asvor's questions from Mularn to the Gate of the Gods. A single gold thread is woven through the hem. It does not fray. Its clasp is carved with Skuld, the Norn of what shall be. (Dexterity: for archers, stealthers and hybrids.)">
+            <stats level="50" quality="100" itemType="26" objectType="41" weight="15" bonus="35"
+                   bonus1="30" bonus1Type="3"
+                   bonus2="30" bonus2Type="2"
+                   bonus3="4" bonus3Type="12"
+                   bonus4="4" bonus4Type="14"
+                   levelRequirement="50" realm="2" />
+        </item>
+        <item id="lore_mid_cloak_thread"
               name="Mantle of the Unfrayed Thread"
               model="326"
-              description="A Norse cloak given at Jordheim to the one who carried Seeress Asvor's questions from Mularn to the Gate of the Gods. A single gold thread is woven through the hem. It does not fray.">
-            <stats level="50"
-                   quality="100"
-                   objectType="41"
-                   itemType="26"
-                   weight="15"
-                   bonus="35"
-                   bonus1="15"
-                   bonus1Type="1"
-                   bonus2="9"
-                   bonus2Type="3"
-                   bonus3="40"
-                   bonus3Type="10"
-                   levelRequirement="50"
-                   realm="2" />
+              description="A Norse cloak given at Jordheim to the one who carried Seeress Asvor's questions from Mularn to the Gate of the Gods. A single gold thread is woven through the hem. It does not fray. Its clasp is a plain gold knot. (Quickness: for fighters who want speed.)">
+            <stats level="50" quality="100" itemType="26" objectType="41" weight="15" bonus="35"
+                   bonus1="30" bonus1Type="3"
+                   bonus2="30" bonus2Type="4"
+                   bonus3="4" bonus3Type="12"
+                   bonus4="4" bonus4Type="14"
+                   levelRequirement="50" realm="2" />
         </item>
     </items>
     <giver-replies>
@@ -228,7 +253,9 @@
              money="auto"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="lore_mid_norn_cloak"
-              count="1" />
+        <item itemId="lore_mid_cloak_urd" count="1" choice="true" />
+        <item itemId="lore_mid_cloak_verdandi" count="1" choice="true" />
+        <item itemId="lore_mid_cloak_skuld" count="1" choice="true" />
+        <item itemId="lore_mid_cloak_thread" count="1" choice="true" />
     </rewards>
 </quest>

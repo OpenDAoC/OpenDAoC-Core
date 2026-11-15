@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-hib-01"
-       version="1"
+       version="2"
        name="The Prow-Board of Dara's Currach"
        category="Journal"
        storyline="Local Tales"
@@ -17,6 +17,42 @@
               name="Dara's Prow-Board"
               model="520"
               description="A salt-greyed board from the bow of a currach. A simple sign is cut into it: a fish inside a ring, with a short line through the ring where the knife slipped." />
+        <item id="tale_hib_01_reward_acu"
+              name="Prow-Board Ring"
+              model="2522"
+              description="Maire gives you the ring Dara wore on the estuary. (Acuity, for casters.)">
+            <stats level="2" quality="100" itemType="35" objectType="41" weight="2" bonus="1"
+                   bonus1="1" bonus1Type="3"
+                   bonus2="2" bonus2Type="156"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_01_reward_str"
+              name="Oarsman's Ring"
+              model="2521"
+              description="Maire gives you the ring Dara wore on the estuary. (Strength, for fighters.)">
+            <stats level="2" quality="100" itemType="35" objectType="41" weight="2" bonus="1"
+                   bonus1="1" bonus1Type="3"
+                   bonus2="2" bonus2Type="1"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_01_reward_dex"
+              name="Net-Mender's Ring"
+              model="2520"
+              description="Maire gives you the ring Dara wore on the estuary. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="2" quality="100" itemType="35" objectType="41" weight="2" bonus="1"
+                   bonus1="1" bonus1Type="3"
+                   bonus2="2" bonus2Type="2"
+                   realm="3" />
+        </item>
+        <item id="tale_hib_01_reward_qui"
+              name="Estuary Tide Ring"
+              model="2525"
+              description="Maire gives you the ring Dara wore on the estuary. (Quickness, for fighters who want speed.)">
+            <stats level="2" quality="100" itemType="35" objectType="41" weight="2" bonus="1"
+                   bonus1="1" bonus1Type="3"
+                   bonus2="2" bonus2Type="4"
+                   realm="3" />
+        </item>
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -106,5 +142,10 @@
         </step>
     </steps>
     <rewards experience="auto"
-             money="auto" />
+             money="auto">
+        <item itemId="tale_hib_01_reward_acu" count="1" choice="true" />
+        <item itemId="tale_hib_01_reward_str" count="1" choice="true" />
+        <item itemId="tale_hib_01_reward_dex" count="1" choice="true" />
+        <item itemId="tale_hib_01_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

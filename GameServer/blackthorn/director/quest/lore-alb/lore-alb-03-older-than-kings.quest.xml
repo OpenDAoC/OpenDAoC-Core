@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-03"
-       version="5"
+       version="6"
        name="The Pendragon Oath III: Older Than Kings"
        category="Journal"
        storyline="Realm Chronicles"
@@ -19,6 +19,46 @@
               name="Keltoi Offering-Bundle"
               model="543"
               description="A rowan branch bound with sinew, hung with a tuft of cat-fur and a wood ogre's tooth: the three gifts of the old pact, from the beasts of the forest to the hollow earth." />
+        <item id="lore_alb_03_reward_acu"
+              name="Pendant of the Speaking Well"
+              model="101"
+              description="A pebble from an oath-well, bound in silver wire. (Acuity, for casters.)">
+            <stats level="15" quality="100" itemType="29" objectType="41" weight="3" bonus="10"
+                   bonus1="10" bonus1Type="3"
+                   bonus2="11" bonus2Type="156"
+                   bonus3="1" bonus3Type="16"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_03_reward_str"
+              name="Standing-Stone Pendant"
+              model="101"
+              description="A pebble from an oath-well, bound in silver wire. (Strength, for fighters.)">
+            <stats level="15" quality="100" itemType="29" objectType="41" weight="3" bonus="10"
+                   bonus1="10" bonus1Type="3"
+                   bonus2="11" bonus2Type="1"
+                   bonus3="1" bonus3Type="16"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_03_reward_dex"
+              name="Hollow-Earth Pendant"
+              model="101"
+              description="A pebble from an oath-well, bound in silver wire. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="15" quality="100" itemType="29" objectType="41" weight="3" bonus="10"
+                   bonus1="10" bonus1Type="3"
+                   bonus2="11" bonus2Type="2"
+                   bonus3="1" bonus3Type="16"
+                   realm="1" />
+        </item>
+        <item id="lore_alb_03_reward_qui"
+              name="Spring-Water Pendant"
+              model="101"
+              description="A pebble from an oath-well, bound in silver wire. (Quickness, for fighters who want speed.)">
+            <stats level="15" quality="100" itemType="29" objectType="41" weight="3" bonus="10"
+                   bonus1="10" bonus1Type="3"
+                   bonus2="11" bonus2Type="4"
+                   bonus3="1" bonus3Type="16"
+                   realm="1" />
+        </item>
     </items>
     <eligibility>
         <realm value="Albion" />
@@ -187,5 +227,10 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="auto" money="auto" realmPoints="0" bountyPoints="0" />
+    <rewards experience="auto" money="auto" realmPoints="0" bountyPoints="0">
+        <item itemId="lore_alb_03_reward_acu" count="1" choice="true" />
+        <item itemId="lore_alb_03_reward_str" count="1" choice="true" />
+        <item itemId="lore_alb_03_reward_dex" count="1" choice="true" />
+        <item itemId="lore_alb_03_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>

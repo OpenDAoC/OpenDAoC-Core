@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-03"
-       version="5"
+       version="6"
        name="The Spinner's Mockery"
        category="Journal"
        storyline="Realm Chronicles"
@@ -27,6 +27,46 @@
               name="Cut Fate-Thread"
               model="537"
               description="The false thread and the black silk, cut through together. The knots have opened and lie flat, showing runes." />
+        <item id="lore_mid_03_reward_acu"
+              name="Seidr-Whorl"
+              model="101"
+              description="A spindle-whorl on a cord, cut from a true fate-thread's weight. (Acuity, for casters.)">
+            <stats level="15" quality="100" itemType="29" objectType="41" weight="3" bonus="10"
+                   bonus1="10" bonus1Type="3"
+                   bonus2="11" bonus2Type="156"
+                   bonus3="1" bonus3Type="14"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_03_reward_str"
+              name="Pendant of the True Thread"
+              model="101"
+              description="A spindle-whorl on a cord, cut from a true fate-thread's weight. (Strength, for fighters.)">
+            <stats level="15" quality="100" itemType="29" objectType="41" weight="3" bonus="10"
+                   bonus1="10" bonus1Type="3"
+                   bonus2="11" bonus2Type="1"
+                   bonus3="1" bonus3Type="14"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_03_reward_dex"
+              name="Mocker's Spindle-Charm"
+              model="101"
+              description="A spindle-whorl on a cord, cut from a true fate-thread's weight. (Dexterity, for archers, stealthers and hybrids.)">
+            <stats level="15" quality="100" itemType="29" objectType="41" weight="3" bonus="10"
+                   bonus1="10" bonus1Type="3"
+                   bonus2="11" bonus2Type="2"
+                   bonus3="1" bonus3Type="14"
+                   realm="2" />
+        </item>
+        <item id="lore_mid_03_reward_qui"
+              name="Pendant of the Unspun Fate"
+              model="101"
+              description="A spindle-whorl on a cord, cut from a true fate-thread's weight. (Quickness, for fighters who want speed.)">
+            <stats level="15" quality="100" itemType="29" objectType="41" weight="3" bonus="10"
+                   bonus1="10" bonus1Type="3"
+                   bonus2="11" bonus2Type="4"
+                   bonus3="1" bonus3Type="14"
+                   realm="2" />
+        </item>
     </items>
     <giver-replies>
         <too-low>The seithkonur would spin your thread short, child. Come back at level {level}.</too-low>
@@ -153,5 +193,10 @@
     <rewards experience="auto"
              money="auto"
              realmPoints="0"
-             bountyPoints="0" />
+             bountyPoints="0">
+        <item itemId="lore_mid_03_reward_acu" count="1" choice="true" />
+        <item itemId="lore_mid_03_reward_str" count="1" choice="true" />
+        <item itemId="lore_mid_03_reward_dex" count="1" choice="true" />
+        <item itemId="lore_mid_03_reward_qui" count="1" choice="true" />
+    </rewards>
 </quest>
