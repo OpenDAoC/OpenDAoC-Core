@@ -1270,6 +1270,22 @@ bool NativeChatInputIsOpen()
         *reinterpret_cast<volatile const std::uint8_t*>(address) != 0U;
 }
 
+// game1127 opens chat on the Enter key-down (scan 0x1c sets the pressed flag that
+// world_chat_hotkeys 0x43ec47 consumes); WM_CHAR '\r' alone is ignored while chat
+// is closed. The opener then swallows the next WM_CHAR (normally the '\r' that
+// TranslateMessage produces), so send that too. lParam bit 30 (repeat) skips the
+// synthetic-key counter 0x4b20ea.
+bool OpenNativeChatInput(HWND window)
+{
+    if (NativeChatInputIsOpen()) return true;
+    if (!g_original_window_proc) return false;
+    constexpr LPARAM kEnterDown = 1 | (0x1c << 16) | (1 << 30);
+    CallWindowProcW(g_original_window_proc, window, WM_KEYDOWN, VK_RETURN, kEnterDown);
+    if (!NativeChatInputIsOpen()) return false;
+    CallWindowProcW(g_original_window_proc, window, WM_CHAR, L'\r', kEnterDown);
+    return NativeChatInputIsOpen();
+}
+
 std::size_t BoundedLength(const wchar_t* text, std::size_t limit)
 {
     std::size_t length = 0;
@@ -3449,8 +3465,7 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
         if (!NativeChatInputIsOpen() && !open_draft) return 0;
         if (g_registry) g_registry->SetFocusedWindow(0);
         g_local_game_input.store(true, std::memory_order_release);
-        if (!NativeChatInputIsOpen()) CallWindowProcW(g_original_window_proc, window, WM_CHAR, L'\r', 1);
-        if (!NativeChatInputIsOpen()) return 0;
+        if (!OpenNativeChatInput(window)) return 0;
         for (unsigned char c : text) CallWindowProcW(g_original_window_proc, window, WM_CHAR, c, 1);
         DebugMessage(L"Server-issued chat link inserted into native draft.");
         return 0;
@@ -4758,9 +4773,7 @@ bool TryLinkNativeInventoryItem(HWND window, POINT point)
     // Shift-click may start a draft, but never sends it.
     // Open before issuing the asynchronous request so Enter/Escape cancellation
     // still invalidates late replies through g_chat_link_request.
-    if (!NativeChatInputIsOpen() && g_original_window_proc)
-        CallWindowProcW(g_original_window_proc, window, WM_CHAR, L'\r', 1);
-    const bool inserted = NativeChatInputIsOpen() && InsertNativeChatItemLink(window, name, slot);
+    const bool inserted = OpenNativeChatInput(window) && InsertNativeChatItemLink(window, name, slot);
     DebugMessage(inserted ? L"Native inventory Shift-click: exact item link requested." :
         L"Native inventory Shift-click: draft or link request unavailable.");
     return inserted;
