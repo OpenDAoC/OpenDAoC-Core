@@ -95,7 +95,7 @@ public static class QuestDirectorOfferService
         List<BTUIQuestMapPoint[]> stepPoints = new(offer.Steps.Count);
         for (int index = 0; index < offer.Steps.Count; index++)
         {
-            BTUIQuestMapPoint[] points = ResolveMapPoints(offer.Steps[index]);
+            BTUIQuestMapPoint[] points = ResolveMapPoints(offer.Steps, index);
             stepPoints.Add(points);
             steps.Add(new DBRewardQuestStep
             {
@@ -281,8 +281,10 @@ public static class QuestDirectorOfferService
         locations.Add(new OfferLocation(name, location, zone.ID, x - zone.XOffset, y - zone.YOffset, z));
     }
 
-    private static BTUIQuestMapPoint[] ResolveMapPoints(QuestDirectorStep step)
+    private static BTUIQuestMapPoint[] ResolveMapPoints(IReadOnlyList<QuestDirectorStep> steps, int stepIndex)
     {
+        QuestDirectorStep step = steps[stepIndex];
+        QuestDirectorStep previous = stepIndex > 0 ? steps[stepIndex - 1] : null;
         List<BTUIQuestMapPoint> points = new();
         HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
         for (int objectiveIndex = 0; objectiveIndex < step.Objectives.Count; objectiveIndex++)
@@ -333,8 +335,10 @@ public static class QuestDirectorOfferService
                     }
                     else
                     {
-                        // Summoned by this step (a wave or an ambush): mark where the step spawns it.
-                        AddStepSpawnPoints(step, objective.Target, points, seen);
+                        // Summoned for this step (a wave, an ambush, or a foe the previous step
+                        // reveals on completion): mark where it is spawned.
+                        AddStepSpawnPoints(step.OnStart, objective.Target, points, seen);
+                        if (previous != null) AddStepSpawnPoints(previous.OnComplete, objective.Target, points, seen);
                     }
                     continue;
                 }
@@ -357,19 +361,19 @@ public static class QuestDirectorOfferService
         return points.ToArray();
     }
 
-    private static void AddStepSpawnPoints(QuestDirectorStep step, string definitionId, List<BTUIQuestMapPoint> points, HashSet<string> seen)
+    private static void AddStepSpawnPoints(IReadOnlyList<QuestDirectorAction> actions, string definitionId, List<BTUIQuestMapPoint> points, HashSet<string> seen)
     {
-        if (step.OnStart == null) return;
-        for (int index = 0; index < step.OnStart.Count; index++)
+        if (actions == null) return;
+        for (int index = 0; index < actions.Count; index++)
         {
-            QuestDirectorAction action = step.OnStart[index];
+            QuestDirectorAction action = actions[index];
             if (action.Spawn == null ||
                 !action.Type.Equals("spawn-npc-director", StringComparison.OrdinalIgnoreCase) ||
                 !action.Target.Equals(definitionId, StringComparison.OrdinalIgnoreCase))
                 continue;
             Zone zone = WorldMgr.GetRegion(action.Spawn.RegionId)?.GetZone(action.Spawn.X, action.Spawn.Y);
             if (zone != null)
-                AddPoint(action.Spawn.X, action.Spawn.Y, action.Spawn.Z, zone, $"{definitionId}@{index}", points, seen);
+                AddPoint(action.Spawn.X, action.Spawn.Y, action.Spawn.Z, zone, $"{definitionId}@{action.Spawn.RegionId}:{action.Spawn.X}:{action.Spawn.Y}", points, seen);
         }
     }
 
