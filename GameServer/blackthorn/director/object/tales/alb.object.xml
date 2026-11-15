@@ -5,7 +5,7 @@
      gravestone 636). Each z is copied from the mob row named beside it (within 250 units). -->
 <objects visibility="live">
     <!-- tale-alb-01: fields SE of Humberton; z from black wolf pup 511455,481116 (2216); 2.5k from Humberton NPCs -->
-    <object id="tale-alb-01-widows-cart" name="widow's cart" model="3405" regionId="239" x="511250" y="481050" z="2220" heading="1024">
+    <object id="tale-alb-01-widows-cart" name="widow's cart" model="3405" regionId="239" x="505900" y="481300" z="2876" heading="1024">
         <examine>A farm cart left at the edge of the strip fields, one wheel sunk in the mud. Under a feed sack in the back lies something heavy and iron.</examine>
     </object>
     <!-- tale-alb-03: downs E of West Downs; z from wild boar 582822,563545 (2438); 5.0k from West Downs NPCs -->
