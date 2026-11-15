@@ -7,6 +7,7 @@ using DOL.GS.Scripts;
 using DOL.GS.SalvageCalc;
 using Newtonsoft.Json;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 
 namespace DOL.GS
@@ -195,6 +196,9 @@ namespace DOL.GS
         private const string StorageTypeKeep = "keep";
         private const string StorageTypeCamp = "camp";
         private const string InitiationTimerProperty = "BLACKTHORN_KEEP_REFORGE_INITIATION";
+        // Requests load a fresh DbKeepReforgeOrder from the database, so the order row is
+        // guarded by a per-order lock rather than by locking the object itself.
+        private static readonly ConcurrentDictionary<string, object> OrderLocks = new(StringComparer.Ordinal);
         private const string ResourceTaskProgressKey = "FrontierResourceDelivery";
         private const string CampCollectedProgressKey = "FrontierCampCollected";
         private const string FrontierResourceDescription = "These frontier-won supplies are pledged to the keep forge. Use this resource at a keep lord to reforge an item.";
@@ -1347,7 +1351,20 @@ namespace DOL.GS
             return CreateOrder(player, item.ObjectId, currentStats, out error);
         }
 
-        public static bool DepositMaterials(BTPlayer player, string orderId, out string error)
+        public static bool DepositMaterials(BTPlayer player, string orderId, out string error, FrontierResourceCounts resources = null, string timerVersion = null)
+        {
+            // Read, validate and save the order under its lock so a repeated request sees the
+            // timer version written by the first one.
+            lock (GetOrderLock(orderId))
+                return DepositMaterialsCore(player, orderId, out error, resources, timerVersion);
+        }
+
+        private static object GetOrderLock(string orderId)
+        {
+            return OrderLocks.GetOrAdd(orderId ?? string.Empty, static _ => new object());
+        }
+
+        private static bool DepositMaterialsCore(BTPlayer player, string orderId, out string error, FrontierResourceCounts resources, string timerVersion)
         {
             error = null;
             if (!IsEnabled)
@@ -1361,6 +1378,12 @@ namespace DOL.GS
             if (!CanUseOrderAtCurrentKeep(player, order, requireExposed, out error))
                 return false;
 
+            if (resources != null && order.Status != (int)KeepReforgeOrderStatus.InProgress)
+            {
+                error = "That order is no longer accepting acceleration resources. Refresh the forge.";
+                return false;
+            }
+
             if (order.Status is not (int)KeepReforgeOrderStatus.AwaitingMaterials
                 and not (int)KeepReforgeOrderStatus.ReadyForCrafter
                 and not (int)KeepReforgeOrderStatus.InProgress)
@@ -1371,17 +1394,23 @@ namespace DOL.GS
 
             if (order.Status == (int)KeepReforgeOrderStatus.InProgress)
             {
-                int resourcesNeeded = GetResourcesNeededToFinish(order);
-                if (resourcesNeeded <= 0)
+                // Hold the inventory lock only while checking and removing the selected stacks;
+                // rewards, notifications and the database save run after it is released.
+                int turnedIn;
+                int albion;
+                int midgard;
+                int hibernia;
+                lock (player.Inventory.Lock)
                 {
-                    error = $"{order.ItemName} has already finished reforging.";
-                    return false;
+                    if (!ValidateTimerResourceSelection(order, resources, timerVersion, GetCarriedResourceCounts(player), out error))
+                        return false;
+
+                    turnedIn = TakeCarriedResourcesForTimer(player, resources, out albion, out midgard, out hibernia);
                 }
 
-                int turnedIn = TakeCarriedResourcesForTimer(player, maxResources: resourcesNeeded, out int albion, out int midgard, out int hibernia);
                 if (turnedIn <= 0)
                 {
-                    error = "You are not carrying frontier resources";
+                    error = "No selected frontier resources could be deposited.";
                     return false;
                 }
 
@@ -1461,6 +1490,12 @@ namespace DOL.GS
         }
 
         public static bool DepositKeepStorage(BTPlayer player, string orderId, out string error)
+        {
+            lock (GetOrderLock(orderId))
+                return DepositKeepStorageCore(player, orderId, out error);
+        }
+
+        private static bool DepositKeepStorageCore(BTPlayer player, string orderId, out string error)
         {
             error = null;
             if (!IsEnabled)
@@ -2702,12 +2737,50 @@ namespace DOL.GS
             return player.Inventory.AddTemplate(item, count, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
         }
 
-        private static int TakeCarriedResourcesForTimer(BTPlayer player, int maxResources, out int albion, out int midgard, out int hibernia)
+        internal static bool ValidateTimerResourceSelection(DbKeepReforgeOrder order, FrontierResourceCounts requested, string timerVersion, FrontierResourceCounts carried, out string error)
+        {
+            error = null;
+            if (requested == null || requested.albion < 0 || requested.midgard < 0 || requested.hibernia < 0 || requested.veilDust != 0)
+            {
+                error = "Choose how many Avalon Herbs, Runic Ore and Celtic Lumber to add.";
+                return false;
+            }
+
+            long total = (long)requested.albion + requested.midgard + requested.hibernia;
+            if (total <= 0)
+            {
+                error = "Choose at least one frontier resource.";
+                return false;
+            }
+
+            if (order == null || order.Status != (int)KeepReforgeOrderStatus.InProgress
+                || timerVersion != order.CompletesAt.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            {
+                error = "The reforge timer has changed. Refresh the forge and choose your resources again.";
+                return false;
+            }
+
+            if (total > GetResourcesNeededToFinish(order))
+            {
+                error = "Those resources exceed the remaining reforge time. Refresh and choose fewer resources.";
+                return false;
+            }
+
+            if (carried == null || requested.albion > carried.albion || requested.midgard > carried.midgard || requested.hibernia > carried.hibernia)
+            {
+                error = "You are not carrying all of the selected resources. Refresh and choose your resources again.";
+                return false;
+            }
+
+            return true;
+        }
+
+        internal static int TakeCarriedResourcesForTimer(GamePlayer player, FrontierResourceCounts requested, out int albion, out int midgard, out int hibernia)
         {
             albion = 0;
             midgard = 0;
             hibernia = 0;
-            if (player?.Inventory == null || maxResources <= 0)
+            if (player?.Inventory == null || requested == null)
                 return 0;
 
             List<DbInventoryItem> resources = new();
@@ -2719,14 +2792,22 @@ namespace DOL.GS
                 }
             }
 
-            int remaining = maxResources;
+            FrontierResourceCounts remaining = new() { albion = requested.albion, midgard = requested.midgard, hibernia = requested.hibernia };
             foreach (DbInventoryItem item in resources)
             {
-                if (remaining <= 0)
-                    break;
-
+                EFrontierResource kind = GetFrontierResourceKind(item);
                 int count = Math.Max(1, item.Count);
-                int take = Math.Min(count, remaining);
+                int take = Math.Min(count, remaining.Get(kind));
+                if (take <= 0)
+                    continue;
+
+                bool removed = take >= count
+                    ? player.Inventory.RemoveItem(item)
+                    : player.Inventory.RemoveCountFromStack(item, take);
+                if (!removed)
+                    continue;
+
+                remaining.Add(kind, -take);
                 switch (GetFrontierResourceRealm(item))
                 {
                     case eRealm.Albion:
@@ -2742,11 +2823,6 @@ namespace DOL.GS
                         continue;
                 }
 
-                remaining -= take;
-                if (take >= count)
-                    player.Inventory.RemoveItem(item);
-                else
-                    player.Inventory.RemoveCountFromStack(item, take);
             }
 
             return albion + midgard + hibernia;
@@ -3536,14 +3612,30 @@ namespace DOL.GS
             if (order == null || order.Status != (int)KeepReforgeOrderStatus.InProgress)
                 return;
 
-            DateTime now = DateTime.UtcNow;
-            if (order.CompletesAt <= now)
+            if (order.CompletesAt > DateTime.UtcNow)
+                return;
+
+            // A deposit may have changed this row since the caller read it; complete the
+            // current row under the order lock instead of saving the caller's stale copy.
+            bool completed = false;
+            lock (GetOrderLock(order.OrderId))
             {
-                order.Status = (int)KeepReforgeOrderStatus.Complete;
-                order.CompletesAt = now;
-                NotifyOwner(order, $"{order.ItemName} has finished reforging at {order.KeepName}. Return to the keep while your realm holds it to claim the item.");
-                GameServer.Database.SaveObject(order);
+                DbKeepReforgeOrder current = GetOrder(order.OrderId) ?? order;
+                DateTime now = DateTime.UtcNow;
+                if (current.Status == (int)KeepReforgeOrderStatus.InProgress && current.CompletesAt <= now)
+                {
+                    current.Status = (int)KeepReforgeOrderStatus.Complete;
+                    current.CompletesAt = now;
+                    GameServer.Database.SaveObject(current);
+                    completed = true;
+                }
+
+                order.Status = current.Status;
+                order.CompletesAt = current.CompletesAt;
             }
+
+            if (completed)
+                NotifyOwner(order, $"{order.ItemName} has finished reforging at {order.KeepName}. Return to the keep while your realm holds it to claim the item.");
         }
 
         public static bool HasReforgeProcUpgradeApplied(DbInventoryItem item)

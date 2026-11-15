@@ -16,6 +16,8 @@ namespace DOL.GS
     {
         public string itemId { get; set; }
         public string orderId { get; set; }
+        public FrontierResourceCounts resources { get; set; }
+        public string timerVersion { get; set; }
         public int? requiredCraftSkill { get; set; }
         public List<KeepReforgeStatLine> stats { get; set; } = new();
         public bool wantsSkin { get; set; }
@@ -27,6 +29,7 @@ namespace DOL.GS
 
     public sealed class KeepReforgeOrderDto
     {
+        public string timerVersion { get; set; }
         public string orderId { get; set; }
         public int keepId { get; set; }
         public string keepName { get; set; }
@@ -83,6 +86,7 @@ namespace DOL.GS
         public KeepReforgeOrderDto(DbKeepReforgeOrder order, BTPlayer player, AbstractGameKeep currentKeep, DbInventoryItem originalItem = null)
         {
             orderId = order.OrderId;
+            timerVersion = order.CompletesAt.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture);
             keepId = order.KeepId;
             keepName = order.KeepName;
             ownerName = order.OwnerName;
@@ -372,7 +376,7 @@ namespace DOL.GS
 
             KeepReforgeRequestDto dto = await KeepReforgePreviewRoute.ReadDto(c);
             BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(c.Request.Headers["BT"]);
-            bool success = KeepReforgeService.DepositMaterials(player, dto.orderId, out string error);
+            bool success = KeepReforgeService.DepositMaterials(player, dto.orderId, out string error, dto.resources, dto.timerVersion);
             await c.Response.WriteAsJsonAsync(new { success, error });
         }
     }

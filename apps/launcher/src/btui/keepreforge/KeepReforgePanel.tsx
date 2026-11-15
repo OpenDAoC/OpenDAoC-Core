@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Tooltip from "rc-tooltip";
 import "./../shared.css";
@@ -51,6 +51,7 @@ import {
 } from "../components/FrontierResources";
 import { MOCK_STATE } from "./mockState";
 import KeepReforgeAppearance from "./KeepReforgeAppearance";
+import ResourceDepositDialog from "./ResourceDepositDialog";
 import { calculateBonusTypeUtility } from "../craftorder/craftData";
 import {
   REFORGE_DEFAULT_ITEM_LEVEL,
@@ -309,6 +310,10 @@ export default function KeepReforgePanel() {
   const [stats, setStats] = useState<KeepReforgeStatLine[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const actionPending = useRef(false);
+  const [depositOrder, setDepositOrder] = useState<KeepReforgeOrder | null>(
+    null,
+  );
 
   const selectedItem = useMemo(
     () =>
@@ -490,8 +495,10 @@ export default function KeepReforgePanel() {
   const runAction = async (
     action: () => Promise<any>,
     success: string,
-    options: { reload?: boolean } = {},
+    options: { reload?: boolean; onSuccess?: () => void } = {},
   ) => {
+    if (actionPending.current) return;
+    actionPending.current = true;
     setBusy(true);
     setMessage("");
     try {
@@ -503,10 +510,12 @@ export default function KeepReforgePanel() {
         if (options.reload !== false) {
           await load();
         }
+        options.onSuccess?.();
       }
     } catch (error) {
       setMessage(String(error));
     } finally {
+      actionPending.current = false;
       setBusy(false);
     }
   };
@@ -1091,14 +1100,19 @@ export default function KeepReforgePanel() {
             fullWidth
             disabled={busy || !selectedOrder?.canDeposit}
             tooltip={addResourcesDisabledReason}
-            onClick={() =>
-              selectedOrder &&
-              orderAction(
-                selectedOrder,
-                depositKeepReforgeMaterials,
-                "Keep reforge resources added.",
-              )
-            }
+            onClick={() => {
+              if (!selectedOrder) return;
+              if (isSelectedOrderInProgress) {
+                setMessage("");
+                setDepositOrder(selectedOrder);
+              } else {
+                orderAction(
+                  selectedOrder,
+                  depositKeepReforgeMaterials,
+                  "Keep reforge resources added.",
+                );
+              }
+            }}
           >
             Add Resources
           </BTTextButton>
@@ -1194,6 +1208,27 @@ export default function KeepReforgePanel() {
 
   return (
     <div className="ysabeau flex h-full w-full flex-col overflow-hidden px-[12px] pb-[6px] pt-[10px] text-neutral-300">
+      {depositOrder && (
+        <ResourceDepositDialog
+          order={depositOrder}
+          carried={carriedResources ?? { albion: 0, midgard: 0, hibernia: 0 }}
+          busy={busy}
+          error={message}
+          onCancel={() => setDepositOrder(null)}
+          onConfirm={(resources) => {
+            runAction(
+              () =>
+                depositKeepReforgeMaterials(
+                  depositOrder.orderId,
+                  resources,
+                  depositOrder.timerVersion,
+                ),
+              "Keep reforge resources added.",
+              { onSuccess: () => setDepositOrder(null) },
+            );
+          }}
+        />
+      )}
       <div className="mb-[8px] flex h-[34px] shrink-0 items-center gap-[10px]">
         <BTTabsN
           bare

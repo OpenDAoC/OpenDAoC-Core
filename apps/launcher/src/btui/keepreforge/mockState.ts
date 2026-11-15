@@ -7,6 +7,7 @@ export const MOCK_STATE: KeepReforgeState = {
     keepId: 100,
     name: "",
     realm: 3,
+    isExposed: true,
     reforgeIntel: {
       activeOrderCount: 3,
       awaitingMaterialCount: 1,
@@ -25,6 +26,13 @@ export const MOCK_STATE: KeepReforgeState = {
   inactiveReforgeHours: 8,
   currentReforgeHours: 8,
   crafterBountyReward: 500,
+  carriedResources: {
+    albion: 5,
+    midgard: 5,
+    hibernia: 5,
+    veilDust: 5,
+    total: 20,
+  },
   items: [],
   orders: [
     {
@@ -144,12 +152,12 @@ export const MOCK_STATE: KeepReforgeState = {
       feedBlockSeconds: 0,
       nextFeedSeconds: 0,
       status: 3,
-      statusName: "AwaitingCrafter",
+      statusName: "InProgress",
       crafterName: "",
       crafterSignature: "",
       secondsRemaining: 1260,
       isMine: true,
-      canDeposit: false,
+      canDeposit: true,
       canStart: false,
       canClaim: false,
       canCancel: false,

@@ -23,6 +23,7 @@ export enum KeepReforgeOrderStatus {
 
 export interface KeepReforgeOrder {
   orderId: string;
+  timerVersion?: string;
   keepId: number;
   keepName: string;
   ownerName: string;
@@ -238,8 +239,22 @@ export const updateKeepReforge = async (
   return await httpPost("keep-reforge/update", { orderId, stats });
 };
 
-export const depositKeepReforgeMaterials = async (orderId: string) => {
-  return await httpPost("keep-reforge/deposit", { orderId });
+export interface KeepReforgeResourceSelection {
+  albion: number;
+  midgard: number;
+  hibernia: number;
+}
+
+export const depositKeepReforgeMaterials = async (
+  orderId: string,
+  resources?: KeepReforgeResourceSelection,
+  timerVersion?: string,
+) => {
+  return await httpPost("keep-reforge/deposit", {
+    orderId,
+    resources,
+    timerVersion,
+  });
 };
 
 export const depositKeepReforgeStorage = async (orderId: string) => {
