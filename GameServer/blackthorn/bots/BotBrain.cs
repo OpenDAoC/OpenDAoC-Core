@@ -192,7 +192,8 @@ namespace DOL.GS.Bots
             _bot.LastPositionUpdatePacketReceivedTime = now;
             _bot.SyncRidingFlag();
 
-            // On a horse route: the horse moves, and the rider's client reports where it is.
+            LeaveRamIfDone();
+            // On a horse route (or a ram's crew): the steed moves, and the rider's client reports where it is.
             if (_bot.IsRiding && _bot.Steed is GameNPC steed)
             {
                 if (_moving)

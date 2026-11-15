@@ -7,7 +7,7 @@ using DOL.GS.Keeps;
 namespace DOL.GS.Bots
 {
     /// <summary>What a bot on a siege objective is doing apart from fighting.</summary>
-    internal enum SiegeJobKind { None, Build, Ram, Gather, Supply, Salvage, Repair, Deliver }
+    internal enum SiegeJobKind { None, Build, Ram, Crew, Gather, Supply, Salvage, Repair, Deliver }
 
     /// <summary>
     /// The shared state of one siege objective. The planner writes it on the bot service thread; bot brains
@@ -29,6 +29,19 @@ namespace DOL.GS.Bots
         /// <summary>A failed placement is retried this much later, not on the very next think.</summary>
         internal long NextBuildAttemptAt;
         internal const long BuildRetryMilliseconds = 20_000;
+        /// <summary>Riders aboard the ram when the news last said so.</summary>
+        internal int AnnouncedCrew;
+        internal long NextCrewNewsAt;
+
+        /// <summary>The ram for a keep of this level: a ram alone hits for 300 whatever its size, and only a crew
+        /// makes it hit hard (<see cref="RamCrewBalance"/>), so bigger keeps get the ram with more seats.</summary>
+        internal static byte RamLevelFor(AbstractGameKeep keep) => keep.Level switch
+        {
+            >= 7 => 3,
+            >= 5 => 2,
+            >= 3 => 1,
+            _ => 0
+        };
         internal bool? GatesHeld;
         /// <summary>Where bots with nothing to do wait while the gates are left to the ram: outside the ram's
         /// gate, on the rally side. Null while the bots may hit the gates themselves.</summary>
@@ -124,7 +137,7 @@ namespace DOL.GS.Bots
         {
             BotSiegeState s = objective.SiegeState;
             SiegeAwardService.ActiveSiege siege = SiegeAwardService.GetSiege(objective.Keep.KeepID);
-            string ram = s.Ram is { IsAlive: true } r ? $"ram up ({s.RamShots} swings)" : s.Site is { } site ? $"ram site {site.ResourcesContributed}/{site.ResourcesRequired}" : $"no ram ({s.BuildAttempts}/{BotSiegeState.MaxBuildAttempts} tries)";
+            string ram = s.Ram is { IsAlive: true } r ? $"ram up ({s.RamShots} swings, crew {r.CurrentRiders.Length}/{r.MAX_PASSENGERS})" : s.Site is { } site ? $"ram site {site.ResourcesContributed}/{site.ResourcesRequired}" : $"no ram ({s.BuildAttempts}/{BotSiegeState.MaxBuildAttempts} tries)";
             return $"Siege {(siege != null ? "open" : "not open")}; {ram}; piles {SiegeSupplyPileService.CountPiles(objective.Keep.KeepID)}; "
                 + $"gathered {s.Gathered}, built {s.Contributed}, delivered {s.Delivered}, repairs {s.Repairs}, salvaged {s.Salvaged}, destroyed {s.Destroyed}.";
         }
@@ -180,7 +193,10 @@ namespace DOL.GS.Bots
                 GameSiegeRam ram = Live(s.Ram);
                 GameSiegeBuildSite site = Live(s.Site);
                 if (ram != null)
+                {
                     assigned |= builder.Brain.SetSiegeJob(SiegeJobKind.Ram, ram);
+                    assigned |= Crew(objective, s, ram, able, busy, now);
+                }
                 else if (site != null)
                     assigned |= builder.Brain.SetSiegeJob(SiegeJobKind.Build, site);
                 else if (s.BuildAttempts < BotSiegeState.MaxBuildAttempts && now >= s.NextBuildAttemptAt)
@@ -279,6 +295,32 @@ namespace DOL.GS.Bots
                 AutoBotObjectiveNews.Add(objective, $"{keep.Name}: held {held / 1000} s; totals gathered {s.Gathered}, built {s.Contributed}, "
                     + $"delivered {s.Delivered}, repairs {s.Repairs}, salvaged {s.Salvaged}, enemy siege destroyed {s.Destroyed}, ram swings {s.RamShots}");
             }
+        }
+
+        /// <summary>Fills the ram's seats: riders are what make it hit hard (300 per swing alone, up to 2580 every
+        /// 7 s for a full heavy ram). Healers stay off to heal; bots already aboard keep their seat.</summary>
+        private static bool Crew(AutoBotObjective objective, BotSiegeState s, GameSiegeRam ram, List<BotPlayer> able, HashSet<BotPlayer> busy, long now)
+        {
+            int seats = ram.MAX_PASSENGERS;
+            bool assigned = false;
+            foreach (BotPlayer bot in able.Where(bot => !busy.Contains(bot) && bot.Role != BotRole.Healer)
+                .OrderBy(bot => bot.Steed == ram ? 0 : 1).ThenBy(bot => bot.GetDistanceTo(ram)).ToList())
+            {
+                if (seats-- <= 0)
+                    break;
+                busy.Add(bot);
+                assigned |= bot.Brain.SetSiegeJob(SiegeJobKind.Crew, ram);
+            }
+
+            int riders = ram.CurrentRiders.Length;
+            if (riders != s.AnnouncedCrew && now >= s.NextCrewNewsAt)
+            {
+                s.AnnouncedCrew = riders;
+                s.NextCrewNewsAt = now + 15_000;
+                AutoBotObjectiveNews.Add(objective, $"{objective.Keep.Name}: {riders}/{ram.MAX_PASSENGERS} crew aboard the {ram.Name}: "
+                    + $"{RamCrewBalance.GetDamage(ram.Level, riders)} damage every {RamCrewBalance.GetReloadDelay(ram.Level, riders) / 1000.0:0.#} s");
+            }
+            return assigned;
         }
 
         /// <summary>The next enemy keep for a looping siege: the nearest one in the region the realm can siege.</summary>

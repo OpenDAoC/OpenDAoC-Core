@@ -58,6 +58,7 @@ namespace DOL.GS.Bots
                 SiegeJobKind.Build => target is GameSiegeBuildSite site ? Contribute(objective, site, elapsed) : PlaceRam(objective, target as GameKeepDoor, elapsed),
                 SiegeJobKind.Supply => Contribute(objective, (GameSiegeBuildSite) target, elapsed),
                 SiegeJobKind.Ram => RunRam(objective, (GameSiegeRam) target, elapsed, now),
+                SiegeJobKind.Crew => Board(objective, (GameSiegeRam) target, elapsed),
                 SiegeJobKind.Gather => Gather(objective, (GameSupplyPile) target, elapsed),
                 SiegeJobKind.Salvage => Salvage(objective, target, elapsed, now),
                 SiegeJobKind.Repair => Repair(objective, (GameLiving) target, elapsed, now),
@@ -144,10 +145,10 @@ namespace DOL.GS.Bots
             BotSiegeState state = objective.SiegeState;
             System.Threading.Interlocked.Increment(ref state.BuildAttempts);
             state.NextBuildAttemptAt = GameLoop.GameLoopTime + BotSiegeState.BuildRetryMilliseconds;
-            GameSiegeBlueprint blueprint = GameSiegeBlueprint.Create(eObjectType.SiegeRam, 0);
+            GameSiegeBlueprint blueprint = GameSiegeBlueprint.Create(eObjectType.SiegeRam, BotSiegeState.RamLevelFor(objective.Keep));
             if (blueprint == null || !_bot.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, blueprint))
             {
-                News(objective, $"could not get a mini ram blueprint into its pack (try {state.BuildAttempts}/{BotSiegeState.MaxBuildAttempts})");
+                News(objective, $"could not get a {blueprint?.Name ?? "ram blueprint"} into its pack (try {state.BuildAttempts}/{BotSiegeState.MaxBuildAttempts})");
                 SetSiegeJob(SiegeJobKind.None, null);
                 return false;
             }
@@ -172,7 +173,7 @@ namespace DOL.GS.Bots
             if (site == null)
             {
                 _bot.Inventory.RemoveItem(blueprint);
-                News(objective, $"failed to place a mini ram at {door.Name} (try {state.BuildAttempts}/{BotSiegeState.MaxBuildAttempts}): {HeardLast()}");
+                News(objective, $"failed to place a {blueprint.Name} at {door.Name} (try {state.BuildAttempts}/{BotSiegeState.MaxBuildAttempts}): {HeardLast()}");
                 SetSiegeJob(SiegeJobKind.None, null);
                 return false;
             }
@@ -221,6 +222,40 @@ namespace DOL.GS.Bots
                         objective.SiegeState.Site = null;
                     }
             return true;
+        }
+
+        /// <summary>Gets on the ram as crew. Players cannot board a ram from the client here, so a bot mounts it
+        /// directly (forced: the mount rules are for horses, and a crew is in combat). Once aboard the
+        /// brain only follows the ram (BotBrain riding), and gets off when the planner takes the job away.</summary>
+        private bool Board(AutoBotObjective objective, GameSiegeRam ram, long elapsed)
+        {
+            if (!ram.IsAlive)
+                return false;
+            if (_bot.Steed == ram)
+                return true;
+            LastTactic = $"siege: boarding the {ram.Name}";
+            if (!Approach(ram, 150, elapsed))
+                return true;
+            if (_bot.attackComponent.AttackState)
+                _bot.attackComponent.StopAttack();
+            if (_bot.IsCasting)
+                return true;
+            if (_bot.IsRiding)
+                _bot.DismountSteed(true);
+            bool boarded;
+            // Bots of other parties think on other workers and may take the same seat.
+            lock (ram)
+                boarded = ram.GetFreeArrayLocation() >= 0 && _bot.MountSteed(ram, true) && _bot.Steed == ram;
+            if (!boarded)
+                Trouble(objective, $"found no free seat on the {ram.Name}");
+            return true;
+        }
+
+        /// <summary>A bot riding a ram whose crew job is over gets off.</summary>
+        private void LeaveRamIfDone()
+        {
+            if (_bot.Steed is GameSiegeRam ram && (SiegeJob != SiegeJobKind.Crew || SiegeJobTarget != ram || !ram.IsAlive))
+                _bot.DismountSteed(true);
         }
 
         private bool RunRam(AutoBotObjective objective, GameSiegeRam ram, long elapsed, long now)
