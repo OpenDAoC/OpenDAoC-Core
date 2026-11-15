@@ -107,6 +107,12 @@ public sealed record QuestDirectorRewards(long Experience, long Money, int Realm
 {
     /// <summary>True when experience="epic": scale experience like an epic quest (level x yellow con x 2).</summary>
     public bool EpicExperience { get; init; }
+
+    /// <summary>experience="auto": computed on load by <see cref="QuestDirectorRewardCalculator"/>.</summary>
+    public bool AutoExperience { get; init; }
+
+    /// <summary>money="auto": computed on load by <see cref="QuestDirectorRewardCalculator"/>.</summary>
+    public bool AutoMoney { get; init; }
 }
 public sealed record QuestDirectorRewardItem(string ItemId, int Count, bool Choice)
 {

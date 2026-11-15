@@ -159,5 +159,5 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="epic" money="27000" realmPoints="0" bountyPoints="0" />
+    <rewards experience="auto" money="auto" realmPoints="0" bountyPoints="0" />
 </quest>

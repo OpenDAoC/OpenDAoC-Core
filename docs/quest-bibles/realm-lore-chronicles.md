@@ -36,7 +36,7 @@ Each quest's `nextQuestId` points at the next chapter.
    ends it. Every chapter ends with a hook to the next chapter's giver.
 6. **No valkyries.** Midgard and Albion NPCs never carry instruments (lutes, drums,
    harps, flutes are Hibernian). Every NPC Director NPC wears role-fitting equipment.
-7. **Rewards:** `<rewards experience="epic" money="M">` with M = 30 x minLevel^2
+7. **Rewards:** `<rewards experience="auto" money="auto">` (priced from the steps at minLevel by QuestDirectorRewardCalculator)
    copper (750 at 5 ... 75000 at 50). Chapter 10 also gives a unique realm keepsake
    cloak (inline `<items>` template, model chosen from docs/item-icons, no stats
    beyond what a level-50 quest cloak normally has).

@@ -205,6 +205,6 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="epic"
-             money="36750" />
+    <rewards experience="auto"
+             money="auto" />
 </quest>

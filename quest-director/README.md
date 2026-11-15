@@ -111,6 +111,28 @@ Steps may branch with an ordered `<transitions>` list. The runtime takes the fir
 
 Active runtime snapshots are stored per character in `DOLCharactersXQuestDirector`. Each matched objective checkpoints version, stable step ID, status, completion count, variables, objective counters, any selected reward, and the authored failure/abandonment reason. Quit and linkdeath flush all attached runtimes; `GameEntered` restores every active or reward-pending row in one query. Restoration validates the quest identity and active step against the current registry and never replays already-run `on-start` actions. Reward delivery uses a persisted `RewardsPending` checkpoint and retries after a disconnect; this intentionally favors delivery over silently losing rewards if the process stops during the final handoff. Invalid snapshots remain stored and produce a diagnostic so operators can recover them rather than silently losing player progress. Starting a quest enforces its level range, eligibility conditions, active-instance uniqueness, and lifetime `repeatLimit` (`0` means unlimited).
 
+## Automatic rewards
+
+`experience` takes a number, `epic`, or `auto`. `epic` pays the player's own level x one yellow-con kill at that level x 2, whatever the quest's level, so it suits epics and storylines meant to stay worthwhile at any level. `auto` pays for the work the quest asks for at its `minLevel`.
+
+Write `experience="auto"` and/or `money="auto"` on `<rewards>` to have the amounts computed on load
+(`QuestDirectorRewardCalculator`) instead of guessed. The calculator counts the quest's work in
+units, one unit being a kill of an even-level, non-named mob:
+
+- kill / encounter: `count` x level factor (1 + 0.12 per level the target is above or below
+  `minLevel`, clamped 0.4-2.5) x 3 if named x its `healthMultiplier`, plus every add its own cues and
+  events summon;
+- talk (interact) 0.5, a whispered answer 1, every foe the quest spawns as a kill, deliver 1, use or equip an item 0.5, each collected item 1,
+  enter an area 2, a timer 1 per minute; an "any N of M" step counts its cheapest N objectives;
+- travel: each leg between steps (and back to the giver) 1 per 8,000 units, at most 4, or 3 for a
+  region change; a summoned encounter with no fixed spawn adds no leg;
+- x1.25 when any fight is 5+ levels above `minLevel` or has `healthMultiplier` 4 or more (group).
+
+Experience is units x the larger of (one `minLevel` mob's experience x 4) and (1% of that level),
+capped at 40% of the level; money is
+units x one mob's coin drop at `minLevel` x `MONEY_DROP` x 2. `/questdirector rewards <quest id>`
+prints the step-by-step breakdown; the load log prints each auto quest's total.
+
 ## Condition blocks
 
 | Block | Attributes |

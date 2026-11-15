@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace DOL.GS.Commands;
 
-[Cmd("&questdirector", ePrivLevel.GM, "Validates, reloads, and tests XML Quest Director quests.", "/questdirector reload", "/questdirector validate", "/questdirector status", "/questdirector errors", "/questdirector start <questId>", "/questdirector step <questId> <stepId>", "/questdirector stop <questId>")]
+[Cmd("&questdirector", ePrivLevel.GM, "Validates, reloads, and tests XML Quest Director quests.", "/questdirector reload", "/questdirector validate", "/questdirector status", "/questdirector errors", "/questdirector start <questId>", "/questdirector step <questId> <stepId>", "/questdirector stop <questId>", "/questdirector rewards <questId> - show how the reward calculator prices a quest")]
 public sealed class QuestDirectorCommandHandler : AbstractCommandHandler, ICommandHandler
 {
     private const int MaxReloadMessageLength = 1500;
@@ -40,6 +40,15 @@ public sealed class QuestDirectorCommandHandler : AbstractCommandHandler, IComma
             QuestDirectorNpcBehaviorService.FlushEvents(client.Player);
             if (!QuestDirectorNpcBehaviorService.TryGetRuntime(client.Player, args[2], out QuestDirectorRuntimeState runtime)) { DisplayMessage(client, $"Quest '{args[2]}' is not active for you."); return; }
             DisplayMessage(client, runtime.TrySetCurrentStep(args[3]) ? $"Moved '{args[2]}' to step '{runtime.CurrentStepId}'." : $"Step '{args[3]}' was not found."); return;
+        }
+        if (args.Length == 3 && args[1].Equals("rewards", System.StringComparison.OrdinalIgnoreCase))
+        {
+            if (!QuestDirectorRegistry.TryGet(args[2], out var quest)) { DisplayMessage(client, $"Unknown Quest Director '{args[2]}'."); return; }
+            var result = QuestDirectorRewardCalculator.Calculate(quest);
+            string kind = QuestDirectorRewardCalculator.UsesEpicExperience(quest) ? " (epic xp, scales with player level)" : quest.Rewards.AutoExperience || quest.Rewards.AutoMoney ? " (auto)" : "";
+            DisplayMessages(client, $"Rewards now: {quest.Rewards.Experience:N0} xp, {quest.Rewards.Money} copper{kind}. Calculator:");
+            foreach (string line in result.Lines) DisplayMessage(client, "  " + line);
+            return;
         }
         if (args.Length == 3 && args[1].Equals("stop", System.StringComparison.OrdinalIgnoreCase)) { DisplayMessage(client, QuestDirectorNpcBehaviorService.Detach(client.Player, args[2]) ? $"Stopped Quest Director '{args[2]}'." : $"Quest '{args[2]}' is not active for you."); return; }
         DisplaySyntax(client);

@@ -210,8 +210,8 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="epic"
-             money="75000">
+    <rewards experience="auto"
+             money="auto">
         <item itemId="lore_hib_cloak_four_treasures"
               count="1" />
     </rewards>

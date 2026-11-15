@@ -348,6 +348,7 @@ public static class QuestDirectorRegistry
             RemoveDefinitionsWithInvalidNextQuests(loaded, sourcePaths, errors, issues);
             if (activeValidator is IQuestDirectorIsolatingReferenceValidator finalValidator)
                 RemoveInvalidDefinitions(loaded, sourcePaths, errors, issues, finalValidator);
+            ApplyAutoRewards(loaded);
             Dictionary<string, byte> questItemIds = CollectQuestItemIds(loaded);
             if (swap) _itemSynchronizer.Upsert(loaded);
             if (swap && !SpellDirectorRegistry.Reload(NpcDirectorRegistry.CollectEmbeddedSpells(NpcDirectorRegistry.Definitions, loaded.Values), out string spellMessage))
@@ -575,6 +576,27 @@ public static class QuestDirectorRegistry
             string directorId = QuestDirectorCompiledDefinition.ResolveDirectorId(behavior);
             if (!string.IsNullOrWhiteSpace(directorId) && !NpcDirectorRegistry.TryGetById(directorId, out _))
                 throw new InvalidOperationException($"Quest '{definition.Id}' step '{definition.Steps[stepIndex].Id}' references missing NPC Director definition '{directorId}'. Load NPC Director definitions before Quest Director definitions.");
+        }
+    }
+
+    /// <summary>
+    /// Fills in experience="auto" / money="auto" rewards once the batch is validated, so every
+    /// NPC and mob the calculator looks up is known to exist.
+    /// </summary>
+    private static void ApplyAutoRewards(Dictionary<string, QuestDirectorDefinition> loaded)
+    {
+        foreach (QuestDirectorDefinition definition in loaded.Values.Where(d => d.Rewards.AutoExperience || d.Rewards.AutoMoney).ToList())
+        {
+            try
+            {
+                QuestDirectorRewardCalculator.Result result = QuestDirectorRewardCalculator.Calculate(definition);
+                loaded[definition.Id] = definition with { Rewards = QuestDirectorRewardCalculator.Apply(definition, result) };
+                TryLogInfo($"Quest Director '{definition.Id}' auto rewards: {result.Lines[^1]}");
+            }
+            catch (Exception exception)
+            {
+                TryLogError($"Quest Director '{definition.Id}' auto rewards could not be calculated; it pays nothing until fixed.", exception);
+            }
         }
     }
 

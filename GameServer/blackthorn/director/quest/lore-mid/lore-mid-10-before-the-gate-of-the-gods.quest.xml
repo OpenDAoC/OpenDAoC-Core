@@ -224,8 +224,8 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="epic"
-             money="75000"
+    <rewards experience="auto"
+             money="auto"
              realmPoints="0"
              bountyPoints="0">
         <item itemId="lore_mid_norn_cloak"

@@ -522,7 +522,11 @@ public static class QuestDirectorXmlLoader
             items.Add(new(itemId,Int(e,"count",1,1,255,path),choice){ClassName=className});
         }
         bool epicExperience=string.Equals((string)p.Attribute("experience"),"epic",StringComparison.OrdinalIgnoreCase);
-        return new(epicExperience?0:Long(p,"experience",0,0,long.MaxValue,path),Long(p,"money",0,0,long.MaxValue,path),Int(p,"realmPoints",0,0,int.MaxValue,path),Int(p,"bountyPoints",0,0,int.MaxValue,path),items){EpicExperience=epicExperience};
+        // "auto" leaves the amount to QuestDirectorRewardCalculator, which needs the world's mobs.
+        bool IsAuto(string name) => string.Equals((string)p.Attribute(name), "auto", StringComparison.OrdinalIgnoreCase);
+        bool autoExperience=IsAuto("experience"), autoMoney=IsAuto("money");
+        return new(epicExperience||autoExperience?0:Long(p,"experience",0,0,long.MaxValue,path),autoMoney?0:Long(p,"money",0,0,long.MaxValue,path),Int(p,"realmPoints",0,0,int.MaxValue,path),Int(p,"bountyPoints",0,0,int.MaxValue,path),items)
+            {EpicExperience=epicExperience,AutoExperience=autoExperience,AutoMoney=autoMoney};
     }
     private static void OnlyChildren(XElement p,string path,params string[] allowed){HashSet<string>a=new(allowed,StringComparer.OrdinalIgnoreCase);foreach(XElement e in p.Elements())if(!a.Contains(e.Name.LocalName))throw Error(path,e,$"Unknown element <{e.Name.LocalName}> in <{p.Name.LocalName}>.");}
     private static void AtMostOneEach(XElement parent, string path, params string[] names)

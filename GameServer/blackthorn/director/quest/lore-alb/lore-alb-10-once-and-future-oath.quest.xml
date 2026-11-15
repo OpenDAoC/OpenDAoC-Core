@@ -212,7 +212,7 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="epic" money="75000" realmPoints="0" bountyPoints="0">
+    <rewards experience="auto" money="auto" realmPoints="0" bountyPoints="0">
         <item itemId="lore_alb_pendragon_cloak" count="1" />
     </rewards>
 </quest>

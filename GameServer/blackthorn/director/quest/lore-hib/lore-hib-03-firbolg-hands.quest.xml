@@ -148,6 +148,6 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="epic"
-             money="6750" />
+    <rewards experience="auto"
+             money="auto" />
 </quest>

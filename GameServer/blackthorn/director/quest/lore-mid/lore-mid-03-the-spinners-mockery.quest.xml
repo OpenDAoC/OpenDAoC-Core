@@ -150,8 +150,8 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="epic"
-             money="6750"
+    <rewards experience="auto"
+             money="auto"
              realmPoints="0"
              bountyPoints="0" />
 </quest>
