@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -18,6 +19,21 @@ namespace DOL.GS
 
         private static readonly Dictionary<int, KeepSiegePool> _keepPools = new();
         private static readonly Lock _poolLock = new();
+
+        // _keepPools.Count, readable without the lock: hits and heals skip the pool lock when no siege is running.
+        private static volatile int _poolCount;
+
+        // Per-hit tracking asks which keep under siege is near the victim. That is a walk over every keep plus the
+        // region's camps and posts, so each victim's answer is kept for a second.
+        private const int NearbySiegeKeepCacheMs = 1000;
+        private static readonly ConditionalWeakTable<GamePlayer, NearbySiegeKeep> _nearbySiegeKeeps = new();
+
+        private sealed class NearbySiegeKeep
+        {
+            public long ExpiresAt;
+            public ushort RegionId;
+            public AbstractGameKeep Keep;
+        }
 
         private static long _lastServiceTick = 0;
         private const int SERVICE_TICK_INTERVAL_MS = 1000;
@@ -86,6 +102,7 @@ namespace DOL.GS
                 lock (_poolLock)
                 {
                     _keepPools.Remove(pool.KeepID);
+                    _poolCount = _keepPools.Count;
                     log.Info($"[KEEP SIEGE] Cleaned up inactive pool for keep {pool.KeepID}");
                 }
             }
@@ -266,6 +283,7 @@ namespace DOL.GS
 
                     pool = new KeepSiegePool(nearbyKeep.KeepID, nearbyKeep.Realm);
                     _keepPools[nearbyKeep.KeepID] = pool;
+                    _poolCount = _keepPools.Count;
                     log.Info($"[KEEP SIEGE] Started siege pool for {nearbyKeep.Name} (ID: {nearbyKeep.KeepID})");
                 }
             }
@@ -434,6 +452,7 @@ namespace DOL.GS
             lock (_poolLock)
             {
                 _keepPools.Remove(keep.KeepID);
+                _poolCount = _keepPools.Count;
             }
 
             log.Info($"[KEEP SIEGE] Keep {keep.Name} captured by {killer.Realm}, pool: {pool.CurrentPool} RP, duration: {siegeDuration.TotalMinutes:F1} min, multiplier: {durationMultiplier:F2}x");
@@ -701,11 +720,7 @@ namespace DOL.GS
             {
                 // Use the victim's location, just as kill credit does. Damage starts tracking,
                 // but only kills fund the pool and enrol kill participants.
-                AbstractGameKeep keep = GameServer.KeepManager.GetClosestKeepToSpot(
-                    victim.CurrentRegionID, victim.X, victim.Y, victim.Z, Properties.KEEP_SIEGE_RADIUS);
-
-                if (keep == null || !keep.IsUnderSiege)
-                    keep = GetKeepFromNearbyCampOrPost(victim, requireUnderSiege: true);
+                AbstractGameKeep keep = GetNearbySiegeKeep(victim);
 
                 if (keep != null)
                 {
@@ -714,11 +729,15 @@ namespace DOL.GS
                         if (!_keepPools.ContainsKey(keep.KeepID))
                         {
                             _keepPools[keep.KeepID] = new KeepSiegePool(keep.KeepID, keep.Realm);
+                            _poolCount = _keepPools.Count;
                             log.Info($"[KEEP SIEGE] Started siege pool for {keep.Name} (ID: {keep.KeepID}) from player combat");
                         }
                     }
                 }
             }
+
+            if (_poolCount == 0)
+                return;
 
             lock (_poolLock)
             {
@@ -733,6 +752,33 @@ namespace DOL.GS
             }
         }
 
+        private static AbstractGameKeep GetNearbySiegeKeep(GamePlayer victim)
+        {
+            long now = GameLoop.GameLoopTime;
+            NearbySiegeKeep cached = _nearbySiegeKeeps.GetOrCreateValue(victim);
+
+            lock (cached)
+            {
+                if (cached.ExpiresAt > now && cached.RegionId == victim.CurrentRegionID)
+                    return cached.Keep;
+            }
+
+            AbstractGameKeep keep = GameServer.KeepManager.GetClosestKeepToSpot(
+                victim.CurrentRegionID, victim.X, victim.Y, victim.Z, Properties.KEEP_SIEGE_RADIUS);
+
+            if (keep == null || !keep.IsUnderSiege)
+                keep = GetKeepFromNearbyCampOrPost(victim, requireUnderSiege: true);
+
+            lock (cached)
+            {
+                cached.ExpiresAt = now + NearbySiegeKeepCacheMs;
+                cached.RegionId = victim.CurrentRegionID;
+                cached.Keep = keep;
+            }
+
+            return keep;
+        }
+
         public static void TrackHealingDone(GamePlayer healer, GameObject target, int healing)
         {
             if (healer == null || healing <= 0)
@@ -740,7 +786,7 @@ namespace DOL.GS
 
             SiegeAwardService.RecordHealing(healer, healing);
 
-            if (!IsSiegeRelevantTarget(target))
+            if (!IsSiegeRelevantTarget(target) || _poolCount == 0)
                 return;
 
             lock (_poolLock)
@@ -835,6 +881,7 @@ namespace DOL.GS
                 {
                     pool = new KeepSiegePool(keepID, defendingRealm);
                     _keepPools[keepID] = pool;
+                    _poolCount = _keepPools.Count;
 
                     // Add participant for cap calculation
                     if (participant.Realm != defendingRealm)
@@ -873,6 +920,7 @@ namespace DOL.GS
             lock (_poolLock)
             {
                 _keepPools.Remove(keepID);
+                _poolCount = _keepPools.Count;
             }
         }
 

@@ -1241,7 +1241,7 @@ namespace DOL.GS.Bots
             AttackData lastAttack = _bot.attackComponent.attackAction?.LastAttackData;
             Style best = null;
             double bestScore = double.MinValue;
-            foreach (Style style in _bot.styleComponent.GetStyleList())
+            foreach (Style style in _bot.styleComponent.GetSortedStyles())
             {
                 if (style.StealthRequirement)
                     continue;
@@ -1642,18 +1642,17 @@ namespace DOL.GS.Bots
             return false;
         }
 
+        // Runs for every buff x group member on each buff check, so it scans in place rather than copying the effects.
         private static bool HasEffectOf(GameLiving living, Spell spell)
         {
-            foreach (ECSGameSpellEffect effect in living.effectListComponent.GetSpellEffects())
+            return living.effectListComponent.AnySpellEffect(static (effect, spell) =>
             {
                 Spell active = effect.SpellHandler?.Spell;
                 if (active == null)
-                    continue;
-                if (active.ID == spell.ID || (spell.EffectGroup != 0 && active.EffectGroup == spell.EffectGroup)
-                    || (active.SpellType == spell.SpellType && active.SpellType != eSpellType.Unknown && spell.IsBuff && active.IsBuff))
-                    return true;
-            }
-            return false;
+                    return false;
+                return active.ID == spell.ID || (spell.EffectGroup != 0 && active.EffectGroup == spell.EffectGroup)
+                    || (active.SpellType == spell.SpellType && active.SpellType != eSpellType.Unknown && spell.IsBuff && active.IsBuff);
+            }, spell);
         }
 
         private (Spell Spell, SpellLine Line)? FirstCastable(List<(Spell Spell, SpellLine Line)> spells)

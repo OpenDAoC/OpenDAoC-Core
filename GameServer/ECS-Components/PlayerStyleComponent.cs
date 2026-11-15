@@ -133,6 +133,7 @@ namespace DOL.GS
                 }
 
                 _styles.Add(style.ID, style);
+                _sortedStyles = null;
 
                 if (!notify)
                     return;

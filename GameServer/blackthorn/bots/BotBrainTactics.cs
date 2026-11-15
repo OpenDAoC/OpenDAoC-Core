@@ -181,7 +181,11 @@ namespace DOL.GS.Bots
         /// <summary>Poisons are damage over time from an enemy.</summary>
         private static bool IsPoisoned(GameLiving living)
         {
-            foreach (ECSGameSpellEffect effect in living.effectListComponent.GetSpellEffects())
+            // Damage over time spells always land as eEffect.DamageOverTime; most members have none, so skip the copy.
+            if (!living.effectListComponent.ContainsEffectForEffectType(eEffect.DamageOverTime))
+                return false;
+
+            foreach (ECSGameSpellEffect effect in living.effectListComponent.GetSpellEffects(eEffect.DamageOverTime))
             {
                 if (effect.SpellHandler?.Spell?.SpellType == eSpellType.DamageOverTime && effect.SpellHandler.Caster is GameNPC)
                     return true;
@@ -433,7 +437,7 @@ namespace DOL.GS.Bots
                 return false;
 
             Style.eOpeningPosition? position = null;
-            foreach (Style style in _bot.styleComponent.GetStyleList())
+            foreach (Style style in _bot.styleComponent.GetSortedStyles())
             {
                 if (style.OpeningRequirementType != Style.eOpening.Positional)
                     continue;

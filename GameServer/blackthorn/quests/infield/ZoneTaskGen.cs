@@ -616,9 +616,12 @@ namespace Blackthorn.GS
             {
                 return false;
             }
-            foreach (var qq in npc.QuestTemplatesTargetingNpc)
+            if (!npc.QuestTemplatesTargetingNpc.IsEmpty)
             {
-                if (qq.IsActive) return false;
+                foreach (var qq in npc.QuestTemplatesTargetingNpc)
+                {
+                    if (qq.IsActive) return false;
+                }
             }
 
             return true;
@@ -2042,7 +2045,7 @@ namespace Blackthorn.GS
                 || npc.Brain is not StandardMobBrain
                 || npc.CurrentZone == null
                 || npc.CurrentZone.ID != zoneId
-                || npc.QuestTemplatesTargetingNpc.Count == 0)
+                || npc.QuestTemplatesTargetingNpc.IsEmpty)
             {
                 return false;
             }

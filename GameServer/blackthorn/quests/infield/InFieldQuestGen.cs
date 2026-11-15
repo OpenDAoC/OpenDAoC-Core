@@ -406,7 +406,7 @@ namespace Blackthorn.GS
             List<GameNPC> preferred = new List<GameNPC>();
             foreach (GameNPC target in candidateList)
             {
-                if (target.QuestTemplatesTargetingNpc.Count == 0)
+                if (target.QuestTemplatesTargetingNpc.IsEmpty)
                 {
                     preferred.Add(target);
                 }
@@ -1879,7 +1879,7 @@ namespace Blackthorn.GS
             {
                 return false;
             }
-            if (npc.QuestTemplatesTargetingNpc.Count > 0) return false;
+            if (!npc.QuestTemplatesTargetingNpc.IsEmpty) return false;
            
             return true;
         }

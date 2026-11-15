@@ -3776,6 +3776,54 @@ namespace DOL.GS
         protected Dictionary<string, Ability> m_abilities = [];
 		protected readonly Lock _abilitiesLock = new();
 
+		// One ability per concrete type, so type lookups (several per hit and per stat calculation) need no scan.
+		// Kept in step with m_abilities by the helpers below; callers hold _abilitiesLock.
+		private readonly Dictionary<Type, Ability> _abilitiesByType = [];
+
+		protected void StoreAbilityUnlocked(Ability ability)
+		{
+			if (m_abilities.Remove(ability.KeyName, out Ability old))
+				UnindexAbilityUnlocked(old);
+
+			m_abilities[ability.KeyName] = ability;
+			_abilitiesByType.TryAdd(ability.GetType(), ability);
+		}
+
+		protected bool RemoveAbilityUnlocked(string keyName, out Ability removed)
+		{
+			if (!m_abilities.Remove(keyName, out removed))
+				return false;
+
+			UnindexAbilityUnlocked(removed);
+			return true;
+		}
+
+		protected void ClearAbilitiesUnlocked()
+		{
+			m_abilities.Clear();
+			_abilitiesByType.Clear();
+		}
+
+		private void UnindexAbilityUnlocked(Ability ability)
+		{
+			Type type = ability.GetType();
+
+			if (!_abilitiesByType.TryGetValue(type, out Ability indexed) || !ReferenceEquals(indexed, ability))
+				return;
+
+			_abilitiesByType.Remove(type);
+
+			// Another key may hold an ability of the same type.
+			foreach (Ability other in m_abilities.Values)
+			{
+				if (other.GetType() == type)
+				{
+					_abilitiesByType[type] = other;
+					break;
+				}
+			}
+		}
+
 		/// <summary>
 		/// Asks for existence of specific ability
 		/// </summary>
@@ -3795,16 +3843,10 @@ namespace DOL.GS
 
 		public bool HasAbility(Type type)
 		{
-			lock (m_abilities)
+			lock (_abilitiesLock)
 			{
-				foreach (Ability ability in m_abilities.Values)
-				{
-					if (ability.GetType() == type)
-						return true;
-				}
+				return _abilitiesByType.ContainsKey(type);
 			}
-
-			return false;
 		}
 
 		/// <summary>
@@ -3832,7 +3874,7 @@ namespace DOL.GS
 				if (oldAbility == null)
 				{
 					isNewAbility = true;
-					m_abilities.Add(ability.KeyName, ability);
+					StoreAbilityUnlocked(ability);
 					ability.Activate(this, sendUpdates);
 				}
 				else
@@ -3871,7 +3913,7 @@ namespace DOL.GS
 					return false;
 				
 				ability.Deactivate(this, sendUpdates);
-				m_abilities.Remove(ability.KeyName);
+				RemoveAbilityUnlocked(ability.KeyName, out _);
 			}
 			
 			if (sendUpdates && this is GamePlayer)
@@ -3903,14 +3945,8 @@ namespace DOL.GS
 		{
 			lock (_abilitiesLock)
 			{
-				foreach (Ability ability in m_abilities.Values)
-				{
-					if (ability.GetType() == typeof(T))
-						return (T) ability;
-				}
+				return _abilitiesByType.TryGetValue(typeof(T), out Ability ability) ? (T) ability : default;
 			}
-			
-			return default;
 		}
 
 		/// <summary>

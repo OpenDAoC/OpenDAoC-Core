@@ -1041,7 +1041,12 @@ namespace DOL.GS
 			_templateSizes = null;
 			Spells = [];
 			Styles = [];
-			m_abilities = [];
+
+			lock (_abilitiesLock)
+			{
+				ClearAbilitiesUnlocked();
+			}
+
 			Tags = [];
 
 			base.LoadFromDatabase(obj);
@@ -1553,7 +1558,7 @@ namespace DOL.GS
 					lock (_abilitiesLock)
 					{
 						foreach (Ability ab in template.Abilities)
-							m_abilities[ab.KeyName] = ab;
+							StoreAbilityUnlocked(ab);
 					}
 				}
 			}
@@ -2958,7 +2963,7 @@ namespace DOL.GS
 				list.Add($"QuestBodyTypes: {string.Join(',', BTBodyTypes)}");
 
 			}
-			if (QuestTemplatesTargetingNpc.Count > 0 && player.GetConLevel(this) > (int)ConColor.Grey)
+			if (!QuestTemplatesTargetingNpc.IsEmpty && player.GetConLevel(this) > (int)ConColor.Grey)
             {
 				var activeQuests = QuestTemplatesTargetingNpc
 					.Where(template => typeof(AreaQuest).IsAssignableFrom(template.ProgressType) && template.IsActive && template.CheckQuestQualification(this, player))
@@ -6000,7 +6005,39 @@ namespace DOL.GS
         /// Player-owned quest instances are rejected so this index cannot retain
         /// players after logout.
         /// </summary>
-        public ICollection<RewardQuestTemplate> QuestTemplatesTargetingNpc => _questTemplatesTargetingNpc.Keys;
+        /// <remarks>
+        /// A live view rather than <c>ConcurrentDictionary.Keys</c>, which takes every bucket lock and copies the keys
+        /// on each call: this is read for every kill and every bot hunt step. Check <see cref="QuestTemplateTargets.IsEmpty"/>
+        /// rather than <c>Count</c>, which also takes every lock.
+        /// </remarks>
+        public QuestTemplateTargets QuestTemplatesTargetingNpc => new(_questTemplatesTargetingNpc);
+
+        public readonly struct QuestTemplateTargets : IEnumerable<RewardQuestTemplate>
+        {
+            private readonly ConcurrentDictionary<RewardQuestTemplate, byte> _targets;
+
+            internal QuestTemplateTargets(ConcurrentDictionary<RewardQuestTemplate, byte> targets)
+            {
+                _targets = targets;
+            }
+
+            public bool IsEmpty => _targets.IsEmpty;
+
+            public int Count => _targets.Count;
+
+            public bool Contains(RewardQuestTemplate questTemplate) => questTemplate != null && _targets.ContainsKey(questTemplate);
+
+            public IEnumerator<RewardQuestTemplate> GetEnumerator()
+            {
+                if (_targets.IsEmpty)
+                    yield break;
+
+                foreach (KeyValuePair<RewardQuestTemplate, byte> target in _targets)
+                    yield return target.Key;
+            }
+
+            System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+        }
 
         public bool AddQuestTemplateTarget(RewardQuestTemplate questTemplate)
         {

@@ -3976,7 +3976,7 @@ namespace DOL.GS
                 foreach (var ability in m_abilities)
                     ability.Value.Deactivate(this, false);
 
-                m_abilities.Clear();
+                ClearAbilitiesUnlocked();
             }
         }
 
@@ -14173,13 +14173,20 @@ namespace DOL.GS
         private readonly Lock _questListFinishedLock = new();
         public ECSGameTimer QuestActionTimer;
 
+        // The copy QuestList hands out, made once per change to the list instead of once per read: the kill and
+        // trigger paths read it for every event. Set to null under _questListLock whenever _questList changes.
+        private Dictionary<AbstractQuest, byte> _questListSnapshot;
+
+        /// <summary>
+        /// A snapshot of the active quests. It is shared between callers until the list next changes, so never modify it.
+        /// </summary>
         public virtual Dictionary<AbstractQuest, byte> QuestList
         {
             get
             {
                 lock (_questListLock)
                 {
-                    return new Dictionary<AbstractQuest, byte>(_questList);
+                    return _questListSnapshot ??= new Dictionary<AbstractQuest, byte>(_questList);
                 }
             }
         }
@@ -14401,6 +14408,7 @@ namespace DOL.GS
                         continue;
 
                     _questList[quest] = (byte) sentIndex;
+                    _questListSnapshot = null;
                     sendQuestPacket(quest, (byte) questIndex);
                     sentIndexes[sentIndex] = true;
                 }
@@ -14418,6 +14426,7 @@ namespace DOL.GS
             lock (_questListLock)
             {
                 _questList.Clear();
+                _questListSnapshot = null;
                 _activeRewardQuestsById.Clear();
                 _activeRewardQuestsByIdentity.Clear();
                 _activeQuestsByInstanceIdentity.Clear();
@@ -14430,6 +14439,7 @@ namespace DOL.GS
             lock (_questListLock)
             {
                 _questList[quest] = index;
+                _questListSnapshot = null;
                 AddActiveQuestIndexesUnsafe(quest);
             }
         }
@@ -14904,6 +14914,7 @@ namespace DOL.GS
             lock (_questListLock)
             {
                 removed = _questList.Remove(quest, out index);
+                _questListSnapshot = null;
 
                 if (removed)
                     RemoveActiveQuestIndexesUnsafe(quest);
@@ -14952,6 +14963,7 @@ namespace DOL.GS
                 }
 
                 added = _questList.TryAdd(quest, index);
+                _questListSnapshot = null;
 
                 if (added)
                     AddActiveQuestIndexesUnsafe(quest);

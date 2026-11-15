@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -26,6 +27,12 @@ namespace DOL.GS
         private int _clientCount;
         private GameClient[] _clientsBySessionId = new GameClient[ushort.MaxValue];
         private Trie<GamePlayer> _playerNameTrie = new();
+
+        // Remembered answers for the by-account and by-id lookups. They are only hints: every hit is checked
+        // against the live client before it is returned, and a miss falls back to scanning the clients.
+        private readonly ConcurrentDictionary<string, GameClient> _clientByAccountName = new(StringComparer.OrdinalIgnoreCase);
+        private readonly ConcurrentDictionary<string, GamePlayer> _playerByInternalId = new(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, GamePlayer> _playerByDbId = new(StringComparer.Ordinal);
 
         public int ClientCount => _clientCount;
         public static ClientService Instance { get; }
@@ -310,6 +317,7 @@ namespace DOL.GS
                 log.Warn($"A client with the session ID ({client.SessionId.Value}) was not registered. (Client: {client})");
 
             _clientsBySessionId[client.SessionId.Value] = null;
+            ForgetClientHints(client);
 
             if (client.ServiceObjectId.Unregister())
                 Interlocked.Decrement(ref _clientCount);
@@ -325,11 +333,43 @@ namespace DOL.GS
         public void OnPlayerJoin(GamePlayer player)
         {
             _playerNameTrie.Insert(player.Name, player);
+
+            if (player.InternalID != null)
+                _playerByInternalId[player.InternalID] = player;
+
+            if (player.DBCharacter?.ObjectId is string dbId)
+                _playerByDbId[dbId] = player;
+
+            if (player.Client?.Account?.Name is string accountName)
+                _clientByAccountName[accountName] = player.Client;
+        }
+
+        private void ForgetClientHints(GameClient client)
+        {
+            if (client.Account?.Name is string accountName
+                && _clientByAccountName.TryGetValue(accountName, out GameClient hinted)
+                && ReferenceEquals(hinted, client))
+            {
+                _clientByAccountName.TryRemove(new KeyValuePair<string, GameClient>(accountName, client));
+            }
+
+            GamePlayer player = client.Player;
+
+            if (player == null)
+                return;
+
+            ForgetHint(_playerByInternalId, player.InternalID, client);
+            ForgetHint(_playerByDbId, player.DBCharacter?.ObjectId, client);
         }
 
         public void OnPlayerLeave(GamePlayer player)
         {
             _playerNameTrie.Remove(player.Name, player);
+
+            // Only players in the world are remembered, so a character left at character select (or a removed bot)
+            // is never kept alive by these hints. A lookup in between (zoning) falls back to the scan.
+            ForgetPlayerHint(_playerByInternalId, player.InternalID, player);
+            ForgetPlayerHint(_playerByDbId, player.DBCharacter?.ObjectId, player);
 
             // Save contender progression on logout and clean up session data
             ContenderReputation.SaveProgression(player);
@@ -343,6 +383,15 @@ namespace DOL.GS
         {
             if (string.IsNullOrWhiteSpace(accountName))
                 return false;
+
+            if (_clientByAccountName.TryGetValue(accountName, out GameClient hinted)
+                && IsRegisteredWithAccount(hinted, accountName)
+                && hinted.Player != null
+                && hinted.Player != excludedPlayer
+                && hinted.Player.ObjectState is GameObject.eObjectState.Active)
+            {
+                return true;
+            }
 
             foreach (GameClient client in _clientsBySessionId)
             {
@@ -614,7 +663,23 @@ namespace DOL.GS
 
         public GamePlayer GetPlayerByDBID<T>((string, CheckPlayerAction<T>, T) args)
         {
-            return GetPlayers(Predicate, args).FirstOrDefault();
+            (string id, CheckPlayerAction<T> action, T actionArgument) = args;
+
+            if (id != null
+                && _playerByDbId.TryGetValue(id, out GamePlayer hinted)
+                && IsPlayingAs(hinted)
+                && hinted.DBCharacter?.ObjectId == id
+                && action?.Invoke(hinted, actionArgument) != false)
+            {
+                return hinted;
+            }
+
+            GamePlayer player = GetPlayer(Predicate, args);
+
+            if (player != null && id != null && player.ObjectState is GameObject.eObjectState.Active)
+                _playerByDbId[id] = player;
+
+            return player;
 
             static bool Predicate(GamePlayer player, (string id, CheckPlayerAction<T> action, T actionArgument) args)
             {
@@ -633,7 +698,23 @@ namespace DOL.GS
 
         public GamePlayer GetPlayerByID<T>((string, CheckPlayerAction<T>, T) args)
         {
-            return GetPlayers(Predicate, args).FirstOrDefault();
+            (string id, CheckPlayerAction<T> action, T actionArgument) = args;
+
+            if (id != null
+                && _playerByInternalId.TryGetValue(id, out GamePlayer hinted)
+                && IsPlayingAs(hinted)
+                && hinted.InternalID == id
+                && action?.Invoke(hinted, actionArgument) != false)
+            {
+                return hinted;
+            }
+
+            GamePlayer player = GetPlayer(Predicate, args);
+
+            if (player != null && id != null && player.ObjectState is GameObject.eObjectState.Active)
+                _playerByInternalId[id] = player;
+
+            return player;
 
             static bool Predicate(GamePlayer player, (string id, CheckPlayerAction<T> action, T actionArgument) args)
             {
@@ -782,12 +863,62 @@ namespace DOL.GS
 
         public GameClient GetClientFromAccountName(string accountName)
         {
-            return GetClient(Predicate, accountName);
+            if (accountName == null)
+                return null;
+
+            // Every launcher and bot API request looks its account up here (often twice), so check the remembered
+            // client before scanning every connected client.
+            if (_clientByAccountName.TryGetValue(accountName, out GameClient hinted) && IsRegisteredWithAccount(hinted, accountName))
+                return hinted;
+
+            GameClient client = GetClient(Predicate, accountName);
+
+            if (client != null)
+                _clientByAccountName[accountName] = client;
+            else if (hinted != null)
+                _clientByAccountName.TryRemove(new KeyValuePair<string, GameClient>(accountName, hinted));
+
+            return client;
 
             static bool Predicate(GameClient client, string accountName)
             {
                 return client.Account.Name.Equals(accountName, StringComparison.OrdinalIgnoreCase);
             }
+        }
+
+        private bool IsRegistered(GameClient client)
+        {
+            var sessionId = client?.SessionId;
+
+            if (sessionId == null)
+                return false;
+
+            int id = sessionId.Value;
+            return id > 0 && id < _clientsBySessionId.Length && ReferenceEquals(_clientsBySessionId[id], client);
+        }
+
+        private bool IsRegisteredWithAccount(GameClient client, string accountName)
+        {
+            return IsRegistered(client) && client.Account?.Name != null && client.Account.Name.Equals(accountName, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // A remembered player is still the answer while its client is registered and playing as that same player.
+        private bool IsPlayingAs(GamePlayer player)
+        {
+            GameClient client = player?.Client;
+            return client != null && client.IsPlaying && ReferenceEquals(client.Player, player) && IsRegistered(client);
+        }
+
+        private static void ForgetPlayerHint(ConcurrentDictionary<string, GamePlayer> hints, string key, GamePlayer player)
+        {
+            if (key != null)
+                hints.TryRemove(new KeyValuePair<string, GamePlayer>(key, player));
+        }
+
+        private static void ForgetHint<TKey>(ConcurrentDictionary<TKey, GamePlayer> hints, TKey key, GameClient client)
+        {
+            if (key != null && hints.TryGetValue(key, out GamePlayer player) && ReferenceEquals(player?.Client, client))
+                hints.TryRemove(new KeyValuePair<TKey, GamePlayer>(key, player));
         }
 
         public GameClient GetClientWithSameIp(GameClient otherClient)

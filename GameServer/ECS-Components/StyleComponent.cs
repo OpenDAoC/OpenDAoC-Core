@@ -216,16 +216,24 @@ namespace DOL.GS
         protected readonly Dictionary<int, Style> _styles = new();
         protected readonly Lock _stylesLock = new();
 
+        // _styles sorted by spec level then ID, rebuilt only after the styles change. Bots read it several times a second.
+        // Set to null under _stylesLock whenever _styles changes.
+        protected Style[] _sortedStyles;
+
         public List<Style> GetStyleList()
         {
-            List<Style> list = new();
+            return [.. GetSortedStyles()];
+        }
 
+        /// <summary>
+        /// The styles sorted by spec level then ID. Shared until the styles next change, so never modify it.
+        /// </summary>
+        public IReadOnlyList<Style> GetSortedStyles()
+        {
             lock (_stylesLock)
             {
-                list = _styles.Values.OrderBy(x => x.SpecLevelRequirement).ThenBy(y => y.ID).ToList();
+                return _sortedStyles ??= _styles.Values.OrderBy(x => x.SpecLevelRequirement).ThenBy(y => y.ID).ToArray();
             }
-
-            return list;
         }
 
         public bool HasStyles()
@@ -254,6 +262,7 @@ namespace DOL.GS
             lock (_stylesLock)
             {
                 _styles.Clear();
+                _sortedStyles = null;
             }
         }
 

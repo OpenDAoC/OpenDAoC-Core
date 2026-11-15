@@ -74,7 +74,7 @@ namespace DOL.GS.Commands
             HashSet<string> addedNames = new HashSet<string>();
             foreach (GameNPC npc in NpcMgr.GetNPCOfZoneID(player.CurrentZone.ID))
             {
-                if (npc.QuestTemplatesTargetingNpc.Count > 0 && !addedNames.Contains(npc.Name))
+                if (!npc.QuestTemplatesTargetingNpc.IsEmpty && !addedNames.Contains(npc.Name))
                 {
                     addedNames.Add(npc.Name);
                     zoneQuests.Add(new ZoneQuestEntry()

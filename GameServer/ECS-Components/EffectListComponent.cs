@@ -404,6 +404,29 @@ namespace DOL.GS
             return null;
         }
 
+        /// <summary>
+        /// Whether any spell effect matches, without copying the effects into a list. <paramref name="match"/> runs
+        /// under the effect lock, so it must not touch this living's effects.
+        /// </summary>
+        public bool AnySpellEffect<TState>(Func<ECSGameSpellEffect, TState, bool> match, TState state)
+        {
+            lock (_effectsLock)
+            {
+                foreach (var pair in _effects)
+                {
+                    List<ECSGameEffect> effects = pair.Value;
+
+                    for (int i = effects.Count - 1; i >= 0; i--)
+                    {
+                        if (effects[i] is ECSGameSpellEffect spellEffect && match(spellEffect, state))
+                            return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
         public bool ContainsEffectForEffectType(eEffect effectType)
         {
             lock (_effectsLock)
