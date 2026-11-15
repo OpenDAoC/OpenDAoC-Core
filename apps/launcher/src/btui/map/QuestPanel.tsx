@@ -486,7 +486,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
       {/* Quests tab */}
       {isQuestsTab && (
         <div className="custom-scrollbar h-[578px] overflow-y-auto bg-neutral-950/90">
-          {playerInfo?.zoneId === 5 && (
+          {playerInfo?.zoneId === 299 && (
             <ThidrankiParticipation playerInfo={playerInfo} />
           )}
 

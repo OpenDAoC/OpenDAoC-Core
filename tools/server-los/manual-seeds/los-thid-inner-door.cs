@@ -7,13 +7,13 @@ using Kiki;
 
 public sealed class ThidInnerDoorRegression : Seed
 {
-    private const int DoorId = 5041402;
+    private const int DoorId = 299041402;
     public override void Run(SeedContext s)
     {
         ServerLineOfSight.LoadDirectory(System.IO.Path.Combine(System.AppContext.BaseDirectory, "collision"));
         GameDoorBase door = DoorMgr.GetDoorByID(DoorId);
         if (door == null || door.CurrentRegionID != OldThidranki.RegionId || door.State != eDoorState.Closed)
-            throw new SeedException("Requires the existing closed Old Thidranki inner door 5041402. The seed does not change door state.");
+            throw new SeedException("Requires the existing closed Old Thidranki inner door 299041402. The seed does not change door state.");
         var observer = new GameNPC { CurrentRegion = door.CurrentRegion, X = 549205, Y = 620400, Z = 4445, ObjectState = GameObject.eObjectState.Active };
         var behind = new GameNPC { CurrentRegion = door.CurrentRegion, X = door.X, Y = door.Y, Z = door.Z, ObjectState = GameObject.eObjectState.Active };
         bool own = ServerLineOfSight.HasLineOfSight(observer, door);

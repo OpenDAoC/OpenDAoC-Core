@@ -4,7 +4,7 @@
     "RegionName": "Frontiers",
     "Zones": [
       {
-        "ZoneID": 5,
+        "ZoneID": 299,
         "IsFrontiers": true,
         "ZoneName": "Thidranki",
         "OffsetX": 72,

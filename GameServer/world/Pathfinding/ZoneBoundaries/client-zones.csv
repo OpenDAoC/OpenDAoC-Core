@@ -4,7 +4,6 @@ zone,region,variant,boundary_skin
 2,239,frontiers,2
 3,239,frontiers,3
 4,239,frontiers,4
-5,5,frontiers,5
 6,239,frontiers,6
 7,239,frontiers,7
 8,239,frontiers,8
@@ -294,7 +293,7 @@ zone,region,variant,boundary_skin
 296,296,classic,296
 297,297,classic,297
 298,298,classic,298
-299,238,frontiers,299
+299,5,frontiers,299
 300,300,classic,300
 301,301,classic,301
 302,302,classic,302
