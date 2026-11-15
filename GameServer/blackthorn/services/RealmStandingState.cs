@@ -202,7 +202,8 @@ namespace DOL.GS
 
             _bonusByRealm[realm] = RealmStandingBonusMgr.BuildBonusTable(
                 rank: GetRank(realm),
-                choiceByRank: choices);
+                choiceByRank: choices,
+                isSworn: IsSwornTo((eRealm)realm));
         }
 
         internal void RebuildAllBonuses()

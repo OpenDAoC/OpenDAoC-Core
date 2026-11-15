@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Commands
@@ -8,7 +7,7 @@ namespace DOL.GS.Commands
         "&loyalist",
         new[] { "&loy", "&loyal", "&l" },
         ePrivLevel.Player,
-        "Sends a message to realm-mates who hold the realm standing chat channel.",
+        "Sends a message to realm-mates who have sworn loyalty to your realm.",
         "/loyalist <text>")]
     public class LoyalistChatCommandHandler : AbstractCommandHandler, ICommandHandler
     {
@@ -34,7 +33,7 @@ namespace DOL.GS.Commands
 
             if (!RealmStandingBonusMgr.IsEligibleFor(player: client.Player, bonus: EStandingBonus.StandingChannel, value: out _))
             {
-                Send(client, "You need the realm standing chat channel in your current realm to speak here.");
+                Send(client, "Swear loyalty to your current realm to use /loyalist.");
                 return;
             }
 
@@ -53,26 +52,10 @@ namespace DOL.GS.Commands
             }
 
             string message = $"[Loyalist] {client.Player.Name}: \"{text}\"";
-            int listeners = 0;
-
-            // Membership is a cached array read per player, so this stays off the database.
-            foreach (GamePlayer player in ClientService.Instance.GetPlayers())
-            {
-                if (player?.Client?.Account == null || player.Realm != client.Player.Realm)
-                    continue;
-
-                if (player.IsIgnoring(client.Player))
-                    continue;
-
-                if (!RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.StandingChannel, value: out _))
-                    continue;
-
-                player.Out.SendMessage(message, eChatType.CT_Chat, eChatLoc.CL_ChatWindow);
-                listeners++;
-            }
+            int listeners = LoyalistChatService.SendToMembers(client.Player, message, respectIgnore: true);
 
             if (listeners <= 1)
-                Send(client, "Nobody else on the realm standing channel is online right now.");
+                Send(client, "Nobody else on the loyalist channel is online right now.");
         }
 
         private static void Send(GameClient client, string message)

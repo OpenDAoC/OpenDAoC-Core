@@ -17,9 +17,13 @@ namespace DOL.GS
     {
         None = 0,
 
+        // Granted by the realm oath, not a standing rank.
+        /// <summary>The realm oath grants the loyalist chat channel and forum standing group, without a rank requirement.</summary>
+        StandingChannel = 12,
+
         // Rank 8
-        /// <summary>Opens the second page of the account vault.</summary>
-        AccountVault = 8,
+        /// <summary>Rank 8 unlock for royal cosmetic purchases from the standing merchant.</summary>
+        RoyalRealmCosmetics = 35,
         /// <summary>Lets the player start and vote for the realm's RvR objective.</summary>
         RvrObjective = 13,
         /// <summary>Lets the player start and vote for the realm's PvE objective.</summary>
@@ -28,8 +32,8 @@ namespace DOL.GS
         ExtractionCrafter = 29,
 
         // Rank 7
-        /// <summary>Unlocks buying from the realm standing merchants for Veil Dust.</summary>
-        StandingMerchant = 16,
+        /// <summary>Opens the second page of the account vault (automatic rank 7).</summary>
+        AccountVault = 8,
         /// <summary>Lets a crafter cut the appearance or the glow off an item they own into a tradeable pattern.</summary>
         SkinGlowExtraction = 6,
         /// <summary>Doubles the size of the rested buffer the player can hold.</summary>
@@ -38,8 +42,8 @@ namespace DOL.GS
         RealmPointSharing = 2,
 
         // Rank 6
-        /// <summary>Unlocks the realm standing chat channel and the forum standing group.</summary>
-        StandingChannel = 12,
+        /// <summary>Unlocks buying from the realm standing merchants for Veil Dust (automatic rank 6).</summary>
+        StandingMerchant = 16,
         /// <summary>Percentage points added to the chance a craft comes out a masterpiece.</summary>
         MasterpieceChance = 10,
         /// <summary>Multiplier on how long a keep reforge takes; below 1.0 is faster.</summary>
@@ -122,8 +126,9 @@ namespace DOL.GS
         // now called RvRFirstKill, and 20 was the rank 4 stub now named HomeTurf. Those are the
         // deliberate exceptions: each replaced a bonus the player would have picked in its place.
 
-        /// <summary>Sentinel used to size the per realm bonus lookup arrays. Keep last and above every value in use.</summary>
-        Count = 35
+
+        /// <summary>Sentinel used to size the per realm bonus lookup arrays.</summary>
+        Count = 36
     }
 
     /// <summary>
@@ -476,7 +481,7 @@ namespace DOL.GS
                 }),
 
             new StandingRankDefinition(6, "VI", 590,
-                new[] { StandingBonusGrant.Switch(EStandingBonus.StandingChannel) },
+                new[] { StandingBonusGrant.Switch(EStandingBonus.StandingMerchant) },
                 new[]
                 {
                     StandingBonusGrant.Switch(EStandingBonus.FrontierMobility),
@@ -487,7 +492,7 @@ namespace DOL.GS
                 }),
 
             new StandingRankDefinition(7, "VII", 740,
-                new[] { StandingBonusGrant.Switch(EStandingBonus.StandingMerchant) },
+                new[] { StandingBonusGrant.Switch(EStandingBonus.AccountVault) },
                 new[]
                 {
                     StandingBonusGrant.Switch(EStandingBonus.RealmPointSharing),
@@ -496,7 +501,7 @@ namespace DOL.GS
                 }),
 
             new StandingRankDefinition(8, "VIII", 900,
-                new[] { StandingBonusGrant.Switch(EStandingBonus.AccountVault) },
+                new[] { StandingBonusGrant.Switch(EStandingBonus.RoyalRealmCosmetics) },
                 new[]
                 {
                     StandingBonusGrant.Switch(EStandingBonus.RvrObjective),
@@ -664,7 +669,8 @@ namespace DOL.GS
                 EStandingBonus.AccountVault => "Extra Account Vault",
                 EStandingBonus.NeverWasteADrop => "Never Waste a Drop",
                 EStandingBonus.MasterpieceChance => "Masterpiece Chance",
-                EStandingBonus.StandingChannel => "Standing Chat",
+                EStandingBonus.StandingChannel => "Loyalist Chat",
+                EStandingBonus.RoyalRealmCosmetics => "Royal Realm Cosmetics",
                 EStandingBonus.SummonNpc => "Summon NPC",
                 EStandingBonus.DropChance => "Drop Chance",
                 EStandingBonus.StandingMerchant => "Standing Merchant",
@@ -707,6 +713,7 @@ namespace DOL.GS
                 or EStandingBonus.BossCheck
                 or EStandingBonus.MasterpieceChance
                 or EStandingBonus.StandingChannel
+                or EStandingBonus.RoyalRealmCosmetics
                 or EStandingBonus.RvRFirstKill
                 or EStandingBonus.StandingMerchant
                 or EStandingBonus.ResourceCarryCap
@@ -995,13 +1002,14 @@ namespace DOL.GS
         {
             return bonus switch
             {
-                EStandingBonus.StandingChannel => "Unlocks the realm standing chat channel, /loyalist, and the matching group on the forums.",
+                EStandingBonus.StandingChannel => "Swearing loyalty unlocks /loyalist and the matching realm group on the forums. Forsaking your oath removes access.",
                 EStandingBonus.FrontierMobility => "Lets the relic keep teleporter send you to any home keep that stands behind the exposed one rather than only to the front, sends you to your realm's portal keep when you release from a death in an enemy frontier, and lets the porter at that portal keep send you home at once instead of at the next ceremony. While you are anywhere in a frontier, everyone in your group shares these with you. A keep under siege is no more open to you than it is to anyone else.",
                 EStandingBonus.UnlockStatRespec => "Unlocks /customize, which reopens the stat window in a capital city so you can redistribute the points your character was created with. Each stat respec costs 1000 gold.",
                 EStandingBonus.AccountVault => "Opens the second page of your account vault, doubling what it holds. Should you ever give this bonus up, you will be able to remove things from that vault, but not add things in again.",
                 EStandingBonus.SkinGlowExtraction => "Lets you cut the appearance off an item into a pattern anyone of its realm and class can trade for and use, or the glow off a weapon or shield into one anyone can use. The item must first be primed at a keep and worn in battle until it is fully charged. An appearance needs 1000 in the craft that makes the item, a glow 1000 in Spellcrafting or Alchemy.",
                 EStandingBonus.RestedIncrease => $"Makes the rested buffer you can hold {RestedExperienceUtil.GetRestedIncreaseMultiplier(relicFactor):0.#} times the usual size, so a full pool is worth that much more. It fills at the same rate, so filling it takes {RestedExperienceUtil.GetRestedIncreaseMultiplier(relicFactor):0.#} weeks away rather than one.",
                 EStandingBonus.SummonNpc => "Unlocks a Realm Standing spell line carrying three summons: a merchant, a vault keeper and an account vault keeper. Each one answers for five minutes, none of them can be called while you are in combat, and all three share a one hour timer.",
+                EStandingBonus.RoyalRealmCosmetics => "Allows you to purchase royal realm cosmetic skins from the Realm Standing merchant as they become available.",
                 EStandingBonus.StandingMerchant => "Lets you buy zone tomes, tinderboxes, respec stones and more for Veil Dust from the standing merchants.",
                 EStandingBonus.DoubleDailies => "Lets you complete each of your daily quests twice in a day rather than once. Both the solo daily and the group daily can be taken again from the same giver once you have turned the first one in, and the second run pays exactly what the first did. The allowance goes back to one of each at the daily rotation.",
                 EStandingBonus.AutoTrinket => "Unlocks /autotrinket, which turns the cloth, leather, metal and wood you have salvaged straight into trinkets worth more than the raw materials, using the largest recipe your secondary craft can reach.",
@@ -1108,6 +1116,7 @@ namespace DOL.GS
                 or EStandingBonus.DoubleDailies
                 or EStandingBonus.AccountVault
                 or EStandingBonus.StandingChannel
+                or EStandingBonus.RoyalRealmCosmetics
                 or EStandingBonus.NeverWasteADrop
                 or EStandingBonus.SummonNpc
                 or EStandingBonus.StandingMerchant

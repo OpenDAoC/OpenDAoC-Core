@@ -620,7 +620,7 @@ function StandingWindow() {
                             : !hasSwearableRank
                               ? `Reach rank 1 in ${realmData.realmName} before you can swear loyalty to it.`
                               : (swearNote ??
-                                `Swear to ${realmData.realmName} at your class trainer and unlock ranks ${(standing?.unswornMaxRank ?? 4) + 1}-${maxRank}.`)
+                                `Swear to ${realmData.realmName} at your class trainer to join /loyalist and unlock ranks ${(standing?.unswornMaxRank ?? 4) + 1}-${maxRank}.`)
                         }
                         onClick={() => setConfirming({ kind: "swear" })}
                       >
@@ -686,9 +686,9 @@ function StandingWindow() {
             }
             body={
               confirming.kind === "swear" ? (
-                `Swearing to ${realmData.realmName} will unlock ranks 5 and above, but will set your standing in the other realms to 4. You will not be able to play the other realms. You must target your class trainer in your capital city. Do you wish to swear to ${realmData.realmName}?`
+                `Swearing to ${realmData.realmName} immediately grants access to /loyalist and announces your allegiance to the realm. It will unlock ranks 5 and above, but will set your standing in the other realms to 4. You will not be able to play the other realms. You must target your class trainer in your capital city. Do you wish to swear to ${realmData.realmName}?`
               ) : confirming.kind === "forsake" ? (
-                `Forsaking your oath to ${swornRealmName} will lose any ranks above 4. You will not be able to swear to a new realm for 30 days, but you will be able to play on all realms. Do you wish to forsake ${swornRealmName}?`
+                `Forsaking your oath to ${swornRealmName} removes your /loyalist access and any ranks above 4. You will not be able to swear to a new realm for 30 days, but you will be able to play on all realms. Do you wish to forsake ${swornRealmName}?`
               ) : confirming.kind === "flexible" ? (
                 `Flexible standing keeps only the bonus each rank grants on its own. The bonuses you chose are set aside and come back if you return to neutral, and you still reach rank ${standing?.unswornMaxRank ?? 4}. In exchange, after going into RvR in one realm you need wait only ${flexibleTimer} minutes before you can go into RvR in another, instead of ${neutralTimer}. Your standing locks for ${cooldownDays} days, and you cannot go back to neutral until it settles. You must target your class trainer in your capital city. Do you wish to become flexible?`
               ) : confirming.kind === "neutral" ? (
