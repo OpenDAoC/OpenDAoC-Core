@@ -90,12 +90,16 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
                 bool descriptionChanged = item.Description != definition.Description;
                 int model = ResolveModel(definition, template);
                 bool needsBaseTemplate = template != null &&
-                    (item.Object_Type == 0 || item.Item_Type == 0 || item.Model == 0);
+                    (item.Object_Type == 0 || item.Item_Type == 0 || item.Model == 0 || item.Realm != ResolveRealm(definition));
                 if (item.Name == definition.Name && item.Model == model && !needsBaseTemplate && !descriptionChanged && definition.Stats == null) continue;
                 item.AllowUpdate = true;
                 try
                 {
-                    if (template != null) CopyTemplateProperties(item, template);
+                    if (template != null)
+                    {
+                        CopyTemplateProperties(item, template);
+                        item.Realm = ResolveRealm(definition);
+                    }
                     item.Name = definition.Name;
                     item.Model = model;
                     item.Description = definition.Description;
@@ -119,6 +123,7 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
                     item.Name = definition.Name;
                     item.Model = ResolveModel(definition, template);
                     item.Description = definition.Description;
+                    item.Realm = ResolveRealm(definition);
                 }
                 else
                 {
@@ -176,6 +181,12 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
     /// </summary>
     internal static int ResolveModel(QuestDirectorItemDefinition definition, DbItemTemplate template) =>
         definition.Model > 0 ? definition.Model : template?.Model ?? 0;
+
+    // A base template only lends a quest item its look and stats. Its realm belongs to the
+    // base item (an Albion cloak, say), so the quest item is usable by any realm unless the
+    // quest sets <stats realm="..."/> itself.
+    internal static int ResolveRealm(QuestDirectorItemDefinition definition) =>
+        definition.Stats?.Realm ?? 0;
 
     private static void CopyTemplateProperties(DbItemTemplate target, DbItemTemplate source)
     {

@@ -219,6 +219,25 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void TemplateBackedItemDoesNotInheritBaseRealm()
+    {
+        QuestDirectorItemDefinition definition = new("lore_hib_lost_tribe_mantle", "Mantle of the Lost Tribe", 96, "BT_Furbane_Cloak916");
+
+        Assert.Equal(0, QuestDirectorDatabaseItemSynchronizer.ResolveRealm(definition));
+    }
+
+    [Fact]
+    public void TemplateBackedItemKeepsAuthoredRealm()
+    {
+        string xml = Valid.Replace(
+            "<item id=\"hobgoblin_whisker\" model=\"393\" name=\"Hobgoblin's Whisker\" />",
+            "<item id=\"hobgoblin_whisker\" model=\"96\" name=\"Hib Mantle\" templateId=\"BT_Furbane_Cloak916\"><stats realm=\"3\" /></item>");
+        QuestDirectorItemDefinition definition = Assert.Single(QuestDirectorXmlLoader.Parse(xml).Items);
+
+        Assert.Equal(3, QuestDirectorDatabaseItemSynchronizer.ResolveRealm(definition));
+    }
+
+    [Fact]
     public void ParsesAndAppliesAuthoredClassicItemStats()
     {
         string xml = Valid.Replace(
