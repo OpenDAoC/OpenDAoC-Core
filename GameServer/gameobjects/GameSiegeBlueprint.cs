@@ -263,6 +263,33 @@ namespace DOL.GS
 			}
 		}
 
+		public override void Delve(List<string> delve, GamePlayer player)
+		{
+			base.Delve(delve, player);
+
+			eObjectType siegeType = GetSiegeTypeFromId(Template.Id_nb);
+			if (siegeType == eObjectType.GenericItem)
+				return;
+
+			string siegeName = GetSiegeName(siegeType, SiegeLevel);
+			delve.Add(" ");
+			delve.Add($"Siege Blueprint: {siegeName}");
+
+			if (siegeType == eObjectType.SiegeCauldron)
+			{
+				delve.Add("Use it to deploy the cauldron at once. It needs no supplies.");
+				return;
+			}
+
+			delve.Add($"Supplies needed to build: {GameSiegeBuildSite.GetResourceCost(siegeType, SiegeLevel)}");
+			delve.Add(" ");
+			delve.Add(siegeType == eObjectType.SiegeRam
+				? "Use it inside an enemy keep area, near the door you want to attack, to place a build site."
+				: "Use it in the frontier, away from keep walls and other siege weapons, to place a build site.");
+			delve.Add("Right-click the build site to add supplies. Supplies you carry are used first, then your realm's stores at the nearby keep or camp.");
+			delve.Add($"The {siegeName} is built once the site has all its supplies.");
+		}
+
 		public override bool Use(GamePlayer player)
 		{
 			if (player == null || player.ObjectState != GameObject.eObjectState.Active)

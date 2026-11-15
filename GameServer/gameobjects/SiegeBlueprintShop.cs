@@ -9,15 +9,22 @@ namespace DOL.GS
             string price = Money.GetString(Properties.SIEGE_BLUEPRINT_PRICE);
 
             return "=== Battering Rams ===\n" +
-                $"[Mini Ram Blueprint] - {price}\n" +
-                $"[Light Ram Blueprint] - {price}\n" +
-                $"[Medium Ram Blueprint] - {price}\n" +
-                $"[Heavy Ram Blueprint] - {price}\n\n" +
+                MenuLine("Mini Ram Blueprint", price, eObjectType.SiegeRam, 0) +
+                MenuLine("Light Ram Blueprint", price, eObjectType.SiegeRam, 1) +
+                MenuLine("Medium Ram Blueprint", price, eObjectType.SiegeRam, 2) +
+                MenuLine("Heavy Ram Blueprint", price, eObjectType.SiegeRam, 3) + "\n" +
                 "=== Ranged Siege ===\n" +
-                $"[Ballista Blueprint] - {price}\n" +
-                $"[Catapult Blueprint] - {price}\n" +
-                $"[Palintone Blueprint] - {price}\n" +
-                $"[Trebuchet Blueprint] - {price}";
+                MenuLine("Ballista Blueprint", price, eObjectType.SiegeBalista, 0) +
+                MenuLine("Catapult Blueprint", price, eObjectType.SiegeCatapult, 0) +
+                MenuLine("Palintone Blueprint", price, eObjectType.SiegePalintone, 0) +
+                MenuLine("Trebuchet Blueprint", price, eObjectType.SiegeTrebuchet, 0) + "\n" +
+                "Use a blueprint to place a build site, then right-click the site to add supplies. " +
+                "It draws on supplies you carry first, then on your realm's stores at the nearby keep or camp.";
+        }
+
+        private static string MenuLine(string name, string price, eObjectType siegeType, byte level)
+        {
+            return $"[{name}] - {price}, needs {GameSiegeBuildSite.GetResourceCost(siegeType, level)} supplies to build\n";
         }
 
         public static bool TryPurchase(GameNPC merchant, GamePlayer player, string text)
@@ -84,7 +91,8 @@ namespace DOL.GS
             }
 
             player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, blueprint);
-            merchant.SayTo(player, "Use the blueprint where you want the engine built.");
+            int supplies = GameSiegeBuildSite.GetResourceCost(siegeType, level);
+            merchant.SayTo(player, $"Use the blueprint where you want the engine built. The build site needs {supplies} supplies before it is finished.");
         }
     }
 }
