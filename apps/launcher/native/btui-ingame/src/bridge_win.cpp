@@ -5149,6 +5149,38 @@ void PublishNativeChatHover()
 bool g_draw_dump_recording{};
 std::vector<std::string> g_draw_dump;
 
+// BTUI belongs under the game's own UI, so native windows and the item on the cursor stay on top.
+// In the world the native UI is drawn by 0x47e64a -> 0x4cf18f, whose first call (0x575ff7) begins
+// the UI scene on the back buffer and sets its 2D transforms; windows, the held item (0x4cf1f2) and
+// tooltips follow. BTUI is drawn right after that begin, inside the game's UI scene. This replaces
+// "first back-buffer EndScene after the UI update", which flashed: other full back-buffer passes can
+// come before the world scene and the world then covered BTUI. Where the UI pass does not run
+// (loading screens, character select) BTUI is drawn at every back-buffer EndScene instead.
+using VoidFn = void(__cdecl*)();
+constexpr std::uintptr_t kNativeUiDrawVa = 0x0047e64aU;
+constexpr std::uintptr_t kUiSceneBeginVa = 0x00575ff7U;
+VoidFn g_native_ui_draw_original{};
+VoidFn g_ui_scene_begin_original{};
+IDirect3DDevice9* g_last_device{};
+int g_native_ui_depth{};
+ULONGLONG g_ui_pass_draw_tick{};
+
+void __cdecl NativeUiDrawHook()
+{
+    ++g_native_ui_depth;
+    g_native_ui_draw_original();
+    --g_native_ui_depth;
+}
+
+void __cdecl UiSceneBeginHook()
+{
+    g_ui_scene_begin_original();
+    if (g_native_ui_depth <= 0 || g_last_device == nullptr || !IsPrimaryBackBuffer(g_last_device)) return;
+    if (g_draw_dump_recording) g_draw_dump.push_back("---- BTUI (native UI scene) ----");
+    DrawSurfaces(g_last_device);
+    g_ui_pass_draw_tick = GetTickCount64();
+}
+
 // ---- One-frame draw-call recorder (diagnostics) --------------------------
 // Create "btui-drawdump.flag" in the game folder: the next frame's draw calls are written to
 // btui-drawdump.txt (method, FVF, primitives, texture size, game1127 return addresses), then the flag
@@ -5278,10 +5310,14 @@ HRESULT WINAPI EndSceneHook(IDirect3DDevice9* device)
 #ifdef BTUI_CHAT_PROFILE
         btui::chat_profile::Frame();
 #endif
-        // The UI update can precede multiple full-backbuffer passes. An earlier
-        // pass can be replaced by the world scene, so it cannot consume BTUI's draw.
-        if (g_draw_dump_recording) g_draw_dump.push_back("---- BTUI ----");
-        DrawSurfaces(device);
+        g_last_device = device;
+        // In the world BTUI is drawn inside the native UI scene (UiSceneBeginHook).
+        const bool ui_pass_active = g_ui_pass_draw_tick != 0 && GetTickCount64() - g_ui_pass_draw_tick < 250;
+        if (!ui_pass_active)
+        {
+            if (g_draw_dump_recording) g_draw_dump.push_back("---- BTUI ----");
+            DrawSurfaces(device);
+        }
         if (g_draw_dump_recording) g_draw_dump.push_back("---- EndScene ----");
         DrawRecorderFrame(device);
         PublishNativeChatHover();
@@ -5688,6 +5724,30 @@ bool InstallHooks()
     }
     else
         DebugMessage(L"Native DAoC chat item hover unavailable: unsupported client instructions.");
+    {
+        // 0x47e64a: cmp [0x104c2bc],0 / je / push ebx / push 38h / call 0x731263 / mov ebx,[0x104c2bc]
+        // 0x575ff7: push ecx / mov ecx,[0x167be58] / mov eax,[ecx] / push esi / call [eax+0BCh]
+        constexpr std::array<std::uint8_t, 12> kNativeUiDrawSignature{
+            0x83, 0x3d, 0xbc, 0xc2, 0x04, 0x01, 0x00, 0x74, 0x15, 0x53, 0x6a, 0x38};
+        constexpr std::array<std::uint8_t, 12> kUiSceneBeginSignature{
+            0x51, 0x8b, 0x0d, 0x58, 0xbe, 0x67, 0x01, 0x8b, 0x01, 0x56, 0xff, 0x90};
+        const auto native_ui_draw = GameAddress(kNativeUiDrawVa);
+        const auto ui_scene_begin = GameAddress(kUiSceneBeginVa);
+        if (native_ui_draw != 0 && ui_scene_begin != 0 &&
+            std::memcmp(reinterpret_cast<void*>(native_ui_draw), kNativeUiDrawSignature.data(),
+                kNativeUiDrawSignature.size()) == 0 &&
+            std::memcmp(reinterpret_cast<void*>(ui_scene_begin), kUiSceneBeginSignature.data(),
+                kUiSceneBeginSignature.size()) == 0 &&
+            MH_CreateHook(reinterpret_cast<void*>(native_ui_draw), reinterpret_cast<void*>(&NativeUiDrawHook),
+                reinterpret_cast<void**>(&g_native_ui_draw_original)) == MH_OK &&
+            MH_CreateHook(reinterpret_cast<void*>(ui_scene_begin), reinterpret_cast<void*>(&UiSceneBeginHook),
+                reinterpret_cast<void**>(&g_ui_scene_begin_original)) == MH_OK &&
+            MH_EnableHook(reinterpret_cast<void*>(native_ui_draw)) == MH_OK &&
+            MH_EnableHook(reinterpret_cast<void*>(ui_scene_begin)) == MH_OK)
+            DebugMessage(L"BTUI drawn under the native UI.");
+        else
+            DebugMessage(L"Native UI scene hooks unavailable: BTUI drawn over the native UI.");
+    }
     if (MH_CreateHook(
             g_reset_target,
             reinterpret_cast<void*>(&ResetHook),
