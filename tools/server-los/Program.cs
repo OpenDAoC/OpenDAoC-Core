@@ -1,8 +1,8 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using CEM.Client;
 using MNL;
 using OpenTK;
 
@@ -17,16 +17,16 @@ internal static class Program
             if (args.Length == 1 && args[0] == "--keep-self-test") { KeepExporter.SelfTest(); return 0; }
             if (args.Length == 1 && args[0] == "--patch-self-test") { NifScenePatches.SelfTest(); return 0; }
             if (args.Length == 1 && args[0] == "--routing-self-test") { Exporter.RoutingSelfTest(); return 0; }
-            if (args.Length == 1 && args[0] == "--empty-csv-self-test") { Assets.EmptyCsvSelfTest(); return 0; }
-            if (args.Length != 3)
-                throw new ArgumentException("Usage: Blackthorn.ServerLos.Export <client-directory> <zone-id|--keeps> <new-output-directory>");
+            if (args.Length == 2 && args[0] == "--empty-csv-self-test") { Assets.EmptyCsvSelfTest(args[1]); return 0; }
+            if (args.Length != 4)
+                throw new ArgumentException("Usage: Blackthorn.ServerLos.Export <client-directory> <zone-id|--keeps> <new-output-directory> <canonical-tiny-mpk.dll>");
             bool keeps = args[1] == "--keeps";
             int zoneId = keeps ? 0 : int.Parse(args[1], CultureInfo.InvariantCulture);
             string output = Path.GetFullPath(args[2]);
             if (Directory.Exists(output))
                 throw new IOException("Output directory already exists; choose a new directory.");
             Directory.CreateDirectory(output);
-            var assets = new Assets(args[0], Path.Combine(output, "extracted"));
+            var assets = new Assets(args[0], args[3], Path.Combine(output, "extracted"));
             if (keeps) return new KeepExporter(assets, output).Run() ? 0 : 2;
             var exporter = new Exporter(assets, zoneId, output);
             return exporter.Run() ? 0 : 2;
@@ -41,7 +41,7 @@ internal static class Program
 
 internal sealed class Assets
 {
-    internal static void EmptyCsvSelfTest()
+    internal static void EmptyCsvSelfTest(string tinyMpk)
     {
         string root = Path.Combine(Path.GetTempPath(), "los-empty-csv-" + Guid.NewGuid().ToString("N"));
         string client = Path.Combine(root, "client");
@@ -51,7 +51,7 @@ internal sealed class Assets
             string csv = Path.Combine(client, "csv103.mpk");
             File.WriteAllBytes(csv, []);
             File.WriteAllText(Path.Combine(client, "fallback.csv"), "verified fallback");
-            var assets = new Assets(client, Path.Combine(root, "extracted"));
+            var assets = new Assets(client, tinyMpk, Path.Combine(root, "extracted"));
             string fallback = assets.Find("csv103.mpk/fixtures.csv", "fallback.csv");
             if (fallback == null || File.ReadAllText(fallback) != "verified fallback")
                 throw new Exception("Empty CSV archive prevented fallback");
@@ -78,15 +78,16 @@ internal sealed class Assets
         }
     }
 
-    private readonly string _client, _cache;
+    private readonly string _client, _tinyMpk, _cache;
     private readonly Dictionary<string, string> _archives = new(StringComparer.OrdinalIgnoreCase);
     public readonly Dictionary<string, string> InputHashes = new(StringComparer.OrdinalIgnoreCase);
-    public Assets(string client, string cache)
+    public Assets(string client, string tinyMpk, string cache)
     {
         _client = Path.GetFullPath(client);
+        _tinyMpk = Path.GetFullPath(tinyMpk);
         _cache = cache;
-        if (!Directory.Exists(_client))
-            throw new DirectoryNotFoundException($"Client directory does not exist: {_client}");
+        if (!Directory.Exists(_client) || !File.Exists(_tinyMpk))
+            throw new FileNotFoundException("Client directory and canonical tiny-mpk assembly are required.");
     }
 
     public string Find(params string[] candidates)
@@ -115,7 +116,19 @@ internal sealed class Assets
                 {
                     string hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(archive)));
                     InputHashes[Path.GetRelativePath(_client, archive)] = hash;
-                    extracted = ExtractArchive(archive, hash);
+                    extracted = Path.Combine(_cache, hash);
+                    Directory.CreateDirectory(extracted);
+                    var info = new ProcessStartInfo("dotnet") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+                    info.Environment["DOTNET_ROLL_FORWARD"] = "LatestMajor";
+                    foreach (string arg in new[] { _tinyMpk, "extract", archive, "-o", extracted })
+                        info.ArgumentList.Add(arg);
+                    using var process = Process.Start(info) ?? throw new IOException("Cannot start canonical tiny-mpk.");
+                    var stdout = process.StandardOutput.ReadToEndAsync();
+                    var stderr = process.StandardError.ReadToEndAsync();
+                    process.WaitForExit();
+                    Task.WaitAll(stdout, stderr);
+                    if (process.ExitCode != 0)
+                        throw new InvalidDataException($"tiny-mpk rejected {archive}: {stderr.Result} {stdout.Result}");
                     _archives.Add(archive, extracted);
                 }
                 string member = Path.Combine(segments[(archiveIndex + 1)..]);
@@ -131,33 +144,6 @@ internal sealed class Assets
             }
         }
         return null;
-    }
-
-    private string ExtractArchive(string archive, string hash)
-    {
-        string extracted = Path.Combine(_cache, hash);
-        Directory.CreateDirectory(extracted);
-        string root = Path.GetFullPath(extracted).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        try
-        {
-            TinyMPK mpk = TinyMPK.FromFile(archive);
-            foreach (MPKFileEntry entry in mpk.Files)
-            {
-                string member = entry.Name.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
-                string destination = Path.GetFullPath(Path.Combine(extracted, member));
-                if (!destination.StartsWith(root, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException($"Archive member escapes extraction directory: {entry.Name}");
-                string parent = Path.GetDirectoryName(destination);
-                if (!string.IsNullOrEmpty(parent))
-                    Directory.CreateDirectory(parent);
-                File.WriteAllBytes(destination, entry.Data);
-            }
-            return extracted;
-        }
-        catch (Exception ex)
-        {
-            throw new InvalidDataException($"tiny-mpk rejected {archive}: {ex.Message}", ex);
-        }
     }
 
     public string[] Enumerate(string directory, string pattern)

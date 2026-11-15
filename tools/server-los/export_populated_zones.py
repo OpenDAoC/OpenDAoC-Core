@@ -13,13 +13,14 @@ output.mkdir(parents=True, exist_ok=False)
 zones = json.loads(inventory.read_text(encoding='utf-8-sig'))
 (output / 'inventory.json').write_text(json.dumps(zones, indent=2))
 exporter = root / 'tools/server-los/bin/Release/net10.0/Blackthorn.ServerLos.Export.dll'
+tiny = r'D:\Projects\blackthorn\zoneeditor\tinympk\bin\Release\net8.0\mpk.dll'
 
 def run(zone):
     ident = zone['ZoneID']
     target = output / f'zone{ident:03}'
     start = time.monotonic()
     with (output / f'zone{ident:03}.log').open('w') as log:
-        proc = subprocess.run(['dotnet', str(exporter), r'C:\games\btnew', str(ident), str(target)], stdout=log, stderr=subprocess.STDOUT)
+        proc = subprocess.run(['dotnet', str(exporter), r'C:\games\btnew', str(ident), str(target), tiny], stdout=log, stderr=subprocess.STDOUT)
     diagnostics = target / 'export-diagnostics.json'
     result = dict(zone=ident, name=zone['Name'], mobs=zone['MobCount'], exit_code=proc.returncode, seconds=round(time.monotonic()-start,1))
     if diagnostics.exists():
