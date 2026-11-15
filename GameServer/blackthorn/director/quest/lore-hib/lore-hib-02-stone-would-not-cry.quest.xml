@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-02"
-       version="6"
+       version="8"
        name="The Four Treasures II: The Stone That Would Not Cry"
        category="Journal"
        storyline="Realm Chronicles"
@@ -13,7 +13,7 @@
        nextQuestId="lore-hib-03">
     <summary>A stranger calling himself Conaire Stone-Heard claims a standing stone cried out beneath him and made him king of the Silvermine clans. Daithi, Ciarnat's apprentice, wants the truth before anyone kneels.</summary>
     <story>The Lia Fail, the Stone of Destiny brought from Falias, stood at Tara and roared beneath the rightful king of Eire. It has been silent a long time. The tale says Cu Chulainn struck it with his sword when it would not cry out for his fosterling Lugaid, and after that it cried for no one but Conn of the Hundred Battles. Now a man with a voice like honey says a stone in the south cried for him. Hibernia has had false kings before. The Tuatha suffered Bres, who was handsome and generous with nothing, until a poet's satire raised blemishes on his face and the people saw him for what he was.</story>
-    <notes>Chapter 2 of the Hibernia Realm Chronicle. Investigation in Tir na mBeo (Lough Derg), unmasking in the Sacred Druid Grove (Silvermine Mts.). Existing NPCs: Ardghal Corcoran, Kaenia, Harper Jocelin (Tir na mBeo). New: Daithi, the False King (spawned hostile). Hostile: cluricaun trip (L7-9, Sacred Druid Grove, Silvermine Mts.; no spawns in any RvR zone, unlike 'druid').</notes>
+    <notes>Chapter 2 of the Hibernia Realm Chronicle. Investigation in Tir na mBeo (Lough Derg), unmasking in the Sacred Druid Grove (Silvermine Mts.). Existing NPCs: Ardghal Corcoran, Kaenia, Harper Jocelin (Tir na mBeo). New: Daithi, the False King (spawned hostile). Production MariaDB verifies Sacred Druid Grove as the region-241 exploration-area controller at 354699,605138 and cluricaun trip as realm-neutral region-241 mobs at levels 7-9; the grove cluster is around 352492-359370,602265-607259. The false king remains a quest-scoped level-12 spawn at 356100,604100, with the grove used as its player-facing map anchor.</notes>
     <items>
         <item id="lore_hib_satire_stave"
               name="Stave of Coirpre's Satire"
@@ -143,7 +143,9 @@
             <description>At the Sacred Druid Grove, use the Stave of Coirpre's Satire and speak the satire against the false king.</description>
             <goal>Use the Stave of Coirpre's Satire at the Sacred Druid Grove, Silvermine Mts.</goal>
             <objectives>
-                <use-item itemId="lore_hib_satire_stave" />
+                <use-item itemId="lore_hib_satire_stave"
+                          mapTarget="Sacred Druid Grove"
+                          mapMatch="name" />
             </objectives>
             <on-complete>
                 <remove-item itemId="lore_hib_satire_stave"
@@ -160,10 +162,12 @@
         </step>
         <step id="unmask-the-king">
             <title>The Face Beneath</title>
-            <description>The glamour has fallen. Defeat the creature that called itself Conaire Stone-Heard.</description>
-            <goal>Defeat the False King near the Sacred Druid Grove, Silvermine Mts.</goal>
+            <description>The glamour has fallen. Stay at the cluricaun camp in the Sacred Druid Grove where you used Coirpre's stave; Conaire Stone-Heard has revealed his true form there. Defeat the False King in the grove, Silvermine Mts.</description>
+            <goal>Defeat Conaire Stone-Heard at the cluricaun camp in the Sacred Druid Grove, Silvermine Mts.</goal>
             <objectives>
-                <kill mobId="lore-hib-false-king" />
+                <kill mobId="lore-hib-false-king"
+                      mapTarget="Sacred Druid Grove"
+                      mapMatch="name" />
             </objectives>
             <on-complete>
                 <give-item itemId="lore_hib_glamour_stone"
