@@ -213,5 +213,6 @@
         <item itemId="improved_draught_of_power2" count="1" />
         <item itemId="improved_draught_of_endurance2" count="1" />
         <item itemId="improved_draught_of_healing2" count="1" />
+        <item itemId="improved_draught_of_invigoration2" count="1" />
     </rewards>
 </quest>
