@@ -2198,6 +2198,7 @@ namespace DOL.GS.Bots
             float step = Math.Max(1, _speed) * elapsed / 1000f;
             Vector3 next = position;
             bool blocked = false;
+            int skippedCorners = 0;
             IPathfindingMgr pathing = PathfindingProvider.Instance;
             if (TryUseDoor(now, position, _path[0]))
                 return; // A keep door may have teleported the bot and cleared its path.
@@ -2221,6 +2222,15 @@ namespace DOL.GS.Bots
                         _bot.IsAutonomous && BotWrites.InBackground, out accepted);
                 if (!allowed)
                 {
+                    // Corners a few units off that the surface will not step onto (a mesh edge right beside the
+                    // bot, often two in a row) held bots on one spot for good, e.g. at Bledmeer Faste. Skip them and
+                    // head for the corner after: that step is checked the same way, so it cannot cut through a wall.
+                    if (!_portalPassage.HasValue && skippedCorners < 4 && _path.Count > 1 && distance <= 16)
+                    {
+                        skippedCorners++;
+                        _path.RemoveAt(0);
+                        continue;
+                    }
                     next = accepted;
                     blocked = true;
                     break;

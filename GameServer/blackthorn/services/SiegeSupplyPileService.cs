@@ -196,6 +196,20 @@ namespace DOL.GS
             return pile;
         }
 
+        private static bool Reachable(Region region, Zone zone, AbstractGameKeep keep, Vector3 spot)
+        {
+            if (region.GetZone(keep.X, keep.Y) != zone)
+                return true;
+            IPathfindingMgr pathing = PathfindingProvider.Instance;
+            Vector3? start = pathing.GetClosestPoint(zone, new Vector3(keep.X, keep.Y, keep.Z), 256f, 256f, 512f, pathing.DefaultFilters);
+            if (start == null)
+                return true;
+            WrappedPathfindingNode[] nodes = new WrappedPathfindingNode[512];
+            PathfindingResult path = pathing.GetPathStraight(zone, start.Value, spot, pathing.DefaultFilters, nodes);
+            return path.Status == PathfindingStatus.PathFound && path.NodeCount > 0
+                && Vector3.DistanceSquared(nodes[path.NodeCount - 1].Position, spot) <= 100 * 100;
+        }
+
         private static bool TryFindSpot(AbstractGameKeep keep, out Vector3 spot)
         {
             spot = default;
@@ -232,6 +246,11 @@ namespace DOL.GS
 
                 // Keep it outside the walls, on the battlefield.
                 if (region.GetAreasOfSpot(x, y, z).OfType<KeepArea>().Any())
+                    continue;
+
+                // And on ground people can walk to from the keep: a navmesh point snapped onto a cliff top was
+                // only reachable by a partial path, and gatherers stood at its end.
+                if (zone.IsPathfindingEnabled && !Reachable(region, zone, keep, new Vector3(x, y, z)))
                     continue;
 
                 spot = new Vector3(x, y, z);

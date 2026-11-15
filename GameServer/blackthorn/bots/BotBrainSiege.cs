@@ -31,7 +31,9 @@ namespace DOL.GS.Bots
 
         /// <summary>One line for the siege news: what this bot with a job is really doing.</summary>
         internal string SiegeJobReport() => $"{_bot.Name} {SiegeJob} {SiegeJobTarget?.Name}"
-            + $" ({(SiegeJobTarget is GameObject t && t.CurrentRegion == _bot.CurrentRegion ? (int) _bot.GetDistanceTo(t) : -1)} away): {_lastDecision}; {LastTactic}";
+            + (SiegeJobTarget is DOL.GS.Keeps.GameKeepDoor d ? $" #{d.DoorId}" : string.Empty)
+            + (SiegeJobTarget is GameObject at ? $" at {at.X},{at.Y},{at.Z}" : string.Empty)
+            + $" ({(SiegeJobTarget is GameObject t && t.CurrentRegion == _bot.CurrentRegion ? (int) _bot.GetDistanceTo(t) : -1)} away, bot at {_bot.X},{_bot.Y},{_bot.Z}): {_lastDecision}; {LastTactic}; path {LastPathInfo}; stop {_lastMovementStop}";
 
         private bool HasSiegeJob => _realmObjective is { Siege: true } && SiegeJob != SiegeJobKind.None;
 
@@ -49,6 +51,8 @@ namespace DOL.GS.Bots
                 return false;
             }
             StandUp();
+            if (StuckOnSiegeJob(objective, target, now))
+                return false;
             return SiegeJob switch
             {
                 SiegeJobKind.Build => target is GameSiegeBuildSite site ? Contribute(objective, site, elapsed) : PlaceRam(objective, target as GameKeepDoor, elapsed),
@@ -60,6 +64,37 @@ namespace DOL.GS.Bots
                 SiegeJobKind.Deliver => Deliver(objective, (GameKeepGuard) target, elapsed),
                 _ => false
             };
+        }
+
+        private GameObject _jobTarget;
+        private int _jobBest;
+        private long _jobProgressAt, _jobSeenAt;
+        /// <summary>Until then the planner gives this bot no siege job.</summary>
+        internal long SiegeJobBlockedUntil { get; private set; }
+
+        /// <summary>A bot that gets no closer to its job's target in 30 s (a carrier on the wrong side of a closed
+        /// gate, a builder cut off) drops the job and takes none for a minute, so someone else gets it.</summary>
+        private bool StuckOnSiegeJob(AutoBotObjective objective, GameObject target, long now)
+        {
+            // Gathering has its own check (it leaves the pile, not the job); a ram is driven, not walked to.
+            if (SiegeJob is SiegeJobKind.Gather or SiegeJobKind.Ram)
+                return false;
+            int distance = (int) _bot.GetDistanceTo(target);
+            if (_jobTarget != target || distance < _jobBest - 50 || distance <= 450 || now - _jobSeenAt > 5000)
+            {
+                _jobTarget = target;
+                _jobBest = distance;
+                _jobProgressAt = now;
+            }
+            _jobSeenAt = now;
+            if (now - _jobProgressAt <= 30_000)
+                return false;
+            Trouble(objective, $"cannot get to the {target.Name} for its {SiegeJob} job ({distance} away); leaving it to others");
+            SiegeJobBlockedUntil = now + 60_000;
+            _jobTarget = null;
+            SetSiegeJob(SiegeJobKind.None, null);
+            StopMoving();
+            return true;
         }
 
         private bool Approach(GameObject target, int range, long elapsed)
@@ -93,6 +128,15 @@ namespace DOL.GS.Bots
         {
             if (door == null || !door.IsAlive || door.State == eDoorState.Open)
                 return false;
+            // The navmesh can lead to an inner door behind the main gate: the closed gate this bot is stopped
+            // at is the one in the way, so that is where the ram goes.
+            if (!_bot.IsWithinRadius(door, 300)
+                && objective.ClosedGateBeside(_bot, 450) is GameKeepDoor inWay && inWay != door)
+            {
+                News(objective, $"the way to {door.Name} #{door.DoorId} is shut by {inWay.Name} #{inWay.DoorId}: the ram goes there");
+                door = inWay;
+                objective.SiegeState.RamDoor = inWay;
+            }
             LastTactic = $"siege: taking a ram blueprint to {door.Name}";
             if (!Approach(door, 300, elapsed))
                 return true;
@@ -107,15 +151,27 @@ namespace DOL.GS.Bots
                 SetSiegeJob(SiegeJobKind.None, null);
                 return false;
             }
+            // Players' areas are refreshed by their position packets, which bots never send; the blueprint
+            // checks them for the enemy keep area.
+            _bot.CheckAreas(_bot.CurrentZone);
             blueprint.Use(_bot);
             GameSiegeBuildSite site = null;
             foreach (GameNPC npc in _bot.GetNPCsInRadius(800))
                 if (npc is GameSiegeBuildSite placed && placed.PlacedById == _bot.ObjectId && placed.ObjectState == GameObject.eObjectState.Active)
                     site = placed;
+            bool used = !_bot.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Contains(blueprint);
+            if (site == null && used)
+            {
+                // Placed, but a new site is not in the area search until the next game loop tick: the planner's
+                // scan picks it up as our site.
+                state.SiteSince = GameLoop.GameLoopTime;
+                News(objective, $"placed a ram build site at {door.Name}: {HeardLast()}");
+                SetSiegeJob(SiegeJobKind.None, null);
+                return true;
+            }
             if (site == null)
             {
-                if (_bot.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Contains(blueprint))
-                    _bot.Inventory.RemoveItem(blueprint);
+                _bot.Inventory.RemoveItem(blueprint);
                 News(objective, $"failed to place a mini ram at {door.Name} (try {state.BuildAttempts}/{BotSiegeState.MaxBuildAttempts}): {HeardLast()}");
                 SetSiegeJob(SiegeJobKind.None, null);
                 return false;
@@ -231,6 +287,10 @@ namespace DOL.GS.Bots
 
         /// <summary>Supplies carried when this bot started its current pile gather; -1 while none is pending.</summary>
         private int _gatherCarriedBefore = -1;
+        private GameSupplyPile _gatherPile;
+        private int _gatherBest;
+        private long _gatherProgressAt;
+        private long _gatherSeenAt;
 
         private bool Gather(AutoBotObjective objective, GameSupplyPile pile, long elapsed)
         {
@@ -245,18 +305,36 @@ namespace DOL.GS.Bots
                 int carried = SupplyStore.CountCarried(_bot);
                 int got = carried - _gatherCarriedBefore;
                 _gatherCarriedBefore = -1;
+                // An interrupted gather (the bot healed someone, was moved) gives nothing: just go again.
                 if (got <= 0)
+                    Trouble(objective, $"gathered nothing from the {pile.Name}, trying again: {HeardLast()}");
+                else
                 {
-                    Trouble(objective, $"gathered nothing from the {pile.Name}: {HeardLast()}");
-                    BotSiegeObjective.Skip(objective, pile);
-                    return false;
+                    System.Threading.Interlocked.Add(ref objective.SiegeState.Gathered, got);
+                    News(objective, $"picked up {got} {(pile.Fresh ? "battlefield supplies" : "supplies")} ({pile.Supplies} left in the pile, carrying {carried})");
                 }
-                System.Threading.Interlocked.Add(ref objective.SiegeState.Gathered, got);
-                News(objective, $"picked up {got} {(pile.Fresh ? "battlefield supplies" : "supplies")} ({pile.Supplies} left in the pile, carrying {carried})");
             }
             if (pile.Supplies <= 0)
                 return false;
             LastTactic = $"siege: fetching the {pile.Name}";
+            // A pile on ground the navmesh cannot reach (a cliff top) held its gatherer at the end of a partial
+            // path for good: no closer in 30 s and it is given up.
+            long now = GameLoop.GameLoopTime;
+            int distance = (int) _bot.GetDistanceTo(pile);
+            if (_gatherPile != pile || distance < _gatherBest - 50 || distance <= 150 || now - _gatherSeenAt > 5000)
+            {
+                _gatherPile = pile;
+                _gatherBest = distance;
+                _gatherProgressAt = now;
+            }
+            _gatherSeenAt = now;
+            if (now - _gatherProgressAt > 30_000)
+            {
+                Trouble(objective, $"cannot reach the {pile.Name} ({distance} away); leaving it");
+                BotSiegeObjective.Skip(objective, pile);
+                _gatherPile = null;
+                return false;
+            }
             if (!Approach(pile, 100, elapsed))
                 return true;
             int before = SupplyStore.CountCarried(_bot);

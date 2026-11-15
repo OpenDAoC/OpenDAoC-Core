@@ -33,10 +33,15 @@ namespace DOL.GS.Bots
 
         internal static void Add(AutoBotObjective objective, string text) => Add(TypeOf(objective), objective?.Realm ?? eRealm.None, text);
 
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
         internal static void Add(string type, eRealm realm, string text)
         {
             if (type == null || string.IsNullOrEmpty(text))
                 return;
+            // Also in the server log, so a run can be read back without a GM in game.
+            if (log.IsInfoEnabled)
+                log.Info($"[objective news] {type}: {realm} {text}");
             lock (Lock)
             {
                 if (!News.TryGetValue(type, out LinkedList<Entry> list))

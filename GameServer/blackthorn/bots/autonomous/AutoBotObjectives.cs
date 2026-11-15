@@ -54,13 +54,19 @@ namespace DOL.GS.Bots
                 // Snapshot once on assignment, never enumerate mutable keep dictionaries on workers.
                 var targets = new System.Collections.Generic.List<GameLiving>();
                 foreach (GameKeepDoor door in keep.Doors.Values)
-                    if (!door.IsPostern)
+                    if (!door.IsPostern && BelongsTo(door, keep))
                         targets.Add(door);
                 foreach (GameKeepGuard guard in keep.Guards.Values)
                     targets.Add(guard);
                 KeepTargets = targets.ToArray();
             }
         }
+
+        /// <summary>Whether a door is one of the keep's own gates. A keep area also adopts other doors loaded inside
+        /// it (Bledmeer Faste gets #115001202, an ordinary door 340 above its gate), and raids stood under those
+        /// forever. Keep door ids are 7 OOO T CC II: type 7, owner keep, tower number, component, index.</summary>
+        internal static bool BelongsTo(GameKeepDoor door, AbstractGameKeep keep)
+            => door.DoorId / 100_000_000 == 7 && door.OwnerKeepID + door.TowerNum * 256 == keep.KeepID;
 
         internal static bool HasQuorum(int arrived, int participants) => participants > 0 && (long) arrived * 10 >= (long) participants * 9;
 
@@ -138,6 +144,17 @@ namespace DOL.GS.Bots
         /// <summary>The closed, attackable gate nearest <paramref name="point"/>, at any distance.</summary>
         internal GameKeepDoor NearestClosedGate(BotPlayer bot, Vector3 point) => ClosedGateNear(bot, point, 1_000_000);
 
+        /// <summary>The gate a ram should break: the first closed gate on the bot's path to the lord, the one the
+        /// raid itself breaks. The closed gate nearest the rally in a straight line can be an inner door behind
+        /// the main gate, which nobody outside can reach.</summary>
+        internal GameKeepDoor RamGate(BotPlayer bot)
+        {
+            GameLiving lord = Lord(bot);
+            if (lord != null)
+                return bot.Brain.GateOnPathTo(lord, this) as GameKeepDoor;
+            return NearestClosedGate(bot, Rally.Position);
+        }
+
         private GameLiving Lord(BotPlayer bot)
         {
             foreach (GameLiving target in KeepTargets)
@@ -156,6 +173,22 @@ namespace DOL.GS.Bots
                 if (!IsClosedGate(bot, target))
                     continue;
                 float d = Vector3.DistanceSquared(new Vector3(target.X, target.Y, target.Z), point);
+                if (d < distance) { best = (GameKeepDoor) target; distance = d; }
+            }
+            return best;
+        }
+
+        /// <summary>The nearest closed gate within <paramref name="radius"/> of the bot on the flat and at its own
+        /// height: keeps stack doors of other levels above the ground gate.</summary>
+        internal GameKeepDoor ClosedGateBeside(BotPlayer bot, float radius)
+        {
+            GameKeepDoor best = null;
+            float distance = radius * radius;
+            foreach (GameLiving target in KeepTargets)
+            {
+                if (!IsClosedGate(bot, target) || Math.Abs(target.Z - bot.Z) > 200)
+                    continue;
+                float d = Vector2.DistanceSquared(new Vector2(target.X, target.Y), new Vector2(bot.X, bot.Y));
                 if (d < distance) { best = (GameKeepDoor) target; distance = d; }
             }
             return best;

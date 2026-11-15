@@ -47,6 +47,9 @@ namespace DOL.GS.Bots
 
         // Planner-only bookkeeping (service thread).
         internal readonly HashSet<GameSupplyPile> KnownPiles = new();
+        /// <summary>Who fetches each pile: kept from second to second, or the nearest free bot changed every
+        /// time the bots moved and gatherers turned back halfway.</summary>
+        internal readonly Dictionary<GameSupplyPile, BotPlayer> Gatherers = new();
         internal readonly Dictionary<GameLiving, int> KnownEnemy = new();
         internal readonly Dictionary<GameObject, long> SkipUntil = new();
         internal GameSiegeBuildSite AnnouncedSite;
@@ -138,7 +141,7 @@ namespace DOL.GS.Bots
                 return;
 
             List<BotPlayer> able = participants.Where(bot => bot.IsAlive && bot.ObjectState == GameObject.eObjectState.Active
-                && bot.CurrentRegionID == keep.Region && bot.JoinedOwner).ToList();
+                && bot.CurrentRegionID == keep.Region && bot.JoinedOwner && now >= bot.Brain.SiegeJobBlockedUntil).ToList();
             if (able.Count == 0)
                 return;
             if (s.Builder == null || !able.Contains(s.Builder))
@@ -160,10 +163,11 @@ namespace DOL.GS.Bots
                     s.WaitPoint = null;
                     s.WaitDoor = null;
                 }
-                else if (objective.NearestClosedGate(s.Builder, objective.Rally.Position) is GameKeepDoor gate && gate != s.WaitDoor)
+                else if ((s.RamDoor is { IsAlive: true } rammed && rammed.State != eDoorState.Open ? rammed : objective.RamGate(s.Builder)) is GameKeepDoor gate
+                    && gate != s.WaitDoor)
                 {
                     s.WaitDoor = gate;
-                    s.WaitPoint = new(WaitSpot(gate, objective.Rally.Position));
+                    s.WaitPoint = new(WaitSpot(gate, keep, objective.Rally.Position));
                 }
             }
             BotPlayer builder = s.Builder;
@@ -181,7 +185,9 @@ namespace DOL.GS.Bots
                     assigned |= builder.Brain.SetSiegeJob(SiegeJobKind.Build, site);
                 else if (s.BuildAttempts < BotSiegeState.MaxBuildAttempts && now >= s.NextBuildAttemptAt)
                 {
-                    GameKeepDoor door = objective.NearestClosedGate(builder, objective.Rally.Position);
+                    // A gate the builder found blocking its way stays the ram's gate until it opens or breaks.
+                    GameKeepDoor door = s.RamDoor is { IsAlive: true } known && known.State != eDoorState.Open
+                        ? known : objective.RamGate(builder);
                     if (door == null && s.RamDoor != null)
                         AutoBotObjectiveNews.Add(objective, $"{keep.Name}: no closed gate left for a ram");
                     s.RamDoor = door;
@@ -236,12 +242,15 @@ namespace DOL.GS.Bots
 
             // Gather whatever piles are around: siege piles while attacking, salvage and wreck piles too once held.
             int gatherers = 0;
-            foreach (GameSupplyPile pile in piles.OrderBy(pile => pile.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z))))
+            foreach (GameSupplyPile pile in piles.Where(pile => !Skipped(s, pile, now)).OrderBy(pile => pile.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z))))
             {
                 if (gatherers >= MaxGatherers)
                     break;
-                BotPlayer gatherer = able.Where(bot => !busy.Contains(bot) && SupplyStore.CountCarried(bot) < 100)
-                    .OrderBy(bot => bot.GetDistanceTo(pile)).FirstOrDefault();
+                BotPlayer gatherer = s.Gatherers.TryGetValue(pile, out BotPlayer kept) && able.Contains(kept) && !busy.Contains(kept)
+                    && SupplyStore.CountCarried(kept) < 100 ? kept
+                    : able.Where(bot => !busy.Contains(bot) && SupplyStore.CountCarried(bot) < 100)
+                        .OrderBy(bot => bot.GetDistanceTo(pile)).FirstOrDefault();
+                s.Gatherers[pile] = gatherer;
                 if (gatherer == null)
                     break;
                 busy.Add(gatherer);
@@ -249,10 +258,10 @@ namespace DOL.GS.Bots
                 assigned |= gatherer.Brain.SetSiegeJob(SiegeJobKind.Gather, pile);
             }
 
-            // Once a minute: who has a job and what they are actually doing, to see a stuck job from the news.
+            // Every 20 s: who has a job and what they are actually doing, to see a stuck job from the news.
             if (now >= s.NextJobReportAt)
             {
-                s.NextJobReportAt = now + 60_000;
+                s.NextJobReportAt = now + 20_000;
                 List<string> jobs = able.Where(bot => bot.Brain.SiegeJob != SiegeJobKind.None).Take(6).Select(bot => bot.Brain.SiegeJobReport()).ToList();
                 if (jobs.Count > 0)
                     AutoBotObjectiveNews.Add(objective, $"{keep.Name}: jobs: {string.Join(" | ", jobs)}");
@@ -299,12 +308,15 @@ namespace DOL.GS.Bots
             return new AutoBotObjective(done.Realm, new WorldPoint(next.Region, rally), null, next, siege: true) { Loop = true };
         }
 
-        /// <summary>A navmesh point 700 units out from <paramref name="gate"/> towards <paramref name="rally"/>.</summary>
-        private static Vector3 WaitSpot(GameKeepDoor gate, Vector3 rally)
+        /// <summary>A navmesh point 700 units out from <paramref name="gate"/>, away from the keep's centre (so
+        /// outside the walls), or towards <paramref name="rally"/> if the gate sits on the centre.</summary>
+        private static Vector3 WaitSpot(GameKeepDoor gate, AbstractGameKeep keep, Vector3 rally)
         {
             Vector3 door = new(gate.X, gate.Y, gate.Z);
-            float distance = Vector3.Distance(door, rally);
-            Vector3 spot = distance <= 1 ? door : door + (rally - door) / distance * Math.Min(700, distance);
+            Vector2 away = new(gate.X - keep.X, gate.Y - keep.Y);
+            if (away.LengthSquared() < 100 * 100)
+                away = new Vector2(rally.X - door.X, rally.Y - door.Y);
+            Vector3 spot = away.LengthSquared() < 1 ? door : door + new Vector3(Vector2.Normalize(away) * 700, 0);
             Zone zone = gate.CurrentRegion?.GetZone((int) spot.X, (int) spot.Y);
             if (zone != null && zone.IsPathfindingEnabled
                 && PathfindingProvider.Instance.GetClosestPoint(zone, spot, 256f, 256f, 1024f, PathfindingProvider.Instance.DefaultFilters) is Vector3 ground)
@@ -333,7 +345,7 @@ namespace DOL.GS.Bots
         {
             // Broken gates (no health left) are what most needs repairing after a siege.
             foreach (GameKeepDoor door in keep.Doors.Values)
-                if (door.IsAttackableDoor && door.ObjectState == GameObject.eObjectState.Active && door.HealthPercent < 100)
+                if (door.IsAttackableDoor && AutoBotObjective.BelongsTo(door, keep) && door.ObjectState == GameObject.eObjectState.Active && door.HealthPercent < 100)
                     yield return door;
             foreach (GameKeepComponent component in keep.KeepComponents)
                 if (component.IsAlive && !component.IsRaized && component.HealthPercent < 100)
@@ -362,6 +374,8 @@ namespace DOL.GS.Bots
                 if (s.KnownPiles.Add(pile))
                     AutoBotObjectiveNews.Add(objective, $"{keep.Name}: a pile of {pile.Supplies} {(pile.Fresh ? "battlefield supplies" : "supplies (salvage/wreck)")} lies {(int) pile.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z))} from the keep");
             s.KnownPiles.RemoveWhere(pile => pile.ObjectState != GameObject.eObjectState.Active || pile.Supplies <= 0);
+            foreach (GameSupplyPile gone in s.Gatherers.Keys.Where(pile => !s.KnownPiles.Contains(pile)).ToList())
+                s.Gatherers.Remove(gone);
 
             GameLiving anchor = objective.KeepTargets.FirstOrDefault(target => target.ObjectState == GameObject.eObjectState.Active && target.CurrentRegion != null);
             if (anchor == null)
