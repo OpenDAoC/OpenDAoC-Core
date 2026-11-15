@@ -545,6 +545,37 @@ namespace DOL.GS.Commands
                         }
                         break;
                     }
+                case "npcareamove":
+                    {
+                        // /test npcareamove <x|y> <value>: shift every NPC within 6000 along one axis.
+                        const int radius = 6000;
+                        string axis = args.Length > 2 ? args[2].ToLowerInvariant() : null;
+                        if (args.Length < 4 || (axis != "x" && axis != "y") || !int.TryParse(args[3], out int delta))
+                        {
+                            player.Out.SendMessage("Usage: /test npcareamove <x|y> <value>", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                            break;
+                        }
+
+                        int dx = axis == "x" ? delta : 0;
+                        int dy = axis == "y" ? delta : 0;
+                        int count = 0;
+                        foreach (GameNPC npc in player.GetNPCsInRadius(radius))
+                        {
+                            if (npc == null || npc.ObjectState != GameObject.eObjectState.Active)
+                                continue;
+
+                            // Shift the spawn point too so the NPC doesn't walk straight back.
+                            Point3D spawn = npc.SpawnPoint;
+                            if (spawn != null)
+                                npc.SpawnPoint = new Point3D(spawn.X + dx, spawn.Y + dy, spawn.Z);
+
+                            npc.MoveTo(npc.CurrentRegionID, npc.X + dx, npc.Y + dy, npc.Z, npc.Heading);
+                            count++;
+                        }
+
+                        player.Out.SendMessage($"Moved {count} NPCs within {radius} by {axis} {delta}.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                        break;
+                    }
                 case "thidxp":
                     {
                         int lvl = int.Parse(args[2]);
