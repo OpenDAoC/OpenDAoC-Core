@@ -248,7 +248,7 @@ namespace DOL.GS.Keeps
             // Relic doors are toughest, then towers, then regular keeps
             // Thidranki uses its own toughness setting
             int toughness;
-            if (CurrentZone is { ID: 299 })
+            if (CurrentZone is { ID: OldThidranki.ZoneId })
                 toughness = Properties.THIDRANKI_DOOR_TOUGHNESS;
             else if (IsRelic)
                 toughness = Properties.SET_RELIC_DOOR_TOUGHNESS;

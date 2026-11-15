@@ -26,12 +26,12 @@ namespace DOL.GS.PropertyCalc
             if (living is GameKeepDoor door)
             {
                 // Thidranki uses its own resist setting
-                return door.CurrentZone is { ID: 299 } ? Properties.THIDRANKI_DOOR_RESIST : Properties.KEEP_DOOR_RESIST;
+                return door.CurrentZone is { ID: OldThidranki.ZoneId } ? Properties.THIDRANKI_DOOR_RESIST : Properties.KEEP_DOOR_RESIST;
             }
             else if (living is GameKeepComponent component)
             {
                 // Thidranki uses its own resist setting
-                return component.CurrentZone is { ID: 299 } ? Properties.THIDRANKI_WALL_RESIST : Properties.KEEP_WALL_RESIST;
+                return component.CurrentZone is { ID: OldThidranki.ZoneId } ? Properties.THIDRANKI_WALL_RESIST : Properties.KEEP_WALL_RESIST;
             }
             
 

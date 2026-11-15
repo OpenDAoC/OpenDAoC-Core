@@ -61,7 +61,7 @@ namespace DOL.GS
                 Debug($"ParticipationService trying to reward");
                 // List<Participant> list = EntityManager.UpdateAndGetAll<Participant>(EntityManager.EntityType.Participant, out int lastValidIndex);
 
-                List<BTPlayer> list = ClientService.Instance.GetPlayers().Where(a => a.CurrentZone != null && a.CurrentZone.ID == 299).Select(a => a as BTPlayer).ToList();
+                List<BTPlayer> list = ClientService.Instance.GetPlayers().Where(a => a.CurrentZone != null && a.CurrentZone.ID == OldThidranki.ZoneId).Select(a => a as BTPlayer).ToList();
 
                 Debug($"There are {list.Count} participators");
                 // Remove objects from one sub zone, and add them to another.
@@ -316,7 +316,7 @@ namespace DOL.GS
         /// </summary>
         public static void AwardExtraContribution(BTPlayer killer, int points)
         {
-            if (killer == null || killer.CurrentZone?.ID != 299 || points <= 0)
+            if (killer == null || killer.CurrentZone?.ID != OldThidranki.ZoneId || points <= 0)
                 return;
 
             ThidParticipant participant = killer.ThidParticipant;

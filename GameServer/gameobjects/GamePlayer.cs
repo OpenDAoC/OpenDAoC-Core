@@ -189,7 +189,7 @@ namespace DOL.GS
                 byte staticEncounterLevel = StaticEncounterLevel;
                 if (staticEncounterLevel > 0) return staticEncounterLevel;
 
-                if (CurrentRegionID == 238) return 35; //thidranki
+                if (CurrentRegionID == OldThidranki.RegionId) return 35; //thidranki
 
                 if (ShouldApplyOFBolster()) return 50; //old frontiers
 
@@ -2119,7 +2119,7 @@ namespace DOL.GS
                     releaseCommand = eReleaseType.NewFrontiers;
                 else
                 {
-                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(CurrentZone?.ID == 299 ? (ushort)299 : CurrentRegionID);
+                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(CurrentZone?.ID == OldThidranki.ZoneId ? OldThidranki.ZoneId : CurrentRegionID);
 
                     // Battlegrounds caps.
                     if (Properties.BG_RELEASE_TO_PORTAL_KEEP && battleground != null && Level <= battleground.MaxLevel && RealmLevel <= battleground.MaxRealmLevel)
@@ -2283,7 +2283,7 @@ namespace DOL.GS
                 case eReleaseType.Battleground:
                 {
                     bool foundPortalKeep = false;
-                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(CurrentZone?.ID == 299 ? (ushort)299 : CurrentRegionID);
+                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(CurrentZone?.ID == OldThidranki.ZoneId ? OldThidranki.ZoneId : CurrentRegionID);
 
                     if (battleground != null && Properties.BG_RELEASE_TO_PORTAL_KEEP)
                     {
@@ -7028,7 +7028,7 @@ namespace DOL.GS
 
                 if (participationKiller != null)
                 {
-                    if (CurrentZone is { ID: 299 })
+                    if (CurrentZone is { ID: OldThidranki.ZoneId })
                         ThidrankiParticipationService.DiesToPlayer(this as BTPlayer);
                     else if (CurrentZone.IsRvR && !CurrentZone.IsBG)
                         FrontierParticipationService.DiesToPlayer(participationKiller, this as BTPlayer);
@@ -7038,7 +7038,7 @@ namespace DOL.GS
             // [BT]
             if (killer is GameKeepGuard)
             {
-                if(killer.CurrentZone is {ID: 299})
+                if(killer.CurrentZone is {ID: OldThidranki.ZoneId})
                     ThidrankiParticipationService.DiesToGuard(this as BTPlayer);
                 else if (CurrentZone.IsRvR && !CurrentZone.IsBG) 
                     FrontierParticipationService.DiesToGuard(this as BTPlayer); //register participation
@@ -7054,8 +7054,8 @@ namespace DOL.GS
                 players = ClientService.Instance.GetPlayers<object>(HasRealClient);
             else if (messageDistance == 0)
             {
-                // Old Thidranki (region 238) is not included in GetPlayersInOldFrontiers, so handle it separately
-                if (CurrentRegionID == 238)
+                // Old Thidranki (OldThidranki.RegionId) is not included in GetPlayersInOldFrontiers, so handle it separately
+                if (CurrentRegionID == OldThidranki.RegionId)
                     players = ClientService.Instance.GetPlayersOfRegion<object>(CurrentRegion, HasRealClient);
                 else
                     players = ClientService.Instance.GetPlayersInOldFrontiers<object>((eRealm.None, HasRealClient, null));
@@ -7073,7 +7073,7 @@ namespace DOL.GS
                 // check for gameplayer is needed because killers realm don't see deaths by guards
                 if (
                     (player != killer) && (
-                        (CurrentZone.ID == 299) // Show all death messages in Thidranki to all realms
+                        (CurrentZone.ID == OldThidranki.ZoneId) // Show all death messages in Thidranki to all realms
                         || (killer != null && killer is GamePlayer && GameServer.ServerRules.IsSameRealm((GamePlayer)killer, player, true))
                         || (GameServer.ServerRules.IsSameRealm(this, player, true))
                         || (Properties.DEATH_MESSAGES_ALL_REALMS && (killer is GamePlayer || killer is GameKeepGuard))) //Only show Player/Guard kills if shown to all realms
@@ -17715,7 +17715,7 @@ namespace DOL.GS
             get
             {
                 if (StaticEncounterLevel > 0) return EBolsterType.StaticEncounter;
-                if (this.CurrentRegionID == 238) return EBolsterType.Thidranki;
+                if (this.CurrentRegionID == OldThidranki.RegionId) return EBolsterType.Thidranki;
                 if (ShouldApplyOFBolster()) return EBolsterType.OldFrontiers;
                 if (HasActiveDownLevel) return EBolsterType.DownLevel;
                 return EBolsterType.None;

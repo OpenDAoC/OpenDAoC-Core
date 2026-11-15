@@ -1026,7 +1026,7 @@ namespace DOL.GS.Keeps
 		/// <param name="targetLevel">the target level</param>
 		public virtual void ChangeLevel(byte targetLevel)
 		{
-			if (Region == 238 && targetLevel > 5)
+			if (Region == OldThidranki.RegionId && targetLevel > 5)
 				targetLevel = 5;
 
 			int previousHeight = Height;
@@ -1147,7 +1147,7 @@ namespace DOL.GS.Keeps
 
 		private void StartChangeLevel(byte targetLevel, bool ignoreUpgradeTimerSetting)
 		{
-			if (Region == 238 && targetLevel > 5)
+			if (Region == OldThidranki.RegionId && targetLevel > 5)
 				targetLevel = 5;
 
 			if (ServerProperties.Properties.ENABLE_KEEP_UPGRADE_TIMER || ignoreUpgradeTimerSetting)

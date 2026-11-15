@@ -24,7 +24,7 @@ namespace DOL.GS.Keeps
 
         public override bool IsNamed
         {
-            get => CurrentZone is { ID: 299 };
+            get => CurrentZone is { ID: OldThidranki.ZoneId };
             set { }
         }
 
@@ -262,7 +262,7 @@ namespace DOL.GS.Keeps
                 .Cast<BTPlayer>()
                 .ToList();
 
-            if(CurrentZone is {ID: 299})
+            if(CurrentZone is {ID: OldThidranki.ZoneId})
                 foreach (var player in alliedPlayersInRange)
                 {
                     ThidrankiParticipationService.PlayerKillsLord(player); //register participation
@@ -275,7 +275,7 @@ namespace DOL.GS.Keeps
 
             if (CurrentRegion.IsFrontier || CurrentRegion.IsRvR)
             {
-                int lordKillXpMobCount = CurrentZone is { ID: 299 }
+                int lordKillXpMobCount = CurrentZone is { ID: OldThidranki.ZoneId }
                     ? ServerProperties.Properties.LORD_THIDRANKI_KILL_XP_MOB_COUNT
                     : ServerProperties.Properties.LORD_KILL_XP_MOB_COUNT;
 

@@ -4,7 +4,7 @@ namespace DOL.GS;
 
 public static class PlayerKillRewardMath
 {
-    public const int ThidrankiZoneId = 299;
+    public const int ThidrankiZoneId = OldThidranki.ZoneId;
     public const double ThidrankiRewardMultiplier = 0.4;
 
     public static double CalculateDamagePercent(double entityDamage, double totalDamage)

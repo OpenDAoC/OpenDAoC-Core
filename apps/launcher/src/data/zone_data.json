@@ -1,12 +1,12 @@
 [
   {
-    "ZoneID": 299,
+    "ZoneID": 5,
     "IsFrontiers": true,
     "ZoneName": "Thidranki",
     "OffsetX": 72,
     "OffsetY": 70,
     "Realm": 0,
-    "RegionID": 238
+    "RegionID": 5
   },
   {
     "ZoneID": 26,

@@ -180,7 +180,7 @@ namespace DOL.GS.Scripts
                                 DbTeleport teleport = new DbTeleport();
                                 teleport.TeleportID = "Thidranki";
                                 teleport.Realm = (int)eRealm.Albion;
-                                teleport.RegionID = 238;
+                                teleport.RegionID = OldThidranki.RegionId;
                                 teleport.X = 554222;
                                 teleport.Y = 635086;
                                 teleport.Z = 5466;
@@ -208,7 +208,7 @@ namespace DOL.GS.Scripts
                                 DbTeleport teleport = new DbTeleport();
                                 teleport.TeleportID = "Thidranki";
                                 teleport.Realm = (int)eRealm.Midgard;
-                                teleport.RegionID = 238;
+                                teleport.RegionID = OldThidranki.RegionId;
                                 teleport.X = 570761;
                                 teleport.Y = 605899;
                                 teleport.Z = 5760;
@@ -235,7 +235,7 @@ namespace DOL.GS.Scripts
                                 DbTeleport teleport = new DbTeleport();
                                 teleport.TeleportID = "Thidranki";
                                 teleport.Realm = (int)eRealm.Hibernia;
-                                teleport.RegionID = 238;
+                                teleport.RegionID = OldThidranki.RegionId;
                                 teleport.X = 533604;
                                 teleport.Y = 599349;
                                 teleport.Z = 5808;

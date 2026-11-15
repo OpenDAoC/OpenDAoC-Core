@@ -207,7 +207,7 @@ namespace DOL.GS
         public void ResetGroupSizeCache() => GroupSizeCache.Reset(this);
 
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        private const ushort THIDRANKI_BATTLEGROUND_ID = 299;
+        private const ushort THIDRANKI_BATTLEGROUND_ID = OldThidranki.ZoneId;
 
         private DbBattleground GetThidrankiBattleground()
         {
@@ -239,7 +239,7 @@ namespace DOL.GS
             get
             {
                 if (CurrentZone == null) return false;
-                if (CurrentRegionID == 238) return false;
+                if (CurrentRegionID == OldThidranki.RegionId) return false;
                 return CurrentZone.IsRvR;
             }
         }
@@ -771,7 +771,7 @@ namespace DOL.GS
         {
             base.OnZoneChanged(oldZone, newZone);
 
-            if (newZone?.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
+            if (newZone?.ID == OldThidranki.ZoneId && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
                 DbBattleground thidrankiBattleground = GetThidrankiBattleground();
                 if (IsOverThidrankiCap(thidrankiBattleground))
@@ -783,7 +783,7 @@ namespace DOL.GS
                 }
             }
 
-            if (newZone?.ZoneRegion?.ID == 238)
+            if (newZone?.ZoneRegion?.ID == OldThidranki.RegionId)
             {
                 // Keep an existing Thidranki bolster across zone boundaries. Ending and
                 // recreating it sends unbolstered and bolstered skill lists back-to-back,
@@ -798,7 +798,7 @@ namespace DOL.GS
                     }
                 }
                 PlayerObjectCache.Clear();
-            } else if (oldZone?.ZoneRegion?.ID == 238)
+            } else if (oldZone?.ZoneRegion?.ID == OldThidranki.RegionId)
             {
                 // HandleZoneChange normally removes this. Keep this fallback for a real
                 // transition out of Thidranki, but retain it when entering eligible OF.
@@ -2504,7 +2504,7 @@ namespace DOL.GS
                     this.BTPlayerType = BTPlayerType.LoadTestWizard;
                 }
 
-                if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
+                if (CurrentZone != null && CurrentZone.ID == OldThidranki.ZoneId && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
                 {
                     DbBattleground thidrankiBattleground = GetThidrankiBattleground();
                     if (IsOverThidrankiCap(thidrankiBattleground))
@@ -2937,7 +2937,7 @@ namespace DOL.GS
                 NeverWasteADropPolicy.Restore(this, potionBuffs);
             }
 
-            if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player
+            if (CurrentZone != null && CurrentZone.ID == OldThidranki.ZoneId && Client.Account.PrivLevel <= (uint)ePrivLevel.Player
                 && this is not Bots.BotPlayer { ReleasingToThidrankiKeep: true })
             {
                 DbBattleground thidrankiBattleground = GetThidrankiBattleground();
@@ -2970,7 +2970,7 @@ namespace DOL.GS
                 PvPKillLogService.QueueLevelUpEvent(this);
             
             DbBattleground thidrankiBattleground = GetThidrankiBattleground();
-            if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player && IsOverThidrankiCap(thidrankiBattleground))
+            if (CurrentZone != null && CurrentZone.ID == OldThidranki.ZoneId && Client.Account.PrivLevel <= (uint)ePrivLevel.Player && IsOverThidrankiCap(thidrankiBattleground))
             {
                 if (_thidrankiRemovalTimer == null)
                 {
@@ -3042,7 +3042,7 @@ namespace DOL.GS
             OnDoAction(EPlayerAction.RealmRankUp, new RealmRankUpEventArgs(Name, RealmLevel, previousRealmLevel, RealmPoints, Realm));
 
             // Check if player is in Thidranki and has exceeded MaxRealmLevel
-            if (CurrentZone != null && CurrentZone.ID == 299)
+            if (CurrentZone != null && CurrentZone.ID == OldThidranki.ZoneId)
             {
                 CheckBattlegroundRealmLevelCap();
             }
@@ -3099,7 +3099,7 @@ namespace DOL.GS
             protected override int OnTick(ECSGameTimer timer)
             {
                 // Check if player left Thidranki
-                if (_owner.CurrentZone == null || _owner.CurrentZone.ID != 299)
+                if (_owner.CurrentZone == null || _owner.CurrentZone.ID != OldThidranki.ZoneId)
                 {
                     Stop();
                     return 0;
@@ -3181,7 +3181,7 @@ namespace DOL.GS
                 _thidrankiRemovalTimer?.Stop();
                 _thidrankiRemovalTimer = null;
 
-                if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
+                if (CurrentZone != null && CurrentZone.ID == OldThidranki.ZoneId && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
                 {
                     DbBattleground thidrankiBattleground = GetThidrankiBattleground();
                     if (IsOverThidrankiCap(thidrankiBattleground))
@@ -3226,7 +3226,7 @@ namespace DOL.GS
             if (inJail)
                 MoveTo(497, jailX, jailY, jailZ, jailHeading);
 
-            if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
+            if (CurrentZone != null && CurrentZone.ID == OldThidranki.ZoneId && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
                 DbBattleground thidrankiBattleground = GetThidrankiBattleground();
                 if (IsOverThidrankiCap(thidrankiBattleground))
@@ -3700,7 +3700,7 @@ namespace DOL.GS
         }
         public virtual void OnChangeRegion(ushort newRegionId)
         {
-            if (newRegionId == 238)
+            if (newRegionId == OldThidranki.RegionId)
             {
                 StopAllEffects(false);
             }
@@ -3710,7 +3710,7 @@ namespace DOL.GS
                 // zone-restricted bolster effect decide whether it remains active
                 // in the destination zone; ending it here happens before the
                 // destination zone is assigned and can corrupt quickbars.
-                if (CurrentRegionID == 238 && newRegionId != 238)
+                if (CurrentRegionID == OldThidranki.RegionId && newRegionId != OldThidranki.RegionId)
                 {
                     StopAllEffects(false);
                 }

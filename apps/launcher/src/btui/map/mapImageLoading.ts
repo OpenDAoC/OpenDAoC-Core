@@ -2,8 +2,11 @@ import { MapZone } from "../../models/MapZone";
 
 export const MAP_BASE_URL = "https://blackthorn-daoc.com/maps";
 
+// Old Thidranki moved from zone 299 to zone 5 with the same terrain, so it reuses the 299 map.
+const MAP_IMAGE_ZONE: Record<number, number> = { 5: 299 };
+
 export const getZoneMapUrl = (zoneId: number) =>
-  `${MAP_BASE_URL}/zone${zoneId.toString().padStart(3, "0")}_2048.webp`;
+  `${MAP_BASE_URL}/zone${(MAP_IMAGE_ZONE[zoneId] ?? zoneId).toString().padStart(3, "0")}_2048.webp`;
 
 export interface ConnectedZoneMaps {
   north: MapZone[];

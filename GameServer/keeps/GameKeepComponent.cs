@@ -649,7 +649,7 @@ namespace DOL.GS.Keeps
 				return;
 
 			// Thidranki uses its own wall toughness setting
-			int toughness = CurrentZone is { ID: 299 } ? Properties.THIDRANKI_WALL_TOUGHNESS : Properties.SET_STRUCTURES_TOUGHNESS;
+			int toughness = CurrentZone is { ID: OldThidranki.ZoneId } ? Properties.THIDRANKI_WALL_TOUGHNESS : Properties.SET_STRUCTURES_TOUGHNESS;
 			GameLiving source = attackData.Attacker;
 			int baseDamage = attackData.Damage;
 			int styleDamage = attackData.StyleDamage;

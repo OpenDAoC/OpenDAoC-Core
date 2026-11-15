@@ -1560,7 +1560,7 @@ namespace DOL.GS.Scripts
         private static readonly GameLocation AlbionHomeLocation = new("Home Alb", (int)ERegion.AlbionMainland, 584285, 477200, 2600);
         private static readonly GameLocation AlbionCityLocation = new("City Alb", 10, 36226, 29820, 7971);
         private static readonly GameLocation AlbionKeepLocation = new("Caer Berkstead", (int)ERegion.AlbionMainland, 584271, 390681, 5848, 2160);
-        private static readonly GameLocation AlbionBattlegroundLocation = new("Old Thidranki Alb", 238, 554222, 635086, 5466, 2069);
+        private static readonly GameLocation AlbionBattlegroundLocation = new("Old Thidranki Alb", OldThidranki.RegionId, 554222, 635086, 5466, 2069);
         private static readonly GameLocation AlbionDarknessFallsLocation = new("DF Alb", 249, 31670, 27908, 22893);
         private static readonly GameLocation AlbionHousingEntranceLocation = new("Housing Entrance Alb", 2, 584736, 561341, 3576, 2268);
         private static readonly GameLocation MidgardHadrianLocation = new("Hadrian Mid", (int)ERegion.AlbionMainland, 655200, 293217, 4879);
@@ -1569,7 +1569,7 @@ namespace DOL.GS.Scripts
         private static readonly GameLocation MidgardHomeLocation = new("Home Mid", (int)ERegion.MidgardMainland, 766811, 669605, 5736);
         private static readonly GameLocation MidgardCityLocation = new("City Mid", 101, 31746, 27429, 8792);
         private static readonly GameLocation MidgardKeepLocation = new("Glenlock Faste", (int)ERegion.MidgardMainland, 707024, 657565, 5184, 2050);
-        private static readonly GameLocation MidgardBattlegroundLocation = new("Old Thidranki Mid", 238, 570761, 605899, 5760, 649);
+        private static readonly GameLocation MidgardBattlegroundLocation = new("Old Thidranki Mid", OldThidranki.RegionId, 570761, 605899, 5760, 649);
         private static readonly GameLocation MidgardDarknessFallsLocation = new("DF Mid", 249, 18584, 18887, 22892);
         private static readonly GameLocation MidgardHousingEntranceLocation = new("Housing Entrance Mid", 102, 526776, 561737, 3634, 3971);
         private static readonly GameLocation HiberniaOdinLocation = new("Odin Hib", (int)ERegion.MidgardMainland, 596055, 581400, 6031);
@@ -1578,7 +1578,7 @@ namespace DOL.GS.Scripts
         private static readonly GameLocation HiberniaHomeLocation = new("Home Hib", (int)ERegion.HiberniaMainland, 334386, 420071, 5184);
         private static readonly GameLocation HiberniaCityLocation = new("City Hib", 201, 34140, 32058, 8047);
         private static readonly GameLocation HiberniaKeepLocation = new("Dun nGed", (int)ERegion.HiberniaMainland, 397316, 399496, 4328, 3030);
-        private static readonly GameLocation HiberniaBattlegroundLocation = new("Old Thidranki Hib", 238, 533604, 599349, 5808, 3530);
+        private static readonly GameLocation HiberniaBattlegroundLocation = new("Old Thidranki Hib", OldThidranki.RegionId, 533604, 599349, 5808, 3530);
         private static readonly GameLocation HiberniaDarknessFallsLocation = new("DF Hib", 249, 46385, 40298, 21357);
         private static readonly GameLocation HiberniaHousingEntranceLocation = new("Housing Entrance Hib", 202, 555117, 526463, 3012, 1045);
 
@@ -2541,7 +2541,7 @@ namespace DOL.GS.Scripts
                                     }
                 
                                     // Get battleground info from database to check restrictions
-                                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(299); // Thidranki BT
+                                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(OldThidranki.ZoneId); // Thidranki BT
                                     if (player.Client.Account.PrivLevel > 1)
                                     {
                                         // Staff members bypass all restrictions
@@ -2672,7 +2672,7 @@ namespace DOL.GS.Scripts
                                     }
 
                                     // Get battleground info from database to check restrictions
-                                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(299); // Thidranki BT
+                                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(OldThidranki.ZoneId); // Thidranki BT
                                     if (player.Client.Account.PrivLevel > 1)
                                     {
                                         // Staff members bypass all restrictions
@@ -2802,7 +2802,7 @@ namespace DOL.GS.Scripts
                                     }
 
                                     // Get battleground info from database to check restrictions
-                                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(299); // Thidranki BT
+                                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(OldThidranki.ZoneId); // Thidranki BT
                                     if (player.Client.Account.PrivLevel > 1)
                                     {
                                         // Staff members bypass all restrictions

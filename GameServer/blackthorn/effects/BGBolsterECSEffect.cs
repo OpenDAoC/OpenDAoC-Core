@@ -26,7 +26,7 @@ namespace DOL.GS
                 return;
 
             ushort newRegionId = newZone?.ZoneRegion?.ID ?? 0;
-            bool isThidranki = newRegionId == 238;
+            bool isThidranki = newRegionId == OldThidranki.RegionId;
             bool isEligibleOldFrontiers = newZone?.IsOF == true &&
                                           (newRegionId == 239 || newRegionId == 240 || newRegionId == 241);
             bool shouldBeActiveInNewZone = isThidranki || isEligibleOldFrontiers;

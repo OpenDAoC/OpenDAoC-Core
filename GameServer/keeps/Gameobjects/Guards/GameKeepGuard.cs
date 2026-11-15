@@ -19,7 +19,7 @@ namespace DOL.GS.Keeps
 	public class GameKeepGuard : GameNPC, IKeepItem
 	{
 		private static new readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        private const ushort THIDRANKI_ZONE_ID = 299;
+        private const ushort THIDRANKI_ZONE_ID = OldThidranki.ZoneId;
         private const int THIDRANKI_RESPAWN_MINUTES = 8;
         private const int THIDRANKI_RESPAWN_VARIANCE_MINUTES = 2;
         private const int GUARD_RESPAWN_RESOURCE_COST = 1;
@@ -85,7 +85,7 @@ namespace DOL.GS.Keeps
 
         public override void ProcessDeath(GameObject killer, PerformanceMeasurer measurer = null)
         {
-            if(CurrentZone is {ID: 299})
+            if(CurrentZone is {ID: OldThidranki.ZoneId})
                 foreach (var player in XPGainers.Keys.OfType<BTPlayer>().ToList())
                 {
                     ThidrankiParticipationService.PlayerKillsGuard(player); //register participation
@@ -1283,7 +1283,7 @@ namespace DOL.GS.Keeps
 
         protected virtual void SetRespawnTime()
         {
-            // Thidranki (zone 299) has a shorter respawn time than other keeps
+            // Old Thidranki has a shorter respawn time than other keeps
             int baseRespawnMinutes;
             int varianceMinutes;
 

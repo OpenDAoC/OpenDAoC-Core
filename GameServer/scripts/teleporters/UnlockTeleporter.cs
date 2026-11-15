@@ -761,7 +761,7 @@ namespace DOL.GS.Scripts
                                 {
                                     TeleportID = "Thidranki",
                                     Realm = (int)eRealm.Albion,
-                                    RegionID = 238,
+                                    RegionID = OldThidranki.RegionId,
                                     X = 554222,
                                     Y = 635086,
                                     Z = 5466,
@@ -938,7 +938,7 @@ namespace DOL.GS.Scripts
                                 {
                                     TeleportID = "Thidranki",
                                     Realm = (int)eRealm.Midgard,
-                                    RegionID = 238,
+                                    RegionID = OldThidranki.RegionId,
                                     X = 570761,
                                     Y = 605899,
                                     Z = 5760,
@@ -1116,7 +1116,7 @@ namespace DOL.GS.Scripts
                                 {
                                     TeleportID = "Thidranki",
                                     Realm = (int)eRealm.Hibernia,
-                                    RegionID = 238,
+                                    RegionID = OldThidranki.RegionId,
                                     X = 533604,
                                     Y = 599349,
                                     Z = 5808,

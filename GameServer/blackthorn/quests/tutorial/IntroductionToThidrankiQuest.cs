@@ -100,12 +100,12 @@ public IntroductionToThidrankiQuest(GamePlayer questingPlayer, DbCharacterXRewar
 
         internal static bool IsInThidranki(GamePlayer player)
         {
-            return player?.CurrentRegionID == 238 || player?.CurrentZone?.ID == 299;
+            return player?.CurrentRegionID == OldThidranki.RegionId || player?.CurrentZone?.ID == OldThidranki.ZoneId;
         }
 
         internal static DbBattleground GetThidrankiBattleground()
         {
-            return GameServer.KeepManager?.GetBattleground(299);
+            return GameServer.KeepManager?.GetBattleground(OldThidranki.ZoneId);
         }
 
         internal static void SendThidrankiIntroduction(GamePlayer player, GameNPC healer)

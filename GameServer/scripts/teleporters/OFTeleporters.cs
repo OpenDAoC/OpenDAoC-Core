@@ -280,11 +280,11 @@ namespace DOL.GS.Scripts
                                     break;
                                 case BattlegroundsID:
                                     // Get battleground info from database to check restrictions
-                                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(299); // Thidranki BT
+                                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(OldThidranki.ZoneId); // Thidranki BT
                                     if (player.Client.Account.PrivLevel > 1)
                                     {
                                         // Staff members bypass all restrictions
-                                        PortLocation = new GameLocation("Old Thidranki Alb", 238, 554222, 635086, 5466, 2069);
+                                        PortLocation = new GameLocation("Old Thidranki Alb", OldThidranki.RegionId, 554222, 635086, 5466, 2069);
                                     }
                                     else if (battleground != null)
                                     {
@@ -292,7 +292,7 @@ namespace DOL.GS.Scripts
                                         if (player.Level >= battleground.MinLevel && player.Level <= battleground.MaxLevel &&
                                             player.RealmLevel <= battleground.MaxRealmLevel)
                                         {
-                                            PortLocation = new GameLocation("Old Thidranki Alb", 238, 554222, 635086, 5466, 2069);
+                                            PortLocation = new GameLocation("Old Thidranki Alb", OldThidranki.RegionId, 554222, 635086, 5466, 2069);
                                         }
                                         else
                                         {
@@ -405,18 +405,18 @@ namespace DOL.GS.Scripts
                                     break;
                                 case BattlegroundsID:
                                     // Get battleground info from database to check restrictions
-                                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(299); // Thidranki BT
+                                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(OldThidranki.ZoneId); // Thidranki BT
                                     if (player.Client.Account.PrivLevel > 1)
                                     {
                                         // Staff members bypass all restrictions
-                                        PortLocation = new GameLocation("Old Thidranki Mid", 238, 570761, 605899, 5760, 649);
+                                        PortLocation = new GameLocation("Old Thidranki Mid", OldThidranki.RegionId, 570761, 605899, 5760, 649);
                                     }
                                     else if (battleground != null)
                                     {
                                         // Check level and realm rank restrictions from battleground table
                                         if (player.Level >= battleground.MinLevel && player.Level <= battleground.MaxLevel && player.RealmLevel <= battleground.MaxRealmLevel)
                                         {
-                                            PortLocation = new GameLocation("Old Thidranki Mid", 238, 570761, 605899, 5760, 649);
+                                            PortLocation = new GameLocation("Old Thidranki Mid", OldThidranki.RegionId, 570761, 605899, 5760, 649);
                                         }
                                         else
                                         {
@@ -529,11 +529,11 @@ namespace DOL.GS.Scripts
                                     break;
                                 case BattlegroundsID:
                                     // Get battleground info from database to check restrictions
-                                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(299); // Thidranki BT
+                                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(OldThidranki.ZoneId); // Thidranki BT
                                     if (player.Client.Account.PrivLevel > 1)
                                     {
                                         // Staff members bypass all restrictions
-                                        PortLocation = new GameLocation("Old Thidranki Hib", 238, 533604, 599349, 5808, 3530);
+                                        PortLocation = new GameLocation("Old Thidranki Hib", OldThidranki.RegionId, 533604, 599349, 5808, 3530);
                                     }
                                     else if (battleground != null)
                                     {
@@ -541,7 +541,7 @@ namespace DOL.GS.Scripts
                                         if (player.Level >= battleground.MinLevel && player.Level <= battleground.MaxLevel &&
                                             player.RealmLevel <= battleground.MaxRealmLevel)
                                         {
-                                            PortLocation = new GameLocation("Old Thidranki Hib", 238, 533604, 599349, 5808, 3530);
+                                            PortLocation = new GameLocation("Old Thidranki Hib", OldThidranki.RegionId, 533604, 599349, 5808, 3530);
                                         }
                                         else
                                         {

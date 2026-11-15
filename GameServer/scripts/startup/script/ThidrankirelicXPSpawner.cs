@@ -13,7 +13,7 @@ namespace DOL.GS.Scripts
         private static readonly Logger log = LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod()?.DeclaringType);
         private const bool SPAWN_ENABLED = false;
 
-        private const ushort THIDRANKI_REGION = 238;
+        private const ushort THIDRANKI_REGION = OldThidranki.RegionId;
         // Global locs
         private const int RELIC_X = 549089;
         private const int RELIC_Y = 620851;

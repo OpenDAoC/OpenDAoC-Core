@@ -23,7 +23,7 @@ namespace DOL.GS.Spells
                 return false;
 
             // Prevent use in RvR zones, or Thidranki (except on PvE servers), unless inside a border keep area
-            if (player.CurrentZone != null && (player.CurrentZone.IsRvR || player.CurrentZone.ID == 299) && !BorderKeeps.IsPlayerInBorderKeepArea(player))
+            if (player.CurrentZone != null && (player.CurrentZone.IsRvR || player.CurrentZone.ID == OldThidranki.ZoneId) && !BorderKeeps.IsPlayerInBorderKeepArea(player))
             {
                 if (GameServer.Instance.Configuration.ServerType != EGameServerType.GST_PvE)
                 {

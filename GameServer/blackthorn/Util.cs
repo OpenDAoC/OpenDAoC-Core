@@ -144,7 +144,7 @@ namespace DOL.GS
             }
             switch (regionId)
             {
-                case 299: // thidranki
+                case OldThidranki.ZoneId: // old thidranki bt
                 case 249: //df
                 //case 245: //hall of corrupt old
                 case 246: //dodens gruva 

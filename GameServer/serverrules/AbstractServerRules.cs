@@ -28,7 +28,7 @@ namespace DOL.GS.ServerRules
 {
     public abstract class AbstractServerRules : IServerRules
     {
-        private const int ThidrankiZoneId = 299;
+        private const int ThidrankiZoneId = OldThidranki.ZoneId;
         private const double ThidrankiPvpRewardMultiplier = 0.4;
         private const double MAX_NON_PLAYER_DAMAGE_RATIO_FOR_1V1 = 0.20;
 
@@ -57,9 +57,9 @@ namespace DOL.GS.ServerRules
 
         public virtual int GetGroupCap(GameLiving leader, GameLiving playerToInvite)
         {
-            if (leader != null && leader.CurrentRegionID == 238)
+            if (leader != null && leader.CurrentRegionID == OldThidranki.RegionId)
                 return Properties.GROUP_MAX_MEMBER_THIDRANKI;
-            if (playerToInvite != null && playerToInvite.CurrentRegionID == 238)
+            if (playerToInvite != null && playerToInvite.CurrentRegionID == OldThidranki.RegionId)
                 return Properties.GROUP_MAX_MEMBER_THIDRANKI;
 
             return Properties.GROUP_MAX_MEMBER;

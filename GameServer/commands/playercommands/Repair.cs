@@ -371,7 +371,7 @@ namespace DOL.GS.Commands
 
 					if (repairedZone != null)
 					{
-						if (repairedZone.ID == 299)
+						if (repairedZone.ID == OldThidranki.ZoneId)
 						{
 							ThidrankiParticipationService.PlayerRepairsWall(btPlayer);
 							ThidrankiParticipationService.AwardExtraContribution(btPlayer, siegeMastery);

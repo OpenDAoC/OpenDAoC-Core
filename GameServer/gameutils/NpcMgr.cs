@@ -56,7 +56,7 @@ namespace DOL.GS
                     //log.Info($"Add NPC {npc.Name} to {npc.CurrentZone.Description}");
                     AddToZoneIndex(npc, npc.CurrentZone);
 
-                    if (npc.CurrentZone.IsRvR && npc.CurrentRegionID != 238 && npc.CurrentRegionID != 249)
+                    if (npc.CurrentZone.IsRvR && npc.CurrentRegionID != OldThidranki.RegionId && npc.CurrentRegionID != 249)
                         m_frontiersNPCs.TryAdd(npc, Present);
                 }
             }
@@ -167,7 +167,7 @@ namespace DOL.GS
                 {
                     AddToZoneIndex(npc, newZone);
 
-                    if (newZone.IsRvR && npc.CurrentRegionID != 238 && npc.CurrentRegionID != 249)
+                    if (newZone.IsRvR && npc.CurrentRegionID != OldThidranki.RegionId && npc.CurrentRegionID != 249)
                         m_frontiersNPCs.TryAdd(npc, Present);
                     else
                         m_frontiersNPCs.TryRemove(npc, out _);

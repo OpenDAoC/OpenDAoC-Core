@@ -18,7 +18,7 @@ namespace DOL.GS
         public const string NamedKillType = "namedkill";
         public const string ZoneTomeType = "zonetome";
         private const string ZoneTomeKeyPrefix = "zonedb_";
-        private const ushort ThidrankiRegionId = 238;
+        private const ushort ThidrankiRegionId = OldThidranki.RegionId;
         private const string AlbionFallbackRedeemerId = "85b3468b-5b92-4c69-80fa-790bf0ae3d22";
         private const string MidgardFallbackRedeemerId = "6d2f9921-babf-47b4-958d-a7665f1c745d";
         private const string HiberniaFallbackRedeemerId = "83399ca6-2b90-47e0-aceb-cf271c450cab";

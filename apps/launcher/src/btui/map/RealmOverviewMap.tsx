@@ -7,6 +7,7 @@ import UIMapMarker, {
   serviceMarkerTypes,
 } from "../components/MapMarker";
 import LazyZoneImage from "./LazyZoneImage";
+import { getZoneMapUrl } from "./mapImageLoading";
 import { OVERVIEW_MARKER_LABEL_MIN_ZOOM } from "./MapConstants";
 import { isMarkerNameVisible } from "./markerSettings";
 import { CursorLoc, MapCursorLocDisplay } from "./MapCursorLoc";
@@ -224,12 +225,11 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
 
     const zoneLayouts = zonesToShow.map((zone: any) => {
       const { x, y } = computePos(zone);
-      const idStr = String(zone.ZoneID).padStart(3, "0");
       return {
         zone,
         x,
         y,
-        imageUrl: `https://blackthorn-daoc.com/maps/zone${idStr}_2048.webp`,
+        imageUrl: getZoneMapUrl(zone.ZoneID),
       };
     });
 

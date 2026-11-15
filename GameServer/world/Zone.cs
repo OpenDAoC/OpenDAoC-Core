@@ -156,7 +156,7 @@ namespace DOL.GS
                     case 251://murdaigean
                     case 252://thidranki (not BT's Thidranki)
                     case 253://abermenai
-                    case 299://old thidranki bt
+                    case OldThidranki.ZoneId: // old thidranki bt
                     case 249://darkness falls
                     case 276://marfach caverns
                     case 277://hall of the corrupt
@@ -208,7 +208,7 @@ namespace DOL.GS
                     case 251://murdaigean
                     case 252://thidranki
                     case 253://abermenai
-                    case 299://old thidranki bt
+                    case OldThidranki.ZoneId: // old thidranki bt
                         return true;
                     default:
                         return false;

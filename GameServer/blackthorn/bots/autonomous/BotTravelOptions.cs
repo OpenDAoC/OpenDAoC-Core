@@ -168,7 +168,7 @@ namespace DOL.GS.Bots
             Zone zone = first.CurrentZone;
             if (region == null || zone == null || region.IsInstance || region.ID == 497)
                 return null;
-            if ((zone.IsRvR || zone.ID == 299) && GameServer.Instance.Configuration.ServerType != EGameServerType.GST_PvE)
+            if ((zone.IsRvR || zone.ID == OldThidranki.ZoneId) && GameServer.Instance.Configuration.ServerType != EGameServerType.GST_PvE)
                 return null;
 
             WorldPoint bind = new((ushort) first.BindRegion, new Vector3(first.BindXpos, first.BindYpos, first.BindZpos), "bind");

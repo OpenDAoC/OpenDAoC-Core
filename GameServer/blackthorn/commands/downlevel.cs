@@ -54,7 +54,7 @@ namespace DOL.GS.Commands
             if (player == null)
                 return;
 
-            if (client.Player.CurrentRegionID == 238)
+            if (client.Player.CurrentRegionID == OldThidranki.RegionId)
             {
                 client.Player.Out.SendMessage("This command is disabled in Thidranki", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 return;

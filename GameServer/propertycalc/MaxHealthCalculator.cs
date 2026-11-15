@@ -72,7 +72,7 @@ namespace DOL.GS.PropertyCalc
                         return Properties.RELIC_DOORS_HEALTH;
 
                     // Thidranki uses its own door health setting
-                    int doorBaseHealth = keepDoor.CurrentZone is { ID: 299 } ? Properties.THIDRANKI_DOORS_BASE_HEALTH : Properties.KEEP_DOORS_BASE_HEALTH;
+                    int doorBaseHealth = keepDoor.CurrentZone is { ID: OldThidranki.ZoneId } ? Properties.THIDRANKI_DOORS_BASE_HEALTH : Properties.KEEP_DOORS_BASE_HEALTH;
                     int baseHealth = gameKeep.BaseLevel * doorBaseHealth;
                     baseHealth += (int) (baseHealth * (gameKeep.Level - 1) * Properties.KEEP_DOORS_HEALTH_UPGRADE_MODIFIER);
                     return baseHealth;

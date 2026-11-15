@@ -4736,7 +4736,7 @@ namespace DOL.GS
 					//higher level mobs, longer respawn
 					spawnSeconds *= 2;
 				}
-				if (CurrentRegionID == 238)
+				if (CurrentRegionID == OldThidranki.RegionId)
 				{
 					spawnSeconds *= 2;
 				}

@@ -10,7 +10,7 @@
      speed="200"
      guild="Muster of the Proving Field"
      thinkInterval="2000">
-    <spawn regionId="238" x="534940" y="601060" z="5739" heading="3600" />
+    <spawn regionId="5" x="534940" y="601060" z="5739" heading="3600" />
     <equipment>
         <item slot="RightHandWeapon" model="447" color="0" />
         <item slot="HeadArmor" model="838" color="0" />

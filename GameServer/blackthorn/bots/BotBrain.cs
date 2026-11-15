@@ -1910,7 +1910,7 @@ namespace DOL.GS.Bots
 
         internal static bool IsOverBattlegroundCap(GamePlayer bot)
         {
-            DbBattleground battleground = GameServer.KeepManager.GetBattleground(bot.CurrentZone?.ID == 299 ? (ushort)299 : bot.CurrentRegionID);
+            DbBattleground battleground = GameServer.KeepManager.GetBattleground(bot.CurrentZone?.ID == OldThidranki.ZoneId ? OldThidranki.ZoneId : bot.CurrentRegionID);
             return battleground != null && (bot.Level > battleground.MaxLevel || bot.RealmLevel > battleground.MaxRealmLevel);
         }
 

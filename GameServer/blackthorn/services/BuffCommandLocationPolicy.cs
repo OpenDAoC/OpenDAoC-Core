@@ -66,7 +66,7 @@ namespace DOL.GS
             }
 
             // Thidranki: portal keeps only.
-            if (player.CurrentRegion.ID == 238)
+            if (player.CurrentRegion.ID == OldThidranki.RegionId)
                 return IsNearPortalKeep(player, keepManager);
 
             return true;

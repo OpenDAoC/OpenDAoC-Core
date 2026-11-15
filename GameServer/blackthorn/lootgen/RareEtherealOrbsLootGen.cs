@@ -45,7 +45,7 @@ namespace DOL.GS
             if (killArgs.Target is not GamePlayer victim)
                 return;
 
-            if (killer.CurrentRegionID != 238 || victim.CurrentRegionID != 238)
+            if (killer.CurrentRegionID != OldThidranki.RegionId || victim.CurrentRegionID != OldThidranki.RegionId)
                 return;
 
             if (!GroupHasRelic(killer))
@@ -142,7 +142,7 @@ namespace DOL.GS
                         break;
                 }
 
-                bool isThidrankiKeepGuard = mob is GameKeepGuard && mob.CurrentZone is { ID: 299 };
+                bool isThidrankiKeepGuard = mob is GameKeepGuard && mob.CurrentZone is { ID: OldThidranki.ZoneId };
                 bool isThidrankiKeepLord = isThidrankiKeepGuard && mob is GuardLord;
 
                 if (isThidrankiKeepLord)

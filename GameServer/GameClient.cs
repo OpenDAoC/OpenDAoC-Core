@@ -67,7 +67,7 @@ namespace DOL.GS
                 // [BT] stuff
                 if (Player != null && value == eClientState.Playing)
                 {
-                    if (Player.CurrentRegionID == 238)
+                    if (Player.CurrentRegionID == OldThidranki.RegionId)
                     {
                         IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
                         if (handler != null)

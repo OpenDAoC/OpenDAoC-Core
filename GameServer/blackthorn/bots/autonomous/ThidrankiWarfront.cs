@@ -17,7 +17,7 @@ namespace DOL.GS.Bots
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        internal const ushort Region = 238;
+        internal const ushort Region = OldThidranki.RegionId;
         private const int MinBotsForRaid = 4;
         private const int RallyDistance = 3000;
         private const long RaidTimeoutMilliseconds = 20 * 60_000;

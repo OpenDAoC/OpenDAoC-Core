@@ -1,10 +1,10 @@
 {
   "0": {
-    "RegionID": 238,
+    "RegionID": 5,
     "RegionName": "Frontiers",
     "Zones": [
       {
-        "ZoneID": 299,
+        "ZoneID": 5,
         "IsFrontiers": true,
         "ZoneName": "Thidranki",
         "OffsetX": 72,

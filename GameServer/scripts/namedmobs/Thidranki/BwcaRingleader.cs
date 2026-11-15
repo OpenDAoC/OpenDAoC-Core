@@ -14,8 +14,8 @@ namespace DOL.GS.Scripts
     /// </summary>
     public sealed class BwcaRingleader : GameNPC
     {
-        private const ushort THIDRANKI_REGION = 238;
-        private const ushort THIDRANKI_ZONE = 299;
+        private const ushort THIDRANKI_REGION = OldThidranki.RegionId;
+        private const ushort THIDRANKI_ZONE = OldThidranki.ZoneId;
         private const bool SPAWN_ENABLED = true;
 
         // Replace these placeholders with the final realm-specific coordinates.

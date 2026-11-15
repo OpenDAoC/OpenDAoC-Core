@@ -94,7 +94,7 @@ namespace DOL.GS
         }
         public override void OnStartEffect()
         {
-            if (OwnerPlayer.CurrentRegionID == 238)
+            if (OwnerPlayer.CurrentRegionID == OldThidranki.RegionId)
             {
                 OwnerPlayer.DownLevelTo = 0;
                 return;

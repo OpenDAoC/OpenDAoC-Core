@@ -79,7 +79,7 @@ namespace DOL.GS.Commands
             string midKeeps = string.Empty;
             string hibKeeps = string.Empty;
             ICollection<AbstractGameKeep> keepList = GameServer.KeepManager.GetFrontierKeeps();
-            ICollection<AbstractGameKeep> thidKeepList = GameServer.KeepManager.GetKeepsOfRegion(238);
+            ICollection<AbstractGameKeep> thidKeepList = GameServer.KeepManager.GetKeepsOfRegion(OldThidranki.RegionId);
             ICollection<AbstractGameKeep> albKeepList = GameServer.KeepManager.GetKeepsOfRegion(239);
             ICollection<AbstractGameKeep> midKeepList = GameServer.KeepManager.GetKeepsOfRegion(240);
             ICollection<AbstractGameKeep> hibKeepList = GameServer.KeepManager.GetKeepsOfRegion(241);
@@ -87,7 +87,7 @@ namespace DOL.GS.Commands
             foreach (AbstractGameKeep keep in thidKeepList)
             {
                 if (keep.IsPortalKeep) continue;
-                if (keep.CurrentZone?.ID != 299) continue;
+                if (keep.CurrentZone?.ID != OldThidranki.ZoneId) continue;
                 if (keep.Name.ToLower().Contains("myrddin") || keep.Name.ToLower().Contains("excalibur") || keep.Name.ToLower().Contains("braemar"))
                     continue;
 
