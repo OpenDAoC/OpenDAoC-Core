@@ -31,6 +31,40 @@ interface UseQuestLogicProps {
   setOverrideMapZone: (zone: MapZone | undefined) => void;
 }
 
+// Toggled heatmaps outlive the map window. A companion window is destroyed
+// when the player closes it (the in-game CEF window is only hidden), so the
+// toggles are kept per character in localStorage and read back on reopen.
+const HEATMAP_STORAGE_PREFIX = "btuiMapHeatmaps:";
+
+export const getHeatmapStorageKey = (playerName?: string) => {
+  const normalized =
+    typeof playerName === "string" ? playerName.trim().toLowerCase() : "";
+  return normalized
+    ? `${HEATMAP_STORAGE_PREFIX}${encodeURIComponent(normalized)}`
+    : null;
+};
+
+const readStoredHeatmapQuestIds = (key: string | null): number[] => {
+  if (!key) return [];
+  try {
+    const parsed = JSON.parse(localStorage.getItem(key) ?? "[]");
+    return Array.isArray(parsed)
+      ? parsed.filter((id): id is number => Number.isInteger(id))
+      : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeStoredHeatmapQuestIds = (key: string, questIds: number[]) => {
+  try {
+    if (questIds.length) localStorage.setItem(key, JSON.stringify(questIds));
+    else localStorage.removeItem(key);
+  } catch {
+    // Best effort: the toggles just won't survive a window close.
+  }
+};
+
 interface QuestMarkerSourceVersion {
   signature: string;
   version: number;
@@ -157,7 +191,30 @@ export const useQuestLogic = ({
   const [questMarkersByQuestId, setQuestMarkersByQuestId] = useState<
     Record<number, MapMarker[]>
   >({});
-  const [heatmapQuestIds, setHeatmapQuestIds] = useState<number[]>([]);
+  const heatmapStorageKey = getHeatmapStorageKey(playerInfo?.name);
+  const [heatmapQuestIds, setHeatmapQuestIds] = useState<number[]>(() =>
+    readStoredHeatmapQuestIds(heatmapStorageKey),
+  );
+  // The character the current toggles belong to. It is adjusted during render,
+  // not in an effect, so no commit ever pairs one character's toggles with
+  // another's storage key. Until a character is known nothing is written: a
+  // window opening before playerInfo arrives must not wipe the stored set.
+  const [heatmapOwnerKey, setHeatmapOwnerKey] = useState(heatmapStorageKey);
+  if (heatmapStorageKey && heatmapStorageKey !== heatmapOwnerKey) {
+    const stored = readStoredHeatmapQuestIds(heatmapStorageKey);
+    // Toggles made before the character was known join that character's set;
+    // a swap to another character replaces them with that character's own.
+    setHeatmapQuestIds((prev) =>
+      heatmapOwnerKey
+        ? stored
+        : [...stored, ...prev.filter((id) => !stored.includes(id))],
+    );
+    setHeatmapOwnerKey(heatmapStorageKey);
+  }
+  useEffect(() => {
+    if (heatmapOwnerKey)
+      writeStoredHeatmapQuestIds(heatmapOwnerKey, heatmapQuestIds);
+  }, [heatmapQuestIds, heatmapOwnerKey]);
   // Previewing is deliberately separate from selected/toggled state: list
   // hover must neither navigate the map nor change a player's enabled clouds.
   const [hoveredQuestId, setHoveredQuestId] = useState<number | undefined>();

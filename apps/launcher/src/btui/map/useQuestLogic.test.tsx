@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { MapMarker, Quest } from "../../models/Quest";
 import { getQuestMapMarkers } from "../api/player";
@@ -11,6 +11,11 @@ vi.mock("../api/player", () => ({
 }));
 
 const getQuestMapMarkersMock = vi.mocked(getQuestMapMarkers);
+
+// Heatmap toggles persist in localStorage; keep each test's toggles its own.
+beforeEach(() => {
+  localStorage.clear();
+});
 
 const deferred = <T,>() => {
   let resolve!: (value: T) => void;
@@ -289,5 +294,66 @@ describe("useQuestLogic heatmap release", () => {
     rerender({ quests: [{ ...held, isFinished: true }] });
 
     expect(result.current.heatmapQuestIds).toEqual([]);
+  });
+});
+
+describe("useQuestLogic heatmap persistence", () => {
+  const held = liveQuest(7, [heatmapMarker("held", 7, 1)]);
+  const other = liveQuest(8, [heatmapMarker("other", 8, 1)]);
+  const props = (name: string | undefined) => ({
+    quests: [held, other],
+    onlyShowMyQuests: false,
+    playerInfo: name ? { name } : undefined,
+    playerMarker: undefined,
+    realmXZones: [],
+    currentMapZoneId: 1,
+    setOverrideMapZone: vi.fn(),
+  });
+
+  it("keeps toggled heatmaps when the map window is closed and reopened", () => {
+    const first = renderHook(() => useQuestLogic(props("Sidnne")));
+    act(() => first.result.current.toggleQuestHeatmap(held));
+    // A companion close destroys the window, unmounting the whole map.
+    first.unmount();
+
+    const reopened = renderHook(() => useQuestLogic(props("Sidnne")));
+    expect(reopened.result.current.heatmapQuestIds).toEqual([held.id]);
+  });
+
+  it("restores toggles once the character arrives after the window opens", () => {
+    const first = renderHook(() => useQuestLogic(props("Sidnne")));
+    act(() => first.result.current.toggleQuestHeatmap(held));
+    first.unmount();
+
+    const reopened = renderHook(
+      ({ name }: { name?: string }) => useQuestLogic(props(name)),
+      { initialProps: { name: undefined as string | undefined } },
+    );
+    expect(reopened.result.current.heatmapQuestIds).toEqual([]);
+    reopened.rerender({ name: "Sidnne" });
+    expect(reopened.result.current.heatmapQuestIds).toEqual([held.id]);
+  });
+
+  it("keeps each character's toggles apart", () => {
+    const hook = renderHook(
+      ({ name }: { name: string }) => useQuestLogic(props(name)),
+      { initialProps: { name: "Sidnne" } },
+    );
+    act(() => hook.result.current.toggleQuestHeatmap(held));
+    hook.rerender({ name: "Alt" });
+    expect(hook.result.current.heatmapQuestIds).toEqual([]);
+    act(() => hook.result.current.toggleQuestHeatmap(other));
+    hook.rerender({ name: "Sidnne" });
+    expect(hook.result.current.heatmapQuestIds).toEqual([held.id]);
+  });
+
+  it("forgets toggles the player cleared", () => {
+    const first = renderHook(() => useQuestLogic(props("Sidnne")));
+    act(() => first.result.current.toggleQuestHeatmap(held));
+    act(() => first.result.current.clearQuestHeatmaps());
+    first.unmount();
+
+    const reopened = renderHook(() => useQuestLogic(props("Sidnne")));
+    expect(reopened.result.current.heatmapQuestIds).toEqual([]);
   });
 });
