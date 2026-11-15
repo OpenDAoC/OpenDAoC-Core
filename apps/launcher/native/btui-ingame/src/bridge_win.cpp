@@ -5156,6 +5156,10 @@ std::vector<std::string> g_draw_dump;
 // "first back-buffer EndScene after the UI update", which flashed: other full back-buffer passes can
 // come before the world scene and the world then covered BTUI. Where the UI pass does not run
 // (loading screens, character select) BTUI is drawn at every back-buffer EndScene instead.
+// With btmod's D3D worker (btui_stats_panel d3d-queue) the game thread only records D3D calls and
+// EndScene runs on the worker. Drawing here on the game thread then deadlocks once zoning ends:
+// DrawSurfaces' state block Apply holds the device lock while btmod's Sync waits for the worker, and
+// the worker waits for that lock. So the UI-scene draw only runs on the thread that runs EndScene.
 using VoidFn = void(__cdecl*)();
 constexpr std::uintptr_t kNativeUiDrawVa = 0x0047e64aU;
 constexpr std::uintptr_t kUiSceneBeginVa = 0x00575ff7U;
@@ -5163,7 +5167,8 @@ VoidFn g_native_ui_draw_original{};
 VoidFn g_ui_scene_begin_original{};
 IDirect3DDevice9* g_last_device{};
 int g_native_ui_depth{};
-ULONGLONG g_ui_pass_draw_tick{};
+std::atomic<ULONGLONG> g_ui_pass_draw_tick{};
+std::atomic<DWORD> g_end_scene_thread{};
 
 void __cdecl NativeUiDrawHook()
 {
@@ -5175,10 +5180,12 @@ void __cdecl NativeUiDrawHook()
 void __cdecl UiSceneBeginHook()
 {
     g_ui_scene_begin_original();
-    if (g_native_ui_depth <= 0 || g_last_device == nullptr || !IsPrimaryBackBuffer(g_last_device)) return;
+    if (g_native_ui_depth <= 0 || g_last_device == nullptr) return;
+    if (g_end_scene_thread.load(std::memory_order_acquire) != GetCurrentThreadId()) return;
+    if (!IsPrimaryBackBuffer(g_last_device)) return;
     if (g_draw_dump_recording) g_draw_dump.push_back("---- BTUI (native UI scene) ----");
     DrawSurfaces(g_last_device);
-    g_ui_pass_draw_tick = GetTickCount64();
+    g_ui_pass_draw_tick.store(GetTickCount64(), std::memory_order_release);
 }
 
 // ---- One-frame draw-call recorder (diagnostics) --------------------------
@@ -5311,8 +5318,10 @@ HRESULT WINAPI EndSceneHook(IDirect3DDevice9* device)
         btui::chat_profile::Frame();
 #endif
         g_last_device = device;
-        // In the world BTUI is drawn inside the native UI scene (UiSceneBeginHook).
-        const bool ui_pass_active = g_ui_pass_draw_tick != 0 && GetTickCount64() - g_ui_pass_draw_tick < 250;
+        g_end_scene_thread.store(GetCurrentThreadId(), std::memory_order_release);
+        // In the world BTUI is drawn inside the native UI scene (UiSceneBeginHook) when that runs on this thread.
+        const ULONGLONG ui_pass_tick = g_ui_pass_draw_tick.load(std::memory_order_acquire);
+        const bool ui_pass_active = ui_pass_tick != 0 && GetTickCount64() - ui_pass_tick < 250;
         if (!ui_pass_active)
         {
             if (g_draw_dump_recording) g_draw_dump.push_back("---- BTUI ----");
