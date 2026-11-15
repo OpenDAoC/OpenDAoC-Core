@@ -3,14 +3,12 @@ import type { ReactNode } from "react";
 import Tooltip from "rc-tooltip";
 import "./../shared.css";
 import "./../components/tooltip.css";
-import {
-  PropertyOption,
-  eProperty,
-  getItemImageUrl2,
-  getPropertiesForRealm,
-} from "../../util";
+import { PropertyOption, eProperty, getItemImageUrl2 } from "../../util";
 import propertyData from "../../data/property_data.json";
-import { usePlayerRealm } from "../components/PlayerInfoProvider";
+import {
+  usePlayerInfo,
+  usePlayerRealm,
+} from "../components/PlayerInfoProvider";
 import DAoCCheckbox from "../components/DAoCCheckbox";
 import {
   BTChip,
@@ -57,9 +55,10 @@ import { calculateBonusTypeUtility } from "../craftorder/craftData";
 import {
   REFORGE_DEFAULT_ITEM_LEVEL,
   canReforgeProperty,
-  getReforgeLineCap,
+  getReforgeEditorLineCap,
+  getReforgePropertyOptions,
+  type ReforgeBase,
   isCategoryAllSkillsProperty,
-  isKeepReforgeProperty,
 } from "./reforgeRules";
 
 const PANEL_CLASSES =
@@ -104,12 +103,6 @@ const HELP_STEPS = [
   "Extraction Crafters hand extracted skins and glow patterns to a keep lord to build a repertoire there, and can apply any look in it to an item reforging at that keep.",
 ];
 
-function getPropertyOptions(realm: number) {
-  return getPropertiesForRealm(realm)
-    .filter(({ name }) => isKeepReforgeProperty(name))
-    .sort((a, b) => a.value.localeCompare(b.value));
-}
-
 /** A line can already hold another realm's property (an order placed before a
  *  realm transfer, say). Keep it selectable so the select never renders blank. */
 function withCurrentProperty(options: PropertyOption[], property: number) {
@@ -142,25 +135,14 @@ function formatStatusName(statusName?: string) {
     .trim();
 }
 
-function sanitizeStatValue(
-  value: string | number,
-  property: number,
-  itemLevel?: number,
-) {
-  const numberValue = Math.trunc(Number(value));
-  if (!Number.isFinite(numberValue)) return 0;
-  return Math.min(
-    getReforgeLineCap(property, itemLevel),
-    Math.max(0, numberValue),
-  );
-}
-
 function withDefaultStatLocks(lines?: KeepReforgeStatLine[]) {
   return (lines || []).map((line) => ({
     ...line,
-    locked: isCategoryAllSkillsProperty(line.property)
-      ? false
-      : (line.locked ?? false),
+    locked:
+      isCategoryAllSkillsProperty(line.property) ||
+      line.property === eProperty.AllSkills
+        ? false
+        : (line.locked ?? false),
   }));
 }
 
@@ -313,10 +295,7 @@ function SectionHeader({
 
 export default function KeepReforgePanel() {
   const playerRealm = usePlayerRealm();
-  const propertyOptions = useMemo(
-    () => getPropertyOptions(playerRealm),
-    [playerRealm],
-  );
+  const { playerInfo } = usePlayerInfo();
   const useMock =
     new URLSearchParams(window.location.search).get("mock") === "1";
   const [tab, setTab] = useState<ReforgeTab>("inventory");
@@ -345,6 +324,41 @@ export default function KeepReforgePanel() {
     selectedOrder?.itemLevel ??
     selectedItem?.level ??
     REFORGE_DEFAULT_ITEM_LEVEL;
+
+  const reforgeBase = useMemo<ReforgeBase>(
+    () => ({
+      utility:
+        selectedOrder?.originalUtility ?? Number(selectedItem?.utility || 0),
+      bonuses: selectedOrder
+        ? (selectedOrder.originalStats ?? []).map((line) => ({
+            type: line.property,
+            value: line.value,
+          }))
+        : getItemStatLines(selectedItem).map((line) => ({
+            type: line.property,
+            value: line.value,
+          })),
+    }),
+    [selectedItem, selectedOrder],
+  );
+  const propertyOptions = useMemo(
+    () =>
+      getReforgePropertyOptions(
+        playerRealm,
+        playerInfo?.classId ?? 0,
+        reforgeBase,
+      ),
+    [playerRealm, playerInfo?.classId, reforgeBase],
+  );
+  const lineCap = (property: number, index: number) =>
+    getReforgeEditorLineCap(
+      reforgeBase,
+      property,
+      selectedItemLevel,
+      stats
+        .filter((_, i) => i !== index)
+        .map((line) => ({ type: line.property, value: line.value })),
+    );
 
   const canEditOrderStats = !!selectedOrder?.canEditStats;
   const canEditItemPreview = !!selectedItem && !selectedOrder;
@@ -533,11 +547,16 @@ export default function KeepReforgePanel() {
         if (i !== index) return line;
 
         const nextLine = { ...line, ...patch };
-        nextLine.value = sanitizeStatValue(
-          nextLine.value,
-          nextLine.property,
-          selectedItemLevel,
-        );
+        if (
+          patch.property !== undefined &&
+          patch.property !== line.property &&
+          !propertyOptions.some((option) => option.name === patch.property)
+        )
+          return line;
+        const value = Math.trunc(Number(nextLine.value));
+        nextLine.value = Number.isFinite(value)
+          ? Math.min(lineCap(nextLine.property, index), Math.max(0, value))
+          : 0;
         return nextLine;
       }),
     );
@@ -799,8 +818,9 @@ export default function KeepReforgePanel() {
                   />
                   <BTTextField
                     className="bt-field w-full px-[6px] text-center"
+                    aria-label="Stat value"
                     inputMode="numeric"
-                    max={getReforgeLineCap(line.property, selectedItemLevel)}
+                    max={lineCap(line.property, index)}
                     min={0}
                     step={1}
                     type="number"
@@ -839,7 +859,11 @@ export default function KeepReforgePanel() {
                   <div className="flex h-[34px] items-center justify-center border border-neutral-700/70 bg-black/40">
                     <DAoCCheckbox
                       checked={!!line.locked}
-                      disabled={!canEditStats}
+                      disabled={
+                        !canEditStats ||
+                        isCategoryAllSkillsProperty(line.property) ||
+                        line.property === eProperty.AllSkills
+                      }
                       onToggled={(toggled) =>
                         updateLine(index, { locked: toggled })
                       }

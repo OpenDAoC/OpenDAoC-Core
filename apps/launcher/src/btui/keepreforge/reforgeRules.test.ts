@@ -4,6 +4,8 @@ import { eProperty } from "../../util";
 import {
   type ReforgeBase,
   canReforgeLineTo,
+  getReforgePropertyOptions,
+  getReforgeEditorLineCap,
   getKeptReforgeLines,
   getReforgeLineCap,
   getReforgeLineMax,
@@ -99,5 +101,91 @@ describe("reforgeRules", () => {
     expect(getReforgedItemName("Reforged Mithril Helm")).toBe(
       "Reforged Mithril Helm",
     );
+  });
+});
+
+describe("reforge picker eligibility", () => {
+  const choices = (classId: number, realm: number, original = base) =>
+    getReforgePropertyOptions(realm, classId, original).map((p) => p.name);
+
+  it("offers Skald stats/skills without foreign mana stats or untrained skills", () => {
+    const props = choices(24, 2);
+    expect(props).toContain(eProperty.Charisma);
+    expect(props).toContain(eProperty.Skill_Axe);
+    expect(props).toContain(eProperty.Skill_Battlesongs);
+    for (const prop of [
+      eProperty.Empathy,
+      eProperty.Intelligence,
+      eProperty.Piety,
+      eProperty.Skill_Left_Axe,
+      eProperty.Skill_Mending,
+      eProperty.Skill_Slashing,
+    ])
+      expect(props).not.toContain(prop);
+  });
+
+  it.each([
+    [6, 1, eProperty.Piety],
+    [47, 3, eProperty.Empathy],
+    [7, 1, eProperty.Intelligence],
+    [48, 3, eProperty.Charisma],
+  ])("keeps class %i's casting stat", (classId, realm, stat) => {
+    expect(choices(classId, realm)).toContain(stat);
+    for (const other of [
+      eProperty.Piety,
+      eProperty.Empathy,
+      eProperty.Intelligence,
+      eProperty.Charisma,
+    ])
+      if (other !== stat) expect(choices(classId, realm)).not.toContain(other);
+  });
+
+  it("removes power/acuity for pure melee and acuity for archers", () => {
+    expect(choices(22, 2)).not.toContain(eProperty.MaxMana);
+    expect(choices(22, 2)).not.toContain(eProperty.Acuity);
+    expect(choices(25, 2)).not.toContain(eProperty.Acuity);
+    expect(choices(7, 1)).toContain(eProperty.Acuity);
+    expect(choices(7, 1)).not.toContain(eProperty.Quickness);
+  });
+
+  it("offers capped all-skills only when useful and present on the original", () => {
+    expect(choices(29, 2)).toContain(eProperty.AllMagicSkills);
+    expect(choices(22, 2)).not.toContain(eProperty.AllMagicSkills);
+    expect(choices(24, 2)).not.toContain(eProperty.AllMeleeWeaponSkills);
+    expect(choices(29, 2, { utility: 50, bonuses: [] })).not.toContain(
+      eProperty.AllMagicSkills,
+    );
+    expect(
+      choices(24, 2, {
+        utility: 50,
+        bonuses: [{ type: eProperty.AllMeleeWeaponSkills, value: 2 }],
+      }),
+    ).toContain(eProperty.AllMeleeWeaponSkills);
+    // All Dual Wield has its own server rules and may still be newly assigned.
+    expect(choices(23, 2)).toContain(eProperty.AllDualWieldingSkills);
+  });
+
+  it("does not guess a class before player information arrives", () => {
+    expect(choices(0, 2)).toContain(eProperty.Empathy);
+    expect(choices(0, 2)).not.toContain(eProperty.Skill_Slashing);
+  });
+
+  it("caps aggregate restricted values without preventing reduction or removal", () => {
+    const original = {
+      utility: 50,
+      bonuses: [{ type: eProperty.AllMeleeWeaponSkills, value: 2 }],
+    };
+    expect(
+      getReforgeEditorLineCap(original, eProperty.AllMeleeWeaponSkills, 50),
+    ).toBe(2);
+    expect(
+      getReforgeEditorLineCap(original, eProperty.AllMeleeWeaponSkills, 50, [
+        { type: eProperty.AllMeleeWeaponSkills, value: 1 },
+      ]),
+    ).toBe(1);
+    expect(
+      getReforgeEditorLineCap(original, eProperty.AllMagicSkills, 50),
+    ).toBe(0);
+    expect(getReforgeEditorLineCap(original, eProperty.Strength, 10)).toBe(15);
   });
 });

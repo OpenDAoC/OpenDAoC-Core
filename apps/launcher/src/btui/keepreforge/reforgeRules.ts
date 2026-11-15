@@ -1,5 +1,12 @@
-import { eObjectType, eProperty } from "../../util";
+import { eObjectType, eProperty, getPropertiesForRealm } from "../../util";
 import { calculateBonusTypeUtility } from "../craftorder/craftData";
+import { getSelectableSkillProps } from "../templatebuilder/ClassData";
+import {
+  ACUITY_EXCLUDED_CLASS_IDS,
+  classBenefitsFromQuickness,
+  classUsesPower,
+  getClassManaStat,
+} from "../templatebuilder/shared";
 
 // Client mirror of KeepReforgeService's stat rules on the server. The server
 // still validates every order; these keep the UI from offering what it rejects.
@@ -210,6 +217,56 @@ export function canReforgeLineTo(base: ReforgeBase, property: number) {
     !isCappedToOriginalAllSkillProperty(property) ||
     getOriginalValue(base, property) > 0
   );
+}
+
+/** New choices are useful to the player and legal on this original item.
+ * Existing foreign bonuses are labelled separately by the editor. */
+export function getReforgePropertyOptions(
+  realm: number,
+  classId: number,
+  base: ReforgeBase,
+) {
+  const skills = getSelectableSkillProps(classId);
+  const manaStat = getClassManaStat(classId);
+  return getPropertiesForRealm(realm)
+    .filter(({ name: property }) => {
+      if (!canReforgeLineTo(base, property)) return false;
+      if (!skills) return true; // Character information has not arrived yet.
+      if (property >= eProperty.Intelligence && property <= eProperty.Charisma)
+        return property === manaStat;
+      if (property === eProperty.Acuity)
+        return manaStat !== null && !ACUITY_EXCLUDED_CLASS_IDS.has(classId);
+      if (property === eProperty.MaxMana) return classUsesPower(classId);
+      if (property === eProperty.Quickness)
+        return classBenefitsFromQuickness(classId);
+      if (
+        (property >= eProperty.Skill_First &&
+          property <= eProperty.Skill_Last) ||
+        isCategoryAllSkillsProperty(property) ||
+        property === eProperty.AllSkills
+      )
+        return skills.has(property);
+      return true;
+    })
+    .sort((a, b) => a.value.localeCompare(b.value));
+}
+
+/** Match the server's aggregate original-value cap even if a draft has
+ * duplicate rows. Utility remains editable through the panel's budget meter. */
+export function getReforgeEditorLineCap(
+  base: ReforgeBase,
+  property: number,
+  itemLevel: number | undefined,
+  otherLines: Iterable<ReforgeBonus> = [],
+) {
+  let cap = getReforgeLineCap(property, itemLevel);
+  let otherValue = 0;
+  for (const line of otherLines) {
+    if (line.type === property) otherValue += Math.max(0, line.value);
+  }
+  if (isCappedToOriginalAllSkillProperty(property))
+    cap = Math.min(cap, getOriginalValue(base, property));
+  return Math.max(0, cap - otherValue);
 }
 
 /** The highest value a line of `property` may take, given the item's level,

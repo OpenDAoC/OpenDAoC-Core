@@ -61,6 +61,7 @@ export interface KeepReforgeOrder {
   canCancel: boolean;
   canEditStats: boolean;
   stats: KeepReforgeStatLine[];
+  originalStats?: KeepReforgeStatLine[];
   wantsSkin?: boolean;
   wantsGlow?: boolean;
   appearanceApplierName?: string;

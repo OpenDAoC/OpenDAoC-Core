@@ -66,6 +66,7 @@ namespace DOL.GS
         public bool canCancel { get; set; }
         public bool canEditStats { get; set; }
         public List<KeepReforgeStatLine> stats { get; set; } = new();
+        public List<KeepReforgeStatLine> originalStats { get; set; } = new();
         public bool wantsSkin { get; set; }
         public bool wantsGlow { get; set; }
         public string appearanceApplierName { get; set; }
@@ -79,7 +80,7 @@ namespace DOL.GS
         public bool mayApplySkin { get; set; }
         public bool mayApplyGlow { get; set; }
 
-        public KeepReforgeOrderDto(DbKeepReforgeOrder order, BTPlayer player, AbstractGameKeep currentKeep)
+        public KeepReforgeOrderDto(DbKeepReforgeOrder order, BTPlayer player, AbstractGameKeep currentKeep, DbInventoryItem originalItem = null)
         {
             orderId = order.OrderId;
             keepId = order.KeepId;
@@ -137,6 +138,11 @@ namespace DOL.GS
             stats = string.IsNullOrWhiteSpace(order.RequestedStatsJson)
                 ? new List<KeepReforgeStatLine>()
                 : JsonConvert.DeserializeObject<List<KeepReforgeStatLine>>(order.RequestedStatsJson) ?? new List<KeepReforgeStatLine>();
+            // The saved plan can reduce/remove restricted bonuses. Caps must
+            // come from the original escrow item rather than that edited plan.
+            if (canEditStats && originalItem != null && originalItem.ObjectId == order.ItemObjectId
+                && originalItem.OwnerID == "keep_reforge:" + order.OrderId)
+                originalStats = KeepReforgeService.GetCurrentStatLines(originalItem);
             wantsSkin = order.WantsSkin;
             wantsGlow = order.WantsGlow;
             appearanceApplierName = order.AppearanceApplierName;
@@ -149,6 +155,35 @@ namespace DOL.GS
             canEditAppearanceRequest = isMine && KeepReforgeAppearanceService.IsRequestEditableStatus((KeepReforgeOrderStatus)order.Status);
             mayApplySkin = KeepReforgeAppearanceService.IsPermittedToApply(player, order, EExtractionKind.Skin, out _);
             mayApplyGlow = KeepReforgeAppearanceService.IsPermittedToApply(player, order, EExtractionKind.Glow, out _);
+        }
+        // Load editable originals in one batch, rather than one DB lookup per order.
+        public static List<KeepReforgeOrderDto> CreateMany(List<DbKeepReforgeOrder> orders, BTPlayer player, AbstractGameKeep keep)
+        {
+            List<string> itemIds = new();
+            foreach (DbKeepReforgeOrder order in orders)
+            {
+                if (order.OwnerPlayerId == player.ObjectId && order.Status is
+                    (int)KeepReforgeOrderStatus.AwaitingMaterials or
+                    (int)KeepReforgeOrderStatus.ReadyForCrafter or
+                    (int)KeepReforgeOrderStatus.Complete)
+                    itemIds.Add(order.ItemObjectId);
+            }
+
+            Dictionary<string, DbInventoryItem> originals = new();
+            if (itemIds.Count > 0)
+            {
+                foreach (DbInventoryItem item in GameServer.Database.SelectObjects<DbInventoryItem>(
+                    DB.Column("Inventory_ID").IsIn(itemIds.ToArray())))
+                    originals[item.ObjectId] = item;
+            }
+
+            List<KeepReforgeOrderDto> result = new(orders.Count);
+            foreach (DbKeepReforgeOrder order in orders)
+            {
+                originals.TryGetValue(order.ItemObjectId, out DbInventoryItem original);
+                result.Add(new KeepReforgeOrderDto(order, player, keep, original));
+            }
+            return result;
         }
     }
 
@@ -188,7 +223,7 @@ namespace DOL.GS
                 success = true,
                 crafterBountyReward = KeepReforgeService.CrafterBountyReward,
                 crafterSkillReward = KeepReforgeService.CrafterSkillReward,
-                orders = orders.Select(order => new KeepReforgeOrderDto(order, player, currentKeep)).ToList(),
+                orders = KeepReforgeOrderDto.CreateMany(orders, player, currentKeep),
             });
         }
     }
@@ -247,7 +282,7 @@ namespace DOL.GS
                 carriedResources,
                 resourceTask,
                 items = items.Select(item => new AppInventoryItem(item)).ToList(),
-                orders = orders.Select(order => new KeepReforgeOrderDto(order, player, keep)).ToList(),
+                orders = KeepReforgeOrderDto.CreateMany(orders, player, keep),
                 extractionCrafter = KeepReforgeAppearanceService.HasBonus(player),
                 appearanceResourceCost = KeepReforgeAppearanceService.ApplicationResourceCost,
                 repertoire = KeepReforgeAppearanceService.GetRepertoire(player, keep),
