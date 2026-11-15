@@ -204,6 +204,10 @@ namespace DOL.GS
                 if (hiddenIds?.Contains(questId) == true || INTRODUCTION_QUEST_IDs.Contains(questId) ||
                     string.Equals(progress.Category, "Introduction", StringComparison.OrdinalIgnoreCase)) return progress.Name;
             }
+            // Quest Director journal rows are indexed by instance identity, not by
+            // numeric ID, and their offers are not in the DataQuest catalog below.
+            string directorName = GetChatLinkDirectorQuestName(player, questId);
+            if (directorName != null) return directorName;
             // Build one ID index per existing catalog/version, not per share.
             long version = Volatile.Read(ref _availableQuestCatalogVersion);
             string key = $"CHAT_LINK_QUESTS_{version}_{(int)player.Realm}_{player.Level}";
@@ -216,6 +220,21 @@ namespace DOL.GS
             if (byId.TryGetValue(questId, out var available) &&
                 !IsDynamicTimedQuestExpired(available.QuestType, available.EndTime) &&
                 DailyQuestRotationManager.IsActiveForRealm(available.Template, player.Realm)) return available.Quest.Name;
+            return null;
+        }
+
+        private static string GetChatLinkDirectorQuestName(BTPlayer player, int questId)
+        {
+            foreach (AbstractQuest quest in player.QuestList.Keys)
+            {
+                if (quest is QuestDirectorJournalQuest directorQuest && directorQuest.ID == questId)
+                    return directorQuest.Name;
+            }
+            foreach (QuestDirectorDefinition definition in QuestDirectorRegistry.Definitions)
+            {
+                if (QuestDirectorOfferService.GetClientQuestId(definition.Id) != questId) continue;
+                return QuestDirectorRegistry.CanStart(definition.Id, player) ? definition.Name : null;
+            }
             return null;
         }
 
