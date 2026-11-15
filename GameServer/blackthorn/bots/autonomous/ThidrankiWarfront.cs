@@ -251,13 +251,9 @@ namespace DOL.GS.Bots
             string message = reward == null
                 ? $"{bot.Name} of {GlobalConstants.RealmToName(bot.Realm)} has used {orbName} at {npc.Name} in Old Thidranki!"
                 : $"{bot.Name} of {GlobalConstants.RealmToName(bot.Realm)} has used {orbName} at {npc.Name} in Old Thidranki and received {reward.Name}!";
-            log.Info(message);
-            foreach (GamePlayer player in ClientService.Instance.GetPlayers())
-            {
-                if (player is BotPlayer)
-                    continue;
-                player.Out.SendMessage(message, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
-            }
+            // Logged only: a server-wide broadcast per bot hand-in flooded every player's chat.
+            if (log.IsDebugEnabled)
+                log.Debug(message);
         }
 
         private static void AnnounceInZone(string message)
