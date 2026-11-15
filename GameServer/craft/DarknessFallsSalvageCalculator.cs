@@ -98,9 +98,7 @@ namespace DOL.GS.SalvageCalc
             // Apply global salvage multiplier
             count = SalvageCalculator.ApplyGlobalSalvageYieldMultiplier(count, item.IsCrafted);
 
-            // Use the same wear-based salvage progression as ordinary items.
-            count = SalvageCalculator.ApplyWornSalvageBonus(count, GameInventoryItem.GetSalvageWornPercent(item));
-
+            // DF salvage is priced by seals and does not scale with combat wear.
             // Recovered merchant equipment must see combat before it returns its
             // normal DF salvage value. Purchased merchant equipment is unaffected.
             count = ApplyRecoveredUnusedPenalty(count, item);

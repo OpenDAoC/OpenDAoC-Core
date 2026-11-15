@@ -216,7 +216,7 @@ namespace DOL.GS
 
         public static int GetSalvageUseBonusPercent(DbInventoryItem item)
         {
-            return GetSalvageWornPercent(item);
+            return item?.PackageID == "darknessfallsmerchants" ? 0 : GetSalvageWornPercent(item);
         }
 
         public static void WriteSalvageYieldInfo(ICollection<string> delve, DbInventoryItem item)

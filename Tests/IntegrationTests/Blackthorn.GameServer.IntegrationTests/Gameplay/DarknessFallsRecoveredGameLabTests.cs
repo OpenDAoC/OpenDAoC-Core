@@ -2,6 +2,7 @@ using Blackthorn.GameLab;
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.SalvageCalc;
+using DOL.GS.ServerProperties;
 
 namespace Blackthorn.GameServer.IntegrationTests.Gameplay;
 
@@ -36,9 +37,9 @@ public sealed class DarknessFallsRecoveredGameLabTests
     }
 
     [Theory]
-    [InlineData("Exceptional Maligned Avernal Great Sword", "EmeraldSeal", 5, 1)]
-    [InlineData("Superior Maligned Avernal Great Sword", "SapphireSeal", 11, 2)]
-    [InlineData("Exquisite Maligned Avernal Great Sword", "DiamondSeal", 33, 8)]
+    [InlineData("Exceptional Maligned Avernal Great Sword", "EmeraldSeal", 10, 2)]
+    [InlineData("Superior Maligned Avernal Great Sword", "SapphireSeal", 22, 5)]
+    [InlineData("Exquisite Maligned Avernal Great Sword", "DiamondSeal", 66, 16)]
     public void Unused_recovered_weapon_salvages_for_one_quarter_of_the_normal_DF_yield(
         string itemName, string sealId, int expectedNormal, int expectedRecovered)
     {
@@ -61,8 +62,11 @@ public sealed class DarknessFallsRecoveredGameLabTests
         Assert.Empty(game.Report.Errors);
     }
 
-    [Fact]
-    public void Recovered_weapon_that_has_seen_combat_gets_the_normal_DF_salvage_yield()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(50)]
+    [InlineData(100)]
+    public void Recovered_weapon_that_has_seen_combat_gets_the_normal_DF_salvage_yield(byte wearPercent)
     {
         using GameLabWorld game = GameLabWorld.Start();
         GameLabPlayer player = game.SpawnPlayer(builder => builder
@@ -72,15 +76,58 @@ public sealed class DarknessFallsRecoveredGameLabTests
         DbItemTemplate merchantItem = CreateMerchantSword(game, "Exceptional Maligned Avernal Great Sword", 20, 37);
         DbInventoryItem normalItem = GameInventoryItem.Create(merchantItem);
         DbInventoryItem recoveredItem = CreateRecoveredItem(merchantItem, 20, "EmeraldSeal", eRealm.Midgard);
-        normalItem.SalvageWornPercent = 1;
-        recoveredItem.SalvageWornPercent = 1;
+        normalItem.SalvageWornPercent = wearPercent;
+        recoveredItem.SalvageWornPercent = wearPercent;
         var calculator = new DarknessFallsSalvageCalculator();
 
         SalvageReturn normal = calculator.GetSalvage(player.Value, normalItem);
         SalvageReturn recovered = calculator.GetSalvage(player.Value, recoveredItem);
 
-        Assert.Equal(5, normal.Count);
+        Assert.Equal(10, normal.Count);
         Assert.Equal(normal.Count, recovered.Count);
+        Assert.Empty(game.Report.Errors);
+    }
+
+    [Theory]
+    [InlineData("Exceptional Maligned Avernal Great Sword", eObjectType.Sword, eRealm.Albion, 20, 21, "adamantium_metal_bars")]
+    [InlineData("Superior Maligned Avernal Great Sword", eObjectType.Sword, eRealm.Midgard, 20, 44, "asterite_metal_bars")]
+    [InlineData("Exquisite Avernal Malison Longsword", eObjectType.SlashingWeapon, eRealm.Albion, 15, 100, "asterite_metal_bars")]
+    [InlineData("Exquisite Infernal Malison Long Sword", eObjectType.Blades, eRealm.Hibernia, 15, 100, "diamond_metal_bars")]
+    [InlineData("Exquisite Atramentous Bile Helm", eObjectType.Leather, eRealm.Albion, 20, 311, "runed_leather_squares")]
+    [InlineData("Exquisite Silken Deathly Vest", eObjectType.Cloth, eRealm.Albion, 22, 513, "nightshade_cloth_squares")]
+    public void Purchased_DF_equipment_returns_full_seal_based_yield_regardless_of_combat_wear(
+        string name, eObjectType objectType, eRealm realm, int seals, int expectedCount, string expectedMaterial)
+    {
+        using GameLabWorld game = GameLabWorld.Start();
+        GameLabPlayer player = game.SpawnPlayer(builder => builder
+            .Named("DF Salvage Tester")
+            .InRealm(realm)
+            .AtLevel(50));
+        DbItemTemplate template = CreateMerchantSword(game, name, seals, 50);
+        template.Object_Type = (int)objectType;
+        template.Realm = (int)realm;
+        template.PackageID = "darknessfallsmerchants";
+        DbInventoryItem item = GameInventoryItem.Create(template);
+        var calculator = new DarknessFallsSalvageCalculator();
+        double previousMultiplier = Properties.SALVAGE_YIELD_MULTIPLIER;
+
+        try
+        {
+            Properties.SALVAGE_YIELD_MULTIPLIER = 1;
+            foreach (byte wearPercent in new byte[] { 0, 2, 50, 100 })
+            {
+                item.SalvageWornPercent = wearPercent;
+                SalvageReturn result = calculator.GetSalvage(player.Value, item);
+
+                Assert.Equal(expectedCount, result.Count);
+                Assert.Equal(expectedMaterial, result.ID);
+            }
+        }
+        finally
+        {
+            Properties.SALVAGE_YIELD_MULTIPLIER = previousMultiplier;
+        }
+
         Assert.Empty(game.Report.Errors);
     }
 

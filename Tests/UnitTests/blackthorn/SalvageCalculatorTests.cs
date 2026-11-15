@@ -189,6 +189,25 @@ public sealed class SalvageCalculatorTests
         Assert.Empty(delve);
     }
 
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(100)]
+    public void DarknessFallsItem_HidesSalvageUseBonusButPreservesCombatWear(byte wearPercent)
+    {
+        DbInventoryItem item = CreateConditionedItem(condition: 50000, maxCondition: 50000);
+        item.PackageID = "darknessfallsmerchants";
+        item.SalvageWornPercent = wearPercent;
+        List<string> delve = new();
+
+        GameInventoryItem.WriteSalvageYieldInfo(delve, item);
+
+        Assert.Equal(0, GameInventoryItem.GetSalvageUseBonusPercent(item));
+        Assert.Equal(wearPercent, GameInventoryItem.GetSalvageWornPercent(item));
+        Assert.Empty(delve);
+    }
+
     [Fact]
     [Trait("Category", "Unit")]
     public void ApplyMobKillSalvageWear_AddsTwoPercentPerKillAndCapsAtHundred()

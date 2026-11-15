@@ -378,27 +378,23 @@ public sealed class DarknessFallsMerchantDropTests
     }
 
     [Fact]
-    public void RecoveredUnusedItem_GetsQuarterOfNormalUnwornSalvage()
+    public void RecoveredUnusedItem_GetsQuarterOfNormalDFSalvage()
     {
         DbInventoryItem item = DormantDrop(20, 37);
         item.SalvageWornPercent = 0;
-        int normalUnwornValue = SalvageCalculator.ApplyWornSalvageBonus(20, 0);
+        int recoveredValue = DarknessFallsSalvageCalculator.ApplyRecoveredUnusedPenalty(20, item);
 
-        int recoveredValue = DarknessFallsSalvageCalculator.ApplyRecoveredUnusedPenalty(normalUnwornValue, item);
-
-        Assert.Equal(2, recoveredValue);
+        Assert.Equal(5, recoveredValue);
     }
 
     [Fact]
-    public void RecoveredFullyWornItem_GetsNormalFullWearBonus()
+    public void RecoveredFullyWornItem_GetsNormalDFSalvage()
     {
         DbInventoryItem item = DormantDrop(20, 37);
         item.SalvageWornPercent = GameInventoryItem.SalvageWearCapPercent;
-        int normalFullyWornValue = SalvageCalculator.ApplyWornSalvageBonus(20, item.SalvageWornPercent);
+        int recoveredValue = DarknessFallsSalvageCalculator.ApplyRecoveredUnusedPenalty(20, item);
 
-        int recoveredValue = DarknessFallsSalvageCalculator.ApplyRecoveredUnusedPenalty(normalFullyWornValue, item);
-
-        Assert.Equal(30, recoveredValue);
+        Assert.Equal(20, recoveredValue);
     }
 
     [Fact]
