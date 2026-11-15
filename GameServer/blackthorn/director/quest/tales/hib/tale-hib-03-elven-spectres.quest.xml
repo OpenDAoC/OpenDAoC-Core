@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-hib-03"
+       version="1"
+       name="Arrowheads for the Encampment"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="23ad5b14-5df0-44b6-a2c9-9749f6b2767c"
+       minLevel="13"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Blarcyn has kept watch over the Encampment of Elven Spectres in the north of the Shannon Estuary for longer than most Connla folk have been alive. The elves there were a hunting party killed by eriu raiders, and they never had a grave. The eriu still carry their arrowheads.</summary>
+    <story>An elven hunting party came down to the estuary one autumn to take geese on the mudflats. The eriu came up out of the water at night and killed them in their tents. Nobody came for the bodies. The hunters still keep their camp, pale and quiet, and their chief Gaeth still walks the edge of it as if waiting for the rest of his people to come and take them home. Blarcyn thinks a grave would do instead, if it held something of theirs.</story>
+    <notes>Local Tales, Hibernia 3 (L13). North Shannon Estuary, ~21k north of Connla. Kills: eriu fiscere (L13-15) west of the Encampment of Elven Spectres. Existing NPC: Blarcyn (giver, whisper twice). Object: tale-hib-03-elven-cairn at the edge of the encampment. The named spectres (Chief Gaeth, Kellan, Lunn...) are real neutral mobs and are only mentioned.</notes>
+    <items>
+        <item id="tale_hib_03_arrowhead"
+              name="Elven Arrowhead"
+              model="512"
+              description="A leaf-shaped arrowhead of grey flint, finely knapped. The eriu have bored a hole through it to weight a fishing line." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The eriu would drown you as they drowned the hunters. Come back at level {level}.</too-low>
+        <completed>Gaeth stands by the cairn in the evenings now instead of at the water's edge. I think that is better. I do not know. Nobody knows these things.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Blarcyn looks toward the pale tents of the encampment as if he can see further than you can.</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="tale_hib_03_arrowhead"
+                     count="6" />
+    </on-abandon>
+    <steps>
+        <step id="the-hunters">
+            <title>The Hunting Party</title>
+            <description>Blarcyn will tell you what happened to the elves before you go near their camp. Ask him about [the encampment].</description>
+            <goal>Whisper to Blarcyn above the Encampment of Elven Spectres, Shannon Estuary.</goal>
+            <npc-behaviors>
+                <npc npcId="23ad5b14-5df0-44b6-a2c9-9749f6b2767c">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Before you go down there, you should know whose camp it is. Ask me about [the encampment].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the encampment">
+                        <actions>
+                            <say-to-player target="event-player">Eleven of them, and their chief Gaeth. They came for the geese and the eriu came for them. The fish-folk took everything they could carry back into the water, and they took the arrows most of all, because good flint is scarce under the estuary and an elven arrowhead makes a fine sinker. I have watched the dead keep that camp for forty years and I have never seen one of them rest. A grave needs something of the dead in it. Take back their arrowheads from the eriu fiscere west of the camp, six will do, and lay them in a cairn at the edge of the tents.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="23ad5b14-5df0-44b6-a2c9-9749f6b2767c"
+                             phrase="the encampment"
+                             prompt="Blarcyn knows whose camp the spectres keep. Ask him about [the encampment]." />
+            </objectives>
+        </step>
+        <step id="eriu-sinkers">
+            <title>Flint for Sinkers</title>
+            <description>The eriu fiscere fish the shallows west of the Encampment of Elven Spectres with lines weighted by elven arrowheads. Defeat six of them and take the arrowheads back.</description>
+            <goal>Defeat 6 eriu fiscere west of the Elven Spectres camp, Shannon Estuary.</goal>
+            <objectives>
+                <kill target="eriu fiscere"
+                      match="name"
+                      count="6" />
+            </objectives>
+            <on-progress>
+                <give-item itemId="tale_hib_03_arrowhead"
+                           count="1" />
+            </on-progress>
+            <on-complete>
+                <message>Six flint arrowheads, each bored through for a fishing line. They are cold, and they stay cold in your hand.</message>
+            </on-complete>
+        </step>
+        <step id="the-cairn">
+            <title>A Grave at Last</title>
+            <description>Lay the six Elven Arrowheads in the cairn of stones at the edge of the Encampment of Elven Spectres.</description>
+            <goal>Lay the arrowheads in the cairn at the Elven Spectres camp, Shannon Estuary.</goal>
+            <objectives>
+                <interact-object target="tale-hib-03-elven-cairn" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="tale_hib_03_arrowhead"
+                             count="6" />
+                <message>You set the arrowheads among the stones and close the cairn over them. Down among the tents, one pale figure turns away from the water and looks at you for a long moment. Then he bows, in the old way, from the waist.</message>
+            </on-complete>
+        </step>
+        <step id="gaeth">
+            <title>The Chief Who Waited</title>
+            <description>Return to Blarcyn and tell him what you saw. Ask him about [Gaeth].</description>
+            <goal>Whisper to Blarcyn above the Encampment of Elven Spectres, Shannon Estuary.</goal>
+            <npc-behaviors>
+                <npc npcId="23ad5b14-5df0-44b6-a2c9-9749f6b2767c">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I felt the air change from up here. Tell me. Did [Gaeth] see you?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Gaeth">
+                        <actions>
+                            <say-to-player target="event-player">He bowed to you. In forty years he has never once turned his back on the water. He was waiting for his people to come for them, I think, and none ever did, so you came instead. They will not leave; this is their place now. But a camp with a grave beside it is a different thing from a camp with nothing. You have done a kindness the living around here forgot how to do. Go well.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="23ad5b14-5df0-44b6-a2c9-9749f6b2767c"
+                             phrase="Gaeth"
+                             prompt="Tell Blarcyn what happened at the cairn. Ask him about [Gaeth]." />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="auto"
+             money="auto" />
+</quest>

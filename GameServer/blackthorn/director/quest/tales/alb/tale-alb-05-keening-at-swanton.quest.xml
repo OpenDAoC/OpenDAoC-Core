@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-alb-05"
+       version="1"
+       name="Keening at Swanton"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="59f1c9fd-2d67-482f-ac5a-0443b5c6dbdb"
+       minLevel="23"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Every night the howling maidens keen on the slopes east of Swanton Keep, and every night young Timmo stands on the wall listening for one voice among them.</summary>
+    <story>Elinor was a cook's daughter at Swanton Keep, promised to Timmo at the spring fair. She died of a winter fever before the wedding and was buried under a cairn on the hillside east of the keep, wearing the ring he gave her. Since then the howling maidens have gathered on that slope. Timmo has stopped sleeping. Brother Daniel thinks the dead cannot rest while the living hold on so hard, and that the maidens come where grief is loudest.</story>
+    <notes>Local Tales, Albion 5. Swanton Keep, Black Mtns. North. Existing NPCs: Timmo (giver), Brother Daniel (Friar Trainer). Kills: howling maiden (L24-26, slopes east of Swanton Keep). Object: tale-alb-05-elinors-cairn. Play: timed vigil (timer + kills) at the cairn.</notes>
+    <items>
+        <item id="tale_alb_05_betrothal_ring"
+              name="Elinor's Betrothal Ring"
+              model="103"
+              description="A thin copper ring, worn smooth on the inside. It is cold, and stays cold however long you hold it." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The maidens on that slope have killed guards with twice your years. Come back at level {level}.</too-low>
+        <completed>I sleep now. Not well, but I sleep. Brother Daniel says that is how it starts. I wear her ring on a cord, and on the fair day I will take it up the hill and leave it on the stones for good. Not yet, though.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Timmo looks up from the wall for the first time. "Brother Daniel will know what to do. He always knows. I just could not ask him."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="tale_alb_05_betrothal_ring" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="ask-the-friar">
+            <title>The Friar's Counsel</title>
+            <description>Brother Daniel, the friar of Swanton Keep, buried Elinor. Ask him about the keening on the hill.</description>
+            <goal>Whisper to Brother Daniel at Swanton Keep, Black Mtns. North, about the keening.</goal>
+            <npc-behaviors>
+                <npc npcId="59f1c9fd-2d67-482f-ac5a-0443b5c6dbdb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Listen. There, under the wind. Some nights I think one of them is singing the song she used to sing at the ovens. Please ask Brother Daniel. I cannot.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="805007af-1665-4262-b6c6-f88b98ca6f1a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Timmo sent you. Good. Someone had to come. You will want to know about the [keening].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="keening">
+                        <actions>
+                            <say-to-player target="event-player">The howling maidens are not Elinor. They are older than this keep, and they go where grief is. Timmo grieves very loudly, though he never says a word. I buried that girl with his ring on her hand, and every night he holds on to it from the wall. Thin out the maidens on the east slope first, or they will not let you near her. Then go to her cairn and keep watch there, as Timmo cannot, until the hill is quiet. If she can let go, she will give you something to carry back to him.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="805007af-1665-4262-b6c6-f88b98ca6f1a"
+                             phrase="keening"
+                             prompt="Brother Daniel folds his hands. Ask him about the [keening]." />
+            </objectives>
+        </step>
+        <step id="thin-the-maidens">
+            <title>The East Slope</title>
+            <description>Howling maidens crowd the slope east of Swanton Keep. Thin them out so you can reach Elinor's cairn.</description>
+            <goal>Defeat 4 howling maidens on the slope east of Swanton Keep, Black Mtns. North.</goal>
+            <objectives>
+                <kill target="howling maiden" match="name" count="4" />
+            </objectives>
+        </step>
+        <step id="at-the-cairn">
+            <title>Elinor's Cairn</title>
+            <description>Elinor lies under a cairn on the slope east of Swanton Keep. Go to it.</description>
+            <goal>Kneel at Elinor's cairn on the slope east of Swanton Keep, Black Mtns. North.</goal>
+            <objectives>
+                <interact-object target="tale-alb-05-elinors-cairn" />
+            </objectives>
+            <on-complete>
+                <message>Someone has kept the cairn neat. A ribbon from the spring fair is tied to the top stone, faded by a winter of weather. As you kneel, the keening starts again, close now, and coming nearer.</message>
+            </on-complete>
+        </step>
+        <step id="the-vigil">
+            <title>The Vigil</title>
+            <description>Keep watch at Elinor's cairn until the hill is quiet. The howling maidens will come to you.</description>
+            <goal>Hold Elinor's cairn for 2 minutes and defeat 3 howling maidens, Black Mtns. North.</goal>
+            <objectives>
+                <timer duration="00:02:00" />
+                <kill target="howling maiden" match="name" count="3" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_alb_05_betrothal_ring" count="1" />
+                <dialogue>The last keening voice breaks off. For a long moment there is only wind over the stones. Then, very faintly, someone hums a few bars of a kitchen song, the kind sung over bread ovens, and stops as if embarrassed to be heard. When you look down, a thin copper ring lies on the top stone of the cairn, beside the fair-day ribbon.</dialogue>
+            </on-complete>
+        </step>
+        <step id="ring-to-timmo">
+            <title>Something to Carry</title>
+            <description>Bring Elinor's ring back to Timmo on the wall of Swanton Keep.</description>
+            <goal>Give Elinor's Betrothal Ring to Timmo at Swanton Keep.</goal>
+            <npc-behaviors>
+                <npc npcId="59f1c9fd-2d67-482f-ac5a-0443b5c6dbdb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">It has gone quiet up there. I keep waiting for it to start again. What is that in your hand?</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="59f1c9fd-2d67-482f-ac5a-0443b5c6dbdb"
+                              itemId="tale_alb_05_betrothal_ring" />
+            </objectives>
+            <on-complete>
+                <say npcId="59f1c9fd-2d67-482f-ac5a-0443b5c6dbdb">She gave it back. Not thrown away. Given back, on the top stone, where I would know it was meant. She hummed? The oven song. She always stopped when anyone heard her. I will keep it until the fair, and then I will take it up the hill and say goodbye properly. Thank you for sitting with her.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="auto" money="auto" />
+</quest>

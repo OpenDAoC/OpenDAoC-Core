@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="tale-hib-colla"
+     version="1"
+     name="Colla"
+     model="302"
+     level="8"
+     size="42"
+     realm="3"
+     speed="160"
+     guild="Gormghlaith's Son">
+    <spawn regionId="241"
+           x="349700"
+           y="598800"
+           z="4935"
+           heading="1024" />
+    <equipment>
+        <item slot="RightHandWeapon" model="449" color="0" />
+        <item slot="TorsoArmor" model="378" color="31" />
+        <item slot="LegsArmor" model="379" color="31" />
+        <item slot="ArmsArmor" model="380" color="31" />
+        <item slot="FeetArmor" model="382" color="0" />
+        <item slot="Cloak" model="57" color="43" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-mid-02"
+       version="1"
+       name="The False Light at Nalliten"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="4356e68d-2266-4361-b888-aadad569b80b"
+       minLevel="8"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Two boats have run onto the rocks north of Nalliten in a month, steering for a light that was not the town's beacon. Gautr wants to know who is showing it, and wants the true beacon lit again.</summary>
+    <story>Nalliten lives off the water: troll fishers, a few Norse traders, and the small boats that run salt and timber along the Gotar shore. The town keeps a beacon-fire on the north shore so that boats coming in at dusk know where the rocks end. Twice this month a boat has seen a light, steered for it, and broken on the rocks below Trolki's old hulk. The second was Gautr's nephew's. The boy swam ashore. The boat did not.</story>
+    <notes>Local Tales, Midgard 2 (L8). Gotar, Nalliten. Kind of play: investigation, a hunt that ends on a named wrecker, then putting things right (object + delivery in one step). Giver Gautr and witness Flayer Jicq are existing Nalliten NPCs. Kill targets: spindly rock crab (L9, the shore north and north-east of Nalliten) and Trolki (L10, at Trolki's Ship, 770000, 830500). Object tale-mid-02-beacon stands on the north shore about 2000 units from the town's NPCs.</notes>
+    <items>
+        <item id="tale_mid_02_wreckers_lamp"
+              name="Trolki's Shuttered Lamp"
+              model="1876"
+              description="A ship's lamp with a sliding iron shutter, the kind a man uses when he wants a light to be seen from the sea and not from the land." />
+    </items>
+    <giver-replies>
+        <too-low>The north shore is rough ground for one so young. Come back at level {level}.</too-low>
+        <completed>The beacon burns where it should and the boats come home. My nephew is already asking about a new keel.</completed>
+    </giver-replies>
+    <eligibility>
+        <realm value="Midgard" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="tale_mid_02_wreckers_lamp"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="gautr">
+            <title>Two Boats in a Month</title>
+            <description>Gautr keeps the harbour at Nalliten in Gotar, and he has lost a boat to a light on the north shore. Ask him about the false light.</description>
+            <goal>Ask Gautr about the false light in Nalliten, Gotar.</goal>
+            <npc-behaviors>
+                <npc npcId="4356e68d-2266-4361-b888-aadad569b80b">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">If you are here to buy fish, the fish are elsewhere. If you are here to help, I want to talk about the [false light].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="false light">
+                        <actions>
+                            <say-to-player target="event-player">Our beacon burns on the north shore so a boat coming home at dusk knows where the rocks end. Twice this month a boat has come in, seen a light a little west of the beacon, steered for it, and gone onto the rocks below old Trolki's hulk. The second was my sister's boy. He swam to shore with a broken arm, and the boat and everything in it went down. A light in the wrong place once is a mistake. Twice is a man with a lamp. Flayer Jicq stands the watch at night. Ask him what he saw.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="4356e68d-2266-4361-b888-aadad569b80b"
+                             phrase="false light"
+                             prompt="Gautr looks north toward the shore. Ask him about the [false light]." />
+            </objectives>
+        </step>
+        <step id="the-watch">
+            <title>The Night Watch</title>
+            <description>Flayer Jicq stands Nalliten's night watch. Ask what he saw from it.</description>
+            <goal>Speak with Flayer Jicq in Nalliten, Gotar.</goal>
+            <npc-behaviors>
+                <npc npcId="03a4c738-9360-4191-8669-374752f9d11c">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hrrm. Jicq sees it. Little light at Trolki's hulk, where the old ship lies broken on the north shore. Light comes when boats come, goes when boats break. Jicq told Gautr, but Jicq cannot leave the watch to go and break the light. Trolki lives in the hulk. Bad Trolki. And the rock crabs that crawl the shore there are thick as gravel; they come for what the sea throws up after a wreck. Go through the crabs. Break Trolki. Bring the light.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="03a4c738-9360-4191-8669-374752f9d11c" />
+            </objectives>
+        </step>
+        <step id="the-shore">
+            <title>Gravel That Bites</title>
+            <description>Spindly rock crabs crowd the shore north of Nalliten, feeding on what the wrecks give up. Clear a way to Trolki's hulk.</description>
+            <goal>Kill 5 spindly rock crabs on the shore north of Nalliten, Gotar.</goal>
+            <objectives>
+                <kill target="spindly rock crab"
+                      match="name"
+                      count="5" />
+            </objectives>
+            <on-complete>
+                <message>Among the crab-picked wreckage on the shore you find a cask stamped with a Nalliten salt-mark. Gautr's nephew's cargo got this far, at least.</message>
+            </on-complete>
+        </step>
+        <step id="trolki">
+            <title>The Man in the Hulk</title>
+            <description>Trolki lives in the broken hulk of his ship on the north shore of Nalliten and shows a lamp to boats coming in at dusk. Stop him.</description>
+            <goal>Defeat Trolki at his wrecked ship on the north shore of Nalliten, Gotar.</goal>
+            <objectives>
+                <kill target="Trolki"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_mid_02_wreckers_lamp"
+                           count="1" />
+                <message>In the hulk is a ship's lamp with an iron shutter, and stacked behind it, salvage from two Nalliten boats.</message>
+            </on-complete>
+        </step>
+        <step id="true-light">
+            <title>The True Light</title>
+            <description>Light Nalliten's beacon on the north shore so the boats out tonight see the right fire, and bring Trolki's lamp to Gautr.</description>
+            <goal>Light the beacon north of Nalliten and give Trolki's lamp to Gautr, Gotar.</goal>
+            <npc-behaviors>
+                <npc npcId="4356e68d-2266-4361-b888-aadad569b80b">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Is that his lamp? Give it here. I want to see the thing that sank my sister's boy.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-object target="tale-mid-02-beacon" />
+                <deliver-item npcId="4356e68d-2266-4361-b888-aadad569b80b"
+                              itemId="tale_mid_02_wreckers_lamp" />
+            </objectives>
+            <on-complete>
+                <say npcId="4356e68d-2266-4361-b888-aadad569b80b">A shutter, so it could be seen from the water and not from the town. He knew exactly what he was doing. I will hang this on the harbour post so every boat-owner in Nalliten can see what a wrecker's lamp looks like. The salvage in his hulk goes back to the families it came from, and the boy will have a new boat out of it by spring if I have to build it myself. And the beacon is burning. Good. That is the best thing I have seen all month.</say>
+                <complete-quest>The false light at Nalliten is out, and the true one is burning.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="auto"
+             money="auto" />
+</quest>

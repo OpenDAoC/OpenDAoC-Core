@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-hib-08"
+       version="1"
+       name="The Cairns of the Cliff Path"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="f05c3844-1538-4a7f-a7b8-449e19b2d17a"
+       minLevel="38"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Lomond keeps the cairns on the high path of the Cliffs of Moher, one for every traveller the cliffs have taken. The cliff dweller hunters have been pulling them down to fill their slings, and three lie scattered beside his post. He cannot rebuild them and fight at the same time.</summary>
+    <story>The path along the Cliffs of Moher is old and the drop beside it is long. When someone goes over, the folk of Tir Urphost carry a stone up and add it to a cairn beside the path, and the name goes with the stone. Lomond has kept those cairns for longer than he will say. This season the cliff dwellers have taken to the high ground, and their hunters find a cairn of round stones very convenient.</story>
+    <notes>Local Tales, Hibernia 8 (L38). Cliffs of Moher, high path ~14k south of Tir Urphost. Kills: cliff dweller hunter (L37-38), north-west of Lomond's post. Existing NPCs: Lomond (giver), Doran (north of Lomond, 6k south of Tir Urphost). Objects: three cairns tale-hib-08-cairn-north / -east / -west, 500-900 from Lomond (no other spawns within 2500; z from Lomond's row).</notes>
+    <items>
+        <item id="tale_hib_08_name_stone"
+              name="Siomha's Name-Stone"
+              model="514"
+              description="A flat grey beach stone with a name scratched into it in a careful, unpractised hand: SIOMHA. Below it, smaller: the winter of the long storm." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The cliff dwellers would add your name to my cairns. Come back at level {level}.</too-low>
+        <completed>The cairns are standing. I added one stone to the north cairn myself, with no name on it. That one is for the next. There is always a next.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Lomond looks north-west along the cliff path, where figures move among the rocks with slings at their belts.</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="tale_hib_08_name_stone"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="slingers">
+            <title>Stones for Slings</title>
+            <description>The cliff dweller hunters north-west of Lomond's post on the Cliffs of Moher have been taking the cairn stones for their slings. Drive four of them off.</description>
+            <goal>Defeat 4 cliff dweller hunters north-west of Lomond's post, Cliffs of Moher.</goal>
+            <objectives>
+                <kill target="cliff dweller hunter"
+                      match="name"
+                      count="4" />
+            </objectives>
+            <on-complete>
+                <message>The hunters' pouches are full of smooth round stones, the kind people carry up from the beach. Some have letters scratched on them.</message>
+            </on-complete>
+        </step>
+        <step id="rebuild">
+            <title>Stone on Stone</title>
+            <description>Rebuild the three scattered cairns beside Lomond's post on the Cliffs of Moher: the north cairn, the east cairn and the west cairn.</description>
+            <goal>Rebuild the three cairns beside Lomond's post, Cliffs of Moher.</goal>
+            <objectives>
+                <interact-object target="tale-hib-08-cairn-north" />
+                <interact-object target="tale-hib-08-cairn-east" />
+                <interact-object target="tale-hib-08-cairn-west" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_hib_08_name_stone"
+                           count="1" />
+                <message>The last cairn takes shape under your hands. One flat stone does not sit right on any of them; it has a name scratched on it: SIOMHA. Lomond will know where it belongs.</message>
+            </on-complete>
+        </step>
+        <step id="the-names">
+            <title>The Keeper of Names</title>
+            <description>Return to Lomond at his post and ask him about [the names] on the stones.</description>
+            <goal>Whisper to Lomond at his post on the Cliffs of Moher.</goal>
+            <npc-behaviors>
+                <npc npcId="f05c3844-1538-4a7f-a7b8-449e19b2d17a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">All three standing again. You have their stones in your hands still; I can see it on you. Ask me about [the names].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the names">
+                        <actions>
+                            <say-to-player target="event-player">I know every one. Fiach, who went after a lamb. The two sisters from Bocan who were never found. A pedlar nobody knew, who has a stone with only a pack drawn on it. And that one in your hand, Siomha, the winter of the long storm. She was walking up to Tir Urphost with bread for her father. Her son Doran carried that stone up himself when he was nine, and scratched her name on it, and it has never sat right on the cairn because he wanted her to have one of her own. He lives along the path to the north, toward Tir Urphost. Take it to him. He should decide where it goes.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="f05c3844-1538-4a7f-a7b8-449e19b2d17a"
+                             phrase="the names"
+                             prompt="Lomond knows every name on the cairns. Ask him about [the names]." />
+            </objectives>
+        </step>
+        <step id="dorans-stone">
+            <title>A Stone of Her Own</title>
+            <description>Take Siomha's Name-Stone down the cliff path to her son Doran, north of Lomond's post toward Tir Urphost.</description>
+            <goal>Give Siomha's Name-Stone to Doran, south of Tir Urphost, Cliffs of Moher.</goal>
+            <npc-behaviors>
+                <npc npcId="78fec51f-39a5-458d-9764-289b9eb0ca16">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have come along from Lomond's post. What is that you are carrying?</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="78fec51f-39a5-458d-9764-289b9eb0ca16"
+                              itemId="tale_hib_08_name_stone" />
+            </objectives>
+            <on-complete>
+                <say npcId="78fec51f-39a5-458d-9764-289b9eb0ca16">My letters. Look at the S, it goes the wrong way round. I was nine. I have not held this since the day I carried it up. The cliff dwellers took it for a sling-stone? Then she nearly went over the edge twice. No. She is not going back on a heap with strangers. There is a rowan by my door where she used to sit and shell peas. She can sit there. Thank Lomond for me. And thank you.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="auto"
+             money="auto" />
+</quest>

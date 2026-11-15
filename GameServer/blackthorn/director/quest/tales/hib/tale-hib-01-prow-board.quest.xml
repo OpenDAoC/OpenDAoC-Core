@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-hib-01"
+       version="1"
+       name="The Prow-Board of Dara's Currach"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="9b1271a6-046e-494f-a95c-23e830a2b6d2"
+       minLevel="2"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Maire of Connla lost her husband Dara when his currach broke on the estuary bar last winter. What is left of the boat has washed up on the beach west of the village, and the sandmen are picking it apart. She wants the carved prow-board home before it is gone.</summary>
+    <story>On the Shannon shore a fisherman's widow keeps one thing of her husband's boat by the hearth: the prow-board, where he cut the sign that told the sea whose boat it was. Dara cut his himself and Oran O'Braonain, who helped him build the currach, would know it anywhere. The wreck came in on a spring tide, and the sandmen of the beach have taken to it the way gulls take to a dropped fish.</story>
+    <notes>Local Tales, Hibernia 1 (L2). Connla, Shannon Estuary. Kills: sandman (L2-4) on the beach west of Connla. Existing NPCs: Maire (giver), Oran O'Braonain (both Connla). Object: tale-hib-01-currach-wreck on the beach ~2000 west of the village.</notes>
+    <items>
+        <item id="tale_hib_01_prow_board"
+              name="Dara's Prow-Board"
+              model="520"
+              description="A salt-greyed board from the bow of a currach. A simple sign is cut into it: a fish inside a ring, with a short line through the ring where the knife slipped." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The beach is no place for you yet. Come back when you are level {level}.</too-low>
+        <completed>The board is drying by the fire. Thank you again. Oran says he will cut the same sign on the next boat he builds, so the estuary will know it.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Maire points west, past the last houses of Connla, to where the beach curves out toward the estuary bar.</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="tale_hib_01_prow_board"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="clear-the-beach">
+            <title>Sandmen on the Wreck</title>
+            <description>The sandmen are crawling over the wreck on the beach west of Connla, tearing at the planks. Drive off four of them so you can search it.</description>
+            <goal>Defeat 4 sandmen on the beach west of Connla, Shannon Estuary.</goal>
+            <objectives>
+                <kill target="sandman"
+                      match="name"
+                      count="4" />
+            </objectives>
+            <on-complete>
+                <message>The beach goes quiet. Further along the sand, half buried, lie the ribs of a small boat.</message>
+            </on-complete>
+        </step>
+        <step id="search-the-wreck">
+            <title>What the Tide Left</title>
+            <description>Search the wreck of Dara's currach on the beach west of Connla for the carved prow-board.</description>
+            <goal>Search the wreck of Dara's currach west of Connla, Shannon Estuary.</goal>
+            <objectives>
+                <interact-object target="tale-hib-01-currach-wreck" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_hib_01_prow_board"
+                           count="1" />
+                <message>Under the broken thwart you find the prow-board, still whole. A sign is cut into it: a fish inside a ring. You cannot be sure it is Dara's mark. Oran O'Braonain built the boat with him and would know.</message>
+            </on-complete>
+        </step>
+        <step id="ask-oran">
+            <title>The Boatwright's Eye</title>
+            <description>Show the prow-board to Oran O'Braonain in Connla and ask him about [the mark] cut into it.</description>
+            <goal>Whisper to Oran O'Braonain in Connla, Shannon Estuary.</goal>
+            <npc-behaviors>
+                <npc npcId="82eab518-584a-4ab5-83ca-0b24d0460dee">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">That is a currach board, and an old one. Where did you find it? Never mind; I can guess. Ask me about [the mark] and I will tell you whose it is.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the mark">
+                        <actions>
+                            <say-to-player target="event-player">A fish in a ring. And there, the little line where his knife slipped, because he would cut it in the boat-shed with the door open and the wind at his back. That is Dara's. We built that boat together the summer before last. He was always first out past the bar and last home, and one night he did not come home. Take it to Maire. She has asked me twice if I would go out to the beach, and I could not bring myself to.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="82eab518-584a-4ab5-83ca-0b24d0460dee"
+                             phrase="the mark"
+                             prompt="Oran O'Braonain helped build the currach. Ask him about [the mark]." />
+            </objectives>
+        </step>
+        <step id="home-to-maire">
+            <title>Home to the Hearth</title>
+            <description>Bring Dara's Prow-Board to Maire in Connla.</description>
+            <goal>Give Dara's Prow-Board to Maire in Connla, Shannon Estuary.</goal>
+            <npc-behaviors>
+                <npc npcId="9b1271a6-046e-494f-a95c-23e830a2b6d2">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You found it? Oh. Let me have it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="9b1271a6-046e-494f-a95c-23e830a2b6d2"
+                              itemId="tale_hib_01_prow_board" />
+            </objectives>
+            <on-complete>
+                <say npcId="9b1271a6-046e-494f-a95c-23e830a2b6d2">His fish in its ring. My mother kept my father's board over the door until the day she died, and I said I would never need to do the same. Well. It will dry by the fire and then it will go up over the door, and when the boats go out in the morning I will be able to say good morning to him. Thank you. You did not have to walk out there for a widow's board.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="auto"
+             money="auto" />
+</quest>

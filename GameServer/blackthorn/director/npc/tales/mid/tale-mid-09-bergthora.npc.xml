@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="tale-mid-09-bergthora"
+     version="1"
+     name="Bergthora"
+     model="163"
+     level="50"
+     size="46"
+     realm="2"
+     speed="0"
+     guild="Last of Ketil's Steading"
+     thinkInterval="2000">
+    <spawn regionId="240" x="673800" y="931200" z="3050" heading="1024" />
+    <equipment>
+        <item slot="TorsoArmor" model="58" color="21" />
+        <item slot="Cloak" model="326" color="9" />
+        <item slot="TwoHandWeapon" model="327" color="0" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">This was Ketil's steading, west of the encampment. Ketil was my husband. The dead walk on it now, and I am still here.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>

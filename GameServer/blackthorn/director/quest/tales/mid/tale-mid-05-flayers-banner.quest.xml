@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-mid-05"
+       version="1"
+       name="The Flayers' Banner"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="1c572531-6ce9-4134-9da0-ed56bf29440d"
+       minLevel="23"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>When the dead first rose in the Cursed Tomb, the troll flayers who held its door fell there, and their banner went down into the dark. Flayer Rosil swore as a young troll to bring it back. Go down for him.</summary>
+    <story>Before the Cursed Tomb had its name it was a barrow like any other in eastern Gotar, and a company of troll flayers stood guard at its door. When the draugr woke, the flayers went in after them and did not come out. The draugr commander who leads the dead in there now carries their banner as a trophy. Rosil was the youngest flayer left at the outpost that night, too young to go in. He swore he would bring the banner home. He is old now, and he has never been allowed to leave his post.</story>
+    <notes>Local Tales, Midgard 5 (L23). Gotar: the troll flayer outpost west of the Cursed Tomb (Flayer Rosil, Dalla) and the Cursed Tomb dungeon (region 128). Kind of play: a dungeon delve to recover a trophy. Rosil and Dalla are existing NPCs at the outpost. Kill targets inside the Cursed Tomb only: draugr warrior (L22-25) and Draugr Commander (L23). No spawns or objects in the dungeon.</notes>
+    <items>
+        <item id="tale_mid_05_flayers_banner"
+              name="Torn Flayers' Banner"
+              model="1881"
+              description="A long strip of red wool, scorched and torn, with a troll's fist still showing in black thread. It is much heavier than cloth should be." />
+    </items>
+    <giver-replies>
+        <too-low>The draugr would add you to their number. Come back at level {level}.</too-low>
+        <completed>The banner hangs over the outpost door. Every flayer who passes under it touches it. So do I.</completed>
+    </giver-replies>
+    <eligibility>
+        <realm value="Midgard" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="tale_mid_05_flayers_banner"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="rosil">
+            <title>A Young Troll's Oath</title>
+            <description>Flayer Rosil keeps the troll outpost on the road west of the Cursed Tomb in Gotar. Ask him about the banner.</description>
+            <goal>Ask Flayer Rosil about the banner at the outpost west of the Cursed Tomb, Gotar.</goal>
+            <npc-behaviors>
+                <npc npcId="1c572531-6ce9-4134-9da0-ed56bf29440d">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hrrm. You smell of the road and you carry a weapon like you mean it. Rosil has a thing to ask. It is about the [banner].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="banner">
+                        <actions>
+                            <say-to-player target="event-player">Long ago, when Rosil was small, the flayers held the door of the old barrow east of here. Red banner, black fist. Then the dead in the barrow woke up. The flayers went in after them, all of them but Rosil, who was too young and was told to hold the outpost. Rosil held it. Nobody came out. Now the draugr commander in there carries the flayers' banner like a cloak, and laughs. Rosil swore, that night, to bring it home. Rosil has never been allowed to leave the outpost since. Rosil is old. Dalla sells blades to those who go down into the tomb; talk to Dalla first, and then go down.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="1c572531-6ce9-4134-9da0-ed56bf29440d"
+                             phrase="banner"
+                             prompt="Rosil keeps looking east toward the barrow. Ask him about the [banner]." />
+            </objectives>
+        </step>
+        <step id="dalla">
+            <title>What Dalla Has Seen</title>
+            <description>Dalla sells weapons at the troll outpost to those going down into the Cursed Tomb. Ask what lies inside.</description>
+            <goal>Speak with Dalla at the troll outpost west of the Cursed Tomb, Gotar.</goal>
+            <npc-behaviors>
+                <npc npcId="ab40ad95-5733-4372-98ed-9fa99dcb7800">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Going down for Rosil's banner? Half the young ones who buy from me say that, and he has never once asked them to. If he asked you, he means it. Inside the tomb the draugr warriors stand guard in the long halls; they were men once, and they still fight like men, in pairs and in good order. Their commander keeps to the deeper rooms. When you see a draugr with red wool on its shoulders, that is him. Take a sharp blade. Mine are sharp.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="ab40ad95-5733-4372-98ed-9fa99dcb7800" />
+            </objectives>
+        </step>
+        <step id="the-halls">
+            <title>The Long Halls</title>
+            <description>Draugr warriors hold the halls of the Cursed Tomb, east of the troll outpost in Gotar. Break through them.</description>
+            <goal>Kill 6 draugr warriors in the Cursed Tomb, Gotar.</goal>
+            <objectives>
+                <kill target="draugr warrior"
+                      match="name"
+                      count="6" />
+            </objectives>
+            <on-complete>
+                <message>One of the fallen draugr wears a rusted flayer's helm, too big for its skull. The troll flayers did not all fall in the first hall.</message>
+            </on-complete>
+        </step>
+        <step id="the-commander">
+            <title>Red Wool on Its Shoulders</title>
+            <description>The Draugr Commander wears the flayers' banner in the deeper rooms of the Cursed Tomb. Kill him and take it back.</description>
+            <goal>Defeat the Draugr Commander in the Cursed Tomb, Gotar.</goal>
+            <objectives>
+                <kill target="Draugr Commander"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_mid_05_flayers_banner"
+                           count="1" />
+                <message>The commander falls, and the red wool slides off its shoulders. You fold the flayers' banner carefully. It is torn and scorched, but the black fist is still there.</message>
+            </on-complete>
+        </step>
+        <step id="home">
+            <title>Over the Outpost Door</title>
+            <description>Bring the Torn Flayers' Banner back to Flayer Rosil at the troll outpost west of the Cursed Tomb.</description>
+            <goal>Give the Torn Flayers' Banner to Flayer Rosil at the outpost in Gotar.</goal>
+            <npc-behaviors>
+                <npc npcId="1c572531-6ce9-4134-9da0-ed56bf29440d">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Red. Rosil can see red in your pack. Give it here. Give it here slowly.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="1c572531-6ce9-4134-9da0-ed56bf29440d"
+                              itemId="tale_mid_05_flayers_banner" />
+            </objectives>
+            <on-complete>
+                <say npcId="1c572531-6ce9-4134-9da0-ed56bf29440d">The fist. Rosil remembers the day they sewed the fist. Hrrm. Rosil held the outpost, like Rosil was told, every day since that night, and every day Rosil thought: the oath is not kept. Today the oath is kept. Not by Rosil's hands, but by hands Rosil asked, and that is allowed. That is in the old law. It goes over the door, where every flayer walks under it. Thank you. Rosil will say your name to the others.</say>
+                <complete-quest>The flayers' banner hangs over the outpost door again, and Rosil's oath is kept.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="auto"
+             money="auto" />
+</quest>

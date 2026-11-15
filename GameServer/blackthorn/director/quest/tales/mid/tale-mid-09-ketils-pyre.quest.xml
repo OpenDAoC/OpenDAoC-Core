@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-mid-09"
+       version="1"
+       name="Ketil's Pyre"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="999e3b82-5fec-4799-bc7d-9cbdf1bce7f7"
+       minLevel="43"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Old Bergthora will not leave the ruins of her husband's steading west of the Vanern Swamp encampment until Ketil has had his pyre. The enthralled dead walk there. Clear them, then hold the ground while the pyre burns.</summary>
+    <story>Ketil's steading stood on the high ground west of the Vanern Swamp encampment until the year the dead came up out of the swamp. Something out west enthralls the drowned and walks them up onto dry land, and Ketil's steading was the first place they came. Ketil died in his doorway. His wife Bergthora has lived in the ruin ever since, alone, because nobody has given him a pyre, and a man without a pyre does not go anywhere. Ugal at the encampment has tried to bring her in three times.</story>
+    <notes>Local Tales, Midgard 9 (L43). Vanern Swamp: the encampment (Ugal) and the high ground west of it (new NPC Bergthora at 673800, 931200, z from the nearby forest viper rows at 2993-3084; navcheck before merge). Kind of play: clear the ground, then a timed hold. Kill target: enthralled zombie (L43-44, Vanern Swamp only, about 669000, 931000; Aimiliona L55 stands among them and is not a target). The hold spawns six tale-mid-09-drowned-thrall (L42) in pairs and the tale-mid-09-reeve (L45) last, all within 600 units of Bergthora; the step needs the 3 minute timer and the reeve's death.</notes>
+    <giver-replies>
+        <too-low>The ground west of here is no place for you yet. Come back at level {level}.</too-low>
+        <completed>Bergthora sleeps by our fire now. She snores. I have never been so glad to hear anybody snore.</completed>
+    </giver-replies>
+    <eligibility>
+        <realm value="Midgard" />
+    </eligibility>
+    <steps>
+        <step id="ugal">
+            <title>The Woman in the Ruin</title>
+            <description>Ugal keeps watch at the Vanern Swamp encampment, and there is someone out west he has failed to bring in. Ask him about the steading.</description>
+            <goal>Ask Ugal about the steading at the Vanern Swamp encampment.</goal>
+            <npc-behaviors>
+                <npc npcId="999e3b82-5fec-4799-bc7d-9cbdf1bce7f7">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have the look of someone who can walk through the dead without stopping. I need that. It is about Ketil's [steading].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="steading">
+                        <actions>
+                            <say-to-player target="event-player">West of here, on the high ground, there was a steading. Ketil's. Good man; he sold us eggs. The year the drowned dead came up out of the swamp, his was the first place they came to, and he died in his own doorway. Something further west wakes the drowned and walks them up onto dry land; I will not say its name and you should not go near it. His wife Bergthora is still out there in the ruin. Three times I have gone to bring her in and three times she has said no: not until Ketil has a pyre. The dead will not let anyone build one. Go and talk to her. Perhaps she will listen to a stranger.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="999e3b82-5fec-4799-bc7d-9cbdf1bce7f7"
+                             phrase="steading"
+                             prompt="Ugal keeps glancing west. Ask him about Ketil's [steading]." />
+            </objectives>
+        </step>
+        <step id="bergthora">
+            <title>Not Without His Pyre</title>
+            <description>Bergthora lives in the ruin of Ketil's steading on the high ground west of the Vanern Swamp encampment. Speak with her.</description>
+            <goal>Speak with Bergthora at the ruined steading west of the Vanern Swamp encampment.</goal>
+            <npc-behaviors>
+                <npc npcId="tale-mid-09-bergthora">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ugal sent you. Of course he did. He is a good man and he is wrong. Ketil lies under the ash of our hall and he has had no fire, and a man with no fire cannot go on; he stays where he fell. I will not leave him here alone. I have the wood stacked. Every time I go to light it, they come: the enthralled dead from the west, walking up out of the swamp, and I have to run and hide. Thin them out, so that I can build it properly. Then come back to me.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="tale-mid-09-bergthora" />
+            </objectives>
+        </step>
+        <step id="the-enthralled">
+            <title>The Walking Drowned</title>
+            <description>Enthralled zombies walk the high ground west of Ketil's steading in Vanern Swamp. Thin them out so Bergthora can build the pyre. Keep away from whatever leads them.</description>
+            <goal>Kill 6 enthralled zombies west of Ketil's steading, Vanern Swamp.</goal>
+            <objectives>
+                <kill target="enthralled zombie"
+                      match="name"
+                      count="6" />
+            </objectives>
+            <on-complete>
+                <message>The high ground to the west is quiet for now. Behind you, in the ruin, you hear Bergthora dragging wood.</message>
+            </on-complete>
+        </step>
+        <step id="ready">
+            <title>The Wood Is Stacked</title>
+            <description>Bergthora has built Ketil's pyre in the ruin west of the Vanern Swamp encampment. Tell her you will hold the ground while it burns.</description>
+            <goal>Tell Bergthora at Ketil's steading, Vanern Swamp, that you will hold the ground.</goal>
+            <npc-behaviors>
+                <npc npcId="tale-mid-09-bergthora">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">It is built. It will take time to burn down to the bones, and the fire will call the dead the way a lamp calls moths. They will come up out of the swamp, and the one who comes last will be old Hrolf, the reeve who kept Ketil's accounts, drowned with the rest of them. Will you [hold the ground] while it burns?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="hold the ground">
+                        <actions>
+                            <say-to-player target="event-player">Then I will light it. Stand between the fire and the swamp, and do not let them reach it.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="tale-mid-09-bergthora"
+                             phrase="hold the ground"
+                             prompt="Bergthora has a torch in her hand. Tell her you will [hold the ground]." />
+            </objectives>
+        </step>
+        <step id="the-pyre">
+            <title>While the Pyre Burns</title>
+            <description>Ketil's pyre is burning at the steading west of the Vanern Swamp encampment, and the drowned are coming up to it. Hold the ground for three minutes and put down the drowned reeve when it comes.</description>
+            <goal>Hold Ketil's pyre for 3 minutes and defeat the drowned reeve, Vanern Swamp.</goal>
+            <on-start>
+                <message>Bergthora puts her torch to the wood. The fire takes slowly, then all at once. Down the slope toward the swamp, something stands up out of the water.</message>
+                <spawn-npc-director definitionId="tale-mid-09-drowned-thrall"
+                                    regionId="240"
+                                    x="673300"
+                                    y="931500"
+                                    z="3050"
+                                    heading="1024"
+                                    delay="00:00:10" />
+                <spawn-npc-director definitionId="tale-mid-09-drowned-thrall"
+                                    regionId="240"
+                                    x="673400"
+                                    y="930700"
+                                    z="3050"
+                                    heading="1024"
+                                    delay="00:00:15" />
+                <spawn-npc-director definitionId="tale-mid-09-drowned-thrall"
+                                    regionId="240"
+                                    x="674300"
+                                    y="930900"
+                                    z="2994"
+                                    heading="3072"
+                                    delay="00:01:05" />
+                <spawn-npc-director definitionId="tale-mid-09-drowned-thrall"
+                                    regionId="240"
+                                    x="673650"
+                                    y="930600"
+                                    z="3050"
+                                    heading="0"
+                                    delay="00:01:10" />
+                <spawn-npc-director definitionId="tale-mid-09-drowned-thrall"
+                                    regionId="240"
+                                    x="674250"
+                                    y="931650"
+                                    z="3284"
+                                    heading="2048"
+                                    delay="00:02:00" />
+                <spawn-npc-director definitionId="tale-mid-09-drowned-thrall"
+                                    regionId="240"
+                                    x="673894"
+                                    y="931635"
+                                    z="3189"
+                                    heading="2048"
+                                    delay="00:02:05" />
+                <spawn-npc-director definitionId="tale-mid-09-reeve"
+                                    attack="event-player"
+                                    regionId="240"
+                                    x="673250"
+                                    y="931050"
+                                    z="2997"
+                                    heading="1024"
+                                    delay="00:02:45" />
+                <message delay="00:02:45">A big drowned shape in rotted mail climbs the slope with swamp-water running from it. Old Hrolf the reeve has come to the fire.</message>
+            </on-start>
+            <objectives>
+                <timer duration="00:03:00" />
+                <kill mobId="tale-mid-09-reeve" />
+            </objectives>
+            <on-complete>
+                <message>The last of the drowned falls. Behind you the pyre has burned down to a red bed of coals, and Bergthora is sitting beside it with her hands in her lap.</message>
+            </on-complete>
+        </step>
+        <step id="bring-her-in">
+            <title>Bringing Her In</title>
+            <description>Ketil has had his pyre. Go back to Ugal at the Vanern Swamp encampment and tell him Bergthora is ready to come in.</description>
+            <goal>Speak with Ugal at the Vanern Swamp encampment.</goal>
+            <npc-behaviors>
+                <npc npcId="999e3b82-5fec-4799-bc7d-9cbdf1bce7f7">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I saw the smoke from here and I did not dare hope. She will come in? Then I will go and fetch her myself before she changes her mind, and she can have the bed by the fire and tell everyone in this camp how Ketil used to sell us eggs. Old Hrolf too, you say. He kept honest accounts, Hrolf. He would be glad it is finished. Thank you. That ruin has been on my conscience for years.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="999e3b82-5fec-4799-bc7d-9cbdf1bce7f7" />
+            </objectives>
+            <on-complete>
+                <complete-quest>Ketil has had his pyre, and Bergthora is coming in to the Vanern Swamp encampment.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="auto"
+             money="auto" />
+</quest>

@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-mid-06"
+       version="1"
+       name="The Light in Jodis's Window"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="2f8ce216-15a7-4683-bb9c-78abdcd08c75"
+       minLevel="28"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>For eight winters Jodis Rindasdottir has kept a light burning for her husband Ulfgeir, who rode into eastern Skona Ravine and never came back. Follow his trail to its end, so she knows.</summary>
+    <story>Ulfgeir was a hunter, and a good one. Eight winters ago he borrowed a horse at the West Skona stable, rode east along the high ground after a wolverine that had been taking the shieling's goats, and was never seen again. The horse came back. Jodis lives alone above the ravine now, east of the Varulvhamn road, and every night she sets a lamp where a rider on the high ground would see it. She does not expect him. She would simply like to know.</story>
+    <notes>Local Tales, Midgard 6 (L28). Skona Ravine: Jodis Rindasdottir's place east of the Varulvhamn road (722200, 937200), the West Skona stable (Felisha), and the wolverine and brush cat ground east of Jodis. Kind of play: tracking a cold trail to its end. Jodis and Felisha are existing NPCs (Felisha is a stable master; interacting also opens her window). Kill targets: young wolverine (L28-29, Skona Ravine only, about 730000, 927000) and Furf (L29 named brush cat, 735300, 934800). The tale gives Jodis a husband; it does not touch her sisters from the mystic epic.</notes>
+    <items>
+        <item id="tale_mid_06_drinking_horn"
+              name="Ulfgeir's Drinking Horn"
+              model="586"
+              description="A hunter's horn, rimmed in tarnished silver. Scratched into the silver, small and careful: J." />
+    </items>
+    <giver-replies>
+        <too-low>The high ground in Skona is no place for you yet. Come back at level {level}.</too-low>
+        <completed>I let the lamp go out last night. I slept until morning for the first time in eight years.</completed>
+    </giver-replies>
+    <eligibility>
+        <realm value="Midgard" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="tale_mid_06_drinking_horn"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="jodis">
+            <title>A Lamp Above the Ravine</title>
+            <description>Jodis Rindasdottir lives alone above Skona Ravine, east of the Varulvhamn road, and keeps a lamp lit every night. Ask her about Ulfgeir.</description>
+            <goal>Ask Jodis Rindasdottir about Ulfgeir, east of the Varulvhamn road, Skona Ravine.</goal>
+            <npc-behaviors>
+                <npc npcId="2f8ce216-15a7-4683-bb9c-78abdcd08c75">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You came along the high ground. Did you see a lamp? That is mine. I keep it for [Ulfgeir].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Ulfgeir">
+                        <actions>
+                            <say-to-player target="event-player">My husband. Eight winters ago a wolverine was taking our goats, a big one, and he went after it along the high ground to the east. He borrowed a horse from the stable at West Skona because ours was lame. The horse came back two days later with an empty saddle. I looked. Everyone looked. I have kept a lamp lit every night since, where a rider on the high ground would see it. I do not think he is coming. But I would like to know where he stopped. Felisha at the stable might remember which way the horse came home. I have never been able to ask her.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="2f8ce216-15a7-4683-bb9c-78abdcd08c75"
+                             phrase="Ulfgeir"
+                             prompt="Jodis glances at a lamp on the sill. Ask her about [Ulfgeir]." />
+            </objectives>
+        </step>
+        <step id="felisha">
+            <title>The Horse That Came Home</title>
+            <description>Felisha keeps the stable at West Skona and lent Ulfgeir his horse. Ask her what she remembers.</description>
+            <goal>Speak with Felisha at the West Skona stable, Skona Ravine.</goal>
+            <npc-behaviors>
+                <npc npcId="fbd67d5e-743c-45f5-aa28-002f10105fb2">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ulfgeir's horse? I remember. You do not forget a horse that comes home alone. It came in from the east with burrs in its tail and wolverine-musk on its legs, the stink they leave on what they mark, and a cut on its flank from claws. It had run a long way, from the high ground north-east of Jodis's place where the young wolverines den, and maybe from further, where the big cats lie up among the rocks. Jodis never came to ask. I never had the courage to go and tell her. If you are going, tell her I am sorry.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="fbd67d5e-743c-45f5-aa28-002f10105fb2" />
+            </objectives>
+        </step>
+        <step id="the-dens">
+            <title>Where the Wolverines Den</title>
+            <description>The young wolverines den on the high ground north-east of Jodis's place in Skona Ravine. Ulfgeir's horse ran from there. Search their ground.</description>
+            <goal>Kill 5 young wolverines on the high ground north-east of Jodis's place, Skona Ravine.</goal>
+            <objectives>
+                <kill target="young wolverine"
+                      match="name"
+                      count="5" />
+            </objectives>
+            <on-complete>
+                <message>In the dens there is nothing of a man; only old bones of goats. But on a rock above them, cut deep with a knife, is a hunter's mark: an arrow pointing east, toward the rocks where the brush cats lie up. Ulfgeir came through here alive, and went on.</message>
+            </on-complete>
+        </step>
+        <step id="furf">
+            <title>The Old Cat in the Rocks</title>
+            <description>Ulfgeir's mark points east to the rocks where the brush cats lie up. The oldest of them, Furf, has held those rocks a long time. Kill it.</description>
+            <goal>Defeat Furf among the rocks east of Jodis's place, Skona Ravine.</goal>
+            <objectives>
+                <kill target="Furf"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_mid_06_drinking_horn"
+                           count="1" />
+                <message>Behind the rocks where Furf laired, under eight winters of leaves, lie the remains of a man with a broken spear, and the skull of the biggest wolverine you have ever seen beside him. He got it. He did not get home. On his belt is a silver-rimmed drinking horn with a small J scratched into the rim.</message>
+            </on-complete>
+        </step>
+        <step id="home">
+            <title>Where He Stopped</title>
+            <description>Bring Ulfgeir's Drinking Horn to Jodis Rindasdottir above Skona Ravine.</description>
+            <goal>Give Ulfgeir's Drinking Horn to Jodis Rindasdottir, Skona Ravine.</goal>
+            <npc-behaviors>
+                <npc npcId="2f8ce216-15a7-4683-bb9c-78abdcd08c75">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You found him. I can see it. Give me what you brought.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="2f8ce216-15a7-4683-bb9c-78abdcd08c75"
+                              itemId="tale_mid_06_drinking_horn" />
+            </objectives>
+            <on-complete>
+                <say npcId="2f8ce216-15a7-4683-bb9c-78abdcd08c75">I scratched that J into the rim the winter we were married, so he would stop drinking out of other men's horns at feasts. He got the wolverine? Of course he did. Stubborn to the end. Felisha is sorry, you say. Tell her I am not angry. Tell her to come up for supper one night. Tonight I will drink one cup out of this, and then I will let the lamp go out. He knows the way.</say>
+                <complete-quest>Jodis knows where Ulfgeir stopped, and the lamp above Skona Ravine can go out.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="auto"
+             money="auto" />
+</quest>

@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-mid-08"
+       version="1"
+       name="The New Shaft"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="17e276b4-9106-44f5-bd82-4c4a6abd1f8c"
+       minLevel="38"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Averrius has kept the door of Spindelhalla for thirty years and he can hear digging under his feet. The svartalfar inside are cutting a new shaft toward the surface. Stop the work and seal the shaft with the stone he gives you.</summary>
+    <story>Spindelhalla opens out of the ground in north-western Myrkwood, and the folk who keep its door, Averrius and his neighbour Yric Tiu, are there so that what lives inside stays inside. For three nights Averrius has heard picks below his hut, closer every night. Inside the halls the svartalfar drive their workers in shifts, and their foreman has found a seam that runs up under the forest. If it breaks through, Spindelhalla will have a second door, and nobody keeping it.</story>
+    <notes>Local Tales, Midgard 8 (L38). Myrkwood Forest, the Spindelhalla entrance (Averrius, Yric Tiu), and the Spindelhalla dungeon (region 125). Kind of play: a dungeon sabotage ending with a use-item. Averrius and Yric Tiu are existing NPCs at the entrance. Kill targets inside Spindelhalla only: svartalf arbetare (L37) and svartalf foreman (L39, single spawn). The sealing stone is used anywhere (no area condition), the description asks for it in the halls.</notes>
+    <items>
+        <item id="tale_mid_08_sealing_stone"
+              name="Averrius's Sealing Stone"
+              model="514"
+              description="A fist-sized grey stone cut with a single bind-rune. Averrius says it was his grandmother's, and that it has been used before." />
+    </items>
+    <giver-replies>
+        <too-low>Spindelhalla eats people your size. Come back at level {level}.</too-low>
+        <completed>Quiet under my feet these nights. I had forgotten what that sounds like.</completed>
+    </giver-replies>
+    <eligibility>
+        <realm value="Midgard" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="tale_mid_08_sealing_stone"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="averrius">
+            <title>Picks Under the Floor</title>
+            <description>Averrius keeps the door of Spindelhalla in north-western Myrkwood Forest. Ask him about the digging.</description>
+            <goal>Ask Averrius about the digging at the Spindelhalla entrance, Myrkwood Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="17e276b4-9106-44f5-bd82-4c4a6abd1f8c">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Quiet. Listen. No? You have to put your ear to the floor at night. Then you will hear the [digging].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="digging">
+                        <actions>
+                            <say-to-player target="event-player">Three nights now. Picks, under my hut, and closer every night. I have kept this door thirty years and I know every sound those halls make, and this is a new one. The svartalfar drive their workers in shifts down there, the arbetare, and their foreman has found a seam that runs up under the forest. If they break through, Spindelhalla has two doors and only one of them has anybody watching it. Ask Yric; he hears it too. Then go in and stop it.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="17e276b4-9106-44f5-bd82-4c4a6abd1f8c"
+                             phrase="digging"
+                             prompt="Averrius has one ear turned to the ground. Ask him about the [digging]." />
+            </objectives>
+        </step>
+        <step id="yric">
+            <title>The Other Doorkeeper</title>
+            <description>Yric Tiu keeps the Spindelhalla door with Averrius. Ask what he has heard.</description>
+            <goal>Speak with Yric Tiu at the Spindelhalla entrance, Myrkwood Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="eb0c29cb-9cc3-4b9d-94a7-96d9285cfd4b">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Averrius is right; he usually is, though do not tell him I said so. It is under the hill between his hut and mine. I went a little way in last night. The arbetare are working the new face in the halls past the first turning, and their foreman stands over them with a whip and a lantern. Kill the workers and the work stops for a day. Kill the foreman and it stops until they find another, which is longer. Then seal it, and it stops for good. Averrius has a stone for that. He will not tell you where it came from.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="eb0c29cb-9cc3-4b9d-94a7-96d9285cfd4b" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_mid_08_sealing_stone"
+                           count="1" />
+                <message>As you leave Yric, Averrius presses a fist-sized grey stone into your hand without a word. One rune is cut into it, worn smooth by other hands.</message>
+            </on-complete>
+        </step>
+        <step id="the-workers">
+            <title>The Night Shift</title>
+            <description>The svartalf arbetare are cutting the new shaft in the halls of Spindelhalla. Stop them.</description>
+            <goal>Kill 6 svartalf arbetare in Spindelhalla, Myrkwood Forest.</goal>
+            <objectives>
+                <kill target="svartalf arbetare"
+                      match="name"
+                      count="6" />
+            </objectives>
+        </step>
+        <step id="the-foreman">
+            <title>The Man with the Lantern</title>
+            <description>The svartalf foreman drives the work on the new shaft in Spindelhalla. Kill him.</description>
+            <goal>Defeat the svartalf foreman in Spindelhalla, Myrkwood Forest.</goal>
+            <objectives>
+                <kill target="svartalf foreman"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <message>The foreman's lantern rolls across the floor and lights the new face: a narrow shaft angled upward, roots showing in its roof. It is very close to the surface.</message>
+            </on-complete>
+        </step>
+        <step id="seal-it">
+            <title>Bind-Rune</title>
+            <description>Use Averrius's Sealing Stone at the new shaft in Spindelhalla.</description>
+            <goal>Use Averrius's Sealing Stone at the new shaft in Spindelhalla, Myrkwood Forest.</goal>
+            <objectives>
+                <use-item itemId="tale_mid_08_sealing_stone" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="tale_mid_08_sealing_stone"
+                             count="1" />
+                <dialogue>You set the stone against the shaft's roof, rune-side up. For a moment nothing happens. Then the rock around it settles, the way a sleeper settles, and the roots in the roof pull the earth in after them. Where the shaft was there is a wall, and on the wall, faintly, the same rune.</dialogue>
+            </on-complete>
+        </step>
+        <step id="report">
+            <title>Quiet Under the Floor</title>
+            <description>Tell Averrius at the Spindelhalla entrance that the shaft is sealed.</description>
+            <goal>Speak with Averrius at the Spindelhalla entrance, Myrkwood Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="17e276b4-9106-44f5-bd82-4c4a6abd1f8c">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I know. I felt it, about an hour ago, like a door shutting a long way off. That was my grandmother's stone. She used it to shut the last new shaft, fifty years ago, and her grandmother before that. The svartalfar will dig again in my grandchildren's time, I expect, and someone will have to cut a new stone. That is the work. Thank you for doing it with me.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="17e276b4-9106-44f5-bd82-4c4a6abd1f8c" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="auto"
+             money="auto" />
+</quest>

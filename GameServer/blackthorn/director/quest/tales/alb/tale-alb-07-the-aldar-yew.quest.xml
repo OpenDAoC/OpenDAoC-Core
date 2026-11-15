@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-alb-07"
+       version="1"
+       name="The Aldar Yew"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="332dd2df-dd00-49cc-862e-f6626da1d493"
+       minLevel="33"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Iohannes Aldar went down into the Catacombs of Cardova and came out with a Roman sword-cut that will not close. He went for his great-grandfather's bow, and he left it behind.</summary>
+    <story>The Aldars have made arrows at Cornwall Station for five generations. The first of them, Gerens Aldar, led the Cornish archers into the Catacombs of Cardova when the Roman dead first walked there, and never came out. Every year on the day he went in, Iohannes leaves an arrow at the catacomb gate. This year he went past the gate. In the centurions' hall he found a yew bow on a Roman weapon rack, with the Aldar mark burned into the grip, and he took it down. Then the centurions woke.</story>
+    <notes>Local Tales, Albion 7. Cornwall Station (Aldar family of arrow merchants and the healer), then the Catacombs of Cardova (region 23, entrance east of Yarley's Farm, Cornwall). Existing NPCs: Heylyn Aldar (giver), Eva Aldar (Healer), Iohannes Aldar. Kills: centurio pilus posterior (L31), centurio princeps praetorii (L32-35), both only in Cardova.</notes>
+    <items>
+        <item id="tale_alb_07_aldar_yew"
+              name="The Aldar Yew"
+              model="570"
+              description="An old Cornish yew greatbow, dark with age, the Aldar mark of a crossed arrow burned into its grip. The string is Roman gut, put on by someone who did not know what a yew bow was for." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The Roman dead nearly took my brother, and he has drawn a bow since he could walk. Come back to me at level {level}.</too-low>
+        <completed>The yew hangs over the shop door now, restrung with Cornish hemp. Iohannes says Gerens would have wanted it shot, not hung. I told him he can shoot it when his arm has healed, and not one day before.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Heylyn Aldar wipes her hands on her apron. "Eva has him. Start there."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="tale_alb_07_aldar_yew" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="the-healer">
+            <title>A Wound That Will Not Close</title>
+            <description>Eva Aldar, the healer of Cornwall Station, is tending her cousin Iohannes. Ask her about his wound.</description>
+            <goal>Whisper to Eva Aldar, the healer at Cornwall Station, about the wound.</goal>
+            <npc-behaviors>
+                <npc npcId="332dd2df-dd00-49cc-862e-f6626da1d493">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">My brother is a grown man and a fool, and I love him. Eva is dressing his arm. Ask her what she found; she will tell you straight.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="960ee797-d403-491a-887f-9bc2e5024af9">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You are here about Iohannes. Heylyn will have sent you. You want to know about the [wound].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="wound">
+                        <actions>
+                            <say-to-player target="event-player">A gladius cut, clean and old-fashioned, the kind the Roman dead of Cardova give. It will not close because it was made by something that remembers being sworn to the Eagle and has nothing else left to remember. I can keep it clean. I cannot make it heal while the thing that made it still stands down there holding what he went for. Talk to him. He is sitting at his stall pretending to fletch.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="960ee797-d403-491a-887f-9bc2e5024af9"
+                             phrase="wound"
+                             prompt="Eva Aldar ties off a bandage. Ask her about the [wound]." />
+            </objectives>
+        </step>
+        <step id="iohannes">
+            <title>What He Went For</title>
+            <description>Iohannes Aldar is back at his arrow stall in Cornwall Station. Hear from him what happened in Cardova.</description>
+            <goal>Speak with Iohannes Aldar, the arrow merchant at Cornwall Station.</goal>
+            <npc-behaviors>
+                <npc npcId="cba3bc8f-027c-48cc-803a-62bf6c6e72b3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Every year I leave an arrow at the gate for Gerens. This year I thought, he never came out, so I would go in to him. Past the gate there is a hall where the centurions keep their racks, and on one of them was a Cornish yew, with our mark on the grip. They had restrung it with Roman gut, as if it were theirs. I took it down. The ranks woke all at once and a princeps of the praetorians cut me as I ran, and I dropped it. The pilus centurions hold the halls in front of him. He will have hung it back on his own rack by now. He is that kind of soldier.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="cba3bc8f-027c-48cc-803a-62bf6c6e72b3" />
+            </objectives>
+        </step>
+        <step id="the-pilus-ranks">
+            <title>The Pilus Ranks</title>
+            <description>The centurions of the pilus posterior hold the halls between the catacomb gate and the praetorians. Break through them.</description>
+            <goal>Defeat 4 centurio pilus posterior in the Catacombs of Cardova.</goal>
+            <objectives>
+                <kill target="centurio pilus posterior" match="name" count="4" />
+            </objectives>
+        </step>
+        <step id="the-princeps">
+            <title>The Princeps' Rack</title>
+            <description>A centurio princeps praetorii in the deep halls of Cardova took the Aldar yew back. Take it from him.</description>
+            <goal>Defeat a centurio princeps praetorii in the deep halls of the Catacombs of Cardova.</goal>
+            <objectives>
+                <kill target="centurio princeps praetorii" match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_alb_07_aldar_yew" count="1" />
+                <message>On the weapon rack behind the fallen centurion hangs a dark yew greatbow, the Aldar crossed arrow burned into its grip, strung with Roman gut and set in its place as neatly as a gladius.</message>
+            </on-complete>
+        </step>
+        <step id="home-to-the-aldars">
+            <title>Home to the Aldars</title>
+            <description>Bring the Aldar yew home to Heylyn Aldar at Cornwall Station.</description>
+            <goal>Give the Aldar Yew to Heylyn Aldar, the arrow merchant at Cornwall Station.</goal>
+            <npc-behaviors>
+                <npc npcId="332dd2df-dd00-49cc-862e-f6626da1d493">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Is that... it is. Give it to me before Iohannes sees it and tries to string it with that arm.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="332dd2df-dd00-49cc-862e-f6626da1d493"
+                              itemId="tale_alb_07_aldar_yew" />
+            </objectives>
+            <on-complete>
+                <say npcId="332dd2df-dd00-49cc-862e-f6626da1d493">Gerens Aldar's bow. My grandmother described it to me and I never believed half of it. Roman gut. I will cut that off tonight and put a proper string on it. Eva says the cut on his arm closed while you were down there, all at once, like a door shutting. We Aldars do not forget a debt. Whenever you need arrows, come to this stall first.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="auto" money="auto" />
+</quest>

@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-alb-04"
+       version="1"
+       name="The Squire's Errand"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="e93db9e8-457c-429d-beef-c6911fd944c9"
+       minLevel="18"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Sir Edmun's squire Hywel slipped out of the Avalon Marsh camp on some errand of his own and crawled back at dawn with his mail torn open. He will not say where he went.</summary>
+    <story>Sir Edmun keeps the road at the Avalon Marsh camp with Sir Baldric, and has kept it since his elder brother Sir Cadan rode west into the marsh eleven years ago and did not come back. The ghoul knights of the western marsh were men once. Edmun has never let anyone go after his brother. His squire Hywel went anyway.</story>
+    <notes>Local Tales, Albion 4. Avalon Marsh camp (Visur Acolyte "Avalon Marsh"), Avalon Marsh. Existing NPCs: Sir Edmun (giver), Erstal Furlan (Smith), Sir Baldric. Kill: ghoul knight (L18, western Avalon Marsh). Object: tale-alb-04-cold-campfire. Choice: give the badge to Sir Edmun yourself, or to Sir Baldric so Hywel can present it; transitions use near-npc on Sir Baldric (5800 units from Sir Edmun).</notes>
+    <items>
+        <item id="tale_alb_04_cadans_badge"
+              name="Sir Cadan's Shield Badge"
+              model="509"
+              description="A bronze shield badge, green with marsh water, bearing a white tower on a field that was once blue." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The western marsh nearly killed my squire, and he has trained with me for four years. Come back at level {level}.</too-low>
+        <completed>Cadan lies in the chapel yard at Caer Witrin now, with his badge on the stone. Hywel stood vigil the whole night. I have made him swear never to do such a thing again, and I do not believe him for a moment.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Sir Edmun nods once. "Start with the smith. Hywel's mail was in his hands before it was in mine."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="tale_alb_04_cadans_badge" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="the-smith-talks">
+            <title>Torn Mail</title>
+            <description>Erstal Furlan, the smith at the Avalon Marsh camp, patched Hywel's mail at dawn. Ask him about the squire.</description>
+            <goal>Whisper to Erstal Furlan, the smith at the Avalon Marsh camp, about Hywel.</goal>
+            <npc-behaviors>
+                <npc npcId="e93db9e8-457c-429d-beef-c6911fd944c9">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hywel is resting and says nothing, which is how I know it was something foolish. Ask Erstal Furlan. The boy went to the smith before he came to me.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="868b7a51-f91f-4602-8798-6f886e464f05">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You want to know about [Hywel]. Sir Edmun sent you, I suppose.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Hywel">
+                        <actions>
+                            <say-to-player target="event-player">He came to me before first light with his mail torn half off and asked me to mend it before his knight woke. That was a ghoul's work; I have seen enough of those cuts. He said he had camped at the marsh edge west of here the night before, and left his pack by the fire when he ran. Go look there. Whatever he went for, he did not get it, or he would not have that look on him.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="868b7a51-f91f-4602-8798-6f886e464f05"
+                             phrase="Hywel"
+                             prompt="Erstal Furlan sets down his hammer. Ask him about [Hywel]." />
+            </objectives>
+        </step>
+        <step id="cold-campfire">
+            <title>A Cold Campfire</title>
+            <description>Hywel camped at the marsh edge west of the Avalon Marsh camp and left his pack by the fire. Search it.</description>
+            <goal>Search Hywel's cold campfire west of the Avalon Marsh camp, Avalon Marsh.</goal>
+            <objectives>
+                <interact-object target="tale-alb-04-cold-campfire" />
+            </objectives>
+            <on-complete>
+                <message>Beside the ashes lies a squire's pack, soaked through. Inside, wrapped in oilcloth, is a folded letter addressed: To Sir Edmun, if I do not come back.</message>
+                <dialogue>Sir. You have kept this road eleven years and every evening you look west. I know whose badge you are looking for. Sir Baldric told me Sir Cadan fell where the ghoul knights stand thickest, and that the dead there keep what they take. I mean to bring his badge back so you can bury your brother properly. If I do not come back, do not come after me. You taught me that. Your squire, Hywel.</dialogue>
+            </on-complete>
+        </step>
+        <step id="ghoul-knights">
+            <title>The Dead Keep What They Take</title>
+            <description>The ghoul knights of the western marsh hold what they took from the men they killed. Finish Hywel's errand.</description>
+            <goal>Defeat 5 ghoul knights in western Avalon Marsh.</goal>
+            <objectives>
+                <kill target="ghoul knight" match="name" count="5" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_alb_04_cadans_badge" count="1" />
+                <message>The last ghoul knight goes down in the reeds. Around its neck, on a rotten cord, hangs a bronze shield badge: a white tower on a field that was once blue.</message>
+            </on-complete>
+        </step>
+        <step id="whose-hands"
+              requiredObjectives="1">
+            <title>Whose Hands</title>
+            <description>You have Sir Cadan's badge. Give it to Sir Edmun yourself, or give it to Sir Baldric, who is tending Hywel, so the squire can bring it to his knight.</description>
+            <goal>Give Sir Cadan's Shield Badge to Sir Edmun, or to Sir Baldric for Hywel to present.</goal>
+            <npc-behaviors>
+                <npc npcId="e93db9e8-457c-429d-beef-c6911fd944c9">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You found something. I can see it in your face. If it is his, give it to me.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="53956753-2484-4457-ba37-de58118c5c6d">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The boy is sleeping at last. If you found what he went for, you could leave it with me. It would mean something to Edmun to have it from Hywel's hand. It would mean more to Hywel. But it is yours to give.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="e93db9e8-457c-429d-beef-c6911fd944c9"
+                              itemId="tale_alb_04_cadans_badge" />
+                <deliver-item npcId="53956753-2484-4457-ba37-de58118c5c6d"
+                              itemId="tale_alb_04_cadans_badge" />
+            </objectives>
+            <transitions>
+                <transition to="from-hywels-hand">
+                    <conditions>
+                        <near-npc value="53956753-2484-4457-ba37-de58118c5c6d" radius="900" />
+                    </conditions>
+                </transition>
+                <transition to="from-your-hand" />
+            </transitions>
+        </step>
+        <step id="from-your-hand">
+            <title>Brothers</title>
+            <description>Sir Edmun has his brother's badge. Tell Sir Baldric, so he can tell Hywel his errand is done.</description>
+            <goal>Speak with Sir Baldric at the Avalon Marsh camp.</goal>
+            <npc-behaviors>
+                <npc npcId="53956753-2484-4457-ba37-de58118c5c6d">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Edmun has it? Then he has been sitting with it in his hands since you left him, I expect, and saying nothing. I will tell the boy when he wakes. He will be angry he was not there, and then he will be glad. That is the right order for a squire.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="53956753-2484-4457-ba37-de58118c5c6d" />
+            </objectives>
+            <transitions>
+                <transition to="end-of-errand" />
+            </transitions>
+        </step>
+        <step id="from-hywels-hand">
+            <title>From Hywel's Hand</title>
+            <description>Sir Baldric woke Hywel and sent him to his knight with the badge. Go to Sir Edmun.</description>
+            <goal>Speak with Sir Edmun at the Avalon Marsh camp.</goal>
+            <npc-behaviors>
+                <npc npcId="e93db9e8-457c-429d-beef-c6911fd944c9">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hywel came to me on his feet, which he should not be, and put this in my hand, and told me who had finished his errand for him. I have been looking west for eleven years. I think I can stop now.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e93db9e8-457c-429d-beef-c6911fd944c9" />
+            </objectives>
+            <transitions>
+                <transition to="end-of-errand" />
+            </transitions>
+        </step>
+        <step id="end-of-errand">
+            <title>The Errand Done</title>
+            <description>Tell Erstal Furlan that the squire's errand is finished, so the smith can stop worrying over his mending.</description>
+            <goal>Speak with Erstal Furlan, the smith at the Avalon Marsh camp.</goal>
+            <npc-behaviors>
+                <npc npcId="868b7a51-f91f-4602-8798-6f886e464f05">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">So the boy did it, with a little help. Sir Cadan's badge. I shod Cadan's horse the morning he rode west. I will cut a bronze plate for his stone at Caer Witrin, and I will not charge his brother for it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="868b7a51-f91f-4602-8798-6f886e464f05" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="auto" money="auto" />
+</quest>

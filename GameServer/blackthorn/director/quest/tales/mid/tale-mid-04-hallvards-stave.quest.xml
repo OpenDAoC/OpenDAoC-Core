@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-mid-04"
+       version="1"
+       name="Hallvard's Stave"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="960ad032-e921-42b6-b6bd-72db0bca961e"
+       minLevel="18"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>The scout Hallvard died in the arachite camp in Myrkwood, and his rune-stave, cut with his maps of their tunnels, is in their priest's hands. Take it back, then decide who gets it: the watch that needs the maps or the sworn brother who wants to burn it with him.</summary>
+    <story>For twelve years Hallvard walked the edge of the arachite camp in north-western Myrkwood and cut what he saw into a rune-stave: every new burrow, every web-road, every place the spider-folk came up near the Spindelhalla road. Mordin Caas, who keeps the watch-post on the Myrkwood road, built his patrols on that stave. A week ago the arachites took Hallvard. His body came back. The stave did not.</story>
+    <notes>Local Tales, Midgard 4 (L18). Myrkwood Forest, the watch-post on the north-west road (Mordin Caas, Sentry Stonefist) and the Spindelhalla entrance (Yric Tiu). Kind of play: a recovery that ends in a choice with a branch. All three people are existing NPCs; Mordin and Yric stand about 14000 units apart, so the branch uses near-npc on Mordin with radius 3000. Kill targets: great tingler (L16-18) and Priest Thaxtix (L18), both at the arachite camp about 763000, 897000 (death spider was avoided: it also spawns in Thidranki).</notes>
+    <items>
+        <item id="tale_mid_04_rune_stave"
+              name="Hallvard's Rune-Stave"
+              model="612"
+              description="A long ash stave cut from end to end with tiny runes and lines: burrows, web-roads, the dates the arachites were seen. The last line is unfinished." />
+    </items>
+    <giver-replies>
+        <too-low>The arachites would wrap you up and hang you in a tree. Come back at level {level}.</too-low>
+        <completed>Hallvard's stave has gone where you sent it. I have made my peace with that.</completed>
+    </giver-replies>
+    <eligibility>
+        <realm value="Midgard" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="tale_mid_04_rune_stave"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="mordin">
+            <title>The Scout's Stave</title>
+            <description>Mordin Caas keeps the watch-post on the north-west road in Myrkwood Forest. He has lost his best scout. Ask him about Hallvard.</description>
+            <goal>Ask Mordin Caas about Hallvard at the watch-post in north-west Myrkwood Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="960ad032-e921-42b6-b6bd-72db0bca961e">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">If you have come about the patrol rota, it is pinned to the post. If you have come because you heard about [Hallvard], stay a while.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Hallvard">
+                        <actions>
+                            <say-to-player target="event-player">Twelve years he walked the edge of the arachite camp south of here, and every night he cut what he had seen into his rune-stave. New burrows. Web-roads. Where the spider-folk came up near the Spindelhalla road. Every patrol I send out, I send out by that stave. A week ago they took him. We found him on the road, wrapped and dead. The stave was not on him. Their priest Thaxtix collects the things of those they take; he will have it. Talk to Stonefist before you go. He found the body.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="960ad032-e921-42b6-b6bd-72db0bca961e"
+                             phrase="Hallvard"
+                             prompt="Mordin Caas has a rota in his hand he is not reading. Ask him about [Hallvard]." />
+            </objectives>
+        </step>
+        <step id="stonefist">
+            <title>The One Who Found Him</title>
+            <description>Sentry Stonefist found Hallvard's body on the road. Speak with him at the watch-post.</description>
+            <goal>Speak with Sentry Stonefist at the watch-post in north-west Myrkwood Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="a62f0501-05af-4a46-88a9-e4c68c3ded07">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Stonefist found him. Wrapped in grey silk, left on the road where we would see. A message. The tinglers came out of the trees while Stonefist cut him loose, the big ones, and Stonefist had to carry him and fight at once. Before Stonefist got him free, Hallvard was already gone. Hallvard has a sworn brother, Yric Tiu, who keeps the door at Spindelhalla. Yric came and sat with the body all night and said nothing. Yric will want to know if you find the stave. Mordin will want it more. Go carefully. The tinglers are thick around the priest.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="a62f0501-05af-4a46-88a9-e4c68c3ded07" />
+            </objectives>
+        </step>
+        <step id="the-tinglers">
+            <title>Silk on the Road</title>
+            <description>Great tinglers guard the arachite camp south of the watch-post in Myrkwood. Cut your way through to the priest.</description>
+            <goal>Kill 5 great tinglers at the arachite camp in Myrkwood Forest.</goal>
+            <objectives>
+                <kill target="great tingler"
+                      match="name"
+                      count="5" />
+            </objectives>
+        </step>
+        <step id="thaxtix">
+            <title>The Priest's Collection</title>
+            <description>Priest Thaxtix keeps the belongings of those the arachites take. Kill him and take back Hallvard's rune-stave.</description>
+            <goal>Defeat Priest Thaxtix at the arachite camp in Myrkwood Forest.</goal>
+            <objectives>
+                <kill target="Priest Thaxtix"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_mid_04_rune_stave"
+                           count="1" />
+                <message>Among the priest's hoard of rings, boots and buckles is a long ash stave cut with tiny runes from end to end. The last line stops in the middle of a word.</message>
+            </on-complete>
+        </step>
+        <step id="the-choice"
+              requiredObjectives="1">
+            <title>Whose Stave</title>
+            <description>Mordin Caas at the watch-post needs Hallvard's stave: twelve years of maps that will keep his patrols alive. Yric Tiu at the Spindelhalla door wants it for Hallvard's pyre, so that what a man made goes with him. Give it to one of them.</description>
+            <goal>Give the stave to Mordin Caas (watch-post) or Yric Tiu (Spindelhalla), Myrkwood.</goal>
+            <npc-behaviors>
+                <npc npcId="960ad032-e921-42b6-b6bd-72db0bca961e">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have it. Thank the gods. I know what Yric wants, and I do not blame him. But that stave is twelve years of a good man's walking, and if it burns, every one of my patrols walks blind into those trees until somebody spends another twelve years learning it all again. Some of them will not come back. I am not asking you to choose for me. I am telling you what it costs. Give it to me if you can.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="eb0c29cb-9cc3-4b9d-94a7-96d9285cfd4b">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">That is his. I would know his cutting in the dark. You know what Mordin wants it for, and he is right about the maps, I will not pretend he is not. But Hallvard cut that stave with his own hands every night for twelve years, and among our people what a man made with his hands goes onto the fire with him so he has it on the other side. He has nothing else. They took everything else. Mordin can learn the forest again. Hallvard cannot.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="960ad032-e921-42b6-b6bd-72db0bca961e"
+                              itemId="tale_mid_04_rune_stave" />
+                <deliver-item npcId="eb0c29cb-9cc3-4b9d-94a7-96d9285cfd4b"
+                              itemId="tale_mid_04_rune_stave" />
+            </objectives>
+            <transitions>
+                <transition to="for-the-living">
+                    <conditions>
+                        <near-npc value="960ad032-e921-42b6-b6bd-72db0bca961e"
+                                  radius="3000" />
+                    </conditions>
+                </transition>
+                <transition to="for-the-dead" />
+            </transitions>
+        </step>
+        <step id="for-the-living"
+              optional="true">
+            <title>For the Living</title>
+            <description>Mordin Caas has the stave. Yric Tiu is still waiting at the Spindelhalla door in Myrkwood. Go and tell him yourself.</description>
+            <goal>Tell Yric Tiu at the Spindelhalla entrance in Myrkwood Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="eb0c29cb-9cc3-4b9d-94a7-96d9285cfd4b">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Mordin has it. I know; I can see it on your face. Well. You came to tell me yourself instead of letting me hear it from a sentry, and that is something. I will build his pyre tomorrow with what we have. And I will ask Mordin to cut one line on that stave for me, at the end, where Hallvard stopped. He can finish the word. Go well.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="eb0c29cb-9cc3-4b9d-94a7-96d9285cfd4b" />
+            </objectives>
+            <on-complete>
+                <complete-quest>Hallvard's stave stays with the watch, and his sworn brother has asked for one last line to be cut on it.</complete-quest>
+            </on-complete>
+        </step>
+        <step id="for-the-dead"
+              optional="true">
+            <title>For the Dead</title>
+            <description>Yric Tiu has the stave for Hallvard's pyre. Go back to Mordin Caas at the watch-post in Myrkwood and tell him.</description>
+            <goal>Tell Mordin Caas at the watch-post in north-west Myrkwood Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="960ad032-e921-42b6-b6bd-72db0bca961e">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Yric has it. I see. No, do not apologise; I told you I would not choose for you, and I meant it. I will go to the pyre. And then I will start walking the edge of that camp myself with a blank stave, the way Hallvard did when he was young. Somebody has to. Thank you for bringing him back something of his, at least.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="960ad032-e921-42b6-b6bd-72db0bca961e" />
+            </objectives>
+            <on-complete>
+                <complete-quest>Hallvard's stave goes onto his pyre, and Mordin Caas has taken up a blank one.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="auto"
+             money="auto" />
+</quest>

@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-alb-08"
+       version="1"
+       name="The Ruthic Woodlot"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="74cb21d8-a90b-4b39-96e7-09479c38096b"
+       minLevel="38"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>The beeches of the Ruthic family woodlot south of Cornwall Station have begun to walk. Thule Ruthic says he does not know why. His wife Adaliae says he does.</summary>
+    <story>Thule and Adaliae Ruthic keep a merchant's stall at Cornwall Station and a woodlot on the slopes to the south, planted by Thule's grandfather in the year he married. The eldest beech in it was the marriage tree, and every Ruthic bride and groom has carved their initials in its bark. This winter the stall did badly. Thule felled the eldest beech and sold the timber to pay his debts. Since then the old beeches around it have torn up their roots and gone grieving down the hillside.</story>
+    <notes>Local Tales, Albion 8. Cornwall Station merchants, Ruthic woodlot on the slopes south of the station (Cornwall). Existing NPCs: Thule Ruthic (giver), Adaliae Ruthic. Kill: aged beech (L38, beech slopes south of Cornwall Station). Object: tale-alb-08-woodcutters-cart (used twice).</notes>
+    <items>
+        <item id="tale_alb_08_beech_twig"
+              name="Living Beech Twig"
+              model="543"
+              description="A green beech twig with a bud at the tip, cut from a tree that was walking. It is warm, and it smells of rain." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The trees in my woodlot have knocked down grown woodcutters. Come back at level {level}.</too-low>
+        <completed>We walked up to the woodlot together yesterday, Adaliae and I. The twigs have taken. Four green shoots in the old stump. We carved our initials on the cart rail, since there is no bark yet. There will be.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Thule Ruthic looks at his feet. "Talk to my wife first. She will tell it better than I would."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="tale_alb_08_beech_twig" count="4" />
+    </on-abandon>
+    <steps>
+        <step id="adaliae">
+            <title>The Marriage Tree</title>
+            <description>Adaliae Ruthic keeps the stall beside her husband at Cornwall Station. Ask her about the woodlot.</description>
+            <goal>Whisper to Adaliae Ruthic at Cornwall Station about the woodlot.</goal>
+            <npc-behaviors>
+                <npc npcId="74cb21d8-a90b-4b39-96e7-09479c38096b">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Adaliae will explain. I am no good at it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="982fbb21-98bf-4206-9e37-569c0f7fdc30">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">He sent you to me because he cannot say it himself. You want to know about the [woodlot].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="woodlot">
+                        <actions>
+                            <say-to-player target="event-player">His grandfather planted it on the slopes south of here, and the biggest beech was the marriage tree. Our initials are in it, and his parents', and theirs. This winter we owed more than the stall could pay, and Thule felled it without telling me and sold it to a shipwright. He thought I would rather be out of debt than keep a tree. He was wrong, and he knows it. Since that day the old beeches have pulled up their roots and walk the slope. Go and see. The stump is beside the woodcutters' cart. He could not bring himself to take the cart home.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="982fbb21-98bf-4206-9e37-569c0f7fdc30"
+                             phrase="woodlot"
+                             prompt="Adaliae Ruthic glances at her husband. Ask her about the [woodlot]." />
+            </objectives>
+        </step>
+        <step id="the-stump">
+            <title>The Stump</title>
+            <description>The eldest beech was felled beside the woodcutters' cart in the Ruthic woodlot, on the slopes south of Cornwall Station. Go and look.</description>
+            <goal>Examine the woodcutters' cart in the Ruthic woodlot south of Cornwall Station, Cornwall.</goal>
+            <objectives>
+                <interact-object target="tale-alb-08-woodcutters-cart" />
+            </objectives>
+            <on-complete>
+                <message>Beside the cart is a broad pale stump, the rings still wet. On the cart rail someone has scratched T. and A. with a knife, small, as if ashamed of it. Downslope, something large creaks and turns toward you.</message>
+            </on-complete>
+        </step>
+        <step id="grieving-beeches">
+            <title>Grieving Beeches</title>
+            <description>The aged beeches walking the slope are the eldest beech's kin. Stop them, and take a living twig from each, so the woodlot can begin again.</description>
+            <goal>Defeat 4 aged beeches on the slopes south of Cornwall Station, Cornwall.</goal>
+            <objectives>
+                <kill target="aged beech" match="name" count="4" />
+            </objectives>
+            <on-progress>
+                <give-item itemId="tale_alb_08_beech_twig" count="1" />
+                <message>As the beech settles into the earth for good, one green twig still holds a living bud. You cut it free.</message>
+            </on-progress>
+        </step>
+        <step id="plant-the-twigs">
+            <title>Planting</title>
+            <description>Set the four living twigs into the stump of the marriage tree beside the woodcutters' cart.</description>
+            <goal>Plant the twigs at the woodcutters' cart in the Ruthic woodlot, Cornwall.</goal>
+            <objectives>
+                <interact-object target="tale-alb-08-woodcutters-cart" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="tale_alb_08_beech_twig" count="4" />
+                <message>You press the four twigs into the soft wood at the edges of the stump. Nothing happens. Then the wind drops, and the creaking on the slope stops, and the beeches that are still standing are only trees again.</message>
+            </on-complete>
+        </step>
+        <step id="tell-thule">
+            <title>Tell Thule</title>
+            <description>Tell Thule Ruthic at Cornwall Station that the woodlot is quiet and the marriage tree has been replanted.</description>
+            <goal>Speak with Thule Ruthic at Cornwall Station.</goal>
+            <npc-behaviors>
+                <npc npcId="74cb21d8-a90b-4b39-96e7-09479c38096b">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Quiet? And you planted its own twigs in the stump? I sold the tree my grandfather planted for a ship's keel and a season's rent. I told myself it was only wood. I will take Adaliae up there tomorrow. I owe her an apology, and the tree one too, and I would rather make both where it can hear.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="74cb21d8-a90b-4b39-96e7-09479c38096b" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="auto" money="auto" />
+</quest>

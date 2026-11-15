@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-alb-03"
+       version="1"
+       name="Maud O'Riley's Bracelet"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="d72301ef-016c-4531-99db-6f027a6712b7"
+       minLevel="13"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Tomb raiders have opened the graves on the downs east of West Downs. Larson O'Riley's wife Maud was buried there last spring with the silver bracelet he gave her on their wedding day.</summary>
+    <story>The tomb raiders of Salisbury Plains came for the old kings' barrows, and when the barrows were guarded they turned to easier ground: the village graves on the open downs east of West Downs, where farmers bury their dead with a little silver for the road. Larson O'Riley does not care about the silver. He cares that Maud lies with her grave open to the sky.</story>
+    <notes>Local Tales, Albion 3. West Downs, Salisbury Plains. Existing NPCs: Larson O'Riley (giver), Guard Cynon, Lillian Brydger (Smith). Kill: tomb raider scout (L13-15, downs south-east of West Downs). Object: tale-alb-03-maud-grave.</notes>
+    <items>
+        <item id="tale_alb_03_bent_bracelet"
+              name="Bent Silver Bracelet"
+              model="619"
+              description="A plain silver bracelet with a broken clasp, bent where someone forced it off. Inside is engraved: L. to M., for always." />
+        <item id="tale_alb_03_mended_bracelet"
+              name="Mended Silver Bracelet"
+              model="619"
+              description="A plain silver bracelet, straightened and given a new clasp. Inside is engraved: L. to M., for always." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The raiders on the downs carry knives and use them. I will not send someone so green after a bracelet. Come back at level {level}.</too-low>
+        <completed>I put it back on her myself, and we closed the grave properly, with the priest's words this time. Thank you for bringing her home twice.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Larson O'Riley thanks you quietly and looks east, toward the downs.</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="tale_alb_03_bent_bracelet" count="1" />
+        <remove-item itemId="tale_alb_03_mended_bracelet" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="lanterns-on-the-downs">
+            <title>Lanterns on the Downs</title>
+            <description>Guard Cynon stood the night watch at West Downs. Ask him what he saw on the downs.</description>
+            <goal>Speak with Guard Cynon in West Downs, Salisbury Plains.</goal>
+            <npc-behaviors>
+                <npc npcId="d72301ef-016c-4531-99db-6f027a6712b7">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Cynon had the watch the night it happened. Ask him. I cannot stand to hear it again.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="f2ac122b-26eb-42bd-a4a6-74f26af617c5">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Three lanterns, low to the ground, moving between the graves east of the village around midnight. By the time we got out there with torches they were gone south-east toward the barrows, where the raiders keep their scouts. They had dug down to four of our dead. Maud O'Riley's was one. Go and look at her grave before you go after them. You will know what they took.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="f2ac122b-26eb-42bd-a4a6-74f26af617c5" />
+            </objectives>
+        </step>
+        <step id="the-open-grave">
+            <title>The Open Grave</title>
+            <description>Maud O'Riley's grave lies on the downs east of West Downs. See what the raiders did.</description>
+            <goal>Examine Maud O'Riley's grave on the downs east of West Downs, Salisbury Plains.</goal>
+            <objectives>
+                <interact-object target="tale-alb-03-maud-grave" />
+            </objectives>
+            <on-complete>
+                <message>The earth has been thrown back and the shroud cut at the wrist. A bootprint in the spoil heap points south-east, and beside it a scrap of the raiders' sacking with a barrow-digger's mark.</message>
+            </on-complete>
+        </step>
+        <step id="raider-scouts">
+            <title>The Raiders' Scouts</title>
+            <description>The tomb raider scouts camp on the downs south-east of West Downs. One of them took Maud's bracelet.</description>
+            <goal>Defeat 4 tomb raider scouts south-east of West Downs, Salisbury Plains.</goal>
+            <objectives>
+                <kill target="tomb raider scout" match="name" count="4" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_alb_03_bent_bracelet" count="1" />
+                <message>The last scout has a string of grave silver round his neck. Among the rings and pins is a plain bracelet, bent where it was forced from a wrist. Inside: L. to M., for always.</message>
+            </on-complete>
+        </step>
+        <step id="the-smith">
+            <title>A New Clasp</title>
+            <description>Larson should not have to see the bracelet as the raiders left it. Ask Lillian Brydger, the smith of West Downs, to mend it.</description>
+            <goal>Give the Bent Silver Bracelet to Lillian Brydger, the smith in West Downs.</goal>
+            <npc-behaviors>
+                <npc npcId="be4195ec-2678-4b93-9140-cdeba5cddb71">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">That is Maud's. I made the clasp for it myself, nine years ago. Give it here; Larson will not see it like that.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="be4195ec-2678-4b93-9140-cdeba5cddb71"
+                              itemId="tale_alb_03_bent_bracelet" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_alb_03_mended_bracelet" count="1" />
+                <say npcId="be4195ec-2678-4b93-9140-cdeba5cddb71">There. Straight, and a new clasp, stronger than the first. I will take no coin for it. Maud used to bring my children honey cakes when I was too busy at the forge to feed them. Take it to Larson.</say>
+            </on-complete>
+        </step>
+        <step id="for-always">
+            <title>For Always</title>
+            <description>Return the mended bracelet to Larson O'Riley in West Downs.</description>
+            <goal>Give the Mended Silver Bracelet to Larson O'Riley in West Downs.</goal>
+            <objectives>
+                <deliver-item npcId="d72301ef-016c-4531-99db-6f027a6712b7"
+                              itemId="tale_alb_03_mended_bracelet" />
+            </objectives>
+            <on-complete>
+                <say npcId="d72301ef-016c-4531-99db-6f027a6712b7">Lillian mended it. Of course she did. I gave Maud this the morning we were married, under the oak by the well, and she never took it off, not even to knead bread. We will close her grave properly tomorrow, and I will sit by it a while. Thank you.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="auto" money="auto" />
+</quest>

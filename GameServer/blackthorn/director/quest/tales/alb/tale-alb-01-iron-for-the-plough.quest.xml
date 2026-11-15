@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-alb-01"
+       version="1"
+       name="Iron for the Plough"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="a6a4e3b5-eed0-42c7-9182-751b3a1af880"
+       minLevel="2"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Contyth, the apprentice smith of Humberton, was sent to fetch a widow's broken ploughshare from the fields south-east of the village and came back without it.</summary>
+    <story>Widow Aldreth farms the strip fields below Humberton alone since her husband died at harvest. Her ploughshare cracked on a stone, and Master Parisch Ealyn promised to mend it before the sowing. He sent his apprentice to fetch it from her cart. The boy got as far as the hedge, met the wild sows that have broken into the field, and ran. Now the sowing is three days off and Contyth cannot face his master.</story>
+    <notes>Local Tales, Albion 1 (docs/quest-bibles/local-tales.md). Humberton, Black Mtns. South. Existing NPCs: Contyth, Apprentice Smith (giver), Parisch Ealyn (Smith), Barnarn the crier. Kill: wild sow (L2, fields south-east of Humberton). Object: tale-alb-01-widows-cart.</notes>
+    <items>
+        <item id="tale_alb_01_broken_ploughshare"
+              name="Cracked Ploughshare"
+              model="519"
+              description="The iron share of a widow's plough, cracked clean across where it struck a buried stone. Someone has scratched the letter A into the socket." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The sows in that field would knock you flat, and then there would be two of us hiding from Master Parisch. Come back at level {level}.</too-low>
+        <completed>Widow Aldreth's share is back on her plough. Master Parisch let me hammer the last weld myself. I did not run this time, did I? No. You did the hard part. But I held the tongs.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Contyth lets out a long breath and points you toward the fields south-east of Humberton.</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="tale_alb_01_broken_ploughshare" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="the-widows-cart">
+            <title>The Widow's Cart</title>
+            <description>Widow Aldreth left her cart, with the cracked ploughshare in it, at the edge of her field south-east of Humberton. Find the cart and take the share.</description>
+            <goal>Search the widow's cart in the fields south-east of Humberton, Black Mtns. South.</goal>
+            <npc-behaviors>
+                <npc npcId="a6a4e3b5-eed0-42c7-9182-751b3a1af880">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The cart is by the hedge where the strip fields start, south-east of the forge. The share is under a sack in the back. Mind the sows. They came through the hedge after the acorns and they do not like anyone near the field now.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-object target="tale-alb-01-widows-cart" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_alb_01_broken_ploughshare" count="1" />
+                <message>Under a feed sack lies the iron share, cracked across. As you lift it, a sow grunts behind the hedge, and then another.</message>
+            </on-complete>
+        </step>
+        <step id="clear-the-field">
+            <title>Sows in the Barley</title>
+            <description>The wild sows that broke through the hedge will ruin the field before it is ever sown. Drive them off so the widow can plough.</description>
+            <goal>Defeat 3 wild sows in the fields south-east of Humberton, Black Mtns. South.</goal>
+            <objectives>
+                <kill target="wild sow" match="name" count="3" />
+            </objectives>
+            <on-complete>
+                <message>The last of the sows crashes away through the broken hedge. The field is quiet, rooted up at one corner but whole.</message>
+            </on-complete>
+        </step>
+        <step id="to-the-forge">
+            <title>To the Forge</title>
+            <description>Bring the cracked ploughshare to Master Parisch Ealyn, the smith of Humberton, so he can weld it before the sowing.</description>
+            <goal>Give the Cracked Ploughshare to Parisch Ealyn, the smith in Humberton.</goal>
+            <npc-behaviors>
+                <npc npcId="92bbe8ac-5369-4d9c-a905-9d8e4b789180">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have the widow's share? Good. Give it here before the forge cools.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="92bbe8ac-5369-4d9c-a905-9d8e4b789180"
+                              itemId="tale_alb_01_broken_ploughshare" />
+            </objectives>
+            <on-complete>
+                <say npcId="92bbe8ac-5369-4d9c-a905-9d8e4b789180">A clean break, at least. Aldreth's husband bought this share from my old master the year they wed, and I will not let it go to scrap. It will be hot by noon and on her plough by evening. Now, where is that boy? Tell Barnarn to cry the field is clear, would you? Half the village has been keeping its pigs in for fear of those sows.</say>
+            </on-complete>
+        </step>
+        <step id="cry-it-in-the-square">
+            <title>The Field Is Clear</title>
+            <description>Tell Barnarn the crier that the wild sows have been driven out of the widow's field, so Humberton can let its own pigs out again.</description>
+            <goal>Speak with Barnarn the crier in Humberton.</goal>
+            <npc-behaviors>
+                <npc npcId="889f6a61-51af-466e-a27c-17cf96b6e761">
+                    <on-interact>
+                        <actions>
+                            <emote name="Cheer" />
+                            <say-to-player target="event-player">The sows are gone from Aldreth's field? Then hear ye, Humberton! The south-east field is clear, and the widow will sow on time! I will cry it twice, once for the farmers and once for that apprentice, who has been sitting behind the forge since yesterday looking at his boots. Go and tell him he can come out.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="889f6a61-51af-466e-a27c-17cf96b6e761" />
+            </objectives>
+        </step>
+        <step id="back-to-contyth">
+            <title>The Apprentice</title>
+            <description>Let Contyth know the share is at the forge and the field is safe.</description>
+            <goal>Return to Contyth, the apprentice smith in Humberton.</goal>
+            <npc-behaviors>
+                <npc npcId="a6a4e3b5-eed0-42c7-9182-751b3a1af880">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Parisch has it? And he did not shout? He says I am to hold the tongs for the weld. My father kept pigs, you know. I should not be afraid of a sow. Next time I will not be. Thank you for not laughing.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="a6a4e3b5-eed0-42c7-9182-751b3a1af880" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="auto" money="auto" />
+</quest>

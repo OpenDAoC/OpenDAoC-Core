@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-alb-06"
+       version="1"
+       name="The Patrol in Tepok's Mine"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="65a77c56-ad29-4273-b7d9-2aba07cd7447"
+       minLevel="28"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Commander Jusen sent a sergeant and three men into Tepok's Mine to count the goblins. One came back. The other three are owed their names on the outpost wall, and their families are owed the truth.</summary>
+    <story>The outpost on the north road of the Black Mountains watches the mouth of Tepok's Mine, where the goblins and their beastmasters have dug in deeper every year. Commander Jusen ordered Sergeant Morcant and three men inside to count them. Only one guard walked out, and he has not been able to say much since. Jusen will not carve a man's name on the outpost wall without proof he is dead, and he will not leave three families waiting.</story>
+    <notes>Local Tales, Albion 6. Commander Jusen's outpost at the mouth of Tepok's Mine (Black Mtns. South, north road), then Tepok's Mine (region 24). Existing NPCs: Commander Jusen (giver), Veteran Guard 8e9ef2a4-3359-44db-a35c-f556559742bb. Kills: cave lion (L28-30), apprentice beastmaster (L31), both only in Tepok's Mine. Play: dungeon delve, collect drops, use-item, deliver.</notes>
+    <items>
+        <item id="tale_alb_06_patrol_badge"
+              name="Outpost Patrol Badge"
+              model="509"
+              description="A pewter badge of the north road outpost, scratched on the back with a guardsman's name. It has been worn as a trophy on a goblin's belt." />
+        <item id="tale_alb_06_patrol_log"
+              name="Sergeant Morcant's Patrol Log"
+              model="500"
+              description="A small patrol book, its cover clawed. The last pages are written in pencil, in a hand that grows less steady as it goes." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+    </eligibility>
+    <giver-replies>
+        <too-low>I have lost three men in that mine already. I will not send you in after them until you reach level {level}.</too-low>
+        <completed>Three names on the wall, Morcant's at the top. The families have their badges. I read his last page to the men at muster. Nobody said a word, and nobody needed to.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Commander Jusen nods toward the guard at the outpost fire. "Hear it from him first. He will not tell it twice."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="tale_alb_06_patrol_badge" count="3" />
+        <remove-item itemId="tale_alb_06_patrol_log" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="the-survivor">
+            <title>The One Who Came Back</title>
+            <description>One guard came out of Tepok's Mine alive. Hear what he saw.</description>
+            <goal>Speak with the Veteran Guard at Commander Jusen's outpost, Black Mtns. South.</goal>
+            <npc-behaviors>
+                <npc npcId="65a77c56-ad29-4273-b7d9-2aba07cd7447">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The guard at the fire. He was the youngest of them. Hear him out, and then go in.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="8e9ef2a4-3359-44db-a35c-f556559742bb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">We counted lions first, up in the first galleries, dozens of them, kept like dogs. Then the sergeant took us down to where the beastmasters train them. They had heard us coming. Morcant shoved me back up the shaft and told me to run and tell the commander how many there were. I ran. I could hear him shouting the count after me. The goblins wear what they take; they will have our badges on their belts. Morcant kept a log. If anyone finds it, it will be in the beastmasters' pens.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="8e9ef2a4-3359-44db-a35c-f556559742bb" />
+            </objectives>
+        </step>
+        <step id="the-lion-galleries">
+            <title>The Lion Galleries</title>
+            <description>The cave lions of Tepok's Mine fill the first galleries, between the mouth and the beastmasters' pens. Fight through them.</description>
+            <goal>Defeat 4 cave lions in the galleries of Tepok's Mine.</goal>
+            <objectives>
+                <kill target="cave lion" match="name" count="4" />
+            </objectives>
+        </step>
+        <step id="the-beastmasters">
+            <title>The Beastmasters' Pens</title>
+            <description>The apprentice beastmasters wear the patrol's badges as trophies. Take back all three, and look for Sergeant Morcant's log in their pens.</description>
+            <goal>Defeat 3 apprentice beastmasters in the pens of Tepok's Mine.</goal>
+            <objectives>
+                <kill target="apprentice beastmaster" match="name" count="3" />
+            </objectives>
+            <on-progress>
+                <give-item itemId="tale_alb_06_patrol_badge" count="1" />
+                <message>The beastmaster wore a pewter outpost badge on its belt, a guardsman's name scratched on the back.</message>
+            </on-progress>
+            <on-complete>
+                <give-item itemId="tale_alb_06_patrol_log" count="1" />
+                <message>In the straw of the last pen, under a broken lantern, lies a small patrol book with a clawed cover.</message>
+            </on-complete>
+        </step>
+        <step id="the-last-page">
+            <title>The Last Page</title>
+            <description>Sergeant Morcant kept his log to the end. Read it.</description>
+            <goal>Use Sergeant Morcant's Patrol Log from your inventory.</goal>
+            <objectives>
+                <use-item itemId="tale_alb_06_patrol_log" />
+            </objectives>
+            <on-complete>
+                <dialogue>Lions in the upper galleries, forty at least. Beastmasters below, a dozen, training more. Sent Aelric up the shaft with the count. Cador is down, and Brannoc. They have come in behind us. Commander, the count is right, I checked it twice. Tell my sister I was not afraid, which is a lie, but tell her anyway. Morcant, Sergeant, North Road.</dialogue>
+            </on-complete>
+        </step>
+        <step id="names-on-the-wall">
+            <title>Names on the Wall</title>
+            <description>Bring the three patrol badges and Sergeant Morcant's log to Commander Jusen at the outpost.</description>
+            <goal>Give the 3 patrol badges and the patrol log to Commander Jusen, Black Mtns. South.</goal>
+            <npc-behaviors>
+                <npc npcId="65a77c56-ad29-4273-b7d9-2aba07cd7447">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You came out. Put them in my hand, then. All of it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="65a77c56-ad29-4273-b7d9-2aba07cd7447"
+                              itemId="tale_alb_06_patrol_badge"
+                              count="3" />
+                <deliver-item npcId="65a77c56-ad29-4273-b7d9-2aba07cd7447"
+                              itemId="tale_alb_06_patrol_log" />
+            </objectives>
+            <on-complete>
+                <say npcId="65a77c56-ad29-4273-b7d9-2aba07cd7447">Cador. Brannoc. And Morcant, who checked his count twice with the lions at his back. That is a sergeant. I will cut their names on the wall tonight and ride to the families myself. His sister lives in Humberton. I will tell her he was not afraid. He asked me to, and I will do it.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="auto" money="auto" />
+</quest>

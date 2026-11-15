@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="tale-mid-09-drowned-thrall"
+     version="1"
+     name="drowned steading thrall"
+     model="110"
+     level="42"
+     size="50"
+     realm="0"
+     speed="190"
+     guild="Enthralled">
+    <equipment>
+        <item slot="RightHandWeapon" model="311" color="0" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="100" aggroRange="1200" />
+    </behaviors>
+</npc>

@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-mid-10"
+       version="1"
+       name="A Pelt for Olgara"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="49c5336d-cfb9-498d-b0a8-5edfbd1c90a0"
+       minLevel="48"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Olgara of Huginfel's grandson Eyvind rode into Raumarik to bring back a frost-bound bear's pelt for her eightieth winter, and has not come back. Find his trail from the Raumarik encampment and bring him home.</summary>
+    <story>Olgara has been cold since her husband died, cold in a way no fire in Huginfel fixes, and her grandson Eyvind decided at nineteen that what she needed was the pelt of a frost-bound bear from Raumarik, the warmest fur in Midgard. He told nobody but the merchants at the Raumarik encampment, bought arrows, and rode west into the snow. That was twelve days ago. Olgara has stopped pretending she is not frightened.</story>
+    <notes>Local Tales, Midgard 10 (L48). West Svealand (Huginfel: Olgara; the Raumarik encampment on the zone's western edge: Thir, Gerd) and Raumarik west of it. Kind of play: tracking a living man through high-level country and bringing him home (no escort: he walks back on his own after the rescue). All talk targets are existing NPCs (Thir and Gerd are merchants; interacting also opens their windows). Kill targets: frost bound bear (L47-50, Raumarik only, about 631700, 774800) and Servant of Kelic (L48-52, Raumarik only, about 621500, 745900). Enhorning and undead soldier were avoided: they also spawn in Jamtland and Odin's Gate.</notes>
+    <items>
+        <item id="tale_mid_10_bear_pelt"
+              name="Frost-Bound Bear Pelt"
+              model="100"
+              description="A huge white pelt, rime still caught in the fur. Two arrows' holes in it, both Eyvind's, and one spear-thrust, yours." />
+    </items>
+    <giver-replies>
+        <too-low>Raumarik would kill you before it noticed you. Come back at level {level}.</too-low>
+        <completed>I sleep under it now. Eyvind says I look like a bear. I tell him that is the point.</completed>
+    </giver-replies>
+    <eligibility>
+        <realm value="Midgard" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="tale_mid_10_bear_pelt"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="olgara">
+            <title>Twelve Days</title>
+            <description>Olgara in Huginfel, West Svealand, is waiting for a grandson who rode into Raumarik. Ask her about Eyvind.</description>
+            <goal>Ask Olgara about Eyvind in Huginfel, West Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="49c5336d-cfb9-498d-b0a8-5edfbd1c90a0">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You look like someone who has been to Raumarik and come back. Not many do. My grandson [Eyvind] has not.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Eyvind">
+                        <actions>
+                            <say-to-player target="event-player">He is nineteen and he loves me, which at nineteen is the same thing as being a fool. I have been cold since my husband died. Not the kind of cold a fire fixes. Eyvind decided that what I needed for my eightieth winter was a frost-bound bear's pelt from Raumarik, because everyone knows there is no warmer fur in Midgard. He told me nothing. He told the merchants at the Raumarik encampment, at the west edge of Svealand, and bought arrows from them, and rode west into the snow. That was twelve days ago. Ask at the encampment which way he went. Please.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="49c5336d-cfb9-498d-b0a8-5edfbd1c90a0"
+                             phrase="Eyvind"
+                             prompt="Olgara sits wrapped in three shawls. Ask her about [Eyvind]." />
+            </objectives>
+        </step>
+        <step id="thir">
+            <title>The Last Man Who Saw Him</title>
+            <description>Thir sells weapons at the Raumarik encampment on the western edge of West Svealand. Eyvind bought from him. Ask which way he went.</description>
+            <goal>Speak with Thir at the Raumarik encampment, West Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="3ba1d519-68c4-4db0-bc91-5b8155e93620">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Olgara's boy? Yes. Tall lad, good bow, no sense. He bought a boar-spear off me and a quiver of broadheads off Gerd and asked where the frost-bound bears den. I told him: west and a little south, down in the cold valleys of Raumarik, where they sleep in packs and wake in a temper. I told him to take friends. He said it was a present and you do not bring friends to a present. If he got a bear, he would have gone on west after that, toward the high cold ground where the Servants of Kelic keep watch, because that is the short way round to the north road home. And the Servants do not let anyone pass.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="3ba1d519-68c4-4db0-bc91-5b8155e93620" />
+            </objectives>
+        </step>
+        <step id="the-bears">
+            <title>Where the Bears Den</title>
+            <description>The frost-bound bears den in the cold valleys of Raumarik, west of the encampment. Follow Eyvind's trail through them.</description>
+            <goal>Kill 5 frost bound bears in the cold valleys of Raumarik.</goal>
+            <objectives>
+                <kill target="frost bound bear"
+                      match="name"
+                      count="5" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_mid_10_bear_pelt"
+                           count="1" />
+                <message>The biggest of the bears has two of Eyvind's broadhead arrows in its flank, old wounds, healed over. He hit it and it walked away from him. You take its pelt. Beyond the dens, a single set of boot-prints and a blood trail go west, toward the high cold ground.</message>
+            </on-complete>
+        </step>
+        <step id="the-servants">
+            <title>The High Cold Ground</title>
+            <description>Eyvind's trail leads west to the high cold ground where the Servants of Kelic keep watch. Break through to him.</description>
+            <goal>Kill 2 Servants of Kelic on the high cold ground of western Raumarik.</goal>
+            <objectives>
+                <kill target="Servant of Kelic"
+                      match="name"
+                      count="2" />
+            </objectives>
+            <on-complete>
+                <dialogue>In a cleft in the rocks behind the Servants' ground you find Eyvind, thin, frostbitten and furious with himself, with a leg he splinted with his own broken spear-shaft. He has been there nine days, eating snow and arrows' worth of birds, and the Servants have walked past his cleft every night. He sees the pelt in your pack and starts to laugh, and then he cannot stop. You get him on his feet. He swears he can walk to the encampment on his own, and, slowly, he does.</dialogue>
+            </on-complete>
+        </step>
+        <step id="gerd">
+            <title>At the Encampment</title>
+            <description>Eyvind has limped back to the Raumarik encampment. Gerd, who sold him his arrows, is looking after him. See him there.</description>
+            <goal>Speak with Gerd at the Raumarik encampment, West Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="02b1e13c-36c5-411c-855f-8e8854aa7ea0">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">He is in the back, wrapped in every blanket we own, eating like a wolf and talking like a skald. The leg will mend; he set it well enough for a fool. He says to tell you he is sorry for the trouble and that the pelt is yours to give, because he did not get the bear, you did. I will send him home to Huginfel on the next cart. You go on ahead with the pelt. His grandmother has waited long enough.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="02b1e13c-36c5-411c-855f-8e8854aa7ea0" />
+            </objectives>
+        </step>
+        <step id="home">
+            <title>The Warmest Fur in Midgard</title>
+            <description>Bring the Frost-Bound Bear Pelt to Olgara in Huginfel and tell her Eyvind is coming home.</description>
+            <goal>Give the Frost-Bound Bear Pelt to Olgara in Huginfel, West Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="49c5336d-cfb9-498d-b0a8-5edfbd1c90a0">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Is he alive? Tell me first. Then show me what you are carrying.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="49c5336d-cfb9-498d-b0a8-5edfbd1c90a0"
+                              itemId="tale_mid_10_bear_pelt" />
+            </objectives>
+            <on-complete>
+                <say npcId="49c5336d-cfb9-498d-b0a8-5edfbd1c90a0">Alive, with a broken leg, on a cart. Good. When he gets here I am going to shout at him until the roof comes off, and then I am going to sit him by the fire under this and not let him out of my sight until spring. Look at it. It is enormous. It is the stupidest present anybody ever gave me and I will be warm under it every night for the rest of my life. Thank you for bringing them both back to me.</say>
+                <complete-quest>Eyvind is on his way home to Huginfel, and Olgara has the warmest fur in Midgard.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="auto"
+             money="auto" />
+</quest>

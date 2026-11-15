@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="tale-hib-rionach"
+     version="1"
+     name="Rionach"
+     model="366"
+     level="35"
+     size="50"
+     realm="3"
+     speed="180"
+     guild="Horse-Breeder of Basar">
+    <spawn regionId="241"
+           x="340300"
+           y="446100"
+           z="5130"
+           heading="3072" />
+    <equipment>
+        <item slot="RightHandWeapon" model="453" color="0" />
+        <item slot="TorsoArmor" model="373" color="0" />
+        <item slot="LegsArmor" model="374" color="0" />
+        <item slot="ArmsArmor" model="375" color="0" />
+        <item slot="HandsArmor" model="376" color="0" />
+        <item slot="FeetArmor" model="377" color="0" />
+        <item slot="Cloak" model="57" color="36" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-hib-04"
+       version="1"
+       name="What the Curmudgeons Sang"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="43685114-461d-459a-99ac-d43524e9e289"
+       minLevel="18"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Rolney of Mardagh will not ask for help, so Scryer Muwn is asking for him. Curmudgeons robbed his house in the spring and took his late wife's silver brooch, and now the curmudgeons east of the lough have a song about it.</summary>
+    <story>Rolney was a soldier, and his wife Aine kept the house in Mardagh through every one of his campaigns. When she died he kept the house the way she had left it. In the spring the curmudgeons of the eastern shore came through the village by night, as they do, and when Rolney came home the brooch she wore on feast days was gone. He said nothing to anyone. Scryer Muwn, who shares his tower and his silences, has been listening to the curmudgeons sing.</story>
+    <notes>Local Tales, Hibernia 4 (L18). Mardagh, Lough Derg. Kills: singing curmudgeon (L17) and Tharl (L19 named, curmudgeon model) at the curmudgeon camp ~20k east of Mardagh. Existing NPCs: Scryer Muwn (giver), Rolney (both Mardagh tower). Object: tale-hib-04-curmudgeon-stash on the shore path ~3k east of Mardagh.</notes>
+    <items>
+        <item id="tale_hib_04_scrying_pebble"
+              name="Muwn's Scrying Pebble"
+              model="525"
+              description="A smooth silver-grey pebble from the bottom of Lough Derg. Held up to the eye, it shows things that are not there yet, or not there any more." />
+        <item id="tale_hib_04_brooch"
+              name="Aine's Feast-Day Brooch"
+              model="509"
+              description="A silver ring-brooch with a long pin, worked with interlaced birds. One bird's eye is a chip of green glass; the other is missing." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The curmudgeons of the east shore are no friends to the young. Come back at level {level}.</too-low>
+        <completed>Rolney wears the brooch on his own cloak now, on feast days. He told me it pricks him. He said that as though it were a good thing.</completed>
+    </giver-replies>
+    <on-accept>
+        <give-item itemId="tale_hib_04_scrying_pebble"
+                   count="1" />
+        <message>Scryer Muwn gives you a smooth grey pebble. "Keep it. When you have heard the song from the singer himself, look through it."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="tale_hib_04_scrying_pebble"
+                     count="1" />
+        <remove-item itemId="tale_hib_04_brooch"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="ask-rolney">
+            <title>A Soldier's Silence</title>
+            <description>Rolney stands beside Scryer Muwn at the top of the tower in Mardagh. He will not bring it up himself. Ask him about [the brooch].</description>
+            <goal>Whisper to Rolney in Mardagh, Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="b581a9f7-5395-49a1-b193-dbefc3667e57">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Muwn sent you. She thinks I do not know what she does when my back is turned. If you must, ask me about [the brooch].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the brooch">
+                        <actions>
+                            <say-to-player target="event-player">Silver, a ring with a long pin, birds all knotted together round it. One of the birds had lost an eye before I ever bought it for her; she said it made the bird look like it was winking. She wore it at every feast for thirty years. The curmudgeons came through in the spring and took it with the candlesticks. I do not care about the candlesticks. If they have made a song of it, the singing curmudgeons on the eastern shore will know where it went, and Tharl, who leads them, will know best.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="b581a9f7-5395-49a1-b193-dbefc3667e57"
+                             phrase="the brooch"
+                             prompt="Rolney will not raise it himself. Ask him about [the brooch]." />
+            </objectives>
+        </step>
+        <step id="the-singers">
+            <title>The Singers on the Shore</title>
+            <description>Travel east along the shore of Lough Derg to the curmudgeon camp and silence four of the singing curmudgeons.</description>
+            <goal>Defeat 4 singing curmudgeons at the camp east of Mardagh, Lough Derg.</goal>
+            <objectives>
+                <kill target="singing curmudgeon"
+                      match="name"
+                      count="4" />
+            </objectives>
+            <on-complete>
+                <message>The song was crude: a soldier's widow-bird with one green eye, and the joke of who would buy it. The last verse said the bird was "under the stones on the shore road, till the trader comes." Tharl, their leader, made the song.</message>
+            </on-complete>
+        </step>
+        <step id="tharl">
+            <title>The Song's Maker</title>
+            <description>Tharl leads the curmudgeons at the camp east of Mardagh. Defeat him.</description>
+            <goal>Defeat Tharl at the curmudgeon camp east of Mardagh, Lough Derg.</goal>
+            <objectives>
+                <kill target="Tharl"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <message>Tharl carried nothing of Rolney's. Whatever the curmudgeons hid, they hid it to sell, nearer to the village than you would think. Muwn told you to look through her pebble.</message>
+            </on-complete>
+        </step>
+        <step id="look-through-the-pebble">
+            <title>Through the Pebble</title>
+            <description>Use Muwn's Scrying Pebble to see where the curmudgeons hid the brooch.</description>
+            <goal>Use Muwn's Scrying Pebble in Lough Derg.</goal>
+            <objectives>
+                <use-item itemId="tale_hib_04_scrying_pebble" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="tale_hib_04_scrying_pebble"
+                             count="1" />
+                <dialogue>Through the pebble the lough is grey and still. You see a curmudgeon in the spring dark, a sack on its back, kneeling on the shore path just east of Mardagh where the ground slopes to the water, piling stones over something small. Then the pebble crumbles to sand in your hand.</dialogue>
+            </on-complete>
+        </step>
+        <step id="the-stash">
+            <title>Under the Stones</title>
+            <description>Search the pile of stones on the shore path east of Mardagh, where the ground slopes down to the lough.</description>
+            <goal>Search the stones on the shore path east of Mardagh, Lough Derg.</goal>
+            <objectives>
+                <interact-object target="tale-hib-04-curmudgeon-stash" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_hib_04_brooch"
+                           count="1" />
+                <message>Under the stones, wrapped in a greasy rag with two pewter spoons, is a silver brooch of knotted birds. One bird winks at you.</message>
+            </on-complete>
+        </step>
+        <step id="return-the-brooch">
+            <title>One Green Eye</title>
+            <description>Bring Aine's Feast-Day Brooch to Rolney at the top of the tower in Mardagh.</description>
+            <goal>Give Aine's Feast-Day Brooch to Rolney in Mardagh, Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="b581a9f7-5395-49a1-b193-dbefc3667e57">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have something in your hand. Show me.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="b581a9f7-5395-49a1-b193-dbefc3667e57"
+                              itemId="tale_hib_04_brooch" />
+            </objectives>
+            <on-complete>
+                <say npcId="b581a9f7-5395-49a1-b193-dbefc3667e57">The winking bird. Under the stones on the shore road all summer, and I walked past it every week. I thought I had made my peace with it being gone. It seems I had not. Thank you. And thank Muwn for me, would you? I will not manage it myself. She knows that.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="auto"
+             money="auto" />
+</quest>

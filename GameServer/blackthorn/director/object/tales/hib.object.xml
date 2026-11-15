@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<objects visibility="live">
+    <!-- tale-hib-01: beach ~2000 west of Connla, Shannon Estuary (z from sandman/sand crab rows) -->
+    <object id="tale-hib-01-currach-wreck" name="wreck of Dara's currach" model="3479" regionId="241" x="292420" y="640420" z="4765" heading="1024">
+        <examine>The broken ribs and planking of a small currach, half buried in the sand. The sandmen have been worrying at it.</examine>
+    </object>
+    <!-- tale-hib-03: edge of the Encampment of Elven Spectres, north Shannon Estuary (z from Kellan/Lunn rows; ~2100 from Blarcyn) -->
+    <object id="tale-hib-03-elven-cairn" name="unfinished grave-cairn" model="3543" regionId="241" x="295650" y="622350" z="5416" heading="0">
+        <examine>A low ring of stones someone began long ago and never finished. Moss has grown over the gap where the last stones should go.</examine>
+    </object>
+    <!-- tale-hib-04: shore path ~3200 east of Mardagh, Lough Derg (z from ghostly siabra rows) -->
+    <object id="tale-hib-04-curmudgeon-stash" name="pile of shore stones" model="3544" regionId="241" x="356150" y="518300" z="4890" heading="0">
+        <examine>A small pile of stones beside the shore path, too neatly heaped to be natural.</examine>
+    </object>
+    <!-- tale-hib-05: drake slope north-east of Caille, Valley of Bri Leith (z from faerie drake row 423469,512195) -->
+    <object id="tale-hib-05-drake-nest" name="faerie drake nest" model="4265" regionId="241" x="423350" y="512350" z="2331" heading="0">
+        <examine>A rough bowl of heather and torn wool, still warm. Three green eggs lie in it.</examine>
+    </object>
+    <!-- tale-hib-07: slope ~2000 east of Basar, Connacht (z from alp luachra row 341202,445440) -->
+    <object id="tale-hib-07-riding-stone" name="old riding stone" model="2603" regionId="241" x="341350" y="445200" z="5181" heading="0">
+        <examine>A tall grey stone worn smooth on one side, where horse-breeders have rubbed it for luck for longer than anyone remembers.</examine>
+    </object>
+    <!-- tale-hib-08: cairns 500-900 from Lomond, Cliffs of Moher (z from Lomond row; no other spawns within 2500) -->
+    <object id="tale-hib-08-cairn-north" name="scattered cairn" model="3543" regionId="241" x="253150" y="451050" z="5200" heading="0">
+        <examine>A memorial cairn pulled half down. Some of the stones that remain have names scratched on them.</examine>
+    </object>
+    <object id="tale-hib-08-cairn-east" name="scattered cairn" model="3543" regionId="241" x="253950" y="452250" z="5200" heading="0">
+        <examine>A memorial cairn pulled half down. Some of the stones that remain have names scratched on them.</examine>
+    </object>
+    <object id="tale-hib-08-cairn-west" name="scattered cairn" model="3543" regionId="241" x="252550" y="452350" z="5200" heading="0">
+        <examine>A memorial cairn pulled half down. Some of the stones that remain have names scratched on them.</examine>
+    </object>
+    <!-- tale-hib-10: ~1100 north of Alainn Bin's NPCs toward Donal's camp, Bog of Cullen (z from village/ground rows) -->
+    <object id="tale-hib-10-barrow" name="barrow of the chieftesses" model="3543" regionId="241" x="404300" y="763800" z="4944" heading="0">
+        <examine>A low grassy mound with a doorway of upright stones. The door-stones have been rolled aside, and the earth in front of them is trampled.</examine>
+    </object>
+</objects>

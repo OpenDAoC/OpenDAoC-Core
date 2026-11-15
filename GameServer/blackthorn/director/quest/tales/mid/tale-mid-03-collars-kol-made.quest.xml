@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-mid-03"
+       version="1"
+       name="The Collars Kol Made"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="f4840463-ea31-4f25-bb27-e2890b7f6c2b"
+       minLevel="13"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>The blodfelag thralldrivers north of Huginfel took Samlauf Kolsson's younger brother. Break the drivers' hold, take their keys, and learn from Kol the smith which one opens Kolbein's collar.</summary>
+    <story>The blodfelag are outlaws who swore a blood-fellowship to each other and to nobody else. North of Huginfel their thralldrivers keep a road camp, and anyone who walks that road alone may wake up in an iron collar. Kolbein Kolsson walked it alone a week ago, taking his father's ironwork to market. His brother Samlauf has not slept since. What Samlauf does not know yet is that the collars on that road came from his own father's forge.</story>
+    <notes>Local Tales, Midgard 3 (L13). West Svealand, Huginfel. Kind of play: a whispered confession, a fight to free captives, and a smith's recognition (deliver). Giver Samlauf Kolsson, witness Barkeep Alaka and Kol Smithir are existing Huginfel NPCs (Kol is a Blacksmith class NPC; Blacksmith.ReceiveItem routes Director deliveries). Kill target: blodfelag thralldriver (L14-15, the road camp north of Huginfel, about 708000, 772500).</notes>
+    <items>
+        <item id="tale_mid_03_collar_keys"
+              name="Ring of Collar Keys"
+              model="584"
+              description="Six iron keys on a thong, each one filed with a different pattern of notches. They were all cut at the same forge." />
+    </items>
+    <giver-replies>
+        <too-low>The blodfelag would collar you too. Come back at level {level}.</too-low>
+        <completed>Kolbein is home and his neck is healing. Father has not lit the forge since. He says he will, soon.</completed>
+    </giver-replies>
+    <eligibility>
+        <realm value="Midgard" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="tale_mid_03_collar_keys"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="samlauf">
+            <title>A Brother on the Road</title>
+            <description>Samlauf Kolsson in Huginfel, West Svealand, has a brother missing on the north road. Ask him about Kolbein.</description>
+            <goal>Ask Samlauf Kolsson about Kolbein in Huginfel, West Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="f4840463-ea31-4f25-bb27-e2890b7f6c2b">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Have you come down the north road? Did you see a lad of sixteen with a pack of ironwork? His name is [Kolbein].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Kolbein">
+                        <actions>
+                            <say-to-player target="event-player">My brother. Father sent him north a week ago with nails and hinges for market, and he never got there. There is a blodfelag camp on that road, thralldrivers, and everybody in Huginfel knows what they do to people who walk alone. I went up as far as I dared and I saw them, a line of people with iron round their necks, and I could not tell if he was one of them. Barkeep Alaka hears everything said in this town after the second cup. She will know more about that camp than I do.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="f4840463-ea31-4f25-bb27-e2890b7f6c2b"
+                             phrase="Kolbein"
+                             prompt="Samlauf keeps looking at the north road. Ask him about [Kolbein]." />
+            </objectives>
+        </step>
+        <step id="alaka">
+            <title>After the Second Cup</title>
+            <description>Barkeep Alaka in Huginfel hears what the drovers say when they drink. Ask her about the thralldrivers.</description>
+            <goal>Ask Barkeep Alaka about the thralldrivers in Huginfel, West Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="70276fcd-78e9-490f-b649-a77c7b78672a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have the look of somebody about to do something brave. Is it the [thralldrivers]?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="thralldrivers">
+                        <actions>
+                            <say-to-player target="event-player">They do not come in here, but the men who sell to them do. The camp is on the road north of town, where it bends through the trees. The drivers keep the thralls chained in a line and each driver carries the keys to his own string, so nobody can sell off another man's thralls. Kill a driver and you have his keys. And one more thing, which I am telling you and not Samlauf. A drover said the blodfelag get their collars from a smith in Huginfel who pays them to leave his road alone. There is only one smith in Huginfel.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="70276fcd-78e9-490f-b649-a77c7b78672a"
+                             phrase="thralldrivers"
+                             prompt="Alaka wipes a cup that is already dry. Ask her about the [thralldrivers]." />
+            </objectives>
+        </step>
+        <step id="the-drivers">
+            <title>The Drivers' Keys</title>
+            <description>The blodfelag thralldrivers keep their camp on the road north of Huginfel, and each carries the keys to his own string of thralls. Kill them and take the keys.</description>
+            <goal>Kill 6 blodfelag thralldrivers on the road north of Huginfel, West Svealand.</goal>
+            <objectives>
+                <kill target="blodfelag thralldriver"
+                      match="name"
+                      count="6" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_mid_03_collar_keys"
+                           count="1" />
+                <message>You gather six iron keys onto one thong. The thralls are still chained together in the trees; none of the keys you try opens a collar on the first turn, and some of the thralls are too frightened to hold still. Somebody who knows these locks has to say which key is which.</message>
+            </on-complete>
+        </step>
+        <step id="kol">
+            <title>The Smith's Mark</title>
+            <description>Kol Smithir is the only smith in Huginfel. Give him the Ring of Collar Keys and see whether he knows them.</description>
+            <goal>Give the Ring of Collar Keys to Kol Smithir in Huginfel, West Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="13f5c758-76a7-427c-9439-b193cbd87553">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Keys? Let me see them. No, give them here, I want to look closely.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="13f5c758-76a7-427c-9439-b193cbd87553"
+                              itemId="tale_mid_03_collar_keys" />
+            </objectives>
+            <on-complete>
+                <say npcId="13f5c758-76a7-427c-9439-b193cbd87553">These are mine. I cut every one of them. Three winters ago the blodfelag burned my charcoal and said they would burn the forge next, unless I made them collars. I told myself a smith makes iron and what men do with it is their business. Then they put one of my own collars on my own son. This one, the key with the three notches and the crooked bit, opens the collar I made last. It will be on Kolbein. I am going up that road myself with these. Go to Samlauf and tell him his brother is coming home, and that I will tell him the rest when I have the right to.</say>
+            </on-complete>
+        </step>
+        <step id="homecoming">
+            <title>Coming Home</title>
+            <description>Kol has gone up the north road with the keys. Tell Samlauf Kolsson in Huginfel that his brother is coming home.</description>
+            <goal>Speak with Samlauf Kolsson in Huginfel, West Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="f4840463-ea31-4f25-bb27-e2890b7f6c2b">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Father went up the road? Father has not left the forge in ten years. Then it is true, Kolbein is alive. I saw them come in at dusk, the pair of them, the collar in Father's hand and not on my brother's neck, and Father would not look at me. Whatever he has to tell me, he can tell me tomorrow. Tonight we have Kolbein back. Thank you. Huginfel will not forget who walked the north road for us.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="f4840463-ea31-4f25-bb27-e2890b7f6c2b" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="auto"
+             money="auto" />
+</quest>

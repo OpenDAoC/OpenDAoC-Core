@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<objects visibility="live">
+    <!-- Local Tales, Midgard 1: Hallbjorn's cairn on the north road outside Audliten, East Svealand. Model: Pile of Stone 3544.
+         About 4000 units north of Audliten's NPCs (Thorgil 725100, 758686); z between the sveawolf row (724882, 753248, 4575) and Thorgil (4567). -->
+    <object id="tale-mid-01-cairn" name="Hallbjorn's cairn" model="3544" regionId="240" x="725600" y="754600" z="4570" heading="2048">
+        <examine>A grave-cairn on the north road, its stones thrown down on every side. The ground around it is soft, and the prints in it are not boots.</examine>
+    </object>
+    <!-- Local Tales, Midgard 2: Nalliten's beacon on the north shore, Gotar. Model: campfire 2656.
+         About 2100 units from Nalliten's NPCs (Nyr Gothi 771146, 836220, z 4624); z between the spindly rock crab rows (771607, 832986, 4434) and the town (4624). -->
+    <object id="tale-mid-02-beacon" name="Nalliten beacon" model="2656" regionId="240" x="770200" y="834300" z="4540" heading="0">
+        <examine>Nalliten's beacon-fire on the north shore, banked and cold. Boats coming home at dusk steer by it to keep off the rocks.</examine>
+    </object>
+</objects>

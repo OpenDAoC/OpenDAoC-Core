@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="tale-mid-09-reeve"
+     version="1"
+     name="Drowned Reeve of the Steading"
+     model="921"
+     level="45"
+     size="58"
+     realm="0"
+     speed="190"
+     guild="Enthralled"
+     healthMultiplier="3">
+    <equipment>
+        <item slot="RightHandWeapon" model="311" color="0" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="100" aggroRange="2000" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <broadcast radius="2500">The drowned reeve lifts its head toward the pyre. Water runs out of its mouth instead of words.</broadcast>
+        </actions>
+    </on-aggro>
+    <on-death>
+        <actions>
+            <broadcast radius="2500">The drowned reeve falls across the threshold of the burnt hall, and the swamp-water drains out of it into the ground.</broadcast>
+        </actions>
+    </on-death>
+</npc>

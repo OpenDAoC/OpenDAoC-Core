@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="tale-alb-hedra"
+     version="1"
+     name="Hedra Treloar"
+     model="35"
+     level="40"
+     size="48"
+     realm="1"
+     speed="180"
+     guild="Widow of Wheal Treloar"
+     thinkInterval="2000">
+    <spawn regionId="239" x="409000" y="653300" z="4944" heading="0" />
+    <equipment>
+        <item slot="RightHandWeapon" model="12" color="0" />
+        <item slot="TorsoArmor" model="31" color="0" />
+        <item slot="LegsArmor" model="32" color="0" />
+        <item slot="HandsArmor" model="34" color="0" />
+        <item slot="FeetArmor" model="40" color="0" />
+        <item slot="Cloak" model="57" color="44" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
+    <cue id="tale-alb-hedra-bark">
+        <repeat minimum="5m" maximum="9m">
+            <broadcast radius="600">Hedra Treloar turns a tin-dresser's hammer over in her hands and looks south toward the moor.</broadcast>
+        </repeat>
+    </cue>
+</npc>

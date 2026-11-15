@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-hib-07"
+       version="1"
+       name="The Pookha's Bridle"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="tale-hib-rionach"
+       minLevel="33"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Rionach breeds horses at her paddock just east of Basar in Connacht. Three nights ago her grey mare Ceo was taken out of a locked field, and the hoofprints that led away from the gate turned into the prints of a goat halfway up the hill. That is pookha work.</summary>
+    <story>The pookha of the Connacht hills take the shape of black horses with eyes like coals. They will carry off anything that can be ridden and run it across the country all night, and what they return in the morning is never quite what they took. Every horse-breeder east of Basar knows the old remedy: whoever holds a pookha's bridle holds the pookha. Rionach also knows the other old saying, the one about what happens to a pookha's bridle when it is broken on a riding stone.</story>
+    <notes>Local Tales, Hibernia 7 (L33). Basar, Connacht. Kills: pookha (L33-35) on the hills east of Basar. Existing NPC: Tara (arrow merchant, Basar). New NPC: tale-hib-rionach (giver) at her paddock ~1200 east of Basar. Choice with branch: give the bridle to Rionach (her mare comes home) or break it on the riding stone tale-hib-07-riding-stone (every stolen horse comes home); transitions on has-item like lore-hib-04. Both branches meet at a final word with Tara.</notes>
+    <items>
+        <item id="tale_hib_07_bridle"
+              name="Pookha's Silver Bridle"
+              model="600"
+              description="A bridle of black leather strapping set with tarnished silver. It is warm, and it moves in your hand as if the head it belongs to were still inside it." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The pookha would run you to death across the hills. Come back at level {level}.</too-low>
+        <completed>Ceo is in the far field, eating like she has never been fed. Nothing has come to the gate at night since. I still go out and check the lock.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Rionach looks toward Basar. "Tara at the arrow stall sleeps above her shop, with her window to the east. She heard something that night. Ask her."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="tale_hib_07_bridle"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="ask-tara">
+            <title>Hoofbeats in the Night</title>
+            <description>Tara, the arrow merchant in Basar, sleeps with her window to the east. Ask her about [the hoofbeats] she heard the night Ceo was taken.</description>
+            <goal>Whisper to Tara the arrow merchant in Basar, Connacht.</goal>
+            <npc-behaviors>
+                <npc npcId="f47d86c3-7c81-4c14-bf4f-9d1df1a957b3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Rionach's mare? I told her what I heard. Ask me about [the hoofbeats] if you want it again.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the hoofbeats">
+                        <actions>
+                            <say-to-player target="event-player">Past midnight, two horses going east at a gallop, right under my window. One was shod; I could hear the iron. The other was not, and it ran too lightly for a horse its size. I looked out. The grey was in front, running like she was being whipped, and behind her was a black thing with no rider and eyes like two coals in a fire. It drove her up into the hills east of town where the pookha run. If you go up there, go in daylight. And do not let any of them offer you a ride.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="f47d86c3-7c81-4c14-bf4f-9d1df1a957b3"
+                             phrase="the hoofbeats"
+                             prompt="Tara heard the mare taken. Ask her about [the hoofbeats]." />
+            </objectives>
+        </step>
+        <step id="the-hill-pookha">
+            <title>Black Horses on the Hill</title>
+            <description>Go up into the hills east of Basar and defeat the pookha there. One of them will be wearing a bridle.</description>
+            <goal>Defeat 5 pookha in the hills east of Basar, Connacht.</goal>
+            <objectives>
+                <kill target="pookha"
+                      match="name"
+                      count="5" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_hib_07_bridle"
+                           count="1" />
+                <message>The last pookha falls and leaves behind a bridle of black leather and silver, warm and twitching as if it were still on a living head. Rionach will know what can be done with it.</message>
+            </on-complete>
+        </step>
+        <step id="keep-or-break"
+              requiredObjectives="1">
+            <title>Hold It or Break It</title>
+            <description>Bring the Pookha's Silver Bridle back to Rionach at her paddock east of Basar and hear her out. Then give her the bridle so she can call her mare home, or break it on the riding stone east of her paddock to free every horse the pookha ever took.</description>
+            <goal>Give Rionach the bridle, or break it on the riding stone east of Basar, Connacht.</goal>
+            <npc-behaviors>
+                <npc npcId="tale-hib-rionach">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A pookha's bridle. So the old women were right. There are two sayings about these, and you should hear both, because it is your choice as much as mine. Whoever holds the bridle holds the pookha: give it to me and I can call the beast to this gate and make it bring Ceo home, and she will be back by dark. Or: a bridle broken on a riding stone frees everything that bridle ever caught. There is a riding stone on the slope just east of my paddock. Break it there and every horse the pookha has run off these forty years comes home, Ceo with them, I hope, and no one will ever hold that pookha again. I would take the first. I am not sure I should. Choose.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="tale-hib-rionach"
+                              itemId="tale_hib_07_bridle" />
+                <interact-object target="tale-hib-07-riding-stone" />
+            </objectives>
+            <on-complete>
+                <message>It is done, one way or the other.</message>
+            </on-complete>
+            <transitions>
+                <transition to="broken-on-the-stone">
+                    <conditions>
+                        <has-item itemId="tale_hib_07_bridle" />
+                    </conditions>
+                </transition>
+                <transition to="ceo-comes-home" />
+            </transitions>
+        </step>
+        <step id="broken-on-the-stone"
+              optional="true">
+            <title>Every Horse Comes Home</title>
+            <description>You broke the bridle on the riding stone. Go back to Rionach at her paddock and see what came home.</description>
+            <goal>Speak with Rionach at her paddock east of Basar, Connacht.</goal>
+            <on-start>
+                <remove-item itemId="tale_hib_07_bridle"
+                             count="1" />
+                <message>The silver snaps against the stone with a sound like a whip. Somewhere over the hill, a great many hooves start running west.</message>
+            </on-start>
+            <npc-behaviors>
+                <npc npcId="tale-hib-rionach">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Look at them. Ceo came in first, lathered to the knees, and then a bay with a white blaze that Nuala lost when I was a girl, and two ponies nobody has claimed in years, and a cart-horse so old I cannot think how it lived. Every one of them came straight to my gate. I will have to send word round every farm from here to Druim Ligen. I would have chosen my own mare. I am glad you did not let me.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="tale-hib-rionach" />
+            </objectives>
+            <transitions>
+                <transition to="tell-tara" />
+            </transitions>
+        </step>
+        <step id="ceo-comes-home"
+              optional="true">
+            <title>Called to the Gate</title>
+            <description>Rionach holds the bridle and calls the pookha to her gate. Wait with her at the paddock east of Basar while it brings Ceo home.</description>
+            <goal>Wait half a minute with Rionach at her paddock east of Basar, Connacht.</goal>
+            <on-start>
+                <say npcId="tale-hib-rionach">Stand by the gate with me and do not look it in the eye. By the bridle in my hand, you will bring her back to me as she went, and you will not touch her again.</say>
+            </on-start>
+            <objectives>
+                <timer duration="00:00:30" />
+            </objectives>
+            <on-complete>
+                <say npcId="tale-hib-rionach">There she is. Lathered and frightened and limping a little on the near fore, but it is Ceo. I will keep this bridle on a nail over the door, and the pookha will keep away from this field as long as it hangs there. Thank you.</say>
+            </on-complete>
+            <transitions>
+                <transition to="tell-tara" />
+            </transitions>
+        </step>
+        <step id="tell-tara">
+            <title>Quiet Nights</title>
+            <description>Let Tara in Basar know the night-galloping is over. Tell her about [the grey mare].</description>
+            <goal>Whisper to Tara the arrow merchant in Basar, Connacht.</goal>
+            <npc-behaviors>
+                <npc npcId="f47d86c3-7c81-4c14-bf4f-9d1df1a957b3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You look like someone with news. Is it about [the grey mare]?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the grey mare">
+                        <actions>
+                            <say-to-player target="event-player">Home? Then I can sleep with my window open again. My grandfather used to say the pookha were the hills' way of reminding us they were here first. Well, the hills have been reminded of something too, now. Come by the stall when you need arrows. I will remember your face.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="f47d86c3-7c81-4c14-bf4f-9d1df1a957b3"
+                             phrase="the grey mare"
+                             prompt="Tell Tara how it ended. Tell her about [the grey mare]." />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="auto"
+             money="auto" />
+</quest>

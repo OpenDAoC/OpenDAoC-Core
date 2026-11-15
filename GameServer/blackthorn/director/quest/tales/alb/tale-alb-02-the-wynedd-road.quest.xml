@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-alb-02"
+       version="1"
+       name="The Wynedd Road"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="03c59cd4-2a47-4407-9b11-fdc0995ddf48"
+       minLevel="8"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Highwaymen stopped the Humberton carter in the hills north of Ludlow and took a bolt of linen Seamstress Lynnet had saved a year to buy, cloth for a wedding gown due at midsummer.</summary>
+    <story>Seamstress Lynnet of Ludlow does not sew for knights. She sews for farm girls and guardsmen's daughters, and she bought one bolt of fine Camelot linen to make a single gown worth the name, for Guy Reed's sister. The carter who brought it was stopped on the hill road by the highwaymen of the Wynedd camp. He kept his life. Lynnet lost the linen, and half of Ludlow lost its market money with it.</story>
+    <notes>Local Tales, Albion 2. Ludlow Village, Black Mtns. South. Existing NPCs: Seamstress Lynnet (giver), Guard Wynn. Kills: highwayman (L7, camp in the hills north of Ludlow), Aldous Wynedd (named L10, same camp, Mob_ID 28c61cc6-c622-407b-8fb9-6d7c45248347). Play: collect drops from kills, deliveries.</notes>
+    <items>
+        <item id="tale_alb_02_market_purse"
+              name="Ludlow Market Purse"
+              model="488"
+              description="A small leather purse with a Ludlow family's mark stitched inside the flap. Most of the coin is gone, but the purse is not." />
+        <item id="tale_alb_02_camelot_linen"
+              name="Bolt of Camelot Linen"
+              model="522"
+              description="A bolt of fine white linen, still in its waxed wrapping, with a seamstress's chalk marks along the selvedge." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The Wynedds have killed better-armed folk than you on that hill road. Come back to me at level {level}.</too-low>
+        <completed>The gown is cut and pinned. Guy's sister came for her first fitting and cried, and I told her it was the pins. You will hear the bells at midsummer, I hope.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Seamstress Lynnet presses her lips together and nods toward the guard post at the edge of Ludlow.</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="tale_alb_02_market_purse" count="4" />
+        <remove-item itemId="tale_alb_02_camelot_linen" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="ask-the-guard">
+            <title>The Hill Road</title>
+            <description>Guard Wynn keeps the road at Ludlow. Ask him about the highwaymen who stopped the carter.</description>
+            <goal>Whisper to Guard Wynn in Ludlow, Black Mtns. South, about the highwaymen.</goal>
+            <npc-behaviors>
+                <npc npcId="03c59cd4-2a47-4407-9b11-fdc0995ddf48">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I do not want the carter's coin back, nor his pride. I want my linen. Guard Wynn knows the band that took it. Ask him; he will tell you more than he tells me.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="9e2e3165-8b00-4241-9812-10f67a85fe37">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lynnet sent you about the carter? Then you want to hear about the [highwaymen].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="highwaymen">
+                        <actions>
+                            <say-to-player target="event-player">They camp up in the hills north of Ludlow, on the high ground above the road, where they can see a cart coming an hour off. The Wynedd brother and sister run it, Aldous and Bouditha, with Gundron McCory to do the heavy work. It was Aldous who took the linen; he likes a fine thing. And every one of his men is carrying a purse with a Ludlow mark in it. Bring the purses back to me and I will see them home. Bring the linen to Lynnet.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="9e2e3165-8b00-4241-9812-10f67a85fe37"
+                             phrase="highwaymen"
+                             prompt="Guard Wynn waits for you to ask about the [highwaymen]." />
+            </objectives>
+        </step>
+        <step id="ludlow-purses">
+            <title>Ludlow Purses</title>
+            <description>Every highwayman at the Wynedd camp carries a purse stolen from Ludlow. Take four of them back.</description>
+            <goal>Defeat 4 highwaymen in the hills north of Ludlow, Black Mtns. South.</goal>
+            <objectives>
+                <kill target="highwayman" match="name" count="4" />
+            </objectives>
+            <on-progress>
+                <give-item itemId="tale_alb_02_market_purse" count="1" />
+                <message>The highwayman carried a small purse with a Ludlow mark stitched inside.</message>
+            </on-progress>
+        </step>
+        <step id="aldous-wynedd">
+            <title>Aldous Wynedd</title>
+            <description>Aldous Wynedd took the bolt of linen for himself. He keeps to the middle of the camp with his sister.</description>
+            <goal>Defeat Aldous Wynedd at the highwaymen's camp north of Ludlow, Black Mtns. South.</goal>
+            <objectives>
+                <kill target="Aldous Wynedd" match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_alb_02_camelot_linen" count="1" />
+                <message>Under Aldous Wynedd's bedroll lies the bolt of linen, still in its waxed wrapping. He had folded it more carefully than anything else he owned.</message>
+            </on-complete>
+        </step>
+        <step id="purses-home">
+            <title>Purses Home</title>
+            <description>Give the four Ludlow purses to Guard Wynn so he can return them to their owners.</description>
+            <goal>Give 4 Ludlow Market Purses to Guard Wynn in Ludlow.</goal>
+            <objectives>
+                <deliver-item npcId="9e2e3165-8b00-4241-9812-10f67a85fe37"
+                              itemId="tale_alb_02_market_purse"
+                              count="4" />
+            </objectives>
+            <on-complete>
+                <say npcId="9e2e3165-8b00-4241-9812-10f67a85fe37">That one is the miller's. That is old Keenar's; he will be glad, there was a ring in it once. Most of the coin is spent, but folk here would rather have their own purse back empty than a stranger's full. Go on to Lynnet. She has been at her window since you left.</say>
+            </on-complete>
+        </step>
+        <step id="the-linen">
+            <title>Linen for a Wedding</title>
+            <description>Bring the Bolt of Camelot Linen back to Seamstress Lynnet in Ludlow.</description>
+            <goal>Give the Bolt of Camelot Linen to Seamstress Lynnet in Ludlow.</goal>
+            <npc-behaviors>
+                <npc npcId="03c59cd4-2a47-4407-9b11-fdc0995ddf48">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Is that... let me see it. Please.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="03c59cd4-2a47-4407-9b11-fdc0995ddf48"
+                              itemId="tale_alb_02_camelot_linen" />
+            </objectives>
+            <on-complete>
+                <say npcId="03c59cd4-2a47-4407-9b11-fdc0995ddf48">Not a mark on it. He did not even open the wrapping. I have sewn for twenty years and never had cloth like this under my needle. She will be married in it, and her daughter after her if I sew it well, and I will. Thank you.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="auto" money="auto" />
+</quest>

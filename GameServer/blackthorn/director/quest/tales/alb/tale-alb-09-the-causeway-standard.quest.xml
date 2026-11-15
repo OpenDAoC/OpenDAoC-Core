@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-alb-09"
+       version="1"
+       name="The Causeway Standard"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="59fdb490-3fdc-4ebe-bdf7-04be3649fd64"
+       minLevel="43"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Veteran Guardsman Esmond leaves the Cornwall Station guard at midsummer. The Guardian Sergeant, who learned the spear from him, wants to give him back the company standard he lost in Lyonesse twenty years ago.</summary>
+    <story>Twenty years ago the Cornwall Station guard kept a palisade camp on the old causeway into Lyonesse, to watch the drowned country. One autumn night the pygmy goblins came up out of the marsh in their hundreds and the camp fell. Esmond carried three wounded men back to the station on his own and left the company standard on the palisade. He has never asked anyone to fetch it. The Guardian Sergeant thinks it is time someone did without being asked.</story>
+    <notes>Local Tales, Albion 9. Cornwall Station, then the old causeway camp at the eastern edge of Lyonesse. Existing NPCs: Guardian Sergeant (giver), Veteran Guardsman Esmond. Kills: pygmy goblin (L43), footman (L45), both Lyonesse only. Object: tale-alb-09-broken-palisade.</notes>
+    <items>
+        <item id="tale_alb_09_company_tag"
+              name="Causeway Company Tag"
+              model="509"
+              description="A small brass tag stamped with the tower of Cornwall Station and a guardsman's number. A pygmy goblin had threaded it on a string with fish bones." />
+        <item id="tale_alb_09_company_standard"
+              name="Cornwall Station Company Standard"
+              model="555"
+              description="A guard company's standard, the blue faded almost to grey and the white tower stained with marsh water, but whole. The pole has been cut down to a drowned soldier's height." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+    </eligibility>
+    <giver-replies>
+        <too-low>Lyonesse killed half a guard company in one night. I will not send you out there until level {level}.</too-low>
+        <completed>The standard hangs over the station gate. Esmond walks under it every morning and pretends not to look up. He leaves at midsummer with his company behind him again, which is how a guardsman ought to leave.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>The Guardian Sergeant lowers his voice. "Do not tell him what you are about. Ask him about the causeway, and let him talk."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="tale_alb_09_company_tag" count="4" />
+        <remove-item itemId="tale_alb_09_company_standard" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="esmonds-story">
+            <title>The Old Causeway</title>
+            <description>Veteran Guardsman Esmond was at the causeway camp the night it fell. Ask him about it.</description>
+            <goal>Whisper to Veteran Guardsman Esmond at Cornwall Station about the causeway camp.</goal>
+            <npc-behaviors>
+                <npc npcId="59fdb490-3fdc-4ebe-bdf7-04be3649fd64">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ask Esmond about the causeway camp. He will tell you, if you ask plainly. He has never told me all of it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have the look of someone who has been talking to the sergeant. Go on. Ask me about the [causeway camp].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="causeway camp">
+                        <actions>
+                            <say-to-player target="event-player">We kept a palisade where the old causeway runs down into Lyonesse, at the eastern edge of the drowned country. Twelve of us. The pygmy goblins came out of the marsh one night in October, so many the ground moved. We held the palisade until the standard pole was the only thing standing. Then I had three men who could not walk and two arms to carry them. I chose the men. The goblins took our tags for trophies, and I heard later that the drowned footmen of Lyonesse took up our standard as if it were theirs. I made the right choice. I have told myself so for twenty years.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7"
+                             phrase="causeway camp"
+                             prompt="Veteran Guardsman Esmond waits, arms folded. Ask him about the [causeway camp]." />
+            </objectives>
+        </step>
+        <step id="the-palisade">
+            <title>The Broken Palisade</title>
+            <description>What is left of the causeway camp stands at the eastern edge of Lyonesse. Find it.</description>
+            <goal>Examine the broken palisade at the old causeway camp, eastern Lyonesse.</goal>
+            <objectives>
+                <interact-object target="tale-alb-09-broken-palisade" />
+            </objectives>
+            <on-complete>
+                <message>Grey stakes lean out of the grass, scorched at the tips. At the centre, the socket where a standard pole stood is empty, and the ground around it is printed with small bare feet, hundreds of them, gone west.</message>
+            </on-complete>
+        </step>
+        <step id="the-tags">
+            <title>Trophies</title>
+            <description>The pygmy goblins of Lyonesse still wear the causeway company's tags. Take four of them back.</description>
+            <goal>Defeat 4 pygmy goblins in Lyonesse.</goal>
+            <objectives>
+                <kill target="pygmy goblin" match="name" count="4" />
+            </objectives>
+            <on-progress>
+                <give-item itemId="tale_alb_09_company_tag" count="1" />
+                <message>Among the fish bones on the pygmy goblin's necklace is a brass tag stamped with the tower of Cornwall Station.</message>
+            </on-progress>
+        </step>
+        <step id="the-standard">
+            <title>A Drowned Soldier's Standard</title>
+            <description>The drowned footmen of Lyonesse carry the causeway company's standard as their own. Take it back.</description>
+            <goal>Defeat a footman in Lyonesse and recover the company standard.</goal>
+            <objectives>
+                <kill target="footman" match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_alb_09_company_standard" count="1" />
+                <message>The footman falls, and the standard he carried falls with him: faded blue, a white tower, the pole cut down to fit a drowned man's grip.</message>
+            </on-complete>
+        </step>
+        <step id="the-company-returns">
+            <title>The Company Returns</title>
+            <description>Bring the standard and the tags back to Cornwall Station and give the standard to Veteran Guardsman Esmond.</description>
+            <goal>Give the Company Standard to Veteran Guardsman Esmond at Cornwall Station.</goal>
+            <npc-behaviors>
+                <npc npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">What is that you are carrying? No. No, it cannot be.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7"
+                              itemId="tale_alb_09_company_standard" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="tale_alb_09_company_tag" count="4" />
+                <say npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7">That is our standard. That is Tomas's tag, and Jenifer's, and young Peder's. They cut the pole down. Of course they did; the drowned men are shorter than we were. I left this on the palisade and carried three men home, and I would do it again. But I am glad, more glad than I can say, that I do not have to choose any more. The sergeant put you up to this. Tell him he is a sentimental fool, and that I said thank you.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="auto" money="auto" />
+</quest>

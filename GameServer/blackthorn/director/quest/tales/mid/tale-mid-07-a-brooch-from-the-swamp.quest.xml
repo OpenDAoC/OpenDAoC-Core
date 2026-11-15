@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-mid-07"
+       version="1"
+       name="A Brooch from the Swamp"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="1cb62170-5723-401c-97aa-db4d2a7085a8"
+       minLevel="33"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Thora of Huginfel is to be married, and her foster-father Ugal will not leave his post at the Vanern Swamp encampment to see it. Go to him, and come back with something of his for her to wear.</summary>
+    <story>Thora was fostered at the Vanern Swamp encampment, the way children are, and the man who raised her there is Ugal, who has watched the swamp's edge for longer than anyone remembers. She went home to Huginfel at sixteen. Now she is to be married, and Ugal has sent word that he cannot come: the black orms are breeding north of the camp, and he will not leave the camp unwatched. Thora understands. She would still like something of his on the day.</story>
+    <notes>Local Tales, Midgard 7 (L33). West Svealand (Huginfel: Thora) and Vanern Swamp (the encampment: Ugal, Freljor; small black orms north of it). Kind of play: gather and craft, then carry the result home. All four talk targets are existing NPCs (Freljor is an arrow merchant; interacting also opens his window). Kill target: small black orm (L35, Vanern Swamp only, about 679500, 900500); each kill gives one scale via on-progress, and the delivery to Freljor counts four hand-ins.</notes>
+    <items>
+        <item id="tale_mid_07_orm_scale"
+              name="Black Orm Scale"
+              model="107"
+              description="A black scale the size of a palm, with a green sheen when it catches the light." />
+        <item id="tale_mid_07_orm_brooch"
+              name="Ugal's Bridal Brooch"
+              model="509"
+              description="A cloak-brooch of four black orm scales set in a ring of iron, with a small green stone at the centre. It is plainly made and very strong." />
+    </items>
+    <giver-replies>
+        <too-low>The Vanern Swamp would swallow you, love. Come back at level {level}.</too-low>
+        <completed>I wore it. Everyone asked about it. I told them my father made it, and that he was keeping watch.</completed>
+    </giver-replies>
+    <eligibility>
+        <realm value="Midgard" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="tale_mid_07_orm_scale"
+                     count="4" />
+        <remove-item itemId="tale_mid_07_orm_brooch"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="thora">
+            <title>A Wedding Without Him</title>
+            <description>Thora in Huginfel, West Svealand, is to be married, and someone she loves will not be there. Ask her about her foster-father.</description>
+            <goal>Ask Thora about her foster-father in Huginfel, West Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="1cb62170-5723-401c-97aa-db4d2a7085a8">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I am getting married at midsummer. I should be happy about it, and I am. It is only my [foster-father].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="foster-father">
+                        <actions>
+                            <say-to-player target="event-player">Ugal. I was fostered at the Vanern Swamp encampment when I was small, and he raised me there. He taught me to tie a net and read the water and never to walk on green moss. He has sent word that he will not come. The black orms are breeding north of the camp and he will not leave it unwatched. I understand; that is who he is. But I would like something of his to wear on the day, so he is there a little. Would you go to him? It is a long way. I know it is a long way.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="1cb62170-5723-401c-97aa-db4d2a7085a8"
+                             phrase="foster-father"
+                             prompt="Thora smiles and does not quite manage it. Ask about her [foster-father]." />
+            </objectives>
+        </step>
+        <step id="ugal">
+            <title>The Man Who Will Not Leave</title>
+            <description>Ugal keeps watch at the Vanern Swamp encampment. Tell him Thora sent you.</description>
+            <goal>Speak with Ugal at the Vanern Swamp encampment.</goal>
+            <npc-behaviors>
+                <npc npcId="999e3b82-5fec-4799-bc7d-9cbdf1bce7f7">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Thora sent you. I knew she would send somebody; she never could leave a thing alone. I cannot go to Huginfel. The small black orms are breeding in the water north of the camp, and when they breed they come up the bank at night. I will not leave this camp to the orms. But she wants something of mine. Here is what we will do. Bring me four scales from the small black orms north of camp, the black ones with the green in them, and Freljor will set them into a brooch. Black orm scale will turn a knife. She can pin her cloak with it and nothing will cut it. That is what I can give her.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="999e3b82-5fec-4799-bc7d-9cbdf1bce7f7" />
+            </objectives>
+        </step>
+        <step id="scales">
+            <title>Scale That Turns a Knife</title>
+            <description>The small black orms are breeding in the water north of the Vanern Swamp encampment. Take four of their scales.</description>
+            <goal>Kill 4 small black orms north of the Vanern Swamp encampment.</goal>
+            <objectives>
+                <kill target="small black orm"
+                      match="name"
+                      count="4" />
+            </objectives>
+            <on-progress>
+                <give-item itemId="tale_mid_07_orm_scale"
+                           count="1" />
+            </on-progress>
+        </step>
+        <step id="freljor">
+            <title>Freljor's Work</title>
+            <description>Freljor at the Vanern Swamp encampment works horn and scale as well as arrows. Give him the four Black Orm Scales.</description>
+            <goal>Give 4 Black Orm Scales to Freljor at the Vanern Swamp encampment.</goal>
+            <npc-behaviors>
+                <npc npcId="a4607038-8bd4-4281-b467-3189efa96291">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ugal told me. Thora's brooch. Give me the scales, one at a time, and let me look at each one.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="a4607038-8bd4-4281-b467-3189efa96291"
+                              itemId="tale_mid_07_orm_scale"
+                              count="4" />
+            </objectives>
+            <on-complete>
+                <say npcId="a4607038-8bd4-4281-b467-3189efa96291">Good scales. Sit by the fire; this will not take long. Ugal gave me a green stone for the middle, from the bottom of his own pack. I have known him twenty years and he has never once told me where it came from. There. Iron ring, four scales, the stone. Plain work, but a bear could not pull it apart. Take it to the girl.</say>
+                <give-item itemId="tale_mid_07_orm_brooch"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="midsummer">
+            <title>Something of His</title>
+            <description>Carry Ugal's Bridal Brooch back to Thora in Huginfel, West Svealand.</description>
+            <goal>Give Ugal's Bridal Brooch to Thora in Huginfel, West Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="1cb62170-5723-401c-97aa-db4d2a7085a8">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You went all that way. Did he send something? Show me.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="1cb62170-5723-401c-97aa-db4d2a7085a8"
+                              itemId="tale_mid_07_orm_brooch" />
+            </objectives>
+            <on-complete>
+                <say npcId="1cb62170-5723-401c-97aa-db4d2a7085a8">Orm scale. He always said orm scale would turn a knife. And this stone. This was my mother's. He kept it all these years and never said. I will wear it at midsummer, at my throat where everybody can see it, and when they ask, I will tell them my father made it, and that he is keeping watch. Thank you. Truly.</say>
+                <complete-quest>Thora will wear Ugal's brooch at midsummer.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="auto"
+             money="auto" />
+</quest>

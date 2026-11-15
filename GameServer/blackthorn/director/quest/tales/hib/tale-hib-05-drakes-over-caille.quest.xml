@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-hib-05"
+       version="1"
+       name="Drakes Over Caille"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="d0e7da8c-fd3d-4a8c-ae81-1f813e6d7c58"
+       minLevel="23"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Olane keeps goats on the slopes above Caille in the Valley of Bri Leith. This year the faerie drakes have come down off the high ground and a young pair has nested almost at the edge of the village. She has lost six kids. She does not want the drakes wiped out; she wants them back where they belong.</summary>
+    <story>Caille sits low in the valley and the faerie drakes have always kept to the heights north-east of it, where the old bull drake Tric holds the best ledges and drives the young ones off. This spring Tric drove them further than usual, and a young pair has built a nest below the slope, a short walk from Olane's pens. Empar, who knows the hill paths, says that if the eggs went back up the mountain the parents would follow them.</story>
+    <notes>Local Tales, Hibernia 5 (L23). Caille, Valley of Bri Leith. Kills: faerie drake (L20-22) on the slopes north-east of Caille, Tric (L25 named drake, same model) further up. Existing NPCs: Olane (giver), Empar (both Caille). Object: tale-hib-05-drake-nest ~4.5k north-east of the village. Drakes con blue-to-yellow at 23; Tric is the orange anchor.</notes>
+    <items>
+        <item id="tale_hib_05_drake_egg"
+              name="Faerie Drake Egg"
+              model="587"
+              description="A warm egg the size of two fists, its shell faintly green and rough as lichen. Something inside it shifts when you hold it." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The drakes would carry you off along with my kids. Come back at level {level}.</too-low>
+        <completed>The young pair went back up the mountain after their eggs, as Empar said they would. I have not lost a kid since. I still count them twice every evening.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Olane points up the slope north-east of Caille, where small green shapes wheel and drop against the hillside.</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="tale_hib_05_drake_egg"
+                     count="3" />
+    </on-abandon>
+    <steps>
+        <step id="thin-the-drakes">
+            <title>Green Shapes on the Slope</title>
+            <description>Climb the slopes north-east of Caille and drive off five of the faerie drakes that have been raiding Olane's pens.</description>
+            <goal>Defeat 5 faerie drakes on the slopes north-east of Caille, Valley of Bri Leith.</goal>
+            <objectives>
+                <kill target="faerie drake"
+                      match="name"
+                      count="5" />
+            </objectives>
+            <on-complete>
+                <message>Higher up the slope a much larger drake watches you from a ledge, unhurried. That will be Tric, the old bull who drove the young ones down.</message>
+            </on-complete>
+        </step>
+        <step id="tric">
+            <title>The Old Bull</title>
+            <description>Tric holds the high ledges north-east of Caille and drives every younger drake down toward the village. Defeat him so the young can return to the heights.</description>
+            <goal>Defeat Tric on the high slopes north-east of Caille, Valley of Bri Leith.</goal>
+            <objectives>
+                <kill target="Tric"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <message>With Tric gone, the best ledges on the mountain are empty. The young pair nesting near Caille will want them, if their eggs are there.</message>
+            </on-complete>
+        </step>
+        <step id="the-nest">
+            <title>The Nest Below the Slope</title>
+            <description>Find the young drakes' nest below the slope north-east of Caille and take the eggs, gently.</description>
+            <goal>Take the eggs from the drake nest north-east of Caille, Valley of Bri Leith.</goal>
+            <objectives>
+                <interact-object target="tale-hib-05-drake-nest" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_hib_05_drake_egg"
+                           count="3" />
+                <message>Three warm eggs, green and rough. Overhead, two young drakes circle and cry but do not stoop. Empar in Caille knows the hill paths up to the empty ledges.</message>
+            </on-complete>
+        </step>
+        <step id="give-empar">
+            <title>Up the Hill Paths</title>
+            <description>Give the three Faerie Drake Eggs to Empar in Caille, who will carry them up to the ledges Tric held.</description>
+            <goal>Give 3 Faerie Drake Eggs to Empar in Caille, Valley of Bri Leith.</goal>
+            <npc-behaviors>
+                <npc npcId="7fdb6833-9101-4ae9-a43b-bab344636b85">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Olane's errand? Give me the eggs, and mind they do not knock together.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="7fdb6833-9101-4ae9-a43b-bab344636b85"
+                              itemId="tale_hib_05_drake_egg"
+                              count="3" />
+            </objectives>
+            <on-complete>
+                <say npcId="7fdb6833-9101-4ae9-a43b-bab344636b85">Warm still. Good. I will take them up the goat path tonight and set them on Tric's ledge, and the parents will follow by morning. A drake will forgive you nearly anything if you put its eggs somewhere better than it did. Go and tell Olane; she will want to hear it from you.</say>
+            </on-complete>
+        </step>
+        <step id="tell-olane">
+            <title>Counting Kids</title>
+            <description>Return to Olane in Caille and tell her the drakes will be going back up the mountain.</description>
+            <goal>Speak with Olane in Caille, Valley of Bri Leith.</goal>
+            <npc-behaviors>
+                <npc npcId="d0e7da8c-fd3d-4a8c-ae81-1f813e6d7c58">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Empar has them? Then they will be on the ledges by morning and the pair after them. My grandmother kept goats on this slope and she used to say the drakes were here first and we should mind our manners. I minded mine. You minded yours. Thank you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="d0e7da8c-fd3d-4a8c-ae81-1f813e6d7c58" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="auto"
+             money="auto" />
+</quest>

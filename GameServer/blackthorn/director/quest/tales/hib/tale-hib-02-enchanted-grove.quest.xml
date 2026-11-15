@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-hib-02"
+       version="1"
+       name="The Tapping in the Enchanted Grove"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="d5bffa2c-a04e-433f-ae4a-9fd86bbbb7fd"
+       minLevel="8"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Gormghlaith of Howth has not seen her son Colla since he walked out toward the Enchanted Grove two days ago. The luricaduane there are cobblers, and folk in Howth say that a child who follows the sound of their little hammers does not always find his way back.</summary>
+    <story>East of Howth, where the Silvermine road drops into a wooded hollow, the luricaduane keep their grove. They make shoes no human foot will ever wear, and they tap at them through the night. Most people in Howth hear the tapping and close their shutters. Colla, who is fourteen and has never closed a shutter in his life, heard it and went to see.</story>
+    <notes>Local Tales, Hibernia 2 (L8). Howth, Silvermine Mts. Kills: luricaduane (L6-8) and the single enchanted luricaduane (L9) in the Enchanted Grove. Existing NPCs: Gormghlaith (giver), Banba (both Howth). New NPC: tale-hib-colla at the west edge of the grove.</notes>
+    <eligibility>
+        <realm value="Hibernia" />
+    </eligibility>
+    <giver-replies>
+        <too-low>I need someone who can stand up to the grove folk, and you are not that yet. Come back at level {level}.</too-low>
+        <completed>Colla sleeps until noon now and swears he never heard any tapping. I let him swear it. He is home.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Gormghlaith presses your hand in both of hers. "Banba was the last to see him. Ask her."</message>
+    </on-accept>
+    <steps>
+        <step id="ask-banba">
+            <title>The Last to See Him</title>
+            <description>Banba, a girl of Howth, was with Colla the evening he went missing. Find her in the village and ask her about [Colla].</description>
+            <goal>Whisper to Banba in Howth, Silvermine Mts.</goal>
+            <npc-behaviors>
+                <npc npcId="7694401d-8cc0-4254-a743-9040f19daa31">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Are you looking for [Colla]? Everyone is cross with me, but I told him not to go.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Colla">
+                        <actions>
+                            <say-to-player target="event-player">We were sitting on the wall at dusk and we heard it, tap-tap-tap, from the hollow to the east where the trees are. Colla said it was the luricaduane making shoes, and if you caught one at it, it had to give you whatever you asked. I said that was a story for babies. He went anyway. He said he would be back before the lamps were lit. The tapping went on all night, and it was faster than it should have been. Like dancing.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="7694401d-8cc0-4254-a743-9040f19daa31"
+                             phrase="Colla"
+                             prompt="Banba was with Colla the night he left. Ask her about [Colla]." />
+            </objectives>
+        </step>
+        <step id="into-the-grove">
+            <title>Little Hammers</title>
+            <description>Go east of Howth to the Enchanted Grove and drive back the luricaduane that crowd its edges.</description>
+            <goal>Defeat 5 luricaduane in the Enchanted Grove, east of Howth, Silvermine Mts.</goal>
+            <objectives>
+                <kill target="luricaduane"
+                      match="name"
+                      count="5" />
+            </objectives>
+            <on-complete>
+                <message>The nearer tapping falls silent, but from the heart of the grove one hammer keeps on, quick and even, as if keeping time for someone.</message>
+            </on-complete>
+        </step>
+        <step id="the-one-who-keeps-time">
+            <title>The One Who Keeps Time</title>
+            <description>An enchanted luricaduane in the heart of the grove is beating out the rhythm that keeps Colla dancing. Silence it.</description>
+            <goal>Defeat the enchanted luricaduane in the Enchanted Grove, Silvermine Mts.</goal>
+            <objectives>
+                <kill target="enchanted luricaduane"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <message>The last hammer stops. Somewhere at the western edge of the grove, a boy's voice says, quite clearly, "Ow."</message>
+            </on-complete>
+        </step>
+        <step id="find-colla">
+            <title>A Boy with Sore Feet</title>
+            <description>Find Colla at the western edge of the Enchanted Grove.</description>
+            <goal>Speak with Colla at the west edge of the Enchanted Grove, Silvermine Mts.</goal>
+            <npc-behaviors>
+                <npc npcId="tale-hib-colla">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I could not stop. Every time I tried to sit down the tapping got into my feet again. I caught one, I did, I had it by the coat, and it said it would give me a pair of shoes that never wore out if I danced one reel with them. One reel. My mother is going to kill me. Is she very angry? Tell her I am coming. I only need to take these off first. Look, they are made of leaves.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="tale-hib-colla" />
+            </objectives>
+        </step>
+        <step id="tell-gormghlaith">
+            <title>Before the Lamps Are Lit</title>
+            <description>Return to Gormghlaith in Howth and tell her Colla is safe and on his way home.</description>
+            <goal>Speak with Gormghlaith in Howth, Silvermine Mts.</goal>
+            <npc-behaviors>
+                <npc npcId="d5bffa2c-a04e-433f-ae4a-9fd86bbbb7fd">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Dancing? Two days and two nights, dancing for the grove folk, for a pair of shoes? His father did the same for a horse he never got, before we married. I will not be angry with him. Tonight. Bless you for going in there. Howth has stopped its ears against that tapping for a hundred years, and not one of us went to look.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="d5bffa2c-a04e-433f-ae4a-9fd86bbbb7fd" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="auto"
+             money="auto" />
+</quest>

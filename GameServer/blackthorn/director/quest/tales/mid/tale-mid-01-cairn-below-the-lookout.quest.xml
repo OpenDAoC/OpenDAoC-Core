@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-mid-01"
+       version="1"
+       name="The Cairn Below the Lookout"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="cda1c618-cd1f-496c-96ac-13ee6ab30686"
+       minLevel="2"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Old Thorgil of Audliten found his grandfather's cairn north of the town pulled apart and the old man's arm-ring gone. Find out who opened it and bring the ring home.</summary>
+    <story>Hallbjorn Axe-Hand cut the first timbers for Audliten's hall, and when he died his grandson Thorgil raised a cairn for him on the road north of town, where the old man could see the lookout tower he built. Thorgil walks out to it every new moon. This morning he found the stones thrown down and the grave empty of the one thing Hallbjorn was buried with: the gold arm-ring his own father gave him at his naming.</story>
+    <notes>Local Tales, Midgard 1 (L2). East Svealand, Audliten. Kind of play: object search, a witness, a short hunt and a return. Giver Thorgil and witness Rhomali are existing Audliten NPCs. Kill target: fragile skeleton (L3, the hills north of Audliten below the lookout tower, about 729800, 744500). Object tale-mid-01-cairn stands on the north road about 4000 units from the town's NPCs.</notes>
+    <items>
+        <item id="tale_mid_01_arm_ring"
+              name="Hallbjorn's Arm-Ring"
+              model="622"
+              description="A plain gold arm-ring, worn thin on the inside where it sat against a working arm for sixty years." />
+    </items>
+    <giver-replies>
+        <too-low>The north road is no place for you yet. Come back when you have seen level {level}.</too-low>
+        <completed>The ring is back under the stones and the stones are back where they belong. Thank you, friend.</completed>
+    </giver-replies>
+    <eligibility>
+        <realm value="Midgard" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="tale_mid_01_arm_ring"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="thorgil">
+            <title>Thorgil's Grandfather</title>
+            <description>Thorgil in Audliten, East Svealand, is standing very still and not buying anything. Ask him about the cairn.</description>
+            <goal>Ask Thorgil about the cairn in Audliten, East Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="cda1c618-cd1f-496c-96ac-13ee6ab30686">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have a young face and a sword. Good. I need both. It is about my grandfather's [cairn].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="cairn">
+                        <actions>
+                            <say-to-player target="event-player">Hallbjorn Axe-Hand. He cut the first beams of the hall behind me and he built the lookout tower on the hill to the north with his own two hands. When he died I raised his cairn on the north road where he could see the tower. I go out to him every new moon. This morning the stones were down and the grave was open, and the arm-ring he was buried with is gone. Robbers would have taken the ring and left the stones. These stones were thrown about. Go and look. Tell me what you see, because I could not bear to look long.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="cda1c618-cd1f-496c-96ac-13ee6ab30686"
+                             phrase="cairn"
+                             prompt="Thorgil stares north up the road. Ask him about the [cairn]." />
+            </objectives>
+        </step>
+        <step id="the-cairn">
+            <title>Thrown Stones</title>
+            <description>Hallbjorn's cairn stands on the road north of Audliten. Search it.</description>
+            <goal>Search Hallbjorn's cairn on the north road outside Audliten, East Svealand.</goal>
+            <objectives>
+                <interact-object target="tale-mid-01-cairn" />
+            </objectives>
+            <on-complete>
+                <message>The stones were not pulled off the cairn. They were pushed off it, from inside. In the soft ground around it are prints no living foot makes: bare bone, walking north toward the hills below the lookout tower.</message>
+            </on-complete>
+        </step>
+        <step id="rhomali">
+            <title>What the River Saw</title>
+            <description>Rhomali fishes the river at Audliten at dusk, when the cairn was opened. Ask him what he saw.</description>
+            <goal>Speak with Rhomali by the river in Audliten, East Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="be212837-d7f2-4dad-a4c8-a76e7f7792a1">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I saw them, aye. Last night, with the light going. Pale things walking up the north road in a line, slow, like men coming home from a long day in the fields. One stopped at old Hallbjorn's cairn and the others waited for it. The dead on those hills lost their own barrows long ago, and they take what they can from the newer graves: a cloak-pin, a ring, a name. They went up into the hills below the lookout tower. If Thorgil's ring is anywhere, it is on a bony arm up there.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="be212837-d7f2-4dad-a4c8-a76e7f7792a1" />
+            </objectives>
+        </step>
+        <step id="the-hills">
+            <title>The Dead on the Hills</title>
+            <description>The fragile skeletons in the hills north of Audliten, below the lookout tower, walked off with Hallbjorn's arm-ring. Put them down and find it.</description>
+            <goal>Kill 4 fragile skeletons in the hills north of Audliten, East Svealand.</goal>
+            <objectives>
+                <kill target="fragile skeleton"
+                      match="name"
+                      count="4" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_mid_01_arm_ring"
+                           count="1" />
+                <message>The last skeleton falls apart in a heap of old bone, and a gold ring rolls out of it into the grass. It is worn thin on the inside, the way a ring gets on a working arm.</message>
+            </on-complete>
+        </step>
+        <step id="home">
+            <title>Back Under the Stones</title>
+            <description>Bring Hallbjorn's Arm-Ring back to Thorgil in Audliten.</description>
+            <goal>Give Hallbjorn's Arm-Ring to Thorgil in Audliten, East Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="cda1c618-cd1f-496c-96ac-13ee6ab30686">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You found it? Let me see. Let me hold it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="cda1c618-cd1f-496c-96ac-13ee6ab30686"
+                              itemId="tale_mid_01_arm_ring" />
+            </objectives>
+            <on-complete>
+                <say npcId="cda1c618-cd1f-496c-96ac-13ee6ab30686">That is his. I would know it anywhere; it left a pale mark on his arm that never tanned. The dead on the hills only wanted something to remember they had been people once, I suppose. Well, they cannot have his. I will put it back tonight and set the stones myself, and this time I will put a heavier one on top. Here, take something for your trouble. Hallbjorn paid his debts the same day, and so do I.</say>
+                <complete-quest>Hallbjorn Axe-Hand's ring is back in his cairn on the north road, and Thorgil is carrying stones.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="auto"
+             money="auto" />
+</quest>

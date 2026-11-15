@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="tale-alb-splitstone"
+     version="1"
+     name="Old Splitstone"
+     model="2386"
+     level="51"
+     size="170"
+     realm="0"
+     speed="180"
+     guild="Stonecrush Diggings"
+     healthMultiplier="2">
+    <behaviors>
+        <aggressive aggroLevel="100" aggroRange="700" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <broadcast radius="1200">The ground of the north moor shudders as Old Splitstone climbs out of the diggings toward the furnace smoke.</broadcast>
+        </actions>
+    </on-aggro>
+    <on-death>
+        <actions>
+            <broadcast radius="1200">Old Splitstone cracks from crown to heel and falls apart into the trench it dug.</broadcast>
+        </actions>
+    </on-death>
+</npc>

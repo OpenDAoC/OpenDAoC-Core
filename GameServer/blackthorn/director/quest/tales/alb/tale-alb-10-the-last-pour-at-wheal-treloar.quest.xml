@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-alb-10"
+       version="1"
+       name="The Last Pour at Wheal Treloar"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="tale-alb-hedra"
+       minLevel="48"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Hedra Treloar's tin works on the north moor of Dartmoor was overrun by the stonecrush giants the spring her husband died. Unless the works pours tin once more before midsummer, the Treloar claim passes to the Crown.</summary>
+    <story>Jory Treloar streamed tin on the north moor of Dartmoor for thirty years and built a blowing house there with his own hands, a stone furnace where the black tin was smelted into white. The stonecrush giants came down from the west the spring he died, and his men fled. By old stannary law a claim that pours no tin for a year and a day falls to the Crown. Hedra has kept the deed in the vault at Cornwall Station and the last of Jory's black tin in a sack by her bed. She does not want the works for herself. She wants Jory's name on one more ingot.</story>
+    <notes>Local Tales, Albion 10. Cornwall Station (Hedra Treloar, new NPC Director NPC just south of the station; Kalea Eldwig, Vault Keeper, existing), then the Treloar blowing house on the north moor of Dartmoor. Kills: stonecrush excavator (L45-49, north-west Dartmoor), Old Splitstone (summoned NPC Director foe tale-alb-splitstone, L51). Object: tale-alb-10-blowing-house (Forge model, used twice).</notes>
+    <items>
+        <item id="tale_alb_10_black_tin"
+              name="Sack of Black Tin"
+              model="541"
+              description="A heavy sack of dark tin ore, streamed and dressed by Jory Treloar's own crew in the last season they worked." />
+        <item id="tale_alb_10_treloar_ingot"
+              name="Last Ingot of Wheal Treloar"
+              model="519"
+              description="A bar of white Dartmoor tin, still faintly warm, stamped with the Treloar mark: a hammer over a running stream." />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The giants that took Jory's works crush grown men like ore. Come back to me at level {level}.</too-low>
+        <completed>The stannary clerk weighed the ingot and wrote the claim over again in Jory's name, as I asked, not mine. It will go to his nephew when he is grown. I keep the ingot on the table where Jory used to put his boots.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Hedra Treloar presses a heavy sack into your arms. "Jory's last black tin. Kalea Eldwig at the vault has the deed. Go to her first."</message>
+        <give-item itemId="tale_alb_10_black_tin" count="1" />
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="tale_alb_10_black_tin" count="1" />
+        <remove-item itemId="tale_alb_10_treloar_ingot" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="the-deed">
+            <title>The Deed in the Vault</title>
+            <description>Kalea Eldwig, the vault keeper of Cornwall Station, holds the Treloar deed. Ask her about it.</description>
+            <goal>Whisper to Kalea Eldwig, the vault keeper at Cornwall Station, about the Treloar deed.</goal>
+            <npc-behaviors>
+                <npc npcId="tale-alb-hedra">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Kalea at the vault keeps the deed. She will tell you what the law says better than I can. I only know what it means.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="6b67e201-e5b9-4378-a78d-8d5376ebf022">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hedra sent you; I can see the sack. You will be asking about the [Treloar deed].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Treloar deed">
+                        <actions>
+                            <say-to-player target="event-player">It is in my strongbox, sealed by the stannary court: Wheal Treloar, a tin stream and blowing house on the north moor of Dartmoor, to Jory Treloar and his heirs, so long as the works pours tin. The law says a year and a day. It has been a year less nine days. Smelt that black tin in Jory's own furnace and bring back an ingot with his stamp on it, and I can register the claim again. The furnace still stands; the stonecrush giants dig all around it but do not break it. They are waiting for something to come out of the ground, I think. So is Hedra.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="6b67e201-e5b9-4378-a78d-8d5376ebf022"
+                             phrase="Treloar deed"
+                             prompt="Kalea Eldwig taps her strongbox. Ask her about the [Treloar deed]." />
+            </objectives>
+        </step>
+        <step id="the-blowing-house">
+            <title>Jory's Blowing House</title>
+            <description>The Treloar blowing house stands on the north moor of Dartmoor, among the stonecrush diggings. Find it and see if the furnace will still draw.</description>
+            <goal>Examine the Treloar blowing house on the north moor of Dartmoor.</goal>
+            <objectives>
+                <interact-object target="tale-alb-10-blowing-house" />
+            </objectives>
+            <on-complete>
+                <message>The furnace is cold but sound, the bellows cracked, the charcoal store half full. On every side the ground is torn open in great raw trenches, and down in them the stonecrush giants are digging, slow and patient, and every now and then one of them looks up at the furnace.</message>
+            </on-complete>
+        </step>
+        <step id="the-diggers">
+            <title>The Diggers</title>
+            <description>The stonecrush excavators are working in toward the furnace. Drive them back so you can light it.</description>
+            <goal>Defeat 5 stonecrush excavators on the north moor of Dartmoor.</goal>
+            <objectives>
+                <kill target="stonecrush excavator" match="name" count="5" />
+            </objectives>
+        </step>
+        <step id="light-the-furnace">
+            <title>The Last Pour</title>
+            <description>Charge the furnace with Jory's black tin and light it. Something in the diggings will not like the smoke.</description>
+            <goal>Smelt the black tin at the Treloar blowing house on the north moor of Dartmoor.</goal>
+            <objectives>
+                <interact-object target="tale-alb-10-blowing-house" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="tale_alb_10_black_tin" count="1" />
+                <message>The charcoal catches. You work the cracked bellows until the black tin slumps and runs white into the mould. The ground shakes. Out of the deepest trench climbs a stonecrush giant older and greyer than the rest, and it comes toward the smoke.</message>
+            </on-complete>
+        </step>
+        <step id="old-splitstone">
+            <title>Old Splitstone</title>
+            <description>The oldest of the stonecrush giants has come for the furnace. Hold the blowing house until the ingot sets.</description>
+            <goal>Defeat Old Splitstone at the Treloar blowing house on the north moor of Dartmoor.</goal>
+            <on-start>
+                <spawn-npc-director definitionId="tale-alb-splitstone"
+                                    attack="event-player"
+                                    regionId="239"
+                                    x="365300"
+                                    y="722700"
+                                    z="346"
+                                    heading="3072" />
+            </on-start>
+            <objectives>
+                <kill mobId="tale-alb-splitstone" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_alb_10_treloar_ingot" count="1" />
+                <message>Old Splitstone breaks apart like a cliff face in a frost. In the mould the tin has set: one white bar, and when you strike it with the stamp hanging by the furnace, the Treloar mark comes up clean, a hammer over a running stream.</message>
+            </on-complete>
+        </step>
+        <step id="jorys-name">
+            <title>Jory's Name</title>
+            <description>Bring the last ingot of Wheal Treloar back to Hedra Treloar outside Cornwall Station.</description>
+            <goal>Give the Last Ingot of Wheal Treloar to Hedra Treloar outside Cornwall Station.</goal>
+            <npc-behaviors>
+                <npc npcId="tale-alb-hedra">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You smell of charcoal. Oh. Oh, you did it. Let me hold it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="tale-alb-hedra"
+                              itemId="tale_alb_10_treloar_ingot" />
+            </objectives>
+            <on-complete>
+                <say npcId="tale-alb-hedra">Still warm. A hammer over a running stream; he cut that stamp the week we married. Kalea will register the claim, and the clerk will write Jory's name in the stannary roll for one more year, and after that it will go to his nephew, and the works will pour again when there are men to work it. That is all I wanted. That his name was still being poured when I could not pour it myself.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="auto" money="auto" />
+</quest>

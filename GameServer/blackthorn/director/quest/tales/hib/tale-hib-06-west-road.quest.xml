@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-hib-06"
+       version="1"
+       name="The West Road from Druim Cain"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="20fba7b3-cce5-4666-b42d-4b1df6d6ec46"
+       minLevel="28"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Meagane keeps the peace on the roads around Druim Cain. Siog seekers have been robbing travellers on the south-west road into the Valley of Bri Leith, and the drovers have started going the long way round. She wants the road open again before the autumn fairs.</summary>
+    <story>The siog are a thieving kind of faerie, and the seekers are the boldest of them. They wait in the long grass south-west of Druim Cain until a traveller stops to rest, then they come all at once, and by the time the traveller has his sword out his purse is gone. Old Goraidh, who walked that road as a warden for thirty years, says the trick is to stand still and let them come to you. Their leader Nymir keeps what they take.</story>
+    <notes>Local Tales, Hibernia 6 (L28). Druim Cain, Valley of Bri Leith (all spawns used are y &gt; 483328, inside Bri Leith, not Mount Collory). Kills: siog seeker (L28-31) and Nymir (L27 named, siog model) south-west of Druim Cain. Existing NPCs: Meagane (giver), Goraidh (both Druim Cain). Timed hold step: timer + kill in one step.</notes>
+    <items>
+        <item id="tale_hib_06_purses"
+              name="Bundle of Stolen Purses"
+              model="609"
+              description="A dozen small purses tied together on a thong. Several are embroidered with drovers' initials. One holds nothing but a child's tooth wrapped in wool." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+    </eligibility>
+    <giver-replies>
+        <too-low>The siog seekers would have the boots off your feet. Come back at level {level}.</too-low>
+        <completed>The drovers are using the west road again. Goraidh walks out to the first milestone every morning to watch them come in. He says he is checking the road. He is not.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Meagane nods toward the old man by the eastern houses. "Talk to Goraidh first. He knows that road better than I ever will."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="tale_hib_06_purses"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="ask-goraidh">
+            <title>The Old Warden</title>
+            <description>Goraidh walked the roads around Druim Cain as a warden for thirty years. Ask him about [the west road].</description>
+            <goal>Whisper to Goraidh in Druim Cain, Valley of Bri Leith.</goal>
+            <npc-behaviors>
+                <npc npcId="65aefe3e-566a-4e0d-9071-2a9b0f358c8a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Meagane's sent you about the siog. Ask me about [the west road] and I will tell you how it is done.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the west road">
+                        <actions>
+                            <say-to-player target="event-player">You cannot chase siog through long grass. They are faster than you and they know every hollow. What you do is walk out south-west of the town where the road runs along the valley, stop as if you were a tired drover, and stand there. They cannot bear to see a traveller standing still. They will come to you, a few at a time, for as long as you stay. Stay a good while. When enough of them have failed, Nymir will come himself to see why, and he carries the purses. He always does. He does not trust the others.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="65aefe3e-566a-4e0d-9071-2a9b0f358c8a"
+                             phrase="the west road"
+                             prompt="Goraidh was a road warden for thirty years. Ask him about [the west road]." />
+            </objectives>
+        </step>
+        <step id="stand-on-the-road">
+            <title>A Tired Drover</title>
+            <description>Walk out along the road south-west of Druim Cain and stand your ground among the siog seekers. Hold for two minutes and defeat four of them.</description>
+            <goal>Hold the road south-west of Druim Cain 2 minutes; defeat 4 siog seekers, Valley of Bri Leith.</goal>
+            <objectives>
+                <timer duration="00:02:00" />
+                <kill target="siog seeker"
+                      match="name"
+                      count="4" />
+            </objectives>
+            <on-complete>
+                <message>The grass goes still around you. Then, further along the road, something in a patched green coat sits up on a stone and stares at you with open dislike. Nymir has come to see why his seekers keep failing.</message>
+            </on-complete>
+        </step>
+        <step id="nymir">
+            <title>The One Who Keeps the Purses</title>
+            <description>Nymir, leader of the siog seekers, carries everything they have stolen on the west road. Defeat him.</description>
+            <goal>Defeat Nymir on the road south-west of Druim Cain, Valley of Bri Leith.</goal>
+            <objectives>
+                <kill target="Nymir"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_hib_06_purses"
+                           count="1" />
+                <message>Tied under Nymir's coat is a bundle of purses, a dozen at least, some with drovers' initials stitched on them.</message>
+            </on-complete>
+        </step>
+        <step id="return-purses">
+            <title>Open Road</title>
+            <description>Bring the Bundle of Stolen Purses back to Meagane in Druim Cain.</description>
+            <goal>Give the Bundle of Stolen Purses to Meagane in Druim Cain, Valley of Bri Leith.</goal>
+            <npc-behaviors>
+                <npc npcId="20fba7b3-cce5-4666-b42d-4b1df6d6ec46">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Is that what I think it is? Hand it here.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="20fba7b3-cce5-4666-b42d-4b1df6d6ec46"
+                              itemId="tale_hib_06_purses" />
+            </objectives>
+            <on-complete>
+                <say npcId="20fba7b3-cce5-4666-b42d-4b1df6d6ec46">Cormac's mark, and the Dunne brothers', and this one with the tooth in it belongs to the tinker's girl; she cried the whole way into town. I will see they all go back. The fairs are in a month and the drovers will hear the west road is open by the end of the week. Goraidh will be unbearable. Let him be. He earned it, and so did you.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="auto"
+             money="auto" />
+</quest>

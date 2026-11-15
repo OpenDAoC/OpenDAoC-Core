@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Albion Local Tales (docs/quest-bibles/local-tales.md). Models come from live worldobject rows
+     (cart 3405, campfire 2656, Pile of Stone 3544, cart 3483, fence 3400, Forge 478) and the item
+     icon catalog (145 Albion Gravestone; worldobject "Freeya's Grave" uses the matching norse
+     gravestone 636). Each z is copied from the mob row named beside it (within 250 units). -->
+<objects visibility="live">
+    <!-- tale-alb-01: fields SE of Humberton; z from black wolf pup 511455,481116 (2216); 2.5k from Humberton NPCs -->
+    <object id="tale-alb-01-widows-cart" name="widow's cart" model="3405" regionId="239" x="511250" y="481050" z="2220" heading="1024">
+        <examine>A farm cart left at the edge of the strip fields, one wheel sunk in the mud. Under a feed sack in the back lies something heavy and iron.</examine>
+    </object>
+    <!-- tale-alb-03: downs E of West Downs; z from wild boar 582822,563545 (2438); 5.0k from West Downs NPCs -->
+    <object id="tale-alb-03-maud-grave" name="Maud O'Riley's grave" model="145" regionId="239" x="582650" y="563400" z="2440" heading="2048">
+        <examine>A village grave on the open downs, the earth thrown back. The stone reads: Maud O'Riley, beloved wife of Larson. Bread and kindness.</examine>
+    </object>
+    <!-- tale-alb-04: marsh edge W of the Avalon Marsh camp; z from river drake hatchling 450769,633418 (1571); 2.0k from Terrance, 4.5k from the camp -->
+    <object id="tale-alb-04-cold-campfire" name="cold campfire" model="2656" regionId="239" x="450600" y="633250" z="1575" heading="0">
+        <examine>A small fire built by someone who had read how to build one and never done it before. A squire's pack lies beside it, soaked through.</examine>
+    </object>
+    <!-- tale-alb-05: slope E of Swanton Keep; z from howling maiden 514815,380259 (8116); 2.9k from keep NPCs -->
+    <object id="tale-alb-05-elinors-cairn" name="Elinor's cairn" model="3544" regionId="239" x="514600" y="380300" z="8110" heading="0">
+        <examine>A neat cairn of grey hill stones. A faded ribbon from the spring fair is tied around the top stone.</examine>
+    </object>
+    <!-- tale-alb-08: Ruthic woodlot S of Cornwall Station; z from giant rooter 409910,669234 (6634); 2.5k from Aserod Ilonus, 17k from the station -->
+    <object id="tale-alb-08-woodcutters-cart" name="woodcutters' cart" model="3483" regionId="239" x="409750" y="669350" z="6640" heading="2048">
+        <examine>A woodcutters' cart beside a broad, pale beech stump. Two initials, T. and A., are scratched small into the cart rail.</examine>
+    </object>
+    <!-- tale-alb-09: old causeway camp, eastern Lyonesse; z from lesser telamon 336613,675931 (2820); no realm NPCs in Lyonesse -->
+    <object id="tale-alb-09-broken-palisade" name="broken palisade" model="3400" regionId="239" x="336400" y="675900" z="2820" heading="1024">
+        <examine>Grey palisade stakes leaning out of the grass, scorched at the tips. In the middle, an empty socket where a standard pole once stood.</examine>
+    </object>
+    <!-- tale-alb-10: north moor of Dartmoor; z from granite giant gatherer 364826,723032 (285); no realm NPCs on the moor -->
+    <object id="tale-alb-10-blowing-house" name="Treloar blowing house" model="478" regionId="239" x="365000" y="722850" z="287" heading="0">
+        <examine>A tinner's blowing house: a squat stone furnace with a cracked leather bellows. The stamp hanging by the mould is cut with a hammer over a running stream.</examine>
+    </object>
+</objects>

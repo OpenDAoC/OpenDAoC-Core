@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="tale-hib-10"
+       version="1"
+       name="The Barrow of Alainn Bin"
+       category="Journal"
+       storyline="Local Tales"
+       startNpcId="c9334397-414e-4ce4-9beb-bafb06bb83b5"
+       minLevel="48"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Chieftess Dana's mothers are buried in the barrow just north of Alainn Bin, at the edge of the Bog of Cullen. Someone has opened it and taken the grave-goods. Rois, who tends the barrow, knows who: three of Alainn Bin's own people, now living with the outlaws in Donal's camp out in the bog.</summary>
+    <story>Every chieftess of Alainn Bin has gone into the same barrow with the things she valued most, so that she would not arrive among her mothers empty-handed. Dana's grandmother took her torc, her mother a silver bracelet and the horn she drank from at the midwinter feast. Last month Jannet, Manius and Deniela left the village for Donal's camp in the bog, and the barrow was found open the morning after. Dana does not want vengeance. She wants her mothers' things back where they belong, and she wants it done properly.</story>
+    <notes>Local Tales, Hibernia 10 (L48). Alainn Bin, Bog of Cullen. Kills: Jannet, Manius and Deniela (L48 named, neutral human outlaws) at Donal's camp ~6.5k north of Alainn Bin. Donal (L50) and Ide (L52) stand in the same camp and are only mentioned, not targets. Existing NPCs: Chieftess Dana (giver), Rois (both Alainn Bin). Object: tale-hib-10-barrow ~1.1k from the village on the camp side. Vigil timer at the barrow.</notes>
+    <items>
+        <item id="tale_hib_10_torc"
+              name="Torc of the Grandmother"
+              model="623"
+              description="A heavy twisted torc of red gold, its ends shaped like the heads of two hounds. There is still earth in the twists." />
+        <item id="tale_hib_10_bracelet"
+              name="Silver Bracelet of the Mother"
+              model="619"
+              description="A plain silver bracelet worn thin on one side from years against a wrist." />
+        <item id="tale_hib_10_horn"
+              name="Midwinter Drinking-Horn"
+              model="586"
+              description="A cow's horn bound at the rim with bronze, stained dark inside from many midwinter feasts." />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+    </eligibility>
+    <giver-replies>
+        <too-low>Donal's camp would not let you walk out again. Come back at level {level}.</too-low>
+        <completed>The barrow is closed and Rois says the keen was sung right. When my time comes I will go in there knowing my mothers have their things. That matters more to me than I can easily say.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Chieftess Dana inclines her head. "Rois tends the barrow. She will tell you who, and where. I would rather not say their names myself."</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="tale_hib_10_torc"
+                     count="1" />
+        <remove-item itemId="tale_hib_10_bracelet"
+                     count="1" />
+        <remove-item itemId="tale_hib_10_horn"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="ask-rois">
+            <title>The Barrow-Keeper</title>
+            <description>Rois tends the barrow of the chieftesses. Find her in Alainn Bin and ask her about [the barrow].</description>
+            <goal>Whisper to Rois in Alainn Bin, Bog of Cullen.</goal>
+            <npc-behaviors>
+                <npc npcId="1e1da002-bd28-4e0c-af61-e15ea844b21d">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Chieftess sent you. Then you will want to know about [the barrow].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the barrow">
+                        <actions>
+                            <say-to-player target="event-player">I found the door-stones rolled back at first light. Three sets of footprints in the wet, going north into the bog, and I knew the boots. Jannet, Manius and Deniela. They grew up here. They left for Donal's camp a month ago, and Donal's people do not ask where a torc came from before they buy it. You will find them in his camp out in the bog north of the village. Donal and Ide keep to themselves; leave them be, and they may leave you be. Bring back the torc, the bracelet and the midwinter horn. Then come to the barrow, and we will put them back properly.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="1e1da002-bd28-4e0c-af61-e15ea844b21d"
+                             phrase="the barrow"
+                             prompt="Rois tends the barrow and saw the footprints. Ask her about [the barrow]." />
+            </objectives>
+        </step>
+        <step id="donals-camp">
+            <title>Donal's Camp</title>
+            <description>Go into the bog north of Alainn Bin to Donal's camp and take back the grave-goods from Jannet, Manius and Deniela.</description>
+            <goal>Defeat Jannet, Manius and Deniela at Donal's camp north of Alainn Bin, Bog of Cullen.</goal>
+            <objectives>
+                <kill target="Jannet"
+                      match="name" />
+                <kill target="Manius"
+                      match="name" />
+                <kill target="Deniela"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tale_hib_10_torc"
+                           count="1" />
+                <give-item itemId="tale_hib_10_bracelet"
+                           count="1" />
+                <give-item itemId="tale_hib_10_horn"
+                           count="1" />
+                <message>Between the three of them they had not yet sold a thing: a red-gold torc with hound's-head ends, a worn silver bracelet, and a bronze-rimmed drinking horn. Across the camp, Donal watches you go and does not move.</message>
+            </on-complete>
+        </step>
+        <step id="return-to-the-barrow">
+            <title>Back Among Her Mothers</title>
+            <description>Carry the grave-goods to the barrow of the chieftesses just outside Alainn Bin and lay them back inside.</description>
+            <goal>Return the grave-goods to the barrow outside Alainn Bin, Bog of Cullen.</goal>
+            <objectives>
+                <interact-object target="tale-hib-10-barrow" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="tale_hib_10_torc"
+                             count="1" />
+                <remove-item itemId="tale_hib_10_bracelet"
+                             count="1" />
+                <remove-item itemId="tale_hib_10_horn"
+                             count="1" />
+                <message>You lay the torc, the bracelet and the horn back on the stone shelf inside the barrow, where the dust still shows their shapes, and roll the door-stones closed.</message>
+            </on-complete>
+        </step>
+        <step id="the-keen">
+            <title>The Keen</title>
+            <description>Keep vigil at the barrow outside Alainn Bin for a minute while the keen is sung from the village, as is owed to the dead when their rest has been broken.</description>
+            <goal>Keep vigil at the barrow outside Alainn Bin for one minute, Bog of Cullen.</goal>
+            <on-start>
+                <message>From the village, thin and high over the bog, a woman's voice begins the keen. It is Rois.</message>
+            </on-start>
+            <objectives>
+                <timer duration="00:01:00" />
+            </objectives>
+            <on-complete>
+                <message>The keen ends. The bog is very quiet. The barrow is only a barrow again.</message>
+            </on-complete>
+        </step>
+        <step id="tell-dana">
+            <title>Done Properly</title>
+            <description>Return to Chieftess Dana in Alainn Bin and tell her the barrow is closed.</description>
+            <goal>Speak with Chieftess Dana in Alainn Bin, Bog of Cullen.</goal>
+            <npc-behaviors>
+                <npc npcId="c9334397-414e-4ce4-9beb-bafb06bb83b5">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I heard the keen. So it is done. I knew those three when they were children; Deniela used to follow my mother about the village asking to try on that torc. I will not pretend I am glad of how it ended. But my mothers have their things, and Alainn Bin knows now that its barrow is not for sale. You did this properly, and I will not forget it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="c9334397-414e-4ce4-9beb-bafb06bb83b5" />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="auto"
+             money="auto" />
+</quest>
