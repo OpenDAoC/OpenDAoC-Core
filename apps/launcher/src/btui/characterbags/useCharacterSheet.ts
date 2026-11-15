@@ -49,10 +49,6 @@ export interface CharacterSheetCombat {
   critHeal?: number;
   meleeHaste?: number;
   castSpeed?: number;
-  spellDamage?: number;
-  styleDamage?: number;
-  meleeDamage?: number;
-  spellRange?: number;
 }
 
 /** A magic bonus summed over the worn items, with the cap the server holds it to (0: none). */

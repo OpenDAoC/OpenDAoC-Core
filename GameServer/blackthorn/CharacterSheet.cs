@@ -118,10 +118,6 @@ namespace DOL.GS
         public int critHeal { get; set; }
         public double meleeHaste { get; set; }
         public double castSpeed { get; set; }
-        public int spellDamage { get; set; }
-        public int styleDamage { get; set; }
-        public int meleeDamage { get; set; }
-        public int spellRange { get; set; }
     }
 
     public static class CharacterSheet
@@ -419,11 +415,7 @@ namespace DOL.GS
                     // AttackSpeedPercentCalculator: (100 - haste%) * 10
                     meleeHaste = Math.Round(100 - player.GetModified(eProperty.MeleeSpeed) / 10.0, 1),
                     castSpeed = Math.Round(100 - player.GetModified(eProperty.CastingSpeed) / 10.0, 1),
-                    spellDamage = player.GetModified(eProperty.SpellDamage),
-                    styleDamage = player.GetModified(eProperty.StyleDamage),
-                    meleeDamage = player.GetModified(eProperty.MeleeDamage),
-                    // SpellRangePercentCalculator: 100 + bonus - debuff
-                    spellRange = player.GetModified(eProperty.SpellRange) - 100,
+                    // No melee/style/spell damage or spell range: ToA item bonuses Blackthorn does not use.
                 },
                 combatFormulas = CharacterSheetFormulas.Build(player),
                 figure = figure,

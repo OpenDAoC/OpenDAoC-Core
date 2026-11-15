@@ -42,6 +42,7 @@ function CombatColumn({ sheet }: { sheet: CharacterSheet | null }) {
   const c = sheet?.combat;
   if (!c) return <div className="px-[2px] py-2 text-sm text-neutral-500">Loading...</div>;
   // [combat field, label, shown value]; the field also keys the row's formula tooltip.
+  // No melee/style/spell damage or spell range: those are ToA item bonuses Blackthorn does not use.
   const rows: [string, string, ReactNode][] = [
     ["maxHealth", "Hit points", c.maxHealth],
     ["maxMana", "Power", c.maxMana],
@@ -51,15 +52,11 @@ function CombatColumn({ sheet }: { sheet: CharacterSheet | null }) {
     ["weaponDamage", "Weapon damage", c.weaponDamage ? c.weaponDamage.toFixed(1) : "-"],
     ["meleeSpeed", "Swing speed", c.meleeSpeed ? `${c.meleeSpeed.toFixed(1)}s` : "-"],
     ["meleeHaste", "Melee haste", pct(c.meleeHaste, 1)],
-    ["meleeDamage", "Melee damage", pct(c.meleeDamage)],
-    ["styleDamage", "Style damage", pct(c.styleDamage)],
     ["critMelee", "Melee critical", pct(c.critMelee)],
     ["evade", "Evade (base)", pct(c.evade, 1)],
     ["parry", "Parry (base)", pct(c.parry, 1)],
     ["block", "Block (base)", pct(c.block, 1)],
     ["castSpeed", "Casting speed", pct(c.castSpeed, 1)],
-    ["spellDamage", "Spell damage", pct(c.spellDamage)],
-    ["spellRange", "Spell range", pct(c.spellRange)],
     ["critSpell", "Spell critical", pct(c.critSpell)],
     ["critHeal", "Heal critical", pct(c.critHeal)],
   ];
@@ -193,9 +190,11 @@ export default function BonusesTab({ sheet }: { sheet: CharacterSheet | null }) 
             </div>
           ))}
         </div>
-        <div className="mt-[6px] shrink-0 text-left text-[13px] text-neutral-500">
-          Gold: at the cap. Yellow: over the cap, the extra does nothing. Hover a bonus for its cap.
-        </div>
+        {groups.length > 0 && (
+          <div className="mt-[6px] shrink-0 text-left text-[13px] text-neutral-500">
+            Gold: at the cap. Yellow: over the cap, the extra does nothing. Hover a bonus for its cap.
+          </div>
+        )}
       </div>
     </div>
   );

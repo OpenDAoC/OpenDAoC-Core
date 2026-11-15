@@ -84,16 +84,12 @@ namespace DOL.GS
             Add("meleeSpeed", SwingSpeed);
             Add("meleeHaste", p => Haste(p, eProperty.MeleeSpeed, "Mastery of Arms"));
             Add("castSpeed", p => Haste(p, eProperty.CastingSpeed, "Mastery of the Art"));
-            Add("meleeDamage", p => DamagePercent(p, eProperty.MeleeDamage));
-            Add("spellDamage", p => DamagePercent(p, eProperty.SpellDamage));
-            Add("styleDamage", StyleDamage);
             Add("critMelee", CritMelee);
             Add("critSpell", CritSpell);
             Add("critHeal", CritHeal);
             Add("evade", Evade);
             Add("parry", Parry);
             Add("block", Block);
-            Add("spellRange", SpellRange);
             return result;
         }
 
@@ -271,23 +267,6 @@ namespace DOL.GS
                 .Dto;
         }
 
-        // MeleeDamagePercentCalculator, SpellDamagePercentCalculator
-        private static CharacterSheetFormulaDto DamagePercent(GamePlayer p, eProperty prop)
-        {
-            return new Builder("realm abilities + buffs + items − debuffs")
-                .Line("Realm abilities", Signed(p.AbilityBonus[prop]) + "%")
-                .Some("Buffs", p.BaseBuffBonusCategory[prop] + p.SpecBuffBonusCategory[prop], "%")
-                .Line("Items (cap 10%)", Signed(Math.Min(10, p.ItemBonus[prop])) + "%")
-                .Some("Debuffs", -Math.Abs(p.DebuffCategory[prop]), "%")
-                .Dto;
-        }
-
-        // StyleDamagePercentCalculator
-        private static CharacterSheetFormulaDto StyleDamage(GamePlayer p) =>
-            new Builder("items, capped at 10%")
-                .Line("Items (cap 10%)", Signed(Math.Min(10, p.ItemBonus[eProperty.StyleDamage])) + "%")
-                .Dto;
-
         // CriticalMeleeHitChanceCalculator
         private static CharacterSheetFormulaDto CritMelee(GamePlayer p)
         {
@@ -361,17 +340,6 @@ namespace DOL.GS
                 .Line($"Shields {spec} (Dex {dex})", $"{fromSpec:0.0}%")
                 .Some("Realm abilities", p.AbilityBonus[eProperty.BlockChance], "%")
                 .Note("Only with a shield in hand; before the attacker's level, shield size and number of attackers.")
-                .Dto;
-        }
-
-        // SpellRangePercentCalculator
-        private static CharacterSheetFormulaDto SpellRange(GamePlayer p)
-        {
-            eProperty prop = eProperty.SpellRange;
-            return new Builder("buffs + items − debuffs")
-                .Some("Buffs (cap 5%)", Math.Min(5, p.SpecBuffBonusCategory[prop]), "%")
-                .Line("Items (cap 10%)", Signed(Math.Min(10, p.ItemBonus[prop])) + "%")
-                .Some("Debuffs", -p.DebuffCategory[prop], "%")
                 .Dto;
         }
 
