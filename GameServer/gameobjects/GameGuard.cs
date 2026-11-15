@@ -63,8 +63,16 @@ namespace DOL.GS
 
         public override bool Interact(GamePlayer player)
         {
+            // Read before base.Interact: an interact-npc objective completes inside it.
+            bool questDirectorDialogue = global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.HasPendingNpcObjective(player, this);
+
             if (base.Interact(player))
             {
+                // base.Interact has already sent the Quest Director dialogue to the popup
+                // window; the guard menu below would clear it and print "Hello <name>".
+                if (questDirectorDialogue)
+                    return true;
+
                 List<GameNPC> nearbyNpcs = GetNearbyNPCs();
                 bool hasCraftMasters = nearbyNpcs.Any(npc => npc is CraftNPC);
                 bool hasTrainers = nearbyNpcs.Any(npc => npc is GameTrainer);
