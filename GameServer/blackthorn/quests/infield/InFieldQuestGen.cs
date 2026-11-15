@@ -1459,7 +1459,7 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            if (npc is GameGuard || npc is GameTrainingDummy || npc is TeleportPoint)
+            if (npc is GameGuard || npc is GameTrainingDummy || npc is TeleportPoint || QuestGenBase.IsTimedSpawn(npc))
             {
                 return false;
             }
@@ -1864,7 +1864,7 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            if (npc is GameGuard || npc is GameTrainingDummy || npc is TeleportPoint)
+            if (npc is GameGuard || npc is GameTrainingDummy || npc is TeleportPoint || QuestGenBase.IsTimedSpawn(npc))
             {
                 return false;
             }

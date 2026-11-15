@@ -256,7 +256,7 @@ namespace Blackthorn.GS
 
         public static bool IsQuestGiverOk(GameNPC npc)
         {
-            if (npc == null || IsKeepQuestGiver(npc)) return false;
+            if (npc == null || IsKeepQuestGiver(npc) || IsTimedSpawn(npc)) return false;
 
             List<Type> ignoreList = new List<Type>()
             {
@@ -284,6 +284,14 @@ namespace Blackthorn.GS
 
             return true;
         }
+
+        /// <summary>
+        /// NPCs that hide themselves part of the time (NightSpawn, DaySpawn, other HideableNpc mobs).
+        /// A generated quest bound to one stays on the map while the NPC is gone, e.g. a task handed
+        /// to the night-only roane Resa in Lough Derg had no giver in daytime. Their flags only show
+        /// CANTTARGET while hidden, so the flag checks miss them when a task is generated at night.
+        /// </summary>
+        public static bool IsTimedSpawn(GameNPC npc) => npc is HideableNpc;
 
         /// <summary>
         /// Keep staff must not offer generated quests, even when their keep has no registered area.

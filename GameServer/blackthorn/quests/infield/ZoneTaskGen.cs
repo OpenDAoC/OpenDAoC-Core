@@ -1283,7 +1283,7 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            if (npc is InvisibleQuestStarterNPC || npc is GameGuard || npc is GameTrainingDummy || npc is TeleportPoint)
+            if (npc is InvisibleQuestStarterNPC || npc is GameGuard || npc is GameTrainingDummy || npc is TeleportPoint || QuestGenBase.IsTimedSpawn(npc))
             {
                 return false;
             }

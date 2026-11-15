@@ -40,6 +40,27 @@ namespace Blackthorn.UnitTests
             Assert.Equal(eligible, IsTownStarter(typeof(ZoneTaskGen), npc));
         }
 
+        [Fact]
+        public void AllGeneratorsRejectTimedSpawnsEvenWhileVisible()
+        {
+            // A night-only NPC generated against at night looks like any other NPC (no CANTTARGET),
+            // but vanishes at dawn and leaves the quest without a giver (Resa in Lough Derg).
+            GameNPC npc = new TimedNpc
+            {
+                Name = "Resa",
+                InternalID = "quest-giver-timed-spawn",
+                Realm = eRealm.Hibernia,
+                LocalTownController = new NPCArea_TownInfluence()
+            };
+
+            Assert.False(((GameNPC.eFlags)npc.Flags).HasFlag(GameNPC.eFlags.CANTTARGET));
+            Assert.False(QuestGenBase.IsQuestGiverOk(npc));
+            Assert.False(IsTownStarter(typeof(InFieldQuestGen), npc));
+            Assert.False(IsTownStarter(typeof(ZoneTaskGen), npc));
+        }
+
+        private sealed class TimedNpc : HideableNpc { }
+
         private static bool IsTownStarter(Type generator, GameNPC npc)
         {
             MethodInfo method = generator.GetMethod("IsTownQuestStarterCandidate", BindingFlags.NonPublic | BindingFlags.Static)!;
