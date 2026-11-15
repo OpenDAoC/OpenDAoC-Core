@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="draft"
        id="follies-hib-09"
-       version="2"
+       version="3"
        name="A Satire Most Unkind IX: The Doorstop Treaty"
        category="Journal"
        storyline="Realm Follies"
@@ -184,8 +184,8 @@
         </step>
         <step id="lift-the-tooth">
             <title>Teeth for a Counter-Praise</title>
-            <description>The anvil is on its way. Dig the Fomorian's tooth out from under the heap of stones by Ita's tent at the Cursed Forest Encampment before she changes her mind.</description>
-            <goal>Take the Fomorian's tooth from the stones by Ita's tent, Cursed Forest Encampment.</goal>
+            <description>The anvil is on its way. Dig the Fomorian's tooth out from under the heap of stones just outside the Cursed Forest Encampment before she changes her mind.</description>
+            <goal>Take the Fomorian's tooth from the stones outside the Cursed Forest Encampment.</goal>
             <objectives>
                 <interact-object target="follies-hib-09-tooth-doorstop" />
             </objectives>

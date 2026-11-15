@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="draft"
        id="follies-mid-01"
-       version="1"
+       version="2"
        name="The Saga of Bjarki I: A Goat of Some Renown"
        category="Journal"
        storyline="Realm Follies"
@@ -69,8 +69,8 @@
         </step>
         <step id="where-goats-go">
             <title>Where Goats Go</title>
-            <description>Search Gularg's stables in Mularn for Snorri's trail: the chewed goat pen and the nibbled haystack. Ask Gularg the stable master what he saw.</description>
-            <goal>Search the goat pen and haystack, and question Gularg, in Mularn.</goal>
+            <description>Search Gularg's goat pen just outside Mularn for Snorri's trail: the chewed pen and the nibbled haystack beside it. Ask Gularg the stable master what he saw.</description>
+            <goal>Search the goat pen and haystack outside Mularn, and question Gularg.</goal>
             <npc-behaviors>
                 <npc npcId="d04f09f9-9b4c-4c3e-8dde-5bd7fe81b7e0">
                     <on-interact>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="draft"
        id="follies-mid-05"
-       version="2"
+       version="3"
        name="The Saga of Bjarki V: Under the Table"
        category="Journal"
        storyline="Realm Follies"
@@ -175,7 +175,7 @@
         </step>
         <step id="the-tally">
             <title>Notch the Tally</title>
-            <description>Cut the notch for Bjarki on Digby's drinking tally by the Fort Atla barrels, then take the news to Sigvor in Mularn.</description>
+            <description>Cut the notch for Bjarki on Digby's drinking tally, on the barrels just outside Fort Atla, then take the news to Sigvor in Mularn.</description>
             <goal>Notch Digby's tally at Fort Atla, then tell Sigvor in Mularn the troll went down.</goal>
             <npc-behaviors>
                 <npc npcId="follies-mid-sigvor">

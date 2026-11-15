@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live"
      id="epic-hibernia-essence-resa"
-     version="2"
+     version="3"
      classType="DOL.GS.NightSpawn"
      name="Resa"
      model="310"
@@ -14,7 +14,7 @@
     <spawn regionId="241"
            x="374900"
            y="491800"
-           z="4633"
+           z="4698"
            heading="2048" />
     <behaviors>
         <aggressive aggroLevel="0"

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="draft"
        id="follies-hib-03"
-       version="2"
+       version="3"
        name="A Satire Most Unkind III: A Poultice for Disgrace"
        category="Journal"
        storyline="Realm Follies"
@@ -96,8 +96,8 @@
         </step>
         <step id="pick-comfrey">
             <title>Knitbone</title>
-            <description>Pick a bundle of comfrey from the patch near the stables of Ardagh.</description>
-            <goal>Pick comfrey from the patch by the Ardagh stables, Silvermine Mountains.</goal>
+            <description>Pick a bundle of comfrey from the patch just outside Ardagh.</description>
+            <goal>Pick comfrey from the patch just outside Ardagh, Silvermine Mountains.</goal>
             <objectives>
                 <interact-object target="follies-hib-03-comfrey" />
             </objectives>
@@ -109,8 +109,8 @@
         </step>
         <step id="brew-poultice">
             <title>Something Kind Over the Pot</title>
-            <description>Brew the dew and comfrey on Fyrsil's brewing table in Ardagh, and say something kind over the pot.</description>
-            <goal>Brew the poultice on Fyrsil's brewing table in Ardagh, Silvermine Mountains.</goal>
+            <description>Brew the dew and comfrey on Fyrsil's brewing table just outside Ardagh, and say something kind over the pot.</description>
+            <goal>Brew the poultice on Fyrsil's table outside Ardagh, Silvermine Mountains.</goal>
             <objectives>
                 <interact-object target="follies-hib-03-brewing-table" />
             </objectives>

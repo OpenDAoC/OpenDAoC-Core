@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-04"
-       version="6"
+       version="7"
        name="The Wolf-Age"
        category="Journal"
        storyline="Realm Chronicles"
@@ -128,7 +128,7 @@
                                     regionId="240"
                                     x="776500"
                                     y="914500"
-                                    z="5000"
+                                    z="4942"
                                     heading="1024" />
                 <message>The runner is ahead of you on the west road. You have perhaps three minutes before he is close enough to the den for a howl to carry.</message>
             </on-start>

@@ -1,27 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <objects visibility="draft">
     <!-- Chapter 1: Mag Mell, Lough Derg -->
-    <object id="follies-hib-01-cobblers-crate" name="cobbler's crate of lasts" model="3411" regionId="241" x="344600" y="489900" z="5190" heading="1024">
+    <object id="follies-hib-01-cobblers-crate" name="cobbler's crate of lasts" model="3411" regionId="241" x="344200" y="489207" z="5201" heading="1024">
         <examine>A crate of wooden shoe-lasts, all for left feet. A label reads: PROPERTY OF SEANBHROG. DO NOT BORROW. DO NOT ADMIRE. DO NOT ASK THE PRICE.</examine>
     </object>
     <!-- Chapter 2: Tir na mBeo, Lough Derg -->
-    <object id="follies-hib-02-haystack" name="haystack" model="3480" regionId="241" x="343700" y="526300" z="5448" heading="0">
+    <object id="follies-hib-02-haystack" name="haystack" model="3480" regionId="241" x="343300" y="525607" z="5414" heading="0">
         <examine>An ordinary haystack. It is not hiding anything. It would like that on the record.</examine>
     </object>
-    <object id="follies-hib-02-cart" name="hay cart" model="3483" regionId="241" x="345750" y="527300" z="5495" heading="2048">
+    <object id="follies-hib-02-cart" name="hay cart" model="3483" regionId="241" x="346050" y="527819" z="5447" heading="2048">
         <examine>A cart with one squeaky wheel. The squeak is in a perfectly regular rhythm, which is suspicious only to poets.</examine>
     </object>
-    <object id="follies-hib-02-sacks" name="sacks of meal" model="3470" regionId="241" x="342250" y="529300" z="5466" heading="1024">
+    <object id="follies-hib-02-sacks" name="sacks of meal" model="3470" regionId="241" x="341670" y="529455" z="5445" heading="1024">
         <examine>Sacks of oat meal. One of them is stamped "Best In Hibernia", which is a boast, and boasts are the satirist's natural prey.</examine>
     </object>
-    <object id="follies-hib-02-woodpile" name="wood pile" model="3479" regionId="241" x="344650" y="530700" z="5472" heading="3072">
+    <object id="follies-hib-02-woodpile" name="wood pile" model="3479" regionId="241" x="344650" y="531300" z="5403" heading="3072">
         <examine>A tidy wood pile. Somebody has stacked it in groups of five, as if counting the feet of a line.</examine>
     </object>
     <!-- Chapter 3: Ardagh, Silvermine Mountains -->
-    <object id="follies-hib-03-comfrey" name="patch of comfrey" model="3512" regionId="241" x="350250" y="553650" z="5115" heading="0">
+    <object id="follies-hib-03-comfrey" name="patch of comfrey" model="3512" regionId="241" x="349825" y="554074" z="5115" heading="0">
         <examine>Comfrey, good for bruises, bones and blisters. Not for satire. Nothing is good for satire except a better poem.</examine>
     </object>
-    <object id="follies-hib-03-brewing-table" name="Fyrsil's brewing table" model="820" regionId="241" x="352000" y="554650" z="5098" heading="2048">
+    <object id="follies-hib-03-brewing-table" name="Fyrsil's brewing table" model="820" regionId="241" x="352707" y="555357" z="5097" heading="2048">
         <examine>A healer's brewing table, scrubbed clean. A note pinned to it says: NO LOVE PHILTRES. NO HAIR TONICS. NO, NOT EVEN FOR YOU, EDRICAR.</examine>
     </object>
     <!-- Chapter 4: near Innis Carthaig, Lough Gur -->
@@ -44,8 +44,8 @@
         <examine>An old cairn on which poets swear to tell the truth in court. The top stone is worn smooth, where liars kept their hands.</examine>
     </object>
     <!-- Chapter 9: Ita's tent, Cursed Forest Encampment, Valley of Bri Leith -->
-    <object id="follies-hib-09-tooth-doorstop" name="suspicious heap of stones" model="3543" regionId="241" x="445500" y="525500" z="6448" heading="0">
-        <examine>A heap of stones by the flap of Ita's tent. Poking out from under them is something long, yellow and pointed that is very much not a stone. Ita would like you to stop looking at it like that.</examine>
+    <object id="follies-hib-09-tooth-doorstop" name="suspicious heap of stones" model="3543" regionId="241" x="445100" y="526192" z="6451" heading="0">
+        <examine>A heap of stones just outside the encampment, where Ita had it carried out of her tent. Poking out from under them is something long, yellow and pointed that is very much not a stone. Ita would like you to stop looking at it like that.</examine>
     </object>
     <!-- Chapter 10: ridge above the Fomorian camp, Cursed Forest -->
     <object id="follies-hib-10-hill-stone" name="hilltop standing stone" model="2603" regionId="241" x="463600" y="533450" z="6725" heading="0">

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="draft"
        id="follies-mid-02"
-       version="2"
+       version="3"
        name="The Saga of Bjarki II: The Goose Rumour"
        category="Journal"
        storyline="Realm Follies"
@@ -25,8 +25,8 @@
     <steps>
         <step id="the-heckler">
             <title>The Heckler</title>
-            <description>Somebody at the Mularn tavern shouted about a goose. Look over the tavern's ale barrels for the joke's first draft, and ask Kalbin the healer, who hears everyone's troubles.</description>
-            <goal>Search the scratched barrel by the Mularn tavern and ask Kalbin the healer in Mularn.</goal>
+            <description>Somebody at the Mularn tavern shouted about a goose. Look over the tavern's spare ale barrels, stacked just outside Mularn, for the joke's first draft, and ask Kalbin the healer, who hears everyone's troubles.</description>
+            <goal>Search the scratched barrel outside Mularn and ask Kalbin the healer in Mularn.</goal>
             <npc-behaviors>
                 <npc npcId="cc5f2dad-e4a9-45cb-ae57-b52001d8bba1">
                     <on-interact>
@@ -95,7 +95,7 @@
         </step>
         <step id="the-sacks">
             <title>Down to the Truth</title>
-            <description>Search the sacks of goose down behind Hilde's forge in Haggerfel, then ask Hilde who sold them to her.</description>
+            <description>Search the sacks of goose down Hilde keeps just outside Haggerfel, then ask Hilde who sold them to her.</description>
             <goal>Search the down sacks and ask Hilde the smith in Haggerfel who sold them.</goal>
             <npc-behaviors>
                 <npc npcId="d82e2877-fb74-44e1-b25a-c2ace0ea7f00">

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="draft"
        id="follies-hib-01"
-       version="1"
+       version="2"
        name="A Satire Most Unkind I: The Verse That Missed"
        category="Journal"
        storyline="Realm Follies"
@@ -99,8 +99,8 @@
         </step>
         <step id="cobblers-crate">
             <title>The Scene of the Crime</title>
-            <description>Seanbhrog left his crate of shoe-lasts at the west edge of Mag Mell, where Grainne recited at him. Search it.</description>
-            <goal>Search the cobbler's crate at the west edge of Mag Mell, Lough Derg.</goal>
+            <description>Seanbhrog left his crate of shoe-lasts just outside Mag Mell, where Grainne recited at him. Search it.</description>
+            <goal>Search the cobbler's crate just outside Mag Mell, Lough Derg.</goal>
             <objectives>
                 <interact-object target="follies-hib-01-cobblers-crate" />
             </objectives>

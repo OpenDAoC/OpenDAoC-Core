@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="draft"
        id="follies-mid-09"
-       version="2"
+       version="3"
        name="The Saga of Bjarki IX: A Case Before the Thing"
        category="Journal"
        storyline="Realm Follies"
@@ -134,7 +134,7 @@
                     <on-whisper phrase="Digby keeps watch while the world sleeps">
                         <actions>
                             <emote name="Smile" />
-                            <say-to-player target="event-player">Yes. That is Digby. Even asleep, he was standing up, keeping watch. Gaaruun accepts. Go to the law-rock in the market square. Gaaruun will be there in spirit. Gaaruun does not leave his post.</say-to-player>
+                            <say-to-player target="event-player">Yes. That is Digby. Even asleep, he was standing up, keeping watch. Gaaruun accepts. Go to the law-rock just outside the village. Gaaruun will be there in spirit. Gaaruun does not leave his post.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -147,7 +147,7 @@
         </step>
         <step id="the-law-rock">
             <title>Sworn at the Law-Rock</title>
-            <description>Swear the settlement at the law-rock in the Galplen market square, and have Vanah the lawspeaker enter it into the memory of the Thing.</description>
+            <description>Swear the settlement at the law-rock just outside Galplen, and have Vanah the lawspeaker enter it into the memory of the Thing.</description>
             <goal>Swear at the law-rock and report to Vanah at Galplen, Myrkwood.</goal>
             <npc-behaviors>
                 <npc npcId="f980ccf8-e33b-4045-b201-dba82c989092">

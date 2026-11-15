@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="draft"
        id="follies-hib-07"
-       version="2"
+       version="3"
        name="A Satire Most Unkind VII: The Fool Made Wise"
        category="Journal"
        storyline="Realm Follies"
@@ -64,7 +64,7 @@
                                     regionId="241"
                                     x="345550"
                                     y="435950"
-                                    z="6640"
+                                    z="6591"
                                     heading="3072" />
                 <message>Up the valley, a voice calls out, "Lovely day for it! Do remember to drink plenty of water!" It is the most menacing thing you have ever heard.</message>
             </on-start>

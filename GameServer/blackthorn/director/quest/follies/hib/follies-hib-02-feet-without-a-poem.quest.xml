@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="draft"
        id="follies-hib-02"
-       version="2"
+       version="3"
        name="A Satire Most Unkind II: Feet Without a Poem"
        category="Journal"
        storyline="Realm Follies"
@@ -32,7 +32,7 @@
         <step id="iambic-harper">
             <title>An Iambic Harper</title>
             <description>Harper Jocelin of Tir na mBeo is speaking in measured verse and does not enjoy it. Hear him out.</description>
-            <goal>Speak with Harper Jocelin in Tir na mBeo, Lough Derg.</goal>
+            <goal>Speak with Harper Jocelin around Tir na mBeo, Lough Derg.</goal>
             <npc-behaviors>
                 <npc npcId="23d1fb0f-ec86-48c3-97dc-bff190550e50">
                     <on-interact>
@@ -49,8 +49,8 @@
         </step>
         <step id="search-the-town">
             <title>Feet in Odd Places</title>
-            <description>Search Tir na mBeo for the satire's dropped feet: the haystack by the stables, the hay cart by the healer, the sacks of meal on the west side and the wood pile to the south.</description>
-            <goal>Search the haystack, cart, meal sacks and wood pile in Tir na mBeo, Lough Derg.</goal>
+            <description>Search Tir na mBeo for the satire's dropped feet: the haystack north of the village, the hay cart to the east, the sacks of meal to the west and the wood pile to the south, all just outside the houses.</description>
+            <goal>Search the haystack, cart, meal sacks and wood pile around Tir na mBeo, Lough Derg.</goal>
             <objectives>
                 <interact-object target="follies-hib-02-haystack" />
                 <interact-object target="follies-hib-02-cart" />
@@ -106,7 +106,7 @@
         <step id="ask-the-stable">
             <title>A Satire Rides South</title>
             <description>A satire with no feet needs a horse. Ask Truichon, the stable master of Tir na mBeo, who has been on the road today.</description>
-            <goal>Ask Truichon the stable master in Tir na mBeo, Lough Derg.</goal>
+            <goal>Ask Truichon the stable master around Tir na mBeo, Lough Derg.</goal>
             <npc-behaviors>
                 <npc npcId="8aa1de47-0aa8-4e35-a925-cdbac7885343">
                     <on-interact>

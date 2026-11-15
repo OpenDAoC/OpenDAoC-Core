@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="draft"
        id="follies-mid-10"
-       version="2"
+       version="3"
        name="The Saga of Bjarki X: The Saga of Bjarki's Friend"
        category="Journal"
        storyline="Realm Follies"
@@ -108,9 +108,9 @@
             </objectives>
             <on-complete>
                 <spawn-npc-director definitionId="follies-mid-bjarki-afield" count="1"
-                                    regionId="240" x="637450" y="789380" z="4852" heading="3072" />
+                                    regionId="240" x="637450" y="789380" z="4761" heading="3072" />
                 <spawn-npc-director definitionId="follies-mid-linnorm" count="1"
-                                    regionId="240" x="637050" y="789250" z="4852" heading="1024"
+                                    regionId="240" x="637050" y="789250" z="4733" heading="1024"
                                     delay="00:00:05" />
                 <dialogue>There is a cheese rind on the rubble, with one small bite out of it. Then a voice behind you, very high and very brave: "Stand aside! This is my deed!" It is Bjarki, tarred to the knees, Goosebane humming in his fist. Behind him, the rubble begins to move.</dialogue>
             </on-complete>
