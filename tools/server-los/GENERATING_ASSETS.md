@@ -28,10 +28,8 @@ warning and leaves every zone on client LoS.
 
 ## Prerequisites
 
-- .NET 10 SDK, and the .NET 8 runtime for tiny-mpk.
+- .NET 10 SDK.
 - An installed 1.127 client, for example `C:\games\btnew`.
-- The canonical tiny-mpk CLI built in Release:
-  `D:\Projects\blackthorn\zoneeditor\tinympk\bin\Release\net8.0\mpk.dll`.
 - Python 3 for the batch and validation scripts.
 
 Build the exporter once:
@@ -47,18 +45,18 @@ $export = "tools/server-los/bin/Release/net10.0/Blackthorn.ServerLos.Export.dll"
 dotnet $export --routing-self-test
 dotnet $export --keep-self-test
 dotnet $export --patch-self-test
+dotnet $export --empty-csv-self-test
 ```
 
 ## Export one zone
 
 ```powershell
 dotnet tools/server-los/bin/Release/net10.0/Blackthorn.ServerLos.Export.dll `
-  C:\games\btnew 234 C:\Temp\los\zone234 `
-  D:\Projects\blackthorn\zoneeditor\tinympk\bin\Release\net8.0\mpk.dll
+  C:\games\btnew 234 C:\Temp\los\zone234
 ```
 
-Arguments: client directory, zone ID, a new output directory, the tiny-mpk
-DLL. The output directory must not already contain an export.
+Arguments: client directory, zone ID, and a new output directory. The output
+directory must not already contain an export.
 
 Exit codes:
 
@@ -132,8 +130,7 @@ Keep collision is one export for all keeps:
 
 ```powershell
 dotnet tools/server-los/bin/Release/net10.0/Blackthorn.ServerLos.Export.dll `
-  C:\games\btnew --keeps C:\Temp\los-keeps `
-  D:\Projects\blackthorn\zoneeditor\tinympk\bin\Release\net8.0\mpk.dll
+  C:\games\btnew --keeps C:\Temp\los-keeps
 python tools/server-los/validate_keep_catalog.py C:\Temp\los-keeps --report C:\Temp\los-keeps\validation.json
 ```
 

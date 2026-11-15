@@ -1,13 +1,13 @@
 # Offline server collision extraction
 
-This headless .NET 10 tool reads actual installed client assets. All MPK/NPK access goes through the supplied canonical tiny-mpk CLI. The vendored MNL reader only decodes extracted NIF payloads. No database, graphics context, client execution or server connection is involved.
+This headless .NET 10 tool reads actual installed client assets. All MPK/NPK access goes through the TinyMPK reader linked from the normal OpenDAoC BuildNav tool. The vendored MNL reader only decodes extracted NIF payloads. No database, graphics context, client execution or server connection is involved.
 
 ```powershell
 dotnet build tools/server-los/Blackthorn.ServerLos.Export.csproj -c Release
-dotnet tools/server-los/bin/Release/net10.0/Blackthorn.ServerLos.Export.dll C:\games\btnew 1 tools/server-los/artifacts/zone001 D:\Projects\blackthorn\zoneeditor\tinympk\bin\Release\net8.0\mpk.dll
+dotnet tools/server-los/bin/Release/net10.0/Blackthorn.ServerLos.Export.dll C:\games\btnew 1 tools/server-los/artifacts/zone001
 ```
 
-Choose a new output directory. Source archives are preserved and their SHA256 hashes recorded. Major-version .NET roll-forward is enabled only for the canonical CLI child process, allowing .NET 10 to run the .NET 8 archive utility.
+Choose a new output directory. Source archives are preserved and their SHA256 hashes recorded. No separate tiny-mpk runtime or DLL path is required.
 
 Terrain and water PCXs are read from DAT archives. Sector metadata uses CSV first
 and falls back to DAT, matching the client's separate image and metadata loads.
@@ -19,8 +19,8 @@ canonical tiny-mpk extracted DAT payloads.
 
 Zero-byte `csvNNN.mpk` override placeholders supply no members, so lookup
 continues to DAT (Gotar uses this layout). Nonempty corrupt archives and empty
-DAT archives remain errors. Run `--empty-csv-self-test <tiny-mpk.dll>` to check
-fallback, missing-payload handling and canonical archive rejection.
+DAT archives remain errors. Run `--empty-csv-self-test` to check fallback,
+missing-payload handling and archive rejection.
 
 ## Output
 

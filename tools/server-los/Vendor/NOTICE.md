@@ -3,11 +3,11 @@
 `NiLib` is derived from the existing CEM/MNL reader in Blackthorn's
 `blackthorntools/mapgenerator/OpenDAoC-BuildNav/Client/NiLib` source tree.
 Existing source comments and identifiers are preserved. This copy removes the
-renderer lifecycle and GUI dependencies; it reads NIF payloads only. It does not
-contain or use the sibling exporter's legacy `TinyMPK.cs` implementation.
+renderer lifecycle and GUI dependencies; it reads NIF payloads only. Archive
+access is linked from the normal OpenDAoC BuildNav `TinyMPK.cs` and `Crc32.cs`
+sources.
 
-All archive reads are delegated to the separately installed canonical
-`tiny-mpk` CLI. No MPK implementation is vendored here.
+No separate tiny-mpk CLI or absolute machine-specific project path is required.
 
 OpenTK is restored from its NuGet package and is used for its existing math
 types and NIF enum mappings. No graphics context is created.
