@@ -162,6 +162,7 @@ public static class NpcDirectorRegistry
         BindPersistedNpcs(npcs, fixedSpawns, synchronizeDatabase: true);
         int spawned = SpawnMissingFixedDefinitions(fixedSpawns, issues, out int failed);
         DirectorIssuePersistenceService.Replace("NPC", issues);
+        NpcDirectorCheck.RecordFirstSeen();
         message = $"{message} Rebound {rebound} live NPC instance(s) and spawned {spawned} persistent NPC(s).";
         if (failed > 0)
             message = $"{message} Failed to spawn {failed} persistent NPC(s); see DirectorIssues.";
@@ -178,6 +179,7 @@ public static class NpcDirectorRegistry
             BindPersistedNpcs(npcs, present, synchronizeDatabase: true);
             int spawned = SpawnMissingFixedDefinitions(present, issues, out int failed);
             DirectorIssuePersistenceService.Replace("NPC", issues);
+            NpcDirectorCheck.RecordFirstSeen();
             message = $"Spawned {spawned} fixed NPC Director NPC(s).";
             if (failed > 0)
                 message = $"{message} Failed to spawn {failed} fixed NPC Director NPC(s); see DirectorIssues.";

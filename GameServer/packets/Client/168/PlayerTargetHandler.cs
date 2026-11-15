@@ -108,6 +108,13 @@ namespace DOL.GS.PacketHandler.Client.v168
                     foreach (string message in target.GetExamineMessages(actionSource))
                         actionSource.Out.SendMessage(message, eChatType.CT_Action, eChatLoc.CL_SystemWindow);
 
+                    // GMs see what an NPC Director NPC is for (its group and the quests that use it).
+                    if (target is GameNPC directorNpc && actionSource.Client.Account.PrivLevel > (uint)ePrivLevel.Player)
+                    {
+                        foreach (string message in global::Blackthorn.GS.NpcDirector.NpcDirectorCheck.GetExamineLines(directorNpc))
+                            actionSource.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
+
                     // The client examines player objects on right-click instead of sending
                     // ObjectInteractRequest. Player dummies still need their configuration menu.
                     if (target is TrainingDummyPlayer dummy)

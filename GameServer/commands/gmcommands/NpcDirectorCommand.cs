@@ -9,7 +9,9 @@ namespace DOL.GS.Commands;
     "Validates and reloads XML NPC Director encounters.",
     "/npcdirector reload",
     "/npcdirector status",
-    "/npcdirector spawn <definition-id>")]
+    "/npcdirector spawn <definition-id>",
+    "/npcdirector check - teleport to the newest NPC Director NPC you have not visited yet and say what it is for",
+    "/npcdirector check reset - forget which NPC Director NPCs you have visited")]
 public sealed class NpcDirectorCommandHandler : AbstractCommandHandler, ICommandHandler
 {
     private const int MaxReloadMessageLength = 1500;
@@ -32,6 +34,20 @@ public sealed class NpcDirectorCommandHandler : AbstractCommandHandler, ICommand
         if (args.Length == 2 && args[1].Equals("status", System.StringComparison.OrdinalIgnoreCase))
         {
             DisplayMessage(client, $"NPC Director has {NpcDirectorRegistry.Count} binding(s) loaded from '{NpcDirectorRegistry.DirectoryPath}'.");
+            return;
+        }
+
+        if (args.Length >= 2 && args[1].Equals("check", System.StringComparison.OrdinalIgnoreCase))
+        {
+            if (args.Length == 3 && args[2].Equals("reset", System.StringComparison.OrdinalIgnoreCase))
+            {
+                NpcDirectorCheck.Reset(client.Player);
+                DisplayMessage(client, "NPC Director check list reset; the next /npcdirector check starts from the newest.");
+                return;
+            }
+
+            foreach (string message in NpcDirectorCheck.Next(client.Player))
+                DisplayMessage(client, message);
             return;
         }
 
