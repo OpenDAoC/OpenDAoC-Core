@@ -3572,7 +3572,7 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "downlevel_camp_xp_penalty_max", "Maximum XP penalty percent applied to downleveled killers on a fully depleted camp. 0 disables the penalty.", 50)]
         public static int DOWNLEVEL_CAMP_XP_PENALTY_MAX;
 
-        [ServerProperty("blackthorn", "xp_charges_enabled", "Enable shared XP charges for healthy static monster camps.", true)]
+        [ServerProperty("blackthorn", "xp_charges_enabled", "Enable shared XP charges for healthy static monster camps (currently forced off in XpChargeService).", false)]
         public static bool XP_CHARGES_ENABLED;
 
         [ServerProperty("blackthorn", "xp_charges_maximum", "Maximum XP charges held by each XP camp.", 5)]

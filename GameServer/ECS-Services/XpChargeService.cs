@@ -23,11 +23,15 @@ namespace DOL.GS
         private long _lastRegenerationTick;
         private long _nextTick;
 
+        // XP charges are switched off for now, whatever xp_charges_enabled says.
+        // Return Properties.XP_CHARGES_ENABLED here to bring them back.
+        private static bool Enabled => false;
+
         public static XpChargeService Instance { get; } = new();
 
         public bool TryConsumeCharge(GameNPC killedNpc)
         {
-            if (!Properties.XP_CHARGES_ENABLED || killedNpc == null || !_initialized)
+            if (!Enabled || killedNpc == null || !_initialized)
                 return false;
 
             lock (_lock)
@@ -42,8 +46,8 @@ namespace DOL.GS
 
         public string GetExamineDiagnostic(GameNPC npc)
         {
-            if (!Properties.XP_CHARGES_ENABLED)
-                return "XP charges: disabled by server property.";
+            if (!Enabled)
+                return "XP charges: disabled.";
 
             if (npc == null)
                 return "XP charges: unavailable.";
@@ -70,7 +74,7 @@ namespace DOL.GS
 
         public void NotifyMobDying(GameNPC npc)
         {
-            if (!Properties.XP_CHARGES_ENABLED || npc == null || !_initialized)
+            if (!Enabled || npc == null || !_initialized)
                 return;
 
             lock (_lock)
@@ -82,7 +86,7 @@ namespace DOL.GS
 
         public void NotifyMobRespawned(GameNPC npc)
         {
-            if (!Properties.XP_CHARGES_ENABLED || npc == null || !_initialized)
+            if (!Enabled || npc == null || !_initialized)
                 return;
 
             lock (_lock)
@@ -94,7 +98,7 @@ namespace DOL.GS
 
         public override void Tick()
         {
-            if (!Properties.XP_CHARGES_ENABLED || !GameServiceUtils.ShouldTick(_nextTick))
+            if (!Enabled || !GameServiceUtils.ShouldTick(_nextTick))
                 return;
 
             _nextTick = GameLoop.GameLoopTime + TickIntervalMilliseconds;
@@ -132,7 +136,7 @@ namespace DOL.GS
 
         private void Initialize()
         {
-            if (!Properties.XP_CHARGES_ENABLED)
+            if (!Enabled)
                 return;
 
             lock (_lock)
