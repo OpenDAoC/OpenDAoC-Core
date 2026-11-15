@@ -3223,11 +3223,9 @@ btui::protocol::MouseButton ButtonForMessage(UINT message)
 // (10-39), + 0x4bda0 (40+). Slots are the inventory window's (weapons 0-3 =
 // server 10-13, worn 10-27 = server 21-38, backpack 40-79 = itself); the
 // release handler 0x40818f moves a held kind 9 item (source type 5 by
-// 0x47f6a8) to the slot released over. 0x42aa21(to, from, count) sends
-// PlayerMoveItem (0xDD).
+// 0x47f6a8) to the slot released over.
 constexpr std::uintptr_t kUiManagerVa = 0x0104c2bcU;
 constexpr std::uintptr_t kPutOnCursorVa = 0x004c3badU;
-constexpr std::uintptr_t kSendMoveItemVa = 0x0042aa21U;
 constexpr int kCursorKindInventory = 9;
 
 int* NativeInventoryRecord(std::uint8_t* inventory, int slot)
@@ -3236,7 +3234,6 @@ int* NativeInventoryRecord(std::uint8_t* inventory, int slot)
     return reinterpret_cast<int*>(inventory + base + static_cast<std::size_t>(slot) * 0xfc);
 }
 using PutOnCursorFn = void(__stdcall*)(void* ui, int kind, int slot, int flag, int x, int y);
-using SendMoveItemFn = void(__cdecl*)(int to_slot, int from_slot, int count);
 // The cursor is an icon widget (vtable 0x946b24): +0x4 is its icon (-1 none), +0x35 asks for a redraw
 // (0x4b8d98). The inventory's own pick-up leaves the icon to its icon grid, so an item picked up from
 // anywhere else shows "?" unless given its icon, as widget swaps do (0x4d6e55 copies +0x4):
@@ -3268,13 +3265,12 @@ bool CheckedPrologue(std::uintptr_t va, std::initializer_list<std::uint8_t> byte
     return true;
 }
 
-// The functions this calls, as this client build has them (push ebp; mov ebp,esp; fld [...] and
-// push ebp; mov ebp,esp; push ecx; push ecx); another build leaves the cursor alone.
+// The function this calls, as this client build has it (push ebp; mov ebp,esp; fld [...]); another
+// build leaves the cursor alone.
 bool NativeCursorSupported()
 {
     static const bool supported =
-        CheckedPrologue(kPutOnCursorVa, {0x55, 0x8b, 0xec, 0xd9, 0x05}) &&
-        CheckedPrologue(kSendMoveItemVa, {0x55, 0x8b, 0xec, 0x51, 0x51});
+        CheckedPrologue(kPutOnCursorVa, {0x55, 0x8b, 0xec, 0xd9, 0x05});
     return supported;
 }
 
@@ -3352,17 +3348,17 @@ bool DropNativeCursorItem(HWND window, int server_slot)
             selection[2] = 1;
             return true;
         }
-        // Elsewhere (vault pages, saddlebags) the game has no slot to click, so the move is sent directly.
+        // Elsewhere (vault pages, saddlebags) the game has no slot to click. Never send PlayerMoveItem there:
+        // the server reads any target above 1000 as "give to object (target - 1000)", so account vault slots
+        // (2500+) handed the item to whatever NPC had that id, and personal vault slots skipped the vault keeper
+        // check. Just put the item back down; the page moves it through the server API, which checks the keeper.
         POINT point{};
         GetCursorPos(&point);
         ScreenToClient(window, &point);
         point = NormalizeGameClientPoint(point);
-        // Put it down first, as the native drop does before sending the move.
         reinterpret_cast<PutOnCursorFn>(GameAddress(kPutOnCursorVa))(
             ui, kCursorKindInventory, -1, 0, point.x, point.y);
-        if (from != server_slot)
-            reinterpret_cast<SendMoveItemFn>(GameAddress(kSendMoveItemVa))(server_slot, from, 0);
-        return true;
+        return false;
     }
     __except (EXCEPTION_EXECUTE_HANDLER)
     {

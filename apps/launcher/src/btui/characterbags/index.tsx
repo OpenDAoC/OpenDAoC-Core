@@ -483,6 +483,9 @@ function CharacterBagsWindow({ only }: { only?: CharacterTab } = {}) {
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
   const [hoverSlot, setHoverSlot] = useState<number | null>(null);
   const pressRef = useRef<Press | null>(null);
+  // In game: the item this window last put on the game's cursor, so a click on a vault slot (which the game
+  // has no slot for) can move it through the server, which checks for the vault keeper.
+  const nativePickRef = useRef<{ item: InventoryItem; slot: number } | null>(null);
 
   const backpack = useMemo(() => {
     const bySlot: Record<number, InventoryItem> = {};
@@ -629,7 +632,10 @@ function CharacterBagsWindow({ only }: { only?: CharacterTab } = {}) {
         setHeld(null);
         setPointer(null);
       }
-      if (event.key === "Escape" && hasGameCursor()) nativeCursor("cursor -1");
+      if (event.key === "Escape" && hasGameCursor()) {
+        nativePickRef.current = null;
+        nativeCursor("cursor -1");
+      }
     };
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", onUp);
@@ -647,6 +653,7 @@ function CharacterBagsWindow({ only }: { only?: CharacterTab } = {}) {
       setPointer(null);
       pressRef.current = null;
       // The first press put the item on the game's cursor; put it back before acting on it.
+      nativePickRef.current = null;
       if (hasGameCursor()) nativeCursor("cursor -1");
       if (!item) return;
       if (isContainerSlot(slot)) {
@@ -715,9 +722,27 @@ function CharacterBagsWindow({ only }: { only?: CharacterTab } = {}) {
         onCellDoubleClick(slot, item ?? held?.item ?? null);
         return;
       }
+      if (hasGameCursor() && !held && isContainerSlot(slot)) {
+        // The game's inventory has no vault slots, so the game's cursor never moves items in or out of them
+        // (the move packet would read a vault slot as an object to give the item to). Vault moves go through
+        // the server API, which checks for the vault keeper.
+        const picked = nativePickRef.current;
+        nativePickRef.current = null;
+        nativeCursor("cursor -1");
+        if (picked) {
+          // Into the vault: the item this window put on the game's cursor, if it is still where it was.
+          if (itemAt(picked.slot)?.objectId === picked.item.objectId) void moveTo(picked.item, picked.slot, slot);
+        } else if (item) {
+          // Out of the vault: this window holds it and the next slot clicked takes it.
+          setHeld({ item, from: slot, dragging: false });
+          setPointer({ x: event.clientX, y: event.clientY });
+        }
+        return;
+      }
       if (hasGameCursor() && !held) {
         // In game a click is the game inventory's: it places what the game's cursor holds here, or
         // picks this slot's item up on the game's cursor (bridge_win.cpp HandleNativeCursorRequest).
+        nativePickRef.current = !nativePickRef.current && item ? { item, slot } : null;
         nativeCursor(`click ${slot} ${(item?.model ?? 0) & 0x1fff}`);
         return;
       }
@@ -738,7 +763,7 @@ function CharacterBagsWindow({ only }: { only?: CharacterTab } = {}) {
         wasHeld: false,
       };
     },
-    [held, dropHeld, onCellDoubleClick, destroyMode, say, selecting, selection],
+    [held, dropHeld, onCellDoubleClick, destroyMode, say, selecting, selection, isContainerSlot, itemAt, moveTo],
   );
 
   const onCellContextMenu = useCallback(

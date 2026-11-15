@@ -59,6 +59,16 @@ namespace DOL.GS.PacketHandler.Client.v168
                 return;
             }
 
+            // The character vault only opens at a vault keeper, but nothing stopped a client (or the BTUI bridge)
+            // from sending vault slots anywhere. Open vaults that aren't the player's own (house, account, magical
+            // bag) were handled by `ActiveInventoryObject` above.
+            if ((IsCharacterVaultSlot(fromClientSlot) || IsCharacterVaultSlot(toClientSlot)) && !CanUseCharacterVault(client.Player))
+            {
+                client.Out.SendMessage("You must be near a vault keeper to move personal vault items.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                client.Out.SendInventoryItemsUpdate(null);
+                return;
+            }
+
             // Are we dropping the item?
             if (toClientSlot == eInventorySlot.Ground)
             {
@@ -120,6 +130,25 @@ namespace DOL.GS.PacketHandler.Client.v168
             }
 
             return player.Inventory.MoveItem(fromClientSlot, toClientSlot, itemCount);
+        }
+
+        private static bool IsCharacterVaultSlot(eInventorySlot slot)
+        {
+            return slot is eInventorySlot.GeneralVault or (>= eInventorySlot.FirstVault and <= eInventorySlot.LastVault);
+        }
+
+        private static bool CanUseCharacterVault(GamePlayer player)
+        {
+            if (ServerProperties.Properties.ALLOW_VAULT_COMMAND || player.Client.Account.PrivLevel > (uint) ePrivLevel.Player)
+                return true;
+
+            foreach (GameNPC npc in player.GetNPCsInRadius(ServerProperties.Properties.WORLD_PICKUP_DISTANCE))
+            {
+                if (npc is GameVaultKeeper)
+                    return true;
+            }
+
+            return false;
         }
 
         private static bool ConvertPaperDollDestinationSlot(GameClient client, eInventorySlot fromClientSlot, out eInventorySlot toClientSlot)
