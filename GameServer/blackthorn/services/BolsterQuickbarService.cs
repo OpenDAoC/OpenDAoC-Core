@@ -35,7 +35,12 @@ namespace DOL.GS
         {
             public DateTime EnteredAt = DateTime.UtcNow;
             public bool Warned;
+            public bool RetryScheduled;
         }
+
+        // How often a reconcile blocked by a swap in flight looks again. A swap whose reload never
+        // completes stays in flight for up to 90 s; leaving Thidranki in that window must still swap back.
+        private const int InFlightRetryMs = 10000;
 
         private static readonly ConditionalWeakTable<BTPlayer, PlayerState> States = new();
 
@@ -120,15 +125,34 @@ namespace DOL.GS
                 player.Client?.ClientState != GameClient.eClientState.Playing)
                 return;
 
-            if (LiveSpecSwapService.HasSwapInFlight(player))
-                return;
-
             int current = GetCurrentSlot(player);
             int desired = GetDesiredSlot(player);
             if (current == desired)
                 return;
 
+            if (LiveSpecSwapService.HasSwapInFlight(player))
+            {
+                // Nothing else reconciles once that swap expires without completing, so look again.
+                ScheduleRetry(player);
+                return;
+            }
+
             LiveSpecSwapService.BeginQuickbars(player, current, desired);
+        }
+
+        private static void ScheduleRetry(BTPlayer player)
+        {
+            PlayerState state = States.GetValue(player, static _ => new PlayerState());
+            if (state.RetryScheduled)
+                return;
+
+            state.RetryScheduled = true;
+            new ECSGameTimer(player, _ =>
+            {
+                state.RetryScheduled = false;
+                Reconcile(player);
+                return 0;
+            }, InFlightRetryMs);
         }
 
         /// <summary>The launcher could not be reached or failed the swap.</summary>

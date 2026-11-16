@@ -47,7 +47,11 @@ namespace DOL.GS
             if (HasSwapInFlight(player))
                 return;
 
+            if (Sessions.TryGetValue(player, out var previous) && previous.QuickbarsOnly && previous.Status == "committed")
+                Log.Warn($"Quickbar swap {previous.Id} for {player.Name} ({previous.PreviousSlot}->{previous.TargetSlot}) never completed; the launcher reload probably failed");
+
             var session = new LiveSpecSwapSession(previousSlot, targetSlot, previousSlot, targetSlot, true, DateTime.UtcNow);
+            Log.Info($"Quickbar swap {session.Id} for {player.Name}: slot {previousSlot} -> {targetSlot}");
             Sessions.Remove(player);
             Sessions.Add(player, session);
             _ = Notify(player, session);
@@ -74,6 +78,7 @@ namespace DOL.GS
             {
                 if (session.QuickbarsOnly)
                 {
+                    Log.Info($"Quickbar swap {session.Id} for {player.Name} not delivered: {error.Message}");
                     GameLoopService.Instance.Post(_ =>
                     {
                         session.Abort("No connected launcher.");
@@ -90,6 +95,8 @@ namespace DOL.GS
         {
             if (!Sessions.TryGetValue(player, out var session) || session.Id != id)
                 return new LiveSpecSwapReply { Status = "obsolete", Error = "This spec swap is no longer pending." };
+            if (session.QuickbarsOnly)
+                Log.Info($"Quickbar swap {session.Id} for {player.Name}: launcher {phase} (status {session.Status}, client {player.Client?.ClientState})");
             if (phase == "abort")
                 session.Abort(session.QuickbarsOnly
                     ? "The launcher could not save your quickbars."
@@ -141,6 +148,8 @@ namespace DOL.GS
                     // stream. SignalR delivery alone cannot establish ordering.
                     player.Out.SendRawMessage(ReadyMarker + session.Id + "]", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
+                else if (session.QuickbarsOnly)
+                    Log.Warn($"Quickbar swap {session.Id} for {player.Name}: no ready marker sent (status {session.Status}, client {player.Client?.ClientState})");
             }
             else if (phase == "complete" && session.Status == "committed")
             {
