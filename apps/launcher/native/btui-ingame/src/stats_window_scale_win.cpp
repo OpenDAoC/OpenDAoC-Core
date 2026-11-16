@@ -50,6 +50,8 @@ constexpr std::array<std::uintptr_t, 7> kPanelAdapterOffsets = {
 // panel patches are described in tools/game1127/symbols.tsv. Adapters share an
 // interface: +0x10 GetPos(int*, int*), +0x14 width, +0x18 height, +0x20 draw.
 constexpr std::uintptr_t kGameWindowVa = btmod::game1127::sym::GameWindow.va;
+// The game's GetCursorPos import slot, which the character select patch hooks.
+constexpr std::uintptr_t kGetCursorPosImportVa = btmod::game1127::sym::CursorPosCall.target;
 constexpr std::uintptr_t kUiWidthVa = btmod::game1127::sym::UiWidth.va;
 constexpr std::uintptr_t kUiHeightVa = btmod::game1127::sym::UiHeight.va;
 
@@ -774,7 +776,9 @@ POINT UiToClient(HWND window, POINT ui)
 // hit-testing, tooltips and drag and drop line up with what is drawn.
 BOOL WINAPI GameCursorPos(LPPOINT point)
 {
-    if (!GetCursorPos(point)) return FALSE;
+    // Through the game's import, which the character select patch may hook.
+    const auto import_slot = reinterpret_cast<const GetCursorPosFn*>(GameAddress(kGetCursorPosImportVa));
+    if (!(*import_slot)(point)) return FALSE;
     std::uint32_t handle{};
     if (!ReadU32(GameAddress(kGameWindowVa), &handle)) return TRUE;
     const HWND window = reinterpret_cast<HWND>(static_cast<std::uintptr_t>(handle));

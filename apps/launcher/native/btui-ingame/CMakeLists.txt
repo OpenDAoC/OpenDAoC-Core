@@ -164,10 +164,16 @@ if(WIN32 AND BTUI_BUILD_BRIDGE)
     )
     target_link_libraries(btmod_core PUBLIC minhook d3d9 user32 gdi32 comctl32)
 
-    # The resizable Stats panel. Shipped in the in-game UI runtime and loaded by
-    # the launcher's startup patch, not by the client (docs/runtime-stats-panel-scale.md).
+    # Launcher runtime patches: the resizable Stats panel and the character
+    # select patch (fitted layout, rested bars). Shipped in the in-game UI
+    # runtime and loaded by the launcher's startup patch, not by the client
+    # (docs/runtime-stats-panel-scale.md, docs/runtime-character-select.md).
     add_library(btui_stats_panel SHARED
         src/stats_panel_main_win.cpp
+        src/character_select_win.cpp
+        src/character_select_text_win.cpp
+        src/character_select_art_win.cpp
+        src/character_select_art.rc
         src/stats_window_scale_win.cpp
         src/stats_window_text_win.cpp
         src/stats_window_fonts_win.cpp

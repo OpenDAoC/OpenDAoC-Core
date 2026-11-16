@@ -112,6 +112,7 @@ namespace DOL.GS.PacketHandler
 			}
 
 			var itemsByOwnerId = await BuildItemsByOwnerId(charsBySlot, firstSlot, lastSlot);
+			var restedByCharacterId = await BuildRestedByCharacterId(charsBySlot);
 
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.CharacterOverview1126)))
 			{
@@ -242,7 +243,11 @@ namespace DOL.GS.PacketHandler
 					{
 						pak.WriteByte(0x00);
 					}
-					pak.Fill(0x0, 12);
+					// Bytes 13 onwards of this 24 byte block are never read by the client. The
+					// launcher's character select patch draws a rested bar from them.
+					pak.WriteByte(0x00);
+					WriteRestedBar(pak, character, restedByCharacterId);
+					pak.Fill(0x0, 4);
 
 					pak.WritePascalStringIntLE(locationDescription);
 					pak.WritePascalStringIntLE(className);
@@ -313,6 +318,21 @@ namespace DOL.GS.PacketHandler
 				}
 
 				SendTCP(pak);
+			}
+
+			async Task<Dictionary<string, DbRestedExperience>> BuildRestedByCharacterId(Dictionary<int, DbCoreCharacter> charsBySlot)
+			{
+				Dictionary<string, DbRestedExperience> restedByCharacterId = new();
+
+				if (charsBySlot.Count == 0)
+					return restedByCharacterId;
+
+				var rows = await DOLDB<DbRestedExperience>.SelectObjectsAsync(DB.Column("CharacterId").IsIn(charsBySlot.Values.Select(c => c.ObjectId)));
+
+				foreach (DbRestedExperience row in rows)
+					restedByCharacterId.TryAdd(row.CharacterId, row);
+
+				return restedByCharacterId;
 			}
 
 			async Task<Dictionary<string, Dictionary<eInventorySlot, DbInventoryItem>>> BuildItemsByOwnerId(Dictionary<int, DbCoreCharacter> charsBySlot, int firstSlot, int lastSlot)
@@ -426,6 +446,33 @@ namespace DOL.GS.PacketHandler
 				}
 				SendTCP(pak);
 			}
+		}
+
+		public const byte RestedBarMarker = 0x52;
+
+		/// <summary>
+		/// Seven bytes: <see cref="RestedBarMarker"/>; how full the pool will be at the next login in
+		/// tenths of a percent (LE16); hours until it is full while logged out (LE16, 0 when full);
+		/// the bonus it pays in percent; flags (1 larger pool from realm standing, 2 faster fill where
+		/// the character logged out, 4 Recruit a Friend boost). A character that earns no rested bonus
+		/// gets seven zeros, and the patch draws no bar.
+		/// </summary>
+		private void WriteRestedBar(GSTCPPacketOut pak, DbCoreCharacter character, Dictionary<string, DbRestedExperience> restedByCharacterId)
+		{
+			restedByCharacterId.TryGetValue(character.ObjectId, out DbRestedExperience rested);
+			RestedExperienceUtil.RestedProjection? projection = RestedExperienceUtil.GetProjectedRested(m_gameClient.Account.Name, character, rested);
+
+			if (projection is not { } pool)
+			{
+				pak.Fill(0x0, 7);
+				return;
+			}
+
+			pak.WriteByte(RestedBarMarker);
+			pak.WriteShortLowEndian((ushort) Math.Clamp(Math.Round(pool.Percentage * 10.0), 0, 1000));
+			pak.WriteShortLowEndian((ushort) Math.Clamp(Math.Ceiling(pool.HoursToFull), 0, ushort.MaxValue));
+			pak.WriteByte((byte) Math.Clamp(pool.BonusPercent, 0, byte.MaxValue));
+			pak.WriteByte((byte) ((pool.LargerPool ? 1 : 0) | (pool.FasterFill ? 2 : 0) | (pool.RecruitBoost ? 4 : 0)));
 		}
 	}
 }

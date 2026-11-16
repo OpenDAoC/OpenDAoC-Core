@@ -13,7 +13,10 @@ const IMAGE_BASE = 0x00400000n;
 const LOAD_LIBRARY_A_SLOT = 0x0079c1fcn;
 const GET_PROC_ADDRESS_SLOT = 0x0079c200n;
 const ENTRY_HOOK_LENGTH = 7;
-const START_EXPORT = "_BtuiStartStatsPanel@0";
+
+/** Start exports of btui_stats_panel.dll, one per runtime patch it carries. */
+export const STATS_PANEL_START_EXPORT = "_BtuiStartStatsPanel@0";
+export const CHARACTER_SELECT_START_EXPORT = "_BtuiStartCharacterSelect@0";
 
 /**
  * The entry point's first seven bytes, which the hook moves into the stub:
@@ -39,21 +42,22 @@ function asciiz(text: string): Buffer {
 /**
  * The code and strings for the entry stub: load kernel32 through the client's
  * LoadLibraryA, resolve LoadLibraryW (the runtime path need not be ANSI), load
- * the DLL, call its start export, then run the moved prologue and continue.
- * Every register and flag is preserved, and any failure simply continues into
- * the stock entry point.
+ * the DLL, call each start export it has, then run the moved prologue and
+ * continue. Every register and flag is preserved, and any failure simply
+ * continues into the stock entry point.
  */
 export function buildStatsPanelStub(
   codeAddress: bigint,
   entryAddress: bigint,
   prologue: Buffer,
   dllPath: string,
+  startExports: readonly string[] = [STATS_PANEL_START_EXPORT],
 ): Buffer {
   const strings = [
     asciiz("kernel32.dll"),
     asciiz("LoadLibraryW"),
-    asciiz(START_EXPORT),
     utf16z(dllPath),
+    ...startExports.map(asciiz),
   ];
   const code: number[] = [];
   const u32 = (value: bigint | number) => {
@@ -87,14 +91,17 @@ export function buildStatsPanelStub(
   code.push(0x50); // push eax (kernel32)
   callSlot(GET_PROC_ADDRESS_SLOT);
   jumpIfZero();
-  pushString(3);
+  pushString(2);
   code.push(0xff, 0xd0); // call eax (LoadLibraryW)
   jumpIfZero();
-  pushString(2);
-  code.push(0x50); // push eax (the DLL)
-  callSlot(GET_PROC_ADDRESS_SLOT);
-  jumpIfZero();
-  code.push(0xff, 0xd0); // call eax (BtuiStartStatsPanel, stdcall, no arguments)
+  code.push(0x8b, 0xf0); // mov esi, eax (the DLL)
+  startExports.forEach((_, index) => {
+    pushString(3 + index);
+    code.push(0x56); // push esi
+    callSlot(GET_PROC_ADDRESS_SLOT);
+    // test eax, eax; jz past the call; call eax (stdcall, no arguments)
+    code.push(0x85, 0xc0, 0x74, 0x02, 0xff, 0xd0);
+  });
   const done = code.length;
   for (const at of failJumps) {
     const relative = Buffer.alloc(4);
@@ -134,14 +141,17 @@ function readImport(api: Win32Api, handle: unknown, slot: bigint): string {
 
 /**
  * Loads the launcher's btui_stats_panel.dll into a suspended 1.127 client by
- * hooking its entry point. Apply before the child is resumed; nothing on disk
- * is changed.
+ * hooking its entry point, and starts the runtime patches named by
+ * `startExports`. Apply before the child is resumed; nothing on disk is
+ * changed.
  */
 export function applyStatsPanelStartupPatch(
   api: Win32Api,
   pid: number,
   dllPath: string,
+  startExports: readonly string[] = [STATS_PANEL_START_EXPORT],
 ): void {
+  if (startExports.length === 0) return;
   requirePid(pid);
   const handle = api.openProcess(
     pid,
@@ -182,6 +192,7 @@ export function applyStatsPanelStartupPatch(
       entryAddress,
       prologue,
       dllPath,
+      startExports,
     );
     const codeAddress = api.allocateExecutableProcessMemory(
       handle,
@@ -194,6 +205,7 @@ export function applyStatsPanelStartupPatch(
       entryAddress,
       prologue,
       dllPath,
+      startExports,
     );
     // push stub; ret, padded to the seven moved bytes.
     const hook = Buffer.from([0x68, 0, 0, 0, 0, 0xc3, 0x90]);

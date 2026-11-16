@@ -806,17 +806,23 @@ bool patch_realmwar_relic_map(HANDLE process) {
     return true;
 }
 
-// The resizable Stats panel ships beside this helper in the in-game UI runtime.
-// Optional: a client it cannot be installed in keeps its stock panel.
+// btui_stats_panel.dll (the resizable Stats panel and the character select
+// patch) ships beside this helper in the in-game UI runtime. Optional: a
+// client it cannot be installed in keeps its stock panel and list.
 void patch_stats_panel(HANDLE process) {
-    if (environment_value(L"BT_LAUNCHER_STATS_PANEL") != L"1") return;
+    std::vector<std::string> start_exports;
+    if (environment_value(L"BT_LAUNCHER_STATS_PANEL") == L"1")
+        start_exports.emplace_back(bt_stats_panel::kStatsPanelStartExport);
+    if (environment_value(L"BT_LAUNCHER_CHARACTER_SELECT") == L"1")
+        start_exports.emplace_back(bt_stats_panel::kCharacterSelectStartExport);
+    if (start_exports.empty()) return;
     std::wstring path(MAX_PATH, L'\0');
     const DWORD length = GetModuleFileNameW(nullptr, path.data(), MAX_PATH);
     if (length == 0 || length >= MAX_PATH) return;
     path.resize(length);
     path = path.substr(0, path.find_last_of(L"\\/") + 1) + L"btui_stats_panel.dll";
     if (GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES) return;
-    if (!bt_stats_panel::apply_startup(process, path))
+    if (!bt_stats_panel::apply_startup(process, path, start_exports))
         std::wcerr << L"Stats panel runtime patch failed; the stock panel is kept.\n";
 }
 

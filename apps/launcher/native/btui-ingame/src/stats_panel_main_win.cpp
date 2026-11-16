@@ -1,10 +1,14 @@
-// btui_stats_panel.dll: the resizable Stats panel, as a launcher runtime patch.
+// btui_stats_panel.dll: launcher runtime patches that need code in the game.
 //
 // The launcher ships this DLL in its in-game UI runtime and, while the game is
-// still suspended, hooks the client's entry point to load it and call
-// BtuiStartStatsPanel (node-src/native/stats-panel-patch.ts and
-// stats_panel_patch_win.h). No client file is modified. The panel itself lives
-// in stats_window_scale_win.cpp and the text in stats_window_{text,fonts}_win.cpp.
+// still suspended, hooks the client's entry point to load it and call the start
+// export of each feature that is on (node-src/native/stats-panel-patch.ts and
+// stats_panel_patch_win.h). No client file is modified.
+// - BtuiStartStatsPanel: the resizable Stats panel. The panel lives in
+//   stats_window_scale_win.cpp and the text in stats_window_{text,fonts}_win.cpp.
+// - BtuiStartCharacterSelect: character select fitted to the window, with a
+//   rested bar under each character (character_select_win.cpp).
+#include "character_select_win.h"
 #include "stats_window_scale_win.h"
 
 #include "btmod/d3d_queue.h"
@@ -140,6 +144,16 @@ extern "C" __declspec(dllexport) void WINAPI BtuiStartStatsPanel()
     const HANDLE thread = CreateThread(nullptr, 0, Initialize, nullptr, 0, nullptr);
     if (thread != nullptr) CloseHandle(thread);
     else g_started.store(false);
+}
+
+// Called once by the launcher's entry hook, on the game's main thread before
+// its own startup code runs. game1127.dll is mapped by then, which is all the
+// character select patch needs.
+extern "C" __declspec(dllexport) void WINAPI BtuiStartCharacterSelect()
+{
+    static std::atomic_bool started{};
+    if (started.exchange(true)) return;
+    btui::character_select::Install(&Log);
 }
 
 BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID)

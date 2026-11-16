@@ -1,0 +1,13 @@
+// The classic character select art (the original client's arch, Shrouded
+// Isles' night and words), made from the old clients' files by
+// ../resources/character_select/make_art.py and drawn by
+// character_select_art_win.cpp (ids as in character_select_art_win.h).
+101 RCDATA "../resources/character_select/arch.tga"
+102 RCDATA "../resources/character_select/play_word.tga"
+103 RCDATA "../resources/character_select/options_word.tga"
+104 RCDATA "../resources/character_select/quit_word.tga"
+105 RCDATA "../resources/character_select/delchar_word.tga"
+106 RCDATA "../resources/character_select/backdrop.tga"
+107 RCDATA "../resources/character_select/realm_word.tga"
+108 RCDATA "../resources/character_select/realm.tga"
+109 RCDATA "../resources/character_select/realm_emblems.tga"

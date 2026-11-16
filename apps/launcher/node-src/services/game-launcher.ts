@@ -1,7 +1,10 @@
 import path from "node:path";
 import type { ChildProcess, SpawnOptions } from "node:child_process";
 import { resolveLinuxGameRunner } from "./platform-runtime.ts";
-import { statsPanelScaleAllowed } from "./stats-panel-scale.ts";
+import {
+  characterSelectPatchAllowed,
+  statsPanelScaleAllowed,
+} from "./stats-panel-scale.ts";
 import { LinuxGamePatcher } from "./linux-game-patcher.ts";
 import { waitForDaocProcess } from "./processes.ts";
 import type {
@@ -196,6 +199,7 @@ export class GameLauncher {
           )
             ? "1"
             : "",
+          BT_LAUNCHER_CHARACTER_SELECT: characterSelectPatchAllowed() ? "1" : "",
           BT_LAUNCHER_BUTTON_PATCHES: (request.buttonPatch ?? []).join(","),
         },
       };
