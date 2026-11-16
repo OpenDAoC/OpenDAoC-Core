@@ -250,9 +250,13 @@ namespace DOL.GS
 			
 			foreach (SpellLine sl in GetSpellLinesForLiving(living, level))
 			{
+				// [BT] Thidranki/Old Frontiers bolster lists the spells of the projected line level (BolsterSkills).
+				int listLevel = BolsterSkills.GetSpellListLevel(living, sl);
 
 				dict.Add(sl, SkillBase.GetSpellList(sl.KeyName)
-						 .Where(item => { 
+						 .Where(item => {
+							 if (listLevel != sl.Level)
+								 return item.Level <= listLevel;
 							 if (living is GamePlayer player && player.Bolstered && Blackthorn_BGBolsterECSEffect.IsSpeccedSpellFreeForBolster(item))
                              {
                                  int maxLvl = player.BolsterLevel;
@@ -355,7 +359,8 @@ namespace DOL.GS
 		/// <returns></returns>
 		public virtual List<Style> GetStylesForLiving(GameLiving living)
 		{
-			return GetStylesForLiving(living, GetSpecLevelForLiving(living));
+			// [BT] Bolster lists the styles of the projected spec level (BolsterSkills).
+			return GetStylesForLiving(living, BolsterSkills.GetStyleSpecLevel(living, this, GetSpecLevelForLiving(living)));
 		}
 
 		/// <summary>

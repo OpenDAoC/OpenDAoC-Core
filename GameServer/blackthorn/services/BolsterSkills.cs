@@ -1,0 +1,288 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using DOL.GS.Commands;
+using DOL.GS.ServerProperties;
+using DOL.GS.Styles;
+
+namespace DOL.GS
+{
+    /// <summary>
+    /// [BT] In Thidranki and the Old Frontiers a bolstered player gets the styles and spells of every
+    /// spec at its projected level (the same projection <see cref="GamePlayer.GetModifiedSpecLevel"/>
+    /// uses), listed in the skill list and spellbook like trained ones. Spells used to be swapped
+    /// for stronger versions behind the original names; melee got nothing. The extra skills are
+    /// appended to the skill list, so the normal quickbars stay valid, and the launcher swaps in a
+    /// separate set of bolster quickbars for them (<see cref="BolsterQuickbarService"/>).
+    /// </summary>
+    public static class BolsterSkills
+    {
+        // Players whose Thidranki/Old Frontiers bolster effect is running. Bolster type alone follows the
+        // region, which still reads Thidranki while the effect is being removed there.
+        private static readonly ConditionalWeakTable<GamePlayer, object> Live = new();
+
+        public static void SetLive(GamePlayer player, bool live)
+        {
+            if (player == null)
+                return;
+            if (live)
+                Live.AddOrUpdate(player, null);
+            else
+                Live.Remove(player);
+        }
+
+        /// <summary>
+        /// The bolster level styles are granted at right now, or 0. A live Thidranki/Old Frontiers bolster
+        /// counts, and so does a bolster quickbar profile the launcher has not yet swapped back: until
+        /// it does, the bars on screen still point at the granted styles, which must keep their skill
+        /// list positions. Those retained styles cannot be used (<see cref="CanUse"/>).
+        /// </summary>
+        public static int GetGrantLevel(GamePlayer player)
+        {
+            if (player == null || !Properties.BOLSTER_GRANTS_SKILLS)
+                return 0;
+
+            int level = GetLiveGrantLevel(player);
+            if (level > 0)
+                return level;
+
+            if (player is BTPlayer btPlayer)
+            {
+                int retained = BolsterQuickbarService.GetBolsterLevelOfSlot(BolsterQuickbarService.GetLoadedBolsterSlot(btPlayer));
+                if (retained > player.Level)
+                    return retained;
+            }
+
+            return 0;
+        }
+
+        /// <summary>The bolster level of a Thidranki or Old Frontiers bolster that lifts the player, or 0.</summary>
+        public static int GetLiveGrantLevel(GamePlayer player)
+        {
+            if (player == null || !Properties.BOLSTER_GRANTS_SKILLS || !Live.TryGetValue(player, out _))
+                return 0;
+
+            EBolsterType type = player.BolsterType;
+            if (type != EBolsterType.Thidranki && type != EBolsterType.OldFrontiers)
+                return 0;
+
+            int bolsterLevel = player.BolsterLevel;
+            return bolsterLevel > player.Level ? bolsterLevel : 0;
+        }
+
+        /// <summary>The projected spec level, never below the trained one.</summary>
+        public static int ProjectSpecLevel(int specLevel, int playerLevel, int bolsterLevel)
+        {
+            if (specLevel <= 0 || playerLevel <= 0 || bolsterLevel <= playerLevel)
+                return specLevel;
+
+            int projected = (int)(bolsterLevel * ((double)specLevel / playerLevel));
+            return Math.Max(specLevel, projected);
+        }
+
+        /// <summary>The spec level a trainable spec's styles are listed at.</summary>
+        public static int GetStyleSpecLevel(GameLiving living, Specialization spec, int specLevel)
+        {
+            if (living is not GamePlayer player || spec == null || !spec.Trainable)
+                return specLevel;
+
+            int grantLevel = GetGrantLevel(player);
+            return grantLevel > 0 ? ProjectSpecLevel(specLevel, player.Level, grantLevel) : specLevel;
+        }
+
+        /// <summary>
+        /// The level a spell line lists its spells up to. Baseline lines run at the player's level, so they
+        /// project to the bolster level; spec lines project like any spec.
+        /// </summary>
+        public static int GetSpellListLevel(GameLiving living, SpellLine line)
+        {
+            if (living is not GamePlayer player || line == null || !ListsSpells(player))
+                return line?.Level ?? 0;
+
+            int grantLevel = GetGrantLevel(player);
+            return grantLevel > 0 ? ProjectSpecLevel(line.Level, player.Level, grantLevel) : line.Level;
+        }
+
+        /// <summary>
+        /// Whether bolster lists the projected spells for this player. Bots keep the swap behind the
+        /// original names (<see cref="GamePlayer.BolsterSpellMap"/>): they pick spells from their own
+        /// catalog, cached for minutes, and have no spellbook or quickbars to show.
+        /// </summary>
+        public static bool ListsSpells(GamePlayer player)
+        {
+            return player is not FakePlayer && GetGrantLevel(player) > 0;
+        }
+
+        /// <summary>The line level the player has actually earned: their level for baseline, else the spec.</summary>
+        private static int GetEarnedLineLevel(GamePlayer player, SpellLine line, out bool known)
+        {
+            known = false;
+            if (line.IsBaseLine)
+            {
+                known = true;
+                return player.Level;
+            }
+
+            Specialization spec = string.IsNullOrEmpty(line.Spec) ? null : player.GetSpecializationByName(line.Spec);
+            if (spec == null || !spec.Trainable)
+                return 0;
+
+            known = true;
+            return spec.Level;
+        }
+
+        /// <summary>Whether the spell is above what the player has earned in its line.</summary>
+        public static bool IsGranted(GamePlayer player, Spell spell, SpellLine line)
+        {
+            if (player == null || spell == null || line == null || player is FakePlayer)
+                return false;
+
+            int earned = GetEarnedLineLevel(player, line, out bool known);
+            return known && spell.Level > earned;
+        }
+
+        /// <summary>A granted spell only casts while the bolster that grants it is live.</summary>
+        public static bool CanCast(GamePlayer player, Spell spell, SpellLine line)
+        {
+            if (!IsGranted(player, spell, line))
+                return true;
+
+            int live = GetLiveGrantLevel(player);
+            if (live <= 0)
+                return false;
+
+            int earned = GetEarnedLineLevel(player, line, out _);
+            return spell.Level <= ProjectSpecLevel(earned, player.Level, live);
+        }
+
+        /// <summary>
+        /// The trained spec level that unlocks a skill needing <paramref name="requirement"/> while the
+        /// bolster is live: the lowest level whose projection reaches it. Shown in the trainer window so
+        /// its preview matches what training gives in Thidranki or the Old Frontiers.
+        /// </summary>
+        public static int GetTrainerRequirement(GamePlayer player, int requirement)
+        {
+            int live = GetLiveGrantLevel(player);
+            if (live <= 0 || requirement <= 1)
+                return requirement;
+
+            return Math.Max(1, Math.Min(requirement, GetRequirementForProjection(requirement, player.Level, live)));
+        }
+
+        /// <summary>The lowest spec level that projects to at least <paramref name="requirement"/>.</summary>
+        public static int GetRequirementForProjection(int requirement, int playerLevel, int bolsterLevel)
+        {
+            if (playerLevel <= 0 || bolsterLevel <= playerLevel)
+                return requirement;
+
+            int level = (int)Math.Ceiling(requirement * (double)playerLevel / bolsterLevel);
+            while (level > 1 && ProjectSpecLevel(level - 1, playerLevel, bolsterLevel) >= requirement)
+                level--;
+            while (ProjectSpecLevel(level, playerLevel, bolsterLevel) < requirement)
+                level++;
+            return level;
+        }
+
+        /// <summary>Whether the style needs more spec than the player has trained.</summary>
+        public static bool IsGranted(GamePlayer player, Style style)
+        {
+            if (player == null || style == null || string.IsNullOrEmpty(style.Spec))
+                return false;
+
+            return style.SpecLevelRequirement > player.GetBaseSpecLevel(style.Spec);
+        }
+
+        /// <summary>A granted style only works while the bolster that grants it is live.</summary>
+        public static bool CanUse(GamePlayer player, Style style)
+        {
+            if (!IsGranted(player, style))
+                return true;
+
+            if (GetLiveGrantLevel(player) <= 0)
+                return false;
+
+            Specialization spec = player.GetSpecializationByName(style.Spec);
+            return spec != null && style.SpecLevelRequirement <= GetStyleSpecLevel(player, spec, spec.Level);
+        }
+
+        /// <summary>
+        /// Rebuilds the style component from the specs so bots and style lookups see the same styles
+        /// as the skill list. Call before sending the skill list after the grant level changes.
+        /// </summary>
+        public static void Refresh(GamePlayer player)
+        {
+            if (player?.styleComponent == null)
+                return;
+
+            List<Style> styles = new();
+            foreach (Specialization spec in player.GetSpecList())
+                styles.AddRange(spec.GetStylesForLiving(player));
+
+            HashSet<int> ids = new(styles.Count);
+            foreach (Style style in styles)
+                ids.Add(style.ID);
+
+            StyleComponent component = player.styleComponent;
+            if (component.NextCombatStyle != null && !ids.Contains(component.NextCombatStyle.ID))
+                component.NextCombatStyle = null;
+            if (component.NextCombatBackupStyle != null && !ids.Contains(component.NextCombatBackupStyle.ID))
+                component.NextCombatBackupStyle = null;
+
+            component.RemoveAllStyles();
+            foreach (Style style in styles)
+                component.AddStyle(style, false);
+        }
+
+        /// <summary>Delve lines naming the styles the bolster grants, or none.</summary>
+        public static List<string> GetGrantedStyleLines(GamePlayer player)
+        {
+            List<string> lines = new();
+            if (GetLiveGrantLevel(player) <= 0)
+                return lines;
+
+            foreach (Specialization spec in player.GetSpecList())
+            {
+                if (!spec.Trainable)
+                    continue;
+
+                List<string> names = new();
+                foreach (Style style in spec.GetStylesForLiving(player))
+                {
+                    if (IsGranted(player, style))
+                        names.Add(style.Name);
+                }
+
+                if (names.Count > 0)
+                    lines.Add($"{spec.Name}: {string.Join(", ", names)}");
+            }
+
+            return lines;
+        }
+
+        /// <summary>Delve lines naming the spells the bolster grants, per spell line, or none.</summary>
+        public static List<string> GetGrantedSpellLines(GamePlayer player)
+        {
+            List<string> lines = new();
+            if (GetLiveGrantLevel(player) <= 0)
+                return lines;
+
+            foreach (Specialization spec in player.GetSpecList())
+            {
+                foreach (KeyValuePair<SpellLine, List<Skill>> pair in spec.GetLinesSpellsForLiving(player))
+                {
+                    List<string> names = new();
+                    foreach (Skill skill in pair.Value)
+                    {
+                        if (skill is Spell spell && IsGranted(player, spell, pair.Key))
+                            names.Add(spell.Name);
+                    }
+
+                    if (names.Count > 0)
+                        lines.Add($"{pair.Key.Name}: {string.Join(", ", names)}");
+                }
+            }
+
+            return lines;
+        }
+    }
+}

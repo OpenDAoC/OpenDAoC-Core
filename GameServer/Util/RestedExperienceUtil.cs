@@ -1,4 +1,6 @@
 using System;
+using Blackthorn.GS;
+using DOL.Database;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS
@@ -131,6 +133,71 @@ namespace DOL.GS
             GameServer.Database.SaveObject(player.RestedExperience);
         }
         
+        /// <summary>A character's rested pool as the character select screen shows it.</summary>
+        public readonly record struct RestedProjection(
+            double Percentage,
+            double HoursToFull,
+            int BonusPercent,
+            bool LargerPool,
+            bool FasterFill,
+            bool RecruitBoost);
+
+        /// <summary>
+        /// How full a character's pool will be when it next logs in, for the character select screen
+        /// where there is no player: the stored buffer plus the offline stretch
+        /// <see cref="ApplyRestedExperience"/> will credit, judged from where the character logged
+        /// out, and how long it would take to fill from there offline. Null for a character that
+        /// earns no rested bonus.
+        /// </summary>
+        public static RestedProjection? GetProjectedRested(string accountName, DbCoreCharacter character, DbRestedExperience rested)
+        {
+            if (character == null || (((CharacterMode) character.CharacterModes) & CharacterMode.RaceTo50) != CharacterMode.None)
+                return null;
+
+            eRealm realm = (eRealm) character.Realm;
+            bool largerPool = RealmStandingBonusMgr.IsEligibleFor(accountName: accountName, realm: realm, bonus: EStandingBonus.RestedIncrease, value: out _);
+            long maxBuffer = largerPool
+                ? (long) (MAX_RESTED_BUFFER * GetRestedIncreaseMultiplier(relicFactor: RelicMgr.GetStandingFactor(realm)))
+                : MAX_RESTED_BUFFER;
+            bool recruitBoost = RecruitAFriendService.GetBonusExpiry(accountName) > DateTime.Now;
+            double fillRate = GetRestedFillRate(accountName, character);
+            double refill = recruitBoost ? RecruitAFriendService.BOOSTED_REFILL_MULTIPLIER : 1.0;
+
+            long buffer = rested?.RestedBuffer ?? 0;
+            if (rested != null && rested.LastLogoutTime != DateTime.MinValue)
+            {
+                double offlineHours = (DateTime.Now - rested.LastLogoutTime).TotalHours * refill;
+                buffer = Math.Min(maxBuffer, buffer + CalculateBufferToAdd(offlineHours, maxBuffer, fillRate));
+            }
+
+            // CalculateBufferToAdd earns MAX_RESTED_BUFFER per HOURS_FOR_FULL_RESTED_BUFFER at a fill
+            // rate of 1, whatever the pool's size.
+            double perHour = MAX_RESTED_BUFFER / HOURS_FOR_FULL_RESTED_BUFFER * fillRate * refill;
+            double hoursToFull = buffer >= maxBuffer || perHour <= 0 ? 0 : (maxBuffer - buffer) / perHour;
+
+            return new RestedProjection(
+                Percentage: Math.Min(100.0, buffer / (double) maxBuffer * 100.0),
+                HoursToFull: hoursToFull,
+                BonusPercent: recruitBoost ? RecruitAFriendService.BOOSTED_RESTED_PERCENT : RecruitAFriendService.NORMAL_RESTED_PERCENT,
+                LargerPool: largerPool,
+                FasterFill: fillRate > RealmStandingBonusMgr.NoBonus,
+                RecruitBoost: recruitBoost);
+        }
+
+        // HomeTurfPolicy.GetRestedFillRate for a character that is not in the world.
+        private static double GetRestedFillRate(string accountName, DbCoreCharacter character)
+        {
+            if (!RealmStandingBonusMgr.IsEligibleFor(accountName: accountName, realm: (eRealm) character.Realm, bonus: EStandingBonus.HomeTurf, value: out double held))
+                return RealmStandingBonusMgr.NoBonus;
+
+            ushort regionId = (ushort) character.Region;
+            if (WorldMgr.GetRegion(regionId)?.IsCapitalCity == true ||
+                QuestGenTimer.FindTownInfluenceController(regionId, character.Xpos, character.Ypos, character.Zpos) != null)
+                return held;
+
+            return RealmStandingBonusMgr.NoBonus;
+        }
+
         public static long CalculateXPDrain(GamePlayer player, long bonusXP)
         {
             long xpPerKill = GetXpForLevel(player.Level);

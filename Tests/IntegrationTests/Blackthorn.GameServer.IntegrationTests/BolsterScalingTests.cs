@@ -141,6 +141,52 @@ public sealed class BolsterScalingTests
         }
     }
 
+    [Fact]
+    public void Thidranki_bolster_lists_projected_spells()
+    {
+        bool previous = DOL.GS.ServerProperties.Properties.BOLSTER_GRANTS_SKILLS;
+        DOL.GS.ServerProperties.Properties.BOLSTER_GRANTS_SKILLS = true;
+        string key = "bolster-list-" + Guid.NewGuid();
+        var line = new SpellLine(key, key, key, true) { Level = 10 };
+        var player = CreatePlayer(10);
+        player.CurrentRegionID = OldThidranki.RegionId;
+        player.AddSpellLine(line, false);
+        SkillBase.RegisterSpellLine(line);
+        try
+        {
+            for (int level = 1; level <= 40; level++)
+            {
+                SkillBase.AddScriptedSpell(key, new Spell(new DbSpell
+                {
+                    SpellID = 992000 + level, Name = $"{key}-{level}", Type = "DirectDamage", Target = "Enemy",
+                    DamageType = (int)eDamageType.Heat, Range = 1500, Damage = level
+                }, level));
+            }
+
+            Spell level30 = SkillBase.GetSpellList(key).Find(spell => spell.Level == 30)!;
+            Assert.False(BolsterSkills.CanCast(player, level30, line) && BolsterSkills.IsGranted(player, level30, line));
+
+            // What the Thidranki bolster effect does on start (its factory needs the full ECS).
+            BolsterSkills.SetLive(player, true);
+
+            // The baseline line lists up to the bolster level, and those spells cast.
+            Assert.Equal(35, BolsterSkills.GetSpellListLevel(player, line));
+            Assert.True(BolsterSkills.IsGranted(player, level30, line));
+            Assert.True(BolsterSkills.CanCast(player, level30, line));
+            Spell level36 = SkillBase.GetSpellList(key).Find(spell => spell.Level == 36)!;
+            Assert.False(BolsterSkills.CanCast(player, level36, line));
+
+            BolsterSkills.SetLive(player, false);
+            Assert.Equal(10, BolsterSkills.GetSpellListLevel(player, line));
+            Assert.False(BolsterSkills.CanCast(player, level30, line));
+        }
+        finally
+        {
+            SkillBase.UnRegisterSpellLine(key);
+            DOL.GS.ServerProperties.Properties.BOLSTER_GRANTS_SKILLS = previous;
+        }
+    }
+
     private static Blackthorn_BGBolsterECSEffect CreateEffect(GamePlayer player) =>
         ECSGameEffectFactory.Create(new ECSGameEffectInitParams(player, 60000, 1),
             static (in ECSGameEffectInitParams init) => new Blackthorn_BGBolsterECSEffect(init));

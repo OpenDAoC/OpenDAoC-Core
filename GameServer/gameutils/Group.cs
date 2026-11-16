@@ -366,12 +366,9 @@ namespace DOL.GS
             {
                 ECSGameEffect manualDownLevelEffect = EffectListService.GetEffectOnTarget(downlevelJoiner, eEffect.DownLevel);
 
-                if (manualDownLevelEffect != null)
-                {
-                    manualDownLevelEffect.End();
-                    downlevelJoiner.DownLevelTo = 0;
+                // Not mid fight though: joining a group must not lift a nearly dead player to full level.
+                if (manualDownLevelEffect != null && DownLevelExitGuard.EndWhenDisengaged(downlevelJoiner))
                     downlevelJoiner.Out.SendMessage("Your manual downlevel has been removed upon joining a group.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
-                }
             }
 
             // [BT] Bring the joining member in line with the group's synced level.
@@ -488,8 +485,8 @@ namespace DOL.GS
                         }
                         case eEffect.DownLevel:
                         {
-                            _ = abilityEffect.End();
-                            player.DownLevelTo = 0;
+                            // Leaving a synced group mid fight must not lift the player to full level.
+                            DownLevelExitGuard.EndWhenDisengaged(player);
 
                             continue;
                         }

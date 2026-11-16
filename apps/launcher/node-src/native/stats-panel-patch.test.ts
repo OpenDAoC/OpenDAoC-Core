@@ -3,7 +3,9 @@ import test from "node:test";
 import {
   applyStatsPanelStartupPatch,
   buildStatsPanelStub,
+  CHARACTER_SELECT_START_EXPORT,
   isSupportedEntryPrologue,
+  STATS_PANEL_START_EXPORT,
 } from "./stats-panel-patch.ts";
 import type { Win32Api } from "./win32-types.ts";
 
@@ -88,6 +90,36 @@ test("stats panel startup patch hooks the entry point after writing its stub", (
   assert.ok(
     written.includes(Buffer.from("_BtuiStartStatsPanel@0\0", "latin1")),
   );
+});
+
+test("the entry stub calls each start export the DLL has", () => {
+  const exports = [STATS_PANEL_START_EXPORT, CHARACTER_SELECT_START_EXPORT];
+  const dll = "C:\btui_stats_panel.dll";
+  const f = fixture();
+  applyStatsPanelStartupPatch(f.api, 42, dll, exports);
+  const stub = buildStatsPanelStub(
+    CODE,
+    ENTRY,
+    BRIDGE_LOADER_PROLOGUE,
+    dll,
+    exports,
+  );
+  assert.ok(f.read(CODE, stub.length).equals(stub));
+  for (const name of exports)
+    assert.ok(stub.includes(Buffer.from(`${name}\0`, "latin1")));
+  // The DLL is kept in ESI; each export is looked up through the client's
+  // GetProcAddress slot and called only when it exists.
+  assert.ok(stub.includes(Buffer.from("8bf0", "hex")));
+  const lookups = stub
+    .toString("hex")
+    .split("56ff1500c2790085c07402ffd0").length;
+  assert.equal(lookups - 1, exports.length);
+});
+
+test("no start exports leaves the client untouched", () => {
+  const f = fixture();
+  applyStatsPanelStartupPatch(f.api, 42, "C:\btui_stats_panel.dll", []);
+  assert.deepEqual(f.writes, []);
 });
 
 test("stats panel startup patch accepts only the known entry prologues", () => {

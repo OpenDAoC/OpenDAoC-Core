@@ -40,13 +40,14 @@ namespace DOL.GS.Commands
 				return;
 
 
-			if (client.Player.Level < 40)
+			string mode = args[1].ToLower();
+			if (!CanUse(client.Player, mode))
 			{
-				DisplayMessage(client, "This command is only available to players above level 39.");
+				DisplayMessage(client, "This command is only available to players above level 39, or in Thidranki.");
 				return;
 			}
 
-			switch (args[1].ToLower())
+			switch (mode)
 			{
 				case "on":
 					client.Player.GainRP = true;
@@ -57,6 +58,18 @@ namespace DOL.GS.Commands
 					client.Out.SendMessage("Your rp flag is OFF. You will no longer gain realm points. Use '/rp on' to start gaining realm points again.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 					break;
 			}
+		}
+
+		/// <summary>
+		/// Level 40+ may toggle anywhere. Below that, /rp off works in Thidranki only,
+		/// and /rp on always works so nobody gets stuck with the flag off after leaving.
+		/// </summary>
+		public static bool CanUse(GamePlayer player, string mode)
+		{
+			if (player.Level >= 40 || mode == "on")
+				return true;
+
+			return player.CurrentRegionID == OldThidranki.RegionId || player.CurrentZone?.ID == OldThidranki.ZoneId;
 		}
 	}
 }

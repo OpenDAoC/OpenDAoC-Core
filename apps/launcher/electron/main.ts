@@ -54,6 +54,7 @@ import {
   getWindowsBtuiProcessDiagnostics,
   resolveLauncherConfigPath,
   resolveStatsPanelDll,
+  statsPanelStartExports,
   type CefWindowManifest,
   type ClientOperationProgress,
   type LiveClientVerificationProgress,
@@ -1816,6 +1817,9 @@ async function registerServiceCommands(): Promise<void> {
             statsPanelDllPath: resolveStatsPanelDll(
               config.uiOptions.statsPanelScaleEnabled,
               cefRuntime,
+            ),
+            statsPanelStartExports: statsPanelStartExports(
+              config.uiOptions.statsPanelScaleEnabled,
             ),
             allowManyInstances: launcherAutomation.allowOtherClients,
           }),

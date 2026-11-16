@@ -44,6 +44,8 @@ export interface NativeGameLaunchRequest {
   clipboardPasteEnabled?: boolean;
   /** btui_stats_panel.dll to load at startup: the resizable Stats panel. */
   statsPanelDllPath?: string;
+  /** Start exports of statsPanelDllPath to call; the Stats panel's alone when omitted. */
+  statsPanelStartExports?: string[];
   /** Lift the client's two-copies limit (tooling that runs many clients). */
   allowManyInstances?: boolean;
 }
@@ -183,9 +185,11 @@ export async function launchWindowsGameSuspended(
           api,
           process.processId,
           request.statsPanelDllPath,
+          request.statsPanelStartExports,
         );
       } catch (error) {
-        // Optional: without it the game simply keeps its stock Stats panel.
+        // Optional: without it the game keeps its stock Stats panel and
+        // character select list.
         console.warn("DAoC stats panel patch failed", error);
       }
     if (!usesEmbeddedRsaKey(request.gamePath)) {

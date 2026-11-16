@@ -1,6 +1,3 @@
-using System;
-using BlackthornLauncher;
-using DOL.Database;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Commands
@@ -32,32 +29,7 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            client.CharacterPage = page;
-
-            // DbAccountXCustomParam is already loaded via the Relation on DbAccount (AutoLoad = true).
-            // We update in-memory and save immediately on the game loop (single row — cheap).
-            // Deferring to disconnect is not safe: the player could log out and back in before
-            // the disconnect save runs, causing the next session to load the old value.
-            var existing = Array.Find(client.Account.CustomParams ?? [], p => p.KeyName == "CharacterPage");
-            if (existing != null)
-            {
-                existing.Value = page.ToString(); // setter marks Dirty = true
-                GameServer.Database.SaveObject(existing);
-            }
-            else
-            {
-                // First time this account uses /page — insert the row and extend the loaded array
-                // so SaveObjectRelations at disconnect doesn't try to INSERT it a second time.
-                var newParam = new DbAccountXCustomParam(client.Account.Name, "CharacterPage", page.ToString());
-                GameServer.Database.AddObject(newParam); // marks IsPersisted = true
-                var current = client.Account.CustomParams ?? [];
-                var extended = new DbAccountXCustomParam[current.Length + 1];
-                Array.Copy(current, extended, current.Length);
-                extended[current.Length] = newParam;
-                client.Account.CustomParams = extended;
-            }
-
-            BlackthornWebSocket.PushAccountHomeUpdate(client.Account.Name);
+            CharacterPages.Set(client, page);
 
             client.Out.SendMessage(
                 $"Character page set to {page}. When you log out and return to character selection, you will see page {page} characters.",

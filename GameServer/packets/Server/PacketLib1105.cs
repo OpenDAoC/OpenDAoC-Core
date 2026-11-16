@@ -220,7 +220,8 @@ namespace DOL.GS.PacketHandler
 						{
 							Spell sp = (Spell)sk.Item3;
 							// skill description
-							pakskill.WriteByte((byte)sp.Level); // level
+							// [BT] While bolstered, the spec level that unlocks it there (BolsterSkills).
+							pakskill.WriteByte((byte)BolsterSkills.GetTrainerRequirement(player, sp.Level)); // level
 																// tooltip
 							pakskill.WriteShort(sp.InternalIconID > 0 ? sp.InternalIconID : sp.Icon); // icon
 							pakskill.WriteByte((byte)sk.Item1); // skill page
@@ -231,7 +232,7 @@ namespace DOL.GS.PacketHandler
 						else if (sk.Item3 is Style)
 						{
 							Style st = (Style)sk.Item3;
-							pakskill.WriteByte((byte)Math.Min(GamePlayer.MAX_LEVEL, st.SpecLevelRequirement));
+							pakskill.WriteByte((byte)BolsterSkills.GetTrainerRequirement(player, Math.Min(GamePlayer.MAX_LEVEL, st.SpecLevelRequirement)));
 							// tooltip
 							pakskill.WriteShort((ushort)st.Icon);
 							pakskill.WriteByte((byte)sk.Item1);

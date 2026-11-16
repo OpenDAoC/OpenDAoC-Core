@@ -68,45 +68,15 @@ std::atomic<int> g_page_steps{};
 HWND g_subclassed{};
 overlay::TextCache g_text;
 
-// The wheel key as the keyboard reports it. DirectInput can keep keys away
-// from GetAsyncKeyState while the game has the keyboard, so a low-level hook
-// (which sees every key before DirectInput does) tracks it as well. The hook
-// only observes; it never swallows a key.
+// The wheel key as the game window's key messages report it. DirectInput can
+// keep keys away from GetAsyncKeyState while the game has the keyboard, but
+// WM_KEYDOWN/WM_KEYUP still reach the window, so WheelSubclass tracks the key
+// there. This used to be a WH_KEYBOARD_LL hook; under Wine that hook delays or
+// drops events before Wine's own DirectInput keyboard hook sees them, leaving
+// movement keys stuck in the game.
 std::atomic<int> g_hook_key{0};
 std::atomic<bool> g_hook_down{false};
-std::atomic<bool> g_hook_started{false};
 int g_logged_key{-1};
-
-LRESULT CALLBACK LowLevelKeyboard(int code, WPARAM w_param, LPARAM l_param)
-{
-    if (code == HC_ACTION)
-    {
-        const auto* key = reinterpret_cast<const KBDLLHOOKSTRUCT*>(l_param);
-        if (static_cast<int>(key->vkCode) == g_hook_key.load())
-            g_hook_down = w_param == WM_KEYDOWN || w_param == WM_SYSKEYDOWN;
-    }
-    return CallNextHookEx(nullptr, code, w_param, l_param);
-}
-
-DWORD WINAPI HookThread(void*)
-{
-    HMODULE module{};
-    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
-            GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-        reinterpret_cast<LPCWSTR>(&LowLevelKeyboard), &module);
-    HHOOK hook = SetWindowsHookExW(WH_KEYBOARD_LL, &LowLevelKeyboard, module, 0);
-    if (hook == nullptr)
-    {
-        Log(L"quickchat", L"low-level keyboard hook unavailable; using key state only");
-        return 1U;
-    }
-    MSG message{};
-    while (GetMessageW(&message, nullptr, 0, 0) > 0)
-    {
-    }
-    UnhookWindowsHookEx(hook);
-    return 0U;
-}
 
 // Virtual-key code for the configured key on the current layout.
 int ResolveKey(int key)
@@ -120,10 +90,6 @@ bool WheelKeyDown(bool focused)
 {
     const int vk = ResolveKey(g_config.key);
     g_hook_key = vk;
-    if (!g_hook_started.exchange(true))
-    {
-        if (HANDLE thread = CreateThread(nullptr, 0, &HookThread, nullptr, 0, nullptr)) CloseHandle(thread);
-    }
     if (vk != g_logged_key)
     {
         g_logged_key = vk;
@@ -206,6 +172,11 @@ LRESULT CALLBACK WheelSubclass(HWND window, UINT message, WPARAM w_param, LPARAM
         g_page_steps += GET_WHEEL_DELTA_WPARAM(w_param) > 0 ? -1 : 1;
         return 0;
     }
+    if ((message == WM_KEYDOWN || message == WM_SYSKEYDOWN || message == WM_KEYUP ||
+            message == WM_SYSKEYUP) &&
+        static_cast<int>(w_param) == g_hook_key.load())
+        g_hook_down = message == WM_KEYDOWN || message == WM_SYSKEYDOWN;
+    if (message == WM_KILLFOCUS) g_hook_down = false;
     return DefSubclassProc(window, message, w_param, l_param);
 }
 
