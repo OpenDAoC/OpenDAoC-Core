@@ -372,9 +372,8 @@ std::optional<D3DVIEWPORT9> g_full_viewport;
 std::uintptr_t g_camera{};
 Frustum g_camera_frustum;
 Frustum g_written_frustum;
-// The selected slot as last seen, on which screen.
+// The character select screen last seen open.
 std::uintptr_t g_selection_screen{};
-int g_last_selected{-1};
 
 void __cdecl OnRecordRead(std::uint32_t result, const std::uint8_t* record)
 {
@@ -983,31 +982,39 @@ void DrawBackground(const Frame& frame, const D3DVIEWPORT9& viewport, const UiAr
 using ListCommandFn = void(__thiscall*)(std::uintptr_t window, std::uintptr_t control);
 
 // As on the classic screen, choosing "Create New Character" goes straight to
-// character creation: when the player selects an empty slot, the list runs
-// the Play command, which creates for an empty slot. Only a change of
-// selection on an open screen counts, and only just after a click: the
-// screen opens with an empty list and moves the selection itself when the
-// characters arrive, which must not start creation.
-constexpr DWORD kSelectionClickWindowMs = 500U;
-DWORD g_last_click{};
+// character creation: when the player clicks an empty slot (the button goes
+// up over its row and the game has selected it), the list runs the Play
+// command, which creates for an empty slot. A click, not a change of
+// selection, so the same slot works again after cancelling out of creation
+// (it is still the selected one), and the screen moving the selection itself
+// as the characters arrive starts nothing. Only a press seen while this
+// screen is open counts.
+bool g_button_down{};
 
-void CreateOnEmptySelection(const Frame& frame)
+void CreateOnEmptySlotClick(const Frame& frame)
 {
-    const DWORD now = GetTickCount();
-    if ((GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0) g_last_click = now;
-    int selected = -1;
-    if (!ReadGame(frame.screen + kScreenSelectedOffset, &selected)) return;
+    const bool down = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
     if (frame.screen != g_selection_screen)
     {
         g_selection_screen = frame.screen;
-        g_last_selected = selected;
-        g_last_click = 0U;
+        g_button_down = false;
         return;
     }
-    if (selected == g_last_selected) return;
-    g_last_selected = selected;
-    if (g_last_click == 0U || now - g_last_click > kSelectionClickWindowMs) return;
-    if (selected < 0 || selected >= UsableSlots(frame) ||
+    const bool released = g_button_down && !down;
+    g_button_down = down;
+    if (!released) return;
+    int cursor_x{};
+    int cursor_y{};
+    int selected = -1;
+    if (!ReadGame(kUiCursorXVa, &cursor_x) || !ReadGame(kUiCursorYVa, &cursor_y) ||
+        !ReadGame(frame.screen + kScreenSelectedOffset, &selected))
+        return;
+    const float list_left = ListLeft(StageSide(CurrentArea(), frame.ui_width));
+    const float x = static_cast<float>(cursor_x);
+    const float y = static_cast<float>(cursor_y);
+    const float row = kListTop + kRowPitch * static_cast<float>(selected);
+    if (selected < 0 || selected >= UsableSlots(frame) || x < list_left || x >= list_left + kRowWidth || y < row ||
+        y >= row + kRowHeight ||
         !ReadText(frame.screen + kScreenSlotsOffset + selected * kScreenSlotStride).empty())
         return;
     std::uintptr_t vtable{};
@@ -1022,7 +1029,7 @@ void CreateOnEmptySelection(const Frame& frame)
 void __cdecl AfterFrameBegin()
 {
     const auto frame = CurrentFrame();
-    if (frame) CreateOnEmptySelection(*frame);
+    if (frame) CreateOnEmptySlotClick(*frame);
     D3DVIEWPORT9 viewport{};
     if (!frame || FAILED(frame->device->GetViewport(&viewport)) || viewport.Width == 0U ||
         viewport.Height == 0U)

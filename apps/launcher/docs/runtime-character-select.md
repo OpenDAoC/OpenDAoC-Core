@@ -38,10 +38,12 @@ panel (`docs/runtime-stats-panel-scale.md`). No client file is changed.
   (GDI, `character_select_text_win.cpp`).
   Ten rows (the classic screen had eight), a little closer together. Choosing
   "Create New Character" goes straight to character creation, as it did: when
-  the selection moves to an empty slot, the list window's command method
-  (vtable `+0x3c`, `0x5a5204`) is run with the Play control, which creates for
-  an empty slot. It only does so just after a click: the screen opens with
-  an empty list and moves the selection itself when the characters arrive.
+  the player clicks an empty slot (the button goes up over its row and the
+  game has selected it), the list window's command method (vtable `+0x3c`,
+  `0x5a5204`) is run with the Play control, which creates for an empty slot.
+  A click, not a change of selection, so the same slot works again after
+  cancelling out of creation, and the screen moving the selection itself as
+  the characters arrive starts nothing.
 - **Rested bars.** Each character gets a short purple gauge beside its
   location, cut into the scene like a groove (dark trough, lit lower lip,
   sheen), showing how full its rested pool will be when it next logs in.
