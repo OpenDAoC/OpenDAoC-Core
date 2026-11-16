@@ -20,7 +20,10 @@ Writes, next to this script:
   realm.tga     the Shrouded Isles realm screen (the knot shield), its note
                 about choosing another server painted out, upscaled twice.
   realm_emblems.tga  its emblem panels' strip (Albion, Midgard, Hibernia rows;
-                normal, highlighted, lit, pressed), as it is.
+                normal, highlighted, lit, pressed), upscaled twice like the
+                screen, RGBA: each state only where it differs from the normal
+                one (the lit emblem and its glow), with a soft edge, so no box
+                shows round it.
   realm_word.tga  "Choose Realm", which the classic screen never had, made to
                 match: Uncial Antiqua (../fonts) letters given the OPTIONS
                 strip's own metal (its colours row by row, per state), dark
@@ -278,7 +281,25 @@ def main():
     big_realm = Image.fromarray(np.clip(realm, 0, 255).astype(np.uint8)).resize(big, Image.LANCZOS)
     big_realm = big_realm.filter(ImageFilter.UnsharpMask(radius=1.2, percent=40, threshold=2))
     big_realm.quantize(colors=256, dither=Image.Dither.FLOYDSTEINBERG).save(HERE / "realm.tga")
-    shutil.copyfile(si / "chooserealm_but.TGA", HERE / "realm_emblems.tga")
+    strip = rgb(si / "chooserealm_but.TGA")
+    rgba = np.zeros(strip.shape[:2] + (4,), dtype=np.float32)
+    rgba[..., :3] = strip
+    for top, h, w in ((0, 101, 118), (101, 105, 83), (206, 105, 88)):
+        normal = strip[top:top + h, 0:w]
+        for state in range(4):
+            cell = strip[top:top + h, state * w:(state + 1) * w]
+            changed = np.abs(cell - normal).max(axis=2) > 10
+            # Drop specks: shrink by a pixel first (the soft edge grows it back).
+            changed = ~dilate(~changed, 1)
+            soft = Image.fromarray((dilate(changed, 3) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2.0))
+            alpha = np.asarray(soft, dtype=np.float32)
+            # Nothing at the cell's own edge, where filtering meets the next.
+            alpha[:2, :] = alpha[-2:, :] = 0
+            alpha[:, :2] = alpha[:, -2:] = 0
+            rgba[top:top + h, state * w:(state + 1) * w, 3] = alpha
+    big_strip = Image.fromarray(np.clip(rgba, 0, 255).astype(np.uint8), "RGBA")
+    big_strip = big_strip.resize((big_strip.width * 2, big_strip.height * 2), Image.LANCZOS)
+    big_strip.save(HERE / "realm_emblems.tga")
 
 
 if __name__ == "__main__":

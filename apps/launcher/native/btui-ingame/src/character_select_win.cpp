@@ -213,6 +213,8 @@ constexpr std::array<RealmPanel, 3> kRealmPanels = {{
     {498, 117, 83, 105, 101, 588, 188, 126, 48, 0x3ea, 0x3f1},
     {218, 117, 88, 105, 206, 96, 188, 120, 48, 0x3eb, 0x3f2},
 }};
+// The emblems strip is upscaled twice, as the screen (make_art.py).
+constexpr float kRealmEmblemScale = 2.0f;
 constexpr int kRealmQuitIcon = 0x3ec;
 constexpr int kRealmQuitLabel = 0x3ef;
 // The sky's outer strips (this share of the art each side) are stretched out
@@ -1617,8 +1619,8 @@ void __cdecl DrawRealmScreen(std::uintptr_t camera)
             if (!inside(rect) && !inside(ArtRect(panel.label_x, panel.label_y, panel.label_width, panel.label_height)))
                 continue;
             const int state = pressed ? 3 : 1;
-            const float tw = static_cast<float>(emblems.texture_width);
-            const float th = static_cast<float>(emblems.texture_height);
+            const float tw = static_cast<float>(emblems.texture_width) / kRealmEmblemScale;
+            const float th = static_cast<float>(emblems.texture_height) / kRealmEmblemScale;
             std::vector<Vertex> quad;
             AppendQuad(quad, std::round(px(rect.left)) - 0.5f, std::round(py(rect.top)) - 0.5f,
                 std::round(px(rect.right)) - 0.5f, std::round(py(rect.bottom)) - 0.5f, 0xFFFFFFFFU,
