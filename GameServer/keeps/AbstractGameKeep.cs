@@ -1028,6 +1028,7 @@ namespace DOL.GS.Keeps
 		{
 			if (Region == OldThidranki.RegionId && targetLevel > 5)
 				targetLevel = 5;
+			DBKeep.LevelChangeDueAt = null;
 
 			int previousHeight = Height;
 			int previousLevel = Level;
@@ -1154,13 +1155,11 @@ namespace DOL.GS.Keeps
 			{
 				bool targetChanged = TargetLevel != targetLevel;
 				if (targetChanged)
-				{
 					TargetLevel = targetLevel;
-					GameServer.Database.SaveObject(DBKeep);
-				}
 				if (this.Level == targetLevel)
 				{
 					StopChangeLevelTimer();
+					GameServer.Database.SaveObject(DBKeep);
 					if (this.Guild != null)
 						KeepGuildMgr.SendChangeLevelCancelledMessage(this);
 					return;
@@ -1186,6 +1185,7 @@ namespace DOL.GS.Keeps
 			}
 
 			TargetLevel = 0;
+			DBKeep.LevelChangeDueAt = null;
 			if (Level < startingLevel)
 				ChangeLevel(startingLevel);
 			else
@@ -1223,20 +1223,18 @@ namespace DOL.GS.Keeps
 		/// </summary>
 		public void StartChangeLevelTimer(bool resetElapsed = false)
 		{
-			var newinterval = CalculateTimeToChangeLevel();
-
-			if (m_changeLevelTimer.IsAlive && !resetElapsed)
+			if (resetElapsed || !DBKeep.LevelChangeDueAt.HasValue)
 			{
-				var timeelapsed = m_changeLevelTimer.Interval - m_changeLevelTimer.TimeUntilElapsed;
-				//if timer has run for more then we need, run event instantly
-				if (timeelapsed > m_changeLevelTimer.Interval)
-					newinterval = 1;
-				//change timer to the value we need
-				else if (timeelapsed < newinterval)
-					newinterval = m_changeLevelTimer.Interval - timeelapsed;
-				m_changeLevelTimer.Interval = newinterval;
-				
+				int duration = CalculateTimeToChangeLevel();
+				DBKeep.LevelChangeDueAt = DateTime.UtcNow.AddMilliseconds(duration);
+				GameServer.Database.SaveObject(DBKeep);
 			}
+
+			long remainingMilliseconds = (long)Math.Ceiling((DBKeep.LevelChangeDueAt.Value - DateTime.UtcNow).TotalMilliseconds);
+			int newinterval = remainingMilliseconds <= 0
+				? 1
+				: remainingMilliseconds >= int.MaxValue ? int.MaxValue : (int)remainingMilliseconds;
+
 			m_changeLevelTimer.Stop();
 			m_changeLevelTimer.Start(newinterval);
 		}
@@ -1248,6 +1246,7 @@ namespace DOL.GS.Keeps
 		{
 			m_changeLevelTimer.Stop();
 			m_changeLevelTimer.Interval = 1;
+			DBKeep.LevelChangeDueAt = null;
 		}
 
 		/// <summary>
@@ -1302,12 +1301,16 @@ namespace DOL.GS.Keeps
 
 			if (this.Level != TargetLevel)
 			{
-				return CalculateTimeToChangeLevel();
+				int nextInterval = CalculateTimeToChangeLevel();
+				DBKeep.LevelChangeDueAt = DateTime.UtcNow.AddMilliseconds(nextInterval);
+				GameServer.Database.SaveObject(DBKeep);
+				return nextInterval;
 			}
 			else
 			{
 				if (Guild == null)
 					TargetLevel = 0;
+				DBKeep.LevelChangeDueAt = null;
 				this.SaveIntoDatabase();
 				return 0;
 			}

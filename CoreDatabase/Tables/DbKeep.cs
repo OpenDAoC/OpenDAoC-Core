@@ -31,6 +31,7 @@ namespace DOL.Database
 		private string m_createInfo;
 		private byte m_skinType;
 		private DateTime m_capturedTime;
+		private DateTime? m_levelChangeDueAt;
 
 
 		public DbKeep()
@@ -223,6 +224,23 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_targetLevel = value;
+			}
+		}
+
+		/// <summary>
+		/// The UTC deadline for the current single-level change
+		/// </summary>
+		[DataElement(AllowDbNull = true)]
+		public DateTime? LevelChangeDueAt
+		{
+			get
+			{
+				return m_levelChangeDueAt;
+			}
+			set
+			{
+				Dirty = true;
+				m_levelChangeDueAt = value;
 			}
 		}
 
