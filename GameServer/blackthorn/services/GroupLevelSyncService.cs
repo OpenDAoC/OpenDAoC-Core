@@ -67,9 +67,7 @@ namespace DOL.GS
                 if (member is BTPlayer { HeldDownLevel: > 0 })
                     continue;
 
-                ECSGameEffect effect = EffectListService.GetEffectOnTarget(member, eEffect.DownLevel);
-                effect?.End();
-                member.DownLevelTo = 0;
+                DownLevelExitGuard.EndWhenDisengaged(member);
             }
 
             _group.SendMessageToGroupMembers("Group level sync disabled.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
@@ -114,7 +112,20 @@ namespace DOL.GS
                 DownLevelECSEffect effect = EffectListService.GetEffectOnTarget(member, eEffect.DownLevel) as DownLevelECSEffect;
                 byte current = effect == null ? (byte) 0 : member.DownLevelTo;
 
-                switch (GroupLevelSyncPolicy.Classify(current, memberTarget))
+                GroupLevelSyncPolicy.SyncAdjustment adjustment = GroupLevelSyncPolicy.Classify(current, memberTarget);
+
+                // Raising or removing a member's downlevel mid fight would lift a nearly dead
+                // character to a higher level, so it waits until nothing is fighting them.
+                if (adjustment is GroupLevelSyncPolicy.SyncAdjustment.Remove or GroupLevelSyncPolicy.SyncAdjustment.Rising &&
+                    member.IsAlive && DownLevelExitGuard.IsEngaged(member))
+                {
+                    MarkPending(member, memberTarget == 0
+                        ? "You will return to your own level once nothing is fighting you."
+                        : $"Your sync level will rise to {memberTarget} once nothing is fighting you.");
+                    continue;
+                }
+
+                switch (adjustment)
                 {
                     case GroupLevelSyncPolicy.SyncAdjustment.Remove:
                     {
@@ -131,7 +142,7 @@ namespace DOL.GS
                     }
                     case GroupLevelSyncPolicy.SyncAdjustment.Falling:
                     {
-                        if (!member.IsAlive || member.InCombatInLast(DownLevelActivationPolicy.ActiveAdjustmentCombatLockoutMilliseconds))
+                        if (!member.IsAlive || DownLevelExitGuard.IsEngaged(member))
                         {
                             MarkPending(member, memberTarget);
                             continue;
@@ -159,7 +170,7 @@ namespace DOL.GS
                         if (!member.IsAlive ||
                             member.IsCasting ||
                             member.BolsterType is not EBolsterType.None ||
-                            member.InCombatInLast(DownLevelActivationPolicy.InitialActivationCombatLockoutMilliseconds))
+                            DownLevelExitGuard.IsEngaged(member, DownLevelActivationPolicy.InitialActivationCombatLockoutMilliseconds))
                         {
                             MarkPending(member, memberTarget);
                             continue;
@@ -192,10 +203,13 @@ namespace DOL.GS
             UpdateRetryTimer();
         }
 
-        private void MarkPending(GamePlayer member, byte memberTarget)
+        private void MarkPending(GamePlayer member, byte memberTarget) =>
+            MarkPending(member, $"You will sync down to level {memberTarget} once eligible (out of combat).");
+
+        private void MarkPending(GamePlayer member, string message)
         {
             if (_pendingMembers.Add(member))
-                member.Out.SendMessage($"You will sync down to level {memberTarget} once eligible (out of combat).", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                member.Out.SendMessage(message, eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
         }
 
         private void UpdateRetryTimer()

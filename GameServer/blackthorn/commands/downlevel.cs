@@ -172,15 +172,18 @@ namespace DOL.GS.Commands
 
                 if (bolsterEffect != null)
                 {
-                    if (player.InCombatInLast(DownLevelActivationPolicy.GetCombatLockoutMilliseconds(true)))
+                    // Ending a downlevel turns a nearly dead low level character back into a
+                    // full level one, so it may not be used to escape a fight.
+                    if (DownLevelExitGuard.IsEngaged(player))
                     {
-                        client.Player.Out.SendMessage("You can not use this command whilst in combat.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        client.Player.Out.SendMessage("You can not stop your downlevel while you are in combat or a monster is after you.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                         return;
                     }
 
                     bolsterEffect.End();
                 }
 
+                DownLevelExitGuard.CancelPendingEnd(player);
                 player.DownLevelTo = 0;
                 client.Player.Out.SendMessage("Effect stopped", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 SignalQuestDirector(player, "downlevel stop");
@@ -250,11 +253,13 @@ namespace DOL.GS.Commands
 
             ECSGameEffect existingEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
             int combatLockoutMilliseconds = DownLevelActivationPolicy.GetCombatLockoutMilliseconds(existingEffect != null);
-            if (player.InCombatInLast(combatLockoutMilliseconds))
+            if (DownLevelExitGuard.IsEngaged(player, combatLockoutMilliseconds))
             {
-                client.Player.Out.SendMessage("You can not use this command whilst in combat.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                client.Player.Out.SendMessage("You can not use this command while you are in combat or a monster is after you.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 return;
             }
+
+            DownLevelExitGuard.CancelPendingEnd(player);
 
             if (existingEffect is DownLevelECSEffect dlEffect)
             {

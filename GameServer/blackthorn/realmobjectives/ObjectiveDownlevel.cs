@@ -286,10 +286,7 @@ namespace DOL.GS
                 player.Group.LevelSync.Recompute();
             }
             else
-            {
-                EffectListService.GetEffectOnTarget(player, eEffect.DownLevel)?.End();
-                player.DownLevelTo = 0;
-            }
+                DownLevelExitGuard.EndWhenDisengaged(player);
 
             player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
