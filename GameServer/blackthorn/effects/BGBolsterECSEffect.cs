@@ -85,6 +85,20 @@ namespace DOL.GS
                 lis.AddRange(projectedSpecLevels);
             }
 
+            List<string> grantedStyles = BolsterSkills.GetGrantedStyleLines(OwnerPlayer);
+            if (grantedStyles.Count > 0)
+            {
+                lis.Add("\nStyles Gained:");
+                lis.AddRange(grantedStyles);
+            }
+
+            List<string> grantedSpells = BolsterSkills.GetGrantedSpellLines(OwnerPlayer);
+            if (grantedSpells.Count > 0)
+            {
+                lis.Add("\nSpells Gained:");
+                lis.AddRange(grantedSpells);
+            }
+
             return lis;
         }
 
@@ -248,7 +262,9 @@ namespace DOL.GS
                 ApplyResistBonuses();
                 OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
                 OwnerPlayer.Out.SendCharResistsUpdate();
+                BolsterSkills.Refresh(OwnerPlayer);
                 OwnerPlayer.Out.SendUpdatePlayerSkills(true);
+                ReconcileQuickbars();
                 return;
             }
 
@@ -270,7 +286,17 @@ namespace DOL.GS
 
             OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
             OwnerPlayer.Out.SendCharResistsUpdate();
+            // Levelling or training changes the projected spec, and with it the granted styles.
+            BolsterSkills.Refresh(OwnerPlayer);
             OwnerPlayer.Out.SendUpdatePlayerSkills(true);
+            ReconcileQuickbars();
+        }
+
+        /// <summary>Loads the bolster or normal launcher quickbars to match the granted styles.</summary>
+        private void ReconcileQuickbars()
+        {
+            if (OwnerPlayer is BTPlayer player)
+                BolsterQuickbarService.Reconcile(player);
         }
 
         // What the last spell map was built from. Equipping or unequipping recalculates the bonuses, but the
@@ -297,6 +323,15 @@ namespace DOL.GS
 
         private void RebuildSpellMap()
         {
+            // In Thidranki and the Old Frontiers the projected spells are listed in the spellbook
+            // (BolsterSkills), so nothing is swapped behind the original names.
+            if (BolsterSkills.GetLiveGrantLevel(OwnerPlayer) > 0 && BolsterSkills.ListsSpells(OwnerPlayer))
+            {
+                OwnerPlayer.BolsterSpellMap = new ConcurrentDictionary<int, Spell>();
+                _spellMap = null;
+                return;
+            }
+
             List<SpellLine> lines = OwnerPlayer.GetSpellLines();
             if (SpellMapIsCurrent(lines))
                 return;
@@ -371,6 +406,8 @@ namespace DOL.GS
 
             if (OwnerPlayer != null)
             {
+                BolsterSkills.SetLive(OwnerPlayer, true);
+
                 // Cancel buff barrels and item charge buffs that count against the 2-of cap
                 OwnerPlayer.CancelBolsterSensitiveBuffs();
                 if (OwnerPlayer.Level == OwnerPlayer.BolsterLevel)
@@ -382,6 +419,7 @@ namespace DOL.GS
                     OwnerPlayer.Out.SendCharResistsUpdate();
                     if (OwnerPlayer is BTPlayer bolsterOwnerAtCap)
                         bolsterOwnerAtCap.RefreshPlayerDisplayLevelForNearbyPlayers();
+                    ReconcileQuickbars();
                     return;
                 }
                 OwnerPlayer.Out.SendMessage($"Your stats and abilities have been enhanced to that of a power greater than your own!", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
@@ -404,12 +442,18 @@ namespace DOL.GS
                 OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
                 OwnerPlayer.Out.SendCharResistsUpdate();
 
+                // Granted styles are appended to the skill list, so the bars on screen stay valid
+                // until the launcher swaps in the bolster quickbars.
+                BolsterSkills.Refresh(OwnerPlayer);
+
                 //SendUpdatePlayerSkills MUST BE CALLED before SendUpdatePlayer, otherwise quickbars will be broken
                 OwnerPlayer.Out.SendUpdatePlayerSkills(true);
                 OwnerPlayer.Out.SendUpdatePlayer();
 
                 if (OwnerPlayer is BTPlayer bolsterOwner)
                     bolsterOwner.RefreshPlayerDisplayLevelForNearbyPlayers();
+
+                ReconcileQuickbars();
             }
         }
 
@@ -418,6 +462,9 @@ namespace DOL.GS
             // Cancel buff barrels and item charge buffs when bolster ends
             OwnerPlayer.CancelBolsterSensitiveBuffs();
             OwnerPlayer.BolsterSpellMap = new ConcurrentDictionary<int, Spell>();
+            BolsterSkills.SetLive(OwnerPlayer, false);
+            // Styles the bolster quickbars point at stay listed (unusable) until the launcher swaps back.
+            BolsterSkills.Refresh(OwnerPlayer);
 
             // Release any active pets when bolster ends to prevent exploits
             if (OwnerPlayer?.ControlledBrain != null)
@@ -461,6 +508,16 @@ namespace DOL.GS
 
                 if (OwnerPlayer is BTPlayer bolsterOwner)
                     bolsterOwner.RefreshPlayerDisplayLevelForNearbyPlayers();
+
+                ReconcileQuickbars();
+            }
+            else
+            {
+                // Out of the world: a logout, or a teleport to another region. Nothing goes to the client,
+                // but the skill list must lose the granted styles before the next region's world init
+                // sends it. BTPlayer swaps the quickbars back when the new region is entered.
+                OwnerPlayer.GetAllUsableSkills(true);
+                OwnerPlayer.GetAllUsableListSpells(true);
             }
             OwnerPlayer.PlayerObjectCache.Clear();
 

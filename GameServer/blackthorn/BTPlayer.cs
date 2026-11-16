@@ -1311,6 +1311,8 @@ namespace DOL.GS
                 RealmPointSharingPolicy.PayPending(this);
                 RealmObjectiveService.PayPending(this);
                 RealmObjectiveService.SendRunningObjectives(this);
+                // Swap bolster quickbars in or out once the launcher has connected.
+                BolsterQuickbarService.OnGameEntered(this);
             }
             else if (e == GamePlayerEvent.RegionChanged)
             {
@@ -1318,6 +1320,8 @@ namespace DOL.GS
                 // and then, so what it banked for them is collected as they arrive.
                 RealmObjectiveService.PayPending(this);
                 ObjectiveDownlevel.Refresh(this);
+                // A bolster that ended while the player was between regions could not swap the quickbars.
+                BolsterQuickbarService.ReconcileSoon(this);
             }
             else if (e == GamePlayerEvent.LevelUp)
             {

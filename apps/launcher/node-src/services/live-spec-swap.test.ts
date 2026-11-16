@@ -394,3 +394,29 @@ test("panel snapshots read the INI on disk when the game bridge is not running",
     /BTUI location to "Inside DAoC"/,
   );
 });
+
+test("bolster quickbars start as a copy and swap back to the normal bars", async (t) => {
+  const f = await fixture(t);
+  const entering = { ...f.options, previousSpecSwapId: 1, newSpecSwapId: 4 };
+  await handleLiveSpecSwap(entering);
+  await handleLiveSpecSwap({ ...entering, phase: "reload" });
+  assert.equal(f.memory, spec1, "a first bolster slot copies the bars it replaces");
+  f.memory = "[Quickbar]\r\nHotkey_0=bolster-style\r\n";
+  const leaving = {
+    ...f.options,
+    previousSpecSwapId: 4,
+    newSpecSwapId: 1,
+    swapId: "c".repeat(32),
+  };
+  await handleLiveSpecSwap(leaving);
+  await handleLiveSpecSwap({ ...leaving, phase: "reload" });
+  assert.equal(f.memory, spec1);
+  assert.equal(
+    await readFile(f.slot(4), "utf8"),
+    "[Quickbar]\r\nHotkey_0=bolster-style\r\n",
+  );
+  await assert.rejects(
+    handleLiveSpecSwap({ ...f.options, newSpecSwapId: 10 }),
+    /Invalid live spec slots/,
+  );
+});

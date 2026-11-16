@@ -281,6 +281,14 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false)]
         public int AutoTrinketFlags { get; set; }
 
+        /// <summary>
+        /// [BT] The launcher quickbar slot the client currently holds when it is a bolster one
+        /// (Thidranki 4-6, Old Frontiers 7-9, by spec); 0 while the normal bars are loaded.
+        /// See <see cref="DOL.GS.BolsterQuickbarService"/>.
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+        public int BolsterQuickbarSlot { get; set; }
+
         [DataElement(AllowDbNull = false)]
         public DateTime LastFSMReset
         {

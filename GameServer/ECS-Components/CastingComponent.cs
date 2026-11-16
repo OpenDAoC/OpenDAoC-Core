@@ -195,6 +195,14 @@ namespace DOL.GS
                 // Casting releases siege equipment, the same as entering melee.
                 player.SiegeWeapon?.ReleaseControl();
 
+                // [BT] A spell granted by bolster stays listed until the launcher swaps the bolster
+                // quickbars out, but only casts while the bolster is live.
+                if (!BolsterSkills.CanCast(player, spell, spellLine))
+                {
+                    player.Out.SendMessage($"You need your bolster to cast {spell.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
+
                 var spellMap = player.BolsterSpellMap;
                 if (player.Bolstered && spellMap != null && spellMap.TryGetValue(spell.ID, out Spell bolsteredSpell))
                 {

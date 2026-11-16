@@ -114,6 +114,14 @@ namespace DOL.GS.PacketHandler.Client.v168
             }
             else if (sk is Style style)
             {
+                // [BT] A style granted by bolster stays listed until the launcher swaps the bolster
+                // quickbars out, but only works while the bolster is live.
+                if (!BolsterSkills.CanUse(player, style))
+                {
+                    player.Out.SendMessage($"You need your bolster to use {style.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
                 if (player.styleComponent.AwaitingBackupInput && Properties.ALLOW_AUTO_BACKUP_STYLES)
                 {
                     player.styleComponent.AwaitingBackupInput = false;

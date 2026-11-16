@@ -25,6 +25,11 @@ export interface LiveSpecSwapOptions extends LiveSpecSwapRequest {
 }
 const pending = new Map<string, Promise<unknown>>();
 
+// Slots 1-3 hold the specs' bars; 4-6 and 7-9 the same specs' bolster bars
+// (Thidranki, Old Frontiers), swapped in by the server while bolstered.
+export const MAX_QUICKBAR_SLOT = 9;
+const FIRST_BOLSTER_SLOT = 4;
+
 // A fresh slot keeps the player's windows/settings but has no inherited bars.
 // GroupSize=10 makes the native loader clear all 100 positions on all 3 bars.
 export function emptyQuickbars(source: Buffer): Buffer {
@@ -54,7 +59,7 @@ export async function handleLiveSpecSwap(
     throw new Error("Invalid live spec swap identity.");
   if (
     ![options.previousSpecSwapId, options.newSpecSwapId].every(
-      (id) => Number.isInteger(id) && id >= 1 && id <= 5,
+      (id) => Number.isInteger(id) && id >= 1 && id <= MAX_QUICKBAR_SLOT,
     ) ||
     options.previousSpecSwapId === options.newSpecSwapId
   )
@@ -151,7 +156,14 @@ async function run(options: LiveSpecSwapOptions, file: string): Promise<void> {
       processId: options.processId,
       phase: "prepared",
       outgoing: outgoing.toString("base64"),
-      incoming: (incoming ?? emptyQuickbars(outgoing)).toString("base64"),
+      // Bolster bars start as a copy of the bars they replace: the server only
+      // appends the styles a bolster grants, so every existing entry stays valid.
+      incoming: (
+        incoming ??
+        (options.newSpecSwapId >= FIRST_BOLSTER_SLOT
+          ? outgoing
+          : emptyQuickbars(outgoing))
+      ).toString("base64"),
     };
     await writeJournal();
     return;

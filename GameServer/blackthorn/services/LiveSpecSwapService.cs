@@ -18,10 +18,17 @@ namespace DOL.GS
         public static void Begin(BTPlayer player, int target)
         {
             Sessions.TryGetValue(player, out var session);
-            if (session == null || session.Status == "complete" || session.Status == "aborted" ||
+            if (session != null && session.QuickbarsOnly && session.IsInFlight(DateTime.UtcNow))
+            {
+                Tell(player, "Your quickbars are still being switched. Try again in a moment.");
+                return;
+            }
+            if (session == null || session.QuickbarsOnly || session.Status == "complete" || session.Status == "aborted" ||
                 (session.Status == "prepared" && DateTime.UtcNow > session.Deadline))
             {
-                session = new LiveSpecSwapSession(SpecSwapService.NormalizeSpecSwapId(player.DBCharacter.SpecSwapId), target, DateTime.UtcNow);
+                // With bolster quickbars loaded, the swap moves between the bolster bars of each spec.
+                session = new LiveSpecSwapSession(SpecSwapService.NormalizeSpecSwapId(player.DBCharacter.SpecSwapId), target,
+                    BolsterQuickbarService.GetCurrentSlot(player), BolsterQuickbarService.GetSlotForSpec(player, target), false, DateTime.UtcNow);
                 Sessions.Remove(player);
                 Sessions.Add(player, session);
             }
@@ -29,6 +36,26 @@ namespace DOL.GS
                 ? "Retrying the quickbar reload for your pending spec swap."
                 : "Saving quickbars through the launcher. Your spec will change when it is ready. If nothing happens, update and restart the launcher.");
             _ = Notify(player, session);
+        }
+
+        /// <summary>
+        /// Swaps only the quickbars, between two launcher slots (<see cref="BolsterQuickbarService"/>).
+        /// Called on the game loop.
+        /// </summary>
+        public static void BeginQuickbars(BTPlayer player, int previousSlot, int targetSlot)
+        {
+            if (HasSwapInFlight(player))
+                return;
+
+            var session = new LiveSpecSwapSession(previousSlot, targetSlot, previousSlot, targetSlot, true, DateTime.UtcNow);
+            Sessions.Remove(player);
+            Sessions.Add(player, session);
+            _ = Notify(player, session);
+        }
+
+        public static bool HasSwapInFlight(BTPlayer player)
+        {
+            return player != null && Sessions.TryGetValue(player, out var session) && session.IsInFlight(DateTime.UtcNow);
         }
 
         private static async Task Notify(BTPlayer player, LiveSpecSwapSession session)
@@ -39,12 +66,21 @@ namespace DOL.GS
                     BlackthornWebSocket.GetPlayerToken(player), new SpecSwapUpdateMessage
                     {
                         SwapId = session.Id, CharacterName = player.Name,
-                        PreviousSpecSwapId = session.Previous, NewSpecSwapId = session.Target
+                        PreviousSpecSwapId = session.PreviousSlot, NewSpecSwapId = session.TargetSlot
                     });
                 if (!sent) throw new InvalidOperationException("No connected launcher.");
             }
             catch (Exception error)
             {
+                if (session.QuickbarsOnly)
+                {
+                    GameLoopService.Instance.Post(_ =>
+                    {
+                        session.Abort("No connected launcher.");
+                        BolsterQuickbarService.OnSwapFailed(player, session, true);
+                    }, 0);
+                    return;
+                }
                 Log.Warn("Could not deliver live spec swap request", error);
                 GameLoopService.Instance.Post(_ => Tell(player, "The launcher is unavailable. Reconnect it and request the swap again."), 0);
             }
@@ -55,27 +91,50 @@ namespace DOL.GS
             if (!Sessions.TryGetValue(player, out var session) || session.Id != id)
                 return new LiveSpecSwapReply { Status = "obsolete", Error = "This spec swap is no longer pending." };
             if (phase == "abort")
-                session.Abort("The launcher could not save your quickbars. Update the launcher and try again.");
+                session.Abort(session.QuickbarsOnly
+                    ? "The launcher could not save your quickbars."
+                    : "The launcher could not save your quickbars. Update the launcher and try again.");
             else if (phase == "commit")
             {
-                session.Commit(DateTime.UtcNow, SpecSwapService.NormalizeSpecSwapId(player.DBCharacter.SpecSwapId), () =>
+                if (session.QuickbarsOnly)
                 {
-                    if (!SpecSwapService.TryValidateSwap(player, session.Target, out string error)) return error;
-                    try
+                    session.Commit(DateTime.UtcNow, BolsterQuickbarService.GetCurrentSlot(player), () =>
                     {
-                        return player.TryActivateSpecWithoutLogout(session.Target, out error) ? null : error;
-                    }
-                    catch (Exception exception)
+                        BolsterQuickbarService.SetLoadedSlot(player, session.TargetSlot);
+                        return null;
+                    });
+                }
+                else
+                {
+                    session.Commit(DateTime.UtcNow, SpecSwapService.NormalizeSpecSwapId(player.DBCharacter.SpecSwapId), () =>
                     {
-                        Log.Error("Live spec swap activation failed", exception);
-                        return "The spec could not be activated.";
-                    }
-                });
+                        if (!SpecSwapService.TryValidateSwap(player, session.Target, out string error)) return error;
+                        try
+                        {
+                            if (!player.TryActivateSpecWithoutLogout(session.Target, out error))
+                                return error;
+                            BolsterQuickbarService.SetLoadedSlot(player, session.TargetSlot);
+                            return null;
+                        }
+                        catch (Exception exception)
+                        {
+                            Log.Error("Live spec swap activation failed", exception);
+                            return "The spec could not be activated.";
+                        }
+                    });
+                }
                 if ((session.Status == "committed" || session.Status == "aborted") && player.Client?.ClientState == GameClient.eClientState.Playing)
                 {
                     if (!session.SkillsSent)
                     {
-                        player.RefreshAfterSpecSwap();
+                        if (session.QuickbarsOnly)
+                        {
+                            // Swapping back to the normal bars releases the styles kept for the bolster bars.
+                            BolsterSkills.Refresh(player);
+                            player.Out.SendUpdatePlayerSkills(true);
+                        }
+                        else
+                            player.RefreshAfterSpecSwap();
                         session.SkillsSent = true;
                     }
                     // This travels behind the new skill lists on the game TCP
@@ -86,16 +145,39 @@ namespace DOL.GS
             else if (phase == "complete" && session.Status == "committed")
             {
                 session.Complete();
-                player.WebSocket?.SendPlayerInfo();
-                Tell(player, $"You switched to spec swap #{session.Target}.");
+                if (session.QuickbarsOnly)
+                {
+                    Tell(player, BolsterQuickbarService.IsBolsterSlot(session.TargetSlot)
+                        ? $"Your {BolsterQuickbarService.DescribeSlot(session.TargetSlot)} quickbars are loaded. They hold the styles and spells your bolster grants."
+                        : "Your normal quickbars are restored.");
+                    // The player may have moved on while the launcher worked.
+                    BolsterQuickbarService.Reconcile(player);
+                }
+                else
+                {
+                    player.WebSocket?.SendPlayerInfo();
+                    Tell(player, $"You switched to spec swap #{session.Target}.");
+                }
             }
-            if (session.Status == "aborted") Tell(player, session.Error);
+            if (session.Status == "aborted")
+            {
+                if (session.QuickbarsOnly)
+                    BolsterQuickbarService.OnSwapFailed(player, session, false);
+                else
+                    Tell(player, session.Error);
+            }
             return new LiveSpecSwapReply { Status = session.Status, Error = session.Error };
         }
 
         public static bool RetryPending(BTPlayer player)
         {
             if (!Sessions.TryGetValue(player, out var session) || session.Status != "committed") return false;
+            if (session.QuickbarsOnly)
+            {
+                Tell(player, "Retrying the quickbar reload for your bolster quickbars.");
+                _ = Notify(player, session);
+                return true;
+            }
             Begin(player, session.Target);
             return true;
         }

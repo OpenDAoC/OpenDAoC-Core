@@ -731,6 +731,12 @@ namespace DOL.GS.ServerProperties
         public static bool BOLSTER_SCALE_ITEM_SPELLS;
 
         /// <summary>
+        /// [BT] Grant styles and spells from the bolster-projected spec level (Thidranki, Old Frontiers).
+        /// </summary>
+        [ServerProperty("blackthorn", "bolster_grants_skills", "List the styles and spells of bolstered players' projected spec levels in Thidranki and Old Frontiers, on separate launcher quickbars, instead of swapping spells behind their names", true)]
+        public static bool BOLSTER_GRANTS_SKILLS;
+
+        /// <summary>
         /// Sets the disabled commands for the server split by ;
         /// </summary>
         [ServerProperty("server", "disabled_commands", "Serialized list of disabled commands separated by semi-colon, example /realm;/toon;/quit", "")]

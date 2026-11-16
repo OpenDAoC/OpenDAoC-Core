@@ -75,7 +75,9 @@ namespace DOL.GS.Commands
 
                 report.AppendLine(row.IsUpgraded
                     ? $"  {row.Spell.Name} [ID {row.Spell.ID}, Lv {row.Spell.Level}] -> {row.UpgradedSpell.Name} [ID {row.UpgradedSpell.ID}, Lv {row.UpgradedSpell.Level}]"
-                    : $"  {row.Spell.Name} [ID {row.Spell.ID}, Lv {row.Spell.Level}] -> no upgrade");
+                    : row.Granted
+                        ? $"  {row.Spell.Name} [ID {row.Spell.ID}, Lv {row.Spell.Level}] (granted by bolster)"
+                        : $"  {row.Spell.Name} [ID {row.Spell.ID}, Lv {row.Spell.Level}] -> no upgrade");
             }
 
             player.Out.SendMessage(report.ToString(), eChatType.CT_Staff, eChatLoc.CL_PopupWindow);
@@ -90,14 +92,14 @@ namespace DOL.GS.Commands
                 foreach (Skill skill in skills)
                 {
                     if (skill is Spell spell)
-                        TryAddRow(rowsBySpellId, line, spell, spellMap);
+                        TryAddRow(player, rowsBySpellId, line, spell, spellMap);
                 }
             }
 
             foreach ((Skill skill, Skill lineSkill) in player.GetAllUsableSkills(true))
             {
                 if (skill is Spell spell && lineSkill is SpellLine line)
-                    TryAddRow(rowsBySpellId, line, spell, spellMap);
+                    TryAddRow(player, rowsBySpellId, line, spell, spellMap);
             }
 
             return rowsBySpellId.Values
@@ -108,16 +110,16 @@ namespace DOL.GS.Commands
                 .ToList();
         }
 
-        private static void TryAddRow(Dictionary<int, BolsterSpellReportRow> rowsBySpellId, SpellLine line, Spell spell, Dictionary<int, Spell> spellMap)
+        private static void TryAddRow(GamePlayer player, Dictionary<int, BolsterSpellReportRow> rowsBySpellId, SpellLine line, Spell spell, Dictionary<int, Spell> spellMap)
         {
             if (rowsBySpellId.ContainsKey(spell.ID))
                 return;
 
             spellMap.TryGetValue(spell.ID, out Spell upgradedSpell);
-            rowsBySpellId.Add(spell.ID, new BolsterSpellReportRow(line.Name, spell, upgradedSpell));
+            rowsBySpellId.Add(spell.ID, new BolsterSpellReportRow(line.Name, spell, upgradedSpell, BolsterSkills.IsGranted(player, spell, line)));
         }
 
-        private sealed record BolsterSpellReportRow(string LineName, Spell Spell, Spell UpgradedSpell)
+        private sealed record BolsterSpellReportRow(string LineName, Spell Spell, Spell UpgradedSpell, bool Granted)
         {
             public bool IsUpgraded => UpgradedSpell != null && UpgradedSpell.ID != Spell.ID;
         }

@@ -7,18 +7,51 @@ namespace DOL.GS
     public sealed class LiveSpecSwapSession
     {
         public string Id { get; } = Guid.NewGuid().ToString("N");
+
+        /// <summary>
+        /// What <see cref="Commit"/> checks is still current: the spec id for a spec swap, the
+        /// launcher quickbar slot for a quickbar-only swap.
+        /// </summary>
         public int Previous { get; }
         public int Target { get; }
+
+        /// <summary>
+        /// The launcher quickbar slots saved and loaded. Equal to the spec ids unless bolster
+        /// quickbars are involved (<see cref="BolsterQuickbarService"/>).
+        /// </summary>
+        public int PreviousSlot { get; }
+        public int TargetSlot { get; }
+
+        /// <summary>Only the quickbars change; the build stays as it is.</summary>
+        public bool QuickbarsOnly { get; }
+
+        public DateTime Created { get; }
         public DateTime Deadline { get; }
         public string Status { get; private set; } = "prepared";
         public string Error { get; private set; }
         public bool SkillsSent { get; set; }
 
         public LiveSpecSwapSession(int previous, int target, DateTime now)
+            : this(previous, target, previous, target, false, now)
+        {
+        }
+
+        public LiveSpecSwapSession(int previous, int target, int previousSlot, int targetSlot, bool quickbarsOnly, DateTime now)
         {
             Previous = previous;
             Target = target;
+            PreviousSlot = previousSlot;
+            TargetSlot = targetSlot;
+            QuickbarsOnly = quickbarsOnly;
+            Created = now;
             Deadline = now.AddSeconds(30);
+        }
+
+        /// <summary>Whether the launcher may still be working on this session.</summary>
+        public bool IsInFlight(DateTime now)
+        {
+            return Status == "prepared" ? now <= Deadline
+                : Status == "committed" && now <= Created.AddSeconds(90);
         }
 
         public string Commit(DateTime now, int current, Func<string> activate)
