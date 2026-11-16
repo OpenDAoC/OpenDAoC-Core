@@ -118,7 +118,9 @@ namespace DOL.GS.PacketHandler
 			{
 				pak.WriteIntLowEndian(enableRealmSwitcherBit); // 0x01 & 0x02 are flags.
 				pak.WriteIntLowEndian(0);
-				pak.WriteIntLowEndian(0);
+				// Read by the client but never used: the page shown, for the
+				// launcher's character select patch.
+				pak.WriteIntLowEndian(CharacterPages.OverviewWord(m_gameClient));
 				pak.WriteIntLowEndian(0);
 
 				for (int i = firstSlot; i <= lastSlot; i++)

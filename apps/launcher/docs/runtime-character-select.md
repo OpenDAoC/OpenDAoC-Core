@@ -44,6 +44,20 @@ panel (`docs/runtime-stats-panel-scale.md`). No client file is changed.
   A click, not a change of selection, so the same slot works again after
   cancelling out of creation, and the screen moving the selection itself as
   the characters arrive starts nothing.
+- **Pages.** Blackthorn has two pages of ten characters per realm (the
+  account's `CharacterPage`, also set by `/page` and the launcher). "Page 1
+  Page 2" above the list shows the page in red; clicking the other page
+  switches to it on the spot. The overview request (`0x4296ff`) writes its
+  realm byte with `call 0x42c16c` at `0x429791`; that call is hooked, and on
+  a switch the request also carries `0x50` and the page, which the server
+  (`CharacterOverviewRequestHandler`, `CharacterPages.Set`) saves before it
+  answers. The screen is then closed with result 5 (`+0x1288`), which the
+  pregame loop answers by opening it again and requesting the list. The
+  overview header's third int, which the client stores at `0xf96760` and
+  never reads, carries the page shown: `0x5047` in the high half, the page
+  count and the page in the low bytes. A server without it shows no labels.
+- Clicks the patch acts on (an empty slot, a page) count only while the game's
+  window is in front.
 - **Rested bars.** Each character gets a short purple gauge beside its
   location, cut into the scene like a groove (dark trough, lit lower lip,
   sheen), showing how full its rested pool will be when it next logs in.

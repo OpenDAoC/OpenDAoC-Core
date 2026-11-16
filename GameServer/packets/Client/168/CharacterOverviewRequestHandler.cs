@@ -112,6 +112,15 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 			//string accountName = packet.Readstring(24);
 			byte realm = (byte)packet.ReadByte();
+
+			// The launcher's character select patch asks for another page of
+			// characters by adding a marker and the page after the realm.
+			if (packet.Length - packet.Position >= 2 && packet.ReadByte() == CharacterPages.RequestMarker)
+			{
+				int page = packet.ReadByte();
+				if (CharacterPages.IsValid(page) && page != client.CharacterPage)
+					CharacterPages.Set(client, page);
+			}
 			bool hasSwornRealm = RealmStandingService.TryGetSwornRealm(client, out eRealm swornRealm);
 			if (realm == 0)
 			{

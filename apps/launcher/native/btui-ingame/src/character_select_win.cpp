@@ -27,6 +27,23 @@ namespace
 // The character overview handler 0x4180c2 reads each record with
 // `call 0x417f0f` (record in EAX, packet reader in EBX; AL = success).
 constexpr std::uintptr_t kRecordReadCallVa = 0x004181c1U;
+// Character pages (Blackthorn: two pages of ten slots per realm). The overview
+// request (0x4296ff, sent whenever character select opens) writes its realm
+// byte with `call 0x42c16c` (the packet writer in EAX, the byte on the stack)
+// at 0x429791; after it, a page switch appends kPageRequestMarker and the
+// page. The server reports the page shown in the overview header's third
+// int, which the client stores at 0xf96760 and never reads: kPageWordMarker
+// in the high half, the page count and the page in the low bytes.
+constexpr std::uintptr_t kRequestRealmWriteCallVa = 0x00429791U;
+constexpr std::uintptr_t kPacketWriteByteVa = 0x0042c16cU;
+constexpr std::uintptr_t kPacketWriterVa = 0x0099e040U;
+constexpr std::uintptr_t kPageWordVa = 0x00f96760U;
+constexpr std::uint32_t kPageWordMarker = 0x5047U;
+constexpr std::uint8_t kPageRequestMarker = 0x50U;
+// The screen's tick hands +0x1288 to the pregame loop; 5 closes character
+// select, and the loop opens it again at once, requesting the list anew.
+constexpr std::uintptr_t kScreenResultOffset = 0x1288U;
+constexpr int kScreenReopen = 5;
 constexpr std::uintptr_t kRecordReadVa = 0x00417f0fU;
 // The character select frame 0x5a419f: `call 0x65c380` (thiscall, one
 // argument) starts the frame, the camera draws the 3D scene, `call 0x575ff7`
@@ -224,6 +241,10 @@ constexpr int kRealmSkyColumns = 16;
 constexpr int kOffScreen = -4000;
 
 // The list, down the left as on the classic screen: ten rows (it had eight).
+// "Page 1  Page 2" above the list: top, gap between labels, text size.
+constexpr float kPagesTop = 16.0f;
+constexpr float kPagesGap = 22.0f;
+constexpr float kPagesTextSize = 16.0f;
 constexpr float kListLeft = 16.0f;
 constexpr float kListTop = 54.0f;
 constexpr float kRowPitch = 67.0f;
@@ -359,6 +380,10 @@ struct RestedPool
 // By character name, from the latest overview.
 std::map<std::string, RestedPool> g_rested;
 std::uintptr_t g_record_read = kRecordReadVa;
+std::uintptr_t g_packet_write_byte = kPacketWriteByteVa;
+// The page the next overview request asks for (0: none).
+volatile int g_pending_page{};
+LogFunction g_log{};
 std::uintptr_t g_frame_begin = kFrameBeginVa;
 std::uintptr_t g_ui_pass_begin = kUiPassBeginVa;
 std::uintptr_t g_ui_pass_end = kUiPassEndVa;
@@ -445,6 +470,61 @@ void WriteGame(std::uintptr_t address, const T& value)
     {
     }
 }
+
+// After the request's realm byte is written: a page switch adds its marker
+// and page, written straight into the packet buffer (the writer: buffer +4,
+// capacity +8, length +0xc).
+void __cdecl AppendPageRequest(std::uint32_t written)
+{
+    const int page = g_pending_page;
+    g_pending_page = 0;
+    if ((written & 0xffU) == 0U || page <= 0) return;
+    std::uintptr_t buffer{};
+    std::uint32_t capacity{};
+    std::uint32_t length{};
+    if (!ReadGame(kPacketWriterVa + 4U, &buffer) || buffer == 0U || !ReadGame(kPacketWriterVa + 8U, &capacity) ||
+        !ReadGame(kPacketWriterVa + 0xcU, &length) || length + 2U > capacity)
+        return;
+    const std::array<std::uint8_t, 2> bytes = {kPageRequestMarker, static_cast<std::uint8_t>(page)};
+    WriteGame(buffer + length, bytes);
+    WriteGame(kPacketWriterVa + 0xcU, length + 2U);
+    if (g_log) g_log(page == 1 ? L"Character select: asked for page 1." : L"Character select: asked for page 2.");
+}
+
+// Replaces `call 0x42c16c` (writer in EAX, one byte argument, ret 4): writes
+// the realm, then any page; AL (written or not) is kept.
+__declspec(naked) void RequestRealmWriteStub()
+{
+    __asm
+    {
+        push dword ptr [esp + 4]
+        call dword ptr [g_packet_write_byte]
+        pushad
+        push eax
+        call AppendPageRequest
+        add esp, 4
+        popad
+        ret 4
+    }
+}
+
+// The page shown and the page count, if the server reports them.
+bool CurrentPages(int* page, int* count)
+{
+    std::uint32_t word{};
+    if (!ReadGame(kPageWordVa, &word) || (word >> 16U) != kPageWordMarker) return false;
+    *count = static_cast<int>((word >> 8U) & 0xffU);
+    *page = static_cast<int>(word & 0xffU);
+    return *count > 1 && *page >= 1 && *page <= *count;
+}
+
+// A page label's left and right edge, in UI pixels.
+struct PageLabel
+{
+    float left;
+    float right;
+};
+
 
 void AppendQuad(std::vector<Vertex>& vertices, float left, float top, float right, float bottom,
     D3DCOLOR colour, float u0 = 0.0f, float v0 = 0.0f, float u1 = 1.0f, float v1 = 1.0f)
@@ -990,10 +1070,33 @@ using ListCommandFn = void(__thiscall*)(std::uintptr_t window, std::uintptr_t co
 // as the characters arrive starts nothing. Only a press seen while this
 // screen is open counts.
 bool g_button_down{};
+// The page labels as last drawn, in UI pixels (left, right), and their row.
+std::array<PageLabel, 4> g_page_labels{};
+int g_page_label_count{};
 
-void CreateOnEmptySlotClick(const Frame& frame)
+void RunListCommand(const Frame& frame, std::uintptr_t control_offset)
 {
-    const bool down = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+    std::uintptr_t vtable{};
+    std::uintptr_t command{};
+    std::uintptr_t control{};
+    if (!ReadGame(frame.list, &vtable) || !ReadGame(vtable + kListCommandVtableOffset, &command) ||
+        command != kListCommandVa || !ReadGame(frame.list + control_offset, &control) || control == 0U)
+        return;
+    reinterpret_cast<ListCommandFn>(command)(frame.list, control);
+}
+
+// The left button as the game sees it: down only while the game's window is
+// in front (GetAsyncKeyState reports clicks anywhere on the desktop).
+bool GameButtonDown()
+{
+    std::uintptr_t handle{};
+    if (!ReadGame(kGameWindowVa, &handle) || reinterpret_cast<HWND>(handle) != GetForegroundWindow()) return false;
+    return (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+}
+
+void OnListClick(const Frame& frame)
+{
+    const bool down = GameButtonDown();
     if (frame.screen != g_selection_screen)
     {
         g_selection_screen = frame.screen;
@@ -1005,31 +1108,41 @@ void CreateOnEmptySlotClick(const Frame& frame)
     if (!released) return;
     int cursor_x{};
     int cursor_y{};
-    int selected = -1;
-    if (!ReadGame(kUiCursorXVa, &cursor_x) || !ReadGame(kUiCursorYVa, &cursor_y) ||
-        !ReadGame(frame.screen + kScreenSelectedOffset, &selected))
-        return;
-    const float list_left = ListLeft(StageSide(CurrentArea(), frame.ui_width));
+    if (!ReadGame(kUiCursorXVa, &cursor_x) || !ReadGame(kUiCursorYVa, &cursor_y)) return;
     const float x = static_cast<float>(cursor_x);
     const float y = static_cast<float>(cursor_y);
+
+    // A page label: ask for that page, and have the screen open again.
+    int page{};
+    int count{};
+    if (CurrentPages(&page, &count) && y >= kPagesTop && y < kPagesTop + kPagesTextSize * 1.6f)
+    {
+        for (int i = 0; i < std::min(count, g_page_label_count); ++i)
+        {
+            if (x < g_page_labels[i].left || x >= g_page_labels[i].right || i + 1 == page) continue;
+            g_pending_page = i + 1;
+            WriteGame(frame.screen + kScreenResultOffset, kScreenReopen);
+            if (g_log) g_log(L"Character select: page label clicked.");
+            return;
+        }
+    }
+
+    // An empty slot: straight to creation.
+    int selected = -1;
+    if (!ReadGame(frame.screen + kScreenSelectedOffset, &selected)) return;
+    const float list_left = ListLeft(StageSide(CurrentArea(), frame.ui_width));
     const float row = kListTop + kRowPitch * static_cast<float>(selected);
     if (selected < 0 || selected >= UsableSlots(frame) || x < list_left || x >= list_left + kRowWidth || y < row ||
         y >= row + kRowHeight ||
         !ReadText(frame.screen + kScreenSlotsOffset + selected * kScreenSlotStride).empty())
         return;
-    std::uintptr_t vtable{};
-    std::uintptr_t command{};
-    std::uintptr_t play{};
-    if (!ReadGame(frame.list, &vtable) || !ReadGame(vtable + kListCommandVtableOffset, &command) ||
-        command != kListCommandVa || !ReadGame(frame.list + kPlayControlOffset, &play) || play == 0U)
-        return;
-    reinterpret_cast<ListCommandFn>(command)(frame.list, play);
+    RunListCommand(frame, kPlayControlOffset);
 }
 
 void __cdecl AfterFrameBegin()
 {
     const auto frame = CurrentFrame();
-    if (frame) CreateOnEmptySlotClick(*frame);
+    if (frame) OnListClick(*frame);
     D3DVIEWPORT9 viewport{};
     if (!frame || FAILED(frame->device->GetViewport(&viewport)) || viewport.Width == 0U ||
         viewport.Height == 0U)
@@ -1264,6 +1377,41 @@ void BuildOverlay(const Frame& frame, const D3DVIEWPORT9& viewport, const D3DVIE
             AppendGauge(text_list.plain, gauge_left, bar_top, gauge_left + std::round(kBarWidth * scale_x),
                 std::max(bar_top + 3.0f, pixel_y(row + kBarTop + kBarHeight)),
                 static_cast<float>(rested->second.full) / kRestedFull, shadow);
+        }
+    }
+
+    // "Page 1  Page 2" above the list: the page shown in red, as the selected
+    // character, the other gold under the cursor.
+    {
+        int page{};
+        int count{};
+        g_page_label_count = 0;
+        if (CurrentPages(&page, &count))
+        {
+            float ui_x = list_left;
+            for (int i = 0; i < std::min(count, static_cast<int>(g_page_labels.size())); ++i)
+            {
+                const auto label = character_select_text::Render(frame.device, L"Page " + std::to_wstring(i + 1),
+                    character_select_text::Face::Name, static_cast<int>(std::round(kPagesTextSize * scale_y)),
+                    static_cast<int>(std::round(200.0f * scale_x)));
+                if (label.texture == nullptr) break;
+                const float ui_width = static_cast<float>(label.width) / scale_x;
+                g_page_labels[i] = {ui_x, ui_x + ui_width};
+                ++g_page_label_count;
+                const bool over = cursor_x >= ui_x && cursor_x < ui_x + ui_width && cursor_y >= kPagesTop &&
+                    cursor_y < kPagesTop + kPagesTextSize * 1.6f;
+                const D3DCOLOR colour = i + 1 == page ? kSelectedColour : over ? kHoverColour : kTextColour;
+                const float left = pixel_x(ui_x);
+                const float top = pixel_y(kPagesTop);
+                const float right = left + static_cast<float>(label.width);
+                const float bottom = top + static_cast<float>(label.height);
+                std::vector<Vertex> vertices;
+                AppendQuad(vertices, left + shadow - 0.5f, top + shadow - 0.5f, right + shadow - 0.5f,
+                    bottom + shadow - 0.5f, kShadowColour);
+                AppendQuad(vertices, left - 0.5f, top - 0.5f, right - 0.5f, bottom - 0.5f, colour);
+                text_list.textured.emplace_back(label.texture, std::move(vertices));
+                ui_x += ui_width + kPagesGap;
+            }
         }
     }
 
@@ -1747,9 +1895,11 @@ bool PatchImport(std::uintptr_t slot, const void* function, GetCursorPosFn* prev
 
 bool Install(LogFunction log)
 {
+    g_log = log;
     if (!IsCallTo(kRecordReadCallVa, kRecordReadVa) || !IsCallTo(kFrameBeginCallVa, kFrameBeginVa) ||
         !IsCallTo(kUiPassBeginCallVa, kUiPassBeginVa) || !IsCallTo(kUiPassEndCallVa, kUiPassEndVa) ||
-        !HasBytes(kListDrawVa, kListDrawBytes) || !IsCallTo(kRealmFrameEndCallVa, kFrameEndVa))
+        !HasBytes(kListDrawVa, kListDrawBytes) || !IsCallTo(kRealmFrameEndCallVa, kFrameEndVa) ||
+        !IsCallTo(kRequestRealmWriteCallVa, kPacketWriteByteVa))
     {
         log(L"Character select: unexpected game code; not installed.");
         return false;
@@ -1760,7 +1910,8 @@ bool Install(LogFunction log)
         !PatchCall(kUiPassBeginCallVa, reinterpret_cast<const void*>(&UiPassBeginStub)) ||
         !PatchCall(kUiPassEndCallVa, reinterpret_cast<const void*>(&UiPassEndStub)) ||
         !PatchCall(kListDrawVa, reinterpret_cast<const void*>(&ListDrawStub)) ||
-        !PatchCall(kRealmFrameEndCallVa, reinterpret_cast<const void*>(&RealmFrameEndStub)))
+        !PatchCall(kRealmFrameEndCallVa, reinterpret_cast<const void*>(&RealmFrameEndStub)) ||
+        !PatchCall(kRequestRealmWriteCallVa, reinterpret_cast<const void*>(&RequestRealmWriteStub)))
     {
         log(L"Character select: could not patch the game.");
         return false;
