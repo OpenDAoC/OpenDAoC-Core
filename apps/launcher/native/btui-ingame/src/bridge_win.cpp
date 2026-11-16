@@ -1503,87 +1503,35 @@ DWORD WINAPI ClipboardPasteWorkerThread(void*)
     }
 }
 
-LRESULT CALLBACK ClipboardPasteKeyboardHook(
-    int code, WPARAM w_param, LPARAM l_param)
+// Ctrl+V is detected from the game window's own WM_KEYDOWN, never from a
+// WH_KEYBOARD_LL hook. Under Wine a low-level hook sits in front of Wine's
+// DirectInput keyboard hook in the same process; whenever the hook thread is
+// late answering (it used to poll the launcher config here as well) Wine skips
+// the rest of the chain, DirectInput never sees that key-up and the key stays
+// held in DAoC (stuck strafe, a phantom forward key on every key press) until
+// the device is reacquired. Window messages need no extra thread.
+void MaybeQueueClipboardPaste(UINT message, WPARAM w_param, LPARAM l_param)
 {
-    if (code < 0)
-        return CallNextHookEx(nullptr, code, w_param, l_param);
-
-    const auto* info = reinterpret_cast<const KBDLLHOOKSTRUCT*>(l_param);
-    if (info != nullptr && info->vkCode == 'V' &&
-        (info->flags & LLKHF_INJECTED) == 0U)
-    {
-        // This is the first gate in the hook. When disabled, do not inspect
-        // modifier state, query BTUI capture, or wake the paste worker.
-        const bool enabled = ClipboardPasteEnabled();
-        if (enabled)
-        {
-            const bool key_up = (info->flags & LLKHF_UP) != 0U;
-            const bool control_down = GetAsyncKeyState(VK_CONTROL) < 0 ||
-                GetAsyncKeyState(VK_LCONTROL) < 0 ||
-                GetAsyncKeyState(VK_RCONTROL) < 0;
-            if (btui::ShouldQueueClipboardPaste(
-                    enabled,
-                    false,
-                    info->vkCode,
-                    key_up,
-                    control_down,
-                    GameIsForeground(),
-                    KeyboardCaptureActive(),
-                    g_clipboard_paste_event != nullptr) &&
-                NativeChatInputIsOpen())
-                QueueClipboardPaste();
-        }
-    }
-
-    return CallNextHookEx(nullptr, code, w_param, l_param);
-}
-
-DWORD WINAPI ClipboardPasteThread(void*)
-{
-    HHOOK hook = nullptr;
-    constexpr UINT_PTR kSettingPollTimer = 1U;
-    constexpr UINT kSettingPollIntervalMs = 250U;
-
-    const auto update_hook = [&]() {
-        const bool enabled = ClipboardPasteEnabled();
-        if (enabled && hook == nullptr)
-        {
-            hook = SetWindowsHookExW(
-                WH_KEYBOARD_LL, &ClipboardPasteKeyboardHook, g_module, 0);
-            if (hook == nullptr)
-                DebugMessage(L"Could not install clipboard paste keyboard hook.");
-            else
-                DebugMessage(L"Clipboard paste keyboard hook installed.");
-        }
-        else if (!enabled && hook != nullptr)
-        {
-            UnhookWindowsHookEx(hook);
-            hook = nullptr;
-            DebugMessage(L"Clipboard paste keyboard hook disabled.");
-        }
-    };
-
-    update_hook();
-    const UINT_PTR timer = SetTimer(
-        nullptr, kSettingPollTimer, kSettingPollIntervalMs, nullptr);
-    if (timer == 0U)
-        DebugMessage(L"Could not create clipboard paste setting timer.");
-
-    MSG message{};
-    while (GetMessageW(&message, nullptr, 0, 0) > 0)
-    {
-        if (message.message == WM_TIMER && message.wParam == timer)
-        {
-            update_hook();
-            continue;
-        }
-        TranslateMessage(&message);
-        DispatchMessageW(&message);
-    }
-    if (timer != 0U) KillTimer(nullptr, timer);
-    if (hook != nullptr) UnhookWindowsHookEx(hook);
-    return 0U;
+    if (message != WM_KEYDOWN ||
+        w_param != static_cast<WPARAM>(btui::kClipboardPasteVirtualKey))
+        return;
+    // Ignore auto-repeat so holding Ctrl+V pastes once.
+    if ((static_cast<std::uint32_t>(l_param) & 0x40000000U) != 0U) return;
+    const bool control_down = GetKeyState(VK_CONTROL) < 0;
+    if (!control_down) return;
+    // The settings file is read only after the cheap checks pass.
+    const bool enabled = ClipboardPasteEnabled();
+    if (btui::ShouldQueueClipboardPaste(
+            enabled,
+            false,
+            static_cast<std::uint32_t>(w_param),
+            false,
+            control_down,
+            GameIsForeground(),
+            KeyboardCaptureActive(),
+            g_clipboard_paste_event != nullptr) &&
+        NativeChatInputIsOpen())
+        QueueClipboardPaste();
 }
 
 void StartClipboardPaste()
@@ -1613,15 +1561,6 @@ void StartClipboardPaste()
         return;
     }
     CloseHandle(worker);
-
-    const HANDLE thread = CreateThread(
-        nullptr, 0, &ClipboardPasteThread, nullptr, 0, nullptr);
-    if (thread != nullptr)
-    {
-        CloseHandle(thread);
-        return;
-    }
-    g_clipboard_paste_started.store(false, std::memory_order_release);
 }
 
 // Group labels are selected by display-row index. The expanded display table
@@ -3743,6 +3682,7 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
     else if (message == WM_KEYDOWN || message == WM_SYSKEYDOWN ||
         message == WM_KEYUP || message == WM_SYSKEYUP || message == WM_CHAR)
     {
+        MaybeQueueClipboardPaste(message, w_param, l_param);
         std::uint32_t focused = 0;
         const bool capture = KeyboardCaptureActive(&focused);
         if ((message == WM_KEYDOWN || message == WM_SYSKEYDOWN) &&
