@@ -58,9 +58,10 @@ panel (`docs/runtime-stats-panel-scale.md`). No client file is changed.
   count and the page in the low bytes. A server without it shows no labels.
 - Clicks the patch acts on (an empty slot, a page) count only while the game's
   window is in front.
-- **Rested bars.** Each character gets a short purple gauge beside its
-  location, cut into the scene like a groove (dark trough, lit lower lip,
-  sheen), showing how full its rested pool will be when it next logs in.
+- **Rested moons.** Left of each character's name, the Shrouded Isles moon
+  (cut from its background by `make_art.py`, `moon_icons.tga`) shows its rested
+  pool as it will be at next login: a dark new moon when there is none yet, a
+  half moon while it fills, a full moon with a silver glow when it is full.
   Hovering a character opens a tooltip beside it, a small window in the old
   style: the hall's own wall stone in a bevelled bronze frame with studs at its
   corners, the percentage, a gauge in ten bubbles like DAoC's experience bar, the bonus

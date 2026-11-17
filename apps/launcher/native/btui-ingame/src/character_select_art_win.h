@@ -24,6 +24,7 @@ enum class Image
     Realm = 107,
     RealmScreen = 108,
     RealmEmblems = 109,
+    Moons = 110,
 };
 
 struct Texture

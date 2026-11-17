@@ -257,14 +257,11 @@ constexpr float kCaptionSize = 15.0f;
 constexpr float kTextWidth = 540.0f;
 constexpr float kSecondLineTop = 23.0f;
 constexpr float kSecondLineIndent = 12.0f;
-// The rested gauge on the second line, beside the location: its column, the
-// least gap after the location, its top within the row, height and width.
-constexpr float kBarColumn = 190.0f;
-constexpr float kBarGap = 14.0f;
-constexpr float kBarTop = 29.0f;
-constexpr float kBarHeight = 4.0f;
-constexpr float kBarWidth = 92.0f;
-// The stone grey of the painted words.
+// The rested moon left of each name: its column (the text starts after it),
+// its top within the row and its size, in UI pixels.
+constexpr float kMoonColumn = 38.0f;
+constexpr float kMoonTop = 6.0f;
+constexpr float kMoonSize = 28.0f;
 constexpr D3DCOLOR kTextColour = 0xFFC9C6BEU;
 // As the classic words: red for the selected character, gold under the cursor.
 constexpr D3DCOLOR kSelectedColour = 0xFFD74641U;
@@ -1343,7 +1340,9 @@ void BuildOverlay(const Frame& frame, const D3DVIEWPORT9& viewport, const D3DVIE
             const std::uintptr_t slot_address = frame.screen + kScreenSlotsOffset + slot * kScreenSlotStride;
             const std::string name = ReadText(slot_address);
             const float row = kListTop + kRowPitch * static_cast<float>(slot);
-            const float left = pixel_x(list_left);
+            // The text starts after the rested moon's column.
+            const float text_ui_left = list_left + kMoonColumn;
+            const float left = pixel_x(text_ui_left);
             const bool hover = cursor_x >= list_left && cursor_x < list_left + kRowWidth && cursor_y >= row &&
                 cursor_y < row + kRowHeight;
             const D3DCOLOR colour = slot == selected ? kSelectedColour : hover ? kHoverColour : kTextColour;
@@ -1360,23 +1359,32 @@ void BuildOverlay(const Frame& frame, const D3DVIEWPORT9& viewport, const D3DVIE
             first += L" (level " + std::to_wstring(level) + L")";
             const float first_right = text(first, left, pixel_y(row), colour);
             const std::string location = ReadText(slot_address + kSlotLocationOffset);
-            float location_right = pixel_x(list_left + kSecondLineIndent);
             if (!location.empty())
-                location_right = text(L"in " + Widen(location), pixel_x(list_left + kSecondLineIndent),
+                text(L"in " + Widen(location), pixel_x(text_ui_left + kSecondLineIndent),
                     pixel_y(row + kSecondLineTop), colour, character_select_text::Face::Caption, kCaptionSize);
 
             const auto rested = g_rested.find(name);
             if (rested == g_rested.end()) continue;
             if (hover)
                 BuildTooltip(frame, viewport, screen, rested->second, row, first_right, tooltip_back, tooltip_front);
-            // A short gauge beside the location, in a column, or just after a
-            // long location.
-            const float gauge_left = std::max(pixel_x(list_left + kBarColumn),
-                std::round(location_right + kBarGap * scale_x));
-            const float bar_top = pixel_y(row + kBarTop);
-            AppendGauge(text_list.plain, gauge_left, bar_top, gauge_left + std::round(kBarWidth * scale_x),
-                std::max(bar_top + 3.0f, pixel_y(row + kBarTop + kBarHeight)),
-                static_cast<float>(rested->second.full) / kRestedFull, shadow);
+            // The rested moon left of the name: new (none yet), half (filling),
+            // full (glowing).
+            const auto moons = character_select_art::Get(frame.device, character_select_art::Image::Moons);
+            if (moons.texture != nullptr)
+            {
+                const unsigned full = rested->second.full;
+                const int phase = full == 0U ? 0 : full >= kRestedFull ? 2 : 1;
+                const float cell = static_cast<float>(moons.height);
+                const float tw = static_cast<float>(moons.texture_width);
+                const float th = static_cast<float>(moons.texture_height);
+                const float size = std::round(kMoonSize * scale_y);
+                const float mx = pixel_x(list_left);
+                const float my = std::round(pixel_y(row + kMoonTop));
+                std::vector<Vertex> moon;
+                AppendQuad(moon, mx - 0.5f, my - 0.5f, mx + size - 0.5f, my + size - 0.5f, 0xFFFFFFFFU,
+                    cell * static_cast<float>(phase) / tw, 0.0f, cell * static_cast<float>(phase + 1) / tw, cell / th);
+                art_list.textured.emplace_back(moons.texture, std::move(moon));
+            }
         }
     }
 

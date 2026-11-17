@@ -192,6 +192,28 @@ RTL_CRITICAL_SECTION* HeldDeviceLock(DWORD thread)
     return nullptr;
 }
 
+// The lock Sync must let go of before it waits: the one HeldDeviceLock finds,
+// or else d3d9.dll's device API lock at device +4, which that scan (from +0x40,
+// and what Recording relies on) never reaches. A Sync inside a D3D call, as
+// when a Release frees a resource and the runtime calls a hooked method, would
+// otherwise wait holding the lock the worker needs, and both stop.
+RTL_CRITICAL_SECTION* LockToReleaseForSync(DWORD thread)
+{
+    if (RTL_CRITICAL_SECTION* const found = HeldDeviceLock(thread)) return found;
+    if (g_device == nullptr) return nullptr;
+    __try
+    {
+        auto* const candidate = reinterpret_cast<RTL_CRITICAL_SECTION*>(static_cast<std::uint8_t*>(g_device) + 4);
+        if (static_cast<DWORD>(reinterpret_cast<std::uintptr_t>(candidate->OwningThread)) == thread &&
+            candidate->RecursionCount > 0 && candidate->RecursionCount < 64)
+            return candidate;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+    }
+    return nullptr;
+}
+
 // Waits until everything recorded so far has reached the device.
 void __stdcall Sync()
 {
@@ -211,7 +233,7 @@ void __stdcall Sync()
     const auto behind = [target] { return static_cast<std::int32_t>(g_read.load(std::memory_order_acquire) - target) < 0; };
     if (!behind()) return;
     if (thread == g_owner) ++g_waited_syncs;
-    RTL_CRITICAL_SECTION* const held = thread == g_owner ? HeldDeviceLock(thread) : nullptr;
+    RTL_CRITICAL_SECTION* const held = thread == g_owner ? LockToReleaseForSync(thread) : nullptr;
     const LONG depth = held != nullptr ? held->RecursionCount : 0;
     for (LONG i = 0; i < depth; ++i) LeaveCriticalSection(held);
     while (behind()) _mm_pause();
