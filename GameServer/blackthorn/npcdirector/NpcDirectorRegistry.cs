@@ -239,7 +239,8 @@ public static class NpcDirectorRegistry
         {
             string key = SpawnOverrideKey(definition.Id);
             string contents = string.Join(",", regionId, x, y, z, heading);
-            DbDirectorOverload row = GameServer.Database.SelectObject<DbDirectorOverload>(DB.Column("Key").IsEqualTo(key));
+            // Primary-key lookup: it quotes the column, and KEY is a reserved word in MariaDB.
+            DbDirectorOverload row = GameServer.Database.FindObjectByKey<DbDirectorOverload>(key);
             bool saved;
             if (row == null)
                 saved = GameServer.Database.AddObject(new DbDirectorOverload { Key = key, Contents = contents });
