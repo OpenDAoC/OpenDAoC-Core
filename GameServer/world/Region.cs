@@ -261,7 +261,6 @@ namespace DOL.GS
                     case 235: //5to9BG
                     case 236: //10to14BG
                     case 237: //15to19BG
-                    case 238: //20to24BG
                     case OldThidranki.RegionId: // Old Thidranki (BT)
                     // case 239: //25to29BG
                     // case 240: //30to34BG
