@@ -373,6 +373,7 @@ std::atomic_bool g_clipboard_paste_started{};
 std::atomic_bool g_clipboard_paste_enabled{true};
 HANDLE g_clipboard_paste_event{};
 
+bool NativeInterfaceHidden();
 bool KeyboardCaptureActive(std::uint32_t* focused_window = nullptr);
 bool IsKeyboardDevice(IDirectInputDevice7A* device);
 
@@ -2216,6 +2217,7 @@ bool PushInput(std::uint32_t window_id, btui::protocol::InputEvent event)
 bool KeyboardCaptureActive(std::uint32_t* focused_window)
 {
     if (g_local_game_input.load(std::memory_order_acquire)) return false;
+    if (NativeInterfaceHidden()) return false;
     std::scoped_lock lock(g_windows_mutex);
     if (!g_registry || !g_registry->IsOpen()) return false;
     const std::uint32_t focused = g_registry->FocusedWindowId();
@@ -2733,8 +2735,39 @@ std::optional<HitResult> RelativePoint(std::uint32_t window_id, POINT client)
         client.y - found->second->state.y});
 }
 
+// game1127's Toggle Interface key ("TemporaryHide" in the character ini)
+// writes its flag to the UI manager [0x104c2bc] + 0x252d and to every native
+// window's adapter (0x4cf569); 0x480913 is the game's own getter. BTUI follows
+// it: nothing is drawn, hit, or given the keyboard while it is set.
+bool CheckedPrologue(std::uintptr_t va, std::initializer_list<std::uint8_t> expected);
+
+bool ReadNativeInterfaceHidden()
+{
+    __try
+    {
+        const std::uintptr_t slot = GameAddress(0x0104c2bcU);
+        if (slot == 0U) return false;
+        const auto* ui = *reinterpret_cast<const std::uint8_t* const*>(slot);
+        return ui != nullptr && ui[0x252d] != 0U;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        return false;
+    }
+}
+
+bool NativeInterfaceHidden()
+{
+    // mov eax,[0x104c2bc]; test eax,eax; jnz; xor al,al; ret; mov al,[eax+0x252d]
+    static const bool supported = CheckedPrologue(0x00480913U,
+        {0xa1, 0xbc, 0xc2, 0x04, 0x01, 0x85, 0xc0, 0x75, 0x03, 0x32, 0xc0, 0xc3,
+            0x8a, 0x80, 0x2d, 0x25, 0x00, 0x00});
+    return supported && ReadNativeInterfaceHidden();
+}
+
 std::optional<HitResult> HitTest(POINT client)
 {
+    if (NativeInterfaceHidden()) return std::nullopt;
     std::scoped_lock lock(g_windows_mutex);
     std::array<WindowRenderState*, btui::protocol::kMaxWindows> ordered{};
     std::size_t ordered_count = 0;
@@ -4248,6 +4281,17 @@ void DrawSurfaces(IDirect3DDevice9* device)
         }
     }
 
+    // Positions above stay current, so the interface comes back where it was.
+    const bool interface_hidden = NativeInterfaceHidden();
+    static bool logged_interface_hidden{};
+    if (interface_hidden != logged_interface_hidden)
+    {
+        logged_interface_hidden = interface_hidden;
+        DebugMessage(interface_hidden
+            ? L"Native interface hidden (Toggle Interface): BTUI hidden."
+            : L"Native interface shown again: BTUI shown.");
+    }
+    if (interface_hidden) return;
     std::vector<WindowRenderState*> ordered;
     ordered.reserve(g_windows.size());
     for (auto& [_, window] : g_windows)
@@ -5364,6 +5408,7 @@ bool IsMouseVirtualKey(int key)
 // while the pointer is over a BTUI window, or a press began on one, the game sees the buttons up.
 bool MouseOwnedByBtui()
 {
+    if (NativeInterfaceHidden()) return false;
     return g_hover_window.load(std::memory_order_acquire) != 0U ||
         g_pointer_window.load(std::memory_order_acquire) != 0U;
 }
