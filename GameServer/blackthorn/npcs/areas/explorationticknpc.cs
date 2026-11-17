@@ -436,72 +436,75 @@ public class ExplorationAreaControllerNPC : NPCArea
 
         if (!CountsAsExplorationPoint) return;
 
+        // Discovery is what lifts the map fog, so it is granted at every level: a level 1
+        // character in its starting zone otherwise walks around under permanent fog.
+        // Hidden chests stay level 2+ so fresh alts cannot farm them.
+        bool alreadyExplored = player.ExploreList.Contains(this.InternalID);
+        bool newlyDiscovered = false;
+        if (!alreadyExplored)
+        {
+            if (player.TryQueueExplorationForSave(this.InternalID, "area"))
+            {
+                newlyDiscovered = true;
+                player.Out.SendMessage($"You have discovered {this.Name}", PacketHandler.eChatType.CT_ScreenCenter, PacketHandler.eChatLoc.CL_SystemWindow);
+            }
+        }
+
         if (player.Level >= 2)
         {
-            bool alreadyExplored = player.ExploreList.Contains(this.InternalID);
-            bool newlyDiscovered = false;
-            if (!alreadyExplored)
-            {
-                if (player.TryQueueExplorationForSave(this.InternalID, "area"))
-                {
-                    newlyDiscovered = true;
-                    player.Out.SendMessage($"You have discovered {this.Name}", PacketHandler.eChatType.CT_ScreenCenter, PacketHandler.eChatLoc.CL_SystemWindow);
-                }
-            }
-
             LootChest.TrySpawnForDiscoveredArea(this, player, alreadyExplored);
-
-            if (!newlyDiscovered) return;
-
-            int mult = 1; ;
-            if (player.Level <= 5)
-            {
-                mult = 2;
-            }
-            else if (player.Level <= 10)
-            {
-                mult = 3;
-            }
-            else if (player.Level <= 20)
-            {
-                mult = 5;
-            }
-            else if (player.Level <= 50)
-            {
-                mult = 5;
-            }
-
-            ExploreZoneProgress areaProgress = BuildAreaProgressForZone(this.CurrentZone.ID, player.ExploreList);
-            ExplorationProgressService.RefreshZoneExploreProgress(player, this.CurrentZone);
-
-            long xp = GameServer.ServerRules.GetExperienceForLiving(player.Level) * mult;
-            long maxEnhanceExpThisLevel = GetExplorationExpCapForLevel(player);
-            if (player.Settings.ExplorationExpThisLevel + xp > maxEnhanceExpThisLevel)
-            {
-                xp = maxEnhanceExpThisLevel - player.Settings.ExplorationExpThisLevel;
-                player.Out.SendMessage($"You have reached the maximum amount of experience you can gain from exploring for this level!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-            }
-            /*
-            player.Out.SendMessage($"Exploration xp this lvl: {player.Settings.ExplorationExpThisLevel.ToString("N0")}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-            player.Out.SendMessage($"maxEnhanceExpThisLevel: {maxEnhanceExpThisLevel.ToString("N0")}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-            player.Out.SendMessage($"currentLevelExp: {currentLevelExp.ToString("N0")}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-            player.Out.SendMessage($"GAINED: {(player.Experience - player.ExperienceForCurrentLevel).ToString("N0")}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
-            if (xp > 0)
-            {
-                if (player.GainXP)
-                {
-                    player.GainExperience(new(this, xp, 0, 0, 0, 0, 0, false, false, eXPSource.Exploration), false);
-                    player.Out.SendMessage($"You gain {xp:N0} experience points for exploring {this.Name}.\nYou have explored {areaProgress.current}/{areaProgress.max} areas in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                }
-                else
-                {
-                    player.Out.SendMessage($"You have explored {areaProgress.current}/{areaProgress.max} areas in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                }
-            }
-            player.WebSocket.SendPlayerInfo();
-            player.WebSocket.SendRefetchExplorationPolygons(this.CurrentZone.ID);
-
         }
+
+        if (!newlyDiscovered) return;
+
+        int mult = 1; ;
+        if (player.Level <= 5)
+        {
+            mult = 2;
+        }
+        else if (player.Level <= 10)
+        {
+            mult = 3;
+        }
+        else if (player.Level <= 20)
+        {
+            mult = 5;
+        }
+        else if (player.Level <= 50)
+        {
+            mult = 5;
+        }
+
+        ExploreZoneProgress areaProgress = BuildAreaProgressForZone(this.CurrentZone.ID, player.ExploreList);
+        ExplorationProgressService.RefreshZoneExploreProgress(player, this.CurrentZone);
+
+        long xp = GameServer.ServerRules.GetExperienceForLiving(player.Level) * mult;
+        long maxEnhanceExpThisLevel = GetExplorationExpCapForLevel(player);
+        if (player.Settings.ExplorationExpThisLevel + xp > maxEnhanceExpThisLevel)
+        {
+            xp = maxEnhanceExpThisLevel - player.Settings.ExplorationExpThisLevel;
+            player.Out.SendMessage($"You have reached the maximum amount of experience you can gain from exploring for this level!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+        }
+        /*
+        player.Out.SendMessage($"Exploration xp this lvl: {player.Settings.ExplorationExpThisLevel.ToString("N0")}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+        player.Out.SendMessage($"maxEnhanceExpThisLevel: {maxEnhanceExpThisLevel.ToString("N0")}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+        player.Out.SendMessage($"currentLevelExp: {currentLevelExp.ToString("N0")}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+        player.Out.SendMessage($"GAINED: {(player.Experience - player.ExperienceForCurrentLevel).ToString("N0")}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
+        if (xp > 0)
+        {
+            if (player.GainXP)
+            {
+                player.GainExperience(new(this, xp, 0, 0, 0, 0, 0, false, false, eXPSource.Exploration), false);
+                player.Out.SendMessage($"You gain {xp:N0} experience points for exploring {this.Name}.\nYou have explored {areaProgress.current}/{areaProgress.max} areas in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
+            else
+            {
+                player.Out.SendMessage($"You have explored {areaProgress.current}/{areaProgress.max} areas in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
+        }
+        player.WebSocket.SendPlayerInfo();
+        player.WebSocket.SendRefetchExplorationPolygons(this.CurrentZone.ID);
+
     }
 
     public override bool CanEnterArea(BTPlayer player)
