@@ -2,7 +2,7 @@
 <!-- This definition deliberately uses Rory's live Mob_ID so the existing database NPC is rebound, not duplicated. -->
 <npc visibility="live"
      id="0e464505-384d-43d0-9fc0-0ee78b2fe7c7"
-     version="1"
+     version="2"
      name="Rory"
      model="373"
      level="40"
@@ -16,7 +16,29 @@
            y="497678"
            z="3995"
            heading="4004" />
-    <equiptemplate id="5396a776-71b1-4c47-9a71-c935186fdb2d" />
+    <equipment>
+        <item slot="TorsoArmor"
+              model="393"
+              color="0" />
+        <item slot="LegsArmor"
+              model="394"
+              color="0" />
+        <item slot="ArmsArmor"
+              model="395"
+              color="0" />
+        <item slot="HandsArmor"
+              model="396"
+              color="0" />
+        <item slot="FeetArmor"
+              model="397"
+              color="0" />
+        <item slot="Cloak"
+              model="467"
+              color="32" />
+        <item slot="RightHandWeapon"
+              model="445"
+              color="0" />
+    </equipment>
     <behaviors>
         <aggressive aggroLevel="100"
                     aggroRange="500" />

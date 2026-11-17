@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live"
      id="epic-hibernia-harmony-revelin-parthanan-stable"
-     version="1"
+     version="2"
      name="Revelin"
      model="360"
      level="50"
@@ -13,6 +13,23 @@
            y="706049"
            z="6535"
            heading="3293" />
+    <equipment>
+        <item slot="TorsoArmor"
+              model="373"
+              color="0" />
+        <item slot="LegsArmor"
+              model="374"
+              color="0" />
+        <item slot="ArmsArmor"
+              model="375"
+              color="0" />
+        <item slot="HandsArmor"
+              model="376"
+              color="0" />
+        <item slot="FeetArmor"
+              model="377"
+              color="0" />
+    </equipment>
     <behaviors>
         <passive />
     </behaviors>

@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc respawnInterval="5m" visibility="live" id="epic-albion-roben-fraomar" version="1" name="Roben Fraomar" model="36" level="50" size="52" realm="1" speed="0" guild="" thinkInterval="1000">
+<npc respawnInterval="5m" visibility="live" id="epic-albion-roben-fraomar" version="2" name="Roben Fraomar" model="36" level="50" size="52" realm="1" speed="0" guild="" thinkInterval="1000">
   <spawn regionId="239" x="408557" y="651675" z="5200" heading="3049" />
+  <equipment>
+    <item slot="TorsoArmor"
+          model="97"
+          color="0" />
+    <item slot="HandsArmor"
+          model="142"
+          color="0" />
+    <item slot="FeetArmor"
+          model="143"
+          color="0" />
+    <item slot="TwoHandWeapon"
+          model="442"
+          color="0" />
+  </equipment>
   <behaviors><passive /></behaviors>
 </npc>
