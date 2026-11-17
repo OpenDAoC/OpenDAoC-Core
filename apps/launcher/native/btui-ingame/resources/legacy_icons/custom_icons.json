@@ -1,0 +1,326 @@
+[
+  {
+    "spellId": 895,
+    "name": "Tracker Enhancement",
+    "icon": 895,
+    "file": "custom/pet-speed-tier-1.png"
+  },
+  {
+    "spellId": 896,
+    "name": "Chaser Enhancement",
+    "icon": 896,
+    "file": "custom/pet-speed-tier-2.png"
+  },
+  {
+    "spellId": 897,
+    "name": "Pursuer Enhancement",
+    "icon": 897,
+    "file": "custom/pet-speed-tier-3.png"
+  },
+  {
+    "spellId": 981,
+    "name": "Shield Mind",
+    "icon": 981,
+    "file": "custom/mental-ward-tier-0.png"
+  },
+  {
+    "spellId": 982,
+    "name": "Harden Mind",
+    "icon": 982,
+    "file": "custom/mental-ward-tier-1.png"
+  },
+  {
+    "spellId": 983,
+    "name": "Steel Mind",
+    "icon": 983,
+    "file": "custom/mental-ward-tier-2.png"
+  },
+  {
+    "spellId": 984,
+    "name": "Invulnerable Mind",
+    "icon": 984,
+    "file": "custom/mental-ward-tier-3.png"
+  },
+  {
+    "spellId": 985,
+    "name": "Solidarity of Mind",
+    "icon": 985,
+    "file": "custom/group-mind-tier-1.png"
+  },
+  {
+    "spellId": 986,
+    "name": "Unity of Mind",
+    "icon": 986,
+    "file": "custom/group-mind-tier-2.png"
+  },
+  {
+    "spellId": 987,
+    "name": "Brotherhood of the Mind",
+    "icon": 987,
+    "file": "custom/group-mind-tier-3.png"
+  },
+  {
+    "spellId": 1560,
+    "name": "Strength From Adversity",
+    "icon": 1560,
+    "file": "custom/adversity-heal-tier-1.png"
+  },
+  {
+    "spellId": 1561,
+    "name": "Test of Faith",
+    "icon": 1561,
+    "file": "custom/adversity-heal-tier-2.png"
+  },
+  {
+    "spellId": 1562,
+    "name": "Trial By Fire",
+    "icon": 1562,
+    "file": "custom/adversity-heal-tier-3.png"
+  },
+  {
+    "spellId": 2881,
+    "name": "Tenacious Warrior Spirit",
+    "icon": 2881,
+    "file": "custom/tenacious-spirit-tier-2.png"
+  },
+  {
+    "spellId": 2883,
+    "name": "Spirit of Melee",
+    "icon": 2883,
+    "file": "custom/spirit-haste-tier-base.png"
+  },
+  {
+    "spellId": 2884,
+    "name": "Spirit of Attack",
+    "icon": 2884,
+    "file": "custom/spirit-haste-tier-0.png"
+  },
+  {
+    "spellId": 2885,
+    "name": "Spirit of Combat",
+    "icon": 2885,
+    "file": "custom/spirit-haste-tier-1.png"
+  },
+  {
+    "spellId": 2886,
+    "name": "Spirit of Battle",
+    "icon": 2886,
+    "file": "custom/spirit-haste-tier-1.png"
+  },
+  {
+    "spellId": 2887,
+    "name": "Spirit of War",
+    "icon": 2887,
+    "file": "custom/spirit-haste-tier-2.png"
+  },
+  {
+    "spellId": 2888,
+    "name": "Spirit of Strife",
+    "icon": 2888,
+    "file": "custom/spirit-haste-tier-3.png"
+  },
+  {
+    "spellId": 2889,
+    "name": "Hinder Prey",
+    "icon": 2889,
+    "file": "custom/snaring-blow-tier-1.png"
+  },
+  {
+    "spellId": 2893,
+    "name": "Snaring Blow",
+    "icon": 2893,
+    "file": "custom/snaring-blow-tier-2.png"
+  },
+  {
+    "spellId": 2894,
+    "name": "Hunter's Trap",
+    "icon": 2894,
+    "file": "custom/snaring-blow-tier-3.png"
+  },
+  {
+    "spellId": 4780,
+    "name": "Beguiling Will",
+    "icon": 4780,
+    "file": "custom/piercing-will-tier-3.png"
+  },
+  {
+    "spellId": 4781,
+    "name": "Insidious Will",
+    "icon": 4781,
+    "file": "custom/piercing-will-tier-3.png"
+  },
+  {
+    "spellId": 4785,
+    "name": "Enchanted Armor",
+    "icon": 4785,
+    "file": "custom/enchanted-armor-tier-0.png"
+  },
+  {
+    "spellId": 4786,
+    "name": "Shimmering Armor",
+    "icon": 4786,
+    "file": "custom/enchanted-armor-tier-2.png"
+  },
+  {
+    "spellId": 4787,
+    "name": "Splendorous Armor",
+    "icon": 4787,
+    "file": "custom/enchanted-armor-tier-3.png"
+  },
+  {
+    "spellId": 11462,
+    "name": "Grove's Assaillant",
+    "icon": 11462,
+    "file": "custom/grove-agent-tier-base.png"
+  },
+  {
+    "spellId": 11463,
+    "name": "Grove's Hunter",
+    "icon": 11463,
+    "file": "custom/grove-agent-tier-base.png"
+  },
+  {
+    "spellId": 11464,
+    "name": "Grove's Eliminator",
+    "icon": 11464,
+    "file": "custom/grove-agent-tier-0.png"
+  },
+  {
+    "spellId": 11465,
+    "name": "Grove's Enforcer",
+    "icon": 11465,
+    "file": "custom/grove-agent-tier-0.png"
+  },
+  {
+    "spellId": 11466,
+    "name": "Grove's Agent",
+    "icon": 11466,
+    "file": "custom/grove-agent-tier-1.png"
+  },
+  {
+    "spellId": 11467,
+    "name": "Grove's Inquisitor",
+    "icon": 11467,
+    "file": "custom/grove-agent-tier-1.png"
+  },
+  {
+    "spellId": 11468,
+    "name": "Grove's Executioner",
+    "icon": 11468,
+    "file": "custom/grove-agent-tier-2.png"
+  },
+  {
+    "spellId": 11469,
+    "name": "Grove's Assassin",
+    "icon": 11469,
+    "file": "custom/grove-agent-tier-3.png"
+  },
+  {
+    "spellId": 1007901,
+    "name": "Standard Shot",
+    "icon": 7400,
+    "file": "custom/standard-shot-tier-base.png"
+  },
+  {
+    "spellId": 1007902,
+    "name": "Critical Shot I",
+    "icon": 7420,
+    "file": "custom/critical-shot-tier-base.png"
+  },
+  {
+    "spellId": 1007903,
+    "name": "Long Shot",
+    "icon": 7405,
+    "file": "custom/long-shot-tier-base.png"
+  },
+  {
+    "spellId": 1007904,
+    "name": "Volley",
+    "icon": 7450,
+    "file": "custom/volley-tier-base.png"
+  },
+  {
+    "spellId": 1007905,
+    "name": "Rapid Fire I",
+    "icon": 7425,
+    "file": "custom/rapid-fire-tier-base.png"
+  },
+  {
+    "spellId": 1007906,
+    "name": "Critical Shot II",
+    "icon": 7420,
+    "file": "custom/critical-shot-tier-base.png"
+  },
+  {
+    "spellId": 1007907,
+    "name": "Critical Shot III",
+    "icon": 7421,
+    "file": "custom/critical-shot-tier-0.png"
+  },
+  {
+    "spellId": 1007908,
+    "name": "Critical Shot IV",
+    "icon": 7421,
+    "file": "custom/critical-shot-tier-0.png"
+  },
+  {
+    "spellId": 1007909,
+    "name": "Critical Shot V",
+    "icon": 7422,
+    "file": "custom/critical-shot-tier-1.png"
+  },
+  {
+    "spellId": 1007910,
+    "name": "Critical Shot VI",
+    "icon": 7422,
+    "file": "custom/critical-shot-tier-1.png"
+  },
+  {
+    "spellId": 1007911,
+    "name": "Critical Shot VII",
+    "icon": 7423,
+    "file": "custom/critical-shot-tier-2.png"
+  },
+  {
+    "spellId": 1007912,
+    "name": "Critical Shot VIII",
+    "icon": 7423,
+    "file": "custom/critical-shot-tier-2.png"
+  },
+  {
+    "spellId": 1007913,
+    "name": "Critical Shot IX",
+    "icon": 7424,
+    "file": "custom/critical-shot-tier-3.png"
+  },
+  {
+    "spellId": 1007914,
+    "name": "Rapid Fire II",
+    "icon": 7425,
+    "file": "custom/rapid-fire-tier-base.png"
+  },
+  {
+    "spellId": 1007915,
+    "name": "Shoot",
+    "icon": 7400,
+    "file": "custom/standard-shot-tier-base.png"
+  },
+  {
+    "spellId": 1007916,
+    "name": "Throw",
+    "icon": 10590,
+    "file": "custom/throw-tier-base.png"
+  },
+  {
+    "spellId": 3110156,
+    "name": "Cure Nearsight I",
+    "icon": 14382,
+    "file": "custom/cure-nearsight-i.png"
+  },
+  {
+    "spellId": 3110157,
+    "name": "Cure Nearsight II",
+    "icon": 14384,
+    "file": "custom/cure-nearsight-ii.png"
+  }
+]

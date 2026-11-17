@@ -32,6 +32,7 @@ export interface DaocLaunchRequest {
   launcherConfigPath?: string | null;
   clipboardPasteEnabled?: boolean;
   statsPanelScaleEnabled?: boolean;
+  legacyIconsEnabled?: boolean;
   charPatch?: readonly string[];
   buttonPatch?: readonly string[];
   monsterRange?: number;
@@ -200,6 +201,7 @@ export class GameLauncher {
             ? "1"
             : "",
           BT_LAUNCHER_CHARACTER_SELECT: characterSelectPatchAllowed() ? "1" : "",
+          BT_LAUNCHER_LEGACY_ICONS: request.legacyIconsEnabled ? "1" : "",
           BT_LAUNCHER_BUTTON_PATCHES: (request.buttonPatch ?? []).join(","),
         },
       };

@@ -17,6 +17,7 @@ const ENTRY_HOOK_LENGTH = 7;
 /** Start exports of btui_stats_panel.dll, one per runtime patch it carries. */
 export const STATS_PANEL_START_EXPORT = "_BtuiStartStatsPanel@0";
 export const CHARACTER_SELECT_START_EXPORT = "_BtuiStartCharacterSelect@0";
+export const LEGACY_ICONS_START_EXPORT = "_BtuiStartLegacyIcons@0";
 
 /**
  * The entry point's first seven bytes, which the hook moves into the stub:

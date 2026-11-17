@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import {
   CHARACTER_SELECT_START_EXPORT,
+  LEGACY_ICONS_START_EXPORT,
   STATS_PANEL_START_EXPORT,
 } from "../native/stats-panel-patch.ts";
 
@@ -13,6 +14,8 @@ import {
 //   BT_LAUNCHER_DISABLE_STATS_PANEL_SCALE=1 turns it off.
 // - Character select (fitted layout, rested bars): always on;
 //   BT_LAUNCHER_DISABLE_CHARACTER_SELECT=1 turns it off.
+// - Legacy icons (Shrouded Isles spell and style icons with their borders
+//   painted in): the player's setting decides, off by default.
 // The switches are for recovery or comparison with the stock client.
 // BTUI_STATS_PANEL_DEV_DLL points at a locally built DLL instead of the
 // runtime's. Changes apply at the next start.
@@ -34,27 +37,34 @@ export function characterSelectPatchAllowed(
   return environment.BT_LAUNCHER_DISABLE_CHARACTER_SELECT !== "1";
 }
 
+/** The player's settings for the runtime patches in the DLL. */
+export interface RuntimePatchSettings {
+  statsPanelScaleEnabled?: boolean;
+  legacyIconsEnabled?: boolean;
+}
+
 /** The DLL's start exports for the runtime patches that are on. */
 export function statsPanelStartExports(
-  statsPanelEnabled: boolean | undefined,
+  settings: RuntimePatchSettings,
   environment: NodeJS.ProcessEnv = process.env,
 ): string[] {
   return [
-    ...(statsPanelScaleAllowed(statsPanelEnabled, environment)
+    ...(statsPanelScaleAllowed(settings.statsPanelScaleEnabled, environment)
       ? [STATS_PANEL_START_EXPORT]
       : []),
     ...(characterSelectPatchAllowed(environment) ? [CHARACTER_SELECT_START_EXPORT] : []),
+    ...(settings.legacyIconsEnabled === true ? [LEGACY_ICONS_START_EXPORT] : []),
   ];
 }
 
 /** The DLL to load into the game, or undefined when it should not be. */
 export function resolveStatsPanelDll(
-  enabled: boolean | undefined,
+  settings: RuntimePatchSettings,
   runtimeDirectory: string | undefined,
   environment: NodeJS.ProcessEnv = process.env,
   exists: (file: string) => boolean = existsSync,
 ): string | undefined {
-  if (statsPanelStartExports(enabled, environment).length === 0)
+  if (statsPanelStartExports(settings, environment).length === 0)
     return undefined;
   const override = environment.BTUI_STATS_PANEL_DEV_DLL?.trim();
   const candidate = override

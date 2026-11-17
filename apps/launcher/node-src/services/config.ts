@@ -71,6 +71,7 @@ export interface LauncherConfig {
     };
     clipboardPasteEnabled: boolean;
     statsPanelScaleEnabled: boolean;
+    legacyIconsEnabled: boolean;
   };
 }
 
@@ -95,6 +96,7 @@ export const defaultLauncherConfig: LauncherConfig = {
     },
     clipboardPasteEnabled: true,
     statsPanelScaleEnabled: true,
+    legacyIconsEnabled: false,
   },
 };
 
@@ -260,6 +262,10 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
         typeof ui.statsPanelScaleEnabled === "boolean"
           ? ui.statsPanelScaleEnabled
           : true,
+      legacyIconsEnabled:
+        typeof ui.legacyIconsEnabled === "boolean"
+          ? ui.legacyIconsEnabled
+          : false,
     },
   };
 }

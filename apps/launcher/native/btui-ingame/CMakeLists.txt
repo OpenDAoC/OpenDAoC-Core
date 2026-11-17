@@ -177,6 +177,7 @@ if(WIN32 AND BTUI_BUILD_BRIDGE)
         src/stats_window_scale_win.cpp
         src/stats_window_text_win.cpp
         src/stats_window_fonts_win.cpp
+        src/legacy_icons_win.cpp
     )
     target_include_directories(btui_stats_panel PRIVATE include)
     target_compile_definitions(btui_stats_panel PRIVATE

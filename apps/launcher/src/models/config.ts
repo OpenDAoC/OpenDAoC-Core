@@ -308,6 +308,9 @@ export interface UiOptions extends BtuiRendererOptions {
   clipboardPasteEnabled: boolean;
   /** Install the resizable Stats/inventory panel at the next game start. */
   statsPanelScaleEnabled: boolean;
+  /** Draw spell and style icons the Shrouded Isles way (borders painted into
+   * each picture) from the next game start. */
+  legacyIconsEnabled?: boolean;
 }
 
 export interface FloatingUiPosition {

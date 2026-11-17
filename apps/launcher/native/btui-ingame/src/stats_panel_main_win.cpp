@@ -8,7 +8,10 @@
 //   stats_window_scale_win.cpp and the text in stats_window_{text,fonts}_win.cpp.
 // - BtuiStartCharacterSelect: character select fitted to the window, with a
 //   rested bar under each character (character_select_win.cpp).
+// - BtuiStartLegacyIcons: Shrouded Isles spell and style icons, borders
+//   painted in, instead of composed ones (legacy_icons_win.cpp).
 #include "character_select_win.h"
+#include "legacy_icons_win.h"
 #include "stats_window_scale_win.h"
 
 #include "btmod/d3d_queue.h"
@@ -154,6 +157,15 @@ extern "C" __declspec(dllexport) void WINAPI BtuiStartCharacterSelect()
     static std::atomic_bool started{};
     if (started.exchange(true)) return;
     btui::character_select::Install(&Log);
+}
+
+// Called once by the launcher's entry hook, on the game's main thread before
+// its own startup code runs: the icon tables are read later in startup.
+extern "C" __declspec(dllexport) void WINAPI BtuiStartLegacyIcons()
+{
+    static std::atomic_bool started{};
+    if (started.exchange(true)) return;
+    btui::legacy_icons::Install(&Log);
 }
 
 BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID)

@@ -86,3 +86,13 @@ code	NativeLodIntervalMid	0x0042d49d	2			push 3: the client's update interval fo
 code	NativeLodIntervalFar	0x0042d4a5	2			push 4: the client's update interval for its far LOD tier
 fn	PlaceFigure	0x004356c3	6			cdecl (object index, x, y, z, heading, ...): sets a figure's position and orientation
 data	FrameCounter	0x00aa4c54				frames so far this second; the client's LOD staggers on it
+# Icons (legacy_icons_win.cpp). icons.csv rows are 10 shorts at IconTable + row * 20 (picture, border, 8 marks).
+fn	IconCompose	0x005125e3	10		void __stdcall(void* sheets, void* image, int row)	composes icons.csv row onto image (picture, border, marks); image is passed by value and released
+fn	IconSheetDrawCell	0x005120c3	10		int __thiscall(void* sheet, void* image, int icon)	copies one cell of an icon sheet (0x1c: image, first id, rows, columns, cell h, cell w, flags) onto image; releases image
+fn	IconTableLoad	0x00493a92	10		int __cdecl()	reads icons.csv, last of the startup tables (after spells.csv and styles.csv)
+fn	ImageConstruct	0x00575684	10		void* __stdcall(void* memory)	constructs a 0x10-byte refcounted UI image (refcount +4, pixels +0xc)
+fn	ImageLoadFile	0x005758c9	10		int __cdecl(const char* path, void* image, int keep)	loads an image file into image (by value, released); keep = 1 as the skin loader passes
+fn	GameAlloc	0x00769b30	8		void* __cdecl(unsigned size)	the game's operator new
+data	IconTable	0x0104c390				icons.csv rows 0..0x1837, 20 bytes each; unused rows are all zero
+data	SpellTable	0x0115a430				spells.csv rows by spell id 1..19999, 0x8c bytes: name char[64], icons.csv row +0x40
+data	StyleTable	0x01405db0				styles.csv rows by style id 1..999, 0x68 bytes: name char[64], icons.csv row +0x40

@@ -367,6 +367,27 @@ function GameplayPanel({ config, onConfigChange }: ConfigPanelProps) {
         }
       />
 
+      <SettingsSectionLabel>Icons</SettingsSectionLabel>
+      <SettingRow
+        title="Classic spell and style icons"
+        description="Use the Shrouded Isles icons, with their borders painted into each picture, instead of the newer icons. Spells and styles that came later keep their newer icons. Applies the next time the game starts."
+        control={
+          <SettingToggle
+            checked={config.uiOptions.legacyIconsEnabled ?? false}
+            ariaLabel="Classic spell and style icons"
+            onChange={(next) =>
+              onConfigChange({
+                ...config,
+                uiOptions: {
+                  ...config.uiOptions,
+                  legacyIconsEnabled: next,
+                },
+              })
+            }
+          />
+        }
+      />
+
       <SettingsSectionLabel>Keyboard</SettingsSectionLabel>
       <SettingRow
         title="Ctrl+V clipboard paste"

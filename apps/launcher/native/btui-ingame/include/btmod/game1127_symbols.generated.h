@@ -212,5 +212,38 @@ inline constexpr FunctionSymbol PlaceFigure{"PlaceFigure", 0x004356c3U, {0x55, 0
 // frames so far this second; the client's LOD staggers on it
 inline constexpr DataSymbol FrameCounter{"FrameCounter", 0x00aa4c54U};
 
+// composes icons.csv row onto image (picture, border, marks); image is passed by value and released
+using IconComposeFn = void(__stdcall*)(void* sheets, void* image, int row);
+inline constexpr FunctionSymbol IconCompose{"IconCompose", 0x005125e3U, {0xb8, 0xc4, 0xae, 0x78, 0x00, 0xe8, 0x3b, 0x3b, 0x26, 0x00}, 10};
+
+// copies one cell of an icon sheet (0x1c: image, first id, rows, columns, cell h, cell w, flags) onto image; releases image
+using IconSheetDrawCellFn = int(__thiscall*)(void* sheet, void* image, int icon);
+inline constexpr FunctionSymbol IconSheetDrawCell{"IconSheetDrawCell", 0x005120c3U, {0xb8, 0x70, 0x93, 0x78, 0x00, 0xe8, 0x5b, 0x40, 0x26, 0x00}, 10};
+
+// reads icons.csv, last of the startup tables (after spells.csv and styles.csv)
+using IconTableLoadFn = int(__cdecl*)();
+inline constexpr FunctionSymbol IconTableLoad{"IconTableLoad", 0x00493a92U, {0xb8, 0x7f, 0xed, 0x78, 0x00, 0xe8, 0x8c, 0x26, 0x2e, 0x00}, 10};
+
+// constructs a 0x10-byte refcounted UI image (refcount +4, pixels +0xc)
+using ImageConstructFn = void*(__stdcall*)(void* memory);
+inline constexpr FunctionSymbol ImageConstruct{"ImageConstruct", 0x00575684U, {0xb8, 0xb2, 0x8c, 0x78, 0x00, 0xe8, 0x9a, 0x0a, 0x20, 0x00}, 10};
+
+// loads an image file into image (by value, released); keep = 1 as the skin loader passes
+using ImageLoadFileFn = int(__cdecl*)(const char* path, void* image, int keep);
+inline constexpr FunctionSymbol ImageLoadFile{"ImageLoadFile", 0x005758c9U, {0xb8, 0x7e, 0xa8, 0x78, 0x00, 0xe8, 0x55, 0x08, 0x20, 0x00}, 10};
+
+// the game's operator new
+using GameAllocFn = void*(__cdecl*)(unsigned size);
+inline constexpr FunctionSymbol GameAlloc{"GameAlloc", 0x00769b30U, {0x8b, 0x44, 0x24, 0x04, 0x6a, 0x00, 0x6a, 0x00}, 8};
+
+// icons.csv rows 0..0x1837, 20 bytes each; unused rows are all zero
+inline constexpr DataSymbol IconTable{"IconTable", 0x0104c390U};
+
+// spells.csv rows by spell id 1..19999, 0x8c bytes: name char[64], icons.csv row +0x40
+inline constexpr DataSymbol SpellTable{"SpellTable", 0x0115a430U};
+
+// styles.csv rows by style id 1..999, 0x68 bytes: name char[64], icons.csv row +0x40
+inline constexpr DataSymbol StyleTable{"StyleTable", 0x01405db0U};
+
 }  // namespace sym
 }  // namespace btmod::game1127

@@ -1815,12 +1815,10 @@ async function registerServiceCommands(): Promise<void> {
             launcherConfigPath: handlers.getLauncherConfigPath(),
             clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
             statsPanelDllPath: resolveStatsPanelDll(
-              config.uiOptions.statsPanelScaleEnabled,
+              config.uiOptions,
               cefRuntime,
             ),
-            statsPanelStartExports: statsPanelStartExports(
-              config.uiOptions.statsPanelScaleEnabled,
-            ),
+            statsPanelStartExports: statsPanelStartExports(config.uiOptions),
             allowManyInstances: launcherAutomation.allowOtherClients,
           }),
       );
@@ -1889,6 +1887,7 @@ async function registerServiceCommands(): Promise<void> {
         launcherConfigPath: handlers.getLauncherConfigPath(),
         clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
         statsPanelScaleEnabled: config.uiOptions.statsPanelScaleEnabled,
+        legacyIconsEnabled: config.uiOptions.legacyIconsEnabled,
       }),
     );
     setManagedGameActivity(true);

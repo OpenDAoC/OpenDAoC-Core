@@ -20,6 +20,7 @@ constexpr std::uintptr_t kGetProcAddressSlot = 0x0079c200U;
 constexpr std::size_t kEntryHookLength = 7;
 constexpr char kStatsPanelStartExport[] = "_BtuiStartStatsPanel@0";
 constexpr char kCharacterSelectStartExport[] = "_BtuiStartCharacterSelect@0";
+constexpr char kLegacyIconsStartExport[] = "_BtuiStartLegacyIcons@0";
 
 inline bool read_process(HANDLE process, std::uintptr_t address, void* destination,
                          std::size_t length) {
