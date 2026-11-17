@@ -24,6 +24,9 @@ Writes, next to this script:
                 screen, RGBA: each state only where it differs from the normal
                 one (the lit emblem and its glow), with a soft edge, so no box
                 shows round it.
+  moon_icons.tga  the rested experience icons beside each character, three
+                96 x 96 cells (RGBA): the Shrouded Isles moon as a dark new
+                moon (no rested bonus), half lit (filling) and full, glowing.
   realm_word.tga  "Choose Realm", which the classic screen never had, made to
                 match: Uncial Antiqua (../fonts) letters given the OPTIONS
                 strip's own metal (its colours row by row, per state), dark
@@ -221,6 +224,57 @@ def realm_word(si):
     Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA").save(HERE / "realm_word.tga")
 
 
+# The moon in Main.tga: centre and radius.
+MOON = (677.0, 78.0, 49.0)
+MOON_CELL = 96
+
+
+def moon_icons(si):
+    """New, half and full moon icons cut from the classic background's moon."""
+    art = rgb(si / "Main.tga")
+    cx, cy, r = MOON
+    pad = 12
+    x0, y0 = int(cx - r - pad), int(cy - r - pad)
+    size = int(2 * (r + pad))
+    crop = art[y0:y0 + size, x0:x0 + size]
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32) + 0.5
+    dx, dy = xx - (cx - x0), yy - (cy - y0)
+    dist = np.sqrt(dx * dx + dy * dy)
+    disc = np.clip(r - dist + 0.5, 0, 1)
+    # Lift the moon a little and grey it (the art's is dim and has a cloud band).
+    lum = crop.mean(axis=2, keepdims=True)
+    surface = np.clip((crop * 0.35 + lum * 0.65) * 1.35 + 18, 0, 255)
+    # Lit share across the disc: a soft terminator down the middle for the half moon.
+    half = np.clip((dx + 1.5) / 3.0, 0, 1)
+    rim = np.clip(1.0 - np.abs(dist - (r - 1.0)) / 1.6, 0, 1) * disc
+    halo = np.clip(1.0 - (dist - r) / pad, 0, 1) ** 2 * (dist > r - 1)
+    cells = []
+    for lit, glow in ((0.0, 0.0), (half, 0.0), (1.0, 1.0)):
+        light = 0.16 + 0.84 * lit
+        colour = surface * light[..., None] if isinstance(light, np.ndarray) else surface * light
+        # A pale rim keeps the dark side readable against the wall.
+        colour = colour * (1 - rim[..., None] * 0.6) + np.array([150, 150, 160]) * rim[..., None] * 0.6
+        alpha = disc
+        rgba = np.zeros((size, size, 4), dtype=np.float32)
+        rgba[..., :3] = colour
+        rgba[..., 3] = alpha * 255
+        # Outside the disc: the full moon's silver glow, else a dark shadow.
+        outside = 1 - disc
+        if glow:
+            g = halo * 0.55
+            rgba[..., :3] = rgba[..., :3] * disc[..., None] + np.array([215, 220, 235]) * outside[..., None]
+            rgba[..., 3] = np.maximum(rgba[..., 3], g * outside * 255)
+        else:
+            g = halo * 0.6
+            rgba[..., 3] = np.maximum(rgba[..., 3], g * outside * 255)
+        cell = Image.fromarray(np.clip(rgba, 0, 255).astype(np.uint8), "RGBA").resize((MOON_CELL, MOON_CELL), Image.LANCZOS)
+        cells.append(cell)
+    strip = Image.new("RGBA", (MOON_CELL * 3, MOON_CELL), (0, 0, 0, 0))
+    for i, cell in enumerate(cells):
+        strip.paste(cell, (i * MOON_CELL, 0))
+    strip.save(HERE / "moon_icons.tga")
+
+
 def main():
     si = Path(sys.argv[1])
     original = Path(sys.argv[2])
@@ -245,6 +299,7 @@ def main():
         Image.fromarray(rgba.astype(np.uint8), "RGBA").save(HERE / f"{out_name}.tga")
 
     realm_word(si)
+    moon_icons(si)
 
     # The original: the arch, its words painted out, its opening see-through.
     indexed = Image.open(original / "Main.tga")
