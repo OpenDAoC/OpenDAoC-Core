@@ -108,7 +108,10 @@ namespace DOL.GS
                     continue;
                 }
 
-                byte memberTarget = GroupLevelSyncPolicy.GetMemberTarget(member.Level, target);
+                // A hardcore run is never synced down; any sync level it still has is removed.
+                byte memberTarget = DownLevelActivationPolicy.IsHardcoreRun(member)
+                    ? (byte) 0
+                    : GroupLevelSyncPolicy.GetMemberTarget(member.Level, target);
                 DownLevelECSEffect effect = EffectListService.GetEffectOnTarget(member, eEffect.DownLevel) as DownLevelECSEffect;
                 byte current = effect == null ? (byte) 0 : member.DownLevelTo;
 

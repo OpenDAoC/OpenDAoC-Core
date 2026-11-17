@@ -190,6 +190,12 @@ namespace DOL.GS.Commands
                 return;
             }
 
+            if (DownLevelActivationPolicy.IsHardcoreRun(player))
+            {
+                player.Out.SendMessage("Hardcore characters cannot downlevel.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                return;
+            }
+
             byte level;
             string conContext = string.Empty;
             string colorArg = args.Length >= 3 && args[1].Equals("color", StringComparison.OrdinalIgnoreCase) ? args[2] : args.Length >= 2 ? args[1] : null;
