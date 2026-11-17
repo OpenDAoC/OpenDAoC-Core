@@ -9,11 +9,23 @@ namespace DOL.GS
     /// <summary>
     /// [BT] Scales item procs and charges for players bolstered up (Thidranki, Old Frontiers, static encounters).
     /// Follows the bolster stat fill: the item is judged against the player's real level, then projected to the
-    /// bolster level. An item at or above the real level acts like a bolster-level item; one below it only gains
-    /// in proportion, so a low-level twink item never outgrows on-level gear.
+    /// bolster level. In Thidranki, increases stop at the strongest equivalent item effect usable at level 35.
     /// </summary>
     public static class BolsterItemSpells
     {
+        // Damage is not always damage: ablatives use it for absorption percent, and some utility
+        // spells use it for counts. Only scale damage amounts; negative percentage damage stays unchanged.
+        private static readonly HashSet<eSpellType> ScaledDamageTypes = new()
+        {
+            eSpellType.DirectDamage, eSpellType.DirectDamageNoVariance,
+            eSpellType.DirectDamageWithDebuff, eSpellType.DirectDamageWithDebuffNoVariance,
+            eSpellType.DamageOverTime, eSpellType.DamageOverTimeNoVariance,
+            eSpellType.Lifedrain, eSpellType.LifedrainNoVariance, eSpellType.OmniLifedrain,
+            eSpellType.DamageSpeedDecrease, eSpellType.DamageSpeedDecreaseNoVariance,
+            eSpellType.DamageAdd, eSpellType.ResistBasedDamageAdd, eSpellType.DamageShield,
+            eSpellType.PBAEDamage, eSpellType.Bolt,
+        };
+
         // Spell types whose Value is an amount that grows with level (heal size, stat or AF points, resist percent,
         // absorb pool). Everything else keeps its Value: speed and haste percents, CC, utility.
         private static readonly HashSet<eSpellType> ScaledValueTypes = new()
@@ -71,7 +83,15 @@ namespace DOL.GS
         };
 
         // Keyed by value, not reference: Darkness Falls drops hand in a fresh level-scaled copy on every proc.
-        private readonly record struct ScaledSpellKey(int SpellId, eSpellType SpellType, double Damage, double Value, int MultiplierPercent);
+        private readonly record struct ScaledSpellKey(int SpellId, eSpellType SpellType, double Damage, double Value, double ScaledDamage, double ScaledValue);
+
+        private static volatile BolsterItemSpellCaps ThidrankiCaps = new();
+
+        /// <summary>Cold startup/reload only. Never query or scan item templates when a proc fires.</summary>
+        public static void InitializeThidrankiCaps(IReadOnlyList<DbItemTemplate> items, IReadOnlyList<Spell> spells)
+        {
+            ThidrankiCaps = new BolsterItemSpellCaps(items, spells);
+        }
 
         private static readonly object ScaledMark = new();
 
@@ -102,7 +122,7 @@ namespace DOL.GS
         /// <summary>
         /// The proc or charge as the bolstered player casts it. Returns the spell unchanged when no scaling applies.
         /// </summary>
-        public static Spell GetScaledSpell(GamePlayer player, DbInventoryItem item, Spell spell)
+        public static Spell GetScaledSpell(GamePlayer player, DbInventoryItem item, Spell spell, bool isCharge = false)
         {
             if (spell == null)
                 return null;
@@ -111,11 +131,24 @@ namespace DOL.GS
             if (multiplierPercent <= 100)
                 return spell;
 
-            ScaledSpellKey key = new(spell.ID, spell.SpellType, spell.Damage, spell.Value, multiplierPercent);
+            double multiplier = multiplierPercent / 100.0;
+            BolsterItemSpellCaps.Amounts caps = player.BolsterType == EBolsterType.Thidranki
+                ? ThidrankiCaps.GetAmounts(spell.SpellType, isCharge)
+                : new(double.PositiveInfinity, double.PositiveInfinity);
+            double damage = ScaledDamageTypes.Contains(spell.SpellType)
+                ? ScaleAmount(spell.Damage, multiplier, caps.Damage) : spell.Damage;
+            double value = ScaledValueTypes.Contains(spell.SpellType)
+                ? ScaleAmount(spell.Value, multiplier, caps.Value) : spell.Value;
+            if (damage == spell.Damage && value == spell.Value)
+                return spell;
+
+            // Final amounts are part of the key so capped/uncapped modes, charges, and reloaded
+            // cap snapshots cannot accidentally share a differently scaled copy.
+            ScaledSpellKey key = new(spell.ID, spell.SpellType, spell.Damage, spell.Value, damage, value);
             if (ScaledSpells.TryGetValue(key, out Spell scaled))
                 return scaled;
 
-            return ScaledSpells.GetOrAdd(key, CreateScaledSpell(spell, multiplierPercent / 100.0));
+            return ScaledSpells.GetOrAdd(key, CreateScaledSpell(spell, damage, value));
         }
 
         /// <summary>
@@ -147,16 +180,25 @@ namespace DOL.GS
             if (multiplier <= 1.0)
                 return null;
 
-            return $"- Bolstered: procs and charges x{multiplier:0.00} while you are level {player.BolsterLevel}.";
+            string capLine = player.BolsterType == EBolsterType.Thidranki ? " (capped at level 35 item effects)" : "";
+            return $"- Bolstered: procs and charges up to x{multiplier:0.00} while you are level {player.BolsterLevel}{capLine}.";
         }
 
-        private static Spell CreateScaledSpell(Spell source, double multiplier)
+        private static double ScaleAmount(double amount, double multiplier, double cap)
+        {
+            // Negative heal values are percentages. With no verified equivalent, leave the amount
+            // alone rather than inventing a cap or applying an unbounded increase.
+            if (amount <= 0 || cap <= 0)
+                return amount;
+
+            return Math.Min(cap, Math.Round(amount * multiplier, MidpointRounding.AwayFromZero));
+        }
+
+        private static Spell CreateScaledSpell(Spell source, double damage, double value)
         {
             Spell scaled = source.Copy();
-            scaled.Damage = Math.Round(source.Damage * multiplier, MidpointRounding.AwayFromZero);
-
-            if (ScaledValueTypes.Contains(source.SpellType))
-                scaled.Value = Math.Round(source.Value * multiplier, MidpointRounding.AwayFromZero);
+            scaled.Damage = damage;
+            scaled.Value = value;
 
             ScaledSpellMarks.AddOrUpdate(scaled, ScaledMark);
             return scaled;

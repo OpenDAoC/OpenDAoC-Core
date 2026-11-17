@@ -461,6 +461,11 @@ namespace DOL.GS
 
         public static bool IsPotion(DbInventoryItem item)
         {
+            return IsPotion(item.Template);
+        }
+
+        public static bool IsPotion(DbItemTemplate item)
+        {
             return item.Object_Type == (int)eObjectType.Magical &&
                    (item.Item_Type == (int)eInventorySlot.FirstBackpack || item.Item_Type == 41);
         }
@@ -1005,7 +1010,7 @@ namespace DOL.GS
                     SpellLine chargeEffectsLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
                     if (chargeEffectsLine != null)
                     {
-                        Spell spell = BolsterItemSpells.GetScaledSpell(client.Player, this, SkillBase.FindSpell(SpellID, chargeEffectsLine));
+                        Spell spell = BolsterItemSpells.GetScaledSpell(client.Player, this, SkillBase.FindSpell(SpellID, chargeEffectsLine), isCharge: true);
                         if (spell != null)
                         {
                             ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(client.Player, spell, chargeEffectsLine);
@@ -1044,7 +1049,7 @@ namespace DOL.GS
                     SpellLine chargeEffectsLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
                     if (chargeEffectsLine != null)
                     {
-                        Spell spell = BolsterItemSpells.GetScaledSpell(client.Player, this, SkillBase.FindSpell(SpellID1, chargeEffectsLine));
+                        Spell spell = BolsterItemSpells.GetScaledSpell(client.Player, this, SkillBase.FindSpell(SpellID1, chargeEffectsLine), isCharge: true);
                         if (spell != null)
                         {
                             ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(client.Player, spell, chargeEffectsLine);

@@ -8611,7 +8611,7 @@ namespace DOL.GS
             }
 
             // [BT] Bolster scales charges like it scales the rest of the player.
-            spell = BolsterItemSpells.GetScaledSpell(this, useItem, spell);
+            spell = BolsterItemSpells.GetScaledSpell(this, useItem, spell, isCharge: true);
 
             if (spell != null)
             {
@@ -8634,7 +8634,7 @@ namespace DOL.GS
 
                         if (spell.SubSpellID > 0)
                         {
-                            Spell subspell = BolsterItemSpells.GetScaledSpell(this, useItem, SkillBase.GetSpellByID(spell.SubSpellID));
+                            Spell subspell = BolsterItemSpells.GetScaledSpell(this, useItem, SkillBase.GetSpellByID(spell.SubSpellID), isCharge: true);
                             if (subspell != null)
                             {
                                 ISpellHandler subSpellHandler = ScriptMgr.CreateSpellHandler(this, subspell, chargeEffectLine);

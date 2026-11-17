@@ -356,6 +356,7 @@ namespace DOL.GS.Scripts
             UpdateItemPrices.StartScript(Items);
             TrashlootLootGen.SyncTrashlootPrices(Items);
             ItemSpellTypeCache.Initialize();
+            BolsterItemSpells.InitializeThidrankiCaps(Items, SkillBase.GetAllSpells());
             AutoTrinket.WarmCache();
             ItemDatabaseSearch.Initialize(Items);
             GenStaticData.Initialize(Items);
