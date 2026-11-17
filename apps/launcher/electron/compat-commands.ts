@@ -47,6 +47,23 @@ interface WindowDescriptor {
   backgroundThrottling?: boolean;
 }
 
+/**
+ * The window names (as the server names them, e.g. "Map") whose companion
+ * window is on screen, so a page such as the help guide can offer "Hide" for a
+ * window that is already up. The in-game CEF host sends the same event with
+ * its manifest keys.
+ */
+function visibleCompanionWindowNames(): string[] {
+  return Object.entries(descriptors)
+    .filter(([, descriptor]) => getWindow(descriptor.label)?.isVisible())
+    .map(([name]) => name)
+    .sort();
+}
+
+function publishVisibleCompanionWindows(): void {
+  sendRuntimeEvent("btui-visible-windows", visibleCompanionWindowNames());
+}
+
 const descriptors: Record<string, WindowDescriptor> = {
   Items: {
     route: "/btui/itemdatabase",
@@ -1520,6 +1537,9 @@ async function openWebview(args: Args): Promise<void> {
   registerCompanionWindow(descriptor.label, window, {
     screenSized: descriptor.screenSized,
   });
+  window.on("show", publishVisibleCompanionWindows);
+  window.on("hide", publishVisibleCompanionWindows);
+  window.on("closed", publishVisibleCompanionWindows);
   const nativeHwnd = nativeWindowHandle(window);
   if (nativeHwnd !== null) {
     nativeWindowControl?.installNoActivateMousePolicy(nativeHwnd);
@@ -1624,6 +1644,9 @@ export function registerCompatibilityCommands(): void {
     } else window.close();
   });
   registerCommand("open_webview_window", openWebview);
+  registerCommand("get_visible_btui_windows", () =>
+    visibleCompanionWindowNames(),
+  );
   registerCommand("prewarm_companion_windows", () => prewarmCompanionWindows());
   registerCommand("open_companion_chat_link", (args) =>
     openWebview(companionChatLinkDestination(args.link)),
@@ -1733,6 +1756,20 @@ export function registerCompatibilityCommands(): void {
     if (label === "floatingui") pendingFloatingUiEvents.splice(0);
     hideCompanionWindow(window);
     sendRuntimeEvent("btui-window-hidden", { label }, label);
+    return true;
+  });
+  // The same, for a page that knows the window by the name the server uses
+  // ("Map") rather than by its companion label.
+  registerCommand("hide_btui_window_by_name", (args) => {
+    const descriptor = descriptors[stringArg(args, "windowName")];
+    const window = descriptor ? getWindow(descriptor.label) : undefined;
+    if (!descriptor || !window) return false;
+    hideCompanionWindow(window);
+    sendRuntimeEvent(
+      "btui-window-hidden",
+      { label: descriptor.label },
+      descriptor.label,
+    );
     return true;
   });
   registerCommand("close_btui_window", (args) => {

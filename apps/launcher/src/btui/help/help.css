@@ -7,6 +7,11 @@
   height: 100%;
   overflow: hidden;
   background: #0b0b0c;
+  /* The shared slim frame is a faint grey line that vanishes against this
+     near-black window, so mark the edge with the guide's accent as well. An
+     outline paints above the frame's fill layer, where a box shadow would not. */
+  outline: 1px solid rgba(210, 176, 114, 0.5);
+  outline-offset: -1px;
   color: #d6d3cd;
   text-align: left;
 }
@@ -480,4 +485,47 @@
   font-size: 13px;
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.7);
+}
+
+.help-rule-section {
+  margin-top: 22px;
+}
+
+.help-rule-subtitle {
+  margin: 4px 0 10px !important;
+  font-size: 13px;
+  color: #9a958d;
+}
+
+.help-rule-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: help-rule;
+}
+
+.help-rule-list li {
+  position: relative;
+  padding: 10px 12px 10px 46px;
+  border: 1px solid var(--help-line);
+  background: var(--help-panel);
+  font-size: 13px;
+  line-height: 1.5;
+  counter-increment: help-rule;
+}
+
+.help-rule-list li::before {
+  content: counter(help-rule);
+  position: absolute;
+  top: 9px;
+  left: 12px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid rgba(210, 176, 114, 0.5);
+  color: var(--help-accent);
+  font-size: 12px;
 }

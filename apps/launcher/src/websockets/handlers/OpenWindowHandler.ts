@@ -567,6 +567,40 @@ export const showWindowIfInGame = (windowName: string) => {
 };
 
 /**
+ * Put away a window the player asked to hide from another page, e.g. the help
+ * guide's Hide button. Callers only ask for a window they know is up (see the
+ * `btui-visible-windows` event), which matters in game: a page there can only
+ * ask the host to toggle a surface, not to hide it outright.
+ */
+export const hideWindow = async (windowName: string) => {
+  try {
+    if (isCefInGame) {
+      const cefWindow = getCefWindowRoute(windowName);
+      if (!cefWindow) return;
+      requestCefWindow(
+        windowName,
+        cefWindow.route,
+        undefined,
+        true,
+        cefWindow.definition,
+      );
+      return;
+    }
+    if (!isTauri) return;
+    if ((await getLauncherWindowBackend()) === "cef") {
+      await setCefWindowVisibility(windowName, false);
+      return;
+    }
+    await invoke("hide_btui_window_by_name", { windowName });
+  } catch (error) {
+    console.warn("[WindowHandler] failed to hide window", {
+      windowName,
+      error,
+    });
+  }
+};
+
+/**
  * Put a window away because the server asked, e.g. the player walked out of
  * range of the NPC that opened it. Only in-game CEF surfaces can be closed this
  * way; companion windows are left to the player. A window that is not up, or

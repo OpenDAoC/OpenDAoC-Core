@@ -1,11 +1,12 @@
 // Content for the /help guide. Commands named here must exist on the server;
-// `opens` marks commands that only open a BTUI window, so the guide can offer
-// an "Open" button for them.
+// `window` marks commands that only open a BTUI window (the window name the
+// server's command sends), so the guide can offer an "Open" button that opens
+// that window directly.
 
 export interface HelpCommand {
   command: string;
   description: string;
-  opens?: boolean;
+  window?: string;
 }
 
 export interface HelpFeature {
@@ -26,6 +27,7 @@ export const HELP_IMAGES = {
   hero: "/help/hero.webp",
   explore: "/help/explore.webp",
   rvr: "/help/rvr.webp",
+  thidranki: "/help/thidranki.webp",
   orbs: "/help/orbs.webp",
   siege: "/help/siege.webp",
   craft: "/help/craft.webp",
@@ -44,7 +46,7 @@ export const FIRST_STEPS: {
   {
     title: "Find your way",
     body: "The map marks quests, named monsters and places you have discovered.",
-    command: { command: "/btmap", description: "Open the map", opens: true },
+    command: { command: "/btmap", description: "Open the map", window: "Map" },
   },
   {
     title: "Track your quests",
@@ -52,13 +54,13 @@ export const FIRST_STEPS: {
     command: {
       command: "/questsview",
       description: "Open the quest tracker",
-      opens: true,
+      window: "QuestLog",
     },
   },
   {
     title: "Find a group",
     body: "Open the BT menu for groups, the group finder and every Blackthorn window.",
-    command: { command: "/bto", description: "Open the BT menu", opens: true },
+    command: { command: "/bto", description: "Open the BT menu", window: "BTMenu" },
   },
 ];
 
@@ -86,14 +88,14 @@ export const FEATURES: HelpFeature[] = [
       {
         command: "/btmap",
         description: "Map with quests and named monsters",
-        opens: true,
+        window: "Map",
       },
       {
         command: "/questsview",
         description: "Quest objectives overlay",
-        opens: true,
+        window: "QuestLog",
       },
-      { command: "/items", description: "Item database", opens: true },
+      { command: "/items", description: "Item database", window: "Items" },
     ],
   },
   {
@@ -109,7 +111,7 @@ export const FEATURES: HelpFeature[] = [
       {
         command: "/questsview",
         description: "Quest objectives overlay",
-        opens: true,
+        window: "QuestLog",
       },
       { command: "/task", description: "Your current task" },
       { command: "/rumor", description: "Turn quest rumours on or off" },
@@ -134,7 +136,7 @@ export const FEATURES: HelpFeature[] = [
     id: "thidranki",
     title: "Thidranki",
     tagline: "Battleground for levels 10 to 35",
-    image: HELP_IMAGES.rvr,
+    image: HELP_IMAGES.thidranki,
     body: [
       "Fight for your realm early. In Thidranki everyone is bolstered to level 35, so a fresh character can hold their own.",
       "Use /ck to see who holds the keep, and /participation to see how much you have contributed.",
@@ -165,18 +167,14 @@ export const FEATURES: HelpFeature[] = [
     image: HELP_IMAGES.siege,
     body: [
       "Every keep assault pays experience and gold, so joining the realm war is never wasted time.",
-      "Mark enemy groups for your realm with /mark and share realm points with your other characters through /rpshare.",
+      "Sieges run on supplies. Supply camps in the frontier produce them for the keep they are linked to, so capture and hold the camps near the keeps your realm wants. Supply piles spawn around a siege: carry them to a keep or camp your realm holds, and each one counts toward your participation while that keep is under siege.",
+      "Supplies build siege engines, repair walls and bring keep guards back. Done with a siege engine? /siegesalvage returns 75% of the supplies put into it.",
+      "Your realm's outposts in each enemy frontier are safe places to gather: you can use /buff there before you head out.",
     ],
     commands: [
-      {
-        command: "/mark",
-        description: "Report your target's group to your realm",
-      },
-      {
-        command: "/rpshare",
-        description: "Share realm points with another character",
-      },
-      { command: "/realmtask", description: "Current realm bonuses" },
+      { command: "/siegeaward", description: "Your siege rewards" },
+      { command: "/siegesalvage", description: "Salvage your realm's siege engine" },
+      { command: "/mark", description: "Report your target's group to your realm" },
     ],
   },
   {
@@ -190,9 +188,9 @@ export const FEATURES: HelpFeature[] = [
       "Break unwanted gear back into materials with /salvage, for example /salvage all Q98.",
     ],
     commands: [
-      { command: "/craft", description: "Crafting window", opens: true },
-      { command: "/enhance", description: "Enhancing window", opens: true },
-      { command: "/template", description: "Template builder", opens: true },
+      { command: "/craft", description: "Crafting window", window: "Craft" },
+      { command: "/enhance", description: "Enhancing window", window: "Enhance" },
+      { command: "/template", description: "Template builder", window: "Template" },
       { command: "/salvage", description: "Salvage items into materials" },
     ],
   },
@@ -223,7 +221,7 @@ export const FEATURES: HelpFeature[] = [
       "Raise your realm standing to watch the bosses with /bosscheck, and gather a raid with /lfgpost.",
     ],
     commands: [
-      { command: "/items", description: "Item database", opens: true },
+      { command: "/items", description: "Item database", window: "Items" },
       { command: "/tome list", description: "Your zone tomes" },
       { command: "/bosscheck", description: "Which world bosses are alive" },
       { command: "/lfgpost", description: "Post and browse group listings" },
@@ -236,7 +234,7 @@ export const FEATURES: HelpFeature[] = [
     image: HELP_IMAGES.community,
     body: [
       "Serving your realm raises your standing. Higher standing opens the loyalist chat channel and more.",
-      "Need a group? Flag yourself with /lfgflag, or bring companion bots along with /bot.",
+      "Need a group? Flag yourself with /lfgflag, or post a listing with /lfgpost.",
     ],
     commands: [
       {
@@ -251,17 +249,31 @@ export const FEATURES: HelpFeature[] = [
         command: "/lfgflag",
         description: "Flag yourself as looking for a group",
       },
-      { command: "/bot", description: "Companion bots that group with you" },
+    ],
+  },
+  {
+    id: "guilds",
+    title: "Guilds",
+    tagline: "Find a guild or run your own",
+    image: HELP_IMAGES.together,
+    body: [
+      "Talk to the Guild Registrar in your capital. Without a guild it opens the Guild Finder: browse your realm's guilds by focus, size and the hours they play, and see which overlap with yours. You can also form a guild of your own there.",
+      "In a guild, the Registrar opens your guild window instead: the roster with notes and last online, guild news and events, ranks and their rights, and your recruitment listing in the Guild Finder.",
+      "Talk to your guild with /gu, and find every guild command under /gc.",
+    ],
+    commands: [
+      { command: "/gu", description: "Guild chat" },
+      { command: "/gc", description: "Guild commands" },
     ],
   },
   {
     id: "hardcore",
     title: "Hardcore",
-    tagline: "One life, no second chances",
+    tagline: "Die before 50 and start again",
     image: HELP_IMAGES.hardcore,
     body: [
-      "Want real danger? Turn on hardcore with /hardcore on before your character earns any realm points.",
-      "From then on, dying deletes the character. Choose your fights carefully.",
+      "Want real danger? Turn on hardcore with /hardcore on while your character is level 1 and has no realm points.",
+      "If you die before reaching 50, the character starts again at level 1 and has to level from 1 to 50 again, with the same risk. Realm points you earned are kept.",
     ],
     commands: [{ command: "/hardcore on", description: "Become hardcore" }],
   },
@@ -324,7 +336,7 @@ export const FAQ: { question: string; answer: string }[] = [
   {
     question: "How do I find a group?",
     answer:
-      "Flag yourself with /lfgflag, post a listing with /lfgpost, or bring companion bots with /bot. The BT menu (/bto) has the group finder.",
+      "Flag yourself with /lfgflag or post a listing with /lfgpost. The BT menu (/bto) has the group finder.",
   },
   {
     question: "My friend is a lower level. Can we still play together?",
@@ -354,42 +366,42 @@ export const COMMAND_GROUPS: HelpCommandGroup[] = [
       {
         command: "/bto",
         description: "The BT menu: every Blackthorn window",
-        opens: true,
+        window: "BTMenu",
       },
       {
         command: "/btmap",
         description: "Map, quests and named monsters",
-        opens: true,
+        window: "Map",
       },
-      { command: "/character", description: "Character & Bags", opens: true },
-      { command: "/bagpack", description: "Inventory and bags", opens: true },
-      { command: "/craft", description: "Crafting", opens: true },
-      { command: "/enhance", description: "Enhancing", opens: true },
-      { command: "/template", description: "Template builder", opens: true },
-      { command: "/items", description: "Item database", opens: true },
+      { command: "/character", description: "Character & Bags", window: "CharacterBags" },
+      { command: "/bagpack", description: "Inventory and bags", window: "Inventory" },
+      { command: "/craft", description: "Crafting", window: "Craft" },
+      { command: "/enhance", description: "Enhancing", window: "Enhance" },
+      { command: "/template", description: "Template builder", window: "Template" },
+      { command: "/items", description: "Item database", window: "Items" },
       {
         command: "/questsview",
         description: "Quest objectives overlay",
-        opens: true,
+        window: "QuestLog",
       },
       {
         command: "/wiki",
         description: "Search the Blackthorn wiki",
-        opens: true,
+        window: "Wiki",
       },
-      { command: "/settings", description: "In-game settings", opens: true },
-      { command: "/keys", description: "Key bindings", opens: true },
+      { command: "/settings", description: "In-game settings", window: "InGameSettings" },
+      { command: "/keys", description: "Key bindings", window: "KeyBindings" },
       {
         command: "/cmd",
         description: "Command center: search and run any command",
-        opens: true,
+        window: "CommandCenter",
       },
     ],
   },
   {
     title: "Groups and social",
     commands: [
-      { command: "/grp", description: "Group window", opens: true },
+      { command: "/grp", description: "Group window", window: "Group" },
       {
         command: "/lfgflag",
         description: "Flag yourself as looking for a group",
@@ -465,7 +477,7 @@ export const COMMAND_GROUPS: HelpCommandGroup[] = [
   {
     title: "Help and support",
     commands: [
-      { command: "/bugs", description: "Report a bug", opens: true },
+      { command: "/bugs", description: "Report a bug", window: "Bug" },
       { command: "/servernews", description: "Server news and patch notes" },
       {
         command: "/tips",
@@ -479,21 +491,56 @@ export const COMMAND_GROUPS: HelpCommandGroup[] = [
   },
 ];
 
-export const RULES: { title: string; body: string }[] = [
+// The rules as posted on the website (blackthorn-website pages/rules.tsx).
+// Keep the two in step.
+export const RULE_SECTIONS: {
+  title: string;
+  subtitle: string;
+  rules: string[];
+}[] = [
   {
-    title: "One character at a time",
-    body: "No buffbotting or dual-logging: play one character at a time.",
+    title: "General Conduct",
+    subtitle: "These rules apply on all Blackthorn platforms.",
+    rules: [
+      "Use common sense. Think twice before behaving in a way that negatively impacts the community.",
+      "Excessively offensive, sexual, political, anti-immersion or ideological names and speech is not allowed. We reserve the right to determine what is excessive and act accordingly.",
+      "Trading real life money for in-game favors, items or accounts is not allowed. Buying or selling in-game currencies for real life money is strictly forbidden.",
+    ],
   },
   {
-    title: "Respect other players",
-    body: "No toxic behaviour, harassment or excessive vulgarity. Respect the community of every realm.",
+    title: "In-Game Behaviour",
+    subtitle: "Rules governing gameplay and interactions within the game world.",
+    rules: [
+      "Cheating or hacking is forbidden. This includes radar tools, speed hacks, fly hacks, auto-clickers etc.",
+      "AutoHotKey (AHK) is not allowed. Players may rebind keys using other software so that one keystroke equals one input. All other scripts, key input automation, delays or mouse scripts are strictly forbidden.",
+      "Dual logging is not allowed. One player may only log in one character at a time.",
+      "Account sharing is allowed at your own risk — if someone else gets your account banned you may not be able to recover it.",
+      "Coordinated cross-realm cooperation and abuse (such as RP farming) is not allowed.",
+      "Players may freely switch realms when they are not Realm Loyal. There is a realm timer of 30 minutes on RvR activity. Avoiding these realm restrictions is forbidden.",
+      "Exploiting bugged mechanics to gain unfair advantages is not allowed. If you encounter a bug please file a bug report with /bugs. Exploiting it without filing a report is a bannable offense.",
+      "Griefplay, harassment or otherwise intentionally damaging other players' gameplay experience is not allowed.",
+      "Abusing global chats is not allowed. Advertisement for anything unrelated to in-game elements through global chats is strictly forbidden.",
+    ],
   },
   {
-    title: "Play fair",
-    body: "Do not exploit bugs or use third-party tools for an advantage. Found a bug? Report it with /bugs.",
+    title: "Blackthorn Staff",
+    subtitle:
+      "Guidelines regarding the Blackthorn team and your interactions with them.",
+    rules: [
+      "The Blackthorn team is not liable for any damages caused either directly or indirectly by interacting with the Blackthorn environment. Use our services at your own discretion.",
+      "Blackthorn staff will never ask for your passwords or private details.",
+      "Blackthorn staff will remain anonymous. Sharing identity details of a staff member is a bannable offense.",
+      "Blackthorn is a volunteer project, please communicate respectfully.",
+      "Blackthorn staff retains the right to intervene in any situation regarding our services based on their own judgments.",
+      "Abuse of power or toxic community relations will not be tolerated from our staff members.",
+      "Blackthorn staff retains the right to play on the server with anonymous characters. All rules apply equally to all players, including staff-owned characters.",
+    ],
   },
   {
-    title: "Need a GM?",
-    body: "Use /appeal in game, or contact the team through the official website and Discord.",
+    title: "Privacy",
+    subtitle: "How we handle your data.",
+    rules: [
+      "By using our services, you agree to the saving of your account names, logins and IPs in our database. This information will be strictly managed to prevent leaks — we take your privacy very seriously.",
+    ],
   },
 ];

@@ -9,8 +9,15 @@ import {
 } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { WindowType } from "../../util";
-import { isTauri } from "../../http/http";
+import { isCefInGame, isTauri } from "../../http/http";
 import { signalRService } from "../../services/signalRService";
+import {
+  getCefWindowRoute,
+  hideWindow,
+  openWindow,
+} from "../../websockets/handlers/OpenWindowHandler";
+import { invoke } from "../../runtime";
+import { useListen } from "../../hooks/useListen";
 import { getAvailableCommands } from "../api/commands";
 import { BTSearchField, BTWindowShell } from "../design-system";
 import {
@@ -20,7 +27,7 @@ import {
   TIPS,
   FIRST_STEPS,
   HELP_IMAGES,
-  RULES,
+  RULE_SECTIONS,
   type HelpCommand,
   type HelpFeature,
 } from "./helpContent";
@@ -48,40 +55,87 @@ const readInitialSection = (): Section => {
   }
 };
 
-function useRunCommand() {
-  const [sent, setSent] = useState<string | null>(null);
+declare global {
+  interface Window {
+    /** Set by the in-game host: the manifest keys of the windows on screen. */
+    __btuiVisibleWindows?: string[];
+  }
+}
+
+/**
+ * The windows on screen, as the host reports them: manifest keys in game,
+ * window names ("Map") from the desktop companion. Both arrive as the
+ * `btui-visible-windows` event whenever the list changes.
+ */
+function useVisibleWindows() {
+  const [visible, setVisible] = useState<readonly string[]>(
+    () => (isCefInGame && window.__btuiVisibleWindows) || [],
+  );
   useEffect(() => {
-    if (!sent) return;
-    const timer = window.setTimeout(() => setSent(null), 1600);
-    return () => window.clearTimeout(timer);
-  }, [sent]);
-  const run = (command: string) => {
-    setSent(command);
-    if (!isTauri) return;
+    if (!isTauri || isCefInGame) return;
+    let cancelled = false;
+    invoke<string[]>("get_visible_btui_windows")
+      .then((names) => {
+        if (!cancelled && Array.isArray(names)) setVisible(names);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  useListen("btui-visible-windows", (event: { payload?: unknown }) => {
+    if (Array.isArray(event?.payload)) setVisible(event.payload as string[]);
+  });
+  return (windowName: string) =>
+    visible.includes(windowName) ||
+    visible.includes(getCefWindowRoute(windowName)?.definition.key ?? "");
+}
+
+function useRunCommand() {
+  const isUp = useVisibleWindows();
+  // The in-game window has no desktop bridge, so `isTauri` alone would turn
+  // every button there into a no-op.
+  const live = isTauri || isCefInGame;
+  const run = (command: string, windowName?: string) => {
+    if (!live) return;
+    if (windowName && isUp(windowName)) {
+      void hideWindow(windowName);
+      return;
+    }
+    if (windowName) {
+      // Open the window here, the way the BT menu does, rather than asking the
+      // server to: forceShow raises it even when the player hid it earlier
+      // (a hidden BT menu, say) instead of treating the click as a toggle.
+      void openWindow({ WindowName: windowName }, undefined, {
+        forceShow: true,
+      }).catch(() => {});
+      return;
+    }
     void signalRService.sendCommandCenterCommand(command).catch(() => {});
   };
-  return { sent, run };
+  const label = (windowName: string) => (isUp(windowName) ? "Hide" : "Open");
+  return { run, label };
 }
 
 function CommandChip({
   command,
   onRun,
-  sent,
+  label,
 }: {
   command: HelpCommand;
-  onRun: (command: string) => void;
-  sent: string | null;
+  onRun: (command: string, windowName?: string) => void;
+  label: (windowName: string) => string;
 }) {
   return (
     <span className="help-chip" title={command.description}>
       <code>{command.command}</code>
-      {command.opens && (
+      {command.window && (
         <button
           type="button"
           className="help-chip-open"
-          onClick={() => onRun(command.command)}
+          onClick={() => onRun(command.command, command.window)}
         >
-          {sent === command.command ? "Opening" : "Open"}
+          {label(command.window)}
         </button>
       )}
     </span>
@@ -91,11 +145,11 @@ function CommandChip({
 function Welcome({
   onNavigate,
   onRun,
-  sent,
+  label,
 }: {
   onNavigate: (section: Section, feature?: string) => void;
-  onRun: (command: string) => void;
-  sent: string | null;
+  onRun: (command: string, windowName?: string) => void;
+  label: (windowName: string) => string;
 }) {
   return (
     <div className="help-page">
@@ -122,7 +176,7 @@ function Welcome({
             <div className="help-step-body">
               <h3>{step.title}</h3>
               <p>{step.body}</p>
-              <CommandChip command={step.command} onRun={onRun} sent={sent} />
+              <CommandChip command={step.command} onRun={onRun} label={label} />
             </div>
           </div>
         ))}
@@ -161,11 +215,11 @@ function Welcome({
 function FeatureCard({
   feature,
   onRun,
-  sent,
+  label,
 }: {
   feature: HelpFeature;
-  onRun: (command: string) => void;
-  sent: string | null;
+  onRun: (command: string, windowName?: string) => void;
+  label: (windowName: string) => string;
 }) {
   return (
     <article className="help-feature" id={`help-feature-${feature.id}`}>
@@ -186,7 +240,7 @@ function FeatureCard({
                 key={command.command}
                 command={command}
                 onRun={onRun}
-                sent={sent}
+                label={label}
               />
             ))}
           </div>
@@ -199,11 +253,11 @@ function FeatureCard({
 function Features({
   focus,
   onRun,
-  sent,
+  label,
 }: {
   focus: string | null;
-  onRun: (command: string) => void;
-  sent: string | null;
+  onRun: (command: string, windowName?: string) => void;
+  label: (windowName: string) => string;
 }) {
   useEffect(() => {
     if (!focus) return;
@@ -222,7 +276,7 @@ function Features({
           key={feature.id}
           feature={feature}
           onRun={onRun}
-          sent={sent}
+          label={label}
         />
       ))}
     </div>
@@ -231,16 +285,17 @@ function Features({
 
 function Commands({
   onRun,
-  sent,
+  label,
 }: {
-  onRun: (command: string) => void;
-  sent: string | null;
+  onRun: (command: string, windowName?: string) => void;
+  label: (windowName: string) => string;
 }) {
   const [query, setQuery] = useState("");
   const all = useQuery({
     queryKey: ["help-commands"],
     queryFn: getAvailableCommands,
-    enabled: isTauri,
+    // Live in game too, where `isTauri` is false; the preview has no server.
+    enabled: isTauri || isCefInGame,
     staleTime: 5 * 60 * 1000,
   });
   const needle = query.trim().toLowerCase().replace(/^\//, "");
@@ -265,13 +320,15 @@ function Commands({
       ),
     [],
   );
-  const others = needle
-    ? (all.data?.commands ?? []).filter(
-        (command) =>
-          !curated.has(command.command.toLowerCase()) &&
-          matches(command.command, command.description ?? ""),
-      )
-    : [];
+  // Every other command the server lets this player use, so the list is
+  // complete rather than only the highlights above.
+  const others = (all.data?.commands ?? [])
+    .filter(
+      (command) =>
+        !curated.has(command.command.toLowerCase()) &&
+        matches(command.command, command.description ?? ""),
+    )
+    .sort((left, right) => left.command.localeCompare(right.command));
 
   return (
     <div className="help-page">
@@ -296,13 +353,13 @@ function Commands({
               <div key={command.command} className="help-command-row">
                 <code>{command.command}</code>
                 <span>{command.description}</span>
-                {command.opens ? (
+                {command.window ? (
                   <button
                     type="button"
                     className="help-chip-open"
-                    onClick={() => onRun(command.command)}
+                    onClick={() => onRun(command.command, command.window)}
                   >
-                    {sent === command.command ? "Opening" : "Open"}
+                    {label(command.window)}
                   </button>
                 ) : (
                   <span />
@@ -314,9 +371,9 @@ function Commands({
       ))}
       {others.length > 0 && (
         <section className="help-command-group">
-          <h2 className="help-heading">Other commands</h2>
+          <h2 className="help-heading">All other commands</h2>
           <div className="help-command-list">
-            {others.slice(0, 40).map((command) => (
+            {others.map((command) => (
               <div key={command.command} className="help-command-row">
                 <code>{command.command}</code>
                 <span>{command.description}</span>
@@ -388,20 +445,27 @@ function Rules() {
         <div className="help-hero-text">
           <span className="help-eyebrow">Before you begin</span>
           <h1>Server Rules</h1>
-          <p>A few simple rules keep the realms fun for everyone.</p>
+          <p>
+            The rules posted on the Blackthorn website. Breaking them can get
+            you banned.
+          </p>
         </div>
       </div>
-      <div className="help-rules">
-        {RULES.map((rule, index) => (
-          <div key={rule.title} className="help-rule">
-            <span className="help-step-number">{index + 1}</span>
-            <div>
-              <h3>{rule.title}</h3>
-              <p>{rule.body}</p>
-            </div>
-          </div>
-        ))}
-      </div>
+      {RULE_SECTIONS.map((section) => (
+        <section key={section.title} className="help-rule-section">
+          <h2 className="help-heading">{section.title}</h2>
+          <p className="help-rule-subtitle">{section.subtitle}</p>
+          <ol className="help-rule-list">
+            {section.rules.map((rule) => (
+              <li key={rule}>{rule}</li>
+            ))}
+          </ol>
+        </section>
+      ))}
+      <p className="help-footnote">
+        Need a GM? Use <code>/appeal</code> in game, or contact the team
+        through the website and Discord.
+      </p>
     </div>
   );
 }
@@ -410,7 +474,7 @@ export function HelpGuide() {
   const [section, setSection] = useState<Section>(readInitialSection);
   const [focus, setFocus] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { sent, run } = useRunCommand();
+  const { run, label } = useRunCommand();
 
   const navigate = (next: Section, feature?: string) => {
     setSection(next);
@@ -443,22 +507,22 @@ export function HelpGuide() {
           <button
             type="button"
             className="help-link"
-            onClick={() => run("/wiki")}
+            onClick={() => run("/wiki", "Wiki")}
           >
-            {sent === "/wiki" ? "Opening wiki" : "Open the wiki"}
+            {label("Wiki") === "Hide" ? "Hide the wiki" : "Open the wiki"}
           </button>
           <span>Reopen this guide any time with /help</span>
         </div>
       </nav>
       <div className="help-content" ref={scrollRef}>
         {section === "welcome" && (
-          <Welcome onNavigate={navigate} onRun={run} sent={sent} />
+          <Welcome onNavigate={navigate} onRun={run} label={label} />
         )}
         {section === "features" && (
-          <Features focus={focus} onRun={run} sent={sent} />
+          <Features focus={focus} onRun={run} label={label} />
         )}
         {section === "tips" && <Tips />}
-        {section === "commands" && <Commands onRun={run} sent={sent} />}
+        {section === "commands" && <Commands onRun={run} label={label} />}
         {section === "rules" && <Rules />}
       </div>
     </div>

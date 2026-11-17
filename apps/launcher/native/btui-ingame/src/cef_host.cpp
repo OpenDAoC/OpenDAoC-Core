@@ -878,6 +878,8 @@ public:
 })();
 )JS", frame->GetURL(), 0);
         load_complete_ = true;
+        // A fresh page has not seen the visible window list yet.
+        published_visible_windows_.clear();
         if (!pending_extra_data_json_.empty()) ApplyExtraData();
         PollHostState(true);
     }
@@ -1106,6 +1108,27 @@ public:
     const std::string& Key() const { return options_.key; }
     std::string RoutePath() const { return UrlPath(options_.url); }
     bool IsVisible() const { return surface_.GetState().visible; }
+
+    // Tell the page which windows are on screen (a JSON array of manifest
+    // keys), so a page such as the help guide can offer "Hide" for a window
+    // that is already up. Sent only when the list changes for this page.
+    void PublishVisibleWindows(const std::string& keys_json)
+    {
+        CEF_REQUIRE_UI_THREAD();
+        if (!load_complete_ || browser_ == nullptr ||
+            keys_json == published_visible_windows_)
+        {
+            return;
+        }
+        published_visible_windows_ = keys_json;
+        CefRefPtr<CefFrame> frame = browser_->GetMainFrame();
+        frame->ExecuteJavaScript(
+            "window.__btuiVisibleWindows=" + keys_json +
+                ";window.dispatchEvent(new CustomEvent('btui-visible-windows',"
+                "{detail:window.__btuiVisibleWindows}))",
+            frame->GetURL(),
+            0);
+    }
     btui::SurfaceState SurfaceSnapshot() const { return surface_.GetState(); }
     bool IsClosing() const { return closing_; }
 
@@ -1521,6 +1544,7 @@ private:
     bool closing_{};
     bool input_focused_{};
     bool load_complete_{};
+    std::string published_visible_windows_;
     bool first_paint_logged_{};
     bool visibility_initialized_{};
     bool observed_visible_{};
@@ -2404,7 +2428,37 @@ private:
             });
             if (created != clients_.end()) (*created)->SetVisible(true);
         }
+        PublishVisibleWindows();
         CefPostDelayedTask(TID_UI, new CommandPumpTask(this), 25);
+    }
+
+    // Visibility changes through commands, pages and the bridge alike, so the
+    // list is read from the surfaces on every pump rather than tracked at each
+    // of those places. Keys pass IsValidKey, so they need no JSON escaping.
+    void PublishVisibleWindows()
+    {
+        CEF_REQUIRE_UI_THREAD();
+        std::vector<std::string> keys;
+        for (const auto& client : clients_)
+        {
+            if (client->IsClosing() || client->IsOverlay() || !client->IsVisible())
+                continue;
+            keys.push_back(client->Key());
+        }
+        std::sort(keys.begin(), keys.end());
+        std::string json = "[";
+        for (std::size_t index = 0; index < keys.size(); ++index)
+        {
+            if (index != 0) json += ',';
+            json += '"';
+            json += keys[index];
+            json += '"';
+        }
+        json += ']';
+        for (const auto& client : clients_)
+        {
+            if (!client->IsClosing()) client->PublishVisibleWindows(json);
+        }
     }
 
     HostOptions options_;
