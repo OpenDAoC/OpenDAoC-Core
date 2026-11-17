@@ -9,6 +9,6 @@ namespace DOL.GS
     public static class OldThidranki
     {
         public const ushort ZoneId = 299;
-        public const ushort RegionId = 5;
+        public const ushort RegionId = 238;
     }
 }
