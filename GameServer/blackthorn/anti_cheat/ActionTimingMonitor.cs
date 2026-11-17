@@ -59,6 +59,10 @@ namespace DOL.GS.AntiCheat
                 minimumBasePayloadSize)
                 ? timestamp
                 : null;
+            ActionTimingKeyTelemetry? keyTelemetry = clientTimestamp.HasValue
+                && ActionTimingPacketTelemetry.TryReadKeyTelemetry(packet, out ActionTimingKeyTelemetry key, minimumBasePayloadSize)
+                ? key
+                : null;
             long serverTimestamp = MonotonicMilliseconds();
             DateTime observedAtUtc = DateTime.UtcNow;
             var action = new ActionTimingKey(kind, primary, secondary, name,
@@ -69,18 +73,52 @@ namespace DOL.GS.AntiCheat
             lock (state.SyncRoot)
             {
                 state.EnsureCharacter(client);
-                var sample = new ActionTimingSample(serverTimestamp, clientTimestamp, packet.Sequence, state.SessionId, action, outcome);
+                var sample = new ActionTimingSample(serverTimestamp, clientTimestamp, packet.Sequence, state.SessionId, action, outcome, keyTelemetry);
+                // The client reports a key's hold with the action after it.
+                ActionTimingHold? previousHold = null;
+                if (keyTelemetry is { PreviousHoldMs: >= 0 } held && state.TryGetPrevious(out ActionTimingSample previous))
+                {
+                    previousHold = new ActionTimingHold(previous.Action, held.PreviousHoldMs);
+                    state.Bursts.SetHold(previous.PacketSequence, held.PreviousHoldMs);
+                }
                 feature = state.Analyzer.Record(sample);
+                if (previousHold.HasValue)
+                    feature = feature with { PreviousHold = previousHold };
+                ActionTimingBurst burst = state.Bursts.Record(sample);
+                if (burst != null)
+                {
+                    feature = feature with { CompletedBurst = burst };
+                    ActionTimingBurstAssessment assessment = state.BurstEvidence.Record(burst);
+                    if (assessment is { OneKeyLike: true } && state.TryFlagBurst(assessment.SetKey))
+                    {
+                        Log.Warn(
+                            $"[ActionTimingBurst] account='{client.Account?.Name ?? "<unknown>"}' " +
+                            $"character='{client.Player.Name ?? "<unknown>"}' one-key multi-action pattern: " +
+                            $"{string.Join(" + ", Array.ConvertAll(burst.Actions, a => a.Name ?? a.ToString()))} " +
+                            $"bursts={assessment.BurstCount} tight={assessment.TightRate:P0} " +
+                            $"topOrder={assessment.DominantOrderShare:P0} coverage={assessment.Coverage:P0} synthetic={assessment.SyntheticShare:P0} " +
+                            $"meanSpanMs={assessment.MeanSpanMs:F1} model={ActionTimingBurstModel.Version}");
+                    }
+                }
+                state.BurstEvidence.Count(sample);
                 state.Remember(observedAtUtc, feature);
                 ActionTimingPersistenceService.Record(client, observedAtUtc, feature);
 
                 bool active = state.IsCaptureActive(observedAtUtc);
-                bool triggered = feature.Pair is { } pair
+                bool triggered = Properties.ACTION_TIMING_PAIR_MODEL_ENABLED
+                    && feature.Pair is { } pair
                     && ActionTimingStoragePolicy.DifferentActions(pair.Initiator, pair.Follower)
                     && state.CountPair(pair) >= CapturePairThreshold;
                 if (active)
                 {
                     state.WriteCaptureEvent(observedAtUtc, feature);
+                }
+                else if (state.PendingBurstCapture != null)
+                {
+                    // Record what the flagged key keeps sending; the last 64 actions come along as context.
+                    string reason = state.PendingBurstCapture;
+                    state.PendingBurstCapture = null;
+                    state.BeginCapture(client, observedAtUtc, reason);
                 }
                 else if (triggered && state.TryMarkCandidate(feature.Pair.Value, observedAtUtc))
                 {
@@ -103,7 +141,12 @@ namespace DOL.GS.AntiCheat
                     $"[ActionTimingTimestamp] account='{client.Account?.Name ?? "<unknown>"}' " +
                     $"character='{client.Player.Name ?? "<unknown>"}' action='{action}' sequence={packet.Sequence} " +
                     $"outcome={outcome} clientTimestampMs={(clientTimestamp.HasValue ? clientTimestamp.Value.ToString() : "<missing>")} " +
-                    $"serverTimestampMs={serverTimestamp} packetDataBytes={packet.Length}");
+                    $"serverTimestampMs={serverTimestamp} packetDataBytes={packet.Length} " +
+                    (keyTelemetry is { } k
+                        ? $"previousHoldMs={(k.PreviousHoldMs >= 0 ? k.PreviousHoldMs.ToString() : "<none>")} " +
+                          $"source={(k.FromKey ? "key" : k.FromMouse ? "mouse" : "<none>")} " +
+                          $"injected={(k.InjectedKnown ? k.Injected.ToString() : "<unknown>")}"
+                        : "keyTelemetry=<missing>"));
             }
         }
 
@@ -152,6 +195,19 @@ namespace DOL.GS.AntiCheat
             public string SessionId { get; private set; }
             public bool PopulationSample { get; }
             public ActionTimingAnalyzer Analyzer { get; } = new();
+            public ActionTimingBurstTracker Bursts { get; } = new();
+            public ActionTimingBurstEvidence BurstEvidence { get; private set; } = new();
+            public string PendingBurstCapture { get; set; }
+            private readonly HashSet<string> _flaggedBursts = new(StringComparer.Ordinal);
+
+            /// <summary>True once per set of actions and character session.</summary>
+            public bool TryFlagBurst(string setKey)
+            {
+                if (!_flaggedBursts.Add(setKey)) return false;
+                PendingBurstCapture = "burst:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                    System.Text.Encoding.UTF8.GetBytes(setKey)));
+                return true;
+            }
             public string CaptureId { get; private set; }
             public bool BaselineAttempted { get; set; }
             public bool IsCaptureActive(DateTime now) => CaptureId != null &&
@@ -161,9 +217,17 @@ namespace DOL.GS.AntiCheat
             private string _characterName;
             private ActionTimingSample _lastSample;
             private DateTime _lastObserved;
+            private bool _hasLastSample;
+
+            /// <summary>The action before the current one in this character session.</summary>
+            public bool TryGetPrevious(out ActionTimingSample previous)
+            {
+                previous = _lastSample;
+                return _hasLastSample && string.Equals(_lastSample.SessionId, SessionId, StringComparison.Ordinal);
+            }
 
             public void Finish() => ActionTimingPersistenceService.RecordCompletedChain(
-                _accountName, _characterId, _characterName, _lastObserved, _lastSample, Analyzer.Finish());
+                _accountName, _characterId, _characterName, _lastObserved, _lastSample, Analyzer.Finish(), Bursts.Finish());
 
             public void EnsureCharacter(GameClient client)
             {
@@ -172,7 +236,11 @@ namespace DOL.GS.AntiCheat
                 // A capture is always owned by one character, even when a client connection is reused.
                 Finish();
                 _recent.Clear();
+                _hasLastSample = false;
                 _pairCounts.Clear();
+                BurstEvidence = new ActionTimingBurstEvidence();
+                _flaggedBursts.Clear();
+                PendingBurstCapture = null;
                 CaptureId = null;
                 _captureOrdinal = 0;
                 if (_characterId != null) SessionId = Guid.NewGuid().ToString("N");
@@ -185,6 +253,7 @@ namespace DOL.GS.AntiCheat
             {
                 _lastSample = feature.Sample;
                 _lastObserved = observedAtUtc;
+                _hasLastSample = true;
                 if (_recent.Count == RecentFeatureLimit)
                     _recent.Dequeue();
                 _recent.Enqueue(new RecentFeature(observedAtUtc, feature));

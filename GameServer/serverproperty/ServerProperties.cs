@@ -490,6 +490,9 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("blackthorn", "action_timing_detection_enabled", "Master switch for all action-timing tracking. When false, packet telemetry, raw captures, persistence, and timestamp logging are disabled. This system never blocks actions or automatically punishes players.", false)]
 		public static bool ACTION_TIMING_DETECTION_ENABLED;
 
+		[ServerProperty("blackthorn", "action_timing_pair_model_enabled", "Also store the original pair model's data: pair buckets, chain buckets and raw captures started by a repeated pair. Off by default; the one-key burst model does not need them.", false)]
+		public static bool ACTION_TIMING_PAIR_MODEL_ENABLED;
+
 		[ServerProperty("blackthorn", "action_timing_timestamp_logging_enabled", "Temporarily log each action's client and server timestamp while validating telemetry.", false)]
 		public static bool ACTION_TIMING_TIMESTAMP_LOGGING_ENABLED;
 

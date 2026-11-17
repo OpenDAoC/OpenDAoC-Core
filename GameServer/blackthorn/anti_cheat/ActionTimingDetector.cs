@@ -37,13 +37,29 @@ namespace DOL.GS.AntiCheat
             : HashCode.Combine(Kind, Primary, Secondary, Name);
     }
 
+    /// <summary>
+    /// What a client with key telemetry reports about the key behind an action. The hold belongs to
+    /// the PREVIOUS stamped action (a key is still down when its own action is sent); the
+    /// source flags belong to this one. Holds use window message time, about 16 ms steps.
+    /// </summary>
+    public readonly record struct ActionTimingKeyTelemetry(
+        int PreviousHoldMs,
+        bool FromKey,
+        bool FromMouse,
+        bool InjectedKnown,
+        bool Injected);
+
+    /// <summary>How long the key behind an earlier action was held.</summary>
+    public readonly record struct ActionTimingHold(ActionTimingKey Action, int HoldMs);
+
     public readonly record struct ActionTimingSample(
         long ServerTimestampMs,
         uint? ClientTimestampMs,
         ushort PacketSequence,
         string SessionId,
         ActionTimingKey Action,
-        ActionTimingOutcome Outcome);
+        ActionTimingOutcome Outcome,
+        ActionTimingKeyTelemetry? Key = null);
 
     public readonly record struct ActionTimingPair(
         ActionTimingKey Initiator,
@@ -75,7 +91,9 @@ namespace DOL.GS.AntiCheat
     public sealed record ActionTimingFeature(
         ActionTimingSample Sample,
         ActionTimingPair? Pair,
-        ActionTimingChain CompletedChain = null);
+        ActionTimingChain CompletedChain = null,
+        ActionTimingBurst CompletedBurst = null,
+        ActionTimingHold? PreviousHold = null);
 
     public sealed record ActionTimingPatternEvidence(
         ActionTimingKey Initiator,

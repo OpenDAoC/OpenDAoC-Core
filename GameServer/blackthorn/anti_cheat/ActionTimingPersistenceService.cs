@@ -24,6 +24,7 @@ namespace DOL.GS.AntiCheat
         private static readonly ActionTimingQueue<DbActionTimingActionBucket> PendingActionBuckets = new();
         private static readonly ActionTimingQueue<DbActionTimingPairBucket> PendingPairBuckets = new();
         private static readonly ActionTimingQueue<DbActionTimingChainBucket> PendingChainBuckets = new();
+        private static readonly ActionTimingQueue<DbActionTimingBurstBucket> PendingBurstBuckets = new();
         private static readonly ActionTimingQueue<DbActionTimingCapture> PendingCaptures = new();
         private static readonly ActionTimingQueue<DbActionTimingCaptureEvent> PendingCaptureEvents = new();
         private static readonly ActionTimingBucketAccumulator Buckets = new();
@@ -54,7 +55,8 @@ namespace DOL.GS.AntiCheat
                 var reservations = new List<KeyValuePair<string, string>>();
                 foreach (var capture in existing)
                     reservations.Add(new KeyValuePair<string, string>(capture.AccountName,
-                        capture.Reason.StartsWith("pattern:", StringComparison.Ordinal) || capture.Reason == "baseline"
+                        capture.Reason.StartsWith("pattern:", StringComparison.Ordinal)
+                            || capture.Reason.StartsWith("burst:", StringComparison.Ordinal) || capture.Reason == "baseline"
                             ? capture.Reason : "historical:" + capture.ID));
                 _captureBudget = new ActionTimingCaptureBudget(day, reservations);
             }
@@ -81,8 +83,17 @@ namespace DOL.GS.AntiCheat
                 client.Account?.Name ?? string.Empty,
                 player.DBCharacter?.ObjectId ?? player.InternalID ?? string.Empty,
                 player.Name ?? string.Empty,
-                feature));
+                ForBuckets(feature, Properties.ACTION_TIMING_PAIR_MODEL_ENABLED)));
         }
+
+        /// <summary>
+        /// What reaches the summary buckets. Pairs and chains belong to the original pair model
+        /// and are only stored when it is switched on; actions, bursts and key holds always are.
+        /// </summary>
+        public static ActionTimingFeature ForBuckets(ActionTimingFeature feature, bool pairModelEnabled) =>
+            pairModelEnabled || (feature.Pair == null && feature.CompletedChain == null)
+                ? feature
+                : feature with { Pair = null, CompletedChain = null };
 
         public static string BeginCapture(
             GameClient client,
@@ -180,12 +191,13 @@ namespace DOL.GS.AntiCheat
             var actionBuckets = new List<DbActionTimingActionBucket>();
             var pairBuckets = new List<DbActionTimingPairBucket>();
             var chainBuckets = new List<DbActionTimingChainBucket>();
+            var burstBuckets = new List<DbActionTimingBurstBucket>();
             var captures = new List<DbActionTimingCapture>();
             var captureEvents = new List<DbActionTimingCaptureEvent>();
             try
             {
                 long drops = Pending.Dropped + PendingActionBuckets.Dropped + PendingPairBuckets.Dropped
-                    + PendingChainBuckets.Dropped + PendingCaptures.Dropped + PendingCaptureEvents.Dropped;
+                    + PendingChainBuckets.Dropped + PendingBurstBuckets.Dropped + PendingCaptures.Dropped + PendingCaptureEvents.Dropped;
                 if (drops != _reportedDrops)
                 {
                     Log.Warn($"Action-timing queue capacity reached: {drops - _reportedDrops} records dropped since last flush; {drops} total. Evidence during this outage is incomplete.");
@@ -199,6 +211,8 @@ namespace DOL.GS.AntiCheat
                     pairBuckets.Add(pairBucket);
                 while (chainBuckets.Count < MaxBatchSize && PendingChainBuckets.TryDequeue(out DbActionTimingChainBucket chainBucket))
                     chainBuckets.Add(chainBucket);
+                while (burstBuckets.Count < MaxBatchSize && PendingBurstBuckets.TryDequeue(out DbActionTimingBurstBucket burstBucket))
+                    burstBuckets.Add(burstBucket);
                 while (captures.Count < MaxBatchSize && PendingCaptures.TryDequeue(out DbActionTimingCapture capture))
                     captures.Add(capture);
                 while (captureEvents.Count < MaxBatchSize && PendingCaptureEvents.TryDequeue(out DbActionTimingCaptureEvent captureEvent))
@@ -213,6 +227,8 @@ namespace DOL.GS.AntiCheat
                 DateTime before = Pending.IsEmpty
                     ? FloorToFiveMinutes(DateTime.UtcNow.AddMilliseconds(-FlushIntervalMs))
                     : DateTime.MinValue;
+                // Bursts first: both drains then judge memory pressure from the same totals.
+                burstBuckets.AddRange(Buckets.DrainBursts(before, force && Pending.IsEmpty, MaxBatchSize));
                 Buckets.Drain(before, force && Pending.IsEmpty, MaxBatchSize,
                     out List<DbActionTimingActionBucket> actions,
                     out List<DbActionTimingPairBucket> pairs,
@@ -223,6 +239,7 @@ namespace DOL.GS.AntiCheat
                 AddBatch(actionBuckets, PendingActionBuckets, "action buckets");
                 AddBatch(pairBuckets, PendingPairBuckets, "pair buckets");
                 AddBatch(chainBuckets, PendingChainBuckets, "chain buckets");
+                AddBatch(burstBuckets, PendingBurstBuckets, "burst buckets");
                 AddBatch(captures, PendingCaptures, "captures");
                 AddBatch(captureEvents, PendingCaptureEvents, "capture events");
 
@@ -240,11 +257,12 @@ namespace DOL.GS.AntiCheat
         }
 
         internal static void RecordCompletedChain(string account, string characterId, string characterName,
-            DateTime observedAtUtc, ActionTimingSample last, ActionTimingChain chain)
+            DateTime observedAtUtc, ActionTimingSample last, ActionTimingChain chain, ActionTimingBurst burst = null)
         {
-            if (chain == null || !Properties.ACTION_TIMING_DETECTION_ENABLED) return;
+            if (!Properties.ACTION_TIMING_PAIR_MODEL_ENABLED) chain = null;
+            if ((chain == null && burst == null) || !Properties.ACTION_TIMING_DETECTION_ENABLED) return;
             Pending.Enqueue(new PendingObservation(FloorToFiveMinutes(observedAtUtc), account, characterId,
-                characterName, new ActionTimingFeature(last, null, chain), false));
+                characterName, new ActionTimingFeature(last, null, chain, burst), false));
         }
 
         private static void AddBatch<T>(
@@ -289,6 +307,8 @@ namespace DOL.GS.AntiCheat
             GameServer.Database.ExecuteNonQuery(
                 "DELETE FROM actiontimingchainbucket WHERE BucketStart < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 30 DAY) LIMIT 5000");
             GameServer.Database.ExecuteNonQuery(
+                "DELETE FROM actiontimingburstbucket WHERE BucketStart < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 30 DAY) LIMIT 5000");
+            GameServer.Database.ExecuteNonQuery(
                 "DELETE FROM actiontimingrisksnapshot WHERE CalculatedAt < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 30 DAY) LIMIT 5000");
         }
 
@@ -304,6 +324,7 @@ namespace DOL.GS.AntiCheat
             || !PendingActionBuckets.IsEmpty
             || !PendingPairBuckets.IsEmpty
             || !PendingChainBuckets.IsEmpty
+            || !PendingBurstBuckets.IsEmpty
             || !PendingCaptures.IsEmpty
             || !PendingCaptureEvents.IsEmpty;
 

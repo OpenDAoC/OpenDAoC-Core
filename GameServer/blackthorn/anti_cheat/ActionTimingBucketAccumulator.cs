@@ -16,6 +16,7 @@ namespace DOL.GS.AntiCheat
         private readonly Dictionary<ActionBucketKey, ActionBucketTotals> actionGroups = new();
         private readonly Dictionary<PairBucketKey, PairBucketTotals> pairGroups = new();
         private readonly Dictionary<ChainBucketKey, ChainBucketTotals> chainGroups = new();
+        private readonly Dictionary<BurstBucketKey, BurstBucketTotals> burstGroups = new();
         private readonly int _maximumGroups;
 
         public ActionTimingBucketAccumulator(int maximumGroups = 50_000)
@@ -24,7 +25,7 @@ namespace DOL.GS.AntiCheat
             _maximumGroups = maximumGroups;
         }
 
-        public int Count => actionGroups.Count + pairGroups.Count + chainGroups.Count;
+        public int Count => actionGroups.Count + pairGroups.Count + chainGroups.Count + burstGroups.Count;
 
         public void Record(DateTime bucketStart, string accountName, string characterId,
             string characterName, ActionTimingFeature feature, bool countSample = true)
@@ -49,6 +50,30 @@ namespace DOL.GS.AntiCheat
                     actionTotals.Accepted++;
                 else if (feature.Sample.Outcome == ActionTimingOutcome.Rejected)
                     actionTotals.Rejected++;
+                if (feature.Sample.Key is { FromKey: true } pressed)
+                {
+                    actionTotals.KeyPresses++;
+                    if (pressed.Injected) actionTotals.Injected++;
+                }
+            }
+
+            if (feature.PreviousHold is { } hold)
+            {
+                // Belongs to the action before this one, which may sit in an earlier bucket; rows are additive.
+                var holdKey = new ActionBucketKey(
+                    bucketStart,
+                    accountName,
+                    characterId,
+                    characterName,
+                    feature.Sample.SessionId ?? string.Empty,
+                    hold.Action.ToString(),
+                    hold.Action.Name ?? string.Empty);
+                if (!actionGroups.TryGetValue(holdKey, out ActionBucketTotals holdTotals))
+                {
+                    holdTotals = new ActionBucketTotals();
+                    actionGroups[holdKey] = holdTotals;
+                }
+                holdTotals.RecordHold(hold.HoldMs);
             }
 
             if (feature.Pair is { } pair && ActionTimingStoragePolicy.DifferentActions(pair.Initiator, pair.Follower))
@@ -88,6 +113,70 @@ namespace DOL.GS.AntiCheat
                 }
                 chainTotals.Record(chain);
             }
+
+            if (feature.CompletedBurst is { } burst)
+            {
+                var burstKey = new BurstBucketKey(
+                    bucketStart,
+                    accountName,
+                    characterId,
+                    characterName,
+                    burst.SessionId,
+                    burst.Signature);
+                if (!burstGroups.TryGetValue(burstKey, out BurstBucketTotals burstTotals))
+                {
+                    burstTotals = new BurstBucketTotals(burst);
+                    burstGroups[burstKey] = burstTotals;
+                }
+                burstTotals.Record(burst);
+            }
+        }
+
+        /// <summary>Same closing rules as <see cref="Drain"/>.</summary>
+        public List<DbActionTimingBurstBucket> DrainBursts(DateTime before, bool force, int maxBatchSize)
+        {
+            if (maxBatchSize <= 0) throw new ArgumentOutOfRangeException(nameof(maxBatchSize));
+            bool underPressure = Count >= _maximumGroups;
+            var bursts = new List<DbActionTimingBurstBucket>(Math.Min(maxBatchSize, burstGroups.Count));
+            foreach ((BurstBucketKey key, BurstBucketTotals totals) in burstGroups)
+            {
+                if (bursts.Count >= maxBatchSize) break;
+                if (!force && !underPressure && key.BucketStart >= before) continue;
+                bursts.Add(new DbActionTimingBurstBucket
+                {
+                    BucketStart = key.BucketStart,
+                    AccountName = key.AccountName,
+                    CharacterID = key.CharacterID,
+                    CharacterName = key.CharacterName,
+                    SessionID = key.SessionId,
+                    BurstHash = HashValue(key.Signature),
+                    SetHash = HashValue(totals.SetKey),
+                    ActionChain = key.Signature,
+                    ActionNamesJson = JsonSerializer.Serialize(
+                        Array.ConvertAll(totals.Actions, action => action.Name ?? string.Empty)),
+                    ActionCount = totals.Actions.Length,
+                    BurstCount = totals.Count,
+                    AcceptedCount = totals.AcceptedCount,
+                    TightCount = totals.TightCount,
+                    SameTickCount = totals.SameTickCount,
+                    SpanSumMs = totals.SpanSum,
+                    SpanSquareSum = totals.SpanSquareSum,
+                    MinimumSpanMs = totals.MinimumSpan,
+                    MaximumSpanMs = totals.MaximumSpan,
+                    KeyPressCount = totals.KeyPresses,
+                    InjectedCount = totals.Injected,
+                    HoldCount = totals.HoldCount,
+                    HoldSumMs = totals.HoldSum,
+                    HoldSquareSum = totals.HoldSquareSum,
+                    MinimumHoldMs = totals.HoldCount == 0 ? 0 : totals.MinimumHold,
+                    MaximumHoldMs = totals.MaximumHold,
+                    ShortHoldCount = totals.ShortHolds,
+                    ModelVersion = ActionTimingPersistenceService.ModelVersion
+                });
+                burstGroups.Remove(key);
+            }
+
+            return bursts;
         }
 
         public void Drain(DateTime before, bool force, int maxBatchSize,
@@ -114,6 +203,15 @@ namespace DOL.GS.AntiCheat
                     AttemptCount = totals.Attempts,
                     AcceptedCount = totals.Accepted,
                     RejectedCount = totals.Rejected,
+                    KeyPressCount = totals.KeyPresses,
+                    InjectedCount = totals.Injected,
+                    HoldCount = totals.HoldCount,
+                    HoldSumMs = totals.HoldSum,
+                    HoldSquareSum = totals.HoldSquareSum,
+                    Hold0Count = totals.Hold0,
+                    Hold1To39Count = totals.Hold1To39,
+                    Hold40To149Count = totals.Hold40To149,
+                    Hold150PlusCount = totals.Hold150Plus,
                     ModelVersion = ActionTimingPersistenceService.ModelVersion
                 });
                 actionGroups.Remove(key);
@@ -199,6 +297,26 @@ namespace DOL.GS.AntiCheat
             public int Attempts;
             public int Accepted;
             public int Rejected;
+            public int KeyPresses;
+            public int Injected;
+            public int HoldCount;
+            public long HoldSum;
+            public double HoldSquareSum;
+            public int Hold0;
+            public int Hold1To39;
+            public int Hold40To149;
+            public int Hold150Plus;
+
+            public void RecordHold(int holdMs)
+            {
+                HoldCount++;
+                HoldSum += holdMs;
+                HoldSquareSum += (double)holdMs * holdMs;
+                if (holdMs <= 0) Hold0++;
+                else if (holdMs < 40) Hold1To39++;
+                else if (holdMs < 150) Hold40To149++;
+                else Hold150Plus++;
+            }
         }
 
         private sealed class PairBucketTotals
@@ -272,6 +390,66 @@ namespace DOL.GS.AntiCheat
             }
         }
 
+        private sealed class BurstBucketTotals
+        {
+            public int Count;
+            public int AcceptedCount;
+            public int TightCount;
+            public int SameTickCount;
+            public long SpanSum;
+            public double SpanSquareSum;
+            public int MinimumSpan = int.MaxValue;
+            public int MaximumSpan;
+            public int KeyPresses;
+            public int Injected;
+            public int HoldCount;
+            public long HoldSum;
+            public double HoldSquareSum;
+            public int MinimumHold = int.MaxValue;
+            public int MaximumHold;
+            public int ShortHolds;
+            public ActionTimingKey[] Actions { get; }
+            public string SetKey { get; }
+
+            public BurstBucketTotals(ActionTimingBurst burst)
+            {
+                Actions = burst.Actions;
+                SetKey = burst.SetKey;
+            }
+
+            public void Record(ActionTimingBurst burst)
+            {
+                Count++;
+                if (burst.AllAccepted) AcceptedCount++;
+                if (burst.IsTight) TightCount++;
+                int span = burst.SpanMs;
+                if (span == 0) SameTickCount++;
+                SpanSum += span;
+                SpanSquareSum += (double)span * span;
+                MinimumSpan = Math.Min(MinimumSpan, span);
+                MaximumSpan = Math.Max(MaximumSpan, span);
+                KeyPresses += burst.KeyPressCount;
+                Injected += burst.InjectedCount;
+                foreach (int hold in burst.HoldsMs)
+                {
+                    if (hold < 0) continue;
+                    HoldCount++;
+                    HoldSum += hold;
+                    HoldSquareSum += (double)hold * hold;
+                    if (hold < ActionTimingBurstModel.ShortHoldMs) ShortHolds++;
+                    MinimumHold = Math.Min(MinimumHold, hold);
+                    MaximumHold = Math.Max(MaximumHold, hold);
+                }
+            }
+        }
+
+        private readonly record struct BurstBucketKey(
+            DateTime BucketStart,
+            string AccountName,
+            string CharacterID,
+            string CharacterName,
+            string SessionId,
+            string Signature);
         private readonly record struct ActionBucketKey(
             DateTime BucketStart,
             string AccountName,

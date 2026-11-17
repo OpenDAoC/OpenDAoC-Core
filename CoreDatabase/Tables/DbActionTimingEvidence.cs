@@ -18,6 +18,18 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false)] public int AcceptedCount { get; set; }
         [DataElement(AllowDbNull = false)] public int RejectedCount { get; set; }
         [DataElement(AllowDbNull = false)] public int ModelVersion { get; set; }
+        /// <summary>Attempts the launcher client tied to a key press (key telemetry present).</summary>
+        [DataElement(AllowDbNull = false)] public int KeyPressCount { get; set; }
+        /// <summary>Of those, presses Windows marked as synthetic input.</summary>
+        [DataElement(AllowDbNull = false)] public int InjectedCount { get; set; }
+        /// <summary>Key presses with a measured hold. Hold times come in about 16 ms steps.</summary>
+        [DataElement(AllowDbNull = false)] public int HoldCount { get; set; }
+        [DataElement(AllowDbNull = false)] public long HoldSumMs { get; set; }
+        [DataElement(AllowDbNull = false)] public double HoldSquareSum { get; set; }
+        [DataElement(AllowDbNull = false)] public int Hold0Count { get; set; }
+        [DataElement(AllowDbNull = false)] public int Hold1To39Count { get; set; }
+        [DataElement(AllowDbNull = false)] public int Hold40To149Count { get; set; }
+        [DataElement(AllowDbNull = false)] public int Hold150PlusCount { get; set; }
     }
 
     [DataTable(TableName = "actiontimingpairbucket")]
@@ -72,6 +84,47 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false, Varchar = 0)] public string StepGapSumsJson { get; set; } = "[]";
         [DataElement(AllowDbNull = false, Varchar = 0)] public string StepGapSquareSumsJson { get; set; } = "[]";
         [DataElement(AllowDbNull = false)] public int ModelVersion { get; set; }
+    }
+
+    /// <summary>Different skills/spells sent within 80 ms steps: the one-key multi-action signal.</summary>
+    [DataTable(TableName = "actiontimingburstbucket")]
+    public sealed class DbActionTimingBurstBucket : DataObject
+    {
+        [PrimaryKey(AutoIncrement = true)] [DataElement(IndexColumns = "AccountName,BucketStart")] public long ID { get; set; }
+        [DataElement(AllowDbNull = false, Index = true)] public DateTime BucketStart { get; set; }
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 255)] public string AccountName { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 255)] public string CharacterID { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 255)] public string CharacterName { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 40)] public string SessionID { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 64)] public string BurstHash { get; set; } = string.Empty;
+        /// <summary>Same for every order of the same actions; BurstCount / sum over SetHash is the order consistency.</summary>
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 64)] public string SetHash { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 0)] public string ActionChain { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 0)] public string ActionNamesJson { get; set; } = "[]";
+        [DataElement(AllowDbNull = false)] public int ActionCount { get; set; }
+        [DataElement(AllowDbNull = false)] public int BurstCount { get; set; }
+        [DataElement(AllowDbNull = false)] public int AcceptedCount { get; set; }
+        /// <summary>Bursts where every step was at most 50 ms.</summary>
+        [DataElement(AllowDbNull = false)] public int TightCount { get; set; }
+        /// <summary>Bursts where every action carried the same client tick.</summary>
+        [DataElement(AllowDbNull = false)] public int SameTickCount { get; set; }
+        [DataElement(AllowDbNull = false)] public long SpanSumMs { get; set; }
+        [DataElement(AllowDbNull = false)] public double SpanSquareSum { get; set; }
+        [DataElement(AllowDbNull = false)] public int MinimumSpanMs { get; set; }
+        [DataElement(AllowDbNull = false)] public int MaximumSpanMs { get; set; }
+        [DataElement(AllowDbNull = false)] public int ModelVersion { get; set; }
+        /// <summary>Member actions the launcher client tied to a key press.</summary>
+        [DataElement(AllowDbNull = false)] public int KeyPressCount { get; set; }
+        /// <summary>Of those, presses Windows marked as synthetic input.</summary>
+        [DataElement(AllowDbNull = false)] public int InjectedCount { get; set; }
+        /// <summary>Member key presses with a measured hold (about 16 ms steps).</summary>
+        [DataElement(AllowDbNull = false)] public int HoldCount { get; set; }
+        [DataElement(AllowDbNull = false)] public long HoldSumMs { get; set; }
+        [DataElement(AllowDbNull = false)] public double HoldSquareSum { get; set; }
+        [DataElement(AllowDbNull = false)] public int MinimumHoldMs { get; set; }
+        [DataElement(AllowDbNull = false)] public int MaximumHoldMs { get; set; }
+        /// <summary>Measured holds under 40 ms: script-like. People hold a key about 50-150 ms.</summary>
+        [DataElement(AllowDbNull = false)] public int ShortHoldCount { get; set; }
     }
 
     [DataTable(TableName = "actiontimingcapture")]
