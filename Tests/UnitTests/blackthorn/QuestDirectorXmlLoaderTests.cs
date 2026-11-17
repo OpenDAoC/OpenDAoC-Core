@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -6190,6 +6190,33 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.True(runtime.TryRebind(compatible, out _)); Assert.Equal(1, runtime.ObjectiveProgress["talk:whisper"]); Assert.Equal(3, runtime.BoundVersion);
         QuestDirectorDefinition incompatible = QuestDirectorXmlLoader.Parse(Valid.Replace("id=\"talk\"", "id=\"renamed\""));
         Assert.False(runtime.TryRebind(incompatible, out _)); Assert.Same(compatible, runtime.BoundDefinition);
+    }
+
+    [Fact] public void OrdinaryItemObjectivesDoNotProtectBoughtCopies()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "quest-director-ordinary-items-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(directory);
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "q.quest.xml"), Valid.Replace(
+                "<whisper-npc npcId=\"giver\" phrase=\"Oath\" />",
+                "<collect-item itemId=\"battlegrounds_necklace\" /><equip-item itemId=\"battlegrounds_necklace\" /><collect-item itemId=\"hobgoblin_whisker\" />"));
+            Assert.True(QuestDirectorRegistry.Initialize(directory));
+
+            Assert.False(QuestDirectorRegistry.IsQuestItemId("battlegrounds_necklace"));
+            Assert.True(QuestDirectorRegistry.IsOrdinaryItemId("battlegrounds_necklace"));
+            Assert.True(QuestDirectorRegistry.IsQuestItemId("hobgoblin_whisker"));
+            Assert.False(QuestDirectorRegistry.IsOrdinaryItemId("hobgoblin_whisker"));
+
+            DbInventoryItem medallion = new() { Id_nb = "battlegrounds_necklace", IsQuestItem = true, IsLocked = true };
+            Assert.True(QuestItemProtection.UnmarkOrdinary(medallion));
+            Assert.False(medallion.IsQuestItem); Assert.False(medallion.IsLocked);
+            Assert.False(QuestItemProtection.IsProtected(medallion));
+
+            DbInventoryItem whisker = new() { Id_nb = "hobgoblin_whisker", IsQuestItem = true, IsLocked = true };
+            Assert.False(QuestItemProtection.UnmarkOrdinary(whisker));
+            Assert.True(QuestItemProtection.IsProtected(whisker));
+        }
+        finally { QuestDirectorRegistry.Initialize(directory); Directory.Delete(directory, true); }
     }
 
     [Fact] public void InvalidQuestFileIsRemovedWithoutRejectingRegistryReload()

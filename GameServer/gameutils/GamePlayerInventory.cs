@@ -111,6 +111,8 @@ namespace DOL.GS
                         try
                         {
                             // Protect rows created before the server-side quest-item marker existed.
+                            // Unlock ordinary items an older rule marked (bought Battlegrounds Medallions).
+                            QuestItemProtection.UnmarkOrdinary(item);
                             QuestItemProtection.Mark(item);
                             eInventorySlot itemSlot = (eInventorySlot) item.SlotPosition;
 

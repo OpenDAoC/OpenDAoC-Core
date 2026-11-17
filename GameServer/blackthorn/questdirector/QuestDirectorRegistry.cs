@@ -278,6 +278,7 @@ public static class QuestDirectorRegistry
     private static IQuestDirectorReferenceValidator _referenceValidator = QuestDirectorNoOpReferenceValidator.Instance;
     private static IQuestDirectorItemSynchronizer _itemSynchronizer = QuestDirectorNoOpItemSynchronizer.Instance;
     private static IReadOnlyDictionary<string, byte> _questItemIds = new Dictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
+    private static IReadOnlyDictionary<string, byte> _ordinaryItemIds = new Dictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
 
     public static int Count => _byId.Count;
     public static string DirectoryPath => _directory;
@@ -289,6 +290,15 @@ public static class QuestDirectorRegistry
     public static bool IsQuestItemId(string itemId)
     {
         return !string.IsNullOrWhiteSpace(itemId) && _questItemIds.ContainsKey(itemId);
+    }
+
+    /// <summary>
+    /// True for an item id live quests ask for but never make (bought, crafted or looted items such
+    /// as the Battlegrounds Medallion). Rows of it marked by older rules can be unlocked.
+    /// </summary>
+    public static bool IsOrdinaryItemId(string itemId)
+    {
+        return !string.IsNullOrWhiteSpace(itemId) && _ordinaryItemIds.ContainsKey(itemId) && !_questItemIds.ContainsKey(itemId);
     }
 
     public static bool Initialize(string directory, IQuestDirectorReferenceValidator validator = null, IQuestDirectorItemSynchronizer itemSynchronizer = null)
@@ -361,6 +371,7 @@ public static class QuestDirectorRegistry
                 RemoveInvalidDefinitions(loaded, sourcePaths, errors, issues, finalValidator);
             ApplyAutoRewards(loaded);
             Dictionary<string, byte> questItemIds = CollectQuestItemIds(loaded);
+            Dictionary<string, byte> ordinaryItemIds = CollectOrdinaryItemIds(loaded, questItemIds);
             if (swap) _itemSynchronizer.Upsert(loaded);
             if (swap && !SpellDirectorRegistry.Reload(NpcDirectorRegistry.CollectEmbeddedSpells(NpcDirectorRegistry.Definitions, loaded.Values), out string spellMessage))
                 throw new InvalidOperationException(spellMessage);
@@ -369,6 +380,7 @@ public static class QuestDirectorRegistry
                 _byId = loaded;
                 _byGiver = BuildGiverIndex(loaded);
                 _questItemIds = questItemIds;
+                _ordinaryItemIds = ordinaryItemIds;
                 Issues = issues.ToArray();
                 QuestDirectorMapAnchorCache.Replace(loaded);
             }
@@ -395,6 +407,11 @@ public static class QuestDirectorRegistry
         return QuestDirectorXmlLoader.LoadFile(path);
     }
 
+    /// <summary>
+    /// Protected quest items are the items a quest makes: its own &lt;items&gt;, what it hands out
+    /// with give-item, and legacy repair items. Items it only asks for (objectives, remove-item,
+    /// has-item) can be bought, crafted or looted, so their copies are never locked.
+    /// </summary>
     private static Dictionary<string, byte> CollectQuestItemIds(IReadOnlyDictionary<string, QuestDirectorDefinition> definitions)
     {
         Dictionary<string, byte> result = new(StringComparer.OrdinalIgnoreCase);
@@ -403,46 +420,73 @@ public static class QuestDirectorRegistry
             if (definition.Visibility != DirectorVisibility.Live)
                 continue;
 
-            AddActionItems(result, definition.OnAccept);
-            AddActionItems(result, definition.OnDecline);
-            AddActionItems(result, definition.OnAbandon);
+            for (int itemIndex = 0; itemIndex < definition.Items.Count; itemIndex++)
+                AddItemId(result, definition.Items[itemIndex].Id);
             for (int repairIndex = 0; repairIndex < definition.LegacyRepairItems.Count; repairIndex++)
                 AddItemId(result, definition.LegacyRepairItems[repairIndex].ItemId);
-            for (int stepIndex = 0; stepIndex < definition.Steps.Count; stepIndex++)
+            ForEachAction(definition, action =>
             {
-                QuestDirectorStep step = definition.Steps[stepIndex];
-                AddActionItems(result, step.OnStart);
-                AddActionItems(result, step.OnProgress);
-                AddActionItems(result, step.OnComplete);
-                for (int objectiveIndex = 0; objectiveIndex < step.Objectives.Count; objectiveIndex++)
-                {
-                    QuestDirectorObjective objective = step.Objectives[objectiveIndex];
-                    if (objective.Type is "collect-item" or "use-item" or "equip-item" or "deliver-item")
-                        AddItemId(result, objective.ItemId);
-                }
-            }
-
-            for (int conditionIndex = 0; conditionIndex < definition.Eligibility.Count; conditionIndex++)
-            {
-                QuestDirectorCondition condition = definition.Eligibility[conditionIndex];
-                if (condition.Type.Equals("has-item", StringComparison.OrdinalIgnoreCase))
-                    AddItemId(result, condition.Value);
-            }
+                // give-item questItem="false" hands out an ordinary item (e.g. the Thidranki intro orb).
+                if (action.Type is "give-item" && action.QuestItem)
+                    AddItemId(result, action.Value);
+            });
         }
         return result;
     }
 
-    private static void AddActionItems(Dictionary<string, byte> result, IReadOnlyList<QuestDirectorAction> actions)
+    /// <summary>Every other item id live quests name. Rows of these marked by older rules get unlocked.</summary>
+    private static Dictionary<string, byte> CollectOrdinaryItemIds(
+        IReadOnlyDictionary<string, QuestDirectorDefinition> definitions,
+        IReadOnlyDictionary<string, byte> questItemIds)
     {
-        for (int actionIndex = 0; actionIndex < actions.Count; actionIndex++)
+        Dictionary<string, byte> result = new(StringComparer.OrdinalIgnoreCase);
+        void Add(string itemId)
         {
-            QuestDirectorAction action = actions[actionIndex];
-            // give-item questItem="false" hands out an ordinary item (e.g. the Thidranki intro orb)
-            // that other NPCs must be able to accept, so it is not a protected quest item.
-            if (action.Type is "give-item" && !action.QuestItem)
+            if (!string.IsNullOrWhiteSpace(itemId) && !questItemIds.ContainsKey(itemId))
+                result[itemId] = 0;
+        }
+
+        foreach (QuestDirectorDefinition definition in definitions.Values)
+        {
+            if (definition.Visibility != DirectorVisibility.Live)
                 continue;
-            if (action.Type is "give-item" or "remove-item")
-                AddItemId(result, action.Value);
+
+            ForEachAction(definition, action =>
+            {
+                if (action.Type is "give-item" or "remove-item")
+                    Add(action.Value);
+            });
+            for (int stepIndex = 0; stepIndex < definition.Steps.Count; stepIndex++)
+            {
+                IReadOnlyList<QuestDirectorObjective> objectives = definition.Steps[stepIndex].Objectives;
+                for (int objectiveIndex = 0; objectiveIndex < objectives.Count; objectiveIndex++)
+                    if (objectives[objectiveIndex].Type is "collect-item" or "use-item" or "equip-item" or "deliver-item")
+                        Add(objectives[objectiveIndex].ItemId);
+            }
+            for (int conditionIndex = 0; conditionIndex < definition.Eligibility.Count; conditionIndex++)
+                if (definition.Eligibility[conditionIndex].Type.Equals("has-item", StringComparison.OrdinalIgnoreCase))
+                    Add(definition.Eligibility[conditionIndex].Value);
+        }
+        return result;
+    }
+
+    private static void ForEachAction(QuestDirectorDefinition definition, Action<QuestDirectorAction> visit)
+    {
+        void Visit(IReadOnlyList<QuestDirectorAction> actions)
+        {
+            for (int i = 0; i < actions.Count; i++)
+                visit(actions[i]);
+        }
+
+        Visit(definition.OnAccept);
+        Visit(definition.OnDecline);
+        Visit(definition.OnAbandon);
+        for (int stepIndex = 0; stepIndex < definition.Steps.Count; stepIndex++)
+        {
+            QuestDirectorStep step = definition.Steps[stepIndex];
+            Visit(step.OnStart);
+            Visit(step.OnProgress);
+            Visit(step.OnComplete);
         }
     }
 

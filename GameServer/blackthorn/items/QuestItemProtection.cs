@@ -16,6 +16,21 @@ public static class QuestItemProtection
         return item != null && (item.IsQuestItem || QuestDirectorRegistry.IsQuestItemId(item.Id_nb));
     }
 
+    /// <summary>
+    /// Clears a quest-item mark that older rules put on an ordinary item (a bought Battlegrounds
+    /// Medallion was locked because the Thidranki intro asks for one). Only ids the Quest Director
+    /// now names as ordinary items are touched.
+    /// </summary>
+    public static bool UnmarkOrdinary(DbInventoryItem item)
+    {
+        if (item == null || !item.IsQuestItem || !QuestDirectorRegistry.IsOrdinaryItemId(item.Id_nb))
+            return false;
+
+        item.IsQuestItem = false;
+        item.IsLocked = false;
+        return true;
+    }
+
     /// <summary>Marks a quest item in memory. Inventory persistence writes the dirty row normally.</summary>
     public static bool Mark(DbInventoryItem item)
     {
