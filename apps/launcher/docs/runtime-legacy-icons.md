@@ -31,7 +31,7 @@ reuse rows.
 ## What the patch does
 
 1. **Data.** `resources/legacy_icons/make_legacy_icons.py --si <SI client>
-   --client <1.127 client> --btclient <btclient checkout>` writes the SI icon
+   --client <1.127 client> --classic <cata+ client> --btclient <btclient checkout>` writes the SI icon
    of every spell and style (`src/legacy_icons_data.generated.h`) and packs
    only the SI pictures the patch can draw into `icons/legacy/SI1.bmp`.. in
    the btclient checkout. The sheets are client files: btclient ships them to
@@ -66,13 +66,18 @@ reuse rows.
    another sheet or onto one of SI's empty placeholder cells
    (left out of the packed sheets). Rows below 2200 that nothing names keep their own
    number as SI icon. Only rows that spells and styles use; ~770 more rows.
-   **Blackthorn's own icons** for spells SI never had come last and win:
-   `resources/legacy_icons/custom_icons.json` lists the database spell, its
+   **Spells SI never had** come last and win:
+   `resources/legacy_icons/custom_icons.json` lists the database spell and its
    Icon column (the client spells.csv id the server sends, which is what the
-   client keys on: every spell sharing that id gets the picture) and a 32 x 32
-   PNG with its border painted in (`custom/`). The script packs them into
-   `icons/legacy/BT1.bmp` (icon ids 2200+, more sheets after 100 pictures);
-   each such spell gets a spare row drawing its cell.
+   client keys on: every spell sharing that id gets the picture). They get the
+   picture the cata+ client's classic icon set draws for that id
+   (`--classic <cata+ client>`, `icons/classic/`): spells.csv id -> icons.csv
+   row -> baseIconId -> that cell of the classic sheet, frame painted in, no
+   modern tier border (Cure Nearsight, 14382: row 2998, picture 34 of
+   `SPL_0.bmp`). Tiers that share a picture look the same, as they do in that
+   client. The script packs them into `icons/legacy/BT1.bmp` (icon ids 2200+,
+   more sheets after 100 pictures); each such spell gets a spare row drawing
+   its cell.
    Last, every mapped row's icon id is turned into its packed cell.
 3. **Sheets.** The first time an SI icon is drawn, each sheet is read from
    `icons/legacy/` beside `game1127.dll` and checked against its hash. A

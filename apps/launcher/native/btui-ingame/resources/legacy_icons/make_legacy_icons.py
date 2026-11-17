@@ -12,10 +12,11 @@ back. This script takes what it needs from an SI client and a 1.127 client:
   and icons.csv, and adds every picture SI's own tables name (so spells added
   to the client later still find theirs). They are packed, per SI palette,
   into 8-bit sheets SI1.bmp, SI2.bmp, ...
-- Blackthorn's own icons for spells SI never had: custom_icons.json lists each
-  spell (spellId, its Icon column = the client spells.csv id the server sends,
-  and a 32 x 32 PNG with its border painted in, under custom/). They are
-  packed into 24-bit BT1.bmp, BT2.bmp, ... (icon ids 2200 and up).
+- spells SI never had: custom_icons.json lists each (spellId and its Icon
+  column = the client spells.csv id the server sends). They get the picture
+  the cata+ client's classic icon set (--classic, icons/classic/) draws for
+  that id, frame painted in, packed into 24-bit BT1.bmp, BT2.bmp, ... (icon
+  ids 2200 and up).
 
 The sheets are game client files: they go to icons/legacy/ in a btclient
 checkout (--btclient), which the launcher patches into every game folder. The
@@ -24,7 +25,7 @@ match, so a client and launcher out of step keep the modern icons. Run it
 again after changing custom_icons.json or when the client's spell tables
 change, and ship both (btclient and this repo):
 
-    python resources/legacy_icons/make_legacy_icons.py --si D:/games/sidaoc --client C:/games/btnew --btclient <btclient checkout>
+    python resources/legacy_icons/make_legacy_icons.py --si D:/games/sidaoc --client C:/games/btnew --classic D:/games/daoc2022 --btclient <btclient checkout>
 """
 
 from __future__ import annotations
@@ -293,38 +294,59 @@ def pack_si(out: Path, sheets: list[tuple], drawn: set[int]) -> tuple[list[tuple
     return out_sheets, cells
 
 
-def pack_custom(out: Path, first_sheet: int) -> tuple[list[tuple[str, int]], list[tuple[int, int]], list[tuple[int, int, str]]]:
-    """Packs custom_icons.json's pictures (one cell per distinct PNG) into
-    24-bit BT<n>.bmp. Returns the sheets, (icon, cell) and (client spell id,
-    icon, name); custom icons are numbered from 2200."""
-    from PIL import Image  # only needed for custom icons
+# 1.127 picture sheets (icons.csv baseIconId / 100); the cata+ client's
+# icons/classic/ has the classic drawing of the spell and combat ones, frames
+# painted in.
+PICTURE_SHEETS = (
+    "SPL_0 SPL_100 SPL_200 SPL_300 SPL_400 CBT_500 CBT_600 CBT_700 CBT_800 WPN_900 "
+    "WPN_1000 WPN_1100 ITM_1200 ITM_1300 ITM_1400 ITM_1500 SKL_1600 WPN_1700 SPL_1800"
+).split()
 
+
+def pack_custom(out: Path, first_sheet: int, client: dict[str, bytes], classic: Path) -> tuple[list[tuple[str, int]], list[tuple[int, int]], list[tuple[int, int, str]]]:
+    """Spells SI never had (custom_icons.json) get the picture the cata+
+    client's classic icon set draws for them: client spells.csv id -> icons.csv
+    row -> baseIconId -> that cell of icons/classic/<sheet>.bmp, as it is (the
+    classic pictures have their frames painted in; the modern tier border is
+    not added). Packed, one cell per distinct picture, into 24-bit BT<n>.bmp.
+    Returns the sheets, (icon, cell) and (client spell id, icon, name); these
+    icons are numbered from 2200."""
+    from PIL import Image  # only needed here
+
+    spell_rows = client_table(client["spells.csv"], 1 << 30)
+    base_of = {int(row[0]): number(row[2]) for row in csv_rows(client["icons.csv"])
+               if len(row) > 2 and row[0].strip().isdigit()}
+    files = {p.stem.upper(): p for p in classic.iterdir() if p.suffix.lower() == ".bmp"}
     entries = json.loads(CUSTOM.read_text(encoding="utf8")) if CUSTOM.exists() else []
-    order: dict[str, int] = {}
+    order: dict[int, int] = {}  # baseIconId -> index
     spells: dict[int, tuple[int, str]] = {}
     for entry in entries:
-        icon = SI_ICONS + order.setdefault(entry["file"], len(order))
-        known = spells.get(entry["icon"])
-        if known is not None and known[0] != icon:
-            raise SystemExit(f"client spell {entry['icon']} has two pictures (spell {entry['spellId']}: {entry['file']})")
-        spells[entry["icon"]] = (icon, entry["name"])
-    files = list(order)
+        if entry["icon"] not in spell_rows:
+            raise SystemExit(f"spell {entry['spellId']}: client spells.csv has no id {entry['icon']}")
+        row = spell_rows[entry["icon"]][1]
+        base = base_of.get(row, -1)
+        sheet = PICTURE_SHEETS[base // 100] if 0 <= base < len(PICTURE_SHEETS) * 100 else None
+        if sheet not in files:
+            raise SystemExit(f"spell {entry['spellId']} ({entry['name']}): icons.csv row {row} draws picture {base}, "
+                             f"which has no classic version in {classic}")
+        spells[entry["icon"]] = (SI_ICONS + order.setdefault(base, len(order)), entry["name"])
+    bases = list(order)
     out_sheets: list[tuple[str, int]] = []
     cells: list[tuple[int, int]] = []
-    for start in range(0, len(files), 100):
-        chunk = files[start:start + 100]
+    opened: dict[str, Image.Image] = {}
+    for start in range(0, len(bases), 100):
+        chunk = bases[start:start + 100]
         index = first_sheet + len(out_sheets)
         rows = [b""] * (((len(chunk) + 9) // 10) * 32)
-        for cell, file in enumerate(chunk):
-            picture = Image.open(HERE / file).convert("RGBA")
-            if picture.size != (32, 32):
-                picture = picture.resize((32, 32), Image.LANCZOS)
-            tile = Image.new("RGB", (32, 32))
-            tile.paste(picture, mask=picture.getchannel("A"))
-            rgb = tile.tobytes()
-            for y in range(32):
-                line = rgb[y * 96:(y + 1) * 96]
-                rows[(cell // 10) * 32 + y] += bytes(b for x in range(32) for b in (line[x * 3 + 2], line[x * 3 + 1], line[x * 3]))
+        for cell, base in enumerate(chunk):
+            sheet = PICTURE_SHEETS[base // 100]
+            if sheet not in opened:
+                opened[sheet] = Image.open(files[sheet]).convert("RGB")
+            x, y = base % 10 * 32, base % 100 // 10 * 32
+            rgb = opened[sheet].crop((x, y, x + 32, y + 32)).tobytes()
+            for line_y in range(32):
+                line = rgb[line_y * 96:(line_y + 1) * 96]
+                rows[(cell // 10) * 32 + line_y] += bytes(b for px in range(32) for b in (line[px * 3 + 2], line[px * 3 + 1], line[px * 3]))
             cells.append((SI_ICONS + start + cell, index * 100 + cell))
         name = f"BT{len(out_sheets) + 1}"
         write_bmp(out / f"{name}.bmp", rows, 24)
@@ -336,6 +358,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--si", type=Path, required=True, help="Shrouded Isles client folder")
     parser.add_argument("--client", type=Path, required=True, help="1.127 client folder (gamedata.mpk)")
+    parser.add_argument("--classic", type=Path, required=True, help="cata+ client folder (icons/classic/)")
     parser.add_argument("--btclient", type=Path, required=True, help="btclient checkout to write icons/legacy/ into")
     args = parser.parse_args()
 
@@ -349,14 +372,15 @@ def main() -> None:
 
     mpk = read_mpk(args.si / "gamedata.mpk")
     si = {"spells": icons(mpk["spells.csv"], 20000), "styles": icons(mpk["styles.csv"], 1000)}
-    drawn = drawn_icons(si, read_mpk(args.client / "gamedata.mpk"), blank)
+    client = read_mpk(args.client / "gamedata.mpk")
+    drawn = drawn_icons(si, client, blank)
 
     out = args.btclient / SHEET_FOLDER
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob("*.bmp"):
         old.unlink()
     si_sheets, si_cells = pack_si(out, sheets, drawn)
-    bt_sheets, bt_cells, custom = pack_custom(out, len(si_sheets))
+    bt_sheets, bt_cells, custom = pack_custom(out, len(si_sheets), client, args.classic / "icons" / "classic")
     all_sheets = si_sheets + bt_sheets
     cells = sorted(si_cells + bt_cells)
 
@@ -383,14 +407,15 @@ def main() -> None:
         "// pictures no spell or style here uses are left out.\n"
         f"inline constexpr LegacyCell kLegacyCells[] = {{\n{cell_list}\n}};\n\n"
         f"{table('kLegacySpellIcons', si['spells'])}\n\n{table('kLegacyStyleIcons', si['styles'])}\n\n"
-        "// Blackthorn's own icons (custom_icons.json): client spells.csv id -> icon id.\n"
+        "// Spells SI never had (custom_icons.json), drawn with the cata+ client's\n"
+        "// classic pictures: client spells.csv id -> icon id.\n"
         f"{table('kLegacyCustomSpellIcons', custom)}\n"
         "}  // namespace btui::legacy_icons\n",
         newline="\n",
     )
     size = sum(p.stat().st_size for p in out.glob("*.bmp"))
-    print(f"{len(si_cells)} SI pictures in {len(si_sheets)} sheets, {len(bt_cells)} own pictures in "
-          f"{len(bt_sheets)} sheets ({size // 1024} KB) -> {out}; {len(custom)} custom spell icons -> {HEADER}")
+    print(f"{len(si_cells)} SI pictures in {len(si_sheets)} sheets, {len(bt_cells)} classic pictures in "
+          f"{len(bt_sheets)} sheets ({size // 1024} KB) -> {out}; {len(custom)} spells SI never had -> {HEADER}")
 
 
 if __name__ == "__main__":

@@ -24,9 +24,9 @@
 // - IconCompose draws a row that has an SI icon from the SI sheet, border and
 //   all; every other row (newer spells, items, abilities) keeps its modern
 //   picture and border.
-// - Spells SI never had can get Blackthorn's own pictures (custom_icons.json,
-//   icon ids 2200 and up, in sheets BT1..): a spare row each, drawn the same
-//   way.
+// - Spells SI never had (custom_icons.json) get the cata+ client's classic
+//   picture for them (icon ids 2200 and up, in sheets BT1..): a spare row
+//   each, drawn the same way.
 #include "legacy_icons_win.h"
 
 #include "legacy_icons_data.generated.h"
@@ -362,8 +362,9 @@ void MapRows()
         *use.row = found->second;
         ++moved;
     }
-    // Blackthorn's own icons (custom_icons.json) win over SI's: each spell
-    // gets a spare row of its own drawing its picture from the BT sheets.
+    // Spells SI never had (custom_icons.json, classic pictures) win over SI's:
+    // each spell gets a spare row of its own drawing its picture from the BT
+    // sheets.
     int custom = 0;
     auto* spells = At<std::uint8_t>(sym::SpellTable.va);
     for (const LegacyIcon& entry : kLegacyCustomSpellIcons)
@@ -393,7 +394,7 @@ void MapRows()
     Log(std::to_wstring(uses.size()) + L" spells/styles have an SI icon; " + std::to_wstring(mapped) +
         L" icon rows draw SI art; " + std::to_wstring(moved) + L" moved to " + std::to_wstring(spare_rows.size()) +
         L" spare rows; " + std::to_wstring(sharing) + L" more rows by number or picture; " +
-        std::to_wstring(custom) + L" spells with Blackthorn icons" + (unplaced != 0 ? L"; " + std::to_wstring(unplaced) + L" left modern (no spare rows)" : L"") +
+        std::to_wstring(custom) + L" spells with classic icons SI never had" + (unplaced != 0 ? L"; " + std::to_wstring(unplaced) + L" left modern (no spare rows)" : L"") +
         L".");
 }
 
