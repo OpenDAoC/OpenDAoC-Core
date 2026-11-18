@@ -1357,7 +1357,7 @@ void BuildOverlay(const Frame& frame, const D3DVIEWPORT9& viewport, const D3DVIE
             const std::string class_name = ReadText(slot_address + kSlotClassOffset);
             if (!class_name.empty()) first += L" the " + Widen(class_name);
             first += L" (level " + std::to_wstring(level) + L")";
-            const float first_right = text(first, left, pixel_y(row), colour);
+            text(first, left, pixel_y(row), colour);
             const std::string location = ReadText(slot_address + kSlotLocationOffset);
             if (!location.empty())
                 text(L"in " + Widen(location), pixel_x(text_ui_left + kSecondLineIndent),
@@ -1365,8 +1365,13 @@ void BuildOverlay(const Frame& frame, const D3DVIEWPORT9& viewport, const D3DVIE
 
             const auto rested = g_rested.find(name);
             if (rested == g_rested.end()) continue;
-            if (hover)
-                BuildTooltip(frame, viewport, screen, rested->second, row, first_right, tooltip_back, tooltip_front);
+            // The tooltip only for the cursor over the moon itself (a little
+            // margin round it), beside the moon.
+            const bool over_moon = cursor_x >= list_left - 2.0f && cursor_x < list_left + kMoonSize + 2.0f &&
+                cursor_y >= row + kMoonTop - 2.0f && cursor_y < row + kMoonTop + kMoonSize + 2.0f;
+            if (over_moon)
+                BuildTooltip(frame, viewport, screen, rested->second, row, pixel_x(list_left + kMoonSize),
+                    tooltip_back, tooltip_front);
             // The rested moon left of the name: new (none yet), half (filling),
             // full (glowing).
             const auto moons = character_select_art::Get(frame.device, character_select_art::Image::Moons);
