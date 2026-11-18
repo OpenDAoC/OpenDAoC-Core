@@ -278,6 +278,7 @@ public static class QuestDirectorRegistry
     private static IQuestDirectorReferenceValidator _referenceValidator = QuestDirectorNoOpReferenceValidator.Instance;
     private static IQuestDirectorItemSynchronizer _itemSynchronizer = QuestDirectorNoOpItemSynchronizer.Instance;
     private static IReadOnlyDictionary<string, byte> _questItemIds = new Dictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
+    private static IReadOnlyDictionary<string, byte> _rewardItemIds = new Dictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
     private static IReadOnlyDictionary<string, byte> _ordinaryItemIds = new Dictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
 
     public static int Count => _byId.Count;
@@ -292,13 +293,20 @@ public static class QuestDirectorRegistry
         return !string.IsNullOrWhiteSpace(itemId) && _questItemIds.ContainsKey(itemId);
     }
 
+    public static bool IsRewardItemId(string itemId)
+    {
+        return !string.IsNullOrWhiteSpace(itemId) && _rewardItemIds.ContainsKey(itemId);
+    }
+
     /// <summary>
-    /// True for an item id live quests ask for but never make (bought, crafted or looted items such
-    /// as the Battlegrounds Medallion). Rows of it marked by older rules can be unlocked.
+    /// True for an item id live quests treat as ordinary: an objective item that players provide,
+    /// or a formal completion reward. Rows marked by older rules can be unlocked.
     /// </summary>
     public static bool IsOrdinaryItemId(string itemId)
     {
-        return !string.IsNullOrWhiteSpace(itemId) && _ordinaryItemIds.ContainsKey(itemId) && !_questItemIds.ContainsKey(itemId);
+        return !string.IsNullOrWhiteSpace(itemId) &&
+            (_rewardItemIds.ContainsKey(itemId) ||
+             (_ordinaryItemIds.ContainsKey(itemId) && !_questItemIds.ContainsKey(itemId)));
     }
 
     public static bool Initialize(string directory, IQuestDirectorReferenceValidator validator = null, IQuestDirectorItemSynchronizer itemSynchronizer = null)
@@ -370,8 +378,10 @@ public static class QuestDirectorRegistry
             if (activeValidator is IQuestDirectorIsolatingReferenceValidator finalValidator)
                 RemoveInvalidDefinitions(loaded, sourcePaths, errors, issues, finalValidator);
             ApplyAutoRewards(loaded);
-            Dictionary<string, byte> questItemIds = CollectQuestItemIds(loaded);
-            Dictionary<string, byte> ordinaryItemIds = CollectOrdinaryItemIds(loaded, questItemIds);
+            Dictionary<string, byte> rewardItemIds = CollectRewardItemIds(loaded);
+            Dictionary<string, byte> explicitOrdinaryItemIds = CollectExplicitOrdinaryItemIds(loaded);
+            Dictionary<string, byte> questItemIds = CollectQuestItemIds(loaded, rewardItemIds, explicitOrdinaryItemIds);
+            Dictionary<string, byte> ordinaryItemIds = CollectOrdinaryItemIds(loaded, questItemIds, rewardItemIds, explicitOrdinaryItemIds);
             if (swap) _itemSynchronizer.Upsert(loaded);
             if (swap && !SpellDirectorRegistry.Reload(NpcDirectorRegistry.CollectEmbeddedSpells(NpcDirectorRegistry.Definitions, loaded.Values), out string spellMessage))
                 throw new InvalidOperationException(spellMessage);
@@ -380,6 +390,7 @@ public static class QuestDirectorRegistry
                 _byId = loaded;
                 _byGiver = BuildGiverIndex(loaded);
                 _questItemIds = questItemIds;
+                _rewardItemIds = rewardItemIds;
                 _ordinaryItemIds = ordinaryItemIds;
                 Issues = issues.ToArray();
                 QuestDirectorMapAnchorCache.Replace(loaded);
@@ -408,11 +419,55 @@ public static class QuestDirectorRegistry
     }
 
     /// <summary>
-    /// Protected quest items are the items a quest makes: its own &lt;items&gt;, what it hands out
-    /// with give-item, and legacy repair items. Items it only asks for (objectives, remove-item,
-    /// has-item) can be bought, crafted or looted, so their copies are never locked.
+    /// Formal completion rewards are always ordinary items, even when their templates are authored
+    /// under &lt;items&gt;. The reward set is collected first so reward IDs never become global
+    /// quest-item IDs merely because a quest defines a custom reward template.
     /// </summary>
-    private static Dictionary<string, byte> CollectQuestItemIds(IReadOnlyDictionary<string, QuestDirectorDefinition> definitions)
+    private static Dictionary<string, byte> CollectRewardItemIds(IReadOnlyDictionary<string, QuestDirectorDefinition> definitions)
+    {
+        Dictionary<string, byte> result = new(StringComparer.OrdinalIgnoreCase);
+        foreach (QuestDirectorDefinition definition in definitions.Values)
+        {
+            if (definition.Visibility != DirectorVisibility.Live)
+                continue;
+
+            for (int rewardIndex = 0; rewardIndex < definition.Rewards.Items.Count; rewardIndex++)
+                AddItemId(result, definition.Rewards.Items[rewardIndex].ItemId);
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// A give-item action can explicitly opt out of protection. That choice wins over a custom
+    /// template declaration because the action is the authoritative delivery semantics.
+    /// </summary>
+    private static Dictionary<string, byte> CollectExplicitOrdinaryItemIds(IReadOnlyDictionary<string, QuestDirectorDefinition> definitions)
+    {
+        Dictionary<string, byte> result = new(StringComparer.OrdinalIgnoreCase);
+        foreach (QuestDirectorDefinition definition in definitions.Values)
+        {
+            if (definition.Visibility != DirectorVisibility.Live)
+                continue;
+
+            ForEachAction(definition, action =>
+            {
+                if (action.Type is "give-item" && !action.QuestItem)
+                    AddItemId(result, action.Value);
+            });
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Protected quest items are authored progression items: custom items not used as formal rewards,
+    /// what a quest hands out with protected give-item, and legacy repair items. Items a quest only
+    /// asks for (objectives, remove-item, has-item) can be bought, crafted or looted, so their copies
+    /// are never locked.
+    /// </summary>
+    private static Dictionary<string, byte> CollectQuestItemIds(
+        IReadOnlyDictionary<string, QuestDirectorDefinition> definitions,
+        IReadOnlyDictionary<string, byte> rewardItemIds,
+        IReadOnlyDictionary<string, byte> explicitOrdinaryItemIds)
     {
         Dictionary<string, byte> result = new(StringComparer.OrdinalIgnoreCase);
         foreach (QuestDirectorDefinition definition in definitions.Values)
@@ -421,13 +476,24 @@ public static class QuestDirectorRegistry
                 continue;
 
             for (int itemIndex = 0; itemIndex < definition.Items.Count; itemIndex++)
-                AddItemId(result, definition.Items[itemIndex].Id);
+            {
+                string itemId = definition.Items[itemIndex].Id;
+                if (!rewardItemIds.ContainsKey(itemId) && !explicitOrdinaryItemIds.ContainsKey(itemId))
+                    AddItemId(result, itemId);
+            }
             for (int repairIndex = 0; repairIndex < definition.LegacyRepairItems.Count; repairIndex++)
-                AddItemId(result, definition.LegacyRepairItems[repairIndex].ItemId);
+            {
+                string itemId = definition.LegacyRepairItems[repairIndex].ItemId;
+                if (!rewardItemIds.ContainsKey(itemId) && !explicitOrdinaryItemIds.ContainsKey(itemId))
+                    AddItemId(result, itemId);
+            }
             ForEachAction(definition, action =>
             {
                 // give-item questItem="false" hands out an ordinary item (e.g. the Thidranki intro orb).
-                if (action.Type is "give-item" && action.QuestItem)
+                // Formal rewards win the ID-level classification; explicit protected grants still
+                // mark their individual inventory copy before delivery.
+                if (action.Type is "give-item" && action.QuestItem &&
+                    !rewardItemIds.ContainsKey(action.Value) && !explicitOrdinaryItemIds.ContainsKey(action.Value))
                     AddItemId(result, action.Value);
             });
         }
@@ -437,10 +503,17 @@ public static class QuestDirectorRegistry
     /// <summary>Every other item id live quests name. Rows of these marked by older rules get unlocked.</summary>
     private static Dictionary<string, byte> CollectOrdinaryItemIds(
         IReadOnlyDictionary<string, QuestDirectorDefinition> definitions,
-        IReadOnlyDictionary<string, byte> questItemIds)
+        IReadOnlyDictionary<string, byte> questItemIds,
+        IReadOnlyDictionary<string, byte> rewardItemIds,
+        IReadOnlyDictionary<string, byte> explicitOrdinaryItemIds)
     {
         Dictionary<string, byte> result = new(StringComparer.OrdinalIgnoreCase);
-        void Add(string itemId)
+        void AddOrdinary(string itemId)
+        {
+            if (!string.IsNullOrWhiteSpace(itemId))
+                result[itemId] = 0;
+        }
+        void AddIfNotProtected(string itemId)
         {
             if (!string.IsNullOrWhiteSpace(itemId) && !questItemIds.ContainsKey(itemId))
                 result[itemId] = 0;
@@ -451,21 +524,34 @@ public static class QuestDirectorRegistry
             if (definition.Visibility != DirectorVisibility.Live)
                 continue;
 
+            for (int itemIndex = 0; itemIndex < definition.Items.Count; itemIndex++)
+            {
+                string itemId = definition.Items[itemIndex].Id;
+                if (rewardItemIds.ContainsKey(itemId) || explicitOrdinaryItemIds.ContainsKey(itemId))
+                    AddOrdinary(itemId);
+                else
+                    AddIfNotProtected(itemId);
+            }
+            for (int rewardIndex = 0; rewardIndex < definition.Rewards.Items.Count; rewardIndex++)
+                AddOrdinary(definition.Rewards.Items[rewardIndex].ItemId);
+
             ForEachAction(definition, action =>
             {
-                if (action.Type is "give-item" or "remove-item")
-                    Add(action.Value);
+                if (action.Type is "give-item" && !action.QuestItem)
+                    AddOrdinary(action.Value);
+                else if (action.Type is "give-item" or "remove-item")
+                    AddIfNotProtected(action.Value);
             });
             for (int stepIndex = 0; stepIndex < definition.Steps.Count; stepIndex++)
             {
                 IReadOnlyList<QuestDirectorObjective> objectives = definition.Steps[stepIndex].Objectives;
                 for (int objectiveIndex = 0; objectiveIndex < objectives.Count; objectiveIndex++)
                     if (objectives[objectiveIndex].Type is "collect-item" or "use-item" or "equip-item" or "deliver-item")
-                        Add(objectives[objectiveIndex].ItemId);
+                        AddIfNotProtected(objectives[objectiveIndex].ItemId);
             }
             for (int conditionIndex = 0; conditionIndex < definition.Eligibility.Count; conditionIndex++)
                 if (definition.Eligibility[conditionIndex].Type.Equals("has-item", StringComparison.OrdinalIgnoreCase))
-                    Add(definition.Eligibility[conditionIndex].Value);
+                    AddIfNotProtected(definition.Eligibility[conditionIndex].Value);
         }
         return result;
     }

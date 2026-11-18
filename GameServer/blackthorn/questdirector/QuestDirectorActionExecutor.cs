@@ -370,7 +370,7 @@ public static class QuestDirectorActionExecutor
         {
             DbInventoryItem item = GameInventoryItem.Create(template);
             if (protectAsQuestItem)
-                QuestItemProtection.Mark(item);
+                QuestItemProtection.Mark(item, explicitQuestItem: true);
 
             if (player.ReceiveItem(null, item))
             {

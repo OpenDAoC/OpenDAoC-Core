@@ -6197,20 +6197,43 @@ public sealed class QuestDirectorXmlLoaderTests
         string directory = Path.Combine(Path.GetTempPath(), "quest-director-ordinary-items-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(directory);
         try
         {
-            File.WriteAllText(Path.Combine(directory, "q.quest.xml"), Valid.Replace(
-                "<whisper-npc npcId=\"giver\" phrase=\"Oath\" />",
-                "<collect-item itemId=\"battlegrounds_necklace\" /><equip-item itemId=\"battlegrounds_necklace\" /><collect-item itemId=\"hobgoblin_whisker\" />"));
+            string questXml = Valid.Replace(
+                "<items><item id=\"hobgoblin_whisker\" model=\"393\" name=\"Hobgoblin's Whisker\" /></items>",
+                "<items><item id=\"hobgoblin_whisker\" model=\"393\" name=\"Hobgoblin's Whisker\" /><item id=\"reward\" model=\"394\" name=\"Reward\" /><item id=\"ordinary_handoff\" model=\"395\" name=\"Ordinary Handoff\" /></items>")
+                .Replace(
+                    "<whisper-npc npcId=\"giver\" phrase=\"Oath\" />",
+                    "<collect-item itemId=\"battlegrounds_necklace\" /><equip-item itemId=\"battlegrounds_necklace\" /><collect-item itemId=\"hobgoblin_whisker\" />")
+                .Replace(
+                    "<set-state target=\"choice\" value=\"sworn\" />",
+                    "<give-item itemId=\"ordinary_handoff\" questItem=\"false\" />");
+            File.WriteAllText(Path.Combine(directory, "q.quest.xml"), questXml);
             Assert.True(QuestDirectorRegistry.Initialize(directory));
 
             Assert.False(QuestDirectorRegistry.IsQuestItemId("battlegrounds_necklace"));
             Assert.True(QuestDirectorRegistry.IsOrdinaryItemId("battlegrounds_necklace"));
             Assert.True(QuestDirectorRegistry.IsQuestItemId("hobgoblin_whisker"));
             Assert.False(QuestDirectorRegistry.IsOrdinaryItemId("hobgoblin_whisker"));
+            Assert.False(QuestDirectorRegistry.IsQuestItemId("reward"));
+            Assert.True(QuestDirectorRegistry.IsRewardItemId("reward"));
+            Assert.True(QuestDirectorRegistry.IsOrdinaryItemId("reward"));
+            Assert.False(QuestDirectorRegistry.IsQuestItemId("ordinary_handoff"));
+            Assert.True(QuestDirectorRegistry.IsOrdinaryItemId("ordinary_handoff"));
 
             DbInventoryItem medallion = new() { Id_nb = "battlegrounds_necklace", IsQuestItem = true, IsLocked = true };
             Assert.True(QuestItemProtection.UnmarkOrdinary(medallion));
             Assert.False(medallion.IsQuestItem); Assert.False(medallion.IsLocked);
             Assert.False(QuestItemProtection.IsProtected(medallion));
+
+            DbInventoryItem reward = new() { Id_nb = "reward" };
+            Assert.False(QuestItemProtection.Mark(reward));
+            Assert.False(reward.IsQuestItem);
+            Assert.True(QuestItemProtection.Mark(reward, explicitQuestItem: true));
+            Assert.True(QuestItemProtection.IsProtected(reward));
+
+            DbInventoryItem oldReward = new() { Id_nb = "reward", IsQuestItem = true, IsLocked = true };
+            Assert.True(QuestItemProtection.UnmarkOrdinary(oldReward));
+            Assert.False(oldReward.IsQuestItem); Assert.False(oldReward.IsLocked);
+            Assert.False(QuestItemProtection.IsProtected(oldReward));
 
             DbInventoryItem whisker = new() { Id_nb = "hobgoblin_whisker", IsQuestItem = true, IsLocked = true };
             Assert.False(QuestItemProtection.UnmarkOrdinary(whisker));

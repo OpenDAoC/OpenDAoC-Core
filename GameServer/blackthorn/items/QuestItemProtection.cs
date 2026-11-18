@@ -13,13 +13,15 @@ public static class QuestItemProtection
 {
     public static bool IsProtected(DbInventoryItem item)
     {
-        return item != null && (item.IsQuestItem || QuestDirectorRegistry.IsQuestItemId(item.Id_nb));
+        return item != null && (item.IsQuestItem ||
+            (QuestDirectorRegistry.IsQuestItemId(item.Id_nb) &&
+             !QuestDirectorRegistry.IsRewardItemId(item.Id_nb)));
     }
 
     /// <summary>
     /// Clears a quest-item mark that older rules put on an ordinary item (a bought Battlegrounds
-    /// Medallion was locked because the Thidranki intro asks for one). Only ids the Quest Director
-    /// now names as ordinary items are touched.
+    /// Medallion was locked because the Thidranki intro asks for one). Formal completion rewards
+    /// are ordinary as well. Only ids the Quest Director now names as ordinary items are touched.
     /// </summary>
     public static bool UnmarkOrdinary(DbInventoryItem item)
     {
@@ -31,10 +33,14 @@ public static class QuestItemProtection
         return true;
     }
 
-    /// <summary>Marks a quest item in memory. Inventory persistence writes the dirty row normally.</summary>
-    public static bool Mark(DbInventoryItem item)
+    /// <summary>
+    /// Marks a quest item in memory. Explicit progression handouts use <paramref name="explicitQuestItem"/>
+    /// so a shared item ID can still be protected for that handoff even when the same ID is also a
+    /// formal completion reward. Inventory persistence writes the dirty row normally.
+    /// </summary>
+    public static bool Mark(DbInventoryItem item, bool explicitQuestItem = false)
     {
-        if (!IsProtected(item))
+        if (item == null || (!explicitQuestItem && !IsProtected(item)))
             return false;
 
         bool changed = !item.IsQuestItem || !item.IsLocked;
