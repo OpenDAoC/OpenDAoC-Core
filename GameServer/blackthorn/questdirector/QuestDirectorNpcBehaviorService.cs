@@ -1267,9 +1267,83 @@ public static class QuestDirectorNpcBehaviorService
                 }
             }
 
+            // Quest-owned NPCs are transient world objects. Recreate an explicit
+            // placement when the player's persisted step outlives a server restart.
+            if (npc == null)
+                npc = RestoreExplicitQuestSpawn(quest, behavior);
+
             if (npc != null)
                 GetRuntime(player, bindings, quest, step, behavior, npc, behaviorIndex);
         }
+    }
+
+    private static GameNPC RestoreExplicitQuestSpawn(QuestDirectorRuntimeState quest, QuestDirectorNpcBehavior behavior)
+    {
+        if (quest == null || behavior == null || string.IsNullOrWhiteSpace(behavior.DirectorId))
+            return null;
+
+        int currentStepIndex = quest.CurrentStepIndex;
+        if (currentStepIndex < 0 || currentStepIndex >= quest.BoundDefinition.Steps.Count)
+            return null;
+
+        QuestDirectorStep currentStep = quest.BoundDefinition.Steps[currentStepIndex];
+        for (int actionIndex = 0; actionIndex < currentStep.OnStart.Count; actionIndex++)
+        {
+            GameNPC restored = RestoreExplicitQuestSpawn(currentStep.OnStart[actionIndex], behavior.DirectorId, quest);
+            if (restored != null)
+                return restored;
+        }
+
+        if (currentStepIndex == 0)
+            return null;
+
+        QuestDirectorStep previousStep = quest.BoundDefinition.Steps[currentStepIndex - 1];
+        for (int actionIndex = 0; actionIndex < previousStep.OnComplete.Count; actionIndex++)
+        {
+            GameNPC restored = RestoreExplicitQuestSpawn(previousStep.OnComplete[actionIndex], behavior.DirectorId, quest);
+            if (restored != null)
+                return restored;
+        }
+
+        return null;
+    }
+
+    private static GameNPC RestoreExplicitQuestSpawn(QuestDirectorAction action, string directorId, QuestDirectorRuntimeState quest)
+    {
+        if (action == null || quest == null || action.Spawn == null ||
+            !action.Type.Equals("spawn-npc-director", StringComparison.OrdinalIgnoreCase) ||
+            !action.Target.Equals(directorId, StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        Region region = WorldMgr.GetRegion(action.Spawn.RegionId);
+        if (region == null)
+        {
+            Log.Warn($"Quest Director could not restore NPC Director definition '{directorId}': region {action.Spawn.RegionId} was not available.");
+            return null;
+        }
+
+        int count = Math.Max(1, action.Amount);
+        GameNPC first = null;
+        for (int spawnIndex = 0; spawnIndex < count; spawnIndex++)
+        {
+            if (!NpcDirectorRegistry.TrySpawnAt(
+                    directorId,
+                    region,
+                    action.Spawn.X,
+                    action.Spawn.Y,
+                    action.Spawn.Z,
+                    action.Spawn.Heading,
+                    out GameNPC restored))
+            {
+                Log.Warn($"Quest Director could not restore NPC Director definition '{directorId}' at ({action.Spawn.RegionId}, {action.Spawn.X}, {action.Spawn.Y}, {action.Spawn.Z}).");
+                break;
+            }
+
+            quest.TrackDirectorNpc(restored);
+            first ??= restored;
+        }
+
+        return first;
     }
 
     private static QuestDirectorStep FindStep(QuestDirectorDefinition definition, string stepId)
