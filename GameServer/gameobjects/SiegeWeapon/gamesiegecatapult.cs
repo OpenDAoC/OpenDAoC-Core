@@ -60,10 +60,11 @@ namespace DOL.GS
 				return;
 			}
 			
+			GameObject selectedTarget = Owner.TargetObject;
 			Point3D newGroundTarget = null;
 
-			if (Owner.TargetObject != null)
-				newGroundTarget = Owner.TargetObject;
+			if (selectedTarget != null)
+				newGroundTarget = selectedTarget;
 			else if (Owner.GroundTarget.IsValid)
 				newGroundTarget = Owner.GroundTarget;
 
@@ -86,6 +87,9 @@ namespace DOL.GS
 			}
 
 			CurrentState &= ~eState.Aimed;
+			// Preserve whether this was an object target or a ground target. Fire()
+			// uses this distinction when applying roof collision handling.
+			TargetObject = selectedTarget;
 			SetGroundTarget(newGroundTarget.X, newGroundTarget.Y, newGroundTarget.Z);
 			SiegeWeaponTimer.CurrentAction = SiegeTimer.eAction.Aiming;
 

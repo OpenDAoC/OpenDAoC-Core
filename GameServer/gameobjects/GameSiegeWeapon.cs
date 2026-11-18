@@ -435,7 +435,8 @@ namespace DOL.GS
 			if (GroundTarget == null)
 				return;
 
-			if (this is GameSiegeCatapult or GameSiegePalintone or GameSiegeTrebuchet)
+			if ((this is GameSiegeCatapult or GameSiegePalintone or GameSiegeTrebuchet)
+				&& ShouldUseRoofCollision(TargetObject))
 			{
 				Zone targetZone = TargetObject?.CurrentZone ?? CurrentRegion?.GetZone(GroundTarget.X, GroundTarget.Y);
 				if (targetZone?.IsPathfindingEnabled == true)
@@ -472,6 +473,15 @@ namespace DOL.GS
 				Owner.Out.SendMessage("You fire " + GetName(0, false) + "!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			Arm(false);
 		}
+
+		/// <summary>
+		/// Returns whether the projectile should be stopped by a roof above the aimed point.
+		/// A null target means that the shot was aimed at a ground location, so it still
+		/// needs the roof check. Keep structures are valid impact targets and must not be
+		/// replaced by the roof above them.
+		/// </summary>
+		internal static bool ShouldUseRoofCollision(GameObject target) =>
+			target is not (GameKeepDoor or GameRelicDoor or GameKeepComponent or GameSiegeWeapon);
 
 		private int MakeDelayedDamage(ECSGameTimer callingTimer)
 		{
