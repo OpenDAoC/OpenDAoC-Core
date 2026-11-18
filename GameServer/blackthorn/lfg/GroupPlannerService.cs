@@ -183,9 +183,9 @@ public static partial class GroupPlannerService
         if (typed)
         {
             posting.DBPosting.CreatorAccountName = accountName;
-            posting.DBPosting.CreatorClass = creator.Class;
-            posting.DBPosting.CreatorLevel = creator.Level;
         }
+        posting.DBPosting.CreatorClass = creator.Class;
+        posting.DBPosting.CreatorLevel = creator.Level;
         posting.DBPosting.Notes = notes;
         posting.DBPosting.DiscordName = discordName;
         if (end > DateTime.MinValue)
@@ -219,9 +219,17 @@ public static partial class GroupPlannerService
         {
             if (posting.IsExpired() || (!browseOnly && !realms.Contains(posting.DBPosting.Realm))) continue;
             bool isOwner = IsOwner(owned, accountName, posting.DBPosting);
+            int leaderClassId = posting.DBPosting.CreatorClass;
+            if (leaderClassId <= 0)
+            {
+                leaderClassId = posting.GetCreator()?.CharacterClass?.ID ?? 0;
+                if (leaderClassId <= 0 && !string.IsNullOrEmpty(posting.DBPosting.CreatorCharacterId))
+                    leaderClassId = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId)?.Class ?? 0;
+            }
             var item = new PlannerPosting
             {
                 id = posting.DBPosting.ObjectId, objective = posting.DBPosting.Objective, leader = posting.DBPosting.CreatorName,
+                leaderClassId = leaderClassId, leaderClassName = leaderClassId > 0 ? ClassName(leaderClassId) : null,
                 realm = posting.DBPosting.Realm, activity = posting.ActivityType.ToString(), activityCategory = ActivityCategory(posting.ActivityType), minLevel = posting.DBPosting.MinLevel,
                 maxLevel = posting.DBPosting.MaxLevel, startTime = new DateTimeOffset(DateTime.SpecifyKind(posting.DBPosting.StartTime, DateTimeKind.Utc)),
                 isOwner = isOwner, leaderOnline = posting.IsOnline(), code = posting.DBPosting.ExternalCode
@@ -448,6 +456,8 @@ public sealed class PlannerPosting
     public string id { get; set; }
     public string objective { get; set; }
     public string leader { get; set; }
+    public int leaderClassId { get; set; }
+    public string leaderClassName { get; set; }
     public string activity { get; set; }
     public string activityCategory { get; set; }
     public string code { get; set; }
