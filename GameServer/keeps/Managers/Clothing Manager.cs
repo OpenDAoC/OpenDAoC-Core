@@ -800,43 +800,46 @@ namespace DOL.GS.Keeps
 			const int renegadeArmorColor = 19;
 
 			DbInventoryItem item = null;
-			item = guard.Inventory.GetItem(eInventorySlot.TorsoArmor);
-			if (item != null)
+			if (guard is not GuardSiegeMerchant)
 			{
-				if (guard.Realm != eRealm.None)
+				item = guard.Inventory.GetItem(eInventorySlot.TorsoArmor);
+				if (item != null)
 				{
-					item.Extension = (int)eExtension.Five;
+					if (guard.Realm != eRealm.None)
+					{
+						item.Extension = (int)eExtension.Five;
+					}
+					else
+					{
+						item.Extension = (int)eExtension.Four;
+						item.Color = renegadeArmorColor;
+					}
 				}
-				else
+				item = guard.Inventory.GetItem(eInventorySlot.HandsArmor);
+				if (item != null)
 				{
-					item.Extension = (int)eExtension.Four;
-					item.Color = renegadeArmorColor;
+					if (guard.Realm != eRealm.None)
+					{
+						item.Extension = (int)eExtension.Five;
+					}
+					else
+					{
+						item.Extension = (int)eExtension.Four;
+						item.Color = renegadeArmorColor;
+					}
 				}
-			}
-			item = guard.Inventory.GetItem(eInventorySlot.HandsArmor);
-			if (item != null)
-			{
-				if (guard.Realm != eRealm.None)
+				item = guard.Inventory.GetItem(eInventorySlot.FeetArmor);
+				if (item != null)
 				{
-					item.Extension = (int)eExtension.Five;
-				}
-				else
-				{
-					item.Extension = (int)eExtension.Four;
-					item.Color = renegadeArmorColor;
-				}
-			}
-			item = guard.Inventory.GetItem(eInventorySlot.FeetArmor);
-			if (item != null)
-			{
-				if (guard.Realm != eRealm.None)
-				{
-					item.Extension = (int)eExtension.Five;
-				}
-				else
-				{
-					item.Extension = (int)eExtension.Four;
-					item.Color = renegadeArmorColor;
+					if (guard.Realm != eRealm.None)
+					{
+						item.Extension = (int)eExtension.Five;
+					}
+					else
+					{
+						item.Extension = (int)eExtension.Four;
+						item.Color = renegadeArmorColor;
+					}
 				}
 			}
 
