@@ -2538,10 +2538,19 @@ namespace DOL.GS
 
 			base.Delete();
 
-			// Temporary brains can retain their controlling player. They are never
-			// reusable after the NPC is deleted, so release the whole brain chain.
+			// Pet effects finish asynchronously. Release the owner while the pet's
+			// own brain is still available, before the cleanup below clears it.
+			if (m_ownBrain is IControlledBrain controlledBrain && controlledBrain.Owner is GameLiving owner)
+			{
+				if (this is GameSummonedPet summonedPet)
+					owner.UpdatePetCount(summonedPet, false);
+
+				owner.RemoveControlledBrain(controlledBrain);
+			}
+
 			foreach (ABrain npcBrain in m_brains)
 				npcBrain.Stop();
+
 			m_ownBrain?.Stop();
 			m_brains.Clear();
 			m_ownBrain = null;
