@@ -9678,7 +9678,12 @@ namespace DOL.GS
                 CurrentRegion.Notify(RegionEvent.PlayerLeave, CurrentRegion, new RegionPlayerEventArgs(this));
 
                 if (ControlledBrain != null)
-                    CommandNpcRelease(true);
+                {
+                    if (CurrentRegionID == OldThidranki.RegionId || regionID == OldThidranki.RegionId)
+                        CommandNpcRelease(true);
+                    else if (ControlledBrain.Body != null)
+                        ControlledBrain.Body.MoveToRegionPreservingState(regionID, x, y, z, heading);
+                }
             }
             else
             {

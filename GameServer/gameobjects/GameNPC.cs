@@ -45,6 +45,7 @@ namespace DOL.GS
 		private List<GuardSupplyService.GuardSupplyEquipmentNeed> m_cachedTownCraftEquipmentNeeds;
 		private bool m_cachedTownCraftEquipmentNeedsLoaded;
 		private long m_nextTownCraftCacheTrimAt;
+		private bool m_preserveStateOnRegionMove;
 
 		private const int VISIBLE_TO_PLAYER_SPAN = 60000;
 		public const int TownCraftPromptInterval = 15000;
@@ -2449,6 +2450,9 @@ namespace DOL.GS
 		if (!base.RemoveFromWorld())
 			return false;
 
+		if (m_preserveStateOnRegionMove)
+			return true;
+
 		if (Brain != null)
 			Brain.Stop();
 
@@ -2459,6 +2463,34 @@ namespace DOL.GS
 			{
 				m_teleporterIndicator.RemoveFromWorld();
 				m_teleporterIndicator = null;
+			}
+
+			return true;
+		}
+
+		internal bool MoveToRegionPreservingState(ushort regionID, int x, int y, int z, ushort heading)
+		{
+			m_preserveStateOnRegionMove = true;
+			bool moved;
+			try
+			{
+				moved = base.MoveTo(regionID, x, y, z, heading);
+			}
+			finally
+			{
+				m_preserveStateOnRegionMove = false;
+			}
+
+			if (!moved)
+				return false;
+
+			if (ControlledNpcList == null)
+				return true;
+
+			foreach (IControlledBrain controlledBrain in ControlledNpcList)
+			{
+				if (controlledBrain?.Body != null)
+					controlledBrain.Body.MoveToRegionPreservingState(regionID, x, y, z, heading);
 			}
 
 			return true;

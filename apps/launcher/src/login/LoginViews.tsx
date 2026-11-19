@@ -343,8 +343,8 @@ function RealmEntryControls({
             }
           >
             {liveClientPreflight.presentFiles > 0
-              ? "Repair Game Files"
-              : "Install Game"}
+              ? "Repair"
+              : "Install"}
           </button>
         ) : serverConnectionError ? (
           <div className="li-inline-feedback li-rail-feedback" role="alert">
