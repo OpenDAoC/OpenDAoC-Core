@@ -106,7 +106,7 @@ namespace DOL.GS.Keeps
 			#region Siege Merchant
 			if (!Keep_SiegeMerchant.IsClosed)
 			{
-				Keep_SiegeMerchant.AddNPCEquipment(eInventorySlot.TorsoArmor, 2219);
+				Keep_SiegeMerchant.AddNPCEquipment(eInventorySlot.TorsoArmor, 3219);
 				Keep_SiegeMerchant.AddNPCEquipment(eInventorySlot.LegsArmor, 3220);
 				Keep_SiegeMerchant.AddNPCEquipment(eInventorySlot.ArmsArmor, 3221);
 				Keep_SiegeMerchant.AddNPCEquipment(eInventorySlot.FeetArmor, 3222);
