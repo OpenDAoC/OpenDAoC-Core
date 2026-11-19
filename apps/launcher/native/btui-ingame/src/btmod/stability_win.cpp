@@ -74,6 +74,7 @@ struct Settings
     bool place_defer{true};
     int figure_threads{-1};
     bool bone_palettes{true};
+    bool props_skip{false};
     bool d3d_thread{true};
     int crowd_cap{0};
     int impostor_distance{0};
@@ -103,6 +104,7 @@ Settings LoadSettings()
         else if (name == "place-defer") settings.place_defer = on;
         else if (name == "figure-threads") settings.figure_threads = std::atoi(value.c_str());
         else if (name == "bone-palettes") settings.bone_palettes = on;
+        else if (name == "props-skip") settings.props_skip = on;
         else if (name == "d3d-thread") settings.d3d_thread = on;
         else if (name == "crowd-cap") settings.crowd_cap = std::atoi(value.c_str());
         else if (name == "impostor-dist") settings.impostor_distance = std::atoi(value.c_str());
@@ -1060,12 +1062,13 @@ void AnimateItem(int i)
     }
 }
 
-// Placement also rebuilds the figure's property states (0x656650: the parent
-// chain's state, then every node's) each frame. The game calls that itself
-// wherever it adds or removes a property; here it only matters when the figure
-// moved under another parent. Kept then, and on a staggered refresh every
-// eighth frame, else skipped.
-bool g_props_skip{true};
+// Placement also runs the figure's effects update (0x656650: the parent chain's
+// dynamic effect state, then every node's, keeping the lights and projected
+// textures whose affected list holds the node, 0x67da60) each frame. Lights
+// change which nodes they reach as things move, so skipping it leaves parts
+// with a stale light set: players saw parts of NPCs flash. Off by default
+// (props-skip); when on, kept on re-parenting and 1 frame in 8.
+bool g_props_skip{};
 void* g_update_properties{};
 void* g_props_root[kMaxJobFigures]{};
 void* g_props_parent[kMaxJobFigures]{};
@@ -2398,6 +2401,7 @@ bool Install(LogFunction log, void** device_vtable)
             g_update_properties = reinterpret_cast<void*>(game::Address(sym::PlaceFigurePropsCall.target));
             place.RedirectCall(sym::PlaceFigurePropsCall, reinterpret_cast<const void*>(&PlacePropsStub));
             g_place_patched = g_place_defer = settings.crowd_lod && place.Commit();
+            g_props_skip = settings.props_skip;
             if (g_place_defer && settings.bone_palettes)
             {
                 g_palette_entries = new PaletteEntry[kMaxPaletteEntries];

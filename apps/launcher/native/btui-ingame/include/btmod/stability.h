@@ -16,7 +16,12 @@
 //   bound-defer    merge a crowd's bounds once per frame instead of per figure (on)
 //   place-defer    figure jobs: animation, clock and world update of every figure
 //                  run together after the object loop, the placement world update
-//                  dropped, property rebuilds skipped unless re-parented (on)
+//                  dropped (on)
+//   props-skip     with place-defer, skip a figure's per-frame effects update
+//                  (0x656650, which hands each part the lights and projected
+//                  textures reaching it) unless it was re-parented or its node
+//                  count changed, refreshing 1 frame in 8 (off: parts kept a stale
+//                  light set and flashed)
 //   figure-threads <n>  worker threads for figure jobs; -1 picks from the CPU,
 //                  0 runs them on the game thread (-1)
 //   bone-palettes  compute figure-shader bone matrices in the figure jobs (on)
