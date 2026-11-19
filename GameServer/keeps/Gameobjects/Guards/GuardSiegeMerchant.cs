@@ -14,13 +14,6 @@ namespace DOL.GS.Keeps
 			RespawnInterval = 5000;
 		}
 
-		public override bool AddToWorld()
-		{
-			// This merchant is intentionally unarmed and unarmoured.
-			Inventory = null;
-			return base.AddToWorld();
-		}
-
 		protected override void SetModel()
 		{
 			switch (ModelRealm)

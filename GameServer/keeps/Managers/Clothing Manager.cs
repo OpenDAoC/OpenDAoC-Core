@@ -50,6 +50,8 @@ namespace DOL.GS.Keeps
 	public class ClothingMgr
 	{
 		//Declare the inventory template
+		public static GameNpcInventoryTemplate Keep_SiegeMerchant = new GameNpcInventoryTemplate();
+
 		#region Albion
 		public static GameNpcInventoryTemplate Albion_Archer = new GameNpcInventoryTemplate();
 		public static GameNpcInventoryTemplate Albion_Caster = new GameNpcInventoryTemplate();
@@ -101,6 +103,17 @@ namespace DOL.GS.Keeps
 		/// </summary>
 		public static void LoadTemplates()
 		{
+			#region Siege Merchant
+			if (!Keep_SiegeMerchant.IsClosed)
+			{
+				Keep_SiegeMerchant.AddNPCEquipment(eInventorySlot.TorsoArmor, 2219);
+				Keep_SiegeMerchant.AddNPCEquipment(eInventorySlot.LegsArmor, 3220);
+				Keep_SiegeMerchant.AddNPCEquipment(eInventorySlot.ArmsArmor, 3221);
+				Keep_SiegeMerchant.AddNPCEquipment(eInventorySlot.FeetArmor, 3222);
+				Keep_SiegeMerchant = Keep_SiegeMerchant.CloseTemplate();
+			}
+			#endregion
+
 			#region Albion
             #region Archer
             if (!Albion_Archer.LoadFromDatabase("albion_archer"))
@@ -636,15 +649,13 @@ namespace DOL.GS.Keeps
 		public static void EquipGuard(GameKeepGuard guard)
 		{
 			if (guard is GuardSiegeMerchant)
-				return;
-
-			if (guard is FrontierHastener)
+				guard.Inventory = Keep_SiegeMerchant.CloneTemplate();
+			else if (guard is FrontierHastener)
 			{
 				HastenerEquipment.ApplyDefault(guard);
 				return;
 			}
-
-			if(!ServerProperties.Properties.AUTOEQUIP_GUARDS_LOADED_FROM_DB && !guard.LoadedFromScript)
+			else if (!ServerProperties.Properties.AUTOEQUIP_GUARDS_LOADED_FROM_DB && !guard.LoadedFromScript)
 			{
 				return;
 			}
