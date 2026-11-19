@@ -240,7 +240,7 @@ namespace Blackthorn.GS
 
             // Keep lords derive from GameKeepGuard, so this excludes both keep lords
             // and regular keep guards from dynamically receiving quests.
-            if (npc is InvisibleQuestStarterNPC || npc is GameKeepGuard || npc is GameGuard || npc is GameTrainingDummy || npc is TeleportPoint)
+            if (npc is InvisibleQuestStarterNPC || npc is GameKeepGuard || npc is GameGuard || npc is GameTrainingDummy || npc is TeleportPoint || QuestGenBase.IsDailyQuestGiver(npc))
             {
                 return false;
             }

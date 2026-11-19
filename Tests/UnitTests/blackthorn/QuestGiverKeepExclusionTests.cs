@@ -14,8 +14,9 @@ namespace Blackthorn.UnitTests
         [InlineData("generic-supply-master", false)]
         [InlineData("keep-guard", false)]
         [InlineData("keep-area", false)]
+        [InlineData("daily-quest", false)]
         [InlineData("ordinary-npc", true)]
-        public void AllGeneratorsRejectKeepStaffWithoutRequiringKeepAreas(string kind, bool eligible)
+    public void AllGeneratorsRejectReservedQuestGiversWithoutRequiringKeepAreas(string kind, bool eligible)
         {
             GameNPC npc = kind switch
             {
@@ -25,6 +26,7 @@ namespace Blackthorn.UnitTests
                 "generic-supply-master" => new GameNPC { GuildName = "Supply Master" },
                 "keep-guard" => new GameKeepGuard(),
                 "keep-area" => new NpcInKeepArea(),
+                "daily-quest" => new GameNPC { GuildName = "Daily Quest" },
                 _ => new GameNPC()
             };
             npc.Name = "Quest giver";

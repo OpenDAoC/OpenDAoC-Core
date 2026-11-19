@@ -56,6 +56,12 @@ namespace DOL.GS.Quests
 
         public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
         {
+            // Quest generation excludes Daily Quest givers, but an older generated quest can
+            // still be attached from the persisted cache after a restart. Keep those NPCs
+            // limited to their daily rotation templates at offer time as well.
+            if (!IsDailyRotationQuest && giver is GameNPC npc && QuestGenBase.IsDailyQuestGiver(npc))
+                return false;
+
             return base.CheckQuestQualification(giver, player)
                 && DailyQuestRotationManager.IsOfferable(template: this, player: player)
                 && RewardQuestTemplateRules.Check(ProgressType, giver, player);

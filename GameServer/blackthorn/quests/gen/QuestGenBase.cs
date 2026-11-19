@@ -256,7 +256,7 @@ namespace Blackthorn.GS
 
         public static bool IsQuestGiverOk(GameNPC npc)
         {
-            if (npc == null || IsKeepQuestGiver(npc) || IsTimedSpawn(npc)) return false;
+            if (npc == null || IsKeepQuestGiver(npc) || IsDailyQuestGiver(npc) || IsTimedSpawn(npc)) return false;
 
             List<Type> ignoreList = new List<Type>()
             {
@@ -292,6 +292,13 @@ namespace Blackthorn.GS
         /// CANTTARGET while hidden, so the flag checks miss them when a task is generated at night.
         /// </summary>
         public static bool IsTimedSpawn(GameNPC npc) => npc is HideableNpc;
+
+        /// <summary>
+        /// NPCs marked with the Daily Quest guild are reserved for the daily quest system.
+        /// They must not receive generated non-daily quests.
+        /// </summary>
+        public static bool IsDailyQuestGiver(GameNPC npc) =>
+            npc != null && string.Equals(npc.GuildName, "Daily Quest", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// Keep staff must not offer generated quests, even when their keep has no registered area.

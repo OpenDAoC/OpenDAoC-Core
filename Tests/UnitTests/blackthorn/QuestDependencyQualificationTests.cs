@@ -45,6 +45,15 @@ public sealed class QuestDependencyQualificationTests
         Assert.True(Template(991_115, "Exact", "lore quest part one").CheckQuestQualification(null, player));
     }
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void NonDailyRewardQuestsAreNotOfferedByDailyQuestGivers()
+    {
+        RewardQuestTemplate template = Template(991_116, "Non-daily daily-giver quest", string.Empty);
+
+        Assert.False(template.CheckQuestQualification(new GameNPC { GuildName = "Daily Quest" }, Player()));
+    }
+
     private static RewardQuestTemplate Template(int id, string name, string dependency)
     {
         var definition = new DBRewardQuest

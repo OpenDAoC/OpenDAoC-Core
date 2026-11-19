@@ -1449,7 +1449,7 @@ namespace Blackthorn.GS
 
         private static bool IsTownQuestStarterCandidate(GameNPC npc)
         {
-            if (QuestGenBase.IsKeepQuestGiver(npc))
+            if (QuestGenBase.IsKeepQuestGiver(npc) || QuestGenBase.IsDailyQuestGiver(npc))
             {
                 return false;
             }
