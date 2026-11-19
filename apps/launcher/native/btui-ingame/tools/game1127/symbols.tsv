@@ -66,12 +66,25 @@ fn	BoundTransform	0x0067d800	8			thiscall (bound, transform): this = bound moved
 fn	NodeUpdateWorld	0x0067f240	6			thiscall: world transform (+0x6c) = parent's * local (+0x38)
 fn	MatrixMulVector	0x00675f80	8			thiscall (out, vector): returns out
 fn	TransformMul	0x006959d0	8			thiscall (out, other): rotation[9] translation[3] scale; returns out
+fn	SoftwareSkin	0x0066e030	6			thiscall skin instance (positions, normals, count, out positions, out normals, out binormals, out tangents, stride), ret 0x20: CPU skinning into a locked vertex buffer
+fn	BonePalette	0x00662a40	6			thiscall renderer (skin, root matrix, transposed, format 3|4, root apart), ret 0x14: a skin's bone matrices, once per renderer frame (skin +0x18 stamp)
+fn	UpdateControllers	0x00656320	6			thiscall (float time, bool): a node's property controllers (+0xA4 list, vtable +0x38) then its controllers (+0x10 chain, vtable +0x3C), ret 8
+fn	PixelConvert	0x006846f0	7			cdecl (width, height, out u32*, unused, format, in RGBA bytes): per channel (in >> right) << left & mask, ORed; format +0 masks[4], +0x10 left[4], +0x14 right[4]
+fn	ObjectLookup	0x00435df4	6			ESI = &masked object table, ECX index -> EAX object: table ^ 0x2E2D, holder vtable+4 (stdcall holder) decodes holder+0x10 through sub-objects +0xC/+8/+4/+0x14
+data	ZeroPoint	0x009a16bc				NiPoint3 zero (3 floats) the skinning clears strided outputs with
 data	BoundEpsilon	0x0098bba4				float: below this distance two bounds share a centre
 # Crowd animation LOD (btmod/stability.h)
 call	FigureAdvanceCall	0x004305c7	5	0x00472ff8		object loop: advance one figure's animation (EAX figure index, cdecl float seconds)
 fn	FigureUpdate	0x0046f803	9			thiscall (float time, bool): a figure's scene graph update, virtual slot 0x48
 data	ObjectByIndex	0x00435afa				fastcall (ECX index) -> object
 data	FigureRoots	0x020d6f28				figure root node by figure index; node world translation at +0x90
+call	PlaceFigureUpdateCall	0x00471048	5	0x00655f50		PlaceFigure (0x470d8e): world update of the placed figure (ECX root, EBX = &FigureRoots[index]), thiscall(float, bool)
+call	ShowFigureUpdateCall	0x00471525	5	0x00655f50		0x47150a: world update of a shown figure after its animation, ECX root, thiscall(float, bool)
+call	PlaceFigurePropsCall	0x0047104f	5	0x00656650		PlaceFigure: rebuilds the placed figure's property states every frame (ECX root, EBX = &FigureRoots[index]), thiscall no args
+fn	FigureAnimate	0x0049b80f	6			thiscall (no args): evaluates a figure's 196 bone slots (keyframes, blends) into bone locals; this+0x10 figure index
+fn	ShowFigure	0x0047150a	7			ECX figure index: clears the root's hidden bit and world-updates it once its animation ran
+fn	SaddleAttach	0x0047105f	8			EAX rider figure, cdecl(mount figure): puts a rider on the mount's saddle bone, reading its world transform
+code	ObjectLoopEnd	0x004311a7	7			FUN_0042fcce just after the per-object pass, before attached objects and shadows: mov byte ptr [0x104b3e8], 0
 data	FrameStamp	0x02477e78				low dword of the last world frame's time: changes once per frame
 data	WorldState	0x0104a7f0				world state pointer; +100 is the local player's object index
 # Deferred bound propagation (btmod/stability.h)

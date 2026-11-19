@@ -161,6 +161,24 @@ inline constexpr FunctionSymbol MatrixMulVector{"MatrixMulVector", 0x00675f80U, 
 // thiscall (out, other): rotation[9] translation[3] scale; returns out
 inline constexpr FunctionSymbol TransformMul{"TransformMul", 0x006959d0U, {0x83, 0xec, 0x34, 0x8b, 0x44, 0x24, 0x3c, 0xd9}, 8};
 
+// thiscall skin instance (positions, normals, count, out positions, out normals, out binormals, out tangents, stride), ret 0x20: CPU skinning into a locked vertex buffer
+inline constexpr FunctionSymbol SoftwareSkin{"SoftwareSkin", 0x0066e030U, {0x81, 0xec, 0xa8, 0x01, 0x00, 0x00}, 6};
+
+// thiscall renderer (skin, root matrix, transposed, format 3|4, root apart), ret 0x14: a skin's bone matrices, once per renderer frame (skin +0x18 stamp)
+inline constexpr FunctionSymbol BonePalette{"BonePalette", 0x00662a40U, {0x81, 0xec, 0xe0, 0x00, 0x00, 0x00}, 6};
+
+// thiscall (float time, bool): a node's property controllers (+0xA4 list, vtable +0x38) then its controllers (+0x10 chain, vtable +0x3C), ret 8
+inline constexpr FunctionSymbol UpdateControllers{"UpdateControllers", 0x00656320U, {0x8a, 0x44, 0x24, 0x08, 0x84, 0xc0}, 6};
+
+// cdecl (width, height, out u32*, unused, format, in RGBA bytes): per channel (in >> right) << left & mask, ORed; format +0 masks[4], +0x10 left[4], +0x14 right[4]
+inline constexpr FunctionSymbol PixelConvert{"PixelConvert", 0x006846f0U, {0x8b, 0x44, 0x24, 0x08, 0x83, 0xec, 0x08}, 7};
+
+// ESI = &masked object table, ECX index -> EAX object: table ^ 0x2E2D, holder vtable+4 (stdcall holder) decodes holder+0x10 through sub-objects +0xC/+8/+4/+0x14
+inline constexpr FunctionSymbol ObjectLookup{"ObjectLookup", 0x00435df4U, {0x57, 0xbf, 0x2d, 0x2e, 0x00, 0x00}, 6};
+
+// NiPoint3 zero (3 floats) the skinning clears strided outputs with
+inline constexpr DataSymbol ZeroPoint{"ZeroPoint", 0x009a16bcU};
+
 // float: below this distance two bounds share a centre
 inline constexpr DataSymbol BoundEpsilon{"BoundEpsilon", 0x0098bba4U};
 
@@ -175,6 +193,27 @@ inline constexpr DataSymbol ObjectByIndex{"ObjectByIndex", 0x00435afaU};
 
 // figure root node by figure index; node world translation at +0x90
 inline constexpr DataSymbol FigureRoots{"FigureRoots", 0x020d6f28U};
+
+// PlaceFigure (0x470d8e): world update of the placed figure (ECX root, EBX = &FigureRoots[index]), thiscall(float, bool)
+inline constexpr CallSiteSymbol PlaceFigureUpdateCall{"PlaceFigureUpdateCall", 0x00471048U, 0x00655f50U, {0xe8, 0x03, 0x4f, 0x1e, 0x00}, 5};
+
+// 0x47150a: world update of a shown figure after its animation, ECX root, thiscall(float, bool)
+inline constexpr CallSiteSymbol ShowFigureUpdateCall{"ShowFigureUpdateCall", 0x00471525U, 0x00655f50U, {0xe8, 0x26, 0x4a, 0x1e, 0x00}, 5};
+
+// PlaceFigure: rebuilds the placed figure's property states every frame (ECX root, EBX = &FigureRoots[index]), thiscall no args
+inline constexpr CallSiteSymbol PlaceFigurePropsCall{"PlaceFigurePropsCall", 0x0047104fU, 0x00656650U, {0xe8, 0xfc, 0x55, 0x1e, 0x00}, 5};
+
+// thiscall (no args): evaluates a figure's 196 bone slots (keyframes, blends) into bone locals; this+0x10 figure index
+inline constexpr FunctionSymbol FigureAnimate{"FigureAnimate", 0x0049b80fU, {0x55, 0x8b, 0xec, 0x83, 0xec, 0x0c}, 6};
+
+// ECX figure index: clears the root's hidden bit and world-updates it once its animation ran
+inline constexpr FunctionSymbol ShowFigure{"ShowFigure", 0x0047150aU, {0x8d, 0x0c, 0x8d, 0x28, 0x6f, 0x0d, 0x02}, 7};
+
+// EAX rider figure, cdecl(mount figure): puts a rider on the mount's saddle bone, reading its world transform
+inline constexpr FunctionSymbol SaddleAttach{"SaddleAttach", 0x0047105fU, {0x55, 0x8d, 0x6c, 0x24, 0x8c, 0x81, 0xec, 0x20}, 8};
+
+// FUN_0042fcce just after the per-object pass, before attached objects and shadows: mov byte ptr [0x104b3e8], 0
+inline constexpr CodeSymbol ObjectLoopEnd{"ObjectLoopEnd", 0x004311a7U, {0xc6, 0x05, 0xe8, 0xb3, 0x04, 0x01, 0x00}, 7};
 
 // low dword of the last world frame's time: changes once per frame
 inline constexpr DataSymbol FrameStamp{"FrameStamp", 0x02477e78U};

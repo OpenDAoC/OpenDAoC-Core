@@ -1,4 +1,5 @@
 #include "btmod/d3d_queue.h"
+#include "btmod/probe.h"
 
 #include "btmod/game1127_symbols.generated.h"
 #include "btmod/patch.h"
@@ -233,6 +234,7 @@ void __stdcall Sync()
     const auto behind = [target] { return static_cast<std::int32_t>(g_read.load(std::memory_order_acquire) - target) < 0; };
     if (!behind()) return;
     if (thread == g_owner) ++g_waited_syncs;
+    probe::Scope probe_scope(probe::kSyncWait);
     RTL_CRITICAL_SECTION* const held = thread == g_owner ? LockToReleaseForSync(thread) : nullptr;
     const LONG depth = held != nullptr ? held->RecursionCount : 0;
     for (LONG i = 0; i < depth; ++i) LeaveCriticalSection(held);
@@ -1472,11 +1474,13 @@ void DrawFigurePart(Original original, std::uint8_t* renderer, void* geometry, A
 
 void __fastcall SkinnedDrawHook(std::uint8_t* renderer, void*, void* geometry, void* data, void* skin, void* state, void* bound)
 {
+    probe::Scope probe_scope(probe::kSkinnedDraw);
     DrawFigurePart(reinterpret_cast<void(__fastcall*)(std::uint8_t*, void*, void*, void*, void*, void*, void*)>(g_skinned_draw), renderer, geometry, data, skin, state, bound);
 }
 
 void __fastcall RigidDrawHook(std::uint8_t* renderer, void*, void* geometry, void* a, void* b, void* c, void* e, void* f)
 {
+    probe::Scope probe_scope(probe::kRigidDraw);
     // Name plates hang under the figure too, and are the rigid parts with no
     // shader of their own. They stay in the scene and keep drawing every frame.
     if (geometry == nullptr || *reinterpret_cast<void* const*>(static_cast<std::uint8_t*>(geometry) + 0xE0) == nullptr)

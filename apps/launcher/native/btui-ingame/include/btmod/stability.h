@@ -6,12 +6,20 @@
 //
 //   packet-guard   drop TCP/UDP frames too long for the client's buffers (on)
 //   esc-guard      survive Esc on a screen whose window never loaded (on)
-//   perf           write frame-time statistics to btmod-perf.log (off)
+//   perf           write frame-time statistics to btmod-perf.log (off); with
+//                  btmod-probes.txt (hex addresses) also per-function timings
+//                  to btmod-probes.log
 //   fps-cap <n>    world frame rate cap; 0 keeps the client's own 125 (1000)
 //   sse-math       SSE versions of the scene graph's hottest math (on)
 //   geometry-fastpath  skip the Stats panel's lock for scene geometry (on)
 //   crowd-lod      update far figures' skeletons less often in crowds (on)
 //   bound-defer    merge a crowd's bounds once per frame instead of per figure (on)
+//   place-defer    figure jobs: animation, clock and world update of every figure
+//                  run together after the object loop, the placement world update
+//                  dropped, property rebuilds skipped unless re-parented (on)
+//   figure-threads <n>  worker threads for figure jobs; -1 picks from the CPU,
+//                  0 runs them on the game thread (-1)
+//   bone-palettes  compute figure-shader bone matrices in the figure jobs (on)
 //   d3d-thread     run Direct3D calls on a second thread (on)
 //   crowd-cap <n>  draw only the nearest n figures; 0 draws them all (0)
 //   impostor-dist <n>  draw figures past n units from the camera as sprites; 0 is off (0)
