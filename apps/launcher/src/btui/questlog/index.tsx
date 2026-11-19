@@ -286,6 +286,11 @@ function QuestLog() {
     <BTUIWindow
       width={SIZE.Width}
       height={height}
+      // The height follows the quest list, so in game the page would measure
+      // a taller list against the shorter surface it is growing out of (or a
+      // surface the screen cuts short) and "fit" it down to half size: ten
+      // quests made the text unreadable at any text size.
+      sizedByLayout
       type={WindowType.QuestLog}
       showDragHandle={false}
       showDefaultCloseButton={false}
