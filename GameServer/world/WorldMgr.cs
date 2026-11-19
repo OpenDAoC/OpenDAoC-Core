@@ -230,7 +230,8 @@ namespace DOL.GS
 		/// <param name="regionsData">The loaded regions data</param>
 		public static bool EarlyInit(out RegionData[] regionsData)
 		{
-			log.Debug(GC.GetTotalMemory(true) / 1024 / 1024 + "MB - World Manager: EarlyInit");
+			// Memory diagnostics must not force blocking collections during startup.
+			log.Debug(GC.GetTotalMemory(false) / 1024 / 1024 + "MB - World Manager: EarlyInit");
 
 			m_regions.Clear();
 			m_zones.Clear();
@@ -325,7 +326,7 @@ namespace DOL.GS
 			regions.Sort();
 
 			if (log.IsDebugEnabled)
-				log.DebugFormat("{0}MB - Region Data Loaded", GC.GetTotalMemory(true) / 1024 / 1024);
+				log.DebugFormat("{0}MB - Region Data Loaded", GC.GetTotalMemory(false) / 1024 / 1024);
 
 			for (int i = 0; i < regions.Count; i++)
 			{
@@ -334,7 +335,7 @@ namespace DOL.GS
 			}
 
 			if (log.IsDebugEnabled)
-				log.DebugFormat("{0}MB - {1} Regions Loaded", GC.GetTotalMemory(true) / 1024 / 1024, m_regions.Count);
+				log.DebugFormat("{0}MB - {1} Regions Loaded", GC.GetTotalMemory(false) / 1024 / 1024, m_regions.Count);
 
 			// if we don't have at least one frontier region add the default
 			if (hasFrontierRegion == false)
@@ -373,7 +374,7 @@ namespace DOL.GS
 			}
 
 			if (log.IsDebugEnabled)
-				log.DebugFormat("{0}MB - Zones Loaded for All Regions", GC.GetTotalMemory(true) / 1024 / 1024);
+				log.DebugFormat("{0}MB - Zones Loaded for All Regions", GC.GetTotalMemory(false) / 1024 / 1024);
 
 			regionsData = regions.ToArray();
 			return true;

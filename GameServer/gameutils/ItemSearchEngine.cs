@@ -100,9 +100,12 @@ namespace DOL.GS
                     }
                 } 
                 _lootListIdXNPCs = lootListIdXNPCs;
+                var dropSourcesByLootList = new Dictionary<string, List<MobThatDropItem>>(StringComparer.OrdinalIgnoreCase);
+                foreach (var entry in lootListIdXNPCs)
+                    dropSourcesByLootList.Add(entry.Key, BuildDropSources(entry.Value));
                 foreach (var template in allTemplates)
                 {
-                    AddItemInternal(template, lootListIdXNPCs);
+                    AddItemInternal(template, lootListIdXNPCs, dropSourcesByLootList);
                 }
                  
                 System.IO.File.WriteAllText($"charges.json", Newtonsoft.Json.JsonConvert.SerializeObject(allChargeTypes));
@@ -164,7 +167,27 @@ namespace DOL.GS
             TrackTypeForRealm(typesByRealm, eRealm.Hibernia, friendlyName);
         }
 
-        private bool AddItemInternal(DbItemTemplate item, Dictionary<string, List<GameNPC>> lootListIdXNPCs)
+        internal static List<MobThatDropItem> BuildDropSources(IReadOnlyList<GameNPC> npcs)
+        {
+            var sources = new List<MobThatDropItem>();
+            var seen = new HashSet<(string Name, string ZoneName)>();
+            foreach (GameNPC npc in npcs)
+            {
+                Zone zone = npc.CurrentZone;
+                if (!seen.Add((npc.Name, zone?.Description))) continue;
+                sources.Add(new MobThatDropItem
+                {
+                    Name = npc.Name,
+                    ZoneName = zone?.Description,
+                    ZoneID = zone?.ID ?? (ushort)1,
+                    Level = npc.Level
+                });
+            }
+            return sources;
+        }
+
+        private bool AddItemInternal(DbItemTemplate item, Dictionary<string, List<GameNPC>> lootListIdXNPCs,
+            IReadOnlyDictionary<string, List<MobThatDropItem>> startupDropSources = null)
         {
 
             item.Utility = Math.Round(ItemUtilityCalculator.GetTotalUtility(item), 1);
@@ -183,13 +206,14 @@ namespace DOL.GS
                 List<GameNPC> npcsWhichDrop = lootListIdXNPCs.ContainsKey(lootListId) ? lootListIdXNPCs[lootListId] : null;
                 if (npcsWhichDrop != null && npcsWhichDrop.Count > 0)
                 {
-                    dbItem.MobsThatDrop.AddRange(npcsWhichDrop.GroupBy(a => new { name = a.Name, zoneName = a.CurrentZone?.Description }).Select(a => new MobThatDropItem()
+                    if (startupDropSources != null && startupDropSources.TryGetValue(lootListId, out List<MobThatDropItem> sources))
                     {
-                        Name = a.FirstOrDefault().Name,
-                        ZoneName = a.FirstOrDefault()?.CurrentZone?.Description,
-                        ZoneID = a.FirstOrDefault()?.CurrentZone != null ? a.FirstOrDefault().CurrentZone.ID : (ushort)1,
-                        Level = a.FirstOrDefault().Level
-                    }).ToList());
+                        // Keep each item's mutable source objects independent.
+                        foreach (MobThatDropItem source in sources)
+                            dbItem.MobsThatDrop.Add(new MobThatDropItem(source));
+                    }
+                    else
+                        dbItem.MobsThatDrop.AddRange(BuildDropSources(npcsWhichDrop));
                     addedMobDataCount += npcsWhichDrop.Count;
                 } 
             }

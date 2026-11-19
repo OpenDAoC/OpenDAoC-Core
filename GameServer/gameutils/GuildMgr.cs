@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.ExceptionServices;
 using System.Text.RegularExpressions;
 using System.Threading;
 using DOL.Database;
@@ -395,6 +396,7 @@ namespace DOL.GS
             static void LoadGuilds()
             {
                 IList<DbGuild> dbGuilds = GameServer.Database.SelectAllObjects<DbGuild>();
+                var membersByGuild = LoadGuildMemberRows(GameServer.Database, dbGuilds);
 
                 foreach (DbGuild dbGuild in dbGuilds)
                 {
@@ -442,7 +444,8 @@ namespace DOL.GS
                         }
                     }
 
-                    AddGuild(guild);
+                    membersByGuild.TryGetValue(guild.GuildID, out List<StartupGuildMember> members);
+                    AddGuild(guild, members ?? (IReadOnlyList<StartupGuildMember>)Array.Empty<StartupGuildMember>());
 
                     static void RepairRanks(Guild guild)
                     {
@@ -530,33 +533,82 @@ namespace DOL.GS
             return _nameToGuilds.Values.ToList();
         }
 
-        private static void AddGuild(Guild guild)
+        internal readonly record struct StartupGuildMember(string Id, string Name, int Level, int ClassId, int Rank,
+            DateTime LastPlayed, string Note, int RealmLevel);
+
+        internal static Dictionary<string, List<StartupGuildMember>> LoadGuildMemberRows(IObjectDatabase database, IList<DbGuild> guilds)
+        {
+            Dictionary<string, List<StartupGuildMember>> result = new(StringComparer.OrdinalIgnoreCase);
+            if (guilds.Count == 0) return result;
+            List<string> guildIds = new(guilds.Count);
+            foreach (DbGuild guild in guilds) guildIds.Add(guild.GuildID);
+            WhereClause where = DB.Column("GuildID").IsIn(guildIds);
+            ExceptionDispatchInfo failure = null;
+            // Rosters need nine columns, rather than every character stat and
+            // serialized payload. Keep this projection local to startup.
+            database.ExecuteReader("SELECT `GuildID`, `DOLCharacters_ID`, `Name`, `Level`, `Class`, `GuildRank`, `LastPlayed`, `GuildNote`, `RealmLevel` FROM `DOLCharacters` " + where.ParameterizedText,
+                where.Parameters, reader =>
+            {
+                try
+                {
+                    while (reader.Read())
+                    {
+                        string guildId = reader.GetString(0);
+                        if (!result.TryGetValue(guildId, out List<StartupGuildMember> members))
+                        {
+                            members = new();
+                            result.Add(guildId, members);
+                        }
+                        members.Add(new(reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetString(2),
+                            reader.GetInt32(3), reader.GetInt32(4), reader.GetInt32(5), reader.GetDateTime(6),
+                            reader.IsDBNull(7) ? null : reader.GetString(7), reader.GetInt32(8)));
+                    }
+                }
+                catch (Exception ex) { failure = ExceptionDispatchInfo.Capture(ex); }
+            });
+            // The raw reader implementation logs callback exceptions. Rethrow
+            // outside it so a failed projection cannot publish partial rosters.
+            failure?.Throw();
+            return result;
+        }
+
+        private static void AddGuild(Guild guild, IReadOnlyList<StartupGuildMember> startupMembers = null)
         {
             _nameToGuilds.Add(guild.Name, guild);
             _idToGuild.Add(guild.GuildID, guild);
             guild.ID = ++_lastID;
 
-            IList<DbCoreCharacter> characters = DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("GuildID").IsEqualTo(guild.GuildID));
-            Dictionary<string, GuildMemberView> guildMemberViews = new(characters.Count);
+            // Ordinary guild creation still loads its own roster. Startup passes
+            // the bulk-loaded group, including an explicit empty roster.
+            if (startupMembers == null)
+            {
+                var characters = DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("GuildID").IsEqualTo(guild.GuildID));
+                List<StartupGuildMember> members = new(characters.Count);
+                foreach (DbCoreCharacter character in characters)
+                    members.Add(new(character.ObjectId, character.Name, character.Level, character.Class,
+                        character.GuildRank, character.LastPlayed, character.GuildNote, character.RealmLevel));
+                startupMembers = members;
+            }
+            Dictionary<string, GuildMemberView> guildMemberViews = new(startupMembers.Count);
 
-            foreach (DbCoreCharacter character in characters)
+            foreach (StartupGuildMember character in startupMembers)
             {
                 GuildMemberView member = new(
-                    character.ObjectId,
+                    character.Id,
                     character.Name,
                     character.Level.ToString(),
-                    character.Class.ToString(),
-                    character.GuildRank.ToString(),
+                    character.ClassId.ToString(),
+                    character.Rank.ToString(),
                     "0",
                     character.LastPlayed.ToShortDateString(),
-                    character.GuildNote,
+                    character.Note,
                     null,
                     character.RealmLevel.ToString())
                 {
                     LastPlayed = character.LastPlayed
                 };
 
-                guildMemberViews.Add(character.ObjectId, member);
+                guildMemberViews.Add(character.Id, member);
             }
 
             _guildMemberViews.Add(guild, guildMemberViews);

@@ -19,6 +19,7 @@ using System.Net.Sockets;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Primitives;
 using System.IO;
+using System.Runtime.ExceptionServices;
 
 namespace DOL.GS.GameEvents
 {
@@ -55,15 +56,34 @@ namespace DOL.GS.GameEvents
 
 
         [ScriptLoadedEvent]
-        public static async void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
+        public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
             log.Info("Generating MerchantData");
 
-            merchantItemIdnbs = GameServer.Database.SelectAllObjects<DbMerchantItem>()
-                .Select(a => a.ItemTemplateID)
-                .Where(id => !string.IsNullOrEmpty(id))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            merchantItemIdnbs = LoadMerchantItemIds(GameServer.Database);
+        }
 
+        internal static HashSet<string> LoadMerchantItemIds(IObjectDatabase database)
+        {
+            var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            ExceptionDispatchInfo failure = null;
+            // Only IDs are needed here. Avoid hydrating and snapshotting the full
+            // MerchantItem table just to discard every other column.
+            database.ExecuteReader("SELECT `ItemTemplateID` FROM `MerchantItem`", Array.Empty<QueryParameter>(), reader =>
+            {
+                try
+                {
+                    while (reader.Read())
+                    {
+                        if (reader.IsDBNull(0)) continue;
+                        string id = reader.GetString(0);
+                        if (!string.IsNullOrEmpty(id)) ids.Add(id);
+                    }
+                }
+                catch (Exception ex) { failure = ExceptionDispatchInfo.Capture(ex); }
+            });
+            failure?.Throw();
+            return ids;
         }
     }
 

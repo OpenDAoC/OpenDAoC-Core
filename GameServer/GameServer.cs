@@ -321,6 +321,7 @@ namespace DOL.GS
         public override bool Start()
 		{
 			Stopwatch stopwatch = Stopwatch.StartNew();
+			Task<bool> lineOfSightInitialization = null;
 
 			try
 			{
@@ -424,12 +425,13 @@ namespace DOL.GS
 				if (!InitComponent(ServiceObjectStore.Init(), "Service Object Store Initialization"))
 					return false;
 
+				// Collision assets do not depend on region or mob data. Load them while
+				// the world snapshot is read, then join before any keeps are created.
+				lineOfSightInitialization = Task.Run(ServerLineOfSight.Init);
+
 				//---------------------------------------------------------------
 				//Try to initialize the WorldMgr in early state
 				if (!InitComponent(WorldMgr.EarlyInit(out RegionData[] regionsData), "World Manager PreInitialization"))
-					return false;
-
-				if (!InitComponent(ServerLineOfSight.Init(), "Server Line of Sight Initialization"))
 					return false;
 
 				//---------------------------------------------------------------
@@ -500,6 +502,9 @@ namespace DOL.GS
 
 				//---------------------------------------------------------------
 				//Load the keep manager
+				if (!InitComponent(lineOfSightInitialization.GetAwaiter().GetResult(), "Server Line of Sight Initialization"))
+					return false;
+
 				if (!InitComponent(StartKeepManager(), "Keep Manager"))
 					return false;
 
@@ -643,6 +648,11 @@ namespace DOL.GS
 				if (!InitComponent(ExplorationProgressService.BuildNamedRosters(), "Named Rosters"))
 					return false;
 
+				// Hydration overlaps the remaining script handlers and cache builds,
+				// but must finish before players can change leaderboard state.
+				if (!InitComponent(AchievementGuardService.WaitForStartupHydration, "Achievement Guard Leaderboards"))
+					return false;
+
                 GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced);
 
 				// While the game runs, avoid blocking full collections where the runtime can (background GC
@@ -710,6 +720,12 @@ namespace DOL.GS
 					log.Error("Failed to start the server", e);
 
 				return false;
+			}
+			finally
+			{
+				// An earlier component may fail while collision workers are still loading.
+				// Do not leave them publishing assets after this startup attempt returns.
+				lineOfSightInitialization?.GetAwaiter().GetResult();
 			}
 		}
 

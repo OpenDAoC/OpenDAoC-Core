@@ -1008,8 +1008,62 @@ namespace DOL.GS
 
         public static void CacheSpellHandlerConstructors()
         {
-            foreach (eSpellType spellType in Enum.GetValues<eSpellType>())
-                CacheSpellHandlerConstructor(spellType);
+            foreach (var entry in BuildSpellHandlerConstructors(EnumerateScriptTypes()))
+                _spellHandlerConstructorCache.TryAdd(entry.Key, entry.Value);
+
+            static IEnumerable<Type> EnumerateScriptTypes()
+            {
+                foreach (Assembly script in GameServerScripts)
+                    foreach (Type type in script.GetTypes())
+                        yield return type;
+            }
+        }
+
+        internal static Dictionary<eSpellType, Func<GameLiving, Spell, SpellLine, ISpellHandler>>
+            BuildSpellHandlerConstructors(IEnumerable<Type> types)
+        {
+            var constructors = new Dictionary<eSpellType, Func<GameLiving, Spell, SpellLine, ISpellHandler>>();
+            var knownSpellTypes = new HashSet<eSpellType>(Enum.GetValues<eSpellType>());
+            // Preserve script/type precedence, but inspect each type and its attributes
+            // once rather than repeating reflection for every possible spell type.
+            foreach (Type type in types)
+            {
+                if (!type.IsClass || type.GetInterface("DOL.GS.Spells.ISpellHandler") == null)
+                    continue;
+
+                Func<GameLiving, Spell, SpellLine, ISpellHandler> constructor = null;
+                bool attempted = false;
+                foreach (SpellHandlerAttribute attribute in type.GetCustomAttributes(typeof(SpellHandlerAttribute), false))
+                {
+                    eSpellType spellType = attribute.SpellType;
+                    if (!knownSpellTypes.Contains(spellType) || constructors.ContainsKey(spellType))
+                        continue;
+
+                    if (!attempted)
+                    {
+                        attempted = true;
+                        try
+                        {
+                            constructor = CompiledConstructorFactory.CompileConstructor(type,
+                                [typeof(GameLiving), typeof(Spell), typeof(SpellLine)])
+                                as Func<GameLiving, Spell, SpellLine, ISpellHandler>;
+                        }
+                        catch (Exception)
+                        {
+                            if (log.IsErrorEnabled)
+                                log.Error($"Couldn't find a SpellHandler constructor for {spellType}");
+                        }
+                    }
+                    // An invalid handler must not hide a later valid script handler.
+                    if (constructor == null)
+                        continue;
+
+                    constructors.Add(spellType, constructor);
+                    if (log.IsDebugEnabled)
+                        log.Debug($"Found spell handler {type}");
+                }
+            }
+            return constructors;
         }
 
         public static Func<GameLiving, Spell, SpellLine, ISpellHandler> CacheSpellHandlerConstructor(eSpellType spellType)

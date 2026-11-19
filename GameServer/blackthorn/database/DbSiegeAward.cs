@@ -89,6 +89,7 @@ namespace DOL.Database
         /// </summary>
         public DbSiegeAward CopyForWrite()
         {
+            _ = ObjectId;
             DbSiegeAward copy = (DbSiegeAward) MemberwiseClone();
             copy.Dirty = true;
             return copy;
@@ -150,6 +151,7 @@ namespace DOL.Database
         /// <inheritdoc cref="DbSiegeAward.CopyForWrite"/>
         public DbSiegeRecord CopyForWrite()
         {
+            _ = ObjectId;
             DbSiegeRecord copy = (DbSiegeRecord) MemberwiseClone();
             copy.Dirty = true;
             return copy;

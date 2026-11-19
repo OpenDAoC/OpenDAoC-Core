@@ -1052,25 +1052,8 @@ namespace DOL.GS.GameEvents
             */
             string ggg = "";
 
-            DbAccount acc = new DbAccount()
-            {
-                Language = "EN",
-                Name = "test",
-                Password = "tt",
-                
-            };
-            GameClient client = new GameClient(null);
-            client.Out = new DummyPacketLib();
-            client.Account = acc;
-            client.Account.Characters = new List<DbCoreCharacter>().ToArray();
-            GamePlayer player = new GamePlayer(client, new DbCoreCharacter());
-            player.AddCraftingSkill(eCraftingSkill.MetalWorking, 500);
-            player.AddCraftingSkill(eCraftingSkill.ClothWorking, 500);
-            player.AddCraftingSkill(eCraftingSkill.WoodWorking, 500);
-
-            // These will get saved to /Debug/ or whatever your configuration is
-            //GenerateSpellData(player);
-            //GenerateAbilityData();
+            // The diagnostic player used only by the disabled exporters below
+            // must not be constructed during normal server startup.
 
             /*
             foreach (var item in items.OrderByDescending(a => a.Level))
@@ -1220,7 +1203,8 @@ namespace DOL.GS.GameEvents
             }
 
 
-            List<DbMerchantItem> merchantItems = GameServer.Database.SelectAllObjects<DbMerchantItem>().ToList(); 
+            // Merchant repair diagnostics below are disabled; do not load the
+            // entire table when there is no consumer for its rows.
             /*
             foreach (MerchantItem merchantItem in merchantItems)
             {

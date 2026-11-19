@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading;
 using DOL.Database.Attributes;
 using DOL.Database.UniqueID;
 
@@ -12,7 +13,10 @@ namespace DOL.Database
         private DataObject _snapshot;
         private bool _allowAdd = true;
         private bool _allowDelete = true;
-        private string _objectId;
+        // Distinguish an ID that has never been requested from an explicitly
+        // assigned null. Loaded rows normally replace this with their stored ID.
+        private static readonly string UnassignedObjectId = new('\0', 1);
+        private string _objectId = UnassignedObjectId;
         private int? _cachedHash;
         private bool _isDatabaseWriteProtected;
 
@@ -48,7 +52,15 @@ namespace DOL.Database
         [Browsable(false)]
         public string ObjectId
         {
-            get => _objectId;
+            get
+            {
+                string id = Volatile.Read(ref _objectId);
+                if (!ReferenceEquals(id, UnassignedObjectId)) return id;
+
+                string generated = IdGenerator.GenerateID();
+                id = Interlocked.CompareExchange(ref _objectId, generated, UnassignedObjectId);
+                return ReferenceEquals(id, UnassignedObjectId) ? generated : id;
+            }
             set
             {
                 _objectId = value;
@@ -67,7 +79,6 @@ namespace DOL.Database
 
         protected DataObject()
         {
-            ObjectId = IdGenerator.GenerateID();
             IsPersisted = false;
             AllowAdd = true;
             AllowDelete = true;
@@ -78,6 +89,7 @@ namespace DOL.Database
         {
             // Called when an object has been created and its properties initialized.
             // Creates a copy of itself to be able to keep track of dirty properties.
+            _ = ObjectId; // A snapshot must retain the original object's identity.
             _snapshot = (DataObject) MemberwiseClone();
             _snapshot._snapshot = null;
             _snapshot.Dirty = false;
@@ -90,6 +102,7 @@ namespace DOL.Database
 
         internal DataObject CreateDatabaseWriteProtectedCopy()
         {
+            _ = ObjectId;
             var obj = (DataObject) MemberwiseClone();
             obj._snapshot = null;
             obj.Dirty = false;

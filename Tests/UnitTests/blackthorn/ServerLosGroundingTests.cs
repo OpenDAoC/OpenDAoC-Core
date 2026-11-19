@@ -245,6 +245,6 @@ public sealed class ServerLosGroundingTests : IDisposable
     {
         foreach (string path in Directory.EnumerateFiles(_directory)) File.Delete(path);
         ServerLineOfSight.LoadDirectory(_directory);
-        Directory.Delete(_directory);
+        Directory.Delete(_directory, recursive: true);
     }
 }

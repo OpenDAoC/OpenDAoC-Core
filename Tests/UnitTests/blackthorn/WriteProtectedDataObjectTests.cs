@@ -22,6 +22,7 @@ public sealed class WriteProtectedDataObjectTests
         TestDataObject loaded = database.FindObjectByKey<TestDataObject>(stored.Id, loadRelations: false);
 
         Assert.True(loaded.IsDatabaseWriteProtected);
+        Assert.Equal(stored.ObjectId, loaded.ObjectId);
 
         loaded.Value = 2;
 

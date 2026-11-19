@@ -153,6 +153,38 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
         Assert.Equal(["restless dead"], types);
     }
 
+    [Theory]
+    [InlineData("Name", "Contains", "special")]
+    [InlineData("Name", "StartsWith", "marker special")]
+    [InlineData("Model", "Equals", "7")]
+    [InlineData("Flags", "HasFlag", "1")]
+    [InlineData("BodyType", "Equals", "7")]
+    public void WorldRarity_CountsEveryDuplicateSpawnAndDistinguishesRuleFields(
+        string field, string matchOperator, string value)
+    {
+        GameNPC ordinary = CreateMob("marker", NpcTemplateMgr.eBodyType.Animal);
+        GameNPC special = CreateMob("marker", NpcTemplateMgr.eBodyType.Animal);
+        switch (field)
+        {
+            case "Name": special.Name = "marker SpEcIaL"; break;
+            case "Model": special.Model = 7; break;
+            case "Flags": special.Flags = (GameNPC.eFlags)1; break;
+            case "BodyType": special.BodyType = 7; break;
+        }
+
+        MobCreatureTypeRuleManager.InitializeCreatureTypeRuleCache(
+        [
+            CreateRule("common", "Name", "Contains", "marker", 0),
+            CreateRule("special", field, matchOperator, value, 10)
+        ],
+        [ordinary, ordinary, ordinary, special, special, special, special]);
+
+        // Seven common matches and four special matches. Counting signatures
+        // instead of spawns would tie and incorrectly select the common rule.
+        Assert.Equal(["special"], MobCreatureTypeRuleManager.GetCreatureTypeNames(special));
+        Assert.Equal(["common"], MobCreatureTypeRuleManager.GetCreatureTypeNames(ordinary));
+    }
+
     [Fact]
     public void GetCreatureTypeNames_WhenSpecificRuleAndLegacyBodyFallbackMatch_ReturnsSpecificType()
     {

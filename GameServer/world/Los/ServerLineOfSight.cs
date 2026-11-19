@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Numerics;
+using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using System.Threading;
+using System.Threading.Tasks;
 using DOL.Logging;
 
 namespace DOL.GS
@@ -22,6 +25,7 @@ namespace DOL.GS
 
         public static bool Init()
         {
+            long started = Stopwatch.GetTimestamp();
             string directory = Environment.GetEnvironmentVariable("BLACKTHORN_LOS_DIRECTORY");
             if (string.IsNullOrWhiteSpace(directory))
                 directory = Path.Combine(AppContext.BaseDirectory, "collision");
@@ -32,7 +36,7 @@ namespace DOL.GS
                 if (LoadedZoneCount == 0)
                     log.Warn($"No server LoS geometry in {directory}. Visibility checks fail closed until collision assets are installed.");
                 else
-                    log.Info($"Server LoS loaded collision geometry for {LoadedZoneCount} zones from {directory}.");
+                    log.Info($"Server LoS loaded collision geometry for {LoadedZoneCount} zones from {directory} in {Stopwatch.GetElapsedTime(started).TotalMilliseconds:F0} ms.");
                 return true;
             }
             catch (Exception exception)
@@ -48,10 +52,15 @@ namespace DOL.GS
             if (!Directory.Exists(directory))
                 throw new DirectoryNotFoundException($"LoS asset directory does not exist: {directory}");
             Dictionary<ushort, ZoneGeometry> loaded = new();
-            if (Directory.Exists(directory))
+            string[] paths = Directory.GetFiles(directory, "zone*.json");
+            var zones = new (ushort Id, ZoneGeometry Geometry)[paths.Length];
+            // Mesh parsing and hierarchy construction are independent per zone. Bound
+            // the workers to avoid multiplying temporary mesh memory on large hosts.
+            try
             {
-                foreach (string path in Directory.EnumerateFiles(directory, "zone*.json"))
+                Parallel.For(0, paths.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 8) }, index =>
                 {
+                    string path = paths[index];
                     Manifest manifest = JsonSerializer.Deserialize<Manifest>(File.ReadAllText(path))
                         ?? throw new InvalidDataException($"Empty LoS manifest: {path}");
                     if (!manifest.Complete || manifest.Version != 1 || manifest.Coordinates != "recast-world-1/32")
@@ -68,10 +77,18 @@ namespace DOL.GS
                         dynamicDoors[i] = new(door.Id, LoadMesh(directory, door.ClosedMesh),
                             door.OpenMesh == null ? null : LoadMesh(directory, door.OpenMesh));
                     }
-                    if (!loaded.TryAdd(manifest.ZoneId, new(mesh, dynamicDoors, manifest.Grounding == null ? null : LoadGrounding(directory, manifest.Grounding))))
-                        throw new InvalidDataException($"Duplicate LoS zone {manifest.ZoneId}");
-                }
+                    zones[index] = (manifest.ZoneId, new(mesh, dynamicDoors, manifest.Grounding == null ? null : LoadGrounding(directory, manifest.Grounding)));
+                });
             }
+            catch (AggregateException exception)
+            {
+                // Preserve the loader's existing failure types for callers and never
+                // publish partial geometry after a worker fails validation.
+                ExceptionDispatchInfo.Capture(exception.Flatten().InnerExceptions[0]).Throw();
+            }
+            foreach (var zone in zones)
+                if (!loaded.TryAdd(zone.Id, zone.Geometry))
+                    throw new InvalidDataException($"Duplicate LoS zone {zone.Id}");
             string heightPath = Path.Combine(directory, "model-heights.json");
             bool hasHeights = File.Exists(heightPath);
             ServerLosModelHeights heights = hasHeights

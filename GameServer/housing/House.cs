@@ -925,27 +925,30 @@ namespace DOL.GS.Housing
         }
 
         public override void LoadFromDatabase()
+            => LoadFromDatabase(null);
+
+        internal void LoadFromDatabase(HouseStartupData startupData)
         {
             int i = 0;
             _indoorItems.Clear();
 
-            foreach (DbHouseIndoorItem item in DOLDB<DbHouseIndoorItem>.SelectObjects(DB.Column("HouseNumber").IsEqualTo(HouseNumber)))
+            foreach (DbHouseIndoorItem item in startupData?.Indoor(HouseNumber) ?? DOLDB<DbHouseIndoorItem>.SelectObjects(DB.Column("HouseNumber").IsEqualTo(HouseNumber)))
                 AddIndoorItem(i++, new(item));
 
             i = 0;
             _outdoorItems.Clear();
 
-            foreach (DbHouseOutdoorItem item in DOLDB<DbHouseOutdoorItem>.SelectObjects(DB.Column("HouseNumber").IsEqualTo(HouseNumber)))
+            foreach (DbHouseOutdoorItem item in startupData?.Outdoor(HouseNumber) ?? DOLDB<DbHouseOutdoorItem>.SelectObjects(DB.Column("HouseNumber").IsEqualTo(HouseNumber)))
                 AddOutdoorItem(i++, new(item));
 
             _housePermissions.Clear();
 
-            foreach (DbHouseCharsXPerms perm in DOLDB<DbHouseCharsXPerms>.SelectObjects(DB.Column("HouseNumber").IsEqualTo(HouseNumber)))
+            foreach (DbHouseCharsXPerms perm in startupData?.Characters(HouseNumber) ?? DOLDB<DbHouseCharsXPerms>.SelectObjects(DB.Column("HouseNumber").IsEqualTo(HouseNumber)))
                 _housePermissions.TryAdd(GetOpenPermissionSlot(), perm);
 
             _permissionLevels.Clear();
 
-            foreach (DbHousePermissions perm in DOLDB<DbHousePermissions>.SelectObjects(DB.Column("HouseNumber").IsEqualTo(HouseNumber)))
+            foreach (DbHousePermissions perm in startupData?.Permissions(HouseNumber) ?? DOLDB<DbHousePermissions>.SelectObjects(DB.Column("HouseNumber").IsEqualTo(HouseNumber)))
             {
                 if (!_permissionLevels.ContainsKey(perm.PermissionLevel))
                     _permissionLevels.TryAdd(perm.PermissionLevel, perm);
@@ -955,7 +958,7 @@ namespace DOL.GS.Housing
 
             _housePointItems.Clear();
 
-            foreach (DbHouseHookPointItem item in DOLDB<DbHouseHookPointItem>.SelectObjects(DB.Column("HouseNumber").IsEqualTo(HouseNumber)))
+            foreach (DbHouseHookPointItem item in startupData?.Hooks(HouseNumber) ?? DOLDB<DbHouseHookPointItem>.SelectObjects(DB.Column("HouseNumber").IsEqualTo(HouseNumber)))
             {
                 if (!_housePointItems.ContainsKey(item.HookpointID))
                 {

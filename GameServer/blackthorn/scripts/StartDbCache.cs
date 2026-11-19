@@ -3,6 +3,7 @@ using DOL.Events;
 using DOL.GS.API;
 using DOL.GS.GameEvents;
 using DOL.GS.Services;
+using DOL.GS.SalvageCalc;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -360,7 +361,9 @@ namespace DOL.GS.Scripts
             AutoTrinket.WarmCache();
             ItemDatabaseSearch.Initialize(Items);
             GenStaticData.Initialize(Items);
-            TestSalvaging.StartScript(Items);
+            // Gameplay needs the lookup tables, not the exhaustive diagnostic
+            // that constructs a dummy player and discards every item result.
+            SalvageCalculator.Init();
             //BrokenItemsGen.StartScript(Items);
         }
     }

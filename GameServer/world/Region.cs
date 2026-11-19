@@ -583,7 +583,9 @@ namespace DOL.GS
 
             if (mobs.Length > 0)
             {
-                Parallel.ForEach(mobs, (mob) =>
+                // Spawns share the region and equipment locks. Limit workers to
+                // reduce contention and temporary allocations during startup.
+                Parallel.ForEach(mobs, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 4) }, (mob) =>
                 {
                     GameNPC myMob = null;
                     string error = string.Empty;

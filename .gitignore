@@ -525,3 +525,6 @@ $RECYCLE.BIN/
 # OpenDAoC
 /Pathing/Detour/Build
 /build
+
+# Derived collision hierarchies, generated beside exported LoS assets.
+.los-cache/

@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
+using System.Threading.Tasks;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS;
@@ -38,6 +40,7 @@ namespace Blackthorn.GS
         private readonly RealmSnapshot[] _cachedSnapshots = new RealmSnapshot[4]; // indexed by (int)eRealm
 
         private volatile System.Threading.Timer _leaderCheckTimer;
+        private Task _startupHydration = Task.CompletedTask;
         private const int LEADER_CHECK_MS = 10 * 60 * 1000; // 10 minutes
         private const int SNAPSHOT_LIMIT = 10;
         private const int FAIR_FIGHT_WINDOW_DAYS = 7;
@@ -208,6 +211,7 @@ namespace Blackthorn.GS
         [ScriptLoadedEvent]
         public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
+            WaitForStartupHydration();
             // Every 10 minutes: drain dirty flags and push leader changes to NPCs.
             var timer = new System.Threading.Timer(
                 static _ => Instance.ScheduleLeaderCheck(),
@@ -223,19 +227,26 @@ namespace Blackthorn.GS
                     ResetWeeklyRps);
             }
 
-            // Populate leaderboards from DB so NPCs aren't empty after a restart.
-            HydrateFromDatabase();
+            // Populate leaderboards while independent startup handlers/caches load.
+            // GameServer joins this task before opening logins, preventing live
+            // kill updates from racing the initial reconstruction.
+            Volatile.Write(ref Instance._startupHydration, Task.Run(HydrateFromDatabase));
         }
+
+        public static void WaitForStartupHydration()
+            => Volatile.Read(ref Instance._startupHydration).GetAwaiter().GetResult();
 
         [ScriptUnloadedEvent]
         public static void OnScriptUnloaded(DOLEvent e, object sender, EventArgs args)
         {
+            WaitForStartupHydration();
             var t = Interlocked.Exchange(ref Instance._leaderCheckTimer, null);
             t?.Dispose();
         }
 
         private static void HydrateFromDatabase()
         {
+            long started = Stopwatch.GetTimestamp();
             try
             {
                 // Load every character with weekly solo kills so a restart cannot truncate a
@@ -343,6 +354,10 @@ namespace Blackthorn.GS
             {
                 log.Error($"AchievementGuardService: DB hydration failed: {ex}");
             }
+            finally
+            {
+                log.Info($"AchievementGuardService: startup hydration finished in {Stopwatch.GetElapsedTime(started).TotalMilliseconds:F0} ms.");
+            }
         }
 
         private static void HydrateFairFightFromDatabase()
@@ -392,28 +407,35 @@ namespace Blackthorn.GS
                     fightGuids.Add(fight.FightGuid);
                 }
 
-                var participantsByFight = new Dictionary<string, List<DbGroupFightParticipant>>(StringComparer.Ordinal);
+                var participantsByFight = new Dictionary<string, List<FairFightSurvivor>>(StringComparer.Ordinal);
                 if (fightGuids.Count > 0)
                 {
-                    var participants = DOLDB<DbGroupFightParticipant>.SelectObjects(
-                        DB.Column(nameof(DbGroupFightParticipant.FightGuid)).IsIn(fightGuids));
-
-                    if (participants != null)
+                    // Only survivors affect the winning realm or earn victories.
+                    // Avoid materializing combat metrics and large serialized spec/RA
+                    // payloads for every historical participant during startup.
+                    WhereClause where = DB.Column(nameof(DbGroupFightParticipant.FightGuid)).IsIn(fightGuids)
+                        .And(DB.Column(nameof(DbGroupFightParticipant.Survived)).IsEqualTo(true));
+                    GameServer.Database.ExecuteReader(
+                        "SELECT FightGuid, PlayerName, Realm, Level FROM GroupFightParticipant " + where.ParameterizedText,
+                        where.Parameters,
+                        reader =>
                     {
-                        foreach (DbGroupFightParticipant participant in participants)
+                        while (reader.Read())
                         {
-                            if (participant == null || string.IsNullOrEmpty(participant.FightGuid))
+                            string fightGuid = reader.IsDBNull(0) ? null : reader.GetString(0);
+                            if (string.IsNullOrEmpty(fightGuid))
                                 continue;
 
-                            if (!participantsByFight.TryGetValue(participant.FightGuid, out var fightParticipants))
+                            if (!participantsByFight.TryGetValue(fightGuid, out var fightParticipants))
                             {
-                                fightParticipants = new List<DbGroupFightParticipant>();
-                                participantsByFight[participant.FightGuid] = fightParticipants;
+                                fightParticipants = new List<FairFightSurvivor>();
+                                participantsByFight[fightGuid] = fightParticipants;
                             }
 
-                            fightParticipants.Add(participant);
+                            fightParticipants.Add(new FairFightSurvivor((eRealm)reader.GetInt32(2),
+                                reader.IsDBNull(1) ? null : reader.GetString(1), reader.GetInt32(3)));
                         }
-                    }
+                    });
                 }
 
                 FairFightTrackingState tracking = Instance._fairFightTracking;
@@ -435,9 +457,9 @@ namespace Blackthorn.GS
                         DateTimeOffset expiresAt = DateTimeOffset.FromUnixTimeSeconds(fight.FightEndTimestamp)
                             .AddDays(FAIR_FIGHT_WINDOW_DAYS);
 
-                        foreach (DbGroupFightParticipant participant in fightParticipants)
+                        foreach (FairFightSurvivor participant in fightParticipants)
                         {
-                            if (!participant.Survived || (eRealm)participant.Realm != winningRealm)
+                            if (participant.Realm != winningRealm)
                                 continue;
 
                             if (participant.Level < MinimumTrackedLevel)
@@ -461,9 +483,11 @@ namespace Blackthorn.GS
             }
         }
 
-        private static bool TryGetWinningRealm(
+        internal readonly record struct FairFightSurvivor(eRealm Realm, string PlayerName, int Level);
+
+        internal static bool TryGetWinningRealm(
             DbGroupFight fight,
-            List<DbGroupFightParticipant> participants,
+            IReadOnlyList<FairFightSurvivor> participants,
             out eRealm winningRealm)
         {
             winningRealm = default;
@@ -475,14 +499,12 @@ namespace Blackthorn.GS
 
             int side1Survivors = 0;
             int side2Survivors = 0;
-            foreach (DbGroupFightParticipant participant in participants)
+            for (int i = 0; i < participants.Count; i++)
             {
-                if (!participant.Survived)
-                    continue;
-
-                if ((eRealm)participant.Realm == side1Realm)
+                FairFightSurvivor participant = participants[i];
+                if (participant.Realm == side1Realm)
                     side1Survivors++;
-                else if ((eRealm)participant.Realm == side2Realm)
+                else if (participant.Realm == side2Realm)
                     side2Survivors++;
             }
 

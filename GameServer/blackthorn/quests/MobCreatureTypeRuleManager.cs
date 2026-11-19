@@ -228,15 +228,25 @@ namespace Blackthorn.GS
                 if (worldNpcsForRarity == null)
                     return counts;
 
+                // Rules inspect only these fields. Reuse matches for duplicate spawns while
+                // still counting every NPC; keep this snapshot local to startup/rebuild.
+                var matchesByNpc = new Dictionary<
+                    (string Name, ushort Model, GameNPC.eFlags Flags, ushort BodyType), HashSet<string>>();
                 foreach (GameNPC npc in worldNpcsForRarity)
                 {
                     if (npc == null) continue;
 
-                    var matchedTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    foreach (CreatureTypeRule rule in rules)
+                    var key = (npc.Name ?? string.Empty, npc.Model, npc.Flags, npc.BodyType);
+                    if (!matchesByNpc.TryGetValue(key, out HashSet<string> matchedTypes))
                     {
-                        if (rule.IsMatch(npc))
-                            matchedTypes.Add(rule.CreatureType);
+                        matchedTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        string normalizedName = key.Item1.ToLowerInvariant();
+                        foreach (CreatureTypeRule rule in rules)
+                        {
+                            if (rule.IsMatch(npc, normalizedName))
+                                matchedTypes.Add(rule.CreatureType);
+                        }
+                        matchesByNpc.Add(key, matchedTypes);
                     }
 
                     foreach (string creatureType in matchedTypes)
@@ -306,19 +316,19 @@ namespace Blackthorn.GS
             public string CreatureType { get; }
             public bool IsFallback { get; }
 
-            public bool IsMatch(GameNPC mob)
+            public bool IsMatch(GameNPC mob, string normalizedName = null)
             {
                 if (_field.Equals("Name", StringComparison.OrdinalIgnoreCase) &&
                     _operator.Equals("Contains", StringComparison.OrdinalIgnoreCase))
                 {
-                    string name = mob.Name?.ToLowerInvariant() ?? string.Empty;
+                    string name = normalizedName ?? mob.Name?.ToLowerInvariant() ?? string.Empty;
                     return name.Contains((string)_matchValue);
                 }
 
                 if (_field.Equals("Name", StringComparison.OrdinalIgnoreCase) &&
                     _operator.Equals("StartsWith", StringComparison.OrdinalIgnoreCase))
                 {
-                    string name = mob.Name?.ToLowerInvariant() ?? string.Empty;
+                    string name = normalizedName ?? mob.Name?.ToLowerInvariant() ?? string.Empty;
                     return name.StartsWith((string)_matchValue);
                 }
 

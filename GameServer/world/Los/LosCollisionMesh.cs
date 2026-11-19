@@ -5,6 +5,7 @@ using System.IO;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
+using System.Text;
 using System.Threading;
 
 namespace DOL.GS
@@ -13,9 +14,10 @@ namespace DOL.GS
     /// Immutable, two-sided triangle collision in the input mesh's coordinate system.
     /// Build/load on startup, never on a gameplay query. OBJ faces must be triangles or convex polygons.
     /// </summary>
-    internal sealed class LosCollisionMesh
+    internal sealed partial class LosCollisionMesh
     {
         private readonly Triangle[] _triangles;
+        private readonly Bounds[] _triangleBounds;
         private readonly QueryTriangle[] _queryTriangles;
         private readonly TerrainGrid _terrain;
         private readonly Node[] _nodes;
@@ -51,20 +53,28 @@ namespace DOL.GS
             }
 
             _triangles = triangles;
+            // Only fixture triangles need hierarchy bounds. Terrain stays in its
+            // grid, and this temporary array is released with the build vertices.
+            _triangleBounds = new Bounds[triangles.Length];
+            for (int i = 0; i < triangles.Length; i++)
+            {
+                Bounds bounds = Bounds.Empty;
+                bounds.Include(triangles[i].A);
+                bounds.Include(triangles[i].B);
+                bounds.Include(triangles[i].C);
+                _triangleBounds[i] = bounds;
+            }
             var nodes = new List<Node>();
             Build(nodes, 0, triangles.Length, 0);
             _nodes = nodes.ToArray();
             if (Vector256.IsHardwareAccelerated && _nodes[0].Count == 0)
-            {
-                var wide = new List<WideNode>();
-                Pack(0, wide);
-                _wideNodes = wide.ToArray();
-            }
+                _wideNodes = BuildWideNodes();
             // Build-only centers and original vertices are no longer needed.
             // Compact query triangles cache the exact same float edge subtraction.
             _queryTriangles = new QueryTriangle[triangles.Length];
             for (int i = 0; i < triangles.Length; i++) _queryTriangles[i] = new QueryTriangle(triangles[i]);
             _triangles = null;
+            _triangleBounds = null;
         }
 
         public int TriangleCount => _queryTriangles.Length + (_terrain?.TriangleCount ?? 0);
@@ -72,7 +82,18 @@ namespace DOL.GS
 
         public static LosCollisionMesh Load(string path)
         {
-            using var reader = File.OpenText(path);
+            // Large exported zones otherwise issue a read for every few KB.
+            // Keep both reader buffers below the large-object-heap threshold;
+            // small door meshes retain the small default buffer size.
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
+                bufferSize: 1, options: FileOptions.SequentialScan);
+            return LoadWithCache(path, stream);
+        }
+
+        private static LosCollisionMesh ReadSource(FileStream stream)
+        {
+            int bufferSize = (int)Math.Clamp(stream.Length, 1024, 32 * 1024);
+            using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, bufferSize: bufferSize);
             return Load(reader);
         }
 
@@ -88,36 +109,40 @@ namespace DOL.GS
             while ((raw = reader.ReadLine()) != null)
             {
                 lineNumber++;
-                int comment = raw.IndexOf('#');
+                ReadOnlySpan<char> line = raw.AsSpan();
+                int comment = line.IndexOf('#');
                 if (comment >= 0)
-                    raw = raw[..comment];
-                string[] fields = raw.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
-                if (fields.Length == 0)
+                    line = line[..comment];
+                ReadOnlySpan<char> kind = NextField(ref line);
+                if (kind.IsEmpty)
                     continue;
 
                 try
                 {
-                    if (fields[0] == "g")
-                        terrainGroup = fields.Length == 2 && fields[1] == "terrain";
-                    else if (fields[0] == "v")
+                    if (kind.SequenceEqual("g"))
+                        terrainGroup = NextField(ref line).SequenceEqual("terrain") && NextField(ref line).IsEmpty;
+                    else if (kind.SequenceEqual("v"))
                     {
-                        if (fields.Length != 4)
+                        ReadOnlySpan<char> x = NextField(ref line), y = NextField(ref line), z = NextField(ref line);
+                        if (x.IsEmpty || y.IsEmpty || z.IsEmpty || !NextField(ref line).IsEmpty)
                             throw new InvalidDataException("Expected three vertex coordinates.");
-                        var vertex = new Vector3(ParseFloat(fields[1]), ParseFloat(fields[2]), ParseFloat(fields[3]));
+                        var vertex = new Vector3(ParseFloat(x), ParseFloat(y), ParseFloat(z));
                         vertices.Add(vertex);
                     }
-                    else if (fields[0] == "f")
+                    else if (kind.SequenceEqual("f"))
                     {
-                        if (fields.Length < 4)
+                        ReadOnlySpan<char> a = NextField(ref line), b = NextField(ref line), c = NextField(ref line);
+                        if (a.IsEmpty || b.IsEmpty || c.IsEmpty)
                             throw new InvalidDataException("Expected at least three face indices.");
-                        int first = ParseIndex(fields[1], vertices.Count);
-                        int previous = ParseIndex(fields[2], vertices.Count);
-                        for (int i = 3; i < fields.Length; i++)
+                        int first = ParseIndex(a, vertices.Count);
+                        int previous = ParseIndex(b, vertices.Count);
+                        do
                         {
-                            int next = ParseIndex(fields[i], vertices.Count);
+                            int next = ParseIndex(c, vertices.Count);
                             (terrainGroup ? terrainTriangles : triangles).Add(new Triangle(vertices[first], vertices[previous], vertices[next]));
                             previous = next;
                         }
+                        while (!(c = NextField(ref line)).IsEmpty);
                     }
                     // Other OBJ metadata does not change static collision geometry.
                 }
@@ -132,7 +157,17 @@ namespace DOL.GS
             return new LosCollisionMesh(triangles.ToArray(), terrain);
         }
 
-        private static float ParseFloat(string token)
+        private static ReadOnlySpan<char> NextField(ref ReadOnlySpan<char> line)
+        {
+            line = line.TrimStart();
+            int length = 0;
+            while (length < line.Length && !char.IsWhiteSpace(line[length])) length++;
+            ReadOnlySpan<char> field = line[..length];
+            line = line[length..];
+            return field;
+        }
+
+        private static float ParseFloat(ReadOnlySpan<char> token)
         {
             float value = float.Parse(token, NumberStyles.Float, CultureInfo.InvariantCulture);
             if (!float.IsFinite(value))
@@ -140,10 +175,10 @@ namespace DOL.GS
             return value;
         }
 
-        private static int ParseIndex(string token, int vertexCount)
+        private static int ParseIndex(ReadOnlySpan<char> token, int vertexCount)
         {
             int slash = token.IndexOf('/');
-            ReadOnlySpan<char> indexToken = slash < 0 ? token.AsSpan() : token.AsSpan(0, slash);
+            ReadOnlySpan<char> indexToken = slash < 0 ? token : token[..slash];
             int index = int.Parse(indexToken, NumberStyles.Integer, CultureInfo.InvariantCulture);
             long resolved = index > 0 ? (long)index - 1 : (long)vertexCount + index;
             if (index == 0 || resolved < 0 || resolved >= vertexCount)
@@ -275,7 +310,30 @@ namespace DOL.GS
             return false;
         }
 
-        private int Pack(int index, List<WideNode> packed)
+        private WideNode[] BuildWideNodes()
+        {
+            // Wide nodes are large. Count first to avoid list growth and a
+            // second full array copy while loading all zones concurrently.
+            var packed = new WideNode[CountWideNodes(0)];
+            int next = 0;
+            Pack(0, packed, ref next);
+            return packed;
+        }
+
+        private int CountWideNodes(int index)
+        {
+            if (_nodes[index].Count > 0) return 0;
+            int count = 1;
+            for (int side = 0; side < 2; side++)
+            {
+                int child = side == 0 ? _nodes[index].Left : _nodes[index].Right;
+                if (_nodes[child].Count == 0)
+                    count += CountWideNodes(_nodes[child].Left) + CountWideNodes(_nodes[child].Right);
+            }
+            return count;
+        }
+
+        private int Pack(int index, WideNode[] packed, ref int next)
         {
             if (_nodes[index].Count > 0) return ~index;
             Span<int> children = stackalloc int[4];
@@ -286,14 +344,13 @@ namespace DOL.GS
                 if (_nodes[child].Count > 0) children[count++] = child;
                 else { children[count++] = _nodes[child].Left; children[count++] = _nodes[child].Right; }
             }
-            int result = packed.Count;
-            packed.Add(default);
+            int result = next++;
             Span<Bounds> bounds = stackalloc Bounds[4];
             Span<int> entries = stackalloc int[4];
             for (int i = 0; i < 4; i++)
             {
                 bounds[i] = i < count ? _nodes[children[i]].Bounds : Bounds.Empty;
-                entries[i] = i < count ? Pack(children[i], packed) : 0;
+                entries[i] = i < count ? Pack(children[i], packed, ref next) : 0;
             }
             packed[result] = new WideNode(bounds, entries);
             return result;
@@ -358,9 +415,7 @@ namespace DOL.GS
             var centers = Bounds.Empty;
             for (int i = start; i < start + count; i++)
             {
-                bounds.Include(_triangles[i].A);
-                bounds.Include(_triangles[i].B);
-                bounds.Include(_triangles[i].C);
+                bounds.Include(_triangleBounds[i]);
                 centers.Include(_triangles[i].Center);
             }
             int index = nodes.Count;
@@ -390,9 +445,7 @@ namespace DOL.GS
                     ref readonly Triangle triangle = ref _triangles[i];
                     int b = Bin(triangle.Center[candidateAxis], centers.Min[candidateAxis], extent);
                     binCounts[b]++;
-                    binBounds[b].Include(triangle.A);
-                    binBounds[b].Include(triangle.B);
-                    binBounds[b].Include(triangle.C);
+                    binBounds[b].Include(_triangleBounds[i]);
                 }
                 var suffixBounds = Bounds.Empty;
                 int nRight = 0;
@@ -423,6 +476,7 @@ namespace DOL.GS
                     if (Bin(_triangles[i].Center[bestAxis], centers.Min[bestAxis], extent) <= bestBin)
                     {
                         (_triangles[pivot], _triangles[i]) = (_triangles[i], _triangles[pivot]);
+                        (_triangleBounds[pivot], _triangleBounds[i]) = (_triangleBounds[i], _triangleBounds[pivot]);
                         pivot++;
                     }
                 half = pivot - start;
@@ -467,6 +521,7 @@ namespace DOL.GS
         private readonly struct QueryTriangle
         {
             private readonly Vector3 A, E1, E2;
+            public bool IsValid => IsFinite(A) && IsFinite(E1) && IsFinite(E2);
             public QueryTriangle(Triangle triangle)
             {
                 A = triangle.A; E1 = triangle.B - triangle.A; E2 = triangle.C - triangle.A;
@@ -498,7 +553,7 @@ namespace DOL.GS
         }
 
         /// <summary>Exact exported terrain triangles, indexed by their regular XY cells.</summary>
-        private sealed class TerrainGrid
+        private sealed partial class TerrainGrid
         {
             private const int Size = 256;
             private readonly QueryTriangle[] _faces;
@@ -605,7 +660,11 @@ namespace DOL.GS
                 Max = Vector3.Max(Max, point);
             }
 
-            public void Include(Bounds other) { Include(other.Min); Include(other.Max); }
+            public void Include(Bounds other)
+            {
+                Min = Vector3.Min(Min, other.Min);
+                Max = Vector3.Max(Max, other.Max);
+            }
             public readonly bool OverlapsSegmentBounds(Vector3 start, Vector3 end) =>
                 !((start.X < Min.X && end.X < Min.X) || (start.X > Max.X && end.X > Max.X) ||
                   (start.Y < Min.Y && end.Y < Min.Y) || (start.Y > Max.Y && end.Y > Max.Y) ||

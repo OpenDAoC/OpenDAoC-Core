@@ -343,6 +343,27 @@ public sealed class ServerLineOfSightTests : IDisposable
         Assert.Equal(1, ServerLineOfSight.LoadedZoneCount);
     }
 
+    [Fact]
+    public void ManyZonesPublishTogetherAndMultipleWorkerFailuresPreserveThePreviousSnapshot()
+    {
+        for (ushort id = 1; id <= 48; id++) WriteManifest(id);
+        ServerLineOfSight.LoadDirectory(_directory);
+        Region region = ThreeZones();
+        Assert.Equal(48, ServerLineOfSight.LoadedZoneCount);
+        Assert.True(ServerLineOfSight.HasLineOfSight(region, Start, End));
+
+        WriteManifest(2, "../wall.obj");
+        WriteManifest(47, "../wall.obj");
+        Assert.Throws<InvalidDataException>(() => ServerLineOfSight.LoadDirectory(_directory));
+        Assert.Equal(48, ServerLineOfSight.LoadedZoneCount);
+        Assert.True(ServerLineOfSight.HasLineOfSight(region, Start, End));
+
+        WriteManifest(2, "wall.obj");
+        WriteManifest(47);
+        ServerLineOfSight.LoadDirectory(_directory);
+        Assert.False(ServerLineOfSight.HasLineOfSight(region, Start, End));
+    }
+
     private static ServerLineOfSight.Manifest Manifest(ushort id, string mesh = "clear.obj") => new()
     {
         Complete = true,

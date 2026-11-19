@@ -54,7 +54,14 @@ namespace DOL.GS.Housing
             int houses = 0;
             int lotmarkers = 0;
 
-            foreach (DbHouse house in GameServer.Database.SelectAllObjects<DbHouse>())
+            IList<DbHouse> allHouses = GameServer.Database.SelectAllObjects<DbHouse>();
+            List<int> ownedHouseNumbers = new();
+            foreach (DbHouse house in allHouses)
+                if (!string.IsNullOrEmpty(house.OwnerID) && _houseList.ContainsKey(house.RegionID))
+                    ownedHouseNumbers.Add(house.HouseNumber);
+            HouseStartupData startupData = new(GameServer.Database, ownedHouseNumbers);
+
+            foreach (DbHouse house in allHouses)
             {
                 Dictionary<int, House> housesForRegion;
 
@@ -68,7 +75,7 @@ namespace DOL.GS.Housing
                 if (housesForRegion.ContainsKey(house.HouseNumber))
                     continue;
 
-                if (SpawnLot(house, housesForRegion) == eLotSpawnType.House)
+                if (SpawnLot(house, housesForRegion, startupData) == eLotSpawnType.House)
                 {
                     houses++;
                 }
@@ -161,7 +168,7 @@ namespace DOL.GS.Housing
         /// Spawn house or lotmarker on this lot
         /// </summary>
         /// <param name="house"></param>
-        private static eLotSpawnType SpawnLot(DbHouse house, Dictionary<int, House> housesForRegion)
+        private static eLotSpawnType SpawnLot(DbHouse house, Dictionary<int, House> housesForRegion, HouseStartupData startupData = null)
         {
             eLotSpawnType spawnType = eLotSpawnType.Marker;
 
@@ -169,7 +176,7 @@ namespace DOL.GS.Housing
             {
                 GameHouse newHouse = new(house) { UniqueID = house.HouseNumber };
 
-                newHouse.LoadFromDatabase();
+                newHouse.LoadFromDatabase(startupData);
 
                 // store the house
                 housesForRegion.Add(newHouse.HouseNumber, newHouse);
