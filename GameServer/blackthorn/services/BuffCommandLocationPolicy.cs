@@ -74,6 +74,12 @@ namespace DOL.GS
 
         private static bool IsNearPortalKeep(GamePlayer player, IKeepManager keepManager)
         {
+            foreach (IArea area in player.CurrentRegion.GetAreasOfSpot(player))
+            {
+                if (area is KeepArea keepArea && keepArea.Keep != null && keepArea.Keep.IsPortalKeep)
+                    return true;
+            }
+
             // Match /buff's existing radius, including immediately outside the keep.
             AbstractGameKeep keep = (keepManager ?? GameServer.KeepManager)
                 .GetClosestKeepToSpot(player.CurrentRegionID, player, 2500);

@@ -10,7 +10,7 @@ public sealed class BuffCommandLocationPolicyTests
     [Theory]
     [InlineData(1, 15, false)] // Open Old Frontiers.
     [InlineData(249, 249, false)] // Darkness Falls away from an entrance.
-    [InlineData(238, 238, false)] // Thidranki away from a portal keep.
+    [InlineData(238, 299, false)] // Thidranki away from a portal keep.
     [InlineData(1, 1, true)] // Ordinary PvE area.
     public void Location_RestrictsRvrRegions(ushort regionId, ushort zoneId, bool expected)
     {
@@ -53,9 +53,9 @@ public sealed class BuffCommandLocationPolicyTests
     [InlineData(1, 15, 2500, true, true)]
     [InlineData(1, 15, 2501, true, false)]
     [InlineData(1, 15, 0, false, false)]
-    [InlineData(238, 238, 2500, true, true)]
-    [InlineData(238, 238, 2501, true, false)]
-    [InlineData(238, 238, 0, false, false)]
+    [InlineData(238, 299, 2500, true, true)]
+    [InlineData(238, 299, 2501, true, false)]
+    [InlineData(238, 299, 0, false, false)]
     public void Location_UsesExistingPortalKeepRadius(ushort regionId, ushort zoneId, int distance, bool portal, bool expected)
     {
         var player = CreatePlayer(regionId, zoneId);
@@ -67,10 +67,25 @@ public sealed class BuffCommandLocationPolicyTests
         Assert.Equal(expected, BuffCommandLocationPolicy.IsAllowed(player, manager));
     }
 
+    [Fact]
+    public void Location_AllowsPlayerInsidePortalKeepArea()
+    {
+        var player = CreatePlayer(238, 299);
+        var manager = new DefaultKeepManager();
+        var portalKeep = new TestKeep(true)
+        {
+            DBKeep = new DbKeep { Name = "Hibernia Portal Keep", Region = 238, X = 3000, Y = 0 }
+        };
+        manager.Keeps.Add(1, portalKeep);
+        ((TestRegion)player.CurrentRegion).TestAreas.Add(new KeepArea(portalKeep));
+
+        Assert.True(BuffCommandLocationPolicy.IsAllowed(player, manager));
+    }
+
     [Theory]
     [InlineData(1, 15)]
     [InlineData(249, 249)]
-    [InlineData(238, 238)]
+    [InlineData(238, 299)]
     public void Location_PreservesStaffBypass(ushort regionId, ushort zoneId)
     {
         var player = CreatePlayer(regionId, zoneId);
