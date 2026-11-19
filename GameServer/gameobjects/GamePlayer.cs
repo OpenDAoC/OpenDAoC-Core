@@ -9679,7 +9679,7 @@ namespace DOL.GS
 
                 if (ControlledBrain != null)
                 {
-                    if (CurrentRegionID == OldThidranki.RegionId || regionID == OldThidranki.RegionId)
+                    if (CurrentRegionID == OldThidranki.RegionId || regionID == OldThidranki.RegionId || rgn.IsCapitalCity)
                         CommandNpcRelease(true);
                     else if (ControlledBrain.Body != null)
                         ControlledBrain.Body.MoveToRegionPreservingState(regionID, x, y, z, heading);
