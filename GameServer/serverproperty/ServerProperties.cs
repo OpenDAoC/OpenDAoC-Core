@@ -1657,6 +1657,13 @@ namespace DOL.GS.ServerProperties
 		public static bool ALLOW_ALL_REALMS_DF;
 
 		/// <summary>
+		/// Open Darkness Falls to every realm until the first qualifying frontier keep is taken.
+		/// The flag is persisted and automatically disabled by the DF keep-capture handler.
+		/// </summary>
+		[ServerProperty("pvp", "open_all_realms_df_until_first_keep", "Open Darkness Falls to all realms until the first qualifying frontier keep is taken, then automatically disable this mode", true)]
+		public static bool OPEN_ALL_REALMS_DF_UNTIL_FIRST_KEEP;
+
+		/// <summary>
 		/// Allow Bounty Points to be gained in Battlegrounds
 		/// </summary>
 		[ServerProperty("pvp", "allow_bps_in_bgs", "Allow bounty points to be gained in battlegrounds", false)]

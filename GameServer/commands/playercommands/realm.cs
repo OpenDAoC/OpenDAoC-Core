@@ -159,7 +159,7 @@ namespace DOL.GS.Commands
             realmInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Realm.HibKeeps") + ":");
             realmInfo.Add(hibKeeps);
 
-            if (ServerProperties.Properties.ALLOW_ALL_REALMS_DF)
+            if (NPCArea_ZonePoint_DF.IsOpenToAllRealms)
             {
                 realmInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Realm.DarknessFalls") + ": All Realms");
             }

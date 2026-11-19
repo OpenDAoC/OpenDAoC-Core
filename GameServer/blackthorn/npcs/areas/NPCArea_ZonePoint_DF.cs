@@ -19,6 +19,8 @@ namespace Blackthorn.GS
     public class NPCArea_ZonePoint_DF : NPCArea_ZonePoint
     {
         private const string DFOwnerCacheKey = "DF_OWNER_REALM";
+        private const string LaunchOpenAllRealmsPropertyKey = "open_all_realms_df_until_first_keep";
+        private static readonly DOL.Logging.Logger LaunchLog = DOL.Logging.LoggerManager.Create(typeof(NPCArea_ZonePoint_DF));
 
         public static eRealm DarknessFallOwner = eRealm.None;
         public static eRealm PreviousOwner = eRealm.None;
@@ -65,6 +67,12 @@ namespace Blackthorn.GS
             if (args?.Keep == null)
                 return;
 
+            if (DOL.GS.ServerProperties.Properties.OPEN_ALL_REALMS_DF_UNTIL_FIRST_KEEP &&
+                IsKeepCountedForDarknessFalls(args.Keep))
+            {
+                CloseLaunchAccessWindow();
+            }
+
             eRealm previousOwner = DarknessFallOwner;
             eRealm newOwner = CalculateDarknessFallsOwner(previousOwner);
             if (newOwner == previousOwner)
@@ -92,6 +100,46 @@ namespace Blackthorn.GS
             BroadcastGameMessage(newOwnerMessage, eRealm.None);
 
             DiscordGatewayService.TrySendDarknessFallsNotification(previousOwner, newOwner);
+        }
+
+        private static void CloseLaunchAccessWindow()
+        {
+            if (DOL.GS.ServerProperties.Properties.TrySetPropertyValue(LaunchOpenAllRealmsPropertyKey, false))
+                return;
+
+            // Continue with normal ownership enforcement for this process even if the
+            // persistence write failed; the warning makes the restart risk explicit.
+            DOL.GS.ServerProperties.Properties.OPEN_ALL_REALMS_DF_UNTIL_FIRST_KEEP = false;
+            LaunchLog.Warn("Darkness Falls launch access was closed in memory, but its persisted server property could not be updated; it may reopen after a restart.");
+        }
+
+        private static bool IsKeepCountedForDarknessFalls(AbstractGameKeep keep)
+        {
+            if (keep is not GameKeep || keep.IsPortalKeep)
+                return false;
+
+            if (!GameServer.KeepManager.FrontierRegionsList.Contains(keep.Region))
+                return false;
+
+            if (keep.CurrentRegion == null || GameServer.KeepManager.GetBattleground(keep.CurrentRegion.ID) != null)
+                return false;
+
+            if (keep.Region is 250 or 251 or 252 or 253 or 165)
+                return false;
+
+            string name = keep.Name ?? string.Empty;
+            if (name.Contains("dagda", StringComparison.OrdinalIgnoreCase) ||
+                name.Contains("lamfhota", StringComparison.OrdinalIgnoreCase) ||
+                name.Contains("grallarhorn", StringComparison.OrdinalIgnoreCase) ||
+                name.Contains("mjollner", StringComparison.OrdinalIgnoreCase) ||
+                name.Contains("myrddin", StringComparison.OrdinalIgnoreCase) ||
+                name.Contains("excalibur", StringComparison.OrdinalIgnoreCase) ||
+                name.Contains("portal", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            return true;
         }
 
         private static string GetDarknessFallsOwnershipMessage(eRealm previousOwner, eRealm newOwner)
@@ -187,11 +235,14 @@ namespace Blackthorn.GS
         {
             return BTCache.GetOrUpdate(DFOwnerCacheKey, () => CalculateDarknessFallsOwner(DarknessFallOwner), 60);
         }
+        public static bool IsOpenToAllRealms =>
+            DOL.GS.ServerProperties.Properties.ALLOW_ALL_REALMS_DF ||
+            DOL.GS.ServerProperties.Properties.OPEN_ALL_REALMS_DF_UNTIL_FIRST_KEEP;
         public bool IsAllowedToJump(NPCArea_ZonePoint_DF targetPoint, GamePlayer player)
         {
             if (player.Client.Account.PrivLevel > (uint)ePrivLevel.Player)
                 return true;
-            if (DOL.GS.ServerProperties.Properties.ALLOW_ALL_REALMS_DF)
+            if (IsOpenToAllRealms)
                 return true;
             CheckDFOwner();
             if (player.Realm == PreviousOwner && LastRealmSwapTick + GracePeriod >= GameLoop.GameLoopTime)
