@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live"
      id="lore-mid-08-iron-warden"
-     version="3"
+     version="4"
      name="Iron-Wood Warden"
      model="1384"
      level="44"
@@ -9,9 +9,7 @@
      realm="0"
      speed="200"
      guild="Hrimgerd's Door"
-     healthMultiplier="3"
-     respawnInterval="5m">
-    <spawn regionId="240" x="641988" y="914073" z="1566" heading="3072" />
+     healthMultiplier="3">
     <equipment>
         <item slot="RightHandWeapon" model="4" color="19" />
         <item slot="LeftHandWeapon" model="79" color="19" />

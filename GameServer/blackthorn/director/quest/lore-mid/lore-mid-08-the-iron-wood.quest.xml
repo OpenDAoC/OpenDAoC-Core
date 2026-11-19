@@ -208,6 +208,12 @@
                 <interact-npc npcId="lore-mid-08-hrimgerd-sending" />
             </objectives>
             <on-complete>
+                <spawn-npc-director definitionId="lore-mid-08-iron-warden"
+                                    regionId="240"
+                                    x="641988"
+                                    y="914073"
+                                    z="1566"
+                                    heading="3072" />
                 <message>Hrimgerd's sending dissolves into blowing snow, and the mire where she stood is frozen white. Behind where she stood, something huge and iron-grey turns toward you: the warden of her door.</message>
             </on-complete>
         </step>
