@@ -560,7 +560,9 @@ namespace DOL.GS
                             result.Add(guildId, members);
                         }
                         members.Add(new(reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetString(2),
-                            reader.GetInt32(3), reader.GetInt32(4), reader.GetInt32(5), reader.GetDateTime(6),
+                            reader.GetInt32(3), reader.GetInt32(4), reader.GetInt32(5),
+                            // LastPlayed allows NULL; the ORM left such rows at the default.
+                            reader.IsDBNull(6) ? default : reader.GetDateTime(6),
                             reader.IsDBNull(7) ? null : reader.GetString(7), reader.GetInt32(8)));
                     }
                 }

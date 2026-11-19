@@ -73,6 +73,26 @@ public sealed class StartupBulkLoadTests
     }
 
     [Fact]
+    public void NullLastPlayedLoadsAsDefaultInsteadOfFailingGuildStartup()
+    {
+        IObjectDatabase database = DispatchProxy.Create<IObjectDatabase, QueryDatabase>();
+        var recording = (QueryDatabase)database;
+        recording.ReaderRows = new DataTable();
+        foreach (string column in new[] { "GuildID", "Id", "Name" }) recording.ReaderRows.Columns.Add(column, typeof(string));
+        foreach (string column in new[] { "Level", "Class", "Rank" }) recording.ReaderRows.Columns.Add(column, typeof(int));
+        recording.ReaderRows.Columns.Add("LastPlayed", typeof(DateTime));
+        recording.ReaderRows.Columns.Add("Note", typeof(string));
+        recording.ReaderRows.Columns.Add("RealmLevel", typeof(int));
+        recording.ReaderRows.Rows.Add("guild-1", "char-1", "Never", 1, 2, 9, DBNull.Value, DBNull.Value, 0);
+
+        var result = GuildMgr.LoadGuildMemberRows(database, [new DbGuild { GuildID = "guild-1" }]);
+
+        var row = Assert.Single(result["guild-1"]);
+        Assert.Equal(default, row.LastPlayed);
+        Assert.Null(row.Note);
+    }
+
+    [Fact]
     public void EmptyGuildCatalogDoesNotQueryCharacters()
     {
         IObjectDatabase database = DispatchProxy.Create<IObjectDatabase, QueryDatabase>();
