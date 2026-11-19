@@ -170,6 +170,9 @@ namespace DOL.GS.PacketHandler.Client.v168
                 }
             }
 
+            if (player.ControlledBrain?.Body is GameNPC pet)
+                player.Out.SendPetWindow(pet, ePetWindowAction.Open, player.ControlledBrain.AggressionState, player.ControlledBrain.WalkState);
+
             static void CheckNearbyKeepAndMoveIfUnsafe(GamePlayer player)
             {
                 if (player.Client.Account.PrivLevel > (uint)ePrivLevel.Player)
