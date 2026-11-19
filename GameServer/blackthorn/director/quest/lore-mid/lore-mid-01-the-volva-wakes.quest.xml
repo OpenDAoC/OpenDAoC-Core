@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-01"
-       version="4"
-       name="The Volva Wakes"
+       version="5"
+       name="The Gnawing at the Root I: The Volva Wakes"
        category="Journal"
        storyline="Realm Chronicles"
        design="lore"

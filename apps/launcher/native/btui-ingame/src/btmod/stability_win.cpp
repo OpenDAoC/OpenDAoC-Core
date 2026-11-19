@@ -1,4 +1,5 @@
 #include "btmod/stability.h"
+#include "btmod/probe.h"
 
 #include "btmod/d3d_queue.h"
 #include "btmod/game1127_symbols.generated.h"
@@ -10,6 +11,7 @@
 #include <emmintrin.h>
 
 #include <algorithm>
+#include <cmath>
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
@@ -69,6 +71,9 @@ struct Settings
     bool crowd_lod{true};
     bool lod_visible{false};
     bool bound_defer{true};
+    bool place_defer{true};
+    int figure_threads{-1};
+    bool bone_palettes{true};
     bool d3d_thread{true};
     int crowd_cap{0};
     int impostor_distance{0};
@@ -95,6 +100,9 @@ Settings LoadSettings()
         else if (name == "crowd-lod") settings.crowd_lod = on;
         else if (name == "lod-visible") settings.lod_visible = on;
         else if (name == "bound-defer") settings.bound_defer = on;
+        else if (name == "place-defer") settings.place_defer = on;
+        else if (name == "figure-threads") settings.figure_threads = std::atoi(value.c_str());
+        else if (name == "bone-palettes") settings.bone_palettes = on;
         else if (name == "d3d-thread") settings.d3d_thread = on;
         else if (name == "crowd-cap") settings.crowd_cap = std::atoi(value.c_str());
         else if (name == "impostor-dist") settings.impostor_distance = std::atoi(value.c_str());
@@ -210,7 +218,9 @@ std::int64_t __stdcall FrameTimeDivide(std::uint32_t ticks_low, std::int32_t tic
 // three floats so nothing past the end of a caller's array is ever read.
 float g_bound_epsilon{};
 void* g_node_update_world{};
-void* g_replaced_originals[4]{};  // unused: these functions are replaced whole
+void* g_replaced_originals[4]{};
+void* g_replaced_pixels{};
+void* g_replaced_lookup{};  // unused: these functions are replaced whole
 
 inline __m128 Load3(const float* v)
 {
@@ -305,8 +315,70 @@ float* __fastcall TransformMulSse(const float* self, void*, float* out, const fl
     return out;
 }
 
+// Set on the game thread and the workers while figure jobs run in parallel.
+thread_local bool t_parallel{};
+thread_local std::vector<void*>* t_notified{};
+// Once one listener of a figure job waits for the game thread, the rest of
+// that job's listeners wait too: a child's centre reads its parent's.
+thread_local bool t_listeners_deferred{};
+// Nodes a figure job's world update reached: a change means something was
+// attached or removed under the figure.
+thread_local std::uint32_t t_job_nodes{};
+
+// Every figure node's world-change listener is one class (method 0x6f7810):
+// its world centre is the parent's world rotation times its local centre plus
+// the parent listener's world centre. The game reads the parent listener
+// through a counted pointer, which races between threads, so workers do the
+// same sums here without the count. Listeners with a bounding volume
+// (+0x2C) or another class still go to the game thread.
+thread_local std::vector<std::uint8_t*>* t_listener_samples{};
+bool g_check_listeners{};  // perf runs: compare a sample with the game's own code
+std::uint32_t g_listener_checked{};
+std::uint32_t g_replay_listeners{};
+std::uint32_t g_replay_controllers{};
+std::uint32_t g_replay_upward{};
+std::uint32_t g_listener_bad{};
+std::uintptr_t g_listener_method{};
+const std::uint8_t* g_listener_enabled{};
+
+bool ListenerUpdateInline(std::uint8_t* listener)
+{
+    if ((*reinterpret_cast<std::uintptr_t* const*>(listener))[0x38 / sizeof(void*)] != g_listener_method ||
+        *reinterpret_cast<void**>(listener + 0x2C) != nullptr) return false;
+    if (*g_listener_enabled != 0)
+    {
+        const float* const local = reinterpret_cast<const float*>(listener + 0x10);
+        float* const world = reinterpret_cast<float*>(listener + 0x1C);
+        const std::uint8_t* const target = *reinterpret_cast<std::uint8_t* const*>(listener + 0xC);
+        const std::uint8_t* const parent = *reinterpret_cast<std::uint8_t* const*>(target + 0x24);
+        const std::uint8_t* const parent_listener = parent != nullptr ? *reinterpret_cast<std::uint8_t* const*>(parent + 0xB0) : nullptr;
+        if (parent_listener == nullptr)
+        {
+            world[0] = local[0];
+            world[1] = local[1];
+            world[2] = local[2];
+        }
+        else
+        {
+            const float* const r = reinterpret_cast<const float*>(parent + 0x6C);
+            const float* const base = reinterpret_cast<const float*>(parent_listener + 0x1C);
+            const float x = r[0] * local[0] + r[1] * local[1] + r[2] * local[2];
+            const float y = r[3] * local[0] + r[4] * local[1] + r[5] * local[2];
+            const float z = r[6] * local[0] + r[7] * local[1] + r[8] * local[2];
+            world[0] = x + base[0];
+            world[1] = y + base[1];
+            world[2] = z + base[2];
+        }
+    }
+    listener[0x48] = 1;
+    listener[0x49] = 1;
+    if (g_check_listeners && t_listener_samples->size() < 32) t_listener_samples->push_back(listener);
+    return true;
+}
+
 void __fastcall NodeUpdateWorldSse(std::uint8_t* self)
 {
+    ++t_job_nodes;
     const auto* const parent = *reinterpret_cast<std::uint8_t**>(self + 0x24);
     if (parent == nullptr)
     {
@@ -336,10 +408,286 @@ void __fastcall NodeUpdateWorldSse(std::uint8_t* self)
     world[12] = scale;
 
     void* const notified = *reinterpret_cast<void**>(self + 0xB0);
-    if (notified != nullptr)
+    if (notified != nullptr && t_parallel &&
+        (t_listeners_deferred || !ListenerUpdateInline(static_cast<std::uint8_t*>(notified))))
+    {
+        t_listeners_deferred = true;
+        // The node's world-change listener can be any class; one takes and
+        // drops a reference on shared objects. Run it on the game thread.
+        t_notified->push_back(notified);
+    }
+    else if (notified != nullptr && !t_parallel)
     {
         using Notify = void(__fastcall*)(void*);
         reinterpret_cast<Notify>((*reinterpret_cast<void***>(notified))[0x38 / sizeof(void*)])(notified);
+    }
+}
+
+// CPU skinning (NiSkinInstance deform, 0x66e030) for meshes the renderer does
+// not skin on the GPU. The game accumulates every bone's weighted vertices
+// straight into the locked vertex buffer in x87 math, re-reading that buffer
+// once per influencing bone. Here the same sums run in SSE over cached memory
+// and the buffer is written once.
+struct Transform
+{
+    float r[9];
+    float t[3];
+    float s;
+};
+
+Transform Compose(const Transform& a, const Transform& b)
+{
+    Transform out;
+    for (int i = 0; i < 3; ++i)
+    {
+        for (int j = 0; j < 3; ++j)
+            out.r[i * 3 + j] = a.r[i * 3] * b.r[j] + a.r[i * 3 + 1] * b.r[3 + j] + a.r[i * 3 + 2] * b.r[6 + j];
+        out.t[i] = (a.r[i * 3] * b.t[0] + a.r[i * 3 + 1] * b.t[1] + a.r[i * 3 + 2] * b.t[2]) * a.s + a.t[i];
+    }
+    out.s = a.s * b.s;
+    return out;
+}
+
+Transform Invert(const Transform& a)
+{
+    Transform out;
+    for (int i = 0; i < 3; ++i)
+        for (int j = 0; j < 3; ++j) out.r[i * 3 + j] = a.r[j * 3 + i];
+    out.s = 1.0f / a.s;
+    for (int i = 0; i < 3; ++i)
+        out.t[i] = -(out.r[i * 3] * a.t[0] + out.r[i * 3 + 1] * a.t[1] + out.r[i * 3 + 2] * a.t[2]) * out.s;
+    return out;
+}
+
+bool g_sse_skin{true};
+bool g_sse_skin_patched{};
+void* g_software_skin{};
+std::uint32_t g_skin_calls{};
+
+using SoftwareSkin = void(__fastcall*)(std::uint8_t*, void*, const float*, const float*, int, float*, float*, float*, float*, int);
+
+void __fastcall SoftwareSkinSse(std::uint8_t* skin, void*, const float* positions, const float* normals, int count,
+    float* out_positions, float* out_normals, float* out_binormals, float* out_tangents, int stride)
+{
+    if (!g_sse_skin || count <= 0 || count > 0xFFFF)
+    {
+        probe::Scope probe_scope(probe::kSoftwareSkin);
+        reinterpret_cast<SoftwareSkin>(g_software_skin)(skin, nullptr, positions, normals, count, out_positions,
+            out_normals, out_binormals, out_tangents, stride);
+        return;
+    }
+    ++g_skin_calls;
+    probe::Scope probe_scope(probe::kSoftwareSkin);
+    const std::uint8_t* const data = *reinterpret_cast<std::uint8_t* const*>(skin + 0xC);
+    const std::uint32_t bones = *reinterpret_cast<const std::uint32_t*>(data + 0x44);
+    const std::uint8_t* const bone_data = *reinterpret_cast<std::uint8_t* const*>(data + 0x48);
+    std::uint8_t* const* const bone_nodes = *reinterpret_cast<std::uint8_t* const* const*>(skin + 0x14);
+    const std::uint8_t* const root = *reinterpret_cast<std::uint8_t* const*>(skin + 0x10);
+    const int streams = normals == nullptr || out_normals == nullptr ? 1 : (out_binormals != nullptr && out_tangents != nullptr ? 4 : 2);
+
+    const float* const zero_point = reinterpret_cast<const float*>(game::Address(sym::ZeroPoint.va));
+    const __m128 start = stride == 12 ? _mm_setzero_ps() : Load3(zero_point);
+    thread_local std::vector<__m128> scratch;
+    scratch.assign(static_cast<std::size_t>(count) * streams, start);
+    __m128* const acc = scratch.data();
+
+    const Transform world_to_skin = Compose(*reinterpret_cast<const Transform*>(data + 0x10),
+        Invert(*reinterpret_cast<const Transform*>(root + 0x6C)));
+    const float* const sources[4] = {positions, normals, normals != nullptr ? normals + count * 3 : nullptr,
+        normals != nullptr ? normals + count * 6 : nullptr};
+    for (std::uint32_t b = 0; b < bones; ++b)
+    {
+        const std::uint8_t* const bone = bone_data + b * 0x4C;
+        const Transform m = Compose(Compose(world_to_skin, *reinterpret_cast<const Transform*>(bone_nodes[b] + 0x6C)),
+            *reinterpret_cast<const Transform*>(bone));
+        const __m128 c0 = _mm_set_ps(0.0f, m.r[6], m.r[3], m.r[0]);
+        const __m128 c1 = _mm_set_ps(0.0f, m.r[7], m.r[4], m.r[1]);
+        const __m128 c2 = _mm_set_ps(0.0f, m.r[8], m.r[5], m.r[2]);
+        const __m128 scale = _mm_set1_ps(m.s);
+        const __m128 s0 = _mm_mul_ps(c0, scale);
+        const __m128 s1 = _mm_mul_ps(c1, scale);
+        const __m128 s2 = _mm_mul_ps(c2, scale);
+        const __m128 t = Load3(m.t);
+        const std::uint8_t* const weights = *reinterpret_cast<std::uint8_t* const*>(bone + 0x44);
+        const std::uint32_t n = *reinterpret_cast<const std::uint16_t*>(bone + 0x48);
+        for (std::uint32_t i = 0; i < n; ++i)
+        {
+            const std::uint32_t index = *reinterpret_cast<const std::uint16_t*>(weights + i * 8);
+            if (index >= static_cast<std::uint32_t>(count)) continue;
+            const __m128 w = _mm_set1_ps(*reinterpret_cast<const float*>(weights + i * 8 + 4));
+            const float* const v = sources[0] + index * 3;
+            const __m128 p = _mm_add_ps(_mm_add_ps(_mm_mul_ps(s0, _mm_set1_ps(v[0])), _mm_mul_ps(s1, _mm_set1_ps(v[1]))),
+                _mm_add_ps(_mm_mul_ps(s2, _mm_set1_ps(v[2])), t));
+            __m128* const slot = acc + static_cast<std::size_t>(index) * streams;
+            slot[0] = _mm_add_ps(slot[0], _mm_mul_ps(p, w));
+            for (int k = 1; k < streams; ++k)
+            {
+                const float* const d = sources[k] + index * 3;
+                const __m128 r = _mm_add_ps(_mm_add_ps(_mm_mul_ps(c0, _mm_set1_ps(d[0])), _mm_mul_ps(c1, _mm_set1_ps(d[1]))),
+                    _mm_mul_ps(c2, _mm_set1_ps(d[2])));
+                slot[k] = _mm_add_ps(slot[k], _mm_mul_ps(r, w));
+            }
+        }
+    }
+
+    float* const outputs[4] = {out_positions, out_normals, out_binormals, out_tangents};
+    for (int k = 0; k < streams; ++k)
+    {
+        auto* out = reinterpret_cast<std::uint8_t*>(outputs[k]);
+        for (int i = 0; i < count; ++i, out += stride)
+        {
+            __m128 value = acc[static_cast<std::size_t>(i) * streams + k];
+            if (k > 0)
+            {
+                const __m128 squared = _mm_mul_ps(value, value);
+                const float length2 = _mm_cvtss_f32(_mm_add_ss(_mm_add_ss(squared, _mm_shuffle_ps(squared, squared, 1)),
+                    _mm_shuffle_ps(squared, squared, 2)));
+                value = length2 == 0.0f ? _mm_setzero_ps() : _mm_mul_ps(value, _mm_set1_ps(1.0f / std::sqrt(length2)));
+            }
+            alignas(16) float lanes[4];
+            _mm_store_ps(lanes, value);
+            std::memcpy(out, lanes, 12);
+        }
+    }
+}
+
+// Object lookups (0x435df4). The object table is scanned in full several
+// times a frame, about 90,000 lookups, and each decodes its slot's holder
+// through four virtual calls. A holder decodes to the same object for as long
+// as its encoded word and its four decoder objects stay the same, so the
+// answer is kept per slot and checked against those five words.
+constexpr int kObjectSlots = 2000;
+
+struct ObjectSlot
+{
+    const std::uint32_t* holder;
+    std::uint32_t word;
+    std::uint32_t decoders[4];
+    std::uint32_t object;
+};
+
+bool g_object_cache{true};
+DWORD g_game_thread{};  // set by the object loop: the cache is the game thread's alone
+bool g_check_objects{};
+std::uint32_t g_object_checks{};
+std::uint32_t g_object_bad{};
+ObjectSlot g_object_slots[kObjectSlots]{};
+
+inline bool SlotMatches(const ObjectSlot& slot, const std::uint32_t* holder)
+{
+    return slot.holder == holder && slot.word == holder[4] && slot.decoders[0] == holder[3] &&
+        slot.decoders[1] == holder[2] && slot.decoders[2] == holder[1] && slot.decoders[3] == holder[5];
+}
+
+std::uint32_t __fastcall LookupObject(const std::uint32_t* table, int index)
+{
+    const auto* const slots = reinterpret_cast<const std::uint32_t* const*>(static_cast<std::uintptr_t>(*table ^ 0x2E2Du));
+    const std::uint32_t* const holder = slots[index];
+    if (holder == nullptr) return 0;
+    using Decode = std::uint32_t(__stdcall*)(const std::uint32_t*);
+    const auto decode = reinterpret_cast<Decode>(reinterpret_cast<void* const*>(static_cast<std::uintptr_t>(holder[0]))[1]);
+    if (!g_object_cache || index < 0 || index >= kObjectSlots || __readfsdword(0x24) != g_game_thread) return decode(holder);
+    ObjectSlot& slot = g_object_slots[index];
+    if (SlotMatches(slot, holder))
+    {
+        if (g_check_objects && g_object_checks < 200000)
+        {
+            ++g_object_checks;
+            if (decode(holder) != slot.object) ++g_object_bad;
+        }
+        return slot.object;
+    }
+    slot = {holder, holder[4], {holder[3], holder[2], holder[1], holder[5]}, decode(holder)};
+    return slot.object;
+}
+
+// ESI = &masked table, ECX = index; the game's version leaves the table word
+// as it found it, this one only reads it.
+__declspec(naked) void ObjectLookupStub()
+{
+    __asm
+    {
+        push edx
+        mov edx, ecx
+        mov ecx, esi
+        call LookupObject
+        pop edx
+        ret
+    }
+}
+
+// Texture uploads convert RGBA bytes to the device format one pixel at a time
+// (0x6846f0); text windows such as the combat log redo it every frame they
+// scroll. The same shifts and masks, four pixels at a time.
+bool g_check_pixels{};
+bool g_sse_pixels{true};
+extern void* g_replaced_pixels;
+std::uint32_t g_pixel_checks{};
+std::uint32_t g_pixel_bad{};
+void __cdecl PixelConvertSse(std::uint32_t width, std::uint32_t height, std::uint32_t* out, void* unused,
+    const std::uint32_t* format, const std::uint8_t* in);
+
+void __cdecl PixelConvertChecked(std::uint32_t width, std::uint32_t height, std::uint32_t* out, void* unused,
+    const std::uint32_t* format, const std::uint8_t* in)
+{
+    if (!g_sse_pixels)
+    {
+        using Convert = void(__cdecl*)(std::uint32_t, std::uint32_t, std::uint32_t*, void*, const std::uint32_t*, const std::uint8_t*);
+        reinterpret_cast<Convert>(g_replaced_pixels)(width, height, out, unused, format, in);
+        return;
+    }
+    PixelConvertSse(width, height, out, unused, format, in);
+    if (!g_check_pixels || g_pixel_checks >= 400) return;
+    ++g_pixel_checks;
+    const auto* const shifts = reinterpret_cast<const std::uint8_t*>(format + 4);
+    const std::size_t count = static_cast<std::size_t>(width) * height;
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        std::uint32_t value = 0;
+        for (int c = 0; c < 4; ++c) value |= (static_cast<std::uint32_t>(in[i * 4 + c]) >> (shifts[4 + c] & 31)) << (shifts[c] & 31) & format[c];
+        if (value != out[i])
+        {
+            ++g_pixel_bad;
+            break;
+        }
+    }
+    if (g_pixel_checks == 400)
+    {
+        char line[96];
+        sprintf_s(line, "[stability] pixel convert self-check: 400 textures, %u mismatched", g_pixel_bad);
+        LogLine(std::wstring(line, line + std::strlen(line)));
+    }
+}
+
+void __cdecl PixelConvertSse(std::uint32_t width, std::uint32_t height, std::uint32_t* out, void*,
+    const std::uint32_t* format, const std::uint8_t* in)
+{
+    if (width == 0 || height == 0) return;
+    std::size_t count = static_cast<std::size_t>(width) * height;
+    const auto* const shifts = reinterpret_cast<const std::uint8_t*>(format + 4);
+    __m128i left[4], right[4], mask[4];
+    for (int c = 0; c < 4; ++c)
+    {
+        left[c] = _mm_cvtsi32_si128(shifts[c] & 31);
+        right[c] = _mm_cvtsi32_si128(shifts[4 + c] & 31);
+        mask[c] = _mm_set1_epi32(static_cast<int>(format[c]));
+    }
+    const __m128i byte = _mm_set1_epi32(0xFF);
+    for (; count >= 4; count -= 4, in += 16, out += 4)
+    {
+        const __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(in));
+        const __m128i channel[4] = {_mm_and_si128(v, byte), _mm_and_si128(_mm_srli_epi32(v, 8), byte),
+            _mm_and_si128(_mm_srli_epi32(v, 16), byte), _mm_srli_epi32(v, 24)};
+        __m128i result = _mm_setzero_si128();
+        for (int c = 0; c < 4; ++c)
+            result = _mm_or_si128(result, _mm_and_si128(_mm_sll_epi32(_mm_srl_epi32(channel[c], right[c]), left[c]), mask[c]));
+        _mm_storeu_si128(reinterpret_cast<__m128i*>(out), result);
+    }
+    for (; count != 0; --count, in += 4, ++out)
+    {
+        std::uint32_t value = 0;
+        for (int c = 0; c < 4; ++c) value |= (static_cast<std::uint32_t>(in[c]) >> (shifts[4 + c] & 31)) << (shifts[c] & 31) & format[c];
+        *out = value;
     }
 }
 
@@ -365,8 +713,90 @@ std::uint32_t g_upward_deferred{};
 
 using NodeUpward = void(__fastcall*)(void*);
 
+// Figure jobs on worker threads must not merge bounds into shared parents:
+// each records the calls and the game thread replays them after the join.
+thread_local std::vector<void*>* t_upward{};
+
+// Controllers (property and node) are arbitrary game and Gamebryo code: one
+// takes and drops a reference on the node's parent, which every figure in a
+// zone shares, and the counts are not atomic. In a parallel phase a node's
+// controller pass is recorded instead and the game thread runs it after the
+// join, so controller motion shows a frame later; transforms stay parallel.
+struct ControllerCall
+{
+    void* node;
+    float time;
+    int flag;
+};
+thread_local std::vector<ControllerCall>* t_controllers{};
+void* g_update_controllers{};
+
+// Whether the controller pass has anything to run: a node controller, or a
+// property (list at +0xA4: {next, ?, property}) with controllers at +0x10.
+bool HasControllers(const std::uint8_t* node)
+{
+    if (*reinterpret_cast<void* const*>(node + 0x10) != nullptr) return true;
+    int guard = 0;
+    for (const std::uint8_t* entry = *reinterpret_cast<std::uint8_t* const*>(node + 0xA4); entry != nullptr && guard < 64; ++guard)
+    {
+        const std::uint8_t* const property = *reinterpret_cast<std::uint8_t* const*>(entry + 8);
+        if (property != nullptr && *reinterpret_cast<void* const*>(property + 0x10) != nullptr) return true;
+        entry = *reinterpret_cast<std::uint8_t* const*>(entry);
+    }
+    return guard >= 64;
+}
+
+// Keyframe controllers (update 0x6e0650, the same the animation step runs on
+// the workers) only write their own key cache and their target's local
+// transform; nodes with nothing else need not wait for the game thread.
+std::uintptr_t g_keyframe_update{};
+
+bool OnlyKeyframeControllers(const std::uint8_t* node, bool properties)
+{
+    if (properties)
+    {
+        int guard = 0;
+        for (const std::uint8_t* entry = *reinterpret_cast<std::uint8_t* const*>(node + 0xA4); entry != nullptr && guard < 64; ++guard)
+        {
+            const std::uint8_t* const property = *reinterpret_cast<std::uint8_t* const*>(entry + 8);
+            if (property != nullptr && *reinterpret_cast<void* const*>(property + 0x10) != nullptr) return false;
+            entry = *reinterpret_cast<std::uint8_t* const*>(entry);
+        }
+        if (guard >= 64) return false;
+    }
+    int guard = 0;
+    for (const std::uint8_t* c = *reinterpret_cast<std::uint8_t* const*>(node + 0x10); c != nullptr; c = *reinterpret_cast<std::uint8_t* const*>(c + 0x38))
+        if ((*reinterpret_cast<const std::uintptr_t* const*>(c))[0x3C / 4] != g_keyframe_update || ++guard > 32) return false;
+    return true;
+}
+
+void __fastcall UpdateControllersHook(std::uint8_t* self, void*, float time, int flag)
+{
+    if (t_parallel)
+    {
+        // Nothing to run is the common case: no call at all, as the game's
+        // loop would find nothing. Real controllers wait for the game thread.
+        // Without the flag the game only runs the node's own controllers.
+        const bool properties = static_cast<std::uint8_t>(flag) != 0;
+        if (!(properties ? HasControllers(self) : *reinterpret_cast<void**>(self + 0x10) != nullptr)) return;
+        if (OnlyKeyframeControllers(self, properties))
+        {
+            reinterpret_cast<void(__fastcall*)(void*, void*, float, int)>(g_update_controllers)(self, nullptr, time, flag);
+            return;
+        }
+        t_controllers->push_back({self, time, properties ? 1 : 0});
+        return;
+    }
+    reinterpret_cast<void(__fastcall*)(void*, void*, float, int)>(g_update_controllers)(self, nullptr, time, flag);
+}
+
 void __fastcall NodeUpdateUpwardHook(std::uint8_t* self)
 {
+    if (t_parallel)
+    {
+        t_upward->push_back(self);
+        return;
+    }
     if (g_bounds_deferring && *reinterpret_cast<const std::uint32_t*>(self + 0xC0) >= kDeferMinChildren)
     {
         for (int i = 0; i < g_deferred_count; ++i)
@@ -389,10 +819,872 @@ void __fastcall NodeUpdateUpwardHook(std::uint8_t* self)
 
 void ReapplyHiddenFigures();
 
+// Figure jobs. In the object loop every shown figure is placed (ending in a
+// world update of its scene subtree), animated (0x49b80f: 196 bone slots from
+// keyframes and blends), its animation clock advanced (0x472ff8), and then
+// world-updated again (0x47150a). Each figure only touches its own subtree, so
+// from loop start to just after the per-object pass (0x4311a7) those steps are
+// recorded per figure and run there instead: animation on worker threads, the
+// clock advances on the game thread in loop order (they can start sounds), and
+// one world update per figure on the workers. The placement update is dropped,
+// the later one covers it. Anything reading a figure's bones before the flush
+// would see last frame's pose; the one such reader, a rider's saddle lookup,
+// flushes first. Riders come after every other object in the loop.
+constexpr int kMaxJobFigures = 0x5DC;
+constexpr int kMaxWorkers = 7;
+
+struct FigureJob
+{
+    void* anim;
+    void* anim_root;
+    void* root;
+    float seconds;
+    bool advance;
+    bool listed;
+};
+
+bool g_place_defer{true};
+bool g_place_patched{};
+bool g_world_update_hooked{};  // world-change listeners can only be deferred through NodeUpdateWorldSse
+bool g_jobs_open{};
+int g_figure_threads{-1};  // -1 auto, 0 run jobs on the game thread
+int g_workers_started{};
+void* g_figure_world_update{};
+void* g_figure_animate{};
+void* g_show_figure{};
+void* g_saddle_attach{};
+FigureJob g_jobs[kMaxJobFigures]{};
+int g_job_list[kMaxJobFigures]{};
+int g_job_count{};
+std::uint32_t g_place_deferred{};
+std::uint32_t g_jobs_run{};
+volatile LONG g_job_faults{};
+std::vector<void*> g_upward_lists[kMaxWorkers + 1];
+std::vector<ControllerCall> g_controller_lists[kMaxWorkers + 1];
+std::vector<void*> g_notified_lists[kMaxWorkers + 1];
+std::vector<std::uint8_t*> g_listener_sample_lists[kMaxWorkers + 1];
+extern void* g_figure_advance;
+
+FigureJob& JobFor(int index)
+{
+    FigureJob& job = g_jobs[index];
+    if (!job.listed)
+    {
+        job.listed = true;
+        g_job_list[g_job_count++] = index;
+    }
+    return job;
+}
+
+void* const* JobRoots()
+{
+    return reinterpret_cast<void* const*>(game::Address(sym::FigureRoots.va));
+}
+
+// --- worker pool: woken once per phase, the game thread works too ---
+using JobFn = void (*)(int);
+std::atomic<std::uint32_t> g_pool_generation{};
+std::atomic<int> g_pool_next{};
+std::atomic<int> g_pool_busy{};
+int g_pool_total{};
+JobFn g_pool_fn{};
+
+void RunItems(int lane)
+{
+    t_upward = &g_upward_lists[lane];
+    t_controllers = &g_controller_lists[lane];
+    t_notified = &g_notified_lists[lane];
+    t_listener_samples = &g_listener_sample_lists[lane];
+    for (;;)
+    {
+        const int first = g_pool_next.fetch_add(4, std::memory_order_relaxed);
+        if (first >= g_pool_total) break;
+        const int last = std::min(first + 4, g_pool_total);
+        for (int i = first; i < last; ++i) g_pool_fn(i);
+    }
+}
+
+DWORD WINAPI PoolWorker(void* parameter)
+{
+    const int lane = static_cast<int>(reinterpret_cast<std::uintptr_t>(parameter));
+    std::uint32_t seen = g_pool_generation.load(std::memory_order_acquire);
+    for (;;)
+    {
+        std::uint32_t now = g_pool_generation.load(std::memory_order_acquire);
+        for (int spin = 0; now == seen && spin < 4000; ++spin)
+        {
+            _mm_pause();
+            now = g_pool_generation.load(std::memory_order_acquire);
+        }
+        if (now == seen)
+        {
+            WaitOnAddress(&g_pool_generation, &seen, sizeof(seen), 50);
+            continue;
+        }
+        seen = now;
+        t_parallel = true;
+        RunItems(lane);
+        t_parallel = false;
+        g_pool_busy.fetch_sub(1, std::memory_order_acq_rel);
+    }
+}
+
+void StartWorkers(int count)
+{
+    for (int i = g_workers_started; i < count && i < kMaxWorkers; ++i)
+    {
+        g_upward_lists[i + 1].reserve(4096);
+        g_controller_lists[i + 1].reserve(1024);
+        g_notified_lists[i + 1].reserve(1024);
+        HANDLE thread = CreateThread(nullptr, 256 * 1024,
+            &PoolWorker, reinterpret_cast<void*>(static_cast<std::uintptr_t>(i + 1)), 0, nullptr);
+        if (thread == nullptr) break;
+        SetThreadPriority(thread, THREAD_PRIORITY_ABOVE_NORMAL);
+        CloseHandle(thread);
+        ++g_workers_started;
+    }
+}
+
+int WantedWorkers()
+{
+    if (g_figure_threads >= 0) return std::min(g_figure_threads, kMaxWorkers);
+    SYSTEM_INFO info{};
+    GetSystemInfo(&info);
+    // Leave the game thread, the D3D worker and the OS a core each.
+    return std::clamp(static_cast<int>(info.dwNumberOfProcessors) / 2 - 1, 0, 5);
+}
+
+void RunParallel(int total, JobFn fn, int workers)
+{
+    if (total <= 0) return;
+    g_pool_fn = fn;
+    g_pool_total = total;
+    g_pool_next.store(0, std::memory_order_relaxed);
+    if (workers > 0 && total >= 8)
+    {
+        g_pool_busy.store(workers, std::memory_order_relaxed);
+        g_pool_generation.fetch_add(1, std::memory_order_acq_rel);
+        WakeByAddressAll(&g_pool_generation);
+    }
+    else
+    {
+        workers = 0;
+    }
+    t_parallel = true;
+    RunItems(0);
+    t_parallel = false;
+    while (workers > 0 && g_pool_busy.load(std::memory_order_acquire) != 0) _mm_pause();
+}
+
+// --- the steps ---
+using Animate = void(__fastcall*)(void*);
+using Update = void(__fastcall*)(void*, void*, float, int);
+
+// The first job faults, for btmod-faults.log: step, figure, where.
+struct JobFault
+{
+    int step;
+    int figure;
+    std::uint32_t eip;
+    std::uint32_t address;
+};
+JobFault g_fault_records[16]{};
+volatile LONG g_fault_record_count{};
+thread_local int t_job_figure{};
+
+int RecordJobFault(EXCEPTION_POINTERS* info, int step)
+{
+    const LONG slot = InterlockedIncrement(&g_fault_record_count) - 1;
+    if (slot < 16)
+        g_fault_records[slot] = {step, t_job_figure, info->ContextRecord->Eip,
+            static_cast<std::uint32_t>(info->ExceptionRecord->ExceptionInformation[1])};
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+void WriteJobFaults()
+{
+    static LONG written{};
+    const LONG recorded = g_fault_record_count;
+    const LONG count = recorded < 16 ? recorded : 16;
+    for (; written < count; ++written)
+    {
+        const JobFault& f = g_fault_records[written];
+        char line[160];
+        sprintf_s(line, "job fault pid=%lu step=%d figure=%d eip=%08X addr=%08X total=%ld\n", GetCurrentProcessId(), f.step,
+            f.figure, f.eip, f.address, static_cast<long>(g_fault_record_count));
+        std::ofstream(GameDirectory() / L"btmod-faults.log", std::ios::app) << line;
+    }
+}
+
+int SafeAnimate(void* anim)
+{
+    __try
+    {
+        reinterpret_cast<Animate>(g_figure_animate)(anim);
+        return 1;
+    }
+    __except (RecordJobFault(GetExceptionInformation(), 1))
+    {
+        return 0;
+    }
+}
+
+int SafeUpdate(void* root)
+{
+    __try
+    {
+        reinterpret_cast<Update>(g_figure_world_update)(root, nullptr, 0.0f, 1);
+        return 1;
+    }
+    __except (RecordJobFault(GetExceptionInformation(), 2))
+    {
+        return 0;
+    }
+}
+
+void AnimateItem(int i)
+{
+    t_job_figure = g_job_list[i];
+    t_listeners_deferred = false;
+    FigureJob& job = g_jobs[g_job_list[i]];
+    if (job.anim == nullptr) return;
+    if (JobRoots()[g_job_list[i]] != job.anim_root)
+    {
+        job.advance = false;
+        return;
+    }
+    if (!SafeAnimate(job.anim))
+    {
+        InterlockedIncrement(&g_job_faults);
+        job.advance = false;
+    }
+}
+
+// Placement also rebuilds the figure's property states (0x656650: the parent
+// chain's state, then every node's) each frame. The game calls that itself
+// wherever it adds or removes a property; here it only matters when the figure
+// moved under another parent. Kept then, and on a staggered refresh every
+// eighth frame, else skipped.
+bool g_props_skip{true};
+void* g_update_properties{};
+void* g_props_root[kMaxJobFigures]{};
+void* g_props_parent[kMaxJobFigures]{};
+std::uint32_t g_props_skipped{};
+std::uint32_t g_props_late{};
+std::uint32_t g_props_skip_frame[kMaxJobFigures]{};  // frame whose rebuild was skipped
+std::uint32_t g_figure_nodes[kMaxJobFigures]{};
+bool g_props_changed[kMaxJobFigures]{};
+extern std::uint32_t g_frame_number;
+
+int __cdecl ShouldUpdateProperties(void* const* slot, std::uint8_t* root)
+{
+    if (!g_props_skip || root == nullptr) return 1;
+    const std::ptrdiff_t index = slot - JobRoots();
+    if (index <= 0 || index >= kMaxJobFigures) return 1;
+    void* const parent = *reinterpret_cast<void**>(root + 0x24);
+    if (g_props_root[index] != root || g_props_parent[index] != parent || ((g_frame_number + index) & 7) == 0)
+    {
+        g_props_root[index] = root;
+        g_props_parent[index] = parent;
+        return 1;
+    }
+    ++g_props_skipped;
+    g_props_skip_frame[index] = g_frame_number;
+    return 0;
+}
+
+// At 0x47104f: ECX root, EBX = &FigureRoots[index], thiscall, no arguments.
+__declspec(naked) void PlacePropsStub()
+{
+    __asm
+    {
+        pushad
+        push ecx
+        push ebx
+        call ShouldUpdateProperties
+        add esp, 8
+        test eax, eax
+        popad
+        jz skip
+        jmp dword ptr [g_update_properties]
+    skip:
+        ret
+    }
+}
+
+
+// Bone palettes. Before a skinned draw the renderer fills the skin instance's
+// bone matrices (0x662a40, once per skin per frame). For the figure shader
+// (0x4ace7f: format 3, bones in skin space, root matrix kept apart) each bone
+// is just its world transform times its skin-to-bone transform, so the figure
+// jobs compute them on the workers right after the figure's world update. The
+// draw then only copies them in with the game's own bookkeeping. Skins are
+// learnt from last frame's draws and held by a reference until unused.
+constexpr std::uint32_t kPaletteHash = 16384;
+constexpr int kMaxPaletteEntries = 12000;
+constexpr std::uint32_t kPaletteIdleFrames = 120;
+
+struct PaletteEntry
+{
+    std::uint8_t* skin;
+    void* root;
+    int figure;
+    int next;  // next entry of the same figure, -1 ends
+    std::uint32_t used_frame;
+    std::uint32_t computed_frame;
+    std::uint32_t count;
+    std::uintptr_t vtable;
+    float root_t[3];
+    std::vector<float> matrices;
+};
+
+bool g_palettes{true};
+bool g_palettes_patched{};
+void* g_bone_palette{};
+PaletteEntry* g_palette_entries{};
+int g_palette_count{};
+int g_palette_hash[kPaletteHash]{};  // entry + 1, 0 empty
+int g_figure_palettes[kMaxJobFigures]{};
+std::uint32_t g_job_frame{1};
+std::uint32_t g_palette_frame{};
+std::uint32_t g_palette_hits{};
+bool g_check_palettes{};
+std::uint32_t g_palette_sampled{};
+std::uint32_t g_palette_checks{};
+std::uint32_t g_palette_bad{};
+std::uint32_t g_palette_bad_logged{};
+std::uint32_t g_palette_misses{};
+float g_scale_low{0.99f};
+float g_scale_high{1.01f};
+
+inline std::uint32_t PaletteSlot(const void* skin)
+{
+    return ((static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(skin)) >> 4) * 2654435761u) & (kPaletteHash - 1);
+}
+
+int FindPalette(const void* skin)
+{
+    for (std::uint32_t i = 0, h = PaletteSlot(skin); i < kPaletteHash; ++i, h = (h + 1) & (kPaletteHash - 1))
+    {
+        const int value = g_palette_hash[h];
+        if (value == 0) return -1;
+        if (value > 0 && g_palette_entries[value - 1].skin == skin) return value - 1;
+    }
+    return -1;
+}
+
+inline bool ScaleFlag(float scale)
+{
+    // As the game tests it: a scale below the low bound and above the high one.
+    return scale < g_scale_low && scale > g_scale_high;
+}
+
+std::uint32_t g_root_set_frame{};
+std::pair<const void*, int> g_root_set[4096]{};
+
+int RootIndex(const void* node)
+{
+    if (g_root_set_frame != g_job_frame)
+    {
+        g_root_set_frame = g_job_frame;
+        std::fill(std::begin(g_root_set), std::end(g_root_set), std::pair<const void*, int>{nullptr, 0});
+        const auto* const roots = JobRoots();
+        for (int i = 1; i < kMaxJobFigures; ++i)
+        {
+            if (roots[i] == nullptr) continue;
+            std::uint32_t h = PaletteSlot(roots[i]) & 4095;
+            while (g_root_set[h].first != nullptr) h = (h + 1) & 4095;
+            g_root_set[h] = {roots[i], i};
+        }
+    }
+    for (std::uint32_t h = PaletteSlot(node) & 4095;; h = (h + 1) & 4095)
+    {
+        if (g_root_set[h].first == nullptr) return 0;
+        if (g_root_set[h].first == node) return g_root_set[h].second;
+    }
+}
+
+int FigureOfNode(const std::uint8_t* node, void** root_out)
+{
+    for (int depth = 0; node != nullptr && depth < 48; ++depth)
+    {
+        if (const int index = RootIndex(node))
+        {
+            *root_out = const_cast<std::uint8_t*>(node);
+            return index;
+        }
+        node = *reinterpret_cast<std::uint8_t* const*>(node + 0x24);
+    }
+    return 0;
+}
+
+void RebuildPaletteHash()
+{
+    std::memset(g_palette_hash, 0, sizeof(g_palette_hash));
+    for (int i = 0; i < g_palette_count; ++i)
+    {
+        std::uint32_t h = PaletteSlot(g_palette_entries[i].skin);
+        while (g_palette_hash[h] != 0) h = (h + 1) & (kPaletteHash - 1);
+        g_palette_hash[h] = i + 1;
+    }
+}
+
+// Game thread, once per object loop before the jobs run: drop skins nobody
+// drew for a while and chain the rest by figure.
+void PreparePalettes()
+{
+    if (g_palette_entries == nullptr) return;
+    bool removed = false;
+    for (int i = 0; i < g_palette_count;)
+    {
+        PaletteEntry& entry = g_palette_entries[i];
+        if (g_job_frame - entry.used_frame > kPaletteIdleFrames)
+        {
+            entry = std::move(g_palette_entries[--g_palette_count]);
+            g_palette_entries[g_palette_count].matrices.clear();
+            g_palette_entries[g_palette_count].skin = nullptr;
+            removed = true;
+            continue;
+        }
+        ++i;
+    }
+    if (removed) RebuildPaletteHash();
+    std::fill(std::begin(g_figure_palettes), std::end(g_figure_palettes), -1);
+    for (int i = 0; i < g_palette_count; ++i)
+    {
+        PaletteEntry& entry = g_palette_entries[i];
+        if (entry.figure <= 0 || entry.figure >= kMaxJobFigures) continue;
+        entry.next = g_figure_palettes[entry.figure];
+        g_figure_palettes[entry.figure] = i;
+    }
+}
+
+// Worker: after the figure's world update.
+void ComputePalettes(int figure, void* root);
+
+int SafeComputePalettes(int figure, void* root)
+{
+    __try
+    {
+        ComputePalettes(figure, root);
+        return 1;
+    }
+    __except (RecordJobFault(GetExceptionInformation(), 3))
+    {
+        return 0;
+    }
+}
+
+void ComputePalettes(int figure, void* root)
+{
+    for (int i = g_figure_palettes[figure]; i >= 0; i = g_palette_entries[i].next)
+    {
+        PaletteEntry& entry = g_palette_entries[i];
+        // Only skins drawn last frame: anything older may have been freed.
+        if (entry.root != root || entry.used_frame + 1 != g_job_frame ||
+            *reinterpret_cast<const std::uintptr_t*>(entry.skin) != entry.vtable) continue;
+        const std::uint8_t* const data = *reinterpret_cast<std::uint8_t* const*>(entry.skin + 0xC);
+        std::uint8_t* const* const bones = *reinterpret_cast<std::uint8_t* const* const*>(entry.skin + 0x14);
+        if (data == nullptr || bones == nullptr) continue;
+        const std::uint32_t count = *reinterpret_cast<const std::uint32_t*>(data + 0x44);
+        const std::uint8_t* const bone_data = *reinterpret_cast<std::uint8_t* const*>(data + 0x48);
+        if (count == 0 || count > 256 || bone_data == nullptr) continue;
+        entry.matrices.resize(static_cast<std::size_t>(count) * 12);
+        float* out = entry.matrices.data();
+        for (std::uint32_t b = 0; b < count; ++b, out += 12)
+        {
+            const Transform m = Compose(*reinterpret_cast<const Transform*>(bones[b] + 0x6C),
+                *reinterpret_cast<const Transform*>(bone_data + b * 0x4C));
+            for (int row = 0; row < 3; ++row)
+            {
+                out[row * 4 + 0] = m.r[row * 3 + 0] * m.s;
+                out[row * 4 + 1] = m.r[row * 3 + 1] * m.s;
+                out[row * 4 + 2] = m.r[row * 3 + 2] * m.s;
+                out[row * 4 + 3] = m.t[row];
+            }
+        }
+        const float* const root_t = reinterpret_cast<const float*>(static_cast<const std::uint8_t*>(root) + 0x90);
+        entry.root_t[0] = root_t[0];
+        entry.root_t[1] = root_t[1];
+        entry.root_t[2] = root_t[2];
+        entry.count = count;
+        entry.computed_frame = g_job_frame;
+    }
+}
+
+bool RootMoved(const PaletteEntry& entry)
+{
+    const float* const t = reinterpret_cast<const float*>(static_cast<const std::uint8_t*>(entry.root) + 0x90);
+    return t[0] != entry.root_t[0] || t[1] != entry.root_t[1] || t[2] != entry.root_t[2];
+}
+
+using BonePalette = void(__fastcall*)(void*, void*, void*, void*, int, int, int);
+
+// thiscall renderer (skin, root matrix, transposed, format, root apart), ret 0x14.
+void __fastcall BonePaletteHook(std::uint8_t* renderer, void*, std::uint8_t* skin, void* root_matrix,
+    int transposed, int format, int root_apart)
+{
+    const auto original = reinterpret_cast<BonePalette>(g_bone_palette);
+    if (!g_palettes || skin == nullptr || static_cast<std::uint8_t>(transposed) != 1 || format != 3 ||
+        static_cast<std::uint8_t>(root_apart) != 1 || g_palette_entries == nullptr)
+    {
+        original(renderer, nullptr, skin, root_matrix, transposed, format, root_apart);
+        return;
+    }
+    const std::uint8_t* const clock = *reinterpret_cast<std::uint8_t* const*>(renderer + 0x618);
+    const std::uint32_t stamp = *reinterpret_cast<const std::uint32_t*>(clock + 0x3C);
+    if (*reinterpret_cast<std::uint32_t*>(skin + 0x18) == stamp) return;
+
+    int index = FindPalette(skin);
+    if (index < 0 && g_palette_count < kMaxPaletteEntries)
+    {
+        void* root = nullptr;
+        const int figure = FigureOfNode(*reinterpret_cast<std::uint8_t* const*>(skin + 0x10), &root);
+        if (figure > 0)
+        {
+            index = g_palette_count++;
+            PaletteEntry& entry = g_palette_entries[index];
+            entry.skin = skin;
+            entry.root = root;
+            entry.figure = figure;
+            entry.next = -1;
+            entry.computed_frame = 0;
+            entry.count = 0;
+            entry.vtable = *reinterpret_cast<const std::uintptr_t*>(skin);
+            std::uint32_t h = PaletteSlot(skin);
+            while (g_palette_hash[h] != 0) h = (h + 1) & (kPaletteHash - 1);
+            g_palette_hash[h] = index + 1;
+        }
+    }
+    const std::uint8_t* const data = *reinterpret_cast<std::uint8_t* const*>(skin + 0xC);
+    const std::uint32_t count = data != nullptr ? *reinterpret_cast<const std::uint32_t*>(data + 0x44) : 0;
+    PaletteEntry* const entry = index >= 0 ? &g_palette_entries[index] : nullptr;
+    if (entry != nullptr) entry->used_frame = g_job_frame;
+    if (entry != nullptr && (JobRoots()[entry->figure] != entry->root || entry->vtable != *reinterpret_cast<const std::uintptr_t*>(skin)))
+    {
+        void* root = nullptr;
+        entry->figure = FigureOfNode(*reinterpret_cast<std::uint8_t* const*>(skin + 0x10), &root);
+        entry->root = root;
+        entry->vtable = *reinterpret_cast<const std::uintptr_t*>(skin);
+        entry->computed_frame = 0;
+    }
+    if (entry == nullptr || entry->figure <= 0 || entry->computed_frame != g_job_frame || entry->count != count || count == 0 ||
+        JobRoots()[entry->figure] != entry->root || RootMoved(*entry))
+    {
+        ++g_palette_misses;
+        original(renderer, nullptr, skin, root_matrix, transposed, format, root_apart);
+        return;
+    }
+    ++g_palette_hits;
+
+    // From here as the game does it for these arguments.
+    *reinterpret_cast<std::uint32_t*>(skin + 0x18) = stamp;
+    auto& buffer = *reinterpret_cast<float**>(skin + 0x20);
+    auto& capacity = *reinterpret_cast<std::uint32_t*>(skin + 0x1C);
+    auto& stored_format = *reinterpret_cast<std::int32_t*>(skin + 0x24);
+    using Free = void(__cdecl*)(void*);
+    using Alloc = void*(__cdecl*)(std::uint32_t);
+    if (count > capacity || stored_format != format)
+    {
+        reinterpret_cast<Free>(game::Address(0x00769b50))(buffer);
+        buffer = static_cast<float*>(reinterpret_cast<Alloc>(game::Address(0x00769b30))(count * 48));
+        capacity = count;
+        stored_format = format;
+    }
+    // Root matrix: the caller's transform times the skin's root-to-skin
+    // inverse, kept at skin +0x28 as a 4x4.
+    Transform skin_root;
+    reinterpret_cast<void(__fastcall*)(void*, void*, Transform*)>(game::Address(0x00661890))(skin, nullptr, &skin_root);
+    Transform root_full;
+    reinterpret_cast<Transform*(__fastcall*)(void*, void*, Transform*, const Transform*)>(game::Address(0x006959d0))(
+        root_matrix, nullptr, &root_full, &skin_root);
+    bool nonuniform = ScaleFlag(skin_root.s);
+    auto& root_store = *reinterpret_cast<float**>(skin + 0x28);
+    if (root_store == nullptr)
+    {
+        root_store = static_cast<float*>(reinterpret_cast<Alloc>(game::Address(0x00769b30))(0x40));
+        root_store[3] = 0.0f;
+        root_store[7] = 0.0f;
+        root_store[11] = 0.0f;
+        root_store[15] = 1.0f;
+    }
+    reinterpret_cast<void(__cdecl*)(float*, const Transform*)>(game::Address(0x0065f0a0))(root_store, &root_full);
+    // The game also tests every bone's scale the same way; that test can
+    // never pass (below 0.99 and above 1.01), so it is left out.
+    if (g_scale_low > g_scale_high)
+    {
+        std::uint8_t* const* const bones = *reinterpret_cast<std::uint8_t* const* const*>(skin + 0x14);
+        for (std::uint32_t b = 0; b < count; ++b)
+            nonuniform = ScaleFlag(*reinterpret_cast<const float*>(bones[b] + 0x9C)) || nonuniform;
+    }
+    std::memcpy(buffer, entry->matrices.data(), count * 48);
+    // Perf runs: every 32nd hit, let the game compute the same palette and
+    // compare, which catches bones that moved after the figure jobs.
+    if (g_check_palettes && (++g_palette_sampled & 31) == 0)
+    {
+        *reinterpret_cast<std::uint32_t*>(skin + 0x18) = stamp - 1;
+        original(renderer, nullptr, skin, root_matrix, transposed, format, root_apart);
+        const float* const theirs = *reinterpret_cast<float* const*>(skin + 0x20);
+        float worst = 0.0f;
+        for (std::uint32_t i = 0; i < count * 12; ++i) worst = std::max(worst, std::fabs(theirs[i] - entry->matrices[i]));
+        ++g_palette_checks;
+        if (worst > 0.05f)
+        {
+            ++g_palette_bad;
+            if (g_palette_bad_logged < 12)
+            {
+                ++g_palette_bad_logged;
+                char line[160];
+                sprintf_s(line, "[palettes] stale palette: figure %d skin %p bones %u worst %.3f", entry->figure, skin, count, worst);
+                LogLine(std::wstring(line, line + std::strlen(line)));
+            }
+        }
+        return;
+    }
+    void* const state = *reinterpret_cast<void**>(renderer + 0x614);
+    reinterpret_cast<void(__fastcall*)(void*, void*, int)>((*reinterpret_cast<void***>(state))[0x104 / 4])(state, nullptr, nonuniform ? 1 : 0);
+}
+
+void UpdateItem(int i)
+{
+    t_job_figure = g_job_list[i];
+    t_listeners_deferred = false;
+    const FigureJob& job = g_jobs[g_job_list[i]];
+    if (job.root == nullptr || JobRoots()[g_job_list[i]] != job.root) return;
+    t_job_nodes = 0;
+    if (!SafeUpdate(job.root))
+    {
+        InterlockedIncrement(&g_job_faults);
+        return;
+    }
+    const int figure = g_job_list[i];
+    if (t_job_nodes != g_figure_nodes[figure])
+    {
+        if (g_figure_nodes[figure] != 0) g_props_changed[figure] = true;
+        g_figure_nodes[figure] = t_job_nodes;
+    }
+    if (g_palettes && g_figure_palettes[g_job_list[i]] >= 0) SafeComputePalettes(g_job_list[i], job.root);
+}
+
+void __cdecl AdvanceNow(int index, float seconds)
+{
+    void* const target = g_figure_advance;
+    __asm
+    {
+        push seconds
+        mov eax, index
+        call target
+        add esp, 4
+    }
+}
+
+void ReplayUpward(int lanes)
+{
+    // World-change listeners, then controllers, in the order each lane met
+    // them, then the bounds merges.
+    for (int lane = 0; lane <= lanes; ++lane)
+    {
+        // Spot check: the game's own listener code must give the same centre.
+        for (std::uint8_t* listener : g_listener_sample_lists[lane])
+        {
+            float mine[3];
+            std::memcpy(mine, listener + 0x1C, 12);
+            reinterpret_cast<void(__fastcall*)(void*)>(g_listener_method)(listener);
+            const float* const theirs = reinterpret_cast<const float*>(listener + 0x1C);
+            ++g_listener_checked;
+            if (std::fabs(mine[0] - theirs[0]) + std::fabs(mine[1] - theirs[1]) + std::fabs(mine[2] - theirs[2]) > 0.01f) ++g_listener_bad;
+        }
+        g_listener_sample_lists[lane].clear();
+        std::vector<void*>& listeners = g_notified_lists[lane];
+        using Notify = void(__fastcall*)(void*);
+        g_replay_listeners += static_cast<std::uint32_t>(listeners.size());
+        for (void* listener : listeners)
+            reinterpret_cast<Notify>((*reinterpret_cast<void***>(listener))[0x38 / sizeof(void*)])(listener);
+        listeners.clear();
+    }
+    for (int lane = 0; lane <= lanes; ++lane)
+    {
+        std::vector<ControllerCall>& calls = g_controller_lists[lane];
+        g_replay_controllers += static_cast<std::uint32_t>(calls.size());
+        for (const ControllerCall& call : calls)
+            reinterpret_cast<void(__fastcall*)(void*, void*, float, int)>(g_update_controllers)(call.node, nullptr, call.time, call.flag);
+        calls.clear();
+    }
+    for (int lane = 0; lane <= lanes; ++lane)
+    {
+        std::vector<void*>& list = g_upward_lists[lane];
+        g_replay_upward += static_cast<std::uint32_t>(list.size());
+        for (void* node : list) NodeUpdateUpwardHook(static_cast<std::uint8_t*>(node));
+        list.clear();
+    }
+}
+
+void FlushJobs()
+{
+    if (g_job_count == 0) return;
+    const int workers = g_job_faults == 0 ? std::min(WantedWorkers(), g_workers_started) : 0;
+    g_jobs_run += static_cast<std::uint32_t>(g_job_count);
+    {
+        probe::Scope scope(probe::kJobAnimate);
+        RunParallel(g_job_count, &AnimateItem, workers);
+    }
+    {
+        probe::Scope scope(probe::kJobReplay);
+        ReplayUpward(workers);
+    }
+    {
+        probe::Scope scope(probe::kJobAdvance);
+        for (int i = 0; i < g_job_count; ++i)
+        {
+            const FigureJob& job = g_jobs[g_job_list[i]];
+            if (job.advance && JobRoots()[g_job_list[i]] == job.anim_root) AdvanceNow(g_job_list[i], job.seconds);
+        }
+    }
+    if (g_palettes) PreparePalettes();
+    {
+        probe::Scope scope(probe::kJobUpdate);
+        RunParallel(g_job_count, &UpdateItem, g_world_update_hooked ? workers : 0);
+    }
+    {
+        probe::Scope scope(probe::kJobReplay);
+        ReplayUpward(workers);
+    }
+    // Something was attached or removed under a figure whose property rebuild
+    // was skipped this frame: rebuild it now, before anything draws.
+    for (int i = 0; i < g_job_count; ++i)
+    {
+        const int figure = g_job_list[i];
+        if (!g_props_changed[figure]) continue;
+        g_props_changed[figure] = false;
+        void* const root = JobRoots()[figure];
+        if (root == nullptr || g_props_skip_frame[figure] != g_frame_number) continue;
+        ++g_props_late;
+        reinterpret_cast<void(__fastcall*)(void*)>(g_update_properties)(root);
+    }
+    for (int i = 0; i < g_job_count; ++i) g_jobs[g_job_list[i]] = {};
+    g_job_count = 0;
+}
+
+// Placement: ECX root, EBX = &FigureRoots[index].
+int __cdecl DeferPlaceUpdate(void* const* slot, void* root)
+{
+    if (!g_jobs_open || root == nullptr) return 0;
+    const std::ptrdiff_t index = slot - JobRoots();
+    if (index <= 0 || index >= kMaxJobFigures || JobRoots()[index] != root) return 0;
+    JobFor(static_cast<int>(index)).root = root;
+    ++g_place_deferred;
+    return 1;
+}
+
+// At 0x471048, thiscall(float, bool), ret 8.
+__declspec(naked) void PlaceUpdateStub()
+{
+    __asm
+    {
+        pushad
+        push ecx
+        push ebx
+        call DeferPlaceUpdate
+        add esp, 8
+        test eax, eax
+        popad
+        jz run
+        ret 8
+    run:
+        jmp dword ptr [g_figure_world_update]
+    }
+}
+
+void __fastcall FigureAnimateHook(std::uint8_t* self)
+{
+    if (g_jobs_open)
+    {
+        const int index = *reinterpret_cast<const int*>(self + 0x10);
+        if (index > 0 && index < kMaxJobFigures && JobRoots()[index] != nullptr)
+        {
+            FigureJob& job = JobFor(index);
+            if (job.anim == nullptr || job.anim == self)
+            {
+                job.anim = self;
+                job.anim_root = JobRoots()[index];
+                return;
+            }
+        }
+    }
+    reinterpret_cast<Animate>(g_figure_animate)(self);
+}
+
+// The clock advance of a figure whose animation is still queued waits for it.
+int __cdecl DeferAdvance(int index, float seconds)
+{
+    if (!g_jobs_open || index <= 0 || index >= kMaxJobFigures || g_jobs[index].anim == nullptr) return 0;
+    g_jobs[index].advance = true;
+    g_jobs[index].seconds = seconds;
+    return 1;
+}
+
+void __fastcall ShowFigureHook(int index)
+{
+    if (g_jobs_open && index > 0 && index < kMaxJobFigures)
+    {
+        auto* const root = static_cast<std::uint8_t*>(JobRoots()[index]);
+        if (root == nullptr) return;
+        root[0x20] &= 0xFE;
+        JobFor(index).root = root;
+        return;
+    }
+    reinterpret_cast<void(__fastcall*)(int)>(g_show_figure)(index);
+}
+
+void __cdecl FlushBeforeSaddle()
+{
+    if (g_jobs_open) FlushJobs();
+}
+
+__declspec(naked) void SaddleAttachStub()
+{
+    __asm
+    {
+        pushad
+        call FlushBeforeSaddle
+        popad
+        jmp dword ptr [g_saddle_attach]
+    }
+}
+
+std::uint8_t* g_loop_end_flag{};
+
+void __cdecl CloseJobs()
+{
+    FlushJobs();
+    g_jobs_open = false;
+}
+
+// Re-creates `mov byte ptr [0x104b3e8], 0`; flags stay as the loop left them.
+__declspec(naked) void ObjectLoopEndStub()
+{
+    __asm
+    {
+        pushfd
+        pushad
+        call CloseJobs
+        mov eax, dword ptr [g_loop_end_flag]
+        mov byte ptr [eax], 0
+        popad
+        popfd
+        ret
+    }
+}
+
 void __cdecl ObjectLoopHook(int world_state)
 {
+    probe::Scope scope(probe::kObjectLoop);
+    g_game_thread = __readfsdword(0x24);
     g_bounds_deferring = true;
+    g_jobs_open = g_place_defer;
+    ++g_job_frame;
     reinterpret_cast<void(__cdecl*)(int)>(g_object_loop)(world_state);
+    CloseJobs();
     g_bounds_deferring = false;
     ReapplyHiddenFigures();
     for (int i = 0; i < g_deferred_count; ++i)
@@ -694,6 +1986,15 @@ __declspec(naked) void FigureAdvanceStub()
         pop eax
         test ecx, ecx
         jz skip
+        push eax
+        push dword ptr [esp + 8]
+        push eax
+        call DeferAdvance
+        add esp, 8
+        mov ecx, eax
+        pop eax
+        test ecx, ecx
+        jnz skip
         jmp dword ptr [g_figure_advance]
     skip:
         ret
@@ -770,6 +2071,7 @@ __declspec(naked) void PlaceFigureStub()
 
 void __fastcall FigureUpdateHook(std::uint8_t* self, void*, float time, int force)
 {
+    probe::Scope scope(probe::kFigureUpdate);
     BeginFigureFrame();
     const SkipEntry& slot = SkipSlot(self);
     // +0xED asks for an update whatever the animation is doing.
@@ -902,16 +2204,21 @@ private:
         const d3d_queue::Counters queue = d3d_queue::TakeCounters();
         g_d3d.draws += queue.draws;
         g_d3d.draw_triangles += queue.triangles;
-        sprintf_s(line, "pid=%lu live=%d syncs=%u waited=%u frames=%zu fps=%.1f p50=%.2f p95=%.2f p99=%.2f max=%.2f clock=%.4f advanced=%u skipped=%u updates=%u blocked=%u deferred=%u draws=%u tris=%u vsc=%u tf=%u rs=%u rt=%u vs=%u ss=%u offdraws=%u offtris=%u placed=%u noplace=%u\n",
+        sprintf_s(line, "pid=%lu live=%d syncs=%u waited=%u frames=%zu fps=%.1f p50=%.2f p95=%.2f p99=%.2f max=%.2f clock=%.4f advanced=%u skipped=%u updates=%u blocked=%u deferred=%u draws=%u tris=%u vsc=%u tf=%u rs=%u rt=%u vs=%u ss=%u offdraws=%u offtris=%u placed=%u noplace=%u pdefer=%u jobs=%u faults=%u props=%u/%u pal=%u/%u lchk=%u/%u rep=%u/%u/%u ochk=%u/%u pchk=%u/%u\n",
             GetCurrentProcessId(), d3d_queue::Enabled() ? 1 : 0, queue.syncs, queue.waited_syncs, samples_.size(), samples_.size() * 1000.0 / total_ms_,
             Percentile(0.50), Percentile(0.95), Percentile(0.99), samples_.back(), game_ms_ / total_ms_,
             g_lod_advanced, g_lod_skipped, g_lod_updates, g_lod_blocked, g_upward_deferred,
             g_d3d.draws, g_d3d.draw_triangles, g_d3d.vs_constants, g_d3d.transforms, g_d3d.render_states,
-            g_d3d.render_targets, g_d3d.vertex_shaders, g_d3d.streams, g_d3d.offscreen_draws, g_d3d.offscreen_triangles, g_lod_placed, g_lod_place_skipped);
+            g_d3d.render_targets, g_d3d.vertex_shaders, g_d3d.streams, g_d3d.offscreen_draws, g_d3d.offscreen_triangles, g_lod_placed, g_lod_place_skipped, g_place_deferred, g_jobs_run, static_cast<unsigned>(g_job_faults), g_props_skipped, g_props_late, g_palette_hits, g_palette_misses, g_listener_checked, g_listener_bad, g_replay_listeners, g_replay_controllers, g_replay_upward, g_object_checks, g_object_bad, g_palette_checks, g_palette_bad);
+        g_palette_checks = g_palette_bad = 0;
+        g_replay_listeners = g_replay_controllers = g_replay_upward = 0;
+        g_place_deferred = g_jobs_run = g_props_skipped = g_props_late = g_palette_hits = g_palette_misses = g_listener_checked = g_listener_bad = 0;
         g_lod_placed = g_lod_place_skipped = 0;
         g_d3d = {};
         g_lod_advanced = g_lod_skipped = g_lod_updates = g_lod_blocked = g_upward_deferred = 0;
         std::ofstream(GameDirectory() / L"btmod-perf.log", std::ios::app) << line;
+        probe::Flush(static_cast<std::uint32_t>(samples_.size()), GetCurrentProcessId());
+        WriteJobFaults();
         samples_.clear();
         total_ms_ = 0.0;
         game_ms_ = 0.0;
@@ -926,6 +2233,13 @@ private:
         while (file >> name >> value)
         {
             if (name == "d3d-thread") d3d_queue::SetEnabled(value == "on");
+            else if (name == "place-defer") g_place_defer = g_place_patched && value == "on";
+            else if (name == "props-skip") g_props_skip = value == "on";
+            else if (name == "object-cache") g_object_cache = value == "on";
+            else if (name == "sse-pixels") g_sse_pixels = value == "on";
+            else if (name == "bone-palettes") g_palettes = g_palettes_patched && value == "on";
+            else if (name == "figure-threads") { g_figure_threads = std::atoi(value.c_str()); StartWorkers(WantedWorkers()); }
+            else if (name == "sse-skin") g_sse_skin = g_sse_skin_patched && value == "on";
             else if (name == "lod-near") g_live_near = std::atoi(value.c_str());
             else if (name == "lod-visible") g_lod_visible = value == "on";
             else if (name == "offscreen-lod") g_offscreen_lod = value == "on";
@@ -948,9 +2262,14 @@ HRESULT __stdcall PresentHook(IDirect3DDevice9* device, const RECT* source, cons
     HWND window, const RGNDATA* dirty)
 {
     using Present = HRESULT(__stdcall*)(IDirect3DDevice9*, const RECT*, const RECT*, HWND, const RGNDATA*);
-    d3d_queue::BeforePresent(device);
-    const HRESULT result = reinterpret_cast<Present>(g_present)(device, source, destination, window, dirty);
+    HRESULT result;
+    {
+        probe::Scope scope(probe::kPresent);
+        d3d_queue::BeforePresent(device);
+        result = reinterpret_cast<Present>(g_present)(device, source, destination, window, dirty);
+    }
     g_frame_stats.OnFrame();
+    if (probe::g_enabled) probe::TraceFrame();
     if (!g_reported_device)
     {
         g_reported_device = true;
@@ -978,12 +2297,23 @@ namespace
 // Perf only: where a fault happened, for runs that exit without a crash report.
 LONG CALLBACK LogFault(EXCEPTION_POINTERS* info)
 {
-    if (info->ExceptionRecord->ExceptionCode != EXCEPTION_ACCESS_VIOLATION) return EXCEPTION_CONTINUE_SEARCH;
+    const DWORD code = info->ExceptionRecord->ExceptionCode;
+    if (code == 0xE06D7363 || code == 0x406D1388 || code == DBG_PRINTEXCEPTION_C || code == 0x4001000A ||
+        code == EXCEPTION_BREAKPOINT || code == EXCEPTION_SINGLE_STEP) return EXCEPTION_CONTINUE_SEARCH;
     static std::atomic<int> reported{};
-    if (reported.fetch_add(1) >= 3) return EXCEPTION_CONTINUE_SEARCH;
-    char line[1024]{};
-    int used = sprintf_s(line, "fault pid=%lu thread=%lu eip=%08lx addr=%08lx stack:", GetCurrentProcessId(), GetCurrentThreadId(),
-        info->ContextRecord->Eip, static_cast<unsigned long>(info->ExceptionRecord->ExceptionInformation[1]));
+    if (reported.fetch_add(1) >= 40) return EXCEPTION_CONTINUE_SEARCH;
+    HMODULE module{};
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+        reinterpret_cast<LPCWSTR>(static_cast<std::uintptr_t>(info->ContextRecord->Eip)), &module);
+    char module_name[MAX_PATH]{};
+    if (module != nullptr) GetModuleFileNameA(module, module_name, MAX_PATH);
+    const char* const slash = std::strrchr(module_name, 0x5C);
+    const char* const base_name = slash != nullptr ? slash + 1 : module_name;
+    char line[1200]{};
+    int used = sprintf_s(line, "fault pid=%lu thread=%lu code=%08lx eip=%08lx (%s+%lx) addr=%08lx stack:", GetCurrentProcessId(), GetCurrentThreadId(),
+        code, info->ContextRecord->Eip, base_name,
+        static_cast<unsigned long>(info->ContextRecord->Eip - reinterpret_cast<std::uintptr_t>(module)),
+        static_cast<unsigned long>(info->ExceptionRecord->ExceptionInformation[1]));
     const auto* const stack = reinterpret_cast<const std::uint32_t*>(info->ContextRecord->Esp);
     for (int i = 0; i < 48; ++i) used += sprintf_s(line + used, sizeof(line) - used, " %08x", stack[i]);
     std::ofstream(GameDirectory() / L"btmod-faults.log", std::ios::app) << line << "\n";
@@ -1049,6 +2379,43 @@ bool Install(LogFunction log, void** device_vtable)
         patcher.Hook(sym::ObjectLoop, &ObjectLoopHook, &g_object_loop);
         patcher.Hook(sym::NodeUpdateUpward, &NodeUpdateUpwardHook, &g_node_update_upward);
         ok = patcher.Commit() && ok;
+        if (settings.place_defer)
+        {
+            g_figure_world_update = reinterpret_cast<void*>(game::Address(sym::PlaceFigureUpdateCall.target));
+            g_loop_end_flag = reinterpret_cast<std::uint8_t*>(game::Address(0x0104b3e8));
+            g_listener_method = game::Address(0x006f7810);
+            g_keyframe_update = game::Address(0x006e0650);
+            g_check_listeners = settings.perf;
+            g_listener_enabled = reinterpret_cast<const std::uint8_t*>(game::Address(0x009a42f4));
+            g_figure_threads = settings.figure_threads;
+            static Patcher place("stability-jobs", log);
+            place.RedirectCall(sym::PlaceFigureUpdateCall, reinterpret_cast<const void*>(&PlaceUpdateStub));
+            place.Hook(sym::FigureAnimate, &FigureAnimateHook, &g_figure_animate);
+            place.Hook(sym::ShowFigure, &ShowFigureHook, &g_show_figure);
+            place.Hook(sym::SaddleAttach, &SaddleAttachStub, &g_saddle_attach);
+            place.CallFrom(sym::ObjectLoopEnd, reinterpret_cast<const void*>(&ObjectLoopEndStub));
+            place.Hook(sym::UpdateControllers, &UpdateControllersHook, &g_update_controllers);
+            g_update_properties = reinterpret_cast<void*>(game::Address(sym::PlaceFigurePropsCall.target));
+            place.RedirectCall(sym::PlaceFigurePropsCall, reinterpret_cast<const void*>(&PlacePropsStub));
+            g_place_patched = g_place_defer = settings.crowd_lod && place.Commit();
+            if (g_place_defer && settings.bone_palettes)
+            {
+                g_palette_entries = new PaletteEntry[kMaxPaletteEntries];
+                std::fill(std::begin(g_figure_palettes), std::end(g_figure_palettes), -1);
+                g_check_palettes = settings.perf;
+                g_scale_low = ReadOr<float>(game::Address(0x009676f8), 0.99f);
+                g_scale_high = ReadOr<float>(game::Address(0x007b24e4), 1.01f);
+                static Patcher palette("stability-palettes", log);
+                palette.Hook(sym::BonePalette, &BonePaletteHook, &g_bone_palette);
+                g_palettes_patched = g_palettes = palette.Commit();
+            }
+            else
+            {
+                g_palettes = false;
+            }
+            if (g_place_defer) StartWorkers(WantedWorkers());
+            ok = g_place_defer && ok;
+        }
     }
     g_crowd_lod_active = settings.crowd_lod;
     g_lod_visible = settings.lod_visible;
@@ -1075,7 +2442,16 @@ bool Install(LogFunction log, void** device_vtable)
         patcher.Hook(sym::NodeUpdateWorld, &NodeUpdateWorldSse, &g_node_update_world);
         patcher.Hook(sym::MatrixMulVector, &MatrixMulVectorSse, &g_replaced_originals[2]);
         patcher.Hook(sym::TransformMul, &TransformMulSse, &g_replaced_originals[3]);
-        ok = patcher.Commit() && ok;
+        g_world_update_hooked = patcher.Commit();
+        ok = g_world_update_hooked && ok;
+        static Patcher skin("stability-skin", log);
+        skin.Hook(sym::SoftwareSkin, &SoftwareSkinSse, &g_software_skin);
+        g_check_pixels = settings.perf;
+        skin.Hook(sym::PixelConvert, &PixelConvertChecked, &g_replaced_pixels);
+        g_check_objects = settings.perf;
+        skin.Hook(sym::ObjectLookup, &ObjectLookupStub, &g_replaced_lookup);
+        g_sse_skin_patched = skin.Commit();
+        g_sse_skin = g_sse_skin_patched;
     }
     if (settings.fps_cap > 0)
     {
@@ -1108,6 +2484,7 @@ bool Install(LogFunction log, void** device_vtable)
             patcher.HookExternal("IDirect3DDevice9::SetStreamSource", device_vtable[100], &CountStream, &g_d3d_stream);
         }
         ok = patcher.Commit() && ok;
+        probe::Install(log);
     }
     LogLine(std::wstring(L"[stability] packet-guard ") + (settings.packet_guard ? L"on" : L"off") +
         L", esc-guard " + (settings.esc_guard ? L"on" : L"off") + L", perf " + (settings.perf ? L"on" : L"off") +
