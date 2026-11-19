@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-07"
-       version="8"
-       name="The Dark Elves' Price"
+       version="9"
+       name="The Gnawing at the Root VII: The Dark Elves' Price"
        category="Journal"
        storyline="Realm Chronicles"
        design="lore"
