@@ -171,7 +171,13 @@ namespace DOL.GS.PacketHandler.Client.v168
             }
 
             if (player.ControlledBrain?.Body is GameNPC pet)
+            {
+                player.Out.SendNPCCreate(pet);
                 player.Out.SendPetWindow(pet, ePetWindowAction.Open, player.ControlledBrain.AggressionState, player.ControlledBrain.WalkState);
+                player.Out.SendNPCCreate(pet);
+                if (pet.Inventory != null)
+                    player.Out.SendLivingEquipmentUpdate(pet);
+            }
 
             static void CheckNearbyKeepAndMoveIfUnsafe(GamePlayer player)
             {
