@@ -3743,6 +3743,9 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "discord_guild_id", "Discord guild (server) ID", "")]
         public static string DISCORD_GUILD_ID;
 
+        [ServerProperty("blackthorn", "discord_support_channel_ids", "Comma-separated Discord channel IDs for automatic install-help replies. Empty means all channels in discord_guild_id.", "")]
+        public static string DISCORD_SUPPORT_CHANNEL_IDS;
+
         [ServerProperty("blackthorn", "discord_group_planner_enabled", "Enable the shared /btgrp Discord group planner in discord_guild_id", false)]
         public static bool DISCORD_GROUP_PLANNER_ENABLED;
         

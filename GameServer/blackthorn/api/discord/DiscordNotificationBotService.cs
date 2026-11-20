@@ -21,7 +21,7 @@ namespace DOL.GS
 {
     /// <summary>
     /// Dedicated Discord bot for notification routing and its administrative slash commands.
-    /// This client intentionally does not subscribe to message, planner, or component events.
+    /// This client subscribes to messages only for official-server install-help replies.
     /// </summary>
     public static class DiscordNotificationBotService
     {
@@ -30,6 +30,7 @@ namespace DOL.GS
         private static readonly SemaphoreSlim LifecycleGate = new(1, 1);
         private static readonly HttpClient DiscordRestClient = new();
         private const int MaxPendingNotificationMessages = 256;
+        private const int MaxProcessedSupportMessages = 1024;
         private const int KeepCaptureMessageFlags = (1 << 15) | (1 << 2);
         private const string DiscordApiBaseUrl = "https://discord.com/api/v10";
         private const string KeepHeraldUrl = "https://herald.blackthorn-daoc.com/keeps";
@@ -40,6 +41,10 @@ namespace DOL.GS
         private const string HouseRentThumbnailUrl = "https://blackthorn-daoc.com/houserent.webp";
         private const string OfflineMessageThumbnailUrl = "https://blackthorn-daoc.com/notification.webp";
         private static readonly Color ServerNotificationColor = new(255, 193, 7);
+        private static readonly Color SupportEmbedColor = new(54, 125, 196);
+        private const string SupportLauncherButtonId = "blackthorn_support:launcher";
+        private const string SupportAccountButtonId = "blackthorn_support:account";
+        private const string SupportIngameButtonId = "blackthorn_support:ingame";
 
         private static DiscordSocketClient _client;
         private static int _isInitialized;
@@ -53,8 +58,59 @@ namespace DOL.GS
         private static readonly object EpicBossKillLock = new();
         private static readonly Dictionary<ushort, long> ProcessedKeepCaptures = new();
         private static readonly object KeepCaptureLock = new();
+        private static readonly HashSet<ulong> ProcessedSupportMessages = new();
+        private static readonly object SupportMessageLock = new();
         private const long EpicBossDuplicateWindowMilliseconds = 10000;
         private const long KeepCaptureDuplicateWindowMilliseconds = 10000;
+        private static ulong _supportGuildId;
+        private static HashSet<ulong> _supportChannelIds;
+
+        private static readonly string[] SupportProblemTerms =
+        {
+            "error", "fehler", "failed", "failure", "problem", "issue", "crash", "crashed", "crashes",
+            "exception", "cannot", "can't", "cant", "couldn't", "couldnt", "won't", "wont",
+            "forgot", "lost", "invalid", "wrong", "unable", "not received",
+            "doesn't", "doesnt", "missing", "stuck", "not working", "not start", "not launch", "not open",
+            "black screen", "blackscreen", "startet nicht", "öffnet nicht", "oeffnet nicht", "kann nicht",
+            "installationsfehler", "installationsproblem"
+        };
+
+        private static readonly string[] SupportInstallTerms =
+        {
+            "install", "installation", "installer", "download", "patch", "patcher", "update",
+            "unzip", "extract", "installieren"
+        };
+
+        private static readonly string[] SupportStartupTerms =
+        {
+            "start", "startup", "launch", "launcher", "open", "connect", "client", "starten",
+            "startet", "öffnet", "oeffnet"
+        };
+
+        private static readonly string[] SupportAccountTerms =
+        {
+            "account", "account name", "username", "password", "login", "log in", "sign in",
+            "recovery", "recover", "reset", "email", "verification", "verified email", "recovery email"
+        };
+
+        private static readonly string[] SupportExplicitTerms =
+        {
+            "install problem", "installation problem", "install error", "installation error", "installer error",
+            "launcher problem", "launcher error", "can't install", "cannot install", "couldn't install",
+            "could not install", "install failed", "game won't start", "game wont start", "game can't start",
+            "game cant start", "game cannot start", "game doesn't start", "game doesnt start",
+            "game does not start", "game won't launch", "game wont launch", "game can't launch",
+            "game cant launch", "game cannot launch", "game doesn't launch", "game doesnt launch",
+            "game does not launch", "game not starting", "game not working", "game doesn't work",
+            "game doesnt work", "game does not work", "not launching", "not starting", "startet nicht",
+            "kann nicht starten", "kann nicht öffnen", "kann nicht oeffnen", "spiel startet nicht",
+            "forgot password", "forgot my password", "forgotten password", "password reset", "reset password",
+            "account recovery", "recover my account", "recover account", "lost account", "account not found",
+            "account doesn't exist", "account doesnt exist", "can't log in", "cannot log in", "can't login",
+            "cannot login", "can't sign in", "cannot sign in", "wrong password", "invalid password",
+            "reset code", "verification code", "recovery email", "no access to my account", "no access to the email",
+            "help with my account", "account help"
+        };
 
         private sealed class NotificationWorkItem
         {
@@ -120,11 +176,16 @@ namespace DOL.GS
                 }
 
                 DiscordNotificationRoutingService.Load();
+                ConfigureSupportMessageScope();
                 _cancellationTokenSource = new CancellationTokenSource();
+
+                GatewayIntents gatewayIntents = GatewayIntents.Guilds;
+                if (_supportGuildId != 0)
+                    gatewayIntents |= GatewayIntents.GuildMessages | GatewayIntents.MessageContent;
 
                 var config = new DiscordSocketConfig
                 {
-                    GatewayIntents = GatewayIntents.Guilds,
+                    GatewayIntents = gatewayIntents,
                     AlwaysDownloadUsers = false
                 };
 
@@ -133,6 +194,8 @@ namespace DOL.GS
                 client.Log += LogAsync;
                 client.Ready += ReadyAsync;
                 client.InteractionCreated += InteractionCreatedAsync;
+                if (_supportGuildId != 0)
+                    client.MessageReceived += SupportMessageReceivedAsync;
 
                 await client.LoginAsync(TokenType.Bot, Properties.DISCORD_NOTIFICATION_BOT_TOKEN)
                     .ConfigureAwait(false);
@@ -591,11 +654,247 @@ namespace DOL.GS
 
         private static async Task InteractionCreatedAsync(SocketInteraction interaction)
         {
+            if (interaction is SocketMessageComponent component)
+            {
+                await SupportComponentClickedAsync(component).ConfigureAwait(false);
+                return;
+            }
+
             if (interaction is not SocketSlashCommand command)
                 return;
 
             Log.Info($"Discord notification slash command received: /{command.Data.Name} guild={command.GuildId} channel={command.Channel?.Id}");
             await DiscordNotificationCommands.HandleSlashAsync(command).ConfigureAwait(false);
+        }
+
+        private static void ConfigureSupportMessageScope()
+        {
+            _supportGuildId = 0;
+            _supportChannelIds = null;
+
+            string configuredGuildId = Properties.DISCORD_GUILD_ID?.Trim();
+            if (!ulong.TryParse(configuredGuildId, out ulong guildId) || guildId == 0)
+            {
+                Log.Warn("Discord install-help replies are disabled because discord_guild_id is not a valid guild ID.");
+                return;
+            }
+
+            _supportGuildId = guildId;
+            string configuredChannelIds = Properties.DISCORD_SUPPORT_CHANNEL_IDS;
+            if (string.IsNullOrWhiteSpace(configuredChannelIds))
+            {
+                Log.Info($"Discord install-help replies enabled for guild {guildId} in all channels.");
+                return;
+            }
+
+            var channelIds = new HashSet<ulong>();
+            foreach (string configuredChannelId in configuredChannelIds.Split(
+                         ',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (ulong.TryParse(configuredChannelId, out ulong channelId) && channelId != 0)
+                {
+                    channelIds.Add(channelId);
+                    continue;
+                }
+
+                Log.Warn($"Ignoring invalid Discord support channel ID '{configuredChannelId}'.");
+            }
+
+            _supportChannelIds = channelIds;
+            if (channelIds.Count == 0)
+            {
+                Log.Warn("Discord install-help replies are disabled because discord_support_channel_ids contains no valid IDs.");
+                return;
+            }
+
+            Log.Info($"Discord install-help replies enabled for guild {guildId} in {channelIds.Count} configured channel(s).");
+        }
+
+        private static async Task SupportMessageReceivedAsync(SocketMessage message)
+        {
+            if (!IsSupportMessage(message) || !TryClaimSupportMessage(message.Id))
+                return;
+
+            try
+            {
+                await message.Channel.SendMessageAsync(
+                    embed: BuildInstallSupportEmbed(),
+                    components: BuildInstallSupportComponents(),
+                    allowedMentions: AllowedMentions.None,
+                    messageReference: new MessageReference(message.Id)).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                lock (SupportMessageLock)
+                    ProcessedSupportMessages.Remove(message.Id);
+
+                Log.Warn($"Failed to send Discord install-help reply for message {message.Id}: {exception.Message}");
+            }
+        }
+
+        private static async Task SupportComponentClickedAsync(SocketMessageComponent component)
+        {
+            if (!IsSupportComponent(component))
+                return;
+
+            string response = component.Data.CustomId switch
+            {
+                SupportLauncherButtonId => BuildLauncherSupportResponse(),
+                SupportAccountButtonId => BuildAccountSupportResponse(),
+                SupportIngameButtonId => BuildIngameSupportResponse(),
+                _ => null
+            };
+            if (response == null)
+                return;
+
+            try
+            {
+                await component.RespondAsync(
+                    text: response,
+                    ephemeral: true,
+                    allowedMentions: AllowedMentions.None).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                Log.Warn($"Failed to respond to Discord install-help button '{component.Data.CustomId}': {exception.Message}");
+            }
+        }
+
+        private static bool IsSupportMessage(SocketMessage message)
+        {
+            if (!IsInitialized || message == null || message.Author == null || message.Author.IsBot)
+                return false;
+
+            if (message.Channel is not SocketGuildChannel guildChannel || guildChannel.Guild.Id != _supportGuildId)
+                return false;
+
+            HashSet<ulong> channelIds = _supportChannelIds;
+            if (channelIds != null && !IsConfiguredSupportChannel(guildChannel, channelIds))
+                return false;
+
+            return IsInstallSupportRequest(message.Content);
+        }
+
+        private static bool IsConfiguredSupportChannel(SocketGuildChannel channel, HashSet<ulong> channelIds)
+        {
+            if (channelIds.Contains(channel.Id))
+                return true;
+
+            return channel is SocketThreadChannel threadChannel &&
+                   threadChannel.ParentChannel != null &&
+                   channelIds.Contains(threadChannel.ParentChannel.Id);
+        }
+
+        private static bool IsSupportComponent(SocketMessageComponent component)
+        {
+            if (!IsInitialized || !IsSupportButton(component.Data.CustomId) || component.GuildId != _supportGuildId)
+                return false;
+
+            if (component.Channel is not SocketGuildChannel guildChannel || guildChannel.Guild.Id != _supportGuildId)
+                return false;
+
+            HashSet<ulong> channelIds = _supportChannelIds;
+            return channelIds == null || IsConfiguredSupportChannel(guildChannel, channelIds);
+        }
+
+        private static bool IsSupportButton(string customId)
+        {
+            return string.Equals(customId, SupportLauncherButtonId, StringComparison.Ordinal) ||
+                   string.Equals(customId, SupportAccountButtonId, StringComparison.Ordinal) ||
+                   string.Equals(customId, SupportIngameButtonId, StringComparison.Ordinal);
+        }
+
+        internal static bool IsInstallSupportRequest(string content)
+        {
+            if (string.IsNullOrWhiteSpace(content))
+                return false;
+
+            if (ContainsAny(content, SupportExplicitTerms))
+                return true;
+
+            return ContainsAny(content, SupportProblemTerms) &&
+                   (ContainsAny(content, SupportInstallTerms) ||
+                    ContainsAny(content, SupportStartupTerms) ||
+                    ContainsAny(content, SupportAccountTerms));
+        }
+
+        private static bool ContainsAny(string value, string[] terms)
+        {
+            for (int i = 0; i < terms.Length; i++)
+            {
+                if (value.IndexOf(terms[i], StringComparison.OrdinalIgnoreCase) >= 0)
+                    return true;
+            }
+
+            return false;
+        }
+
+        private static bool TryClaimSupportMessage(ulong messageId)
+        {
+            lock (SupportMessageLock)
+            {
+                if (ProcessedSupportMessages.Count >= MaxProcessedSupportMessages)
+                    ProcessedSupportMessages.Clear();
+
+                return ProcessedSupportMessages.Add(messageId);
+            }
+        }
+
+        private static Discord.Embed BuildInstallSupportEmbed()
+        {
+            return new EmbedBuilder()
+                .WithTitle("It looks like you are having trouble running Blackthorn")
+                .WithDescription("Choose the category below that best matches your problem. I will show the relevant next steps.")
+                .WithColor(SupportEmbedColor)
+                .Build();
+        }
+
+        private static MessageComponent BuildInstallSupportComponents()
+        {
+            return new ComponentBuilder()
+                .WithButton("Launcher", SupportLauncherButtonId, ButtonStyle.Primary)
+                .WithButton("Account", SupportAccountButtonId, ButtonStyle.Primary)
+                .WithButton("Ingame Problem", SupportIngameButtonId, ButtonStyle.Secondary)
+                .Build();
+        }
+
+        private static string BuildLauncherSupportResponse()
+        {
+            return "**Launcher help**\n" +
+                   "1. Launcher installation\n" +
+                   "Do not install the launcher or game in `C:\\Program Files`, `C:\\Program Files (x86)`, `C:\\Windows`, " +
+                   "or another Windows protected folder. Use a writable folder such as `C:\\Blackthorn`.\n\n" +
+                   "2. Smart App Control (SAC)\n" +
+                   "Windows Smart App Control can block the launcher because it is not a verified program. " +
+                   "If SAC is the message you see, open Windows Security → App & browser control → Smart App Control settings " +
+                   "and turn it off. Only do this for the official Blackthorn launcher; turning SAC off reduces Windows protection.\n\n" +
+                   "3. Installation does not work\n" +
+                   "If installation, file verification, or repair fails, Windows Security or your antivirus may be blocking a file. " +
+                   "Check its quarantine or protection history, then add the launcher folder to its exclusions. " +
+                   "If the problem continues, try Companion display instead of Inside DAoC: " +
+                   "`Settings → Display → BTUI location`.";
+        }
+
+        private static string BuildAccountSupportResponse()
+        {
+            return "**Account help**\n" +
+                   "1. Forgot your password\n" +
+                   "Open the [Blackthorn account recovery page](https://blackthorn-daoc.com/account/forgotten-password). Enter your account name or verified email, " +
+                   "click Send Code, check your inbox and spam folder, then enter the six-digit code and a new password. " +
+                   "Click Confirm Reset. The code expires after 15 minutes.\n\n" +
+                   "2. Add or verify a recovery email\n" +
+                   "If you can still log in, complete the recovery-email verification shown by the launcher. " +
+                   "Enter your email, click Send Code, and then enter the code and click Verify. A verified email is required for automatic password recovery.\n\n" +
+                   "3. You no longer have access to the email\n" +
+                   "Automatic recovery cannot be completed without access to the verified recovery email. Contact support for help. " +
+                   "Never post your password or a recovery code in Discord.";
+        }
+
+        private static string BuildIngameSupportResponse()
+        {
+            return "**In-game problem**\n" +
+                   "Please create a [bug report in the Blackthorn forum](https://blackthorn-daoc.com/forum?forum=102). " +
+                   "Include a clear description of the problem and any relevant error messages or screenshots so our team can investigate it.";
         }
 
         private static Channel<NotificationWorkItem> CreateNotificationQueue()
