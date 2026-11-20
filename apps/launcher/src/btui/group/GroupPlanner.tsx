@@ -42,6 +42,9 @@ export interface PlannerPosting {
   minLevel: number;
   maxLevel: number;
   startTime: string;
+  endTime?: string | null;
+  notes?: string;
+  discordName?: string;
   isOwner: boolean;
   leaderOnline: boolean;
   roles: PlannerRole[];

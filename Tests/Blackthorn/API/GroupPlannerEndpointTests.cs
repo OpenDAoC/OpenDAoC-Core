@@ -149,6 +149,34 @@ public sealed class GroupPlannerEndpointTests
     }
 
     [Test]
+    public async Task OptionalDetailsAndEndTime_AreStoredAndReturnedOnPlannerListings()
+    {
+        await using var host = await ApiEndpointTestHost.StartAsync();
+        string leader = AddPlayer(host, "leader");
+        var start = DateTimeOffset.UtcNow.AddDays(2);
+        var end = start.AddHours(3);
+        var created = await Send(host, leader, new
+        {
+            action = "create", characterId = "leader-char", objective = "Friday dungeon group", activityType = 2,
+            minLevel = 20, maxLevel = 40, startTime = start, endTime = end,
+            notes = "Bring speed and resistance potions.", discordName = "@leader_name",
+            roles = new[] { new { role = 0, countNeeded = 2 } }
+        });
+        ClassicAssert.IsTrue((bool)created["success"], created.ToString());
+
+        var stored = host.Database.FindObjectByKey<DbLfgPosting>((string)created["postingId"]);
+        ClassicAssert.AreEqual("Bring speed and resistance potions.", stored.Notes);
+        ClassicAssert.AreEqual("leader_name", stored.DiscordName);
+        Assert.That(stored.EndTime, Is.EqualTo(end.UtcDateTime).Within(TimeSpan.FromSeconds(1)));
+
+        var posting = await GetPlan(host, leader);
+        ClassicAssert.AreEqual("Bring speed and resistance potions.", (string)posting["notes"]);
+        ClassicAssert.AreEqual("leader_name", (string)posting["discordName"]);
+        var returnedEnd = DateTimeOffset.Parse((string)posting["endTime"]);
+        Assert.That(returnedEnd.UtcDateTime, Is.EqualTo(end.UtcDateTime).Within(TimeSpan.FromSeconds(1)));
+    }
+
+    [Test]
     public async Task OfflineWorkflow_SharesLegacyLfgTables_AndProtectsOwnershipAndCapacity()
     {
         await using var host = await ApiEndpointTestHost.StartAsync();

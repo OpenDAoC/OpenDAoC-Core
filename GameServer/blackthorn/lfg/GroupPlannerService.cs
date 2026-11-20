@@ -232,6 +232,10 @@ public static partial class GroupPlannerService
                 leaderClassId = leaderClassId, leaderClassName = leaderClassId > 0 ? ClassName(leaderClassId) : null,
                 realm = posting.DBPosting.Realm, activity = posting.ActivityType.ToString(), activityCategory = ActivityCategory(posting.ActivityType), minLevel = posting.DBPosting.MinLevel,
                 maxLevel = posting.DBPosting.MaxLevel, startTime = new DateTimeOffset(DateTime.SpecifyKind(posting.DBPosting.StartTime, DateTimeKind.Utc)),
+                endTime = posting.DBPosting.EndTime > DateTime.MinValue
+                    ? new DateTimeOffset(DateTime.SpecifyKind(posting.DBPosting.EndTime, DateTimeKind.Utc))
+                    : (DateTimeOffset?)null,
+                notes = posting.DBPosting.Notes ?? "", discordName = posting.DBPosting.DiscordName ?? "",
                 isOwner = isOwner, leaderOnline = posting.IsOnline(), code = posting.DBPosting.ExternalCode
             };
             foreach (var role in posting.Roles)
@@ -465,6 +469,9 @@ public sealed class PlannerPosting
     public int minLevel { get; set; }
     public int maxLevel { get; set; }
     public DateTimeOffset startTime { get; set; }
+    public DateTimeOffset? endTime { get; set; }
+    public string notes { get; set; }
+    public string discordName { get; set; }
     public bool isOwner { get; set; }
     public bool leaderOnline { get; set; }
     public List<PlannerRole> roles { get; set; } = new();
