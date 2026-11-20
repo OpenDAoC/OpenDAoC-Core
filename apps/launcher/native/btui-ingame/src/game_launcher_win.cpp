@@ -817,6 +817,8 @@ void patch_stats_panel(HANDLE process) {
         start_exports.emplace_back(bt_stats_panel::kCharacterSelectStartExport);
     if (environment_value(L"BT_LAUNCHER_LEGACY_ICONS") == L"1")
         start_exports.emplace_back(bt_stats_panel::kLegacyIconsStartExport);
+    if (environment_value(L"BT_LAUNCHER_WEATHER") == L"1")
+        start_exports.emplace_back(bt_stats_panel::kWeatherStartExport);
     if (start_exports.empty()) return;
     std::wstring path(MAX_PATH, L'\0');
     const DWORD length = GetModuleFileNameW(nullptr, path.data(), MAX_PATH);

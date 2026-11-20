@@ -723,7 +723,9 @@ namespace DOL.GS.PacketHandler
         void SendDebugMessage(string format, params object[] parameters);
         void SendDebugPopupMessage(string format, params object[] parameters);
         void SendEmblemDialogue();
-        void SendWeather(uint x, uint width, ushort speed, ushort fogdiffusion, ushort intensity);
+        /// <param name="effects">Blackthorn weather effects, in the packet's spare last short: high byte the
+        /// fog bank level (0..255), low byte the lightning seed (0 = no lightning). The stock client ignores it.</param>
+        void SendWeather(uint x, uint width, ushort speed, ushort fogdiffusion, ushort intensity, ushort effects = 0);
         void SendPlayerModelTypeChange(GamePlayer player, byte modelType);
         void SendObjectDelete(GameObject obj);
         void SendObjectDelete(ushort oid);

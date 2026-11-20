@@ -17596,6 +17596,7 @@ namespace DOL.GS
 		{
 			base.OnZoneChanged(oldZone, newZone);
 			SpellCrafting.HandleZoneChanged(this, oldZone, newZone);
+			GameServer.Instance?.WorldManager?.WeatherManager?.OnPlayerZoneChanged(this, oldZone, newZone);
 
 			if (Client?.Account?.PrivLevel > (int) ePrivLevel.Player && newZone != null &&
 				ServerProperties.Properties.SERVER_LOS_ENABLED && !ServerLineOfSight.HasZoneGeometry(newZone))

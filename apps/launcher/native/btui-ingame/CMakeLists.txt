@@ -157,13 +157,15 @@ if(WIN32 AND BTUI_BUILD_BRIDGE)
         src/btmod/tree_menu_win.cpp
         src/btmod/stability_win.cpp
         src/btmod/d3d_queue_win.cpp
+        src/btmod/weather_win.cpp
+        src/btmod/weather_audio_win.cpp
         src/btmod/probe_win.cpp
     )
     target_include_directories(btmod_core PUBLIC include)
     target_compile_definitions(btmod_core PRIVATE
         WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE
     )
-    target_link_libraries(btmod_core PUBLIC minhook d3d9 user32 gdi32 comctl32 synchronization)
+    target_link_libraries(btmod_core PUBLIC minhook d3d9 user32 gdi32 comctl32 winmm synchronization)
 
     # Launcher runtime patches: the resizable Stats panel and the character
     # select patch (fitted layout, rested bars). Shipped in the in-game UI

@@ -809,7 +809,9 @@ async function registerServiceCommands(): Promise<void> {
         path.join(app.getAppPath(), "dist"),
         console,
         // The paper doll's 3D figure reads the game's own files (figure-assets/router.ts).
-        new FigureAssetRouter(async () => (await handlers.getConfig()).gamePath),
+        new FigureAssetRouter(
+          async () => (await handlers.getConfig()).gamePath,
+        ),
       );
       cefUiOrigin = await cefUiServer.start();
     }
@@ -1888,6 +1890,7 @@ async function registerServiceCommands(): Promise<void> {
         clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
         statsPanelScaleEnabled: config.uiOptions.statsPanelScaleEnabled,
         legacyIconsEnabled: config.uiOptions.legacyIconsEnabled,
+        weatherEffectsEnabled: config.uiOptions.weatherEffectsEnabled,
       }),
     );
     setManagedGameActivity(true);

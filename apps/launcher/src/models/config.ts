@@ -311,6 +311,9 @@ export interface UiOptions extends BtuiRendererOptions {
   /** Draw spell and style icons the Shrouded Isles way (borders painted into
    * each picture) from the next game start. */
   legacyIconsEnabled?: boolean;
+  /** Heavy rain, snow, storm haze, lightning and thunder in DAoC's storms,
+   * from the next game start. */
+  weatherEffectsEnabled?: boolean;
 }
 
 export interface FloatingUiPosition {

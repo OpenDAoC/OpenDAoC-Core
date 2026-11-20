@@ -284,5 +284,43 @@ inline constexpr DataSymbol SpellTable{"SpellTable", 0x0115a430U};
 // styles.csv rows by style id 1..999, 0x68 bytes: name char[64], icons.csv row +0x40
 inline constexpr DataSymbol StyleTable{"StyleTable", 0x01405db0U};
 
+// native UI draw 0x4cf18f begins the UI scene: the world is drawn, its depth buffer still bound
+inline constexpr CallSiteSymbol UiSceneBeginCall{"UiSceneBeginCall", 0x004cf19aU, 0x00575ff7U, {0xe8, 0x58, 0x6e, 0x0a, 0x00}, 5};
+
+// sky manager; weather is off while it is null
+inline constexpr DataSymbol SkyRoot{"SkyRoot", 0x01495950U};
+
+// 3 and 4: no weather (0x5895d7)
+inline constexpr DataSymbol SkyMode{"SkyMode", 0x01495824U};
+
+// sky object: weather +0x2c (on +0x2c, front +0x30, width +0x34, speed +0x38, intensity +0x3c, ramp +0x40), climate +0x48, storm +0x1a2c, fog +0x1a34, rain +0x1a38, snow +0x1a3c
+inline constexpr DataSymbol SkyPrimary{"SkyPrimary", 0x01495954U};
+
+// second sky object, same layout
+inline constexpr DataSymbol SkySecondary{"SkySecondary", 0x01495958U};
+
+// sends one TCP packet; 0xAF is a typed command (payload byte 0, then the line, '&' for '/')
+using SendTcpFn = unsigned(__cdecl*)(const unsigned char* payload, unsigned opcode, unsigned length, unsigned param);
+inline constexpr FunctionSymbol SendTcp{"SendTcp", 0x0042828eU, {0x55, 0x8b, 0xec, 0xb8, 0x20, 0x11, 0x00, 0x00}, 8};
+
+// 0x92 Weather handler, payload in ESI after the byteswap 0x428a4d (fields +0 x, +4 width, +8 fog, +10 speed, +12 intensity swapped; +14 left in network order)
+inline constexpr FunctionSymbol WeatherPacket{"WeatherPacket", 0x00412b3fU, {0x55, 0x8b, 0xec, 0x83, 0xec, 0x14}, 6};
+
+// game time of day in seconds (float, wraps at 86400; day 6..18 h); rate at 0x999498
+inline constexpr DataSymbol GameClock{"GameClock", 0x00999494U};
+
+// the sun, an NiDirectionalLight: world direction the light travels +0x110, diffuse colour +0xf4
+inline constexpr DataSymbol SunLight{"SunLight", 0x020892c8U};
+
+// lighting block: fog colour, start, end, ambient, sun
+inline constexpr DataSymbol Lighting{"Lighting", 0x00f50b58U};
+
+// client line of sight between two world points (render space, up is -z); returns a bool in AL (mask 0xFF): 1 = clear, 0 = blocked or no scene; used for the server's 0xD0 CheckLOS
+using LineOfSightFn = int(__cdecl*)(float x1, float y1, float z1, float x2, float y2, float z2);
+inline constexpr FunctionSymbol LineOfSight{"LineOfSight", 0x00465b4bU, {0x55, 0x8b, 0xec, 0x83, 0xec, 0x0c}, 6};
+
+// the scene picker LineOfSight uses (null: no zone loaded)
+inline constexpr DataSymbol LosPicker{"LosPicker", 0x00c92efcU};
+
 }  // namespace sym
 }  // namespace btmod::game1127

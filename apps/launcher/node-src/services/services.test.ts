@@ -488,6 +488,7 @@ test("config normalization supplies Rust-compatible defaults and saves atomicall
   assert.equal(config.uiOptions.clipboardPasteEnabled, true);
   assert.equal(config.uiOptions.statsPanelScaleEnabled, true);
   assert.equal(config.uiOptions.legacyIconsEnabled, false);
+  assert.equal(config.uiOptions.weatherEffectsEnabled, true);
   assert.deepEqual(config.uiOptions.btuiDisplayMode, { mode: "inGame" });
   assert.deepEqual(config.keyBindings, { good: "F1" });
   await store.save(config);

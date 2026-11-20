@@ -4,6 +4,7 @@ import {
   CHARACTER_SELECT_START_EXPORT,
   LEGACY_ICONS_START_EXPORT,
   STATS_PANEL_START_EXPORT,
+  WEATHER_START_EXPORT,
 } from "../native/stats-panel-patch.ts";
 
 // btui_stats_panel.dll carries the launcher runtime patches that need code in
@@ -16,6 +17,10 @@ import {
 //   BT_LAUNCHER_DISABLE_CHARACTER_SELECT=1 turns it off.
 // - Legacy icons (Shrouded Isles spell and style icons with their borders
 //   painted in): the player's setting decides, off by default.
+// - Weather effects (heavy rain, snow, storm haze, lightning and thunder):
+//   the player's setting decides, on by default. They draw through the Stats
+//   panel's D3D worker, so they need the panel on too;
+//   BT_LAUNCHER_DISABLE_WEATHER=1 turns them off.
 // The switches are for recovery or comparison with the stock client.
 // BTUI_STATS_PANEL_DEV_DLL points at a locally built DLL instead of the
 // runtime's. Changes apply at the next start.
@@ -31,6 +36,17 @@ export function statsPanelScaleAllowed(
   );
 }
 
+export function weatherEffectsAllowed(
+  settings: RuntimePatchSettings,
+  environment: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return (
+    settings.weatherEffectsEnabled !== false &&
+    environment.BT_LAUNCHER_DISABLE_WEATHER !== "1" &&
+    statsPanelScaleAllowed(settings.statsPanelScaleEnabled, environment)
+  );
+}
+
 export function characterSelectPatchAllowed(
   environment: NodeJS.ProcessEnv = process.env,
 ): boolean {
@@ -41,6 +57,7 @@ export function characterSelectPatchAllowed(
 export interface RuntimePatchSettings {
   statsPanelScaleEnabled?: boolean;
   legacyIconsEnabled?: boolean;
+  weatherEffectsEnabled?: boolean;
 }
 
 /** The DLL's start exports for the runtime patches that are on. */
@@ -52,8 +69,15 @@ export function statsPanelStartExports(
     ...(statsPanelScaleAllowed(settings.statsPanelScaleEnabled, environment)
       ? [STATS_PANEL_START_EXPORT]
       : []),
-    ...(characterSelectPatchAllowed(environment) ? [CHARACTER_SELECT_START_EXPORT] : []),
-    ...(settings.legacyIconsEnabled === true ? [LEGACY_ICONS_START_EXPORT] : []),
+    ...(characterSelectPatchAllowed(environment)
+      ? [CHARACTER_SELECT_START_EXPORT]
+      : []),
+    ...(settings.legacyIconsEnabled === true
+      ? [LEGACY_ICONS_START_EXPORT]
+      : []),
+    ...(weatherEffectsAllowed(settings, environment)
+      ? [WEATHER_START_EXPORT]
+      : []),
   ];
 }
 

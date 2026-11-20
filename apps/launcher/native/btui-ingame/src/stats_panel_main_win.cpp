@@ -10,12 +10,16 @@
 //   rested bar under each character (character_select_win.cpp).
 // - BtuiStartLegacyIcons: Shrouded Isles spell and style icons, borders
 //   painted in, instead of composed ones (legacy_icons_win.cpp).
+// - BtuiStartWeather: heavy rain, snow, storm haze, lightning and thunder in
+//   the server's storms (btmod/weather_win.cpp); draws through the D3D worker
+//   BtuiStartStatsPanel starts.
 #include "character_select_win.h"
 #include "legacy_icons_win.h"
 #include "stats_window_scale_win.h"
 
 #include "btmod/d3d_queue.h"
 #include "btmod/stability.h"
+#include "btmod/weather.h"
 
 #include <windows.h>
 
@@ -166,6 +170,22 @@ extern "C" __declspec(dllexport) void WINAPI BtuiStartLegacyIcons()
     static std::atomic_bool started{};
     if (started.exchange(true)) return;
     btui::legacy_icons::Install(&Log);
+}
+
+// Called once by the launcher's entry hook, on the game's main thread before
+// its own startup code runs. Hooks the UI scene begin; drawing starts once the
+// Stats panel's D3D worker has the device.
+extern "C" __declspec(dllexport) void WINAPI BtuiStartWeather()
+{
+    static std::atomic_bool started{};
+    if (started.exchange(true)) return;
+    const MH_STATUS status = MH_Initialize();
+    if (status != MH_OK && status != MH_ERROR_ALREADY_INITIALIZED)
+    {
+        Log(L"Weather: MinHook unavailable.");
+        return;
+    }
+    btmod::weather::Install(&Log);
 }
 
 BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID)
