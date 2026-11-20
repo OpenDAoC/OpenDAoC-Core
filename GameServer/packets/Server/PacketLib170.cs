@@ -193,6 +193,7 @@ namespace DOL.GS.PacketHandler
 
 		public override void SendKeepComponentHookPoint(IGameKeepComponent component, int selectedHookPointIndex)
 		{
+			m_gameClient.ActiveKeepHookPointComponent = component;
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.KeepComponentHookpointUpdate)))
 			{
 				pak.WriteShort((ushort)component.Keep.KeepID);
@@ -214,6 +215,7 @@ namespace DOL.GS.PacketHandler
 
 		public override void SendClearKeepComponentHookPoint(IGameKeepComponent component, int selectedHookPointIndex)
 		{
+			m_gameClient.ActiveKeepHookPointComponent = null;
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.KeepComponentHookpointUpdate)))
 			{
 				pak.WriteShort((ushort)component.Keep.KeepID);

@@ -9702,6 +9702,7 @@ namespace DOL.GS
             if (regionID != CurrentRegionID)
             {
                 CurrentRegionID = regionID;
+                Client.ActiveKeepHookPointComponent = null;
                 Out.SendRegionChanged();
                 return true;
             }

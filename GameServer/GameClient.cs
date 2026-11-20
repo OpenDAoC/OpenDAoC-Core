@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.Logging;
@@ -120,6 +121,7 @@ namespace DOL.GS
                     field.Delete();
                 }
 
+                ActiveKeepHookPointComponent = null;
                 field = value;
                 GameEventMgr.Notify(GameClientEvent.PlayerLoaded, this); // Seems not right.
             }
@@ -141,6 +143,7 @@ namespace DOL.GS
         public virtual long UdpPingTime { get; set; } = GameLoop.GameLoopTime;
         public bool UdpConfirm { get; set; }
         public IPacketLib Out { get; set; }
+        internal IGameKeepComponent ActiveKeepHookPointComponent { get; set; }
         public PacketProcessor PacketProcessor { get; set; }
         public eClientVersion Version { get; set; } = eClientVersion.VersionNotChecked;
         public IClientEncryption Encryption { get; set; } = NoClientEncryption.Instance; // Set once, at the version reply.

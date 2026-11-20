@@ -20,7 +20,13 @@ namespace DOL.GS.PacketHandler.Client.v168
 			if (responce == 0x00)//show info
 				client.Out.SendKeepComponentInteract(((GameKeepComponent)keep.KeepComponents[wallId]));
 			else if (responce == 0x01)// click on hookpoint button
-				client.Out.SendKeepComponentHookPoint(((GameKeepComponent)keep.KeepComponents[wallId]), HPindex);
+			{
+				GameKeepComponent component = (GameKeepComponent)keep.KeepComponents[wallId];
+				if (ReferenceEquals(client.ActiveKeepHookPointComponent, component))
+					client.Out.SendClearKeepComponentHookPoint(component, 0);
+				else
+					client.Out.SendKeepComponentHookPoint(component, HPindex);
+			}
 			else if (responce == 0x02)//select an hookpoint
 			{
 				GameKeepComponent hp = keep.KeepComponents[wallId];
