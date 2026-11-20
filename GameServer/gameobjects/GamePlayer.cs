@@ -9682,7 +9682,12 @@ namespace DOL.GS
                     if (CurrentRegionID == OldThidranki.RegionId || regionID == OldThidranki.RegionId || rgn.IsCapitalCity)
                         CommandNpcRelease(true);
                     else if (ControlledBrain.Body != null)
-                        ControlledBrain.Body.MoveToRegionPreservingState(regionID, x, y, z, heading);
+                    {
+                        if (EffectListService.GetEffectOnTarget(ControlledBrain.Body, eEffect.Charm, eSpellType.Charm) != null)
+                            CommandNpcRelease(true);
+                        else
+                            ControlledBrain.Body.MoveToRegionPreservingState(regionID, x, y, z, heading);
+                    }
                 }
             }
             else
