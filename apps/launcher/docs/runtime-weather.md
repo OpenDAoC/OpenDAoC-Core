@@ -1,0 +1,244 @@
+# Weather effects (btmod weather)
+
+Bigger weather in the server's own storms, inspired by WoW Forever's weather and fog update:
+heavy rain, snow and blizzards, storm haze that cuts visibility, lightning with thunder, and a
+volumetric-style fog with sun shafts. Launcher setting **Settings > Gameplay > Weather > Storm
+effects** (on by default; it needs the resizable Stats panel, whose D3D worker it draws through).
+`BT_LAUNCHER_DISABLE_WEATHER=1` turns it off.
+
+Code: `native/btui-ingame/include/btmod/weather.h`, `src/btmod/weather_win.cpp`,
+`src/btmod/weather_audio_win.cpp`; export `BtuiStartWeather` in `btui_stats_panel.dll`.
+
+## Where the numbers come from
+
+The server's 0x92 Weather packet (x, width, fog ramp, speed, intensity) is handled at 0x412b3f and
+stored in both sky objects (`[0x1495954]`, `[0x1495958]`) at +0x2c: on +0x2c, front +0x30,
+width +0x34, speed +0x38, intensity +0x3c, ramp +0x40. Each frame the client computes, at the
+player (0x58e6xx, 0x598252, 0x5982e1): storm +0x1a2c, fog +0x1a34, rain +0x1a38, snow +0x1a3c.
+Climate +0x48 picks rain or snow: 41..60 rain, 31..40 a mix, 30 or less snow, 70+ none. Weather is
+off while `[0x1495950]` is null or mode `[0x1495824]` is 3 or 4. Fog colour is the first three
+floats of the lighting block 0xf50b58. All of this was read live in a storm (rain 1.2 at intensity
+120, climate 40 at Cotswold and Mularn).
+
+## How it draws
+
+The native UI draw 0x4cf18f calls the UI scene begin 0x575ff7 at 0x4cf19a. That call is
+redirected: the world is finished, its depth buffer still bound. On the game thread the feature
+eases the storm amounts, schedules lightning and thunder, snapshots the world's view and
+projection (d3d_queue tracks them in its SetTransform hook) and records
+`SetClipPlane(d3d_queue::kTagBase | slot)`. d3d_queue runs the tag handler where the call lands in
+the stream, on its worker, so all drawing uses the real device between the world and the UI. A
+D3DSBT_ALL state block is captured and applied around it.
+
+Fog uses the world's real depth. The game's depth surface is swapped for an INTZ depth texture
+(d3d_queue::RedirectDepth: every SetDepthStencilSurface of the game's surface binds the readable
+one), so one ps_2_b pass turns each pixel back into a world position and applies exponential height
+fog: an even haze (mist, the storm's rain or snow) plus banks lying in low ground (dawn fog, the
+server's fog band), integrated exactly along the ray, broken up by world-anchored drifting noise and
+brighter toward the sun. Fog starts ~380 units out, so your own character stays clear. Its colour
+starts from the game's FOGCOLOR, which the game keeps matched to the sky. Blended draws that write no
+depth (name plates, terrain where two zones meet) are recorded a second time into depth only (no
+colour, alpha tested at 0x10: at half, plate letter edges kept the depth behind them and the fog cut
+them jagged), with the five render states that changes saved and restored exactly by a
+state block on the device thread (kSaveStatesTag / kRestoreStatesTag). The world fades fully into
+the fog over the last seventh of the draw distance, so the storm's short draw distance shows no edge.
+Needs INTZ and a back buffer without multisampling; otherwise fog is off.
+
+Dead ends, kept here so nobody retries them: camera-facing sheets band where they cut the terrain;
+forcing the game's table fog (it runs vertex fog) burns multi-pass terrain white; treating
+"shaderless rigid parts" as name plates also caught terrain and alpha-tested it away; restoring
+render states to guessed defaults breaks states the game set once before the hooks.
+
+The weather pass's tag is held until the interface really starts drawing (the first draw with no depth
+test under the interface's camera, a view near the origin; or Present), with any clip-plane calls after it (BTUI's draw tag) held in order behind it: the
+game still draws some world after the UI scene begins (lit ground under items, glow sprites), and that
+showed as unsnowed, unfogged squares.
+
+Passes, in order: storm gloom (multiply), wet ground and settled snow, fog, sun shafts (three half-size passes: a mask of
+open-sky pixels glowing by closeness to the sun, so buildings, hills and trees cut it; a long radial
+blur toward the sun, dithered per pixel against banding; a short second blur; added warm, strongest
+with a low sun and in fog; still drawn with the sun up to about a screen off the edge, fading), lightning bolt, rain streaks (camera-wrapped box, wind
+slant, ~1.6 px wide), snow flakes, flash. The sun is the game's NiDirectionalLight at 0x20892c8
+(world direction +0x110, colour +0xf4). Some world frames have no interface pass; those draw at
+Present instead, or the effects blink, but only when the world was drawn that frame (the game also
+re-presents frames without redrawing them). Every state btmod changes is tagged thread-locally
+(d3d_queue::SetExternalDraw) so it is never mistaken for the game's. The world camera is captured only while the back buffer is
+the render target (shadow and portrait passes have world cameras too).
+
+Climate comes from zones.dat `temperature=` per zone (default 40 = rain; 30 or less = snow; e.g.
+Raumarik 33, Uppland 30, Kaldrheim 15). Snow needs a cold zone.
+
+Sound: one 22 kHz waveOut stream, synthesised rain, wind and thunder (crack when close, delay
+grows with distance). The device is opened only once there is weather.
+
+## Wet ground
+
+Rain wets the ground over ~25 s and it dries over ~2 minutes after (eased on the game thread from
+the rain amount, so it lingers once a storm passes). One full-screen pass before the fog: normals
+from the depth buffer (each pixel's world position against its neighbours, taking the side that
+crosses no edge), so only surfaces facing up (terrain, roads, roofs, crate tops) take it. They darken
+evenly and pick up a sky sheen at low angles, and the sun glints off it once the rain stops. (Noise
+puddles were tried and looked like ugly patches; left out.) Blend
+ONE / SRCALPHA: one multiply and one add. No measurable cost.
+
+## Settled snow
+
+In the same pass: snow settles over ~45 s of snowfall and melts over ~4 minutes after. It is thick:
+anything facing even somewhat up (smoothstep 0.1..0.4 of the normal against world up) is buried at
+90%, so the game's big terrain triangles all saturate to the same white instead of showing as facets;
+only steep faces show through. 10% of the frame's own shading stays (building and tree shadows), with
+soft drifts, a fine grain and sparkles close by, lit like the sky. Leaves on trees that face up take it.
+`/weatherfx cover <0..1>`. No measurable cost.
+
+Snow's own surface direction comes from a wide baseline (8 px each way) on steep or sloped faces,
+so flat-shaded low-poly models (the bindstone, rocks) take one smooth snow shape instead of a
+different amount per triangle; ground already facing up keeps its per-pixel normal (near characters
+the wide taps land on them), and outlines (taps on other objects) keep theirs.
+Name plates are marked too: their depth-only redraw sets the stencil bit (one pass, alpha cut 0x60,
+so the soft text edge keeps the wall's own depth and snow; frosted, it read as a white ghost copy of
+the name) when the shaderless rigid part belongs to a figure with a skinned body. Glows drawn with
+DESTBLEND DESTALPHA (a town guide's floating book marker, 128x128 on 2 triangles; plate glows) or
+ONE get no depth at all: the marker had cleared a green square of snow behind it. The wide normals are not used where
+a tap lands on a figure (the wall behind a character took a snow halo in its shape).
+Figures (players, NPCs) get no settled snow (every attempt showed their low-poly facets).
+Steep faces (walls, trunks, outward leaves) get soft patches of snow from world noise laid on the
+wall (along its main horizontal axis and up it; a sheared mapping stretched patches into diagonal
+streaks, and a per-pixel wall direction turned into speckle). To tell them
+apart: their pixels are marked in the depth buffer's stencil (bit 0x80) while the game's
+skinned draw (0x664440) runs, and while its rigid draw (0x6641e0) draws a part of a figure (shields,
+weapons: FigureOfGeometry); the stencil states are saved and restored exactly by a state block
+(kSaveStencilTag / kRestoreStencilTag). Before the ground pass the marks become a full-size mask
+texture and the stencil is cleared. Without that, cloaks and armour showed their polygons in white.
+
+ps_2_b allows constant registers up to c31, literals included: the ground shader reuses its numbers
+(a new literal pushed it to c32 once and the shader silently failed to compile). Check the shaders
+offline with d3dcompiler_47 (`D3DCompile(..., "ps_2_b")`) after editing them.
+
+Light and shadow (removed: dark characters near the camera shaded the snow around them into a halo;
+`snow-shade` now only skips the downsizes): the frame before the snow is shrunk to 1/4, 1/16 and 1/64 size (StretchRect,
+linear), and snow is white where the 1/16 copy is as bright as the 1/64 one around it and blue-grey
+where it is darker (building and tree shadows; the brightest of five taps 48 px apart, so a
+dark narrow character doesn't shade the snow around it into a halo), with faces toward the sun a little brighter. The
+rain and snow ground shaders are one source compiled twice (SNOW 0/1), since ps_2_b has too few
+constant registers for both.
+
+World up is -z, fixed (not guessed from the camera's up: looking steeply down along x or y picked a
+horizontal axis). Every world draw that writes no depth gets the depth-only redraw, not only blended
+ones: opaque hill and terrain pieces around towns write none, and settled snow left whole hills bare
+in some headings. The redraw zeroes DEPTHBIAS / SLOPESCALEDEPTHBIAS (saved and restored with the
+other states). `/weatherfx debug-normals 1` shows the normals the ground pass sees (6: roof-map coverage).
+
+Falling snow: a bright core and soft rim, 2.8..9 px across on screen whatever the distance, each
+flake its own brightness, stretched along its path in strong wind (up to 2.5x). 9000 flakes. The cost was all CPU on the D3D worker,
+building the quads (4.3 ms a frame, ~480 ns a flake: three fmod, the stretch axis normalised per
+flake); the stretch axis is shared by every flake (wind and fall scale together with speed), so it is
+worked out once a frame, Around() wraps with floor, and vertices are written in place: 0.8 ms. A
+blizzard now runs at about the frame rate of no weather. The debug log has "snow draw" timings.
+
+Sheltered ground: a roof map built from the client's own line of sight (game thread). A 32x32 grid of
+60-unit cells around the player (+-960 units); per cell one vertical ray down the whole column, then
+an 8-step binary search for the height of the first thing it meets: the ground in the open, a roof,
+an eave or a lintel over a floor. Uploaded as an R32F texture (linear), the snow shader leaves a point
+bare where the map's height is 150+ units above it (soft over 40), and only where there is open air
+under that cover: after the first hit a second probe starts 60 units below it, and unless 150+ units
+are clear before the next surface, that surface counts as the ground. (House collision blocks are
+solid and often bigger than the house; without this they cleared a wide strip in front of Master
+Sorac's house in Cotswold.) The bare edge can reach one 60-unit cell past a real overhang, softly.
+So the floor of an open building,
+a porch step under its roof and the strip under an eave stay bare, ending in a clean line under the
+roof's edge. Each ray scans the scene (~30 us), so the map is built 2 cells a frame and only when the
+player has moved 3+ cells from the last map's centre (or it is 30 s old): no measurable cost standing
+still. `/weatherfx shelter off` turns it off; `/weatherfx debug-normals 6` paints covered ground red.
+A first try in screen space (looking up the screen for an overhang) left stepped halos around
+buildings and was dropped.
+
+Checked 2026-11-19: 13 fresh sessions in a row snowed all four headings of Cotswold square alike; no
+flicker; settled snow has no measurable cost.
+
+## Under a roof
+
+Every 0.25 s the feature asks the client's own line of sight (0x465b4b, the function behind the
+server's 0xD0 CheckLOS; it returns a bool in AL, so mask the result) from the camera: straight up
+1800 units, and if that is blocked, 45 degrees out to four sides. Indoors only when all five are
+blocked (a tree or an eave blocks the straight-up ray alone), twice in a row (a camera brushing a
+wall sees every ray blocked for a moment). Under a roof (eased over 0.3 s): no
+rain or snow drops and no wet floor within 550 units (the room; walls hide the rest, so rain still
+shows through a door), and the sound changes: the open-air hiss fades to a deep drumming on the roof
+with soft thuds, and wind and thunder are low-passed and quieter (measured: above 2 kHz 43% of the
+energy outdoors, 9% indoors).
+
+Rain streaks are soft (bright down the middle, clear at the edges and tail), each drop with its own
+brightness; splashes are drawn in the wet-ground pass: per 28-unit world cell a dot then a spreading
+ring, two offset layers, only on surfaces facing up and within ~1100 units.
+
+`/weatherfx record [name]` saves the next 8 s of the weather sound to `<name>.wav` beside the game.
+
+## Server-driven: everyone gets the same weather
+
+The server decides it all; clients only draw it. The Weather packet's spare last short (stock
+client ignores it; byteswap 0x428a4d leaves it in network order) carries Blackthorn's effects:
+byte 14 the region's fog bank level (0..255), byte 15 the storm's lightning seed in the low 7 bits
+(1..127, 0 = none) and 0x80 for snow. The client reads it in a hook on the 0x92 handler 0x412b3f
+(payload in ESI).
+
+- Storms: WeatherManager as before (position, width, speed, intensity per region).
+- Lightning: RegionWeather.Lightning, rolled when a storm is made (intensity 70+, 75% of the time).
+  Strikes come from the seed and the game clock (synced from the server; two clients measured
+  0.1 real s apart): one chance per 24 game seconds, hash of (seed, slot); the hash also gives the
+  compass direction, distance and bolt shape. Two clients logged the same 7 strikes.
+- Fog banks: RegionWeather.Fog, set by WeatherManager's dawn fog (rolled per region each night,
+  40%, thickest before sunrise, gone by mid-morning, checked every 20 s) or a GM.
+- GM: `/weather fog <0-255>`, `/weather lightning <on|off>`.
+- Rain or snow comes from zones.dat in everyone's client, except in a blizzard.
+- Blizzards: each region in `blizzard_regions` (default 239, 240, 241: each realm's lands) gets one
+  every `blizzard_interval_min`..`max` minutes (180..240), worked out from UTC alone
+  (BlizzardSchedule: realms a third of a period apart, each start jittered by a quarter of the
+  spread either way, so restarts and every server agree). 10 min warning in chat, then
+  `blizzard_duration` (45 min): build-up 40 -> 90 intensity in steps of 10, peak 100, taper
+  90 -> 30. (The game's storm, rain/snow and fog amounts are intensity / 100; its draw distance in
+  a storm: clear 16000, 60: 8900, 80: 6500, 100: 4000, 120: 1700 units, measured 2026-11-20. Past
+  100 the fog closes in on everything, so blizzards and random storms stop at 100.) One storm over the whole region (east edge + 20000, width region + 40000, speed 1),
+  no lightning, snow bit set. Random storms stay away from an hour before until the end.
+  No blizzard in the frontiers (Zone.IsRvR; they share the realm's region): players there are sent
+  clear weather with the snow bit set and no storm, which tells the client to melt settled snow in
+  about 3 s (it otherwise melts over 4 minutes). Crossing the border re-sends at once
+  (GamePlayer.OnZoneChanged); the 10 s tick catches anything else. Blizzard messages go only to
+  players outside the frontier. The client sets the sky objects' climate (+0x48) to 20 while
+  the snow bit is on and puts the zone's own back after, so the game itself snows (flakes, settled
+  snow, haze) in rain zones. Clients without the launcher see the zone's own storm (rain).
+  Players: `/forecast`. GM: `/weather blizzard [now|skip]`.
+- Per player, only as an accessibility choice: the launcher toggle and `/weatherfx` strengths.
+
+## Settings
+
+`btmod-weather.txt` beside game1127.dll (re-read every 2 s): `enabled`, `rain`, `snow`, `haze`,
+`fog`, `mist` (always-on outdoor haze, default 0.12), `shafts`, `wet`, `cover`,
+`lightning`, `sound`, `volume`, `debug` (pass counters and sound levels in the log every 5 s),
+`preview off|rain|storm|snow|blizzard|fog`. In game: `/weatherfx` (status), `/weatherfx on|off`,
+`/weatherfx <key> <value>`, `/weatherfx strike`. `/weatherfx` is handled in the client: in the typed-line
+hook and, for lines that reach the network another way, in a hook on SendTcp (0x42828e, opcode 0xAF).
+
+## Testing
+
+kiki seed `weather-fx` (env `btui-hide-ui`): GM Armsman at Cotswold with actions Thunderstorm here,
+Light rain here, Stop weather, Go to West Downs / Snowdonia / Mularn / Cotswold, Turn 90 degrees,
+Morning / Afternoon (`/time`, whole server), Weather info. `btmod-ui.cmd` with `chat /weatherfx ...`
+drives the client side.
+
+Checked in the real client (2026-11-18/19): rain, thunderstorm, snow (Raumarik), blizzard, fog bank;
+depth fog with name plates and zone-border terrain intact; no flicker (0 odd frames in 120-150,
+compared pixel by pixel); two clients drew identical server-driven strikes and fog. Not yet seen:
+how the sound sounds (the mixer's output was measured: RMS ~0.08-0.10 in a storm or blizzard),
+device Reset with the readable depth (a window resize does not reset this client; a fullscreen
+switch would). Sun shafts were seen at sunrise, streaming past a roof edge and through a tree, and (2026-11-19,
+the three-pass version) through a tree canopy with the sun above the screen: no flicker in 40 frames,
+~0.25 ms a frame at 3440x1440 (306 vs 332 fps). Then softened (dimmer, tighter glow, shorter
+rays) and moved to half size: same cost (310 vs 331 fps), no flicker.
+In fog, distant fog (past ~900 units, by depth) lights the shaft mask too, so trees and hills
+cut rays through a fog bank (god rays at dawn); the fog's own sun glow has a tight core and a soft
+lobe, capped below white, so a thick bank near the sun keeps its shape.
+
+Lightning bolts are drawn pulled in toward the eye (scaled to cover the same part of the screen),
+because a storm cuts the draw distance to ~1700 units and strikes are up to 10000 away; widths are
+in screen pixels. Fog banks lean toward a daylight-lit pale grey by sun height, so they stay pale at
+noon however dark the game's fog colour runs after a storm.

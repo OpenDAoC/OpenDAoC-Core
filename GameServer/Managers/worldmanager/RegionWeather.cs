@@ -59,6 +59,35 @@ namespace DOL.GS
 		public ushort FogDiffusion { get; private set; }
 		
 		/// <summary>
+		/// Lightning seed for this storm (0 = no lightning). Every client draws the same
+		/// strikes from it, at the same game time and in the same direction.
+		/// </summary>
+		public byte Lightning { get; set; }
+
+		/// <summary>
+		/// Fog bank level in this region (0..255), storm or not: dawn fog, or set by a GM.
+		/// </summary>
+		public byte Fog { get; set; }
+
+		/// <summary>
+		/// Snow whatever the zones' temperature (a blizzard): the launcher's client turns the
+		/// storm to snow. Clients without it see the storm the zone would give (often rain).
+		/// </summary>
+		public bool Snow { get; set; }
+
+		/// <summary>
+		/// A scheduled blizzard, not a random storm: random storms leave it alone, and
+		/// players in RvR zones are sent clear weather.
+		/// </summary>
+		public bool Scheduled { get; set; }
+
+		/// <summary>
+		/// The packet's effects short: fog high byte; low byte lightning seed (1..127) and
+		/// 0x80 for snow.
+		/// </summary>
+		public ushort Effects { get { return (ushort)((Fog << 8) | (StartTime != 0 ? (Lightning & 0x7F) | (Snow ? 0x80 : 0) : 0)); } }
+
+		/// <summary>
 		/// Time this Weather Started
 		/// </summary>
 		public long StartTime { get; private set; }
@@ -71,12 +100,12 @@ namespace DOL.GS
 		/// <summary>
 		/// Weather Start Position in this Region
 		/// </summary>
-		private uint WeatherMinPosition { get; set; }
+		public uint WeatherMinPosition { get; private set; }
 		
 		/// <summary>
 		/// Weather Stop Position in this Region
 		/// </summary>
-		private uint WeatherMaxPosition { get; set; }
+		public uint WeatherMaxPosition { get; private set; }
 		
 		/// <summary>
 		/// Weather Duration in ms
@@ -105,6 +134,17 @@ namespace DOL.GS
 			FogDiffusion = 0;
 			StartTime = 0;
 			DueTime = 0;
+			Lightning = 0;
+			Snow = false;
+			Scheduled = false;
+		}
+
+		/// <summary>
+		/// Change a running storm's strength in place (a blizzard building up or easing off).
+		/// </summary>
+		public void SetIntensity(ushort intensity)
+		{
+			Intensity = Math.Min((ushort)120, intensity);
 		}
 		
 		/// <summary>
@@ -116,7 +156,8 @@ namespace DOL.GS
 			CreateWeather(
 				(uint)Util.Random(25000, 90000),
 				(ushort)Util.Random(100, 700),
-				(ushort)Util.Random(30, 110),
+				// Up to 100: above that the game's own storm fog pulls the draw distance in steeply.
+				(ushort)Util.Random(30, 100),
 				(ushort)Util.Random(16000, 32000),
 				StartTime
 			);
@@ -159,6 +200,10 @@ namespace DOL.GS
 			this.Intensity = Intensity;
 			this.FogDiffusion = FogDiffusion;
 			this.StartTime = StartTime;
+			// Strong storms are thunderstorms, most of the time.
+			Lightning = Intensity >= 70 && Util.Chance(75) ? (byte)Util.Random(1, 127) : (byte)0;
+			Snow = false;
+			Scheduled = false;
 			DueTime = StartTime + Convert.ToInt64(Math.Ceiling(((WeatherMaxPosition + Width - this.Position) / (double)Speed) * 1000));
 		}
 		

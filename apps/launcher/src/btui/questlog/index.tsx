@@ -1,3 +1,4 @@
+import { setQuestTrackerOpen } from "../api/questTracker";
 import "./../shared.css";
 import {
   useEffect,
@@ -360,7 +361,10 @@ function QuestLog() {
             title="Close"
             aria-label="Close quest tracker"
             onMouseDown={(event) => event.stopPropagation()}
-            onClick={() => void hideCurrentBTUIWindow()}
+            onClick={() => {
+              void hideCurrentBTUIWindow();
+              void setQuestTrackerOpen(false);
+            }}
           >
             {"×"}
           </button>

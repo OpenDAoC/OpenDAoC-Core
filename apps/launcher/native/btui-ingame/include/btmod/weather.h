@@ -1,0 +1,48 @@
+// btmod weather: storms you can see and hear.
+//
+// DAoC's own weather is a band of rain or snow that the server sends across a
+// region (0x92 Weather). The client works out how deep in the band the player
+// is and draws a thin drizzle. This feature reads the same numbers from the sky
+// objects and draws, over the world and under the interface:
+// - heavy rain as long streaks, slanted by the wind, occluded by the world;
+// - snow as drifting flakes that turn into a blizzard in a strong storm;
+// - storm haze: camera-facing sheets tested against the depth buffer, so the
+//   distance fades out while nearby things stay clear (low visibility);
+// - lightning bolts with flashes in thunderstorms, and thunder that follows
+//   them after a delay that grows with distance;
+// - rain, wind and thunder sound mixed on its own waveOut stream.
+//
+// It draws through btmod's D3D worker (d3d_queue): the game thread records a
+// tagged SetClipPlane where the world ends and the worker draws when it gets
+// there. Settings live in btmod-weather.txt beside game1127.dll; /weatherfx in
+// chat shows and changes them. See docs/runtime-weather.md.
+#pragma once
+
+#include "btmod/game.h"
+
+namespace btmod::weather
+{
+// Redirects the UI scene begin and claims /weatherfx. Game image mapped,
+// MinHook initialized. Needs d3d_queue's worker to draw.
+bool Install(LogFunction log);
+}  // namespace btmod::weather
+
+// Sound for the weather (weather_audio_win.cpp).
+namespace btmod::weather::audio
+{
+// Starts the mixer thread once; false if no output device opened.
+bool Start();
+// Target loudness of the rain and the wind (0..1), eased by the mixer.
+void SetLevels(float rain, float wind);
+// 0 outdoors .. 1 under a roof: the rain becomes a muffled drumming on it,
+// wind and thunder are muffled too.
+void SetIndoor(float indoor);
+// Thunder: nearness 0 (far, a low rumble) .. 1 (overhead, a crack first).
+void Thunder(float nearness, float loudness);
+// Saves the next few seconds of the mix to a 22 kHz mono WAV (for checking by ear).
+void Record(const wchar_t* path, float seconds);
+// Overall volume 0..1.
+void SetVolume(float volume);
+// Blocks handed to the device so far, and the RMS and peak of the last one.
+void Stats(int* blocks, float* rms, float* peak);
+}  // namespace btmod::weather::audio

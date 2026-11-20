@@ -21,6 +21,7 @@
 #include <fstream>
 #include <map>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace btmod::stability
@@ -850,6 +851,8 @@ bool g_place_patched{};
 bool g_world_update_hooked{};  // world-change listeners can only be deferred through NodeUpdateWorldSse
 bool g_jobs_open{};
 int g_figure_threads{-1};  // -1 auto, 0 run jobs on the game thread
+bool g_parallel_animate{true};  // perf runs: live switch "parallel-animate"
+bool g_parallel_update{true};   // perf runs: live switch "parallel-update"
 int g_workers_started{};
 void* g_figure_world_update{};
 void* g_figure_animate{};
@@ -1139,6 +1142,11 @@ struct PaletteEntry
     std::uintptr_t vtable;
     float root_t[3];
     std::vector<float> matrices;
+    // Perf runs: the mean bone position (root-relative) of the last two frames,
+    // to catch one-frame pose pops.
+    float pose[2][3];
+    std::uint32_t pose_frame;
+    int pose_count;
 };
 
 bool g_palettes{true};
@@ -1152,6 +1160,11 @@ std::uint32_t g_job_frame{1};
 std::uint32_t g_palette_frame{};
 std::uint32_t g_palette_hits{};
 bool g_check_palettes{};
+// One-frame pose pops seen by the perf-run probe in ComputePalettes: a figure's
+// bones jump away for one frame and come back the next.
+volatile LONG g_pose_spikes{};
+volatile LONG g_pose_checks{};
+volatile LONG g_pose_spike_figures[8]{};
 std::uint32_t g_palette_sampled{};
 std::uint32_t g_palette_checks{};
 std::uint32_t g_palette_bad{};
@@ -1278,6 +1291,39 @@ int SafeComputePalettes(int figure, void* root)
     }
 }
 
+// Perf runs: after a figure's palette is computed, compare its mean bone
+// position (relative to the root) with the two frames before. Frame t-1 far
+// from both t-2 and t, while t-2 and t agree: t-1 was a pop.
+float PopDistance();
+
+void ProbePose(PaletteEntry& entry, int figure)
+{
+    float mean[3]{};
+    for (std::uint32_t b = 0; b < entry.count; ++b)
+        for (int k = 0; k < 3; ++k) mean[k] += entry.matrices[b * 12 + k * 4 + 3];
+    for (int k = 0; k < 3; ++k) mean[k] = mean[k] / static_cast<float>(entry.count) - entry.root_t[k];
+    if (entry.pose_frame + 1 != g_job_frame) entry.pose_count = 0;
+    if (entry.pose_count >= 2)
+    {
+        const auto distance = [](const float* a, const float* b) {
+            const float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
+            return std::sqrt(x * x + y * y + z * z);
+        };
+        InterlockedIncrement(&g_pose_checks);
+        const float* const older = entry.pose[0];
+        const float* const middle = entry.pose[1];
+        if (distance(middle, older) > 3.0f && distance(middle, mean) > 3.0f && distance(older, mean) < 1.0f)
+        {
+            const LONG n = InterlockedIncrement(&g_pose_spikes);
+            if (n <= 8) g_pose_spike_figures[n - 1] = figure;
+        }
+    }
+    std::memcpy(entry.pose[0], entry.pose[1], sizeof(entry.pose[0]));
+    std::memcpy(entry.pose[1], mean, sizeof(mean));
+    entry.pose_frame = g_job_frame;
+    entry.pose_count = std::min(entry.pose_count + 1, 2);
+}
+
 void ComputePalettes(int figure, void* root)
 {
     for (int i = g_figure_palettes[figure]; i >= 0; i = g_palette_entries[i].next)
@@ -1312,6 +1358,7 @@ void ComputePalettes(int figure, void* root)
         entry.root_t[2] = root_t[2];
         entry.count = count;
         entry.computed_frame = g_job_frame;
+        if (g_check_palettes) ProbePose(entry, figure);
     }
 }
 
@@ -1353,6 +1400,8 @@ void __fastcall BonePaletteHook(std::uint8_t* renderer, void*, std::uint8_t* ski
             entry.next = -1;
             entry.computed_frame = 0;
             entry.count = 0;
+            entry.pose_frame = 0;
+            entry.pose_count = 0;
             entry.vtable = *reinterpret_cast<const std::uintptr_t*>(skin);
             std::uint32_t h = PaletteSlot(skin);
             while (g_palette_hash[h] != 0) h = (h + 1) & (kPaletteHash - 1);
@@ -1522,14 +1571,140 @@ void ReplayUpward(int lanes)
     }
 }
 
+// Figures with active animation slots animate on the game thread, first and in
+// loop order; the rest in parallel as before. A figure's bone slots
+// ([[anim+0xC]+0x30], 196) sample by running a controller (+0xC) that writes
+// target nodes (+0x10, +0x14) and reading them back, and some figures share
+// those nodes (the player and a Visur Acolyte shared 61 "B" targets). On the
+// workers such figures got another figure's pose for single frames: NPCs and
+// players flashed into other poses, cloaks vanished. Grouping the sharers onto
+// one worker did not stop it; only the game thread did. Few figures have
+// active slots (3 of 60 in Cotswold), so this costs next to nothing.
+int g_anim_serial[kMaxJobFigures]{};
+int g_anim_serial_count{};
+int g_anim_parallel[kMaxJobFigures]{};
+int g_anim_parallel_count{};
+std::uint32_t g_anim_serial_figures{};
+std::uint32_t g_anim_serial_frames{};
+
+inline std::uintptr_t Word32(std::uintptr_t address)
+{
+    return *reinterpret_cast<const std::uint32_t*>(address);
+}
+
+bool HasActiveSlots(std::uintptr_t anim)
+{
+    const std::uintptr_t set = Word32(anim + 0xC);
+    const std::uintptr_t slots = set != 0 ? Word32(set + 0x30) : 0;
+    if (slots == 0) return false;
+    for (int s = 0; s < 0xC4; ++s)
+        if (Word32(slots + s * 4) != 0) return true;
+    return false;
+}
+
+bool PartitionAnimation()
+{
+    g_anim_serial_count = g_anim_parallel_count = 0;
+    for (int i = 0; i < g_job_count; ++i)
+    {
+        const auto anim = reinterpret_cast<std::uintptr_t>(g_jobs[g_job_list[i]].anim);
+        if (anim != 0 && HasActiveSlots(anim)) g_anim_serial[g_anim_serial_count++] = i;
+        else g_anim_parallel[g_anim_parallel_count++] = i;
+    }
+    return true;
+}
+
+// False: something unreadable; the caller animates everything on the game thread.
+bool SafePartitionAnimation()
+{
+    __try
+    {
+        return PartitionAnimation();
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        return false;
+    }
+}
+
+void AnimateParallelItem(int i)
+{
+    AnimateItem(g_anim_parallel[i]);
+}
+
+// Perf runs, every 256 frames: which animation objects do queued figures share?
+// A figure's animation (job.anim) holds 196 bone slots at [[anim+0xC]+0x30];
+// each slot samples through a controller (+0xC) that writes target nodes
+// (+0x10, +0x14) and reads them back. Shared ones race when two figures
+// animate on different threads.
+void LogSharedAnimation()
+{
+    static std::uint32_t frames{};
+    if (!g_check_palettes || (++frames & 255) != 0) return;
+    std::unordered_map<std::uintptr_t, int> owner;
+    std::unordered_map<int, int> shared_figures;
+    int slots_seen = 0, shared = 0;
+    int kinds[3]{};
+    for (int i = 0; i < g_job_count; ++i)
+    {
+        const int figure = g_job_list[i];
+        const auto anim = reinterpret_cast<std::uintptr_t>(g_jobs[figure].anim);
+        if (anim == 0) continue;
+        const std::uintptr_t set = ReadOr<std::uint32_t>(anim + 0xC, 0);
+        const std::uintptr_t slots = set != 0 ? ReadOr<std::uint32_t>(set + 0x30, 0) : 0;
+        if (slots == 0) continue;
+        for (int s = 0; s < 0xC4; ++s)
+        {
+            const std::uintptr_t slot = ReadOr<std::uint32_t>(slots + s * 4, 0);
+            if (slot == 0) continue;
+            ++slots_seen;
+            for (int k = 0; k < 3; ++k)
+            {
+                const std::uintptr_t object = ReadOr<std::uint32_t>(slot + 0xC + k * 4, 0);
+                if (object == 0) continue;
+                const auto [it, added] = owner.emplace(object, figure);
+                if (!added && it->second != figure)
+                {
+                    ++shared;
+                    ++kinds[k];
+                    ++shared_figures[figure];
+                    ++shared_figures[it->second];
+                }
+            }
+        }
+    }
+    char line[256];
+    int len = sprintf_s(line, "[anim share] jobs %d slots %d shared %d (controller %d, target A %d, target B %d) figures:",
+        g_job_count, slots_seen, shared, kinds[0], kinds[1], kinds[2]);
+    int listed = 0;
+    for (const auto& [figure, count] : shared_figures)
+    {
+        if (++listed > 8 || len > 220) break;
+        len += sprintf_s(line + len, sizeof(line) - len, " %d(%d)", figure, count);
+    }
+    LogLine(std::wstring(line, line + std::strlen(line)));
+}
+
 void FlushJobs()
 {
     if (g_job_count == 0) return;
+    LogSharedAnimation();
     const int workers = g_job_faults == 0 ? std::min(WantedWorkers(), g_workers_started) : 0;
     g_jobs_run += static_cast<std::uint32_t>(g_job_count);
     {
         probe::Scope scope(probe::kJobAnimate);
-        RunParallel(g_job_count, &AnimateItem, workers);
+        const int animate_workers = g_parallel_animate ? workers : 0;
+        if (animate_workers > 0 && SafePartitionAnimation())
+        {
+            for (int k = 0; k < g_anim_serial_count; ++k) AnimateItem(g_anim_serial[k]);
+            g_anim_serial_figures += static_cast<std::uint32_t>(g_anim_serial_count);
+            RunParallel(g_anim_parallel_count, &AnimateParallelItem, animate_workers);
+        }
+        else
+        {
+            if (animate_workers > 0) ++g_anim_serial_frames;
+            RunParallel(g_job_count, &AnimateItem, 0);
+        }
     }
     {
         probe::Scope scope(probe::kJobReplay);
@@ -1546,7 +1721,7 @@ void FlushJobs()
     if (g_palettes) PreparePalettes();
     {
         probe::Scope scope(probe::kJobUpdate);
-        RunParallel(g_job_count, &UpdateItem, g_world_update_hooked ? workers : 0);
+        RunParallel(g_job_count, &UpdateItem, g_world_update_hooked && g_parallel_update ? workers : 0);
     }
     {
         probe::Scope scope(probe::kJobReplay);
@@ -1920,6 +2095,18 @@ void ApplyCrowdCap()
     }
 }
 
+// Perf log: how far the first figure the pose probe caught is from the player.
+float PopDistance()
+{
+    const int figure = static_cast<int>(g_pose_spike_figures[0]);
+    if (figure <= 0 || figure >= kMaxFigures || !g_have_player) return -1.0f;
+    const void* const root = FigureRoots()[figure];
+    if (root == nullptr) return -1.0f;
+    const auto* const position = reinterpret_cast<const float*>(static_cast<const std::uint8_t*>(root) + 0x90);
+    const float dx = position[0] - g_player_position[0], dy = position[1] - g_player_position[1], dz = position[2] - g_player_position[2];
+    return std::sqrt(dx * dx + dy * dy + dz * dz);
+}
+
 // How many frames apart this figure's skeleton updates.
 int FigureInterval(int index, const void* root)
 {
@@ -2207,13 +2394,18 @@ private:
         const d3d_queue::Counters queue = d3d_queue::TakeCounters();
         g_d3d.draws += queue.draws;
         g_d3d.draw_triangles += queue.triangles;
-        sprintf_s(line, "pid=%lu live=%d syncs=%u waited=%u frames=%zu fps=%.1f p50=%.2f p95=%.2f p99=%.2f max=%.2f clock=%.4f advanced=%u skipped=%u updates=%u blocked=%u deferred=%u draws=%u tris=%u vsc=%u tf=%u rs=%u rt=%u vs=%u ss=%u offdraws=%u offtris=%u placed=%u noplace=%u pdefer=%u jobs=%u faults=%u props=%u/%u pal=%u/%u lchk=%u/%u rep=%u/%u/%u ochk=%u/%u pchk=%u/%u\n",
+        sprintf_s(line, "pid=%lu live=%d syncs=%u waited=%u frames=%zu fps=%.1f p50=%.2f p95=%.2f p99=%.2f max=%.2f clock=%.4f advanced=%u skipped=%u updates=%u blocked=%u deferred=%u draws=%u tris=%u vsc=%u tf=%u rs=%u rt=%u vs=%u ss=%u offdraws=%u offtris=%u placed=%u noplace=%u pdefer=%u jobs=%u faults=%u props=%u/%u pal=%u/%u lchk=%u/%u rep=%u/%u/%u ochk=%u/%u pchk=%u/%u pose=%ld/%ld pops=%ld,%ld,%ld,%ld player=%d popdist=%.0f animserialfig=%u animserialframes=%u\n",
             GetCurrentProcessId(), d3d_queue::Enabled() ? 1 : 0, queue.syncs, queue.waited_syncs, samples_.size(), samples_.size() * 1000.0 / total_ms_,
             Percentile(0.50), Percentile(0.95), Percentile(0.99), samples_.back(), game_ms_ / total_ms_,
             g_lod_advanced, g_lod_skipped, g_lod_updates, g_lod_blocked, g_upward_deferred,
             g_d3d.draws, g_d3d.draw_triangles, g_d3d.vs_constants, g_d3d.transforms, g_d3d.render_states,
-            g_d3d.render_targets, g_d3d.vertex_shaders, g_d3d.streams, g_d3d.offscreen_draws, g_d3d.offscreen_triangles, g_lod_placed, g_lod_place_skipped, g_place_deferred, g_jobs_run, static_cast<unsigned>(g_job_faults), g_props_skipped, g_props_late, g_palette_hits, g_palette_misses, g_listener_checked, g_listener_bad, g_replay_listeners, g_replay_controllers, g_replay_upward, g_object_checks, g_object_bad, g_palette_checks, g_palette_bad);
+            g_d3d.render_targets, g_d3d.vertex_shaders, g_d3d.streams, g_d3d.offscreen_draws, g_d3d.offscreen_triangles, g_lod_placed, g_lod_place_skipped, g_place_deferred, g_jobs_run, static_cast<unsigned>(g_job_faults), g_props_skipped, g_props_late, g_palette_hits, g_palette_misses, g_listener_checked, g_listener_bad, g_replay_listeners, g_replay_controllers, g_replay_upward, g_object_checks, g_object_bad, g_palette_checks, g_palette_bad, g_pose_spikes, g_pose_checks,
+            g_pose_spike_figures[0], g_pose_spike_figures[1], g_pose_spike_figures[2], g_pose_spike_figures[3],
+            g_player_figure, PopDistance(), g_anim_serial_figures, g_anim_serial_frames);
         g_palette_checks = g_palette_bad = 0;
+        g_pose_spikes = g_pose_checks = 0;
+        g_anim_serial_figures = g_anim_serial_frames = 0;
+        std::fill(std::begin(g_pose_spike_figures), std::end(g_pose_spike_figures), 0);
         g_replay_listeners = g_replay_controllers = g_replay_upward = 0;
         g_place_deferred = g_jobs_run = g_props_skipped = g_props_late = g_palette_hits = g_palette_misses = g_listener_checked = g_listener_bad = 0;
         g_lod_placed = g_lod_place_skipped = 0;
@@ -2238,6 +2430,8 @@ private:
             if (name == "d3d-thread") d3d_queue::SetEnabled(value == "on");
             else if (name == "place-defer") g_place_defer = g_place_patched && value == "on";
             else if (name == "props-skip") g_props_skip = value == "on";
+            else if (name == "parallel-animate") g_parallel_animate = value == "on";
+            else if (name == "parallel-update") g_parallel_update = value == "on";
             else if (name == "object-cache") g_object_cache = value == "on";
             else if (name == "sse-pixels") g_sse_pixels = value == "on";
             else if (name == "bone-palettes") g_palettes = g_palettes_patched && value == "on";

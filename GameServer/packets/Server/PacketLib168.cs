@@ -2851,7 +2851,7 @@ namespace DOL.GS.PacketHandler
 		}
 
 		//FOR GM to test param and see min and max of each param
-		public virtual void SendWeather(uint x, uint width, ushort speed, ushort fogdiffusion, ushort intensity)
+		public virtual void SendWeather(uint x, uint width, ushort speed, ushort fogdiffusion, ushort intensity, ushort effects = 0)
 		{
 			using (var pak = GameLoop.GetObjectForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.Weather)))
 			{
@@ -2860,7 +2860,9 @@ namespace DOL.GS.PacketHandler
 				pak.WriteShort(fogdiffusion);
 				pak.WriteShort(speed);
 				pak.WriteShort(intensity);
-				pak.WriteShort(0); // 0x0508, 0xEB51, 0xFFBF
+				// Unused by the stock client (0x0508, 0xEB51, 0xFFBF seen live). Blackthorn's weather effects
+				// read it: high byte fog bank level, low byte lightning seed.
+				pak.WriteShort(effects);
 				SendTCP(pak);
 			}
 		}

@@ -164,7 +164,7 @@ namespace DOL.GameServerConsole
         public void SendDebugMessage(string format, params object[] parameters) { }
         public void SendDebugPopupMessage(string format, params object[] parameters) { }
         public void SendEmblemDialogue() { }
-        public void SendWeather(uint x, uint width, ushort speed, ushort fogdiffusion, ushort intensity) { }
+        public void SendWeather(uint x, uint width, ushort speed, ushort fogdiffusion, ushort intensity, ushort effects = 0) { }
         public void SendPlayerModelTypeChange(GamePlayer player, byte modelType) { }
         public void SendObjectDelete(GameObject obj) { }
         public void SendObjectDelete(ushort oid) { }

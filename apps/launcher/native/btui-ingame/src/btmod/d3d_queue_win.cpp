@@ -116,6 +116,98 @@ DWORD g_owner{};
 DWORD g_worker{};
 float g_camera[6]{};
 bool g_have_camera{};
+// The world's view and projection (game thread), for passes drawn in the world.
+D3DMATRIX g_world_view{};
+D3DMATRIX g_world_projection{};
+D3DMATRIX g_current_projection{};
+bool g_view_is_world{};
+bool g_have_world_matrices{};
+// The frame (g_frame) the world camera was last set in.
+std::uint32_t g_world_frame{0xFFFFFFFFU};
+// The game's colour target 0 as it last set it (game thread), and the back
+// buffer: shadow and portrait passes use world cameras of their own.
+std::uint32_t g_game_rt{};
+std::uint32_t g_primary_rt{};
+bool OnPrimaryTarget()
+{
+    return g_game_rt == 0 || g_primary_rt == 0 || g_game_rt == g_primary_rt;
+}
+TagHandler g_tag_handler{};
+ResetHandler g_reset_handler{};
+PresentHandler g_present_handler{};
+// The last fog colour the game set (it keeps it matched to the sky).
+DWORD g_game_fog_colour{0xFF808080U};
+// Depth redirect: the game's main depth surface swapped for a readable one.
+std::atomic<IDirect3DSurface9*> g_depth_from{};
+std::atomic<IDirect3DSurface9*> g_depth_to{};
+// Set around btmod's own passes, on the thread drawing them (the worker, while
+// the game thread records the next frame): their states are not the game's.
+thread_local bool t_external_draw{};
+
+// The render states btmod changes for a moment (depth-only redraws). The game set some of them once at start-up, before these hooks,
+// and its renderer never sets them again, so they are never guessed: a state
+// block on the device thread saves their exact values first and puts them back
+// after (kSaveStatesTag / kRestoreStatesTag in the stream).
+constexpr D3DRENDERSTATETYPE kMomentStates[7] = {D3DRS_ZWRITEENABLE, D3DRS_ALPHATESTENABLE, D3DRS_ALPHAREF,
+    D3DRS_ALPHAFUNC, D3DRS_COLORWRITEENABLE, D3DRS_DEPTHBIAS, D3DRS_SLOPESCALEDEPTHBIAS};
+constexpr DWORD kSaveStatesTag = 0x42544400U;
+constexpr DWORD kRestoreStatesTag = 0x42544401U;
+IDirect3DStateBlock9* g_moment_block{};
+// The same for the stencil states the figure marks change.
+constexpr D3DRENDERSTATETYPE kStencilStates[9] = {D3DRS_STENCILENABLE, D3DRS_STENCILFUNC, D3DRS_STENCILPASS,
+    D3DRS_STENCILFAIL, D3DRS_STENCILZFAIL, D3DRS_STENCILREF, D3DRS_STENCILMASK, D3DRS_STENCILWRITEMASK,
+    D3DRS_TWOSIDEDSTENCILMODE};
+constexpr DWORD kSaveStencilTag = 0x42544402U;
+constexpr DWORD kRestoreStencilTag = 0x42544403U;
+IDirect3DStateBlock9* g_stencil_block{};
+bool IsStateTag(DWORD index)
+{
+    return index == kSaveStatesTag || index == kRestoreStatesTag || index == kSaveStencilTag || index == kRestoreStencilTag;
+}
+
+// On the device thread, where the tag lands in the stream.
+void HandleStateTag(IDirect3DDevice9* device, DWORD tag)
+{
+    if (tag == kSaveStencilTag)
+    {
+        if (g_stencil_block == nullptr)
+        {
+            t_external_draw = true;
+            if (SUCCEEDED(device->BeginStateBlock()))
+            {
+                for (const D3DRENDERSTATETYPE state : kStencilStates) device->SetRenderState(state, 0);
+                if (FAILED(device->EndStateBlock(&g_stencil_block))) g_stencil_block = nullptr;
+            }
+            t_external_draw = false;
+        }
+        if (g_stencil_block != nullptr) g_stencil_block->Capture();
+        return;
+    }
+    if (tag == kRestoreStencilTag)
+    {
+        if (g_stencil_block != nullptr) g_stencil_block->Apply();
+        return;
+    }
+    if (tag == kSaveStatesTag)
+    {
+        if (g_moment_block == nullptr)
+        {
+            t_external_draw = true;
+            if (SUCCEEDED(device->BeginStateBlock()))
+            {
+                for (const D3DRENDERSTATETYPE state : kMomentStates) device->SetRenderState(state, 0);
+                if (FAILED(device->EndStateBlock(&g_moment_block))) g_moment_block = nullptr;
+            }
+            t_external_draw = false;
+        }
+        if (g_moment_block != nullptr) g_moment_block->Capture();
+    }
+    else if (g_moment_block != nullptr)
+    {
+        g_moment_block->Apply();
+    }
+}
+
 void* g_device{};
 RTL_CRITICAL_SECTION* g_device_lock{};
 int g_lock_scans{};
@@ -128,6 +220,27 @@ std::uint32_t g_waited_syncs{};
 // them back. Bound render target state, for redirecting a draw and returning.
 constexpr std::uint32_t kUnknown = 0xCDCDCDCD;
 std::uint32_t g_track_render[256];
+// A weather tag waiting for the first interface draw, and the clip-plane
+// calls after it (BTUI's draw tag comes right after the UI scene begins),
+// held in order so they stay on top of the weather.
+struct HeldPlane
+{
+    Device* device;
+    DWORD index;
+    float plane[4];
+};
+bool g_tag_pending{};
+
+HeldPlane g_held[8]{};
+int g_held_count{};
+void FlushPendingTag();
+// Interface draws have no depth test and the interface's camera (a view near
+// the origin). Some world draws have no depth test either (the light on the
+// ground under a dropped item), and must stay under the weather.
+inline bool InterfaceDraw()
+{
+    return g_track_render[D3DRS_ZENABLE] == D3DZB_FALSE && !g_view_is_world;
+}
 std::uint32_t g_track_stage[2][33];
 std::uint32_t g_track_sampler[14];
 std::uint32_t g_track_texture0{};
@@ -285,6 +398,12 @@ inline T* Pointer(std::uint32_t word)
 
 HRESULT __stdcall SetRenderState(Device* device, D3DRENDERSTATETYPE state, DWORD value)
 {
+    if (t_external_draw)
+    {
+        // btmod's own pass: nothing of it is the game's.
+    }
+    else if (state == D3DRS_FOGCOLOR)
+        g_game_fog_colour = value;
     if (!Recording())
     {
         Sync();
@@ -348,7 +467,14 @@ HRESULT __stdcall SetTexture(Device* device, DWORD stage, IDirect3DBaseTexture9*
 // The scene camera from a view matrix. The UI sets a view near the origin.
 void NoteView(const D3DMATRIX& m)
 {
+    g_view_is_world = false;
     if (m._41 * m._41 + m._42 * m._42 + m._43 * m._43 < 2500.0f) return;
+    if (!OnPrimaryTarget()) return;
+    g_view_is_world = true;
+    g_world_frame = g_frame;
+    g_world_view = m;
+    g_world_projection = g_current_projection;
+    g_have_world_matrices = true;
     g_camera[0] = -(m._41 * m._11 + m._42 * m._12 + m._43 * m._13);
     g_camera[1] = -(m._41 * m._21 + m._42 * m._22 + m._43 * m._23);
     g_camera[2] = -(m._41 * m._31 + m._42 * m._32 + m._43 * m._33);
@@ -378,6 +504,11 @@ void MultiplyInPlace(float* a, const float* b)
 HRESULT __stdcall SetTransform(Device* device, D3DTRANSFORMSTATETYPE state, const D3DMATRIX* matrix)
 {
     if (state == D3DTS_VIEW) NoteView(*matrix);
+    if (state == D3DTS_PROJECTION)
+    {
+        g_current_projection = *matrix;
+        if (g_view_is_world) g_world_projection = *matrix;
+    }
     if (!Recording())
     {
         Sync();
@@ -451,12 +582,66 @@ HRESULT __stdcall LightEnable(Device* device, DWORD index, BOOL enable)
     return D3D_OK;
 }
 
+bool IsTag(DWORD index)
+{
+    return g_tag_handler != nullptr && (index & ~kTagMask) == kTagBase;
+}
+
+
+void FlushPendingTag()
+{
+    if (!g_tag_pending) return;
+    g_tag_pending = false;
+    for (int i = 0; i < g_held_count; ++i)
+    {
+        auto* const w = Reserve(kClipPlane, 12 + 16);
+        w[1] = Word(g_held[i].device);
+        w[2] = g_held[i].index;
+        std::memcpy(w + 3, g_held[i].plane, 16);
+    }
+    g_held_count = 0;
+    Publish();
+}
+
 HRESULT __stdcall SetClipPlane(Device* device, DWORD index, const float* plane)
 {
     if (!Recording())
     {
         Sync();
+        if (IsStateTag(index))
+        {
+            HandleStateTag(device, index);
+            return D3D_OK;
+        }
+        if (IsTag(index))
+        {
+            g_tag_handler(device, index & kTagMask);
+            return D3D_OK;
+        }
         return d.set_clip_plane(device, index, plane);
+    }
+    if (IsTag(index))
+    {
+        // Held back until the interface really starts drawing (or Present):
+        // the game still draws some world after the interface scene begins
+        // (lights on the ground under items, glow sprites), and those must be
+        // under the weather, not over it.
+        FlushPendingTag();
+        g_tag_pending = true;
+        g_held[0] = {device, index, {}};
+        g_held_count = 1;
+        return D3D_OK;
+    }
+    if (g_tag_pending && !IsStateTag(index))
+    {
+        if (g_held_count < 8)
+        {
+            g_held[g_held_count] = {device, index, {}};
+            std::memcpy(g_held[g_held_count].plane, plane, 16);
+            ++g_held_count;
+            return D3D_OK;
+        }
+        FlushPendingTag();
     }
     auto* const w = Reserve(kClipPlane, 12 + 16);
     w[1] = Word(device);
@@ -606,6 +791,11 @@ HRESULT __stdcall SetPsConstantF(Device* device, UINT start, const float* data, 
 
 HRESULT __stdcall SetRenderTargetHook(Device* device, DWORD index, IDirect3DSurface9* surface)
 {
+    if (index == 0 && ThreadId() == g_owner)
+    {
+        g_game_rt = Word(surface);
+        g_view_is_world = false;
+    }
     if (!Recording())
     {
         Sync();
@@ -621,6 +811,11 @@ HRESULT __stdcall SetRenderTargetHook(Device* device, DWORD index, IDirect3DSurf
 
 HRESULT __stdcall SetDepthStencil(Device* device, IDirect3DSurface9* surface)
 {
+    if (surface != nullptr && surface == g_depth_from.load(std::memory_order_acquire))
+    {
+        IDirect3DSurface9* const to = g_depth_to.load(std::memory_order_acquire);
+        if (to != nullptr) surface = to;
+    }
     if (!Recording())
     {
         Sync();
@@ -682,6 +877,7 @@ HRESULT __stdcall Draw(Device* device, D3DPRIMITIVETYPE type, UINT start, UINT c
         Sync();
         return d.draw(device, type, start, count);
     }
+    if (g_tag_pending && InterfaceDraw()) FlushPendingTag();
     auto* const w = Reserve(kDraw, 20);
     w[1] = Word(device);
     w[2] = type;
@@ -689,6 +885,113 @@ HRESULT __stdcall Draw(Device* device, D3DPRIMITIVETYPE type, UINT start, UINT c
     w[4] = count;
     Publish();
     return D3D_OK;
+}
+
+inline void PutRender(std::uint32_t device, std::uint32_t state, std::uint32_t value)
+{
+    auto* const w = Reserve(kRenderState, 16);
+    w[1] = device; w[2] = state; w[3] = value;
+}
+
+// Depth for world draws that write none: the game draws some geometry with no
+// depth write (blended terrain where two zones meet, and opaque hill and
+// terrain pieces around towns), so a pass reading depth sees what is behind
+// it (settled snow left whole hills bare). While on, each such draw on the back buffer is
+// recorded a second time into depth only: no colour, alpha tested so only its
+// visible pixels count. The picture is unchanged. Not before the frame's first
+// depth-writing draw: the sky comes first and stays sky.
+bool g_blend_depth{};
+bool g_frame_wrote_depth{};
+std::uint32_t g_blend_depth_draws{};
+std::uint32_t g_blend_depth_triangles{};
+
+// A state on the device now (recording: into the stream).
+void RawSet(Device* device, D3DRENDERSTATETYPE state, DWORD value)
+{
+    if (Recording()) PutRender(Word(device), state, value);
+    else d.set_render_state(device, state, value);
+}
+
+void EmitStateTag(Device* device, DWORD tag)
+{
+    static const float kNoPlane[4]{};
+    SetClipPlane(device, tag, kNoPlane);
+}
+
+bool WantsBlendDepth(UINT triangles)
+{
+    const std::uint32_t zwrite = g_track_render[D3DRS_ZWRITEENABLE];
+    if (zwrite == TRUE)
+    {
+        g_frame_wrote_depth = true;
+        return false;
+    }
+    const std::uint32_t ztest = g_track_render[D3DRS_ZENABLE];
+    // Additive draws are light (the glow under a dropped item, spell
+    // effects): no surface, so no depth (it showed as an unsnowed square).
+    // So are the guide markers' glows and plate glows (dest blend DESTALPHA).
+    const bool additive = g_track_render[D3DRS_ALPHABLENDENABLE] == TRUE &&
+        (g_track_render[D3DRS_DESTBLEND] == D3DBLEND_ONE || g_track_render[D3DRS_DESTBLEND] == D3DBLEND_DESTALPHA);
+    if (!g_blend_depth || !g_frame_wrote_depth || zwrite != FALSE || ztest == kUnknown || ztest == D3DZB_FALSE ||
+        additive || !OnPrimaryTarget())
+        return false;
+    ++g_blend_depth_draws;
+    g_blend_depth_triangles += triangles;
+    return true;
+}
+
+void BeginDepthOnly(Device* device)
+{
+    EmitStateTag(device, kSaveStatesTag);
+    RawSet(device, D3DRS_COLORWRITEENABLE, 0);
+    RawSet(device, D3DRS_ZWRITEENABLE, TRUE);
+    RawSet(device, D3DRS_ALPHATESTENABLE, TRUE);
+    // Low: every visibly drawn pixel counts. At half, the soft edges of name
+    // plate letters kept the depth behind them and the fog cut them jagged.
+    RawSet(device, D3DRS_ALPHAREF, 0x10);
+    RawSet(device, D3DRS_ALPHAFUNC, D3DCMP_GREATEREQUAL);
+    // The game offsets decal and blend-layer terrain toward the eye (slope
+    // scaled); written into depth that bent the surface, and settled snow saw
+    // whole terrain triangles as steep. The true depth, no offset.
+    RawSet(device, D3DRS_DEPTHBIAS, 0);
+    RawSet(device, D3DRS_SLOPESCALEDEPTHBIAS, 0);
+}
+
+// Back to exactly what was set (the game's renderer skips states it believes are set).
+void EndDepthOnly(Device* device)
+{
+    EmitStateTag(device, kRestoreStatesTag);
+}
+
+// Figure marks: inside the game's skinned draw, on the back buffer.
+bool g_figure_marks{};
+int g_in_figure{};
+int g_in_plate{};
+bool WantsFigureMark()
+{
+    // Solid parts only: a figure's glow planes (an NPC book's light on the
+    // ground) write no depth and must not keep the snow off the ground.
+    return g_figure_marks && g_in_figure > 0 && OnPrimaryTarget() && g_track_render[D3DRS_ZWRITEENABLE] == TRUE &&
+        g_track_render[D3DRS_ALPHABLENDENABLE] != TRUE;  // nor blended (a carried book's glow plane)
+}
+
+void BeginFigureMark(Device* device)
+{
+    EmitStateTag(device, kSaveStencilTag);
+    RawSet(device, D3DRS_STENCILENABLE, TRUE);
+    RawSet(device, D3DRS_TWOSIDEDSTENCILMODE, FALSE);
+    RawSet(device, D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
+    RawSet(device, D3DRS_STENCILPASS, D3DSTENCILOP_REPLACE);
+    RawSet(device, D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
+    RawSet(device, D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
+    RawSet(device, D3DRS_STENCILREF, kFigureStencil);
+    RawSet(device, D3DRS_STENCILMASK, 0xFFFFFFFFU);
+    RawSet(device, D3DRS_STENCILWRITEMASK, kFigureStencil);
+}
+
+void EndFigureMark(Device* device)
+{
+    EmitStateTag(device, kRestoreStencilTag);
 }
 
 HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, UINT minimum, UINT vertices, UINT start, UINT count)
@@ -700,6 +1003,10 @@ HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, U
         Sync();
         return d.draw_indexed(device, type, base, minimum, vertices, start, count);
     }
+    if (g_tag_pending && InterfaceDraw()) FlushPendingTag();
+    const bool depth_too = WantsBlendDepth(count);
+    const bool mark = WantsFigureMark();
+    if (mark) BeginFigureMark(device);
     auto* const w = Reserve(kDrawIndexed, 32);
     w[1] = Word(device);
     w[2] = type;
@@ -708,6 +1015,26 @@ HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, U
     w[5] = vertices;
     w[6] = start;
     w[7] = count;
+    if (depth_too)
+    {
+        const std::uint32_t draw[8] = {w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]};
+        // Name plates (see RigidDrawHook): marked like figures, so the snow
+        // pass leaves them alone (it frosted them into a white haze).
+        // Name plates (see RigidDrawHook) while snow or wet ground is on: depth
+        // and the figure mark together, on their solid pixels only. Their
+        // soft text edge then shows the wall's own snow (frosted, it read as a
+        // white ghost copy of the name), and a guide's faint glow marker
+        // does not clear the snow behind it.
+        const bool plate = !mark && g_figure_marks && g_in_plate > 0;
+        if (plate) BeginFigureMark(device);
+        BeginDepthOnly(device);
+        if (plate) RawSet(device, D3DRS_ALPHAREF, 0x60);
+        auto* const again = Reserve(kDrawIndexed, 32);
+        std::memcpy(again, draw, sizeof(draw));
+        EndDepthOnly(device);
+        if (plate) EndFigureMark(device);
+    }
+    if (mark) EndFigureMark(device);
     Publish();
     return D3D_OK;
 }
@@ -738,6 +1065,7 @@ HRESULT __stdcall OuterSetPixelShader(Device* device, IDirect3DPixelShader9* sha
 
 HRESULT __stdcall DrawUpHook(Device* device, D3DPRIMITIVETYPE type, UINT count, const void* vertices, UINT stride)
 {
+    if (g_tag_pending && Recording() && InterfaceDraw()) FlushPendingTag();
     Sync();
     return d.draw_up(device, type, count, vertices, stride);
 }
@@ -746,10 +1074,24 @@ HRESULT __stdcall ResetHook(Device* device, D3DPRESENT_PARAMETERS* parameters)
 {
     Sync();
     FreeAtlas();
+    if (g_moment_block != nullptr) g_moment_block->Release();
+    g_moment_block = nullptr;
+    if (g_stencil_block != nullptr) g_stencil_block->Release();
+    g_stencil_block = nullptr;
     // The runtime can re-enter the hooked setters from inside Reset.
     const bool was_enabled = g_enabled;
     g_enabled = false;
+    // With recording off, so whatever it sets on the device happens now.
+    if (g_reset_handler != nullptr) g_reset_handler();
     const HRESULT result = g.reset(device, parameters);
+    // A reset makes a new back buffer.
+    IDirect3DSurface9* back{};
+    if (SUCCEEDED(result) && SUCCEEDED(device->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &back)) && back != nullptr)
+    {
+        g_primary_rt = Word(back);
+        back->Release();
+    }
+    g_game_rt = 0;
     g_enabled = was_enabled;
     return result;
 }
@@ -776,7 +1118,11 @@ void Execute(const std::uint32_t* w, std::uint32_t op)
     case kMaterial: g.set_material(device, reinterpret_cast<const D3DMATERIAL9*>(w + 2)); break;
     case kLight: g.set_light(device, w[2], reinterpret_cast<const D3DLIGHT9*>(w + 3)); break;
     case kLightEnable: g.light_enable(device, w[2], static_cast<BOOL>(w[3])); break;
-    case kClipPlane: g.set_clip_plane(device, w[2], reinterpret_cast<const float*>(w + 3)); break;
+    case kClipPlane:
+        if (IsStateTag(w[2])) HandleStateTag(device, w[2]);
+        else if (IsTag(w[2])) g_tag_handler(device, w[2] & kTagMask);
+        else g.set_clip_plane(device, w[2], reinterpret_cast<const float*>(w + 3));
+        break;
     case kScissor: g.set_scissor(device, reinterpret_cast<const RECT*>(w + 2)); break;
     case kVertexShader: g.set_vertex_shader(device, Pointer<IDirect3DVertexShader9>(w[2])); break;
     case kPixelShader: g.set_pixel_shader(device, Pointer<IDirect3DPixelShader9>(w[2])); break;
@@ -1040,6 +1386,9 @@ void AdoptPanelHooks(const PanelPassthroughs& passthroughs)
 
 void BeforePresent(void* device)
 {
+    if (g_owner != 0 && ThreadId() == g_owner && Recording()) FlushPendingTag();
+    if (g_present_handler != nullptr && g_owner != 0 && ThreadId() == g_owner) g_present_handler();
+    g_frame_wrote_depth = false;
     ++g_frame;
     if (g_distance > 0 && !g_impostors_ready && !g_impostors_failed && g_owner != 0 && ThreadId() == g_owner && g_enabled)
     {
@@ -1057,6 +1406,12 @@ void BeforePresent(void* device)
     {
         g_owner = thread;
         g_device = device;
+        IDirect3DSurface9* back{};
+        if (SUCCEEDED(static_cast<IDirect3DDevice9*>(device)->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &back)) && back != nullptr)
+        {
+            g_primary_rt = Word(back);
+            back->Release();
+        }
         std::memset(g_track_render, 0xCD, sizeof(g_track_render));
         std::memset(g_track_stage, 0xCD, sizeof(g_track_stage));
         std::memset(g_track_sampler, 0xCD, sizeof(g_track_sampler));
@@ -1085,6 +1440,72 @@ const float* Camera()
 bool Enabled()
 {
     return g_enabled;
+}
+
+bool WorldDrawnThisFrame()
+{
+    return g_world_frame == g_frame;
+}
+
+IDirect3DDevice9* GameDevice()
+{
+    return g_real_classes_ok ? static_cast<IDirect3DDevice9*>(g_device) : nullptr;
+}
+
+bool WorldMatrices(D3DMATRIX* view, D3DMATRIX* projection)
+{
+    if (!g_have_world_matrices) return false;
+    *view = g_world_view;
+    *projection = g_world_projection;
+    return true;
+}
+
+DWORD GameFogColour()
+{
+    return g_game_fog_colour;
+}
+
+void SetExternalDraw(bool external)
+{
+    t_external_draw = external;
+}
+
+void SetBlendDepth(bool on)
+{
+    g_blend_depth = on;
+}
+
+void SetFigureMarks(bool on)
+{
+    g_figure_marks = on;
+}
+
+void BlendDepthStats(std::uint32_t* draws, std::uint32_t* triangles)
+{
+    *draws = g_blend_depth_draws;
+    *triangles = g_blend_depth_triangles;
+    g_blend_depth_draws = g_blend_depth_triangles = 0;
+}
+
+void RedirectDepth(IDirect3DSurface9* from, IDirect3DSurface9* to)
+{
+    g_depth_to.store(to, std::memory_order_release);
+    g_depth_from.store(from, std::memory_order_release);
+}
+
+void SetTagHandler(TagHandler handler)
+{
+    g_tag_handler = handler;
+}
+
+void SetResetHandler(ResetHandler handler)
+{
+    g_reset_handler = handler;
+}
+
+void SetPresentHandler(PresentHandler handler)
+{
+    g_present_handler = handler;
 }
 
 Counters TakeCounters()
@@ -1126,6 +1547,8 @@ struct Impostor
 struct Vertex { float x, y, z, rhw, u, v; };
 
 void* g_skinned_draw{};
+// Per figure: the last frame it drew a skinned part.
+std::uint32_t g_skinned_seen[0x5DC]{};
 void* g_rigid_draw{};
 Impostor g_impostors[kMaxFigures];
 int g_free_cells[kCellCount];
@@ -1475,6 +1898,19 @@ void DrawFigurePart(Original original, std::uint8_t* renderer, void* geometry, A
 void __fastcall SkinnedDrawHook(std::uint8_t* renderer, void*, void* geometry, void* data, void* skin, void* state, void* bound)
 {
     probe::Scope probe_scope(probe::kSkinnedDraw);
+    struct InFigure
+    {
+        InFigure() { ++g_in_figure; }
+        ~InFigure() { --g_in_figure; }
+    } in_figure;
+    // Remember which figures have a skinned body (players, NPCs): only their
+    // shaderless rigid parts are taken for name plates.
+    if (g_figure_marks && Recording() && OnPrimaryTarget())
+    {
+        if (g_setup_frame != g_frame) SetUpFrame(renderer);
+        const int figure = FigureOfGeometry(Word(geometry));
+        if (figure > 0 && figure < kMaxFigures) g_skinned_seen[figure] = g_frame;
+    }
     DrawFigurePart(reinterpret_cast<void(__fastcall*)(std::uint8_t*, void*, void*, void*, void*, void*, void*)>(g_skinned_draw), renderer, geometry, data, skin, state, bound);
 }
 
@@ -1485,17 +1921,36 @@ void __fastcall RigidDrawHook(std::uint8_t* renderer, void*, void* geometry, voi
     // shader of their own. They stay in the scene and keep drawing every frame.
     if (geometry == nullptr || *reinterpret_cast<void* const*>(static_cast<std::uint8_t*>(geometry) + 0xE0) == nullptr)
     {
+        // A name plate when it hangs under a figure with a skinned body (a
+        // player, an NPC); not a glowing book's light plane.
+        bool plate = false;
+        if (geometry != nullptr && g_figure_marks && Recording() && OnPrimaryTarget())
+        {
+            if (g_setup_frame != g_frame) SetUpFrame(renderer);
+            const int figure = FigureOfGeometry(Word(geometry));
+            plate = figure > 0 && figure < kMaxFigures && g_frame - g_skinned_seen[figure] <= 2;
+        }
+        if (plate) ++g_in_plate;
         reinterpret_cast<void(__fastcall*)(std::uint8_t*, void*, void*, void*, void*, void*, void*, void*)>(g_rigid_draw)(renderer, nullptr, geometry, a, b, c, e, f);
+        if (plate) --g_in_plate;
         return;
     }
+    // Shields, weapons and other rigid parts of a figure count as the figure
+    // for the marks (world objects draw through here too, and do not).
+    bool part = false;
+    if (g_figure_marks && Recording() && OnPrimaryTarget())
+    {
+        if (g_setup_frame != g_frame) SetUpFrame(renderer);
+        const int figure = FigureOfGeometry(Word(geometry));
+        // Any figure: creatures like drakes draw through the rigid path.
+        // (Glows are blended and never marked, so a book-holder's glow is safe.)
+        part = figure > 0 && figure < kMaxFigures;
+    }
+    if (part) ++g_in_figure;
     DrawFigurePart(reinterpret_cast<void(__fastcall*)(std::uint8_t*, void*, void*, void*, void*, void*, void*, void*)>(g_rigid_draw), renderer, geometry, a, b, c, e, f);
+    if (part) --g_in_figure;
 }
 
-inline void PutRender(std::uint32_t device, std::uint32_t state, std::uint32_t value)
-{
-    auto* const w = Reserve(kRenderState, 16);
-    w[1] = device; w[2] = state; w[3] = value;
-}
 
 void RestoreRender(std::uint32_t device, std::uint32_t state, std::uint32_t fallback)
 {

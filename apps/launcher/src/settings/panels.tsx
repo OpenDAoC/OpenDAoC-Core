@@ -388,6 +388,27 @@ function GameplayPanel({ config, onConfigChange }: ConfigPanelProps) {
         }
       />
 
+      <SettingsSectionLabel>Weather</SettingsSectionLabel>
+      <SettingRow
+        title="Storm effects"
+        description="Heavy rain, snow and blizzards, storm haze that cuts visibility, lightning and thunder when the realm's storms pass over you. Needs the resizable Stats panel. Applies the next time the game starts."
+        control={
+          <SettingToggle
+            checked={config.uiOptions.weatherEffectsEnabled ?? true}
+            ariaLabel="Storm effects"
+            onChange={(next) =>
+              onConfigChange({
+                ...config,
+                uiOptions: {
+                  ...config.uiOptions,
+                  weatherEffectsEnabled: next,
+                },
+              })
+            }
+          />
+        }
+      />
+
       <SettingsSectionLabel>Keyboard</SettingsSectionLabel>
       <SettingRow
         title="Ctrl+V clipboard paste"

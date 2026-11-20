@@ -9,6 +9,8 @@
 
 #include "btmod/game.h"
 
+#include <d3d9.h>
+
 #include <cstdint>
 
 namespace btmod::d3d_queue
@@ -44,6 +46,57 @@ bool Enabled();
 
 // Camera position then forward axis (world space), null before the first 3D frame.
 const float* Camera();
+
+// Whether the world camera was set since the last Present: the game re-presents
+// some frames without drawing the world again. Game thread.
+bool WorldDrawnThisFrame();
+
+// The game's device once the worker hooked it, else null.
+IDirect3DDevice9* GameDevice();
+
+// The view and projection the world was last drawn with (game thread, as set).
+bool WorldMatrices(D3DMATRIX* view, D3DMATRIX* projection);
+
+// The last fog colour the game set; it keeps it matched to the sky.
+DWORD GameFogColour();
+
+// Every SetDepthStencilSurface(from) the game makes binds `to` instead, so the
+// world's depth lands in a surface a pass can read. Null `to` stops it. The
+// caller keeps both alive while redirected.
+void RedirectDepth(IDirect3DSurface9* from, IDirect3DSurface9* to);
+
+// Blended world draws that write no depth (terrain where zones meet, among
+// others) are recorded again into depth only (no colour, alpha tested), so a
+// depth-reading pass doesn't see sky through them. Game thread.
+void SetBlendDepth(bool on);
+// While on, figures (characters, creatures: the game's skinned draws) also
+// set stencil bit kFigureStencil, so a pass can leave them alone (settled
+// snow and wet ground stay off cloaks and armour). The pass clears it.
+constexpr unsigned kFigureStencil = 0x80;
+void SetFigureMarks(bool on);
+// Diagnostics: draws and triangles given depth since the last call.
+void BlendDepthStats(std::uint32_t* draws, std::uint32_t* triangles);
+
+// Around a pass btmod draws itself: the states it sets are not recorded as the
+// game's (its fog colour).
+void SetExternalDraw(bool external);
+
+// SetClipPlane(kTagBase | n) from the game thread is not a clip plane: it runs
+// handler(device, n) where the call lands in the stream, on whichever thread
+// drives the device then, so a pass can draw between the game's own draws.
+inline constexpr DWORD kTagBase = 0x57455400U;  // 'WET'
+inline constexpr DWORD kTagMask = 0xFFU;
+using TagHandler = void (*)(IDirect3DDevice9* device, DWORD n);
+void SetTagHandler(TagHandler handler);
+
+// Runs before the device is reset (free state blocks and default-pool resources).
+using ResetHandler = void (*)();
+void SetResetHandler(ResetHandler handler);
+
+// On the game thread just before each Present (frames the game draws without
+// its interface still end here).
+using PresentHandler = void (*)();
+void SetPresentHandler(PresentHandler handler);
 
 struct Counters
 {

@@ -1,0 +1,2836 @@
+// btmod weather effects (see btmod/weather.h and docs/runtime-weather.md).
+//
+// Game thread, at the native UI's scene begin (UiSceneBeginCall):
+//   read the sky objects, ease the storm amounts, schedule lightning and
+//   thunder, snapshot the world's view and projection, then record a tagged
+//   SetClipPlane. The world is drawn by then and its depth buffer is bound.
+// Device thread (d3d_queue's worker, or the game thread without it), at the tag:
+//   own scene, state block around it: storm gloom and haze sheets, rain streaks
+//   or snow flakes, the bolt and the flash.
+#include "btmod/weather.h"
+
+#include "btmod/chat.h"
+#include "btmod/d3d_queue.h"
+#include "btmod/game1127_symbols.generated.h"
+#include "btmod/patch.h"
+
+#include <windows.h>
+
+#include <d3d9.h>
+#include <d3dcompiler.h>
+
+#include <algorithm>
+#include <array>
+#include <cctype>
+#include <atomic>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <mutex>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace btmod::weather
+{
+namespace
+{
+namespace sym = game1127::sym;
+
+constexpr wchar_t kSettingsFile[] = L"btmod-weather.txt";
+constexpr int kSlots = 4;
+constexpr int kMaxRain = 12000;
+// Under a roof, no rain or snow drawn this close (the room); see DrawRain.
+constexpr float kIndoorClear = 550.0f;
+constexpr int kMaxSnow = 9000;
+constexpr int kMaxBoltPoints = 96;
+constexpr float kPi = 3.14159265f;
+
+// Sky object layout (0x58e6xx, 0x598252, 0x5982e1).
+constexpr std::uintptr_t kSkyWeatherOn = 0x2c;
+constexpr std::uintptr_t kSkyIntensity = 0x3c;
+constexpr std::uintptr_t kSkyClimate = 0x48;
+constexpr std::uintptr_t kSkyStorm = 0x1a2c;
+constexpr std::uintptr_t kSkyFog = 0x1a34;
+constexpr std::uintptr_t kSkyRain = 0x1a38;
+constexpr std::uintptr_t kSkySnow = 0x1a3c;
+
+enum class Preview
+{
+    kOff,
+    kRain,
+    kStorm,
+    kSnow,
+    kBlizzard,
+    kFog,
+};
+
+struct Settings
+{
+    bool enabled{true};
+    float rain{1.0f};
+    float snow{1.0f};
+    float haze{1.0f};
+    bool lightning{true};
+    bool sound{true};
+    float volume{0.7f};
+    // Volumetric fog: drifting, lying in low ground, lit by the sun.
+    float fog{1.0f};    // in the server's fog and storms
+    float mist{0.12f};  // always, outdoors: a light haze
+    float shafts{1.0f}; // sun shafts through it
+    float wet{1.0f};    // ground darkens and shines in rain, dries after
+    float cover{1.0f};  // snow settles on the ground, melts after
+    bool figures{true}; // keep figures (characters) clear of settled snow and wet
+    // No settled snow under roofs, eaves and lintels (the roof map).
+    bool shelter{true};
+    bool blend_depth{true};  // depth for draws that write none (name plates, zone-border terrain)
+    // Settled snow blue in the shade, from the frame's own light: off, as dark
+    // characters near the camera still shaded the snow around them.
+    bool snow_shade{false};
+    int debug_normals{};  // 6 roof-map coverage (red)
+    bool debug{};       // log the amounts, sun and sound every 5 s
+    Preview preview{Preview::kOff};
+};
+
+struct Bolt
+{
+    // Segments as point pairs (a, b), world space.
+    float points[kMaxBoltPoints][3]{};
+    float widths[kMaxBoltPoints / 2]{};
+    int count{};
+    float brightness{};
+    float distance{};  // of its foot, from the eye when it struck
+};
+
+// Everything the device thread needs for one frame.
+struct Frame
+{
+    D3DMATRIX view{};
+    D3DMATRIX projection{};
+    float dt{};
+    float time{};
+    float rain{};  // 0..1.2 after the player's multiplier
+    float snow{};
+    float rain_haze{};
+    float snow_haze{};
+    float gloom{};
+    float flash{};
+    float fog[3]{};
+    float wind[2]{};
+    float storm_wind{};
+    float fog_density{};  // fog thickness, 0..~1.5
+    float fog_haze{};      // even haze, extinction per unit
+    float fog_floor{};     // banks: extinction per unit at the fog's floor
+    float fog_falloff{};   // 1 / the banks' scale height
+    float fog_noise{};     // how much the noise breaks the banks up
+    float fog_rgb[3]{};    // the fog's colour
+    float shafts{};
+    float wet{};     // how wet the ground is, 0..~1.2
+    float splash{};  // rain hitting the ground, 0..1
+    float snow_cover{};  // snow settled on the ground, 0..1
+    float indoor{};  // 0 outdoors .. 1 under a roof
+    float sun[3]{};  // toward the sun
+    float sun_colour[3]{};
+    bool have_sun{};
+    Bolt bolt;
+};
+
+LogFunction g_log{};
+Settings g_settings;
+std::filesystem::file_time_type g_settings_time{};
+ULONGLONG g_next_settings_check{};
+const void* g_ui_scene_begin{};  // the original callee, live
+Frame g_frames[kSlots];
+int g_slot{};
+LARGE_INTEGER g_frequency{};
+double g_snow_build_us{};  // debug log: DrawSnow time spent building vertices
+LONGLONG g_last_tick{};
+double g_clock{};
+
+// Eased amounts (game thread).
+float g_rain{};
+float g_snow{};
+float g_storm{};
+float g_wet{};  // the ground: wets in rain over ~25 s, dries over ~2 min
+float g_snow_cover{};  // settles in snow over ~1 min, melts over ~4 min
+// The roof map: what is overhead around the player, from the client's own
+// line of sight (game thread), for settled snow to leave covered ground bare.
+// A grid of kRoofGrid x kRoofGrid cells of kRoofCell units; per cell the height
+// (up is -z, so -z) of the first thing a vertical ray from above meets: the
+// ground itself in the open, a roof or an eave over a floor.
+constexpr int kRoofGrid = 48;
+constexpr float kRoofCell = 80.0f;  // +-1920 units: buildings across the street are mapped too
+constexpr float kRoofNone = -1.0e5f;  // nothing in the column
+struct RoofMap
+{
+    float origin[2]{};  // world x, y of the grid's corner
+    float heights[kRoofGrid * kRoofGrid]{};
+    int version{};
+};
+std::mutex g_roof_mutex;
+RoofMap g_roof_shared;  // the last finished map
+// Game thread: the map being built.
+RoofMap g_roof_work;
+int g_roof_next{-1};  // next cell; -1 = start a new pass
+float g_roof_eye_z{};
+// Under a roof: the client's own line of sight, straight up from the camera.
+float g_indoor{};
+bool g_roof{};
+double g_next_roof_check{};
+int g_los_up{-2}, g_los_down{-2};
+float g_los_eye[3]{};
+float g_wind_angle{};
+float g_wind_target_angle{};
+double g_next_wind_change{};
+
+// Lightning (game thread).
+double g_next_strike{-1.0};
+// From the server, in the Weather packet's last short (raw network order):
+// byte 14 the fog bank level, byte 15 the storm's lightning seed (low 7 bits,
+// 0 = none) and 0x80 for snow (a blizzard: snow whatever the zone's climate).
+// The snow bit with no storm: a blizzard elsewhere in the region, clear here
+// (a frontier zone): settled snow melts in seconds, not minutes.
+// Every player in the region gets the same; nothing here is rolled locally.
+std::atomic<int> g_server_fog{};
+std::atomic<int> g_server_lightning{};
+std::atomic<bool> g_server_snow{};
+std::int64_t g_last_strike_slot{-1};
+double g_strike_time{-100.0};
+float g_strike_nearness{};
+double g_thunder_time{-1.0};
+float g_thunder_nearness{};
+float g_thunder_loudness{};
+Bolt g_bolt;
+bool g_logged_device{};
+bool g_logged_running{};
+std::uint32_t g_random = 0x2545F491U;
+
+float Random()
+{
+    g_random ^= g_random << 13;
+    g_random ^= g_random >> 17;
+    g_random ^= g_random << 5;
+    return static_cast<float>(g_random & 0xFFFFFF) / static_cast<float>(0x1000000);
+}
+
+void LogLine(const std::wstring& text)
+{
+    if (g_log != nullptr) g_log((L"[weather] " + text).c_str());
+}
+
+std::filesystem::path SettingsPath()
+{
+    wchar_t path[MAX_PATH]{};
+    if (GetModuleFileNameW(GetModuleHandleW(L"game1127.dll"), path, MAX_PATH) == 0) return {};
+    return std::filesystem::path(path).parent_path() / kSettingsFile;
+}
+
+const char* PreviewName(Preview preview)
+{
+    switch (preview)
+    {
+    case Preview::kRain: return "rain";
+    case Preview::kStorm: return "storm";
+    case Preview::kSnow: return "snow";
+    case Preview::kBlizzard: return "blizzard";
+    case Preview::kFog: return "fog";
+    default: return "off";
+    }
+}
+
+bool ParsePreview(const std::string& word, Preview* preview)
+{
+    for (Preview p : {Preview::kOff, Preview::kRain, Preview::kStorm, Preview::kSnow, Preview::kBlizzard, Preview::kFog})
+    {
+        if (word == PreviewName(p))
+        {
+            *preview = p;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool ParseBool(const std::string& word, bool* value)
+{
+    if (word == "on" || word == "1" || word == "true" || word == "yes") *value = true;
+    else if (word == "off" || word == "0" || word == "false" || word == "no") *value = false;
+    else return false;
+    return true;
+}
+
+// One "key value" setting; false for an unknown key or a bad value.
+bool ApplySetting(Settings& s, const std::string& key, const std::string& value)
+{
+    const auto number = [&value](float* out, float low, float high) {
+        char* end{};
+        const float v = std::strtof(value.c_str(), &end);
+        if (end == value.c_str()) return false;
+        *out = std::clamp(v, low, high);
+        return true;
+    };
+    if (key == "enabled") return ParseBool(value, &s.enabled);
+    if (key == "rain") return number(&s.rain, 0.0f, 2.0f);
+    if (key == "snow") return number(&s.snow, 0.0f, 2.0f);
+    if (key == "haze") return number(&s.haze, 0.0f, 2.0f);
+    if (key == "lightning") return ParseBool(value, &s.lightning);
+    if (key == "sound") return ParseBool(value, &s.sound);
+    if (key == "volume") return number(&s.volume, 0.0f, 1.0f);
+    if (key == "debug") return ParseBool(value, &s.debug);
+    if (key == "fog") return number(&s.fog, 0.0f, 2.0f);
+    if (key == "mist") return number(&s.mist, 0.0f, 2.0f);
+    if (key == "shafts") return number(&s.shafts, 0.0f, 2.0f);
+    if (key == "wet") return number(&s.wet, 0.0f, 2.0f);
+    if (key == "cover") return number(&s.cover, 0.0f, 1.0f);
+    if (key == "figures") return ParseBool(value, &s.figures);
+    if (key == "shelter") return ParseBool(value, &s.shelter);
+    if (key == "blend-depth") return ParseBool(value, &s.blend_depth);
+    if (key == "snow-shade") return ParseBool(value, &s.snow_shade);
+    if (key == "debug-normals") { s.debug_normals = std::atoi(value.c_str()); return true; }
+    if (key == "preview") return ParsePreview(value, &s.preview);
+    return false;
+}
+
+void LoadSettings()
+{
+    const std::filesystem::path path = SettingsPath();
+    std::error_code error;
+    const auto time = std::filesystem::last_write_time(path, error);
+    if (error || time == g_settings_time) return;
+    g_settings_time = time;
+    std::ifstream file(path);
+    Settings s;
+    std::string line;
+    while (std::getline(file, line))
+    {
+        if (line.empty() || line[0] == '#') continue;
+        std::istringstream words(line);
+        std::string key, value;
+        if (words >> key >> value) ApplySetting(s, key, value);
+    }
+    g_settings = s;
+    LogLine(L"settings loaded");
+}
+
+void SaveSettings()
+{
+    const std::filesystem::path path = SettingsPath();
+    std::ofstream file(path, std::ios::trunc);
+    if (!file) return;
+    const Settings& s = g_settings;
+    file << "# btmod weather effects. /weatherfx in game changes these.\n"
+         << "enabled " << (s.enabled ? "on" : "off") << "\n"
+         << "rain " << s.rain << "\n"
+         << "snow " << s.snow << "\n"
+         << "haze " << s.haze << "\n"
+         << "lightning " << (s.lightning ? "on" : "off") << "\n"
+         << "sound " << (s.sound ? "on" : "off") << "\n"
+         << "volume " << s.volume << "\n"
+         << "fog " << s.fog << "\n"
+         << "mist " << s.mist << "\n"
+         << "shafts " << s.shafts << "\n"
+         << "wet " << s.wet << "\n"
+         << "cover " << s.cover << "\n"
+         << "preview " << PreviewName(s.preview) << "\n";
+    file.close();
+    std::error_code error;
+    g_settings_time = std::filesystem::last_write_time(path, error);
+}
+
+struct SkyReading
+{
+    float storm{};
+    float fog{};
+    float rain{};
+    float snow{};
+    int climate{-1};
+    bool on{};
+};
+
+// Server snow: the sky objects' climate set to snow while the flag is on (the
+// game then makes the storm snow, flakes and all, as in a cold zone), and put
+// back to the zone's own after. A zone change rewrites it; the new value is the
+// one kept.
+constexpr int kSnowClimate = 20;
+void ApplyServerSnow(bool enabled)
+{
+    static std::uintptr_t forced[2]{};
+    static int saved[2]{};
+    const bool snow = enabled && g_server_snow.load();
+    int i = 0;
+    for (const DataSymbol* slot : {&sym::SkyPrimary, &sym::SkySecondary})
+    {
+        const int index = i++;
+        const std::uintptr_t sky = ReadOr<std::uint32_t>(game::Address(slot->va), 0);
+        if (sky == 0)
+        {
+            forced[index] = 0;
+            continue;
+        }
+        const int climate = ReadOr<int>(sky + kSkyClimate, kSnowClimate);
+        if (snow)
+        {
+            if (climate == kSnowClimate) continue;  // forced already, or that cold here
+            saved[index] = climate;
+            forced[index] = sky;
+            WriteBytes(sky + kSkyClimate, &kSnowClimate, sizeof(kSnowClimate));
+        }
+        else if (forced[index] != 0)
+        {
+            if (forced[index] == sky && climate == kSnowClimate)
+                WriteBytes(sky + kSkyClimate, &saved[index], sizeof(saved[index]));
+            forced[index] = 0;
+        }
+    }
+}
+
+SkyReading ReadSky()
+{
+    SkyReading best;
+    if (ReadOr<std::uint32_t>(game::Address(sym::SkyRoot.va), 0) == 0) return best;
+    const std::uint32_t mode = ReadOr<std::uint32_t>(game::Address(sym::SkyMode.va), 0);
+    if (mode == 3 || mode == 4) return best;
+    for (const DataSymbol* slot : {&sym::SkyPrimary, &sym::SkySecondary})
+    {
+        const std::uintptr_t sky = ReadOr<std::uint32_t>(game::Address(slot->va), 0);
+        if (sky == 0) continue;
+        SkyReading r;
+        r.on = ReadOr<std::uint8_t>(sky + kSkyWeatherOn, 0) != 0 &&
+            ReadOr<float>(sky + kSkyIntensity, 0.0f) > 0.0f;
+        if (!r.on) continue;
+        r.storm = ReadOr<float>(sky + kSkyStorm, 0.0f);
+        r.fog = ReadOr<float>(sky + kSkyFog, 0.0f);
+        r.rain = ReadOr<float>(sky + kSkyRain, 0.0f);
+        r.snow = ReadOr<float>(sky + kSkySnow, 0.0f);
+        r.climate = ReadOr<int>(sky + kSkyClimate, -1);
+        const auto sane = [](float v) { return std::isfinite(v) ? std::clamp(v, 0.0f, 1.5f) : 0.0f; };
+        r.storm = sane(r.storm);
+        r.fog = sane(r.fog);
+        r.rain = sane(r.rain);
+        r.snow = sane(r.snow);
+        if (r.storm + r.rain + r.snow > best.storm + best.rain + best.snow) best = r;
+    }
+    return best;
+}
+
+// The game's sun (NiDirectionalLight at SunLight): world direction the light
+// travels at +0x110, diffuse colour at +0xf4. False before the world loads.
+bool ReadSun(float* direction, float* colour)
+{
+    const std::uintptr_t sun = ReadOr<std::uint32_t>(game::Address(sym::SunLight.va), 0);
+    float d[3]{}, c[3]{};
+    if (sun == 0 || !ReadBytes(sun + 0x110, d, sizeof(d)) || !ReadBytes(sun + 0xf4, c, sizeof(c))) return false;
+    const float length = std::sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    if (!std::isfinite(length) || length < 0.5f || length > 1.5f) return false;
+    for (int k = 0; k < 3; ++k)
+    {
+        direction[k] = d[k] / length;
+        colour[k] = std::isfinite(c[k]) ? std::clamp(c[k], 0.0f, 1.5f) : 1.0f;
+    }
+    return true;
+}
+
+// The fog colour the world is lit with, 0..1; storm grey when it looks wrong.
+void ReadFogColour(float* out)
+{
+    float c[3]{};
+    const std::uintptr_t lighting = game::Address(sym::Lighting.va);
+    bool ok = ReadBytes(lighting, c, sizeof(c));
+    for (float v : c) ok = ok && std::isfinite(v) && v >= 0.0f && v <= 255.0f;
+    if (ok && (c[0] > 1.0f || c[1] > 1.0f || c[2] > 1.0f))
+        for (float& v : c) v /= 255.0f;
+    if (!ok)
+    {
+        c[0] = 0.42f;
+        c[1] = 0.45f;
+        c[2] = 0.5f;
+    }
+    std::copy_n(c, 3, out);
+}
+
+// ---- view helpers ----------------------------------------------------------
+
+struct Vec3
+{
+    float x, y, z;
+};
+
+inline Vec3 operator+(Vec3 a, Vec3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
+inline Vec3 operator-(Vec3 a, Vec3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
+inline Vec3 operator*(Vec3 a, float s) { return {a.x * s, a.y * s, a.z * s}; }
+inline float Dot(Vec3 a, Vec3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline Vec3 Cross(Vec3 a, Vec3 b)
+{
+    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
+}
+inline Vec3 Normalized(Vec3 a)
+{
+    const float length = std::sqrt(Dot(a, a));
+    return length > 1e-6f ? a * (1.0f / length) : Vec3{0.0f, 0.0f, 1.0f};
+}
+inline float& At(Vec3& v, int axis) { return axis == 0 ? v.x : axis == 1 ? v.y : v.z; }
+
+struct View
+{
+    Vec3 eye{};
+    Vec3 right{};
+    Vec3 up{};
+    Vec3 forward{};
+    // World up: the axis the camera's up leans on most.
+    int up_axis{2};
+    float up_sign{1.0f};
+    Vec3 world_up{};
+    Vec3 h1{};  // the two horizontal axes
+    Vec3 h2{};
+    int h1_axis{};
+    int h2_axis{};
+};
+
+View MakeView(const D3DMATRIX& m)
+{
+    View v;
+    v.right = {m._11, m._21, m._31};
+    v.up = {m._12, m._22, m._32};
+    v.forward = {m._13, m._23, m._33};
+    v.eye = {-(m._41 * m._11 + m._42 * m._12 + m._43 * m._13),
+        -(m._41 * m._21 + m._42 * m._22 + m._43 * m._23),
+        -(m._41 * m._31 + m._42 * m._32 + m._43 * m._33)};
+    // The game's world: up is -z (its line of sight lifts eyes by lowering z;
+    // the sun is above the horizon with a negative z). Guessing it from the
+    // camera's up picked a horizontal axis when the camera looked steeply down
+    // along x or y, and settled snow vanished in those headings.
+    v.up_axis = 2;
+    v.up_sign = -1.0f;
+    v.world_up = {0.0f, 0.0f, 0.0f};
+    At(v.world_up, v.up_axis) = v.up_sign;
+    v.h1_axis = (v.up_axis + 1) % 3;
+    v.h2_axis = (v.up_axis + 2) % 3;
+    v.h1 = {0.0f, 0.0f, 0.0f};
+    At(v.h1, v.h1_axis) = 1.0f;
+    v.h2 = {0.0f, 0.0f, 0.0f};
+    At(v.h2, v.h2_axis) = 1.0f;
+    return v;
+}
+
+// ---- lightning (game thread) ----------------------------------------------
+
+void MakeBolt(const View& view, float distance, float azimuth)
+{
+    Bolt& bolt = g_bolt;
+    bolt.count = 0;
+    bolt.distance = distance;
+    const Vec3 out = view.h1 * std::cos(azimuth) + view.h2 * std::sin(azimuth);
+    const Vec3 side = Cross(view.world_up, out);
+    Vec3 base = view.eye + out * distance;
+    // From the cloud base down to about the ground (the eye is ~200 above it).
+    const float top = 2600.0f + 1800.0f * Random();
+    const float bottom = -160.0f;
+    const auto segment = [&bolt](Vec3 a, Vec3 b, float width) {
+        if (bolt.count + 2 > kMaxBoltPoints) return;
+        bolt.widths[bolt.count / 2] = width;
+        std::memcpy(bolt.points[bolt.count++], &a, sizeof(a));
+        std::memcpy(bolt.points[bolt.count++], &b, sizeof(b));
+    };
+    const int steps = 18;
+    const float drop = (top - bottom) / steps;
+    Vec3 point = base + view.world_up * top;
+    std::vector<Vec3> trunk{point};
+    for (int i = 0; i < steps; ++i)
+    {
+        const float sway = (Random() - 0.5f) * drop * 1.1f;
+        const float depth = (Random() - 0.5f) * drop * 0.5f;
+        const Vec3 next = point - view.world_up * (drop * (0.7f + 0.6f * Random())) + side * sway + out * depth;
+        segment(point, next, 1.0f);
+        trunk.push_back(next);
+        point = next;
+    }
+    const int branches = 2 + static_cast<int>(Random() * 3.0f);
+    for (int b = 0; b < branches; ++b)
+    {
+        Vec3 p = trunk[2 + static_cast<std::size_t>(Random() * (trunk.size() / 2))];
+        const float lean = Random() < 0.5f ? -1.0f : 1.0f;
+        const int length = 4 + static_cast<int>(Random() * 5.0f);
+        for (int i = 0; i < length; ++i)
+        {
+            const Vec3 next = p - view.world_up * (drop * (0.4f + 0.5f * Random())) +
+                side * (lean * drop * (0.4f + 0.6f * Random())) + out * ((Random() - 0.5f) * drop * 0.4f);
+            segment(p, next, 0.55f - 0.04f * i);
+            p = next;
+        }
+    }
+}
+
+// Brightness over time since the strike: two or three flickers, then a fade.
+float FlashEnvelope(double since)
+{
+    if (since < 0.0) return 0.0f;
+    const float t = static_cast<float>(since);
+    if (t < 0.06f) return 1.0f;
+    if (t < 0.11f) return 0.15f;
+    if (t < 0.17f) return 0.85f;
+    if (t < 0.24f) return 0.25f;
+    if (t < 0.3f) return 0.6f;
+    return std::max(0.0f, 0.6f * std::exp(-(t - 0.3f) * 7.0f));
+}
+
+// ---- drawing (device thread) ----------------------------------------------
+
+struct ColourVertex
+{
+    float x, y, z;
+    D3DCOLOR colour;
+};
+
+struct TexturedVertex
+{
+    float x, y, z;
+    D3DCOLOR colour;
+    float u, v;
+};
+
+struct ScreenVertex
+{
+    float x, y, z, rhw;
+    D3DCOLOR colour;
+};
+
+constexpr DWORD kColourFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE;
+constexpr DWORD kTexturedFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+constexpr DWORD kScreenFvf = D3DFVF_XYZRHW | D3DFVF_DIFFUSE;
+
+inline D3DCOLOR Premultiplied(float r, float g, float b, float a)
+{
+    a = std::clamp(a, 0.0f, 1.0f);
+    const auto c = [a](float v) { return static_cast<D3DCOLOR>(std::clamp(v, 0.0f, 1.0f) * a * 255.0f + 0.5f); };
+    return (static_cast<D3DCOLOR>(a * 255.0f + 0.5f) << 24) | (c(r) << 16) | (c(g) << 8) | c(b);
+}
+
+struct Drop
+{
+    float h1, h2, v;  // position in the wrapping box
+    float speed;
+    float length;
+    float phase;
+};
+
+struct DeviceState
+{
+    IDirect3DDevice9* device{};
+    IDirect3DStateBlock9* block{};
+    IDirect3DTexture9* flake{};
+    IDirect3DTexture9* noise{};
+    // Readable depth (INTZ) standing in for the game's depth surface.
+    IDirect3DTexture9* depth_texture{};
+    IDirect3DSurface9* depth_surface{};
+    IDirect3DSurface9* game_depth{};
+    UINT depth_width{};
+    UINT depth_height{};
+    int depth_frames{};
+    bool depth_checked{};
+    bool depth_failed{};
+    IDirect3DPixelShader9* fog_shader{};
+    bool fog_shader_failed{};
+    // Sun shafts: a quarter-size copy of the frame, the mask and the rays.
+    IDirect3DTexture9* scene{};
+    IDirect3DTexture9* rays{};
+    IDirect3DTexture9* mask{};
+    IDirect3DPixelShader9* ray_shader{};  // the blur
+    IDirect3DPixelShader9* shaft_mask_shader{};
+    IDirect3DPixelShader9* wet_shader{};
+    IDirect3DPixelShader9* snow_shader{};
+    // Full size: white where settled snow may lie, black on figures.
+    IDirect3DTexture9* figure_mask{};
+    // The frame before snow at 1/4, 1/16 and 1/64 size (light and shadow).
+    IDirect3DTexture9* light[3]{};
+    // The roof map as a texture (R32F heights), and the version in it.
+    IDirect3DTexture9* roof{};
+    int roof_version{-1};
+    float roof_origin[2]{};
+    bool figure_mask_ready{};  // this frame
+    bool wet_shader_failed{};
+    bool ray_shader_failed{};
+    UINT rays_width{};
+    UINT rays_height{};
+    std::vector<Drop> rain;
+    std::vector<Drop> snow;
+    std::vector<ColourVertex> colour;
+    std::vector<TexturedVertex> textured;
+    bool failed{};
+} g_device_state;
+
+void ReleaseDepth();
+
+// Default-pool objects and the state block (before a device Reset).
+void FreeDeviceObjects()
+{
+    DeviceState& d = g_device_state;
+    if (d.block != nullptr) d.block->Release();
+    d.block = nullptr;
+    if (d.scene != nullptr) d.scene->Release();
+    if (d.rays != nullptr) d.rays->Release();
+    if (d.mask != nullptr) d.mask->Release();
+    d.scene = d.rays = d.mask = nullptr;
+    if (d.figure_mask != nullptr) d.figure_mask->Release();
+    d.figure_mask = nullptr;
+    if (d.roof != nullptr) d.roof->Release();
+    d.roof = nullptr;
+    d.roof_version = -1;
+    for (IDirect3DTexture9*& t : d.light)
+    {
+        if (t != nullptr) t->Release();
+        t = nullptr;
+    }
+    ReleaseDepth();
+}
+
+IDirect3DTexture9* MakeFlakeTexture(IDirect3DDevice9* device)
+{
+    IDirect3DTexture9* texture{};
+    if (FAILED(device->CreateTexture(32, 32, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &texture, nullptr)))
+        return nullptr;
+    D3DLOCKED_RECT locked{};
+    if (FAILED(texture->LockRect(0, &locked, nullptr, 0)))
+    {
+        texture->Release();
+        return nullptr;
+    }
+    for (int y = 0; y < 32; ++y)
+    {
+        auto* row = reinterpret_cast<std::uint32_t*>(static_cast<std::uint8_t*>(locked.pBits) + y * locked.Pitch);
+        for (int x = 0; x < 32; ++x)
+        {
+            const float dx = (x + 0.5f - 16.0f) / 16.0f;
+            const float dy = (y + 0.5f - 16.0f) / 16.0f;
+            const float r = std::sqrt(dx * dx + dy * dy);
+            // A bright core and a soft rim: reads as a flake, not a blur.
+            const float core = std::clamp(1.0f - r / 0.45f, 0.0f, 1.0f);
+            const float rim = std::clamp(1.0f - r, 0.0f, 1.0f);
+            const float alpha = std::min(1.0f, core * core * 0.9f + rim * rim * rim * 0.35f);
+            const auto v = static_cast<std::uint32_t>(alpha * 255.0f + 0.5f);
+            row[x] = (v << 24) | (v << 16) | (v << 8) | v;  // premultiplied white
+        }
+    }
+    texture->UnlockRect(0);
+    return texture;
+}
+
+void Seed(std::vector<Drop>& drops, int count, float box_h, float box_v, float speed_low,
+    float speed_high, float length_low, float length_high)
+{
+    drops.resize(count);
+    for (Drop& d : drops)
+    {
+        d.h1 = Random() * box_h;
+        d.h2 = Random() * box_h;
+        d.v = Random() * box_v;
+        d.speed = speed_low + (speed_high - speed_low) * Random();
+        d.length = length_low + (length_high - length_low) * Random();
+        d.phase = Random() * 2.0f * kPi;
+    }
+}
+
+// Wraps a box coordinate to the cell around the eye's coordinate.
+inline float Around(float value, float eye, float box)
+{
+    // Wrapped into [-box/2, box/2) around the eye (floor: fmod is slow).
+    const float offset = value - eye;
+    return eye + offset - box * std::floor(offset / box + 0.5f);
+}
+
+void SetCommonStates(IDirect3DDevice9* device)
+{
+    device->SetVertexShader(nullptr);
+    device->SetPixelShader(nullptr);
+    device->SetRenderState(D3DRS_LIGHTING, FALSE);
+    device->SetRenderState(D3DRS_FOGENABLE, FALSE);
+    device->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+    device->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+    device->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+    device->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+    device->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+    device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    device->SetRenderState(D3DRS_SEPARATEALPHABLENDENABLE, FALSE);
+    device->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
+    device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    device->SetRenderState(D3DRS_STENCILENABLE, FALSE);
+    device->SetRenderState(D3DRS_SCISSORTESTENABLE, FALSE);
+    device->SetRenderState(D3DRS_CLIPPLANEENABLE, 0);
+    device->SetRenderState(D3DRS_COLORWRITEENABLE, 0x7);
+    device->SetRenderState(D3DRS_SRGBWRITEENABLE, FALSE);
+    device->SetRenderState(D3DRS_SPECULARENABLE, FALSE);
+    device->SetRenderState(D3DRS_COLORVERTEX, TRUE);
+    device->SetRenderState(D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1);
+    device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+    device->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
+    device->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+    device->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
+    device->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
+    device->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    device->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    device->SetTexture(0, nullptr);
+    D3DMATRIX identity{};
+    identity._11 = identity._22 = identity._33 = identity._44 = 1.0f;
+    device->SetTransform(D3DTS_WORLD, &identity);
+}
+
+void UseTexture(IDirect3DDevice9* device, IDirect3DTexture9* texture)
+{
+    device->SetTexture(0, texture);
+    device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    device->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    device->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+    device->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    device->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+    device->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+    device->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+    device->SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+    device->SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+    device->SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+}
+
+void Flush(IDirect3DDevice9* device, std::vector<ColourVertex>& vertices)
+{
+    if (vertices.size() >= 3)
+    {
+        device->SetFVF(kColourFvf);
+        device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, static_cast<UINT>(vertices.size() / 3), vertices.data(),
+            sizeof(ColourVertex));
+    }
+    vertices.clear();
+}
+
+void Quad(std::vector<ColourVertex>& out, Vec3 a, Vec3 b, Vec3 c, Vec3 d, D3DCOLOR ca, D3DCOLOR cb,
+    D3DCOLOR cc, D3DCOLOR cd)
+{
+    out.push_back({a.x, a.y, a.z, ca});
+    out.push_back({b.x, b.y, b.z, cb});
+    out.push_back({c.x, c.y, c.z, cc});
+    out.push_back({a.x, a.y, a.z, ca});
+    out.push_back({c.x, c.y, c.z, cc});
+    out.push_back({d.x, d.y, d.z, cd});
+}
+
+// Full-screen darkening: dest * colour.
+void DrawGloom(IDirect3DDevice9* device, const D3DVIEWPORT9& viewport, float gloom, float flash)
+{
+    const float keep = std::clamp(1.0f - gloom + flash * 0.6f, 0.35f, 1.0f);
+    if (keep >= 0.995f) return;
+    const D3DCOLOR c = D3DCOLOR_COLORVALUE(keep * 0.97f, keep * 0.99f, keep, 1.0f);
+    const float l = static_cast<float>(viewport.X) - 0.5f;
+    const float t = static_cast<float>(viewport.Y) - 0.5f;
+    const float r = l + viewport.Width;
+    const float b = t + viewport.Height;
+    const ScreenVertex quad[6] = {{l, t, 0, 1, c}, {r, t, 0, 1, c}, {r, b, 0, 1, c},
+        {l, t, 0, 1, c}, {r, b, 0, 1, c}, {l, b, 0, 1, c}};
+    device->SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+    device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ZERO);
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_SRCCOLOR);
+    device->SetFVF(kScreenFvf);
+    device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, quad, sizeof(ScreenVertex));
+    device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    device->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+}
+
+void DrawRain(IDirect3DDevice9* device, const Frame& f, const View& view, float pixel_scale)
+{
+    std::vector<Drop>& drops = g_device_state.rain;
+    const int count = std::min(kMaxRain, static_cast<int>(kMaxRain * std::min(1.0f, f.rain / 0.9f)));
+    if (count <= 0) return;
+    const float box_h = 3000.0f;
+    const float box_v = 2200.0f;
+    if (drops.empty()) Seed(drops, kMaxRain, box_h, box_v, 1500.0f, 2100.0f, 55.0f, 110.0f);
+    const float eye_h1 = At(const_cast<Vec3&>(view.eye), view.h1_axis);
+    const float eye_h2 = At(const_cast<Vec3&>(view.eye), view.h2_axis);
+    const float eye_v = At(const_cast<Vec3&>(view.eye), view.up_axis) * view.up_sign;
+    const float slant = 0.12f + 0.3f * f.storm_wind;
+    const Vec3 wind = view.h1 * (f.wind[0] * slant) + view.h2 * (f.wind[1] * slant);
+    const Vec3 fall = Normalized(view.world_up * -1.0f + wind);
+    const float light = std::clamp((f.fog[0] + f.fog[1] + f.fog[2]) / 3.0f, 0.15f, 1.0f);
+    const float bright = std::clamp(0.35f + 0.65f * light + f.flash * 0.8f, 0.0f, 1.3f);
+    const float base_alpha = std::clamp(0.2f + 0.2f * f.rain, 0.0f, 0.5f);
+    const float cr = 0.72f * bright, cg = 0.77f * bright, cb = 0.86f * bright;
+    std::vector<ColourVertex>& v = g_device_state.colour;
+    v.clear();
+    v.reserve(static_cast<std::size_t>(count) * 12);
+    const float radius = box_h * 0.5f;
+    for (int i = 0; i < count; ++i)
+    {
+        Drop& d = drops[static_cast<std::size_t>(i)];
+        d.v -= d.speed * f.dt;
+        // Wind carries it sideways as it falls.
+        d.h1 += f.wind[0] * slant * d.speed * f.dt;
+        d.h2 += f.wind[1] * slant * d.speed * f.dt;
+        if (d.v < 0.0f) d.v += box_v * (1.0f + std::floor(-d.v / box_v));
+        Vec3 bottom{};
+        At(bottom, view.h1_axis) = Around(d.h1, eye_h1, box_h);
+        At(bottom, view.h2_axis) = Around(d.h2, eye_h2, box_h);
+        At(bottom, view.up_axis) = Around(d.v, eye_v, box_v) * view.up_sign;
+        const Vec3 to = bottom - view.eye;
+        const float ahead = Dot(to, view.forward);
+        if (ahead < 20.0f) continue;
+        const float distance = std::sqrt(Dot(to, to));
+        if (distance > radius) continue;
+        // Under a roof: no drops in the room; walls hide the rest, so rain
+        // still shows through a door or a window.
+        if (distance < f.indoor * kIndoorClear) continue;
+        const float fade = 1.0f - distance / radius;
+        const float near_fade = std::min(1.0f, (distance - 20.0f) / 140.0f);
+        // Each drop its own brightness, so the rain shimmers rather than reads as a grid.
+        const float own = 0.5f + std::fmod(static_cast<float>(i) * 0.6180339f, 1.0f) * 0.9f;
+        const float alpha = base_alpha * fade * std::max(0.0f, near_fade) * own;
+        if (alpha <= 0.01f) continue;
+        const Vec3 top = bottom - fall * d.length;
+        // Soft streaks: bright down the middle, clear at the edges and the tail.
+        const float width = std::max(0.4f, ahead * pixel_scale * 1.7f);
+        const Vec3 side = Normalized(Cross(fall, to)) * (width * 0.5f);
+        const D3DCOLOR c = Premultiplied(cr, cg, cb, std::min(1.0f, alpha * 1.35f));
+        Quad(v, top - side, top, bottom, bottom - side, 0U, 0U, c, 0U);
+        Quad(v, top, top + side, bottom + side, bottom, 0U, 0U, 0U, c);
+    }
+    Flush(device, v);
+}
+
+void DrawSnow(IDirect3DDevice9* device, const Frame& f, const View& view, float pixel_scale)
+{
+    std::vector<Drop>& flakes = g_device_state.snow;
+    const int count = std::min(kMaxSnow, static_cast<int>(kMaxSnow * std::min(1.0f, f.snow / 1.1f)));
+    if (count <= 0 || g_device_state.flake == nullptr) return;
+    // A tighter box than before, so more of the flakes are close and read as
+    // flakes rather than a fine speckle.
+    const float box_h = 1800.0f;
+    const float box_v = 1300.0f;
+    if (flakes.empty()) Seed(flakes, kMaxSnow, box_h, box_v, 70.0f, 150.0f, 2.5f, 6.0f);
+    const float eye_h1 = At(const_cast<Vec3&>(view.eye), view.h1_axis);
+    const float eye_h2 = At(const_cast<Vec3&>(view.eye), view.h2_axis);
+    const float eye_v = At(const_cast<Vec3&>(view.eye), view.up_axis) * view.up_sign;
+    // A blizzard drives the snow nearly sideways.
+    const float drift = 0.25f + 2.2f * f.storm_wind * std::min(1.0f, f.snow);
+    const float light = std::clamp((f.fog[0] + f.fog[1] + f.fog[2]) / 3.0f, 0.2f, 1.0f);
+    const float bright = std::clamp(0.55f + 0.45f * light + f.flash, 0.0f, 1.3f);
+    std::vector<TexturedVertex>& v = g_device_state.textured;
+    LARGE_INTEGER build_start;
+    QueryPerformanceCounter(&build_start);
+    v.clear();
+    v.reserve(static_cast<std::size_t>(count) * 6);
+    const float radius = box_h * 0.5f;
+    // Per frame, not per flake: every flake moves along the same screen
+    // direction (wind and fall scale together with its speed), so the stretch
+    // axis and its length per unit of speed are shared.
+    const Vec3 motion1 = view.h1 * (f.wind[0] * drift) + view.h2 * (f.wind[1] * drift) - view.world_up;
+    const Vec3 m_screen1 = view.right * Dot(motion1, view.right) + view.up * Dot(motion1, view.up);
+    const float m_len1 = std::sqrt(Dot(m_screen1, m_screen1));
+    const Vec3 along = m_len1 > 1e-4f ? m_screen1 * (1.0f / m_len1) : view.up;
+    const Vec3 across = Normalized(Cross(along, view.forward));
+    const float inv_radius = 1.0f / radius;
+    const float indoor_clear = f.indoor * kIndoorClear;
+    const float dt = f.dt;
+    v.resize(static_cast<std::size_t>(count) * 6);
+    TexturedVertex* out = v.data();
+    for (int i = 0; i < count; ++i)
+    {
+        Drop& d = flakes[static_cast<std::size_t>(i)];
+        d.phase += dt * (1.2f + d.speed * 0.01f);
+        if (d.phase > 2.0f * kPi * 5.0f) d.phase -= 2.0f * kPi * 5.0f;
+        d.v -= d.speed * dt;
+        d.h1 += (f.wind[0] * drift * d.speed + std::sin(d.phase) * 22.0f) * dt;
+        d.h2 += (f.wind[1] * drift * d.speed + std::cos(d.phase * 0.8f) * 22.0f) * dt;
+        if (d.v < 0.0f) d.v += box_v * (1.0f + std::floor(-d.v / box_v));
+        Vec3 p{};
+        At(p, view.h1_axis) = Around(d.h1, eye_h1, box_h);
+        At(p, view.h2_axis) = Around(d.h2, eye_h2, box_h);
+        At(p, view.up_axis) = Around(d.v, eye_v, box_v) * view.up_sign;
+        const Vec3 to = p - view.eye;
+        const float ahead = Dot(to, view.forward);
+        if (ahead < 15.0f) continue;
+        const float d2 = Dot(to, to);
+        if (d2 > radius * radius) continue;
+        const float distance = std::sqrt(d2);
+        if (distance < indoor_clear) continue;
+        const float fade = 1.0f - distance * inv_radius;
+        const float alpha = std::min(1.0f, 0.95f * fade * std::min(1.0f, (distance - 15.0f) * (1.0f / 60.0f)));
+        if (alpha <= 0.01f) continue;
+        // On screen a flake is 2.5..12 pixels across, however near: near
+        // flakes as huge soft blobs looked like a smudged lens.
+        const float pixel = std::max(0.01f, ahead * pixel_scale);
+        const float s = std::clamp(d.length * 1.3f, pixel * 1.4f, pixel * 4.5f);
+        // In a strong wind, drawn stretched along their path (motion blur).
+        const float stretch = std::clamp(d.speed * m_len1 * 0.012f / std::max(0.5f, s), 1.0f, 2.5f);
+        const Vec3 r = across * s;
+        const Vec3 u = along * (s * stretch);
+        const float k = static_cast<float>(i) * 0.7548777f;
+        const float own = 0.7f + (k - std::floor(k)) * 0.45f;
+        const float lum = std::min(1.0f, bright * own);
+        const float a8 = std::min(1.0f, alpha * (1.15f - 0.1f * stretch));
+        const auto g = static_cast<D3DCOLOR>(lum * a8 * 255.0f + 0.5f);
+        const auto bl = static_cast<D3DCOLOR>(std::min(1.0f, lum * 1.02f) * a8 * 255.0f + 0.5f);
+        const D3DCOLOR c = (static_cast<D3DCOLOR>(a8 * 255.0f + 0.5f) << 24) | (g << 16) | (g << 8) | bl;
+        const Vec3 a = p - r + u, b = p + r + u, cc = p + r - u, dd = p - r - u;
+        out[0] = {a.x, a.y, a.z, c, 0, 0};
+        out[1] = {b.x, b.y, b.z, c, 1, 0};
+        out[2] = {cc.x, cc.y, cc.z, c, 1, 1};
+        out[3] = {a.x, a.y, a.z, c, 0, 0};
+        out[4] = {cc.x, cc.y, cc.z, c, 1, 1};
+        out[5] = {dd.x, dd.y, dd.z, c, 0, 1};
+        out += 6;
+    }
+    v.resize(static_cast<std::size_t>(out - v.data()));
+    LARGE_INTEGER draw_start;
+    QueryPerformanceCounter(&draw_start);
+    g_snow_build_us += static_cast<double>(draw_start.QuadPart - build_start.QuadPart) * 1e6 / static_cast<double>(g_frequency.QuadPart);
+    if (v.size() >= 3)
+    {
+        UseTexture(device, g_device_state.flake);
+        device->SetFVF(kTexturedFvf);
+        device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, static_cast<UINT>(v.size() / 3), v.data(), sizeof(TexturedVertex));
+        device->SetTexture(0, nullptr);
+        device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+        device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
+    }
+}
+
+// The bolt is drawn pulled in toward the eye, scaled so it covers exactly the
+// same part of the screen: in a storm the game draws only ~1700 units out and
+// strikes are up to 10000 away, so at its real distance most of it would be
+// clipped. Widths are in screen pixels (core ~3 px, glow ~18 px at 1080p).
+void DrawBolt(IDirect3DDevice9* device, const Frame& f, const View& view, float far_plane, float pixel_scale)
+{
+    const Bolt& bolt = f.bolt;
+    if (bolt.count < 2 || bolt.brightness <= 0.01f) return;
+    const float pull = std::min(1.0f, 0.8f * far_plane / std::max(1.0f, bolt.distance * 1.6f));
+    std::vector<ColourVertex>& v = g_device_state.colour;
+    v.clear();
+    // Additive, and over everything that is nearer than the pulled-in bolt.
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        const float pixels = pass == 0 ? 11.0f : 2.5f;
+        const float alpha = (pass == 0 ? 0.25f : 1.0f) * bolt.brightness;
+        const D3DCOLOR c = pass == 0 ? Premultiplied(0.55f, 0.62f, 1.0f, alpha) : Premultiplied(0.95f, 0.97f, 1.0f, alpha);
+        for (int i = 0; i + 1 < bolt.count; i += 2)
+        {
+            Vec3 a, b;
+            std::memcpy(&a, bolt.points[i], sizeof(a));
+            std::memcpy(&b, bolt.points[i + 1], sizeof(b));
+            a = view.eye + (a - view.eye) * pull;
+            b = view.eye + (b - view.eye) * pull;
+            const Vec3 to = a - view.eye;
+            const float ahead = std::max(1.0f, Dot(to, view.forward));
+            const float width = ahead * pixel_scale * pixels / 1.6f * bolt.widths[i / 2];
+            const Vec3 side = Normalized(Cross(b - a, to)) * (width * 0.5f);
+            Quad(v, a - side, a + side, b + side, b - side, c, c, c, c);
+        }
+    }
+    Flush(device, v);
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+}
+
+void DrawFlash(IDirect3DDevice9* device, const D3DVIEWPORT9& viewport, float flash)
+{
+    if (flash <= 0.01f) return;
+    const D3DCOLOR c = Premultiplied(0.75f, 0.8f, 1.0f, std::min(0.25f, flash * 0.18f));
+    const float l = static_cast<float>(viewport.X) - 0.5f;
+    const float t = static_cast<float>(viewport.Y) - 0.5f;
+    const float r = l + viewport.Width;
+    const float b = t + viewport.Height;
+    const ScreenVertex quad[6] = {{l, t, 0, 1, c}, {r, t, 0, 1, c}, {r, b, 0, 1, c},
+        {l, t, 0, 1, c}, {r, b, 0, 1, c}, {l, b, 0, 1, c}};
+    device->SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+    device->SetFVF(kScreenFvf);
+    device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, quad, sizeof(ScreenVertex));
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    device->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+}
+
+// ---- depth -----------------------------------------------------------------
+
+// The world's depth, readable: an INTZ depth texture (NVIDIA, AMD and Intel
+// expose the FOURCC; D3D9 has no standard readable depth) takes the place of
+// the game's own depth surface (d3d_queue::RedirectDepth), so a pass can turn
+// every pixel back into a distance. Needs a back buffer without multisampling.
+constexpr D3DFORMAT kIntz = static_cast<D3DFORMAT>(MAKEFOURCC('I', 'N', 'T', 'Z'));
+
+void ReleaseDepth()
+{
+    DeviceState& d = g_device_state;
+    d3d_queue::RedirectDepth(nullptr, nullptr);
+    if (d.depth_surface != nullptr) d.depth_surface->Release();
+    if (d.depth_texture != nullptr) d.depth_texture->Release();
+    if (d.game_depth != nullptr) d.game_depth->Release();
+    d.depth_surface = nullptr;
+    d.depth_texture = nullptr;
+    d.game_depth = nullptr;
+    d.depth_frames = 0;
+}
+
+// True once the world has drawn a whole frame into the readable depth.
+bool PrepareDepth(IDirect3DDevice9* device, const D3DSURFACE_DESC& target)
+{
+    DeviceState& d = g_device_state;
+    if (d.depth_failed) return false;
+    if (!d.depth_checked)
+    {
+        d.depth_checked = true;
+        IDirect3D9* direct3d{};
+        D3DDEVICE_CREATION_PARAMETERS creation{};
+        D3DDISPLAYMODE mode{};
+        bool ok = SUCCEEDED(device->GetDirect3D(&direct3d)) && direct3d != nullptr &&
+            SUCCEEDED(device->GetCreationParameters(&creation)) && SUCCEEDED(device->GetDisplayMode(0, &mode)) &&
+            SUCCEEDED(direct3d->CheckDeviceFormat(creation.AdapterOrdinal, creation.DeviceType, mode.Format,
+                D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_TEXTURE, kIntz));
+        if (direct3d != nullptr) direct3d->Release();
+        if (!ok || target.MultiSampleType != D3DMULTISAMPLE_NONE)
+        {
+            d.depth_failed = true;
+            LogLine(ok ? L"fog needs a back buffer without multisampling: fog off"
+                       : L"no readable depth (INTZ) on this GPU: fog off");
+            return false;
+        }
+    }
+    if (d.depth_surface != nullptr && (d.depth_width != target.Width || d.depth_height != target.Height)) ReleaseDepth();
+    if (d.depth_surface == nullptr)
+    {
+        IDirect3DSurface9* game{};
+        D3DSURFACE_DESC game_desc{};
+        if (FAILED(device->GetDepthStencilSurface(&game)) || game == nullptr || FAILED(game->GetDesc(&game_desc)) ||
+            game_desc.Width != target.Width || game_desc.Height != target.Height)
+        {
+            if (game != nullptr) game->Release();
+            return false;
+        }
+        if (FAILED(device->CreateTexture(target.Width, target.Height, 1, D3DUSAGE_DEPTHSTENCIL, kIntz, D3DPOOL_DEFAULT,
+                &d.depth_texture, nullptr)) ||
+            FAILED(d.depth_texture->GetSurfaceLevel(0, &d.depth_surface)))
+        {
+            game->Release();
+            if (d.depth_texture != nullptr) d.depth_texture->Release();
+            d.depth_texture = nullptr;
+            d.depth_failed = true;
+            LogLine(L"could not create the readable depth: fog off");
+            return false;
+        }
+        d.game_depth = game;
+        d.depth_width = target.Width;
+        d.depth_height = target.Height;
+        d3d_queue::RedirectDepth(d.game_depth, d.depth_surface);
+        device->SetDepthStencilSurface(d.depth_surface);
+        d.depth_frames = 0;
+        LogLine(L"readable depth in place");
+        return false;
+    }
+    return ++d.depth_frames > 1;
+}
+
+// ---- fog -------------------------------------------------------------------
+
+// Tileable value-noise fBm, white with the density in alpha.
+IDirect3DTexture9* MakeNoiseTexture(IDirect3DDevice9* device)
+{
+    constexpr int kSize = 128;
+    IDirect3DTexture9* texture{};
+    if (FAILED(device->CreateTexture(kSize, kSize, 0, D3DUSAGE_AUTOGENMIPMAP, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &texture, nullptr)))
+        return nullptr;
+    D3DLOCKED_RECT locked{};
+    if (FAILED(texture->LockRect(0, &locked, nullptr, 0)))
+    {
+        texture->Release();
+        return nullptr;
+    }
+    std::vector<float> lattice[5];
+    std::uint32_t seed = 0x1234567U;
+    const auto next = [&seed] {
+        seed = seed * 1664525U + 1013904223U;
+        return static_cast<float>(seed >> 8) / static_cast<float>(1U << 24);
+    };
+    for (int o = 0; o < 5; ++o)
+    {
+        const int cells = 4 << o;
+        lattice[o].resize(static_cast<std::size_t>(cells * cells));
+        for (float& v : lattice[o]) v = next();
+    }
+    const auto smooth = [](float t) { return t * t * (3.0f - 2.0f * t); };
+    for (int y = 0; y < kSize; ++y)
+    {
+        auto* row = reinterpret_cast<std::uint32_t*>(static_cast<std::uint8_t*>(locked.pBits) + y * locked.Pitch);
+        for (int x = 0; x < kSize; ++x)
+        {
+            float value = 0.0f, weight = 0.5f, total = 0.0f;
+            for (int o = 0; o < 5; ++o)
+            {
+                const int cells = 4 << o;
+                const float fx = static_cast<float>(x) * cells / kSize;
+                const float fy = static_cast<float>(y) * cells / kSize;
+                const int x0 = static_cast<int>(fx), y0 = static_cast<int>(fy);
+                const float tx = smooth(fx - x0), ty = smooth(fy - y0);
+                const auto at = [&](int i, int j) {
+                    return lattice[o][static_cast<std::size_t>((j % cells) * cells + (i % cells))];
+                };
+                const float a = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * tx;
+                const float b = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * tx;
+                value += (a + (b - a) * ty) * weight;
+                total += weight;
+                weight *= 0.5f;
+            }
+            const auto v = static_cast<std::uint32_t>(std::clamp(value / total, 0.0f, 1.0f) * 255.0f + 0.5f);
+            row[x] = (v << 24) | 0x00FFFFFFU;
+        }
+    }
+    texture->UnlockRect(0);
+    return texture;
+}
+
+// One full-screen pass: each pixel's depth back to a world position, then the
+// light the fog takes away and adds on the way there. Exponential height fog
+// (thick in low ground, thinning upward, integrated exactly along the ray) plus
+// an even haze, broken into banks by drifting noise anchored in the world, and
+// brighter toward the sun. The sky (cleared depth) is fogged as if it were
+// `sky distance` away, so the horizon goes first.
+constexpr char kFogShader[] = R"(
+sampler depth_map : register(s0);
+sampler noise_map : register(s1);
+float4 proj : register(c0);       // 1/_11, 1/_22, _33, _43
+float4 right : register(c1);      // view right in the world, the far plane
+float4 up : register(c2);
+float4 fwd : register(c3);       // view forward, where the fog starts
+float4 world_up : register(c4);   // world up, eye height above the fog's floor
+float4 fog : register(c5);        // haze per unit, floor density, 1/scale height, noise amount
+float4 colour : register(c6);
+float4 sun : register(c7);        // toward the sun, glow strength
+float4 sun_colour : register(c8);
+float4 axis1 : register(c9);      // horizontal axes, noise scale
+float4 axis2 : register(c10);
+float4 eye : register(c11);
+float4 drift : register(c12);
+float4 main(float2 uv : TEXCOORD0) : COLOR
+{
+    float z = tex2D(depth_map, uv).r;
+    float2 ndc = float2(uv.x * 2 - 1, 1 - uv.y * 2);
+    bool sky = z >= 0.999999;
+    // The sky as if it stood at the far plane, where the world stops.
+    float vz = sky ? right.w : min(proj.w / (z - proj.z), right.w);
+    float3 offset = right.xyz * (ndc.x * vz * proj.x) + up.xyz * (ndc.y * vz * proj.y) + fwd.xyz * vz;
+    float full = length(offset);
+    float3 ray = offset / max(full, 0.001);
+    // Clear air out to about your character, so you always see yourself.
+    float dist = max(full - fwd.w, 0);
+    float k = fog.z * dot(ray, world_up.xyz) * dist;
+    float spread = abs(k) > 0.001 ? (1 - exp(-k)) / k : 1 - 0.5 * k;
+    float banks = fog.y * exp(-fog.z * world_up.w) * dist * spread;
+    float3 p = eye.xyz + offset * 0.6;
+    float2 n_uv = float2(dot(p, axis1.xyz), dot(p, axis2.xyz)) * axis1.w;
+    float n = tex2D(noise_map, n_uv + drift.xy).a * 0.65 + tex2D(noise_map, n_uv * 2.7 + drift.zw).a * 0.35;
+    banks *= lerp(1, saturate(n * 2.2 - 0.45) * 1.8, fog.w);
+    float t = exp(-(banks + fog.x * dist));
+    // The world fades fully into the fog over the last seventh of the draw
+    // distance, so where it stops (the game pulls it in to ~1700 units in a
+    // storm) shows no edge against the sky.
+    float edge = sky ? 0 : smoothstep(right.w * 0.85, right.w * 0.99, full);
+    t *= 1 - edge;
+    // Brighter toward the sun: a tight core and a wide soft lobe, kept below
+    // white so thick fog still shows shape (and the shafts) near the sun.
+    float toward = saturate(dot(ray, sun.xyz));
+    float glow = (pow(toward, 24) * 0.7 + pow(toward, 4) * 0.3) * sun.w;
+    float3 c = min(colour.rgb + sun_colour.rgb * glow, 0.94);
+    return float4(c * (1 - t), 1 - t);
+}
+)";
+
+IDirect3DPixelShader9* CompileShader(IDirect3DDevice9* device, const char* source, std::size_t length, const char* name,
+    const D3D_SHADER_MACRO* defines = nullptr)
+{
+    const HMODULE compiler = LoadLibraryW(L"d3dcompiler_47.dll");
+    const auto compile = compiler != nullptr ? reinterpret_cast<pD3DCompile>(GetProcAddress(compiler, "D3DCompile")) : nullptr;
+    ID3DBlob* code{};
+    ID3DBlob* errors{};
+    IDirect3DPixelShader9* shader{};
+    if (compile == nullptr || FAILED(compile(source, length, name, defines, nullptr, "main", "ps_2_b", 0, 0, &code, &errors)) ||
+        FAILED(device->CreatePixelShader(static_cast<const DWORD*>(code->GetBufferPointer()), &shader)))
+    {
+        shader = nullptr;
+        std::string message = std::string("shader ") + name + " unavailable";
+        if (errors != nullptr) message += std::string(": ") + static_cast<const char*>(errors->GetBufferPointer());
+        LogLine(std::wstring(message.begin(), message.end()));
+    }
+    if (code != nullptr) code->Release();
+    if (errors != nullptr) errors->Release();
+    return shader;
+}
+
+struct ScreenTexturedVertex
+{
+    float x, y, z, rhw;
+    D3DCOLOR colour;
+    float u, v;
+};
+
+void DrawScreenQuad(IDirect3DDevice9* device, float width, float height, D3DCOLOR colour)
+{
+    const float l = -0.5f, t = -0.5f, r = width - 0.5f, b = height - 0.5f;
+    const ScreenTexturedVertex quad[6] = {{l, t, 0, 1, colour, 0, 0}, {r, t, 0, 1, colour, 1, 0},
+        {r, b, 0, 1, colour, 1, 1}, {l, t, 0, 1, colour, 0, 0}, {r, b, 0, 1, colour, 1, 1},
+        {l, b, 0, 1, colour, 0, 1}};
+    device->SetFVF(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1);
+    device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, quad, sizeof(ScreenTexturedVertex));
+}
+
+void SetPointSampler(IDirect3DDevice9* device, DWORD stage)
+{
+    device->SetSamplerState(stage, D3DSAMP_MINFILTER, D3DTEXF_POINT);
+    device->SetSamplerState(stage, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
+    device->SetSamplerState(stage, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+    device->SetSamplerState(stage, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+    device->SetSamplerState(stage, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+}
+
+void DrawFog(IDirect3DDevice9* device, const Frame& f, const View& view, const D3DSURFACE_DESC& target)
+{
+    // The far plane from the projection (D3D: _33 = f/(f-n), _43 = -n*_33).
+    float far_plane = 16000.0f;
+    if (f.projection._33 > 1.0f + 1e-6f)
+    {
+        const float near_plane = -f.projection._43 / f.projection._33;
+        const float candidate = f.projection._33 * near_plane / (f.projection._33 - 1.0f);
+        if (near_plane > 0.0f && candidate > near_plane && candidate < 1e6f) far_plane = candidate;
+    }
+    DeviceState& state = g_device_state;
+    if (f.fog_haze <= 0.0f && f.fog_floor <= 0.0f) return;
+    if (state.fog_shader == nullptr && !state.fog_shader_failed)
+    {
+        state.fog_shader = CompileShader(device, kFogShader, sizeof(kFogShader) - 1, "weather-fog");
+        state.fog_shader_failed = state.fog_shader == nullptr;
+    }
+    if (state.fog_shader == nullptr || state.noise == nullptr) return;
+    const float drift = f.time;
+    const float c[13][4] = {
+        {1.0f / f.projection._11, 1.0f / f.projection._22, f.projection._33, f.projection._43},
+        {view.right.x, view.right.y, view.right.z, far_plane},
+        {view.up.x, view.up.y, view.up.z, 0.0f},
+        {view.forward.x, view.forward.y, view.forward.z, 380.0f},
+        {view.world_up.x, view.world_up.y, view.world_up.z, 200.0f},
+        {f.fog_haze, f.fog_floor, f.fog_falloff, f.fog_noise},
+        {f.fog_rgb[0], f.fog_rgb[1], f.fog_rgb[2], 0.0f},
+        {f.sun[0], f.sun[1], f.sun[2], f.have_sun ? 0.55f : 0.0f},
+        {f.sun_colour[0], f.sun_colour[1], f.sun_colour[2], 0.0f},
+        {view.h1.x, view.h1.y, view.h1.z, 1.0f / 4200.0f},
+        {view.h2.x, view.h2.y, view.h2.z, 0.0f},
+        {view.eye.x, view.eye.y, view.eye.z, 0.0f},
+        {std::fmod(drift * 0.004f, 1.0f), std::fmod(drift * 0.0013f, 1.0f), std::fmod(drift * -0.007f, 1.0f),
+            std::fmod(drift * 0.003f, 1.0f)},
+    };
+    device->SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+    device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    device->SetTexture(0, state.depth_texture);
+    SetPointSampler(device, 0);
+    device->SetTexture(1, state.noise);
+    device->SetSamplerState(1, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+    device->SetSamplerState(1, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+    device->SetSamplerState(1, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
+    device->SetSamplerState(1, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    device->SetSamplerState(1, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+    device->SetPixelShader(state.fog_shader);
+    device->SetPixelShaderConstantF(0, &c[0][0], 13);
+    DrawScreenQuad(device, static_cast<float>(target.Width), static_cast<float>(target.Height), 0xFFFFFFFFU);
+    device->SetPixelShader(nullptr);
+    device->SetTexture(0, nullptr);
+    device->SetTexture(1, nullptr);
+    device->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+}
+
+// ---- figure mask -------------------------------------------------------------
+
+// Figures (characters, creatures) set a stencil bit while they draw (see
+// d3d_queue::SetFigureMarks). Turned into a texture here, while the depth
+// buffer is still bound, so the ground pass can leave cloaks and armour alone;
+// then the bit is cleared for the next frame.
+void DrawFigureMask(IDirect3DDevice9* device, const D3DSURFACE_DESC& target, const D3DVIEWPORT9& viewport)
+{
+    DeviceState& state = g_device_state;
+    state.figure_mask_ready = false;
+    if (state.figure_mask != nullptr)
+    {
+        D3DSURFACE_DESC desc{};
+        state.figure_mask->GetLevelDesc(0, &desc);
+        if (desc.Width != target.Width || desc.Height != target.Height)
+        {
+            state.figure_mask->Release();
+            state.figure_mask = nullptr;
+        }
+    }
+    if (state.figure_mask == nullptr &&
+        FAILED(device->CreateTexture(target.Width, target.Height, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT,
+            &state.figure_mask, nullptr)))
+    {
+        state.figure_mask = nullptr;
+        return;
+    }
+    IDirect3DSurface9* back{};
+    IDirect3DSurface9* mask{};
+    if (FAILED(device->GetRenderTarget(0, &back)) || back == nullptr) return;
+    state.figure_mask->GetSurfaceLevel(0, &mask);
+    if (mask == nullptr)
+    {
+        back->Release();
+        return;
+    }
+    device->SetRenderTarget(0, mask);
+    device->Clear(0, nullptr, D3DCLEAR_TARGET, 0xFFFFFFFFU, 1.0f, 0);
+    device->SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+    device->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    device->SetRenderState(D3DRS_STENCILENABLE, TRUE);
+    device->SetRenderState(D3DRS_TWOSIDEDSTENCILMODE, FALSE);
+    device->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_EQUAL);
+    device->SetRenderState(D3DRS_STENCILREF, d3d_queue::kFigureStencil);
+    device->SetRenderState(D3DRS_STENCILMASK, d3d_queue::kFigureStencil);
+    device->SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_KEEP);
+    device->SetRenderState(D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
+    device->SetRenderState(D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
+    device->SetPixelShader(nullptr);
+    device->SetTexture(0, nullptr);
+    device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+    device->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
+    device->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+    DrawScreenQuad(device, static_cast<float>(target.Width), static_cast<float>(target.Height), 0xFF000000U);
+    device->SetRenderState(D3DRS_STENCILENABLE, FALSE);
+    device->Clear(0, nullptr, D3DCLEAR_STENCIL, 0, 1.0f, 0);
+    device->SetRenderTarget(0, back);
+    device->SetViewport(&viewport);
+    device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    device->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+    mask->Release();
+    back->Release();
+    state.figure_mask_ready = true;
+}
+
+// ---- wet ground ------------------------------------------------------------
+
+// Rain wets the ground: surfaces facing up (terrain, roads, roofs) darken and
+// take a faint sheen of the sky at low angles. Normals come from the depth buffer: each pixel's world
+// position against its neighbours', taking the side across no edge. The
+// result multiplies and adds onto the frame in one blend (ONE, SRCALPHA).
+constexpr char kWetShader[] = R"(
+sampler depth_map : register(s0);
+sampler noise_map : register(s1);
+float4 proj : register(c0);      // 1/_11, 1/_22, _33, _43
+float4 right : register(c1);     // view right in the world, texel width
+float4 up : register(c2);        // view up, texel height
+float4 fwd : register(c3);       // view forward, the far plane
+float4 world_up : register(c4);  // world up, wetness
+float4 sky : register(c5);       // sheen colour
+float4 axis1 : register(c6);     // horizontal axes
+float4 axis2 : register(c7);
+float4 eye : register(c8);
+float4 sun : register(c9);       // toward the sun, glint strength
+float4 sun_colour : register(c10);
+float4 rain : register(c11);     // time, splashes 0..1, dry radius (under a roof)
+float4 snow : register(c12);     // settled snow colour, how much has settled
+float4 roof : register(c13);     // roof map: corner x, y, 1 / size, on
+sampler roof_map : register(s5);  // heights (-z) of the first thing above each cell
+sampler figure_map : register(s2); // white where snow may lie, black on figures
+sampler light_low : register(s3);  // the frame before snow, 1/16 size: its light and shadow
+sampler light_ref : register(s4);  // the same, 1/64 size: what is normal around here
+#if !SNOW
+float Splash(float2 g, float t0)
+{
+    // One splash per cell at a time: a bright dot, then a ring spreading.
+    float2 cell = floor(g);
+    float2 l = frac(g);
+    float h = frac(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453);
+    float t = frac(t0 + h);
+    float2 c = float2(0.2 + 0.6 * frac(h * 13.7), 0.2 + 0.6 * frac(h * 71.3));
+    float d = length(l - c);
+    float r = 0.03 + t * 0.2;
+    float ring = saturate(1 - abs(d - r) / 0.022) * (1 - t) * (1 - t);
+    float dot0 = saturate(1 - d / 0.045) * saturate(1 - t / 0.12);
+    return (ring * 0.7 + dot0) * step(frac(h * 5.3), rain.y);
+}
+#endif
+float3 Offset(float2 uv, float z)
+{
+    // z - _33 is negative in front of the far plane (_43 is too).
+    float vz = proj.w / min(z - proj.z, -0.000001);
+    float2 ndc = float2(uv.x * 2 - 1, 1 - uv.y * 2);
+    return right.xyz * (ndc.x * vz * proj.x) + up.xyz * (ndc.y * vz * proj.y) + fwd.xyz * vz;
+}
+float4 main(float2 uv : TEXCOORD0) : COLOR
+{
+    float2 dx = float2(right.w, 0) * 3;
+    float2 dy = float2(0, up.w) * 3;
+    float z = tex2D(depth_map, uv).r;
+    float zl = tex2D(depth_map, uv - dx).r;
+    float zr = tex2D(depth_map, uv + dx).r;
+    float zu = tex2D(depth_map, uv - dy).r;
+    float zd = tex2D(depth_map, uv + dy).r;
+    float3 p = Offset(uv, z);
+    float3 ex = abs(zr - z) < abs(z - zl) ? Offset(uv + dx, zr) - p : p - Offset(uv - dx, zl);
+    float3 ey = abs(zd - z) < abs(z - zu) ? Offset(uv + dy, zd) - p : p - Offset(uv - dy, zu);
+    float3 n = normalize(cross(ex, ey));
+    float3 v = -normalize(p);
+    n = dot(n, v) < 0 ? -n : n;
+    float dist = length(p);
+    float mask = saturate((dot(n, world_up.xyz) - 0.72) * 4.0) * (1 - smoothstep(fwd.w * 0.45, fwd.w * 0.8, dist));
+    mask *= z < 0.999999 ? 1 : 0;
+    // Under a roof the floor stays dry; the ground outside the door does not.
+    mask *= saturate((dist - rain.z) / 150);
+    // Not on characters (cloaks and armour would show their polygons).
+    float open = saturate(tex2D(figure_map, uv).r + rain.w);
+    mask *= open;
+    float wet = saturate(world_up.w) * mask;
+    float3 w = eye.xyz + p;
+    float2 g = float2(dot(w, axis1.xyz), dot(w, axis2.xyz)) / 28.0;
+    // Wet ground: evenly darker.
+    float darken = wet * 0.22;
+#if !SNOW
+    float splash = (Splash(g, rain.x * 1.7) + Splash(g * 1.13 + 0.5, rain.x * 1.7 + 0.37)) * mask * (1 - smoothstep(500, 1100, dist));
+    float fresnel = pow(1 - saturate(dot(n, v)), 3);
+    // A sheen of the sky at low angles.
+    float3 sheen = sky.rgb * wet * fresnel * 0.14;
+    // The sun glinting off it.
+    float3 r = reflect(-v, n);
+    float glint = pow(saturate(dot(r, sun.xyz)), 60) * 0.3 * sun.w;
+    return float4(sheen + sun_colour.rgb * glint * wet + sky.rgb * splash * 0.32, 1 - darken);
+#else
+    // Settled snow, thick: anything facing even somewhat up is buried, so the
+    // game's big terrain triangles all saturate to the same white (no facets);
+    // only steep faces show through. A little of the frame's own shading
+    // stays (building and tree shadows), plus soft drifts, a fine grain and
+    // sparkles close by. Leaves on trees that face up take it too.
+    // Low-poly models (the bindstone, rocks) are flat-shaded: per-pixel
+    // normals give every triangle its own amount of snow. A direction from
+    // a wider baseline (8 px each way) runs smoothly across the faces; where
+    // a tap lands on something else (an outline) the pixel's own is kept.
+    float2 wx = dx * 8, wy = dy * 8;
+    float3 qa = Offset(uv + wx, tex2D(depth_map, uv + wx).r) - p;
+    float3 qb = Offset(uv - wx, tex2D(depth_map, uv - wx).r) - p;
+    float3 qc = Offset(uv + wy, tex2D(depth_map, uv + wy).r) - p;
+    float3 qd = Offset(uv - wy, tex2D(depth_map, uv - wy).r) - p;
+    float3 nw = normalize(cross(qa - qb, qc - qd));
+    nw = dot(nw, v) < 0 ? -nw : nw;
+    float spread = max(max(length(qa), length(qb)), max(length(qc), length(qd)));
+    // (Ground already facing up keeps its own: near a character the wide
+    // taps land on the character and left a bare rim round its feet.)
+    // Nor next to a character: taps on it gave the wall behind a halo of
+    // snow in the character's shape.
+    float clear_of_figures = min(min(tex2D(figure_map, uv + wx).r, tex2D(figure_map, uv - wx).r),
+                                 min(tex2D(figure_map, uv + wy).r, tex2D(figure_map, uv - wy).r)) + rain.w;
+    float3 ns = (spread < dist * 0.05 + 40 && dot(n, world_up.xyz) < 0.85 && clear_of_figures > 0.5) ? nw : n;
+    float upness = dot(ns, world_up.xyz);
+    // Sides too: snow sticks in patches on steep faces (walls, trunks,
+    // leaves facing out), heavier the less steep, broken up by noise.
+    // On a wall the pattern lies on the wall: along it and up it (a sheared
+    // mapping stretched every patch into a diagonal streak).
+    // (The wall's axis by its main direction: a per-pixel direction wobbles,
+    // and large world coordinates turned that into speckle.)
+    float2 sg = float2(abs(n.x) > abs(n.y) ? w.y : w.x, w.z) * 0.0357;  // 1/28
+    float side = smoothstep(-0.35, 0.1, upness) * smoothstep(0.35, 0.75, tex2D(noise_map, sg * 0.15).a * 0.6 + tex2D(noise_map, sg * 0.041 + 0.37).a * 0.5 - 0.05 + 0.3 * upness);
+    float level = max(smoothstep(0.1, 0.4, upness), side * 0.5) * (z < 0.999999 ? 1 : 0);
+    level *= saturate((dist - rain.z) / 150) * (1 - smoothstep(fwd.w * 0.8, fwd.w * 0.98, dist));
+    // Covered: the roof map says something is over this point (a roof, an
+    // eave, a lintel): its height there is well above the point's. Soft over 40 units.
+    float2 rg = (w.xy - roof.xy) * roof.z;
+    // Only real cover: 150+ units above the point. Lower hits are steps,
+    // foundations and collision boxes wider than the house, not a roof.
+    float over = tex2D(roof_map, rg).r - 150 + w.z;
+    float inside = (rg.x > 0 && rg.x < 1 && rg.y > 0 && rg.y < 1) ? roof.w : 0;
+    level *= 1 - saturate(over / 40) * inside;
+    if (rain.w > 6.5) return float4(saturate(over / 40) * inside, level, tex2D(figure_map, uv).r, 0);
+    // None on characters (players and NPCs).
+    // Large-scale variation (a few hundred units): some walls and roof
+    // slopes hold more, some less, so buildings don't all look the same.
+    float vary = tex2D(noise_map, g * 0.011 + float2(w.z, -w.z) * 0.0004).a;
+    // Where level is 0 (under a roof, steep) there is none at all: thick
+    // snow (snow.w * 1.6 > 1) otherwise laid up to 60% inside buildings.
+    float cover = saturate(snow.w * 1.6 - (1 - level) - (vary - 0.5) * 0.6) * saturate(level * 4) * 0.9 * open;
+    float drift = 0.95 + 0.1 * tex2D(noise_map, g * 0.03).a;
+    // Fine grain from two layers, the second turned about 31 degrees and at
+    // another scale, so no grid lines up: a single layer repeated every 14
+    // units in a square grid on the ground. (Only literals the shader
+    // already has: ps_2_b stops at c31.)
+    float2 gt = g + float2(g.y, -g.x) * 0.6;
+    float grain = 0.95 + 0.05 * (tex2D(noise_map, g * 2.0).a + tex2D(noise_map, gt).a);
+    float2 sc = floor(g * 7.0);
+    float sh = frac(sin(dot(sc, float2(127.1, 311.7))) * 43758.5453);
+    // (One factor for all three view axes: the shader is at ps_2_b's c31.)
+    float twinkle = step(0.5, frac(sh * 13.7 + dot(v, 13.7)));
+    float sparkle = step(0.993, sh) * twinkle * (1 - smoothstep(500, 1100, dist));
+    float shade = 1;
+    float3 tone = 1.03;
+    // Faces toward the sun a touch brighter, faces away a touch bluer.
+    float lit = saturate(dot(n, sun.xyz)) * sun.w;
+    tone *= lerp(float3(0.9, 0.93, 1.0), float3(1.06, 1.04, 1.0), lit);
+    float3 add = (snow.rgb * tone * drift * grain + sparkle * 0.5 * shade) * cover;
+    return float4(add, (1 - darken) * (1 - cover));
+#endif
+}
+)";
+
+// Diagnostics: wet passes drawn; time in DrawSnow (worker thread).
+double g_snow_us{};
+int g_snow_frames{};
+std::atomic<int> g_count_wet{};
+
+void DrawWet(IDirect3DDevice9* device, const Frame& f, const View& view, const D3DSURFACE_DESC& target, float far_plane)
+{
+    if (f.wet <= 0.01f && f.splash <= 0.01f && f.snow_cover <= 0.01f) return;
+    DeviceState& state = g_device_state;
+    // Two variants of one source (ps_2_b has too few constant registers for
+    // both): rain (wet ground, splashes, glint) and snow (settled snow).
+    if (state.wet_shader == nullptr && !state.wet_shader_failed)
+    {
+        const D3D_SHADER_MACRO rain[] = {{"SNOW", "0"}, {nullptr, nullptr}};
+        const D3D_SHADER_MACRO snow[] = {{"SNOW", "1"}, {nullptr, nullptr}};
+        state.wet_shader = CompileShader(device, kWetShader, sizeof(kWetShader) - 1, "weather-wet", rain);
+        state.snow_shader = CompileShader(device, kWetShader, sizeof(kWetShader) - 1, "weather-snow", snow);
+        state.wet_shader_failed = state.wet_shader == nullptr || state.snow_shader == nullptr;
+    }
+    if (state.wet_shader == nullptr || state.snow_shader == nullptr || state.noise == nullptr) return;
+    ++g_count_wet;
+    const float sheen[3] = {std::clamp(f.fog_rgb[0] * 1.15f + 0.05f, 0.0f, 1.0f),
+        std::clamp(f.fog_rgb[1] * 1.15f + 0.05f, 0.0f, 1.0f), std::clamp(f.fog_rgb[2] * 1.15f + 0.08f, 0.0f, 1.0f)};
+    // The frame's light and shadow, for shading settled snow: three
+    // downsizes of the back buffer (each linear, so no texture detail survives).
+    bool have_light = false;
+    if (f.snow_cover > 0.01f && g_settings.snow_shade)
+    {
+        const UINT div[3] = {4, 16, 64};
+        bool ok = true;
+        for (int k = 0; k < 3 && ok; ++k)
+        {
+            const UINT w = std::max(4U, target.Width / div[k]), h = std::max(4U, target.Height / div[k]);
+            if (state.light[k] != nullptr)
+            {
+                D3DSURFACE_DESC desc{};
+                state.light[k]->GetLevelDesc(0, &desc);
+                if (desc.Width != w || desc.Height != h)
+                {
+                    state.light[k]->Release();
+                    state.light[k] = nullptr;
+                }
+            }
+            if (state.light[k] == nullptr &&
+                FAILED(device->CreateTexture(w, h, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT, &state.light[k], nullptr)))
+            {
+                state.light[k] = nullptr;
+                ok = false;
+            }
+        }
+        IDirect3DSurface9* back{};
+        if (ok && SUCCEEDED(device->GetRenderTarget(0, &back)) && back != nullptr)
+        {
+            IDirect3DSurface9* previous = back;
+            previous->AddRef();
+            for (int k = 0; k < 3 && ok; ++k)
+            {
+                IDirect3DSurface9* level{};
+                state.light[k]->GetSurfaceLevel(0, &level);
+                ok = level != nullptr && SUCCEEDED(device->StretchRect(previous, nullptr, level, nullptr, D3DTEXF_LINEAR));
+                previous->Release();
+                previous = level;
+            }
+            if (previous != nullptr) previous->Release();
+            back->Release();
+            have_light = ok;
+        }
+    }
+    // The roof map: re-upload when a new one is finished.
+    bool have_roof = false;
+    if (f.snow_cover > 0.01f && g_settings.shelter)
+    {
+        RoofMap map;
+        {
+            std::scoped_lock lock(g_roof_mutex);
+            if (g_roof_shared.version != state.roof_version) map = g_roof_shared;
+            else map.version = -2;
+        }
+        if (state.roof == nullptr &&
+            FAILED(device->CreateTexture(kRoofGrid, kRoofGrid, 1, 0, D3DFMT_R32F, D3DPOOL_MANAGED, &state.roof, nullptr)))
+            state.roof = nullptr;
+        if (state.roof != nullptr && map.version > 0)
+        {
+            D3DLOCKED_RECT locked{};
+            if (SUCCEEDED(state.roof->LockRect(0, &locked, nullptr, 0)))
+            {
+                for (int j = 0; j < kRoofGrid; ++j)
+                    std::memcpy(static_cast<std::uint8_t*>(locked.pBits) + j * locked.Pitch, &map.heights[j * kRoofGrid],
+                        sizeof(float) * kRoofGrid);
+                state.roof->UnlockRect(0);
+                state.roof_version = map.version;
+                state.roof_origin[0] = map.origin[0];
+                state.roof_origin[1] = map.origin[1];
+            }
+        }
+        have_roof = state.roof != nullptr && state.roof_version > 0;
+    }
+    // Snow lit like the sky around it: near white by day, grey-blue at dusk.
+    float snow_tone[3];
+    for (int k = 0; k < 3; ++k) snow_tone[k] = std::clamp(0.35f + f.fog_rgb[k] * 0.75f + (k == 2 ? 0.04f : 0.0f), 0.0f, 0.97f);
+    const float c[14][4] = {
+        {1.0f / f.projection._11, 1.0f / f.projection._22, f.projection._33, f.projection._43},
+        {view.right.x, view.right.y, view.right.z, 1.0f / static_cast<float>(target.Width)},
+        {view.up.x, view.up.y, view.up.z, 1.0f / static_cast<float>(target.Height)},
+        {view.forward.x, view.forward.y, view.forward.z, far_plane},
+        {view.world_up.x, view.world_up.y, view.world_up.z, std::min(1.2f, f.wet)},
+        {sheen[0], sheen[1], sheen[2], 0.0f},
+        {view.h1.x, view.h1.y, view.h1.z, 1.0f / 380.0f},
+        {view.h2.x, view.h2.y, view.h2.z, 0.0f},
+        {view.eye.x, view.eye.y, view.eye.z, 0.0f},
+        {f.sun[0], f.sun[1], f.sun[2], f.have_sun ? std::clamp(1.0f - 1.5f * f.rain, 0.0f, 1.0f) : 0.0f},
+        {f.sun_colour[0], f.sun_colour[1], f.sun_colour[2], 0.0f},
+        {std::fmod(f.time, 1000.0f), std::clamp(f.splash * 0.9f, 0.0f, 0.9f), f.indoor * kIndoorClear, state.figure_mask_ready ? (g_settings.debug_normals > 0 ? 1.0f + g_settings.debug_normals : 0.0f) : 1.0f},
+        {snow_tone[0], snow_tone[1], snow_tone[2], std::clamp(f.snow_cover, 0.0f, 1.0f)},
+        {state.roof_origin[0], state.roof_origin[1], 1.0f / (kRoofCell * kRoofGrid), have_roof ? 1.0f : 0.0f},
+    };
+    device->SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+    device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_SRCALPHA);
+    device->SetTexture(0, state.depth_texture);
+    SetPointSampler(device, 0);
+    device->SetTexture(1, state.noise);
+    device->SetSamplerState(1, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+    device->SetSamplerState(1, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+    device->SetSamplerState(1, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
+    device->SetSamplerState(1, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    device->SetSamplerState(1, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+    device->SetTexture(2, state.figure_mask_ready ? state.figure_mask : nullptr);
+    SetPointSampler(device, 2);
+    device->SetTexture(5, have_roof ? state.roof : nullptr);
+    device->SetSamplerState(5, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+    device->SetSamplerState(5, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+    device->SetSamplerState(5, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+    device->SetSamplerState(5, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+    device->SetSamplerState(5, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+    device->SetTexture(3, have_light ? state.light[1] : nullptr);
+    device->SetTexture(4, have_light ? state.light[2] : nullptr);
+    for (DWORD stage = 3; stage <= 4; ++stage)
+    {
+        device->SetSamplerState(stage, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+        device->SetSamplerState(stage, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+        device->SetSamplerState(stage, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+        device->SetSamplerState(stage, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+        device->SetSamplerState(stage, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+    }
+    device->SetPixelShader(f.snow_cover > 0.01f ? state.snow_shader : state.wet_shader);
+    device->SetPixelShaderConstantF(0, &c[0][0], 14);
+    DrawScreenQuad(device, static_cast<float>(target.Width), static_cast<float>(target.Height), 0xFFFFFFFFU);
+    device->SetPixelShader(nullptr);
+    device->SetTexture(0, nullptr);
+    device->SetTexture(1, nullptr);
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    device->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+}
+
+// ---- sun shafts ------------------------------------------------------------
+
+// Three half-size passes (classic screen-space light shafts, with the depth
+// to say what is open sky):
+//  1. mask: open-sky pixels (cleared depth) glow by how close they look to the
+//     sun, plus the frame's own bright sky; everything solid is black, so
+//     buildings, hills and trees cut the light into shafts.
+//  2. a long radial blur of the mask toward the sun, dithered per pixel so the
+//     steps don't show as bands,
+//  3. a short second blur of that, which smooths the rays,
+// then added over the frame, warm and strong with a low sun and more fog.
+constexpr char kShaftMaskShader[] = R"(
+sampler scene : register(s0);
+sampler depth_map : register(s1);
+float4 right : register(c1);      // view right in the world, 1/_11
+float4 up : register(c2);         // view up in the world, 1/_22
+float4 fwd : register(c3);
+float4 sun : register(c4);        // toward the sun, brightness threshold
+float4 sun_colour : register(c5); // rgb, glow strength
+float4 depth : register(c6);      // _33, _43, how foggy (0..1), distance where fog lights up
+float4 main(float2 uv : TEXCOORD0) : COLOR
+{
+    float z = tex2D(depth_map, uv).r;
+    // Open sky lights the shafts; in fog, so does fog far enough away that it
+    // hides what is behind it. What is near (trees, walls, hills) stays dark
+    // and cuts the light into rays.
+    float vz = depth.y / max(z - depth.x, 0.00001);
+    float sky = z >= 0.999999 ? 1 : saturate((vz - depth.w) / (depth.w * 2.5)) * depth.z;
+    float2 ndc = float2(uv.x * 2 - 1, 1 - uv.y * 2);
+    float3 dir = normalize(right.xyz * (ndc.x * right.w) + up.xyz * (ndc.y * up.w) + fwd.xyz);
+    float c = saturate(dot(dir, sun.xyz));
+    float glow = pow(c, 32) * 1.1 + pow(c, 8) * 0.12;
+    float3 col = tex2D(scene, uv).rgb;
+    float bright = saturate((dot(col, float3(0.3, 0.59, 0.11)) - sun.w) * 2.5);
+    return float4((col * bright * 0.35 + sun_colour.rgb * glow * sun_colour.w) * sky, 1);
+}
+)";
+
+constexpr char kShaftBlurShader[] = R"(
+sampler source : register(s0);
+float4 sun : register(c0);   // sun uv, reach (fraction of the way to the sun), decay per tap
+float4 gain : register(c1);  // x: output gain
+float4 main(float2 uv : TEXCOORD0) : COLOR
+{
+    float2 delta = (sun.xy - uv) * (sun.z / 32.0);
+    float jitter = frac(sin(dot(uv, float2(12.9898, 78.233))) * 43758.5453);
+    float2 p = uv + delta * jitter;
+    float3 sum = 0;
+    float weight = 1.0;
+    for (int i = 0; i < 32; ++i)
+    {
+        sum += tex2D(source, p).rgb * weight;
+        weight *= sun.w;
+        p += delta;
+    }
+    return float4(sum * (gain.x / 32.0), 1);
+}
+)";
+
+bool PrepareShafts(IDirect3DDevice9* device, const D3DSURFACE_DESC& target)
+{
+    DeviceState& state = g_device_state;
+    if (state.shaft_mask_shader == nullptr && !state.ray_shader_failed)
+    {
+        state.shaft_mask_shader = CompileShader(device, kShaftMaskShader, sizeof(kShaftMaskShader) - 1, "weather-shaft-mask");
+        state.ray_shader = CompileShader(device, kShaftBlurShader, sizeof(kShaftBlurShader) - 1, "weather-shaft-blur");
+        state.ray_shader_failed = state.shaft_mask_shader == nullptr || state.ray_shader == nullptr;
+    }
+    if (state.ray_shader_failed) return false;
+    const UINT w = std::max(64U, target.Width / 2);
+    const UINT h = std::max(64U, target.Height / 2);
+    if (state.scene != nullptr && (state.rays_width != w || state.rays_height != h))
+    {
+        for (IDirect3DTexture9** t : {&state.scene, &state.rays, &state.mask})
+        {
+            if (*t != nullptr) (*t)->Release();
+            *t = nullptr;
+        }
+    }
+    if (state.scene == nullptr)
+    {
+        for (IDirect3DTexture9** t : {&state.scene, &state.rays, &state.mask})
+        {
+            if (FAILED(device->CreateTexture(w, h, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT, t, nullptr)))
+            {
+                *t = nullptr;
+                state.ray_shader_failed = true;
+                return false;
+            }
+        }
+        state.rays_width = w;
+        state.rays_height = h;
+    }
+    return true;
+}
+
+// Diagnostics: shaft passes drawn, and where the sun last was on screen.
+std::atomic<int> g_count_shafts{};
+float g_shaft_u{-9.0f}, g_shaft_v{-9.0f}, g_shaft_strength{};
+
+void SetLinearClamp(IDirect3DDevice9* device, DWORD stage)
+{
+    device->SetSamplerState(stage, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+    device->SetSamplerState(stage, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+    device->SetSamplerState(stage, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+    device->SetSamplerState(stage, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+    device->SetSamplerState(stage, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+}
+
+void DrawSunShafts(IDirect3DDevice9* device, const Frame& f, const View& view, const D3DSURFACE_DESC& target)
+{
+    if (!f.have_sun || f.shafts <= 0.01f) return;
+    const Vec3 sun{f.sun[0], f.sun[1], f.sun[2]};
+    const float above = Dot(sun, view.world_up);
+    const float facing = Dot(sun, view.forward);
+    if (above < -0.03f || facing < 0.02f) return;
+    // Where the sun is on screen; it may be off it (rays still stream in).
+    const Vec3 far_point = view.eye + sun * 20000.0f;
+    const D3DMATRIX& v = f.view;
+    const D3DMATRIX& p = f.projection;
+    const float vx = far_point.x * v._11 + far_point.y * v._21 + far_point.z * v._31 + v._41;
+    const float vy = far_point.x * v._12 + far_point.y * v._22 + far_point.z * v._32 + v._42;
+    const float vz = far_point.x * v._13 + far_point.y * v._23 + far_point.z * v._33 + v._43;
+    if (vz <= 1.0f) return;
+    const float u = (vx * p._11 + vz * p._31) / vz * 0.5f + 0.5f;
+    const float w = -(vy * p._22 + vz * p._32) / vz * 0.5f + 0.5f;
+    // Fade out as the sun goes off screen: gone about a screen beyond the edge.
+    const float outside = std::max({0.0f, -u, u - 1.0f, -w * 0.6f, (w - 1.0f) * 0.6f});
+    const float on_screen = std::clamp(1.0f - outside / 1.1f, 0.0f, 1.0f);
+    // Golden hour: strongest near the horizon, fading as the sun climbs.
+    const float low = 1.0f - std::clamp(above / 0.5f, 0.0f, 1.0f);
+    const float rise = std::clamp((above + 0.03f) / 0.08f, 0.0f, 1.0f);
+    const float strength = f.shafts * on_screen * rise * std::clamp(facing * 1.8f, 0.0f, 1.0f) * (0.45f + 0.9f * low) *
+        (0.6f + 0.8f * std::min(1.0f, f.fog_density));
+    if (strength <= 0.01f || !PrepareShafts(device, target)) return;
+    DeviceState& state = g_device_state;
+    ++g_count_shafts;
+    g_shaft_u = u;
+    g_shaft_v = w;
+    g_shaft_strength = strength;
+
+    IDirect3DSurface9* back{};
+    if (FAILED(device->GetRenderTarget(0, &back)) || back == nullptr) return;
+    IDirect3DSurface9* surfaces[3]{};
+    state.scene->GetSurfaceLevel(0, &surfaces[0]);
+    state.mask->GetSurfaceLevel(0, &surfaces[1]);
+    state.rays->GetSurfaceLevel(0, &surfaces[2]);
+    const auto release = [&] {
+        for (IDirect3DSurface9* s : surfaces)
+            if (s != nullptr) s->Release();
+        back->Release();
+    };
+    if (surfaces[0] == nullptr || surfaces[1] == nullptr || surfaces[2] == nullptr ||
+        FAILED(device->StretchRect(back, nullptr, surfaces[0], nullptr, D3DTEXF_LINEAR)))
+    {
+        release();
+        return;
+    }
+    const float qw = static_cast<float>(state.rays_width);
+    const float qh = static_cast<float>(state.rays_height);
+    D3DVIEWPORT9 quarter{0, 0, state.rays_width, state.rays_height, 0.0f, 1.0f};
+    device->SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+    device->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+
+    // Sun colour, warmer the lower it is.
+    float colour[3];
+    const float warm[3] = {1.0f, 0.72f, 0.42f};
+    for (int k = 0; k < 3; ++k)
+    {
+        const float c = std::clamp(f.sun_colour[k], 0.0f, 1.2f);
+        colour[k] = c + (warm[k] * std::max(0.6f, c) - c) * low * 0.8f;
+    }
+
+    // 1. Mask.
+    device->SetRenderTarget(0, surfaces[1]);
+    device->SetViewport(&quarter);
+    device->SetTexture(0, state.scene);
+    SetLinearClamp(device, 0);
+    device->SetTexture(1, state.depth_texture);
+    SetPointSampler(device, 1);
+    device->SetPixelShader(state.shaft_mask_shader);
+    const float fogginess = std::clamp((f.fog_density - 0.18f) * 1.4f, 0.0f, 0.85f);
+    const float mask_constants[6][4] = {
+        {view.right.x, view.right.y, view.right.z, 1.0f / std::max(0.05f, p._11)},
+        {view.up.x, view.up.y, view.up.z, 1.0f / std::max(0.05f, p._22)},
+        {view.forward.x, view.forward.y, view.forward.z, 0.0f},
+        {sun.x, sun.y, sun.z, 0.62f},
+        {colour[0], colour[1], colour[2], 1.0f},
+        {p._33, p._43, fogginess, 900.0f},
+    };
+    device->SetPixelShaderConstantF(1, &mask_constants[0][0], 6);
+    DrawScreenQuad(device, qw, qh, 0xFFFFFFFFU);
+    device->SetTexture(1, nullptr);
+
+    // 2. Long blur toward the sun.
+    device->SetPixelShader(state.ray_shader);
+    device->SetRenderTarget(0, surfaces[2]);
+    device->SetViewport(&quarter);
+    device->SetTexture(0, state.mask);
+    SetLinearClamp(device, 0);
+    const float long_blur[2][4] = {{u, w, 0.9f, 0.95f}, {1.6f, 0.0f, 0.0f, 0.0f}};
+    device->SetPixelShaderConstantF(0, &long_blur[0][0], 2);
+    DrawScreenQuad(device, qw, qh, 0xFFFFFFFFU);
+
+    // 3. Short blur of that.
+    device->SetRenderTarget(0, surfaces[1]);
+    device->SetViewport(&quarter);
+    device->SetTexture(0, state.rays);
+    const float short_blur[2][4] = {{u, w, 0.22f, 0.985f}, {1.15f, 0.0f, 0.0f, 0.0f}};
+    device->SetPixelShaderConstantF(0, &short_blur[0][0], 2);
+    DrawScreenQuad(device, qw, qh, 0xFFFFFFFFU);
+    device->SetPixelShader(nullptr);
+
+    // Added over the frame.
+    device->SetRenderTarget(0, back);
+    D3DVIEWPORT9 full{0, 0, target.Width, target.Height, 0.0f, 1.0f};
+    device->SetViewport(&full);
+    device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+    UseTexture(device, state.mask);
+    const float g = std::min(0.5f, strength * 0.4f);
+    DrawScreenQuad(device, static_cast<float>(target.Width), static_cast<float>(target.Height),
+        D3DCOLOR_COLORVALUE(g, g, g, 1.0f));
+    device->SetTexture(0, nullptr);
+    device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+    device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    device->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+    release();
+}
+
+bool OnBackBuffer(IDirect3DDevice9* device, D3DSURFACE_DESC* out)
+{
+    IDirect3DSurface9* target{};
+    IDirect3DSurface9* back{};
+    bool same = false;
+    if (SUCCEEDED(device->GetRenderTarget(0, &target)) && target != nullptr &&
+        SUCCEEDED(device->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &back)) && back != nullptr)
+    {
+        D3DSURFACE_DESC a{}, b{};
+        target->GetDesc(&a);
+        back->GetDesc(&b);
+        same = a.Width == b.Width && a.Height == b.Height;
+        *out = a;
+    }
+    if (target != nullptr) target->Release();
+    if (back != nullptr) back->Release();
+    return same;
+}
+
+// Diagnostics (debug on): passes asked for, and how they ended.
+float g_proj_min[4]{1e9f, 1e9f, 1e9f, 1e9f}, g_proj_max[4]{-1e9f, -1e9f, -1e9f, -1e9f};
+std::atomic<int> g_count_ui_world{};
+std::atomic<int> g_count_tags{}, g_count_ui{}, g_count_present{}, g_count_drawn{}, g_count_fog{}, g_count_not_back{},
+    g_count_no_depth{};
+
+void DrawFrame(IDirect3DDevice9* device, DWORD slot)
+{
+    ++g_count_tags;
+    const Frame& f = g_frames[slot % kSlots];
+    DeviceState& state = g_device_state;
+    if (state.failed) return;
+    if (state.device != device)
+    {
+        FreeDeviceObjects();
+        if (state.flake != nullptr) state.flake->Release();
+        if (state.noise != nullptr) state.noise->Release();
+        if (state.ray_shader != nullptr) state.ray_shader->Release();
+        if (state.shaft_mask_shader != nullptr) state.shaft_mask_shader->Release();
+        if (state.wet_shader != nullptr) state.wet_shader->Release();
+        if (state.snow_shader != nullptr) state.snow_shader->Release();
+        state.wet_shader = state.snow_shader = nullptr;
+        if (state.fog_shader != nullptr) state.fog_shader->Release();
+        state.flake = state.noise = nullptr;
+        state.ray_shader = state.shaft_mask_shader = state.fog_shader = nullptr;
+        state.ray_shader_failed = state.fog_shader_failed = false;
+        state.device = device;
+    }
+    D3DSURFACE_DESC target{};
+    if (!OnBackBuffer(device, &target))
+    {
+        ++g_count_not_back;
+        return;
+    }
+    // From the first frame: the world's depth goes to the readable surface.
+    const bool depth_ready = PrepareDepth(device, target);
+    if (state.block == nullptr && FAILED(device->CreateStateBlock(D3DSBT_ALL, &state.block)))
+    {
+        state.block = nullptr;
+        state.failed = true;
+        LogLine(L"no state block: weather drawing off");
+        return;
+    }
+    if (state.flake == nullptr) state.flake = MakeFlakeTexture(device);
+    if (state.noise == nullptr) state.noise = MakeNoiseTexture(device);
+    if (FAILED(state.block->Capture())) return;
+    d3d_queue::SetExternalDraw(true);
+    IDirect3DVertexBuffer9* stream{};
+    UINT stream_offset{}, stream_stride{};
+    const bool had_stream = SUCCEEDED(device->GetStreamSource(0, &stream, &stream_offset, &stream_stride));
+    IDirect3DIndexBuffer9* indices{};
+    const bool had_indices = SUCCEEDED(device->GetIndices(&indices));
+
+    const bool began = SUCCEEDED(device->BeginScene());
+    D3DVIEWPORT9 viewport{0, 0, target.Width, target.Height, 0.0f, 1.0f};
+    device->SetViewport(&viewport);
+    SetCommonStates(device);
+    device->SetTransform(D3DTS_VIEW, &f.view);
+    device->SetTransform(D3DTS_PROJECTION, &f.projection);
+
+    const View view = MakeView(f.view);
+    // World units per screen pixel at unit view depth, for streaks ~1.6 px wide.
+    const float pixel_scale = (2.0f / std::max(0.05f, f.projection._11)) / std::max(1.0f, static_cast<float>(target.Width)) *
+        1.6f * std::max(1.0f, target.Width / 1920.0f);
+
+    ++g_count_drawn;
+    g_proj_min[2] = std::min(g_proj_min[2], f.projection._11);
+    g_proj_max[2] = std::max(g_proj_max[2], f.projection._11);
+    g_proj_min[3] = std::min(g_proj_min[3], f.projection._22);
+    g_proj_max[3] = std::max(g_proj_max[3], f.projection._22);
+    g_proj_min[0] = std::min(g_proj_min[0], f.projection._33);
+    g_proj_max[0] = std::max(g_proj_max[0], f.projection._33);
+    g_proj_min[1] = std::min(g_proj_min[1], f.projection._43);
+    g_proj_max[1] = std::max(g_proj_max[1], f.projection._43);
+    if (!depth_ready) ++g_count_no_depth;
+    float far_plane = 16000.0f;
+    if (f.projection._33 > 1.0f + 1e-6f)
+    {
+        const float near_plane = -f.projection._43 / f.projection._33;
+        const float candidate = f.projection._33 * near_plane / (f.projection._33 - 1.0f);
+        if (near_plane > 0.0f && candidate > near_plane && candidate < 1e6f) far_plane = candidate;
+    }
+    DrawGloom(device, viewport, f.gloom, f.flash);
+    if (depth_ready)
+    {
+        ++g_count_fog;
+        if ((f.wet > 0.01f || f.snow_cover > 0.01f) && g_settings.figures) DrawFigureMask(device, target, viewport);
+        else state.figure_mask_ready = false;
+        // A texture can't be read while it is the bound depth buffer.
+        device->SetDepthStencilSurface(nullptr);
+        DrawWet(device, f, view, target, far_plane);
+        DrawFog(device, f, view, target);
+        DrawSunShafts(device, f, view, target);
+        device->SetDepthStencilSurface(state.depth_surface);
+    }
+    DrawBolt(device, f, view, far_plane, pixel_scale);
+    DrawRain(device, f, view, pixel_scale);
+    {
+        LARGE_INTEGER t0, t1, t2;
+        QueryPerformanceCounter(&t0);
+        DrawSnow(device, f, view, pixel_scale);
+        QueryPerformanceCounter(&t1);
+        g_snow_us += static_cast<double>(t1.QuadPart - t0.QuadPart) * 1e6 / static_cast<double>(g_frequency.QuadPart);
+        ++g_snow_frames;
+        (void)t2;
+    }
+    DrawFlash(device, viewport, f.flash);
+
+    if (began) device->EndScene();
+    state.block->Apply();
+    d3d_queue::SetExternalDraw(false);
+    if (had_stream) device->SetStreamSource(0, stream, stream_offset, stream_stride);
+    if (had_indices) device->SetIndices(indices);
+    if (stream != nullptr) stream->Release();
+    if (indices != nullptr) indices->Release();
+}
+
+void __cdecl TagHandler(IDirect3DDevice9* device, DWORD n)
+{
+    DrawFrame(device, n);
+}
+
+void OnReset()
+{
+    // Give the device its own depth back before the readable one goes.
+    DeviceState& d = g_device_state;
+    if (d.device != nullptr && d.game_depth != nullptr)
+    {
+        d3d_queue::RedirectDepth(nullptr, nullptr);
+        d.device->SetDepthStencilSurface(d.game_depth);
+    }
+    FreeDeviceObjects();
+}
+
+// ---- game thread -----------------------------------------------------------
+
+// The client's line of sight between two world points: 1 clear, 0 blocked,
+// -1 unknown (no zone, or not the expected function).
+int CallLineOfSight(sym::LineOfSightFn fn, float x1, float y1, float z1, float x2, float y2, float z2)
+{
+    __try
+    {
+        // A bool in AL; the rest of EAX is whatever was there.
+        return fn(x1, y1, z1, x2, y2, z2) & 0xFF;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        return -1;
+    }
+}
+
+int LineOfSight(const Vec3& a, const Vec3& b);
+
+// A few cells of the roof map per frame (each: one ray down the whole column,
+// then a binary search for the first thing it meets, ~9 rays).
+void BuildRoofMap(const Vec3& eye, int cells)
+{
+    if (g_roof_next < 0)
+    {
+        // Rebuild only when the player has moved a few cells from the last
+        // map's centre, or it is old: each ray scans the scene (~30 us).
+        static double built_at = -1.0e9;
+        const float cx = g_roof_shared.origin[0] + kRoofCell * kRoofGrid * 0.5f;
+        const float cy = g_roof_shared.origin[1] + kRoofCell * kRoofGrid * 0.5f;
+        const bool moved = std::fabs(eye.x - cx) > 5.0f * kRoofCell || std::fabs(eye.y - cy) > 5.0f * kRoofCell ||
+            std::fabs(eye.z - g_roof_eye_z) > 400.0f;
+        if (g_roof_shared.version > 0 && !moved && g_clock - built_at < 30.0) return;
+        built_at = g_clock;
+        g_roof_work.origin[0] = std::floor(eye.x / kRoofCell) * kRoofCell - kRoofCell * kRoofGrid * 0.5f;
+        g_roof_work.origin[1] = std::floor(eye.y / kRoofCell) * kRoofCell - kRoofCell * kRoofGrid * 0.5f;
+        g_roof_eye_z = eye.z;
+        g_roof_next = 0;
+    }
+    const float top = g_roof_eye_z - 1500.0f;  // up is -z
+    const float bottom = g_roof_eye_z + 1500.0f;
+    for (int n = 0; n < cells && g_roof_next < kRoofGrid * kRoofGrid; ++n, ++g_roof_next)
+    {
+        const int i = g_roof_next % kRoofGrid, j = g_roof_next / kRoofGrid;
+        const float x = g_roof_work.origin[0] + (static_cast<float>(i) + 0.5f) * kRoofCell;
+        const float y = g_roof_work.origin[1] + (static_cast<float>(j) + 0.5f) * kRoofCell;
+        const Vec3 from{x, y, top};
+        float height = kRoofNone;
+        const int column = LineOfSight(from, Vec3{x, y, bottom});
+        if (column < 0)
+        {
+            g_roof_next = -1;  // no scene: try again later
+            return;
+        }
+        if (column == 0)
+        {
+            float clear = top, blocked = bottom;
+            for (int k = 0; k < 8; ++k)
+            {
+                const float mid = 0.5f * (clear + blocked);
+                if (LineOfSight(from, Vec3{x, y, mid}) == 1) clear = mid;
+                else blocked = mid;
+            }
+            height = -clear;
+            // Real cover has open air under it; a collision block (often
+            // bigger than the house it stands for) is solid. Look again from
+            // just under the hit: unless there are 150+ units of air before
+            // the next surface, that next surface is the ground here.
+            const Vec3 under{x, y, blocked + 60.0f};
+            if (under.z < bottom && LineOfSight(under, Vec3{x, y, bottom}) == 0)
+            {
+                float clear2 = under.z, blocked2 = bottom;
+                for (int k = 0; k < 7; ++k)
+                {
+                    const float mid = 0.5f * (clear2 + blocked2);
+                    if (LineOfSight(under, Vec3{x, y, mid}) == 1) clear2 = mid;
+                    else blocked2 = mid;
+                }
+                if (clear2 - blocked < 150.0f) height = -clear2;
+            }
+        }
+        g_roof_work.heights[j * kRoofGrid + i] = height;
+    }
+    if (g_roof_next >= kRoofGrid * kRoofGrid)
+    {
+        std::scoped_lock lock(g_roof_mutex);
+        const int version = g_roof_shared.version + 1;
+        g_roof_shared = g_roof_work;
+        g_roof_shared.version = version;
+        g_roof_next = -1;
+    }
+}
+
+int LineOfSight(const Vec3& a, const Vec3& b)
+{
+    static int usable = -1;
+    if (usable < 0)
+    {
+        unsigned char bytes[sizeof(sym::LineOfSight.bytes)]{};
+        usable = ReadBytes(game::Address(sym::LineOfSight.va), bytes, sym::LineOfSight.size) &&
+                 std::memcmp(bytes, sym::LineOfSight.bytes, sym::LineOfSight.size) == 0;
+        if (!usable) LogLine(L"line of sight function not as expected: no roof check (rain sounds the same indoors)");
+    }
+    if (!usable || ReadOr<std::uint32_t>(game::Address(sym::LosPicker.va), 0) == 0 ||
+        ReadOr<std::uint32_t>(game::Address(sym::SkyMode.va), 0) == 0)
+        return -1;
+    const auto fn = reinterpret_cast<sym::LineOfSightFn>(game::Address(sym::LineOfSight.va));
+    return CallLineOfSight(fn, a.x, a.y, a.z, b.x, b.y, b.z);
+}
+
+float Ease(float current, float target, float dt, float seconds)
+{
+    return current + (target - current) * std::min(1.0f, dt / seconds);
+}
+
+std::uint32_t Hash(std::uint32_t a, std::uint32_t b)
+{
+    std::uint32_t h = a * 0x9E3779B1U ^ (b + 0x7F4A7C15U + (a << 6) + (a >> 2));
+    h ^= h >> 16;
+    h *= 0x85EBCA6BU;
+    h ^= h >> 13;
+    h *= 0xC2B2AE35U;
+    h ^= h >> 16;
+    return h;
+}
+
+// ahead: put it in front of the camera (/weatherfx strike), else anywhere.
+// shared: a strike every client draws alike (from the server's seed): the same
+// compass direction, distance and bolt shape.
+void Strike(const View& view, float storm, bool ahead = false, std::uint32_t shared = 0)
+{
+    if (shared != 0) g_random = shared | 1U;
+    const float distance = ahead ? 2600.0f + 1500.0f * Random() : 1600.0f + Random() * Random() * 9000.0f;
+    float azimuth = Random() * 2.0f * kPi;
+    if (ahead)
+    {
+        const float a = Dot(view.forward, view.h1);
+        const float b = Dot(view.forward, view.h2);
+        azimuth = std::atan2(b, a) + (Random() - 0.5f) * 0.5f;
+    }
+    MakeBolt(view, distance, azimuth);
+    g_strike_time = g_clock;
+    g_strike_nearness = std::clamp(1.0f - (distance - 1600.0f) / 9000.0f, 0.0f, 1.0f);
+    g_thunder_time = g_clock + 0.35 + distance / 3800.0;
+    g_thunder_nearness = g_strike_nearness;
+    g_thunder_loudness = (0.35f + 0.75f * g_strike_nearness) * std::min(1.0f, 0.5f + storm);
+}
+
+void __cdecl BeforeUiScene()
+{
+    LARGE_INTEGER now{};
+    QueryPerformanceCounter(&now);
+    float dt = g_last_tick == 0 ? 0.016f
+        : static_cast<float>(static_cast<double>(now.QuadPart - g_last_tick) / g_frequency.QuadPart);
+    g_last_tick = now.QuadPart;
+    dt = std::clamp(dt, 0.0f, 0.1f);
+    g_clock += dt;
+
+    const ULONGLONG ms = GetTickCount64();
+    if (ms >= g_next_settings_check)
+    {
+        g_next_settings_check = ms + 2000;
+        LoadSettings();
+    }
+    const Settings s = g_settings;
+
+    float rain_target = 0.0f, snow_target = 0.0f, storm_target = 0.0f;
+    ApplyServerSnow(s.enabled);
+    bool frontier_clear = false;
+    if (s.enabled)
+    {
+        const SkyReading sky = ReadSky();
+        frontier_clear = g_server_snow.load() && !sky.on && s.preview == Preview::kOff;
+        rain_target = sky.rain;
+        snow_target = sky.snow;
+        storm_target = std::max(sky.storm, sky.fog);
+        switch (s.preview)
+        {
+        case Preview::kRain: rain_target = 0.6f; snow_target = 0.0f; storm_target = 0.5f; break;
+        case Preview::kStorm: rain_target = 1.1f; snow_target = 0.0f; storm_target = 1.1f; break;
+        case Preview::kSnow: rain_target = 0.0f; snow_target = 0.6f; storm_target = 0.5f; break;
+        case Preview::kBlizzard: rain_target = 0.0f; snow_target = 1.1f; storm_target = 1.1f; break;
+        case Preview::kFog: rain_target = 0.0f; snow_target = 0.0f; storm_target = 0.0f; break;
+        default: break;
+        }
+    }
+    g_rain = Ease(g_rain, rain_target, dt, 3.0f);
+    g_snow = Ease(g_snow, snow_target, dt, 3.0f);
+    g_storm = Ease(g_storm, storm_target, dt, 4.0f);
+    {
+        const float wet_target = std::min(1.2f, g_rain * 1.1f);
+        g_wet = Ease(g_wet, wet_target, dt, wet_target > g_wet ? 25.0f : 120.0f);
+        const float cover_target = std::min(1.0f, g_snow * 1.1f);
+        g_snow_cover = Ease(g_snow_cover, cover_target, dt, cover_target > g_snow_cover ? 45.0f : frontier_clear ? 3.0f : 240.0f);
+    }
+
+    if (g_clock >= g_next_wind_change)
+    {
+        g_next_wind_change = g_clock + 8.0 + 14.0 * Random();
+        g_wind_target_angle = g_wind_angle + (Random() - 0.5f) * 1.6f;
+    }
+    g_wind_angle = Ease(g_wind_angle, g_wind_target_angle, dt, 6.0f);
+
+    const float rain = g_rain * s.rain;
+    const float snow = g_snow * s.snow;
+    // Volumetric fog: the always-on mist, thickened by the server's fog band
+    // (the client's own fog amount) and by the storm.
+    static float fog_eased = 0.0f;
+    float fog_target = 0.0f;
+    if (s.enabled)
+    {
+        const SkyReading sky = ReadSky();
+        // The game's fog amount rises with any storm (it equals the storm's strength
+        // inside one); that part is the storm haze below, so only fog beyond the
+        // storm (a fog band's edge) becomes banks here. Counted twice, a blizzard
+        // filled every valley with a solid white wall.
+        fog_target = s.mist + s.fog * std::max(sky.fog - sky.storm, 0.0f) * 0.7f;
+        // Fog banks (dawn fog, or a GM's): the server's level for the region.
+        fog_target += s.fog * 1.4f * static_cast<float>(g_server_fog.load()) / 255.0f;
+        if (s.preview == Preview::kFog) fog_target = s.mist + 0.75f * s.fog;
+        if (ReadOr<std::uint32_t>(game::Address(sym::SkyRoot.va), 0) == 0) fog_target = 0.0f;
+    }
+    fog_eased = Ease(fog_eased, fog_target, dt, 3.0f);
+    static double next_debug = 0.0;
+    if (s.debug && g_clock >= next_debug)
+    {
+        next_debug = g_clock + 5.0;
+        float sun[3]{}, colour[3]{};
+        const bool have_sun = ReadSun(sun, colour);
+        int blocks = 0;
+        float rms = 0.0f, peak = 0.0f;
+        audio::Stats(&blocks, &rms, &peak);
+        wchar_t counts[200];
+        swprintf_s(counts, L"debug passes: ui %d (world set %d) present %d tags %d drawn %d fog %d not-back-buffer %d no-depth %d",
+            g_count_ui.exchange(0), g_count_ui_world.exchange(0), g_count_present.exchange(0), g_count_tags.exchange(0), g_count_drawn.exchange(0),
+            g_count_fog.exchange(0), g_count_not_back.exchange(0), g_count_no_depth.exchange(0));
+        LogLine(counts);
+        std::uint32_t depth_draws = 0, depth_triangles = 0;
+        d3d_queue::BlendDepthStats(&depth_draws, &depth_triangles);
+        swprintf_s(counts, L"debug blended draws given depth: %u (%u triangles)", depth_draws, depth_triangles);
+        LogLine(counts);
+        swprintf_s(counts, L"debug shafts: %d passes, sun on screen at %.2f %.2f, strength %.2f; wet %d passes at %.2f, snow cover %.2f", g_count_shafts.exchange(0), g_shaft_u, g_shaft_v, g_shaft_strength, g_count_wet.exchange(0), g_wet, g_snow_cover);
+        LogLine(counts);
+        swprintf_s(counts, L"debug roof: line of sight up %d down %d from %.0f %.0f %.0f, indoor %.2f", g_los_up, g_los_down,
+            g_los_eye[0], g_los_eye[1], g_los_eye[2], g_indoor);
+        LogLine(counts);
+        {
+            RoofMap map;
+            {
+                std::scoped_lock lock(g_roof_mutex);
+                map = g_roof_shared;
+            }
+            int found = 0;
+            float lo = 1e9f, hi = -1e9f;
+            for (float h : map.heights)
+                if (h > kRoofNone * 0.5f)
+                {
+                    ++found;
+                    lo = std::min(lo, h);
+                    hi = std::max(hi, h);
+                }
+            swprintf_s(counts, L"debug roof map: version %d (device %d), next %d, %d cells hit, heights %.0f..%.0f, eye height %.0f, corner %.0f %.0f",
+                map.version, g_device_state.roof_version, g_roof_next, found, lo, hi, -g_roof_eye_z, map.origin[0], map.origin[1]);
+            LogLine(counts);
+        }
+        swprintf_s(counts, L"debug snow draw: %.0f us a frame, %.0f us building", g_snow_frames > 0 ? g_snow_us / g_snow_frames : 0.0, g_snow_frames > 0 ? g_snow_build_us / g_snow_frames : 0.0);
+        LogLine(counts);
+        g_snow_us = 0;
+        g_snow_build_us = 0;
+        g_snow_frames = 0;
+        swprintf_s(counts, L"debug projection _33 %.6f..%.6f _43 %.3f..%.3f _11 %.3f..%.3f _22 %.3f..%.3f", g_proj_min[0], g_proj_max[0],
+            g_proj_min[1], g_proj_max[1], g_proj_min[2], g_proj_max[2], g_proj_min[3], g_proj_max[3]);
+        g_proj_min[2] = g_proj_min[3] = 1e9f;
+        g_proj_max[2] = g_proj_max[3] = -1e9f;
+        g_proj_min[0] = g_proj_min[1] = 1e9f;
+        g_proj_max[0] = g_proj_max[1] = -1e9f;
+        LogLine(counts);
+        wchar_t line[320];
+        swprintf_s(line, L"debug: rain %.2f snow %.2f storm %.2f fog %.2f | sun %s %.2f %.2f %.2f | sound blocks %d rms %.4f peak %.3f",
+            g_rain, g_snow, g_storm, fog_eased, have_sun ? L"travels" : L"none", sun[0], sun[1], sun[2], blocks, rms, peak);
+        LogLine(line);
+    }
+    const bool active = rain > 0.003f || snow > 0.003f || fog_eased > 0.005f || g_clock - g_strike_time < 1.0;
+
+    static bool audio_started = false;
+    if (s.sound && (audio_started || active))
+    {
+        audio_started = true;
+        audio::Start();
+        audio::SetVolume(s.volume);
+        audio::SetLevels(std::min(1.0f, g_rain * 0.9f), std::min(1.0f, g_snow * (0.3f + 0.7f * g_storm)));
+        audio::SetIndoor(g_indoor);
+    }
+    else
+    {
+        audio::SetLevels(0.0f, 0.0f);
+    }
+    if (g_thunder_time >= 0.0 && g_clock >= g_thunder_time)
+    {
+        g_thunder_time = -1.0;
+        if (s.sound) audio::Thunder(g_thunder_nearness, g_thunder_loudness);
+    }
+    IDirect3DDevice9* const device = d3d_queue::GameDevice();
+    if (!active)
+    {
+        d3d_queue::SetBlendDepth(false);
+        return;
+    }
+    D3DMATRIX view{}, projection{};
+    if (device == nullptr || !d3d_queue::WorldMatrices(&view, &projection))
+    {
+        if (!g_logged_device)
+        {
+            g_logged_device = true;
+            LogLine(L"storm, but no D3D worker device or world camera yet: nothing drawn");
+        }
+        return;
+    }
+    if (!g_logged_running)
+    {
+        g_logged_running = true;
+        LogLine(L"drawing weather");
+    }
+    const View v = MakeView(view);
+    if (g_clock >= g_next_roof_check)
+    {
+        g_next_roof_check = g_clock + 0.25;
+        // Indoors only when it is covered every way up: straight up, and 45
+        // degrees out to four sides. A tree or an eave blocks some of them;
+        // a house (roof and walls) blocks them all.
+        const Vec3 above = v.eye + v.world_up * 1800.0f;
+        int clear = LineOfSight(v.eye, above);
+        if (clear == 0)
+        {
+            const Vec3 sides[4] = {v.h1, v.h1 * -1.0f, v.h2, v.h2 * -1.0f};
+            for (const Vec3& side : sides)
+            {
+                if (LineOfSight(v.eye, v.eye + (v.world_up + side) * 1300.0f) != 0)
+                {
+                    clear = 1;
+                    break;
+                }
+            }
+        }
+        if (s.debug)
+        {
+            g_los_up = clear;
+            g_los_down = LineOfSight(v.eye, v.eye - v.world_up * 1800.0f);
+            g_los_eye[0] = v.eye.x;
+            g_los_eye[1] = v.eye.y;
+            g_los_eye[2] = v.eye.z;
+        }
+        // Two readings in a row before going indoors: a camera brushing a
+        // wall sees every ray blocked for a moment.
+        static int blocked_in_a_row = 0;
+        blocked_in_a_row = clear == 0 ? blocked_in_a_row + 1 : 0;
+        const bool roof = blocked_in_a_row >= 2;
+        if (roof != g_roof && s.debug) LogLine(roof ? L"debug: under a roof" : L"debug: open sky");
+        g_roof = roof;
+    }
+    g_indoor = Ease(g_indoor, g_roof ? 1.0f : 0.0f, dt, 0.3f);
+    if (s.shelter && s.cover * g_snow_cover > 0.01f) BuildRoofMap(v.eye, 4);
+
+    // Thunderstorms: the server marks a storm with lightning (a seed). Strikes
+    // come from the seed and the game clock (synced from the server), so every
+    // player in the storm sees the same strike at the same moment, in the same
+    // compass direction. The preview keeps its own strikes, for testing.
+    const float thunder_storm = std::min(g_rain, g_storm);
+    const int seed = g_server_lightning.load();
+    if (s.lightning && thunder_storm > 0.25f && seed != 0 && s.preview == Preview::kOff)
+    {
+        const float seconds = ReadOr<float>(game::Address(sym::GameClock.va), -1.0f);
+        if (std::isfinite(seconds) && seconds >= 0.0f)
+        {
+            // One chance per 24 game seconds (one real second at the normal speed).
+            const auto slot = static_cast<std::int64_t>(seconds / 24.0f);
+            if (slot != g_last_strike_slot)
+            {
+                const bool first = g_last_strike_slot < 0;
+                g_last_strike_slot = slot;
+                const std::uint32_t h = Hash(static_cast<std::uint32_t>(seed), static_cast<std::uint32_t>(slot));
+                if (!first && h % 1000U < 85U)
+                {
+                    Strike(v, thunder_storm, false, h);
+                    if (s.debug)
+                    {
+                        wchar_t line[96];
+                        swprintf_s(line, L"shared strike: slot %lld, hash %08x", static_cast<long long>(slot), h);
+                        LogLine(line);
+                    }
+                }
+            }
+        }
+    }
+    else if (s.lightning && s.preview == Preview::kStorm && thunder_storm > 0.4f)
+    {
+        if (g_next_strike < 0.0) g_next_strike = g_clock + 3.0 + 6.0 * Random();
+        if (g_clock >= g_next_strike)
+        {
+            Strike(v, thunder_storm);
+            g_next_strike = g_clock + 6.0 * (0.35f + 1.3f * Random());
+        }
+    }
+    else
+    {
+        g_next_strike = -1.0;
+        g_last_strike_slot = -1;
+    }
+
+    Frame& f = g_frames[g_slot];
+    f.view = view;
+    f.projection = projection;
+    f.dt = dt;
+    f.time = static_cast<float>(g_clock);
+    f.rain = rain;
+    f.snow = snow;
+    f.storm_wind = std::clamp(g_storm, 0.0f, 1.2f);
+    f.rain_haze = s.haze * std::clamp(g_storm * std::min(1.0f, g_rain * 1.5f), 0.0f, 1.2f);
+    f.snow_haze = s.haze * std::clamp(g_storm * std::min(1.0f, g_snow * 1.5f), 0.0f, 1.2f);
+    f.gloom = std::clamp(0.3f * f.rain_haze + 0.12f * f.snow_haze, 0.0f, 0.4f);
+    const float envelope = FlashEnvelope(g_clock - g_strike_time);
+    f.flash = envelope * (0.4f + 0.6f * g_strike_nearness);
+    ReadFogColour(f.fog);
+    f.wind[0] = std::cos(g_wind_angle);
+    f.wind[1] = std::sin(g_wind_angle);
+    f.bolt = g_bolt;
+    // One fog for all of it, drawn per pixel from the depth buffer: an even haze
+    // (the mist, and the storm's rain or snow) and banks lying in low ground
+    // (dawn fog, the server's fog band, the preview).
+    const float mist = std::min(fog_eased, s.mist);
+    const float banks = std::max(0.0f, fog_eased - s.mist);
+    // Capped: a blizzard bottoms out near 4600 units of visibility, rain near 8500.
+    const float haze = std::min(1.25f, mist + std::max(0.75f * f.rain_haze, 1.0f * f.snow_haze));
+    f.fog_density = haze + banks;
+    // Blended draws that write no depth (terrain where zones meet, name
+    // plates) give it, so the fog doesn't see sky through them.
+    d3d_queue::SetBlendDepth(f.fog_density > 0.005f && s.blend_depth);
+    d3d_queue::SetFigureMarks(s.figures && (s.wet * g_wet > 0.01f || s.cover * g_snow_cover > 0.01f));
+    {
+        // Visibility (95% hidden) of the haze: ~88000 units in the mist, 5000 to
+        // 9000 in a storm. Banks: ~4000 units at their floor, thinning over a
+        // scale height of 300..750 units.
+        const float visibility = 120000.0f * std::exp(-2.6f * haze);
+        f.fog_haze = haze > 0.001f ? 3.0f / visibility : 0.0f;
+        f.fog_floor = 0.001f * banks;
+        f.fog_falloff = 1.0f / (300.0f + 450.0f * std::min(1.0f, banks));
+        f.fog_noise = 0.35f + 0.5f * std::min(1.0f, banks);
+        const float total_haze = f.rain_haze + f.snow_haze;
+        const float snow_share = total_haze > 0.01f ? f.snow_haze / total_haze : 0.0f;
+        const float storm_share = std::clamp(total_haze / std::max(0.01f, f.fog_density), 0.0f, 1.0f);
+        // The game keeps its fog colour matched to the sky at every hour, so the
+        // fog starts from it and is never brighter than the sky behind it. Thick
+        // fog loses some of the sky's blue; storms go slate, snow goes white.
+        const DWORD game = d3d_queue::GameFogColour();
+        const float game_rgb[3] = {((game >> 16) & 0xFF) / 255.0f, ((game >> 8) & 0xFF) / 255.0f, (game & 0xFF) / 255.0f};
+        const float luma = 0.3f * game_rgb[0] + 0.59f * game_rgb[1] + 0.11f * game_rgb[2];
+        const float grey = std::clamp(f.fog_density / 1.2f, 0.0f, 0.6f);
+        const float storm_tone[3] = {0.82f + 0.1f * snow_share, 0.86f + 0.08f * snow_share, 0.92f + 0.05f * snow_share};
+        // Fog banks are lit mist: pale in daylight however dark the game's fog
+        // colour runs after a storm, grey-blue at dusk, dark at night.
+        float sun_dir[3]{}, sun_rgb[3]{};
+        float daylight = 0.5f;
+        if (ReadSun(sun_dir, sun_rgb))
+        {
+            const float up = -(sun_dir[0] * v.world_up.x + sun_dir[1] * v.world_up.y + sun_dir[2] * v.world_up.z);
+            daylight = std::clamp(0.2f + 1.6f * up, 0.08f, 1.0f);
+        }
+        const float bank_share = banks / std::max(0.001f, haze + banks);
+        const float bank_tone[3] = {0.80f, 0.83f, 0.86f};
+        for (int k = 0; k < 3; ++k)
+        {
+            float c = game_rgb[k] + (luma - game_rgb[k]) * grey;
+            c *= 1.0f + (storm_tone[k] * (0.55f + 0.45f * snow_share) - 1.0f) * storm_share;
+            c += (bank_tone[k] * daylight - c) * bank_share * 0.75f;
+            f.fog_rgb[k] = std::clamp(c + f.flash * 0.25f, 0.0f, 1.0f);
+        }
+    }
+    f.shafts = s.shafts;
+    f.indoor = g_indoor;
+    f.wet = s.wet * g_wet;
+    f.snow_cover = s.cover * g_snow_cover;
+    f.splash = std::min(1.0f, g_rain) * std::min(1.0f, s.rain);
+    {
+        float direction[3]{}, colour[3]{};
+        f.have_sun = ReadSun(direction, colour);
+        if (f.have_sun)
+        {
+            // D3D lights point the way the light travels; the sun is the other way.
+            const Vec3 toward = Normalized(Vec3{-direction[0], -direction[1], -direction[2]});
+            f.sun[0] = toward.x;
+            f.sun[1] = toward.y;
+            f.sun[2] = toward.z;
+            for (int k = 0; k < 3; ++k) f.sun_colour[k] = std::clamp(colour[k], 0.0f, 1.5f);
+            static bool logged = false;
+            if (!logged)
+            {
+                logged = true;
+                wchar_t line[160];
+                swprintf_s(line, L"sun: toward %.2f %.2f %.2f colour %.2f %.2f %.2f",
+                    f.sun[0], f.sun[1], f.sun[2], f.sun_colour[0], f.sun_colour[1], f.sun_colour[2]);
+                LogLine(line);
+            }
+        }
+    }
+    f.bolt.brightness = std::min(1.0f, envelope * 1.3f);
+    const DWORD slot = static_cast<DWORD>(g_slot);
+    g_slot = (g_slot + 1) % kSlots;
+
+    if (d3d_queue::Enabled())
+    {
+        static const float kNoPlane[4]{};
+        device->SetClipPlane(d3d_queue::kTagBase | slot, kNoPlane);
+    }
+    else
+    {
+        DrawFrame(device, slot);
+    }
+}
+
+// Frames since the interface last began (UI scene begin), and whether this
+// frame's pass ran. DAoC presents some world frames without drawing its
+// interface; without this the effects blink off on them.
+int g_frames_since_ui = 1000;
+bool g_drew_this_frame{};
+
+void __cdecl OnUiScene()
+{
+    ++g_count_ui;
+    if (d3d_queue::WorldDrawnThisFrame()) ++g_count_ui_world;
+    g_frames_since_ui = 0;
+    g_drew_this_frame = true;
+    BeforeUiScene();
+}
+
+void __cdecl OnPresent()
+{
+    // A world frame (the interface drew recently) that skipped the interface.
+    // Not a frame shown again without redrawing the world: that one already
+    // has the effects on it.
+    if (!g_drew_this_frame && g_frames_since_ui < 8 && d3d_queue::WorldDrawnThisFrame())
+    {
+        ++g_count_present;
+        BeforeUiScene();
+    }
+    g_drew_this_frame = false;
+    if (g_frames_since_ui < 1000) ++g_frames_since_ui;
+}
+
+__declspec(naked) void UiSceneBeginStub()
+{
+    __asm
+    {
+        pushad
+        pushfd
+        call OnUiScene
+        popfd
+        popad
+        jmp dword ptr [g_ui_scene_begin]
+    }
+}
+
+void Status()
+{
+    const Settings& s = g_settings;
+    float sun[3]{}, colour[3]{};
+    if (ReadSun(sun, colour))
+    {
+        char sun_line[160];
+        std::snprintf(sun_line, sizeof(sun_line), "Sun: light travels %.2f %.2f %.2f, colour %.2f %.2f %.2f.",
+            sun[0], sun[1], sun[2], colour[0], colour[1], colour[2]);
+        chat::Print(sun_line);
+    }
+    char line[256];
+    std::snprintf(line, sizeof(line),
+        "Weather effects %s: rain %.1f, snow %.1f, haze %.1f, fog %.1f, mist %.2f, shafts %.1f, lightning %s, sound %s (volume %.1f), preview %s. Now: rain %.2f, snow %.2f, storm %.2f.",
+        s.enabled ? "on" : "off", s.rain, s.snow, s.haze, s.fog, s.mist, s.shafts, s.lightning ? "on" : "off", s.sound ? "on" : "off",
+        s.volume, PreviewName(s.preview), g_rain, g_snow, g_storm);
+    chat::Print(line);
+}
+
+void Command(const std::string& arguments)
+{
+    std::istringstream words(arguments);
+    std::string first, second;
+    words >> first >> second;
+    for (char& c : first) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    for (char& c : second) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    if (first.empty() || first == "status")
+    {
+        Status();
+        return;
+    }
+    bool ok = false;
+    if (first == "on" || first == "off") ok = ApplySetting(g_settings, "enabled", first);
+    else if (first == "record")
+    {
+        // /weatherfx record [name]: the next 8 s of weather sound to <name>.wav beside the game.
+        std::string name = second.empty() ? "weather-sound" : second;
+        for (char& c : name)
+            if (!std::isalnum(static_cast<unsigned char>(c)) && c != '-' && c != '_') c = '_';
+        const std::filesystem::path path = SettingsPath().parent_path() / (std::wstring(name.begin(), name.end()) + L".wav");
+        audio::Record(path.c_str(), 8.0f);
+        chat::Print("Recording 8 s of weather sound.");
+        return;
+    }
+    else if (first == "strike")
+    {
+        D3DMATRIX view{}, projection{};
+        if (d3d_queue::WorldMatrices(&view, &projection))
+        {
+            Strike(MakeView(view), 1.0f, true);
+            LogLine(L"strike (command)");
+            chat::Print("Lightning strike.");
+        }
+        return;
+    }
+    else if (!second.empty()) ok = ApplySetting(g_settings, first, second);
+    if (!ok)
+    {
+        chat::Print("Usage: /weatherfx [on|off|status|strike] or /weatherfx <rain|snow|haze|fog|mist|shafts|wet|cover|volume> <0..2>, "
+                    "/weatherfx <lightning|sound> <on|off>, /weatherfx preview <off|rain|storm|snow|blizzard|fog>");
+        return;
+    }
+    SaveSettings();
+    Status();
+}
+// The 0x92 Weather handler: read Blackthorn's effects short before the game
+// handles the packet (ESI = payload, already byteswapped except that short).
+void* g_weather_packet{};
+
+void __cdecl OnWeatherPacket(const unsigned char* payload)
+{
+    unsigned char effects[2]{};
+    if (!ReadBytes(reinterpret_cast<std::uintptr_t>(payload) + 14, effects, 2)) return;
+    const int fog = effects[0];
+    const int lightning = effects[1] & 0x7F;
+    const bool snow = (effects[1] & 0x80) != 0;
+    if (fog != g_server_fog.load() || lightning != g_server_lightning.load() || snow != g_server_snow.load())
+    {
+        wchar_t line[112];
+        swprintf_s(line, L"server weather: fog %d, lightning seed %d, snow %d", fog, lightning, snow ? 1 : 0);
+        LogLine(line);
+    }
+    g_server_fog.store(fog);
+    g_server_lightning.store(lightning);
+    g_server_snow.store(snow);
+}
+
+__declspec(naked) void WeatherPacketStub()
+{
+    __asm
+    {
+        pushad
+        pushfd
+        push esi
+        call OnWeatherPacket
+        add esp, 4
+        popfd
+        popad
+        jmp dword ptr [g_weather_packet]
+    }
+}
+
+// Some ways of entering a line (not all go through the typed-line function the
+// chat hook watches) still send it to the server as a command packet: catch
+// /weatherfx there too, so it never reaches the server ("No such command").
+using SendTcpFn = unsigned(__cdecl*)(const unsigned char*, unsigned, unsigned, unsigned);
+SendTcpFn g_send_tcp{};
+
+unsigned __cdecl SendTcpHook(const unsigned char* payload, unsigned opcode, unsigned length, unsigned param)
+{
+    if ((opcode & 0xFF) == 0xAF && payload != nullptr && length > 2 && length < 512)
+    {
+        std::string line(reinterpret_cast<const char*>(payload) + 1, strnlen(reinterpret_cast<const char*>(payload) + 1, length - 1));
+        if (!line.empty() && (line[0] == '&' || line[0] == '/'))
+        {
+            const std::size_t space = line.find(' ');
+            std::string name = line.substr(1, space == std::string::npos ? std::string::npos : space - 1);
+            for (char& c : name) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            if (name == "weatherfx")
+            {
+                Command(space == std::string::npos ? std::string() : line.substr(space + 1));
+                return length;
+            }
+        }
+    }
+    return g_send_tcp(payload, opcode, length, param);
+}
+}  // namespace
+
+bool Install(LogFunction log)
+{
+    g_log = log;
+    QueryPerformanceFrequency(&g_frequency);
+    g_random ^= static_cast<std::uint32_t>(GetTickCount64());
+    if (!game::IsExpectedBuild())
+    {
+        LogLine(L"unexpected game1127.dll build: off");
+        return false;
+    }
+    LoadSettings();
+    if (!std::filesystem::exists(SettingsPath())) SaveSettings();
+    g_ui_scene_begin = reinterpret_cast<const void*>(game::Address(sym::UiSceneBeginCall.target));
+    d3d_queue::SetTagHandler(&TagHandler);
+    d3d_queue::SetResetHandler(&OnReset);
+    d3d_queue::SetPresentHandler(&OnPresent);
+    static Patcher patcher("weather", log);
+    patcher.RedirectCall(sym::UiSceneBeginCall, reinterpret_cast<const void*>(&UiSceneBeginStub));
+    patcher.Hook(sym::SendTcp, &SendTcpHook, &g_send_tcp);
+    patcher.Hook(sym::WeatherPacket, &WeatherPacketStub, &g_weather_packet);
+    if (!patcher.Commit())
+    {
+        LogLine(L"could not hook the UI scene begin: off");
+        return false;
+    }
+    chat::Install(log);
+    chat::RegisterCommand("weatherfx", &Command);
+    LogLine(g_settings.enabled ? L"installed (on)" : L"installed (off in btmod-weather.txt)");
+    return true;
+}
+}  // namespace btmod::weather

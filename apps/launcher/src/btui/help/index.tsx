@@ -1,5 +1,6 @@
 import "./../shared.css";
 import "./help.css";
+import { QUEST_TRACKER_WINDOW, setQuestTrackerOpen } from "../api/questTracker";
 import {
   useEffect,
   useMemo,
@@ -100,9 +101,11 @@ function useRunCommand() {
     if (!live) return;
     if (windowName && isUp(windowName)) {
       void hideWindow(windowName);
+      if (windowName === QUEST_TRACKER_WINDOW) void setQuestTrackerOpen(false);
       return;
     }
     if (windowName) {
+      if (windowName === QUEST_TRACKER_WINDOW) void setQuestTrackerOpen(true);
       // Open the window here, the way the BT menu does, rather than asking the
       // server to: forceShow raises it even when the player hid it earlier
       // (a hidden BT menu, say) instead of treating the click as a toggle.

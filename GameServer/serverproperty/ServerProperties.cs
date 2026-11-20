@@ -956,6 +956,21 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("world", "weather_log_events", "Should weather events be shown in the Log (and on the console).", true)]
 		public static bool WEATHER_LOG_EVENTS;
 
+		[ServerProperty("world", "blizzard_enabled", "Scheduled blizzards over each realm's lands (see blizzard_regions).", true)]
+		public static bool BLIZZARD_ENABLED;
+
+		[ServerProperty("world", "blizzard_interval_min", "Shortest time (minutes, real time) from one blizzard's start to the next in the same realm.", 180)]
+		public static int BLIZZARD_INTERVAL_MIN;
+
+		[ServerProperty("world", "blizzard_interval_max", "Longest time (minutes, real time) from one blizzard's start to the next in the same realm.", 240)]
+		public static int BLIZZARD_INTERVAL_MAX;
+
+		[ServerProperty("world", "blizzard_duration", "How long a blizzard lasts (minutes, real time): build-up, peak and taper.", 45)]
+		public static int BLIZZARD_DURATION;
+
+		[ServerProperty("world", "blizzard_regions", "Regions that get scheduled blizzards, comma separated; each gets its own staggered schedule. RvR zones in them stay clear.", "239,240,241")]
+		public static string BLIZZARD_REGIONS;
+
 		[ServerProperty("world", "autobot_max", "Most autonomous bots (/autobot) in the world at once. Each is a full player object ticked on the game loop.", 5000)]
 		public static int AUTOBOT_MAX;
 
