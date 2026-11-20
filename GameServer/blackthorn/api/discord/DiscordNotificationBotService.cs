@@ -36,7 +36,7 @@ namespace DOL.GS
         private const string PvEHeraldUrl = "https://herald.blackthorn-daoc.com/pve";
         private const string PlayerHeraldUrl = "https://herald.blackthorn-daoc.com/stats/player/";
         private const string ServerNotificationThumbnailUrl = "https://blackthorn-daoc.com/logobt.png";
-        private const string DarknessFallsThumbnailUrl = "https://blackthorn-daoc.com/darknessfalls.webp";
+        private const string DarknessFallsThumbnailUrl = "https://blackthorn-daoc.com/darknessfalls.webp?v=1";
         private const string HouseRentThumbnailUrl = "https://blackthorn-daoc.com/houserent.webp";
         private const string OfflineMessageThumbnailUrl = "https://blackthorn-daoc.com/notification.webp";
         private static readonly Color ServerNotificationColor = new(255, 193, 7);
