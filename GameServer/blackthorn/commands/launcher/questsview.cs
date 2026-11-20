@@ -7,7 +7,7 @@ namespace DOL.GS.Commands
         "&questsview",
         new[] { "&quests", "&btquestsview", "&qv", "&questview", "/questsview", "/btquestsview", "/qv", "/questview" },
         ePrivLevel.Player,
-        "Open the compact BTUI quest objectives overlay.",
+        "Show or hide the compact BTUI quest tracker. It stays open across logins until you close it.",
         "/quests", "/qv", "/questsview",
         "/btquestsview","/questview")]
     public class QuestLogWindowCommandHandler : AbstractCommandHandler, ICommandHandler
@@ -26,22 +26,26 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            int scale = 100;
+            // "/quests 120" always opens at that size; a bare "/quests" toggles. Either way the
+            // choice is remembered on the character and the tracker reopens at the next login.
             if (args.Length > 1 && int.TryParse(args[1], out int parsedScale))
             {
-                if (parsedScale >= 50 && parsedScale <= 150)
-                {
-                    scale = parsedScale;
-                }
+                int scale = parsedScale >= 50 && parsedScale <= 150 ? parsedScale : 100;
+                QuestTrackerWindowService.Open(player, scale);
+                return;
             }
 
-            WebSocketMessageDto_OpenWindow dto = new WebSocketMessageDto_OpenWindow
+            if (QuestTrackerWindowService.IsOpen(player))
             {
-                WindowName = "QuestLog",
-                Scale = scale,
-            };
+                QuestTrackerWindowService.Close(player);
+                player.Out.SendMessage(
+                    "Quest tracker hidden. Type /quests to show it again.",
+                    eChatType.CT_System,
+                    eChatLoc.CL_SystemWindow);
+                return;
+            }
 
-            BlackthornWebSocket.PushOpenWindow(token, dto);
+            QuestTrackerWindowService.Open(player, QuestTrackerWindowService.GetScale(player));
         }
     }
 }

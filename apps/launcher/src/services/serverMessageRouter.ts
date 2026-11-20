@@ -4,12 +4,14 @@ import { FIXED_NAMEPLATE_PLAYER_RANGE } from "../models/config";
 import { MessageType } from "../websockets/MessageType";
 import {
   closeWindow,
+  hideWindow,
   extractWindowPayload,
   getCefWindowRoute,
   openWindow,
   withRouteTab,
 } from "../websockets/handlers/OpenWindowHandler";
 import { writeWindowExtraData } from "../btui/windowExtraData";
+import { QUEST_TRACKER_WINDOW } from "../btui/api/questTracker";
 import { handleOpenLink } from "../websockets/handlers/OpenLinkHandler";
 import { getBTRealtimeEventName } from "./cefRealtimeBridge";
 import { setBtuiMenuOnLoginEnabled } from "./btuiMenuOnLogin";
@@ -305,7 +307,12 @@ export function handleServerMessage(
       // Like an open, a close is a launcher-level action: companion surfaces
       // keep their feed but must not each act on it.
       if (options.executeGlobalActions === false) break;
-      if (message.Data?.WindowName) {
+      if (message.Data?.WindowName === QUEST_TRACKER_WINDOW) {
+        // "/quests" toggling the tracker off is the player's own choice, not
+        // the server tidying up an NPC window, so it hides the tracker in
+        // companion mode too.
+        void hideWindow(QUEST_TRACKER_WINDOW);
+      } else if (message.Data?.WindowName) {
         void closeWindow(message.Data.WindowName);
       }
       break;

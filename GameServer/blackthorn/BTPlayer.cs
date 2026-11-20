@@ -1313,6 +1313,8 @@ namespace DOL.GS
                 RealmObjectiveService.SendRunningObjectives(this);
                 // Swap bolster quickbars in or out once the launcher has connected.
                 BolsterQuickbarService.OnGameEntered(this);
+                // Bring back the /questsview tracker if it was left open last session.
+                QuestTrackerWindowService.OnGameEntered(this);
             }
             else if (e == GamePlayerEvent.RegionChanged)
             {
