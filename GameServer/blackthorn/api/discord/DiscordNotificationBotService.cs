@@ -366,6 +366,42 @@ namespace DOL.GS
             return TryQueueDirectEmbed(discordUserId, embed);
         }
 
+        /// <summary>
+        /// Queues a silent craft-order direct message through the dedicated notification bot.
+        /// The caller is responsible for resolving the linked game account.
+        /// </summary>
+        public static bool TrySendCraftOrderNotification(
+            string discordUserId,
+            eRealm realm,
+            string message)
+        {
+            if (!DiscordRuntimeSettings.NotificationsEnabled ||
+                !IsInitialized ||
+                Volatile.Read(ref _client) == null ||
+                string.IsNullOrWhiteSpace(discordUserId) ||
+                !ulong.TryParse(discordUserId, out _) ||
+                string.IsNullOrWhiteSpace(message))
+                return false;
+
+            const string craftOrderPrefix = "[Craft Orders]";
+            if (message.StartsWith(craftOrderPrefix, StringComparison.OrdinalIgnoreCase))
+                message = message[craftOrderPrefix.Length..].TrimStart();
+
+            string safeMessage = EscapeDiscordMarkdown(message)
+                .Replace("\r\n", "\n", StringComparison.Ordinal)
+                .Replace('\r', '\n');
+            if (safeMessage.Length > 4096)
+                safeMessage = safeMessage[..4093] + "...";
+
+            Discord.Embed embed = new EmbedBuilder()
+                .WithTitle("Craft order update")
+                .WithDescription(safeMessage)
+                .WithColor(GetKeepCaptureRealmColor(realm))
+                .Build();
+
+            return TryQueueDirectEmbed(discordUserId, embed);
+        }
+
         public static bool TrySendRelicGateNotification(
             eRealm templeRealm,
             eRelicType relicType,

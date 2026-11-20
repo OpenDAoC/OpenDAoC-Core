@@ -110,9 +110,8 @@ namespace DOL.GS
 
                                 const string fullError = "Cannot deliver gems: orderer's vault and inventory are full.";
                                 crafter.Out.SendMessage(fullError, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                                gemOrderer?.Out.SendMessage(
-                                    $"A crafter tried to fulfill your order for '{order.ItemName}' but your vault and backpack are full. Please make room and ask them to try again.",
-                                    eChatType.CT_Send, eChatLoc.CL_ChatWindow);
+                                CraftOrderHelper.NotifyPlayer(gemOrderer, gemOfflineOrdererObjectId,
+                                    $"A crafter tried to fulfill your order for '{order.ItemName}' but your vault and backpack are full. Please make room and ask them to try again.");
                                 responseCompletionSource.SetResult(new { success = false, error = fullError });
                                 return;
                             }
@@ -138,10 +137,7 @@ namespace DOL.GS
                                 eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
                             string gemOrdererMsg = $"[Craft Orders] Your order for '{gemItemLabel}' from {crafter.Name} has been fulfilled! The items are in your {gemDeliveryLocation}.";
-                            if (gemOrderer != null)
-                                gemOrderer.Out.SendMessage(gemOrdererMsg, eChatType.CT_Send, eChatLoc.CL_ChatWindow);
-                            else if (!string.IsNullOrEmpty(gemOfflineOrdererObjectId))
-                                PendingIngameMessageService.QueueSystemMessage(gemOfflineOrdererObjectId, "craft_order", gemOrdererMsg);
+                            CraftOrderHelper.NotifyPlayer(gemOrderer, gemOfflineOrdererObjectId, gemOrdererMsg);
 
                             AwardCraftOrderStanding(crafter, order, gemOrderer);
                             responseCompletionSource.SetResult(new { success = true, copperEarned = gemPayout });
@@ -252,9 +248,8 @@ namespace DOL.GS
 
                             const string fullError = "Cannot deliver item: orderer's vault and inventory are full.";
                             crafter.Out.SendMessage(fullError, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                            onlineOrderer?.Out.SendMessage(
-                                $"A crafter tried to fulfill your order for '{order.ItemIdNb}' but your vault and backpack are full. Please make room and ask them to try again.",
-                                eChatType.CT_Send, eChatLoc.CL_ChatWindow);
+                            CraftOrderHelper.NotifyPlayer(onlineOrderer, offlineOrdererObjectId,
+                                $"A crafter tried to fulfill your order for '{order.ItemIdNb}' but your vault and backpack are full. Please make room and ask them to try again.");
                             responseCompletionSource.SetResult(new { success = false, error = fullError });
                             return;
                         }
@@ -283,10 +278,7 @@ namespace DOL.GS
                             eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
                         string ordererMsg = $"[Craft Orders] Your order for '{itemLabel}' from {crafter.Name} has been fulfilled! The item is in your {deliveryLocation}.";
-                        if (onlineOrderer != null)
-                            onlineOrderer.Out.SendMessage(ordererMsg, eChatType.CT_Send, eChatLoc.CL_ChatWindow);
-                        else if (!string.IsNullOrEmpty(offlineOrdererObjectId))
-                            PendingIngameMessageService.QueueSystemMessage(offlineOrdererObjectId, "craft_order", ordererMsg);
+                        CraftOrderHelper.NotifyPlayer(onlineOrderer, offlineOrdererObjectId, ordererMsg);
 
                         AwardCraftOrderStanding(crafter, order, onlineOrderer);
                         responseCompletionSource.SetResult(new { success = true, copperEarned = payout });

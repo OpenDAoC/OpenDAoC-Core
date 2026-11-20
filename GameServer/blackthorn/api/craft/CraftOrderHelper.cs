@@ -1,11 +1,13 @@
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 using DOL.GS.Services;
 using Newtonsoft.Json.Linq;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace DOL.GS
 {
@@ -14,6 +16,9 @@ namespace DOL.GS
     /// </summary>
     public static class CraftOrderHelper
     {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(
+            System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
         private sealed class OrderLockEntry
         {
             public readonly SemaphoreSlim Semaphore = new(1, 1);
@@ -413,10 +418,45 @@ namespace DOL.GS
             if (onlinePlayer != null)
                 onlinePlayer.Out.SendMessage(message, eChatType.CT_Send, eChatLoc.CL_ChatWindow);
             else if (!string.IsNullOrEmpty(characterObjectId))
+            {
                 PendingIngameMessageService.QueueSystemMessage(characterObjectId, CraftOrderMessageCategory, message);
+
+                _ = TrySendDiscordNotificationAsync(characterObjectId, message);
+            }
         }
 
         public const string CraftOrderMessageCategory = "craft_order";
+
+        private static async Task TrySendDiscordNotificationAsync(string characterObjectId, string message)
+        {
+            if (!DiscordRuntimeSettings.NotificationsEnabled ||
+                !DiscordNotificationBotService.IsInitialized ||
+                string.IsNullOrWhiteSpace(characterObjectId) ||
+                string.IsNullOrWhiteSpace(message))
+                return;
+
+            try
+            {
+                DbCoreCharacter character = await DOLDB<DbCoreCharacter>.SelectObjectAsync(
+                    DB.Column("ObjectId").IsEqualTo(characterObjectId)).ConfigureAwait(false);
+                if (character == null || string.IsNullOrWhiteSpace(character.AccountName))
+                    return;
+
+                DBAccountSettings accountSettings = await DOLDB<DBAccountSettings>.FindObjectByKeyAsync(
+                    character.AccountName).ConfigureAwait(false);
+                if (accountSettings == null || string.IsNullOrWhiteSpace(accountSettings.DiscordID))
+                    return;
+
+                DiscordNotificationBotService.TrySendCraftOrderNotification(
+                    accountSettings.DiscordID,
+                    (eRealm)character.Realm,
+                    message);
+            }
+            catch (Exception ex)
+            {
+                log.Error("Craft order Discord notification lookup failed", ex);
+            }
+        }
 
         /// <summary>
         /// Checks whether a live inventory item satisfies the craft-order spec
