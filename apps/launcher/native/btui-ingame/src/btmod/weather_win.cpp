@@ -687,34 +687,107 @@ void FreeDeviceObjects()
     ReleaseDepth();
 }
 
+// Flake atlas: 2x2 cells of 64 px, each its own irregular clump (a few
+// overlapping discs, crisp anti-aliased edge, a little brighter inside), no
+// glow. The old flake was one 32 px round blob with a soft halo, and near
+// flakes read as blurry orbs. Mipmapped (cells keep a clear margin), since
+// most flakes are only a few pixels across.
+constexpr int kFlakeAtlas = 128;
+constexpr int kFlakeCell = 64;
+constexpr int kFlakeLevels = 4;  // 128 .. 16: cells never smaller than 8 px
+
 IDirect3DTexture9* MakeFlakeTexture(IDirect3DDevice9* device)
 {
     IDirect3DTexture9* texture{};
-    if (FAILED(device->CreateTexture(32, 32, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &texture, nullptr)))
+    if (FAILED(device->CreateTexture(kFlakeAtlas, kFlakeAtlas, kFlakeLevels, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED,
+            &texture, nullptr)))
         return nullptr;
-    D3DLOCKED_RECT locked{};
-    if (FAILED(texture->LockRect(0, &locked, nullptr, 0)))
+    // Premultiplied white with alpha, as floats, then box-filtered per level.
+    std::vector<float> alpha(static_cast<std::size_t>(kFlakeAtlas) * kFlakeAtlas);
+    std::vector<float> light(alpha.size());
+    std::uint32_t seed = 0x5eed1234u;
+    const auto next = [&seed]
     {
-        texture->Release();
-        return nullptr;
-    }
-    for (int y = 0; y < 32; ++y)
+        seed = seed * 1664525u + 1013904223u;
+        return static_cast<float>(seed >> 8) / 16777216.0f;
+    };
+    for (int cell = 0; cell < 4; ++cell)
     {
-        auto* row = reinterpret_cast<std::uint32_t*>(static_cast<std::uint8_t*>(locked.pBits) + y * locked.Pitch);
-        for (int x = 0; x < 32; ++x)
+        struct Disc { float x, y, r; };
+        Disc discs[7]{};
+        const int n = 4 + cell % 3 + (cell == 3 ? 1 : 0);
+        for (int i = 0; i < n; ++i)
         {
-            const float dx = (x + 0.5f - 16.0f) / 16.0f;
-            const float dy = (y + 0.5f - 16.0f) / 16.0f;
-            const float r = std::sqrt(dx * dx + dy * dy);
-            // A bright core and a soft rim: reads as a flake, not a blur.
-            const float core = std::clamp(1.0f - r / 0.45f, 0.0f, 1.0f);
-            const float rim = std::clamp(1.0f - r, 0.0f, 1.0f);
-            const float alpha = std::min(1.0f, core * core * 0.9f + rim * rim * rim * 0.35f);
-            const auto v = static_cast<std::uint32_t>(alpha * 255.0f + 0.5f);
-            row[x] = (v << 24) | (v << 16) | (v << 8) | v;  // premultiplied white
+            const float angle = next() * 2.0f * kPi;
+            const float out = i == 0 ? 0.0f : 0.18f + 0.22f * next();
+            discs[i].r = i == 0 ? 0.42f + 0.08f * next() : 0.2f + 0.16f * next();
+            discs[i].x = std::cos(angle) * out;
+            discs[i].y = std::sin(angle) * out;
         }
+        const int ox = (cell % 2) * kFlakeCell, oy = (cell / 2) * kFlakeCell;
+        const float half = kFlakeCell * 0.5f;
+        const float edge = 1.6f / half;  // anti-aliased edge, ~1.6 texels
+        for (int y = 0; y < kFlakeCell; ++y)
+            for (int x = 0; x < kFlakeCell; ++x)
+            {
+                const float px = (x + 0.5f - half) / half, py = (y + 0.5f - half) / half;
+                // Signed distance to the clump: inside > 0.
+                float inside = -1.0f;
+                for (int i = 0; i < n; ++i)
+                {
+                    const float dx = px - discs[i].x, dy = py - discs[i].y;
+                    inside = std::max(inside, discs[i].r - std::sqrt(dx * dx + dy * dy));
+                }
+                // Cells keep a margin (shape inside radius ~0.85) for the mips.
+                const float cover = std::clamp(inside / edge + 0.5f, 0.0f, 1.0f) *
+                    std::clamp((0.9f - std::sqrt(px * px + py * py)) / edge, 0.0f, 1.0f);
+                const std::size_t at = static_cast<std::size_t>(oy + y) * kFlakeAtlas + ox + x;
+                alpha[at] = cover * 0.95f;
+                // Thicker middle a touch brighter, lit a little from above.
+                light[at] = std::clamp(0.92f + 0.6f * std::max(0.0f, inside) - 0.04f * py, 0.0f, 1.0f);
+            }
     }
-    texture->UnlockRect(0);
+    int size = kFlakeAtlas;
+    for (UINT level = 0; level < kFlakeLevels; ++level)
+    {
+        D3DLOCKED_RECT locked{};
+        if (FAILED(texture->LockRect(level, &locked, nullptr, 0)))
+        {
+            texture->Release();
+            return nullptr;
+        }
+        for (int y = 0; y < size; ++y)
+        {
+            auto* row = reinterpret_cast<std::uint32_t*>(static_cast<std::uint8_t*>(locked.pBits) + y * locked.Pitch);
+            for (int x = 0; x < size; ++x)
+            {
+                const std::size_t at = static_cast<std::size_t>(y) * size + x;
+                const auto a = static_cast<std::uint32_t>(alpha[at] * 255.0f + 0.5f);
+                const auto c = static_cast<std::uint32_t>(alpha[at] * light[at] * 255.0f + 0.5f);
+                row[x] = (a << 24) | (c << 16) | (c << 8) | c;
+            }
+        }
+        texture->UnlockRect(level);
+        // Next level: 2x2 box (premultiplied colour averaged with alpha).
+        const int half = size / 2;
+        std::vector<float> a2(static_cast<std::size_t>(half) * half), l2(a2.size());
+        for (int y = 0; y < half; ++y)
+            for (int x = 0; x < half; ++x)
+            {
+                float sa = 0.0f, sc = 0.0f;
+                for (int j = 0; j < 4; ++j)
+                {
+                    const std::size_t at = static_cast<std::size_t>(2 * y + j / 2) * size + 2 * x + j % 2;
+                    sa += alpha[at];
+                    sc += alpha[at] * light[at];
+                }
+                a2[static_cast<std::size_t>(y) * half + x] = sa * 0.25f;
+                l2[static_cast<std::size_t>(y) * half + x] = sa > 1e-5f ? sc / sa : 1.0f;
+            }
+        alpha.swap(a2);
+        light.swap(l2);
+        size = half;
+    }
     return texture;
 }
 
@@ -914,7 +987,7 @@ void DrawSnow(IDirect3DDevice9* device, const Frame& f, const View& view, float 
     // A blizzard drives the snow nearly sideways.
     const float drift = 0.25f + 2.2f * f.storm_wind * std::min(1.0f, f.snow);
     const float light = std::clamp((f.fog[0] + f.fog[1] + f.fog[2]) / 3.0f, 0.2f, 1.0f);
-    const float bright = std::clamp(0.55f + 0.45f * light + f.flash, 0.0f, 1.3f);
+    const float bright = std::clamp(0.65f + 0.4f * light + f.flash, 0.0f, 1.3f);
     std::vector<TexturedVertex>& v = g_device_state.textured;
     LARGE_INTEGER build_start;
     QueryPerformanceCounter(&build_start);
@@ -957,28 +1030,37 @@ void DrawSnow(IDirect3DDevice9* device, const Frame& f, const View& view, float 
         const float fade = 1.0f - distance * inv_radius;
         const float alpha = std::min(1.0f, 0.95f * fade * std::min(1.0f, (distance - 15.0f) * (1.0f / 60.0f)));
         if (alpha <= 0.01f) continue;
-        // On screen a flake is 2.5..12 pixels across, however near: near
-        // flakes as huge soft blobs looked like a smudged lens.
+        // On screen a flake is ~3..11 pixels across (1080p), however near:
+        // near flakes as huge soft blobs looked like a smudged lens. The
+        // atlas shapes fill most of their quad, so the quads are smaller than
+        // the old glow sprite's.
         const float pixel = std::max(0.01f, ahead * pixel_scale);
-        const float s = std::clamp(d.length * 1.3f, pixel * 1.4f, pixel * 4.5f);
+        const float s = std::clamp(d.length * 1.1f, pixel * 1.0f, pixel * 3.4f);
         // In a strong wind, drawn stretched along their path (motion blur).
         const float stretch = std::clamp(d.speed * m_len1 * 0.012f / std::max(0.5f, s), 1.0f, 2.5f);
-        const Vec3 r = across * s;
-        const Vec3 u = along * (s * stretch);
+        // Each flake its own shape and a slow tumble (rotated before the stretch).
+        const float spin = d.phase * 0.35f + static_cast<float>(i) * 2.3999632f;
+        const float sn = std::sin(spin), cs = std::cos(spin);
+        const Vec3 ax = across * s, ay = along * (s * stretch);
+        const Vec3 r = ax * cs + ay * sn;
+        const Vec3 u = ay * cs - ax * sn;
+        const float u0 = (i & 1) ? 0.5f : 0.0f, v0 = (i & 2) ? 0.5f : 0.0f;
+        const float u1 = u0 + 0.5f, v1 = v0 + 0.5f;
         const float k = static_cast<float>(i) * 0.7548777f;
-        const float own = 0.7f + (k - std::floor(k)) * 0.45f;
+        // Near white: grey flakes against settled snow read as dirt.
+        const float own = 0.88f + (k - std::floor(k)) * 0.25f;
         const float lum = std::min(1.0f, bright * own);
         const float a8 = std::min(1.0f, alpha * (1.15f - 0.1f * stretch));
         const auto g = static_cast<D3DCOLOR>(lum * a8 * 255.0f + 0.5f);
         const auto bl = static_cast<D3DCOLOR>(std::min(1.0f, lum * 1.02f) * a8 * 255.0f + 0.5f);
         const D3DCOLOR c = (static_cast<D3DCOLOR>(a8 * 255.0f + 0.5f) << 24) | (g << 16) | (g << 8) | bl;
         const Vec3 a = p - r + u, b = p + r + u, cc = p + r - u, dd = p - r - u;
-        out[0] = {a.x, a.y, a.z, c, 0, 0};
-        out[1] = {b.x, b.y, b.z, c, 1, 0};
-        out[2] = {cc.x, cc.y, cc.z, c, 1, 1};
-        out[3] = {a.x, a.y, a.z, c, 0, 0};
-        out[4] = {cc.x, cc.y, cc.z, c, 1, 1};
-        out[5] = {dd.x, dd.y, dd.z, c, 0, 1};
+        out[0] = {a.x, a.y, a.z, c, u0, v0};
+        out[1] = {b.x, b.y, b.z, c, u1, v0};
+        out[2] = {cc.x, cc.y, cc.z, c, u1, v1};
+        out[3] = {a.x, a.y, a.z, c, u0, v0};
+        out[4] = {cc.x, cc.y, cc.z, c, u1, v1};
+        out[5] = {dd.x, dd.y, dd.z, c, u0, v1};
         out += 6;
     }
     v.resize(static_cast<std::size_t>(out - v.data()));
@@ -988,8 +1070,10 @@ void DrawSnow(IDirect3DDevice9* device, const Frame& f, const View& view, float 
     if (v.size() >= 3)
     {
         UseTexture(device, g_device_state.flake);
+        device->SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
         device->SetFVF(kTexturedFvf);
         device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, static_cast<UINT>(v.size() / 3), v.data(), sizeof(TexturedVertex));
+        device->SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
         device->SetTexture(0, nullptr);
         device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
         device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
@@ -1123,7 +1207,11 @@ bool PrepareDepth(IDirect3DDevice9* device, const D3DSURFACE_DESC& target)
         d3d_queue::RedirectDepth(d.game_depth, d.depth_surface);
         device->SetDepthStencilSurface(d.depth_surface);
         d.depth_frames = 0;
-        LogLine(L"readable depth in place");
+        {
+            wchar_t line[96];
+            swprintf_s(line, L"readable depth in place (game depth format %u)", static_cast<unsigned>(game_desc.Format));
+            LogLine(line);
+        }
         return false;
     }
     return ++d.depth_frames > 1;
@@ -1531,14 +1619,22 @@ float4 main(float2 uv : TEXCOORD0) : COLOR
     float3 qd = Offset(uv - wy, tex2D(depth_map, uv - wy).r) - p;
     float3 nw = normalize(cross(qa - qb, qc - qd));
     nw = dot(nw, v) < 0 ? -nw : nw;
-    float spread = max(max(length(qa), length(qb)), max(length(qc), length(qd)));
+    float4 len = float4(length(qa), length(qb), length(qc), length(qd));
+    float spread = max(max(len.x, len.y), max(len.z, len.w));
+    // And only where all four taps lie on this pixel's own surface (within
+    // ~30 degrees of its plane): a tap on a post or beam standing in front of
+    // a wall tilted the wide direction toward the eye, and a strip of the
+    // wall beside every post took snow that changed shape each frame as the
+    // taps crossed the post's edge (walls "flashing" while walking).
+    float4 off = float4(dot(qa, n), dot(qb, n), dot(qc, n), dot(qd, n));
+    float planar = all(abs(off) < len * 0.5) ? 1 : 0;
     // (Ground already facing up keeps its own: near a character the wide
     // taps land on the character and left a bare rim round its feet.)
     // Nor next to a character: taps on it gave the wall behind a halo of
     // snow in the character's shape.
     float clear_of_figures = min(min(tex2D(figure_map, uv + wx).r, tex2D(figure_map, uv - wx).r),
                                  min(tex2D(figure_map, uv + wy).r, tex2D(figure_map, uv - wy).r)) + rain.w;
-    float3 ns = (spread < dist * 0.05 + 40 && dot(n, world_up.xyz) < 0.85 && clear_of_figures > 0.5) ? nw : n;
+    float3 ns = (spread < dist * 0.05 + 40 && dot(n, world_up.xyz) < 0.85 && clear_of_figures > 0.5 && planar > 0.5) ? nw : n;
     float upness = dot(ns, world_up.xyz);
     // Sides too: snow sticks in patches on steep faces (walls, trunks,
     // leaves facing out), heavier the less steep, broken up by noise.

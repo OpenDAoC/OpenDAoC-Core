@@ -92,7 +92,10 @@ soft drifts, a fine grain and sparkles close by, lit like the sky. Leaves on tre
 Snow's own surface direction comes from a wide baseline (8 px each way) on steep or sloped faces,
 so flat-shaded low-poly models (the bindstone, rocks) take one smooth snow shape instead of a
 different amount per triangle; ground already facing up keeps its per-pixel normal (near characters
-the wide taps land on them), and outlines (taps on other objects) keep theirs.
+the wide taps land on them), and outlines (taps on other objects) keep theirs. The wide direction is used only
+where all four taps lie within ~30 degrees of the pixel's own plane: a tap on a post or beam in front
+of a wall tilted it toward the eye, and a strip of wall beside every post took snow that changed shape
+every frame as the taps crossed the post's edge (Cotswold timber houses "flashing" while walking).
 Name plates (the text over figures) write no depth. While fog, snow or wet ground is drawn, each is
 drawn a second time into the stencil only (bit 0x40, alpha cut 0x40, colour off), and the figure
 mask carries it: red 0 on figures and plates (no snow or wet), green 0 on plates (the fog pass leaves
@@ -134,8 +137,10 @@ ones: opaque hill and terrain pieces around towns write none, and settled snow l
 in some headings. The redraw zeroes DEPTHBIAS / SLOPESCALEDEPTHBIAS (saved and restored with the
 other states). `/weatherfx debug-normals 1` shows the normals the ground pass sees (6: roof-map coverage).
 
-Falling snow: a bright core and soft rim, 2.8..9 px across on screen whatever the distance, each
-flake its own brightness, stretched along its path in strong wind (up to 2.5x). 9000 flakes. The cost was all CPU on the D3D worker,
+Falling snow: a 128 px atlas of four 64 px flake shapes (overlapping discs, crisp anti-aliased edge,
+no glow; mipmapped), each flake its own shape and a slow tumble, ~3..11 px across at 1080p whatever
+the distance, near white. (The first flake was a 32 px round blob with a soft halo: near flakes read as
+blurry orbs.) Each flake its own brightness, stretched along its path in strong wind (up to 2.5x). 9000 flakes. The cost was all CPU on the D3D worker,
 building the quads (4.3 ms a frame, ~480 ns a flake: three fmod, the stretch axis normalised per
 flake); the stretch axis is shared by every flake (wind and fall scale together with speed), so it is
 worked out once a frame, Around() wraps with floor, and vertices are written in place: 0.8 ms. A
