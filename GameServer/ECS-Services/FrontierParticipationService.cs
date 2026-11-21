@@ -20,6 +20,16 @@ namespace DOL.GS
 
         private static long AWARD_INTERVAL = Properties.FRONTIER_PARTICIPATION_AWARD_INTERVAL * 60000;
 
+        public static long AwardIntervalMs => AWARD_INTERVAL;
+
+        /// <summary>The base points the BT Map participation panel lists, in display order. Level and group size can change the real amount.</summary>
+        public static readonly (string Key, int Points)[] DisplayRewards =
+        {
+            ("player", PLAYER_KILL_CONTRIBUTION),
+            ("death", DIE_TO_PLAYER_CONTRIBUTION),
+            ("lord", LORD_KILL_CONTRIBUTION),
+        };
+
         public static long NextTick
         {
             get

@@ -4,7 +4,7 @@ import { useLocalStorage } from "@uidotdev/usehooks";
 import BoringCheckbox from "../components/BoringCheckbox";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { getConLevel } from "../../util";
-import ThidrankiParticipation from "../components/ThidrankiParticipation";
+import ParticipationPanel from "../components/ParticipationPanel";
 import QuestStepCount from "../components/QuestStepCount";
 import { QuestCategory } from "../journal";
 import { Quest, QuestStep } from "../../models/Quest";
@@ -486,9 +486,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
       {/* Quests tab */}
       {isQuestsTab && (
         <div className="custom-scrollbar h-[578px] overflow-y-auto bg-neutral-950/90">
-          {playerInfo?.zoneId === 299 && (
-            <ThidrankiParticipation playerInfo={playerInfo} />
-          )}
+          <ParticipationPanel playerInfo={playerInfo} />
 
           {/* Empty state */}
           {questCategories.length === 0 && !isFetching && isFetched && (

@@ -25,6 +25,16 @@ namespace DOL.GS
        // private const long TICK_INTERVAL = 300000; // 5 minutes = 300000 ms
         private const long TICK_INTERVAL = 300000; // 5 minutes = 300000 ms
 
+        public static long AwardIntervalMs => TICK_INTERVAL;
+
+        /// <summary>The base points the BT Map participation panel lists, in display order.</summary>
+        public static readonly (string Key, int Points)[] DisplayRewards =
+        {
+            ("player", PLAYER_KILL_CONTRIBUTION),
+            ("death", DIE_TO_PLAYER_CONTRIBUTION),
+            ("guard", GUARD_KILL_CONTRIBUTION),
+        };
+
         public static long NextTick
         {
             get

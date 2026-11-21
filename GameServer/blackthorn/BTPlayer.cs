@@ -409,6 +409,38 @@ namespace DOL.GS
             };
         }
 
+        /// <summary>
+        /// The participation panel BT Map shows for the zone the player is in: Thidranki, the
+        /// frontiers (the same zones the kill hooks credit), or null anywhere else.
+        /// </summary>
+        private object BuildParticipationInfo()
+        {
+            Zone zone = CurrentZone;
+            if (zone == null) return null;
+
+            if (zone.ID == PlayerKillRewardMath.ThidrankiZoneId)
+                return new
+                {
+                    kind = "thidranki",
+                    effort = ThidParticipant?.TotalEffort ?? 0,
+                    nextTick = ThidrankiParticipationService.NextTick,
+                    intervalMs = ThidrankiParticipationService.AwardIntervalMs,
+                    rewards = ThidrankiParticipationService.DisplayRewards.Select(r => new { key = r.Key, points = r.Points }).ToArray(),
+                };
+
+            if (zone.IsRvR && !zone.IsBG && CurrentRegionID != 249)
+                return new
+                {
+                    kind = "frontier",
+                    effort = FrontierParticipant?.TotalEffort ?? 0,
+                    nextTick = FrontierParticipationService.NextTick,
+                    intervalMs = FrontierParticipationService.AwardIntervalMs,
+                    rewards = FrontierParticipationService.DisplayRewards.Select(r => new { key = r.Key, points = r.Points }).ToArray(),
+                };
+
+            return null;
+        }
+
         public object GetBTPlayerInfo()
         {
             var entityInfluences = EntityInfluences;
@@ -556,6 +588,7 @@ namespace DOL.GS
                 reputation = influenceDtos,
                 thidParticipationEffort = ThidParticipant?.TotalEffort,
                 thidParticipationNextTick = ThidrankiParticipationService.NextTick,
+                participation = BuildParticipationInfo(),
                 currentGameLoopTime = GameLoop.GameLoopTime,
                 cellSize,
                 heatmap,

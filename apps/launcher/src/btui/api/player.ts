@@ -36,6 +36,14 @@ export interface PlayerSpecSwapInfo {
   isRealmLoyalToCurrentRealm: boolean;
 }
 
+export interface ParticipationInfo {
+  kind: "thidranki" | "frontier";
+  effort: number;
+  nextTick: number;
+  intervalMs: number;
+  rewards: { key: string; points: number }[];
+}
+
 export class PlayerInfo {
   name?: string;
   guildId?: string;
@@ -66,6 +74,8 @@ export class PlayerInfo {
   inKeepArea?: boolean;
   thidParticipationEffort: number = 0;
   thidParticipationNextTick: number = 0;
+  /** The participation panel for the player's zone (Thidranki or the frontiers); missing elsewhere. */
+  participation?: ParticipationInfo | null;
   inRvr: boolean = false;
   currentGameLoopTime: number = 0;
   regionName?: string;
