@@ -11,6 +11,11 @@ import type { BtuiRendererOptions } from "../../src/models/config.ts";
 import type { Environment, Platform } from "./types.ts";
 import { cloneSerializable } from "./clone.ts";
 import { FIXED_PLAYER_NAMEPLATE_RANGE } from "./nameplate.ts";
+import {
+  defaultWeatherSound,
+  normalizeWeatherSound,
+  type WeatherSoundSettings,
+} from "./weather-sound.ts";
 
 /**
  * Only `btuiDisplayMode` selects companion mode. The deprecated
@@ -73,6 +78,7 @@ export interface LauncherConfig {
     statsPanelScaleEnabled: boolean;
     legacyIconsEnabled: boolean;
     weatherEffectsEnabled: boolean;
+    weatherSound: WeatherSoundSettings;
   };
 }
 
@@ -99,6 +105,7 @@ export const defaultLauncherConfig: LauncherConfig = {
     statsPanelScaleEnabled: true,
     legacyIconsEnabled: false,
     weatherEffectsEnabled: true,
+    weatherSound: { ...defaultWeatherSound },
   },
 };
 
@@ -272,6 +279,7 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
         typeof ui.weatherEffectsEnabled === "boolean"
           ? ui.weatherEffectsEnabled
           : true,
+      weatherSound: normalizeWeatherSound(ui.weatherSound),
     },
   };
 }

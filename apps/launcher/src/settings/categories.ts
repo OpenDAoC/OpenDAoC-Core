@@ -28,6 +28,11 @@ const ALL_SHARED_CATEGORIES: SettingsCategory[] = [
     description: "Name plates, rumors and keyboard shortcuts.",
   },
   {
+    id: "sounds",
+    label: "Sounds",
+    description: "How loud the weather is.",
+  },
+  {
     id: "ini",
     label: "INI Settings",
     description: "Save and apply DAoC panel layouts between characters.",

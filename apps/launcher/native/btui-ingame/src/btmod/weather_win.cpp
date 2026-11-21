@@ -78,6 +78,11 @@ struct Settings
     bool lightning{true};
     bool sound{true};
     float volume{0.7f};
+    // Each sound's share of the volume (0..1), set from the launcher's Sounds tab.
+    float rain_volume{1.0f};     // rain outdoors
+    float roof_volume{1.0f};     // rain drumming on a roof
+    float wind_volume{1.0f};     // the wind of snow storms and blizzards
+    float thunder_volume{1.0f};
     // Volumetric fog: drifting, lying in low ground, lit by the sun.
     float fog{1.0f};    // in the server's fog and storms
     float mist{0.12f};  // always, outdoors: a light haze
@@ -283,6 +288,10 @@ bool ApplySetting(Settings& s, const std::string& key, const std::string& value)
     if (key == "lightning") return ParseBool(value, &s.lightning);
     if (key == "sound") return ParseBool(value, &s.sound);
     if (key == "volume") return number(&s.volume, 0.0f, 1.0f);
+    if (key == "rain-volume") return number(&s.rain_volume, 0.0f, 1.0f);
+    if (key == "roof-volume") return number(&s.roof_volume, 0.0f, 1.0f);
+    if (key == "wind-volume") return number(&s.wind_volume, 0.0f, 1.0f);
+    if (key == "thunder-volume") return number(&s.thunder_volume, 0.0f, 1.0f);
     if (key == "debug") return ParseBool(value, &s.debug);
     if (key == "fog") return number(&s.fog, 0.0f, 2.0f);
     if (key == "mist") return number(&s.mist, 0.0f, 2.0f);
@@ -333,6 +342,10 @@ void SaveSettings()
          << "lightning " << (s.lightning ? "on" : "off") << "\n"
          << "sound " << (s.sound ? "on" : "off") << "\n"
          << "volume " << s.volume << "\n"
+         << "rain-volume " << s.rain_volume << "\n"
+         << "roof-volume " << s.roof_volume << "\n"
+         << "wind-volume " << s.wind_volume << "\n"
+         << "thunder-volume " << s.thunder_volume << "\n"
          << "fog " << s.fog << "\n"
          << "mist " << s.mist << "\n"
          << "shafts " << s.shafts << "\n"
@@ -2531,6 +2544,7 @@ void __cdecl BeforeUiScene()
         audio_started = true;
         audio::Start();
         audio::SetVolume(s.volume);
+        audio::SetMix(s.rain_volume, s.roof_volume, s.wind_volume, s.thunder_volume);
         audio::SetLevels(std::min(1.0f, g_rain * 0.9f), std::min(1.0f, g_snow * (0.3f + 0.7f * g_storm)));
         audio::SetIndoor(g_indoor);
     }
@@ -2830,6 +2844,9 @@ void Status()
         s.enabled ? "on" : "off", s.rain, s.snow, s.haze, s.fog, s.mist, s.shafts, s.lightning ? "on" : "off", s.sound ? "on" : "off",
         s.volume, PreviewName(s.preview), g_rain, g_snow, g_storm);
     chat::Print(line);
+    std::snprintf(line, sizeof(line), "Sound mix: rain %.2f, roof %.2f, wind %.2f, thunder %.2f.",
+        s.rain_volume, s.roof_volume, s.wind_volume, s.thunder_volume);
+    chat::Print(line);
 }
 
 void Command(const std::string& arguments)
@@ -2839,6 +2856,9 @@ void Command(const std::string& arguments)
     words >> first >> second;
     for (char& c : first) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     for (char& c : second) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    // The launcher may have written the file since the last 2 s check: read it
+    // first, so saving this change does not undo that one.
+    LoadSettings();
     if (first.empty() || first == "status")
     {
         Status();
@@ -2872,6 +2892,7 @@ void Command(const std::string& arguments)
     if (!ok)
     {
         chat::Print("Usage: /weatherfx [on|off|status|strike] or /weatherfx <rain|snow|haze|fog|mist|shafts|wet|cover|volume> <0..2>, "
+                    "/weatherfx <rain|roof|wind|thunder>-volume <0..1>, "
                     "/weatherfx <lightning|sound> <on|off>, /weatherfx preview <off|rain|storm|snow|blizzard|fog>");
         return;
     }

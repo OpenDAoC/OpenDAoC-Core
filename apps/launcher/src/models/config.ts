@@ -316,6 +316,18 @@ export interface UiOptions extends BtuiRendererOptions {
   /** Heavy rain, snow, storm haze, lightning and thunder in DAoC's storms,
    * from the next game start. */
   weatherEffectsEnabled?: boolean;
+  /** Weather sound volumes (Settings > Sounds), written into btmod-weather.txt
+   * beside the game; btmod picks them up in a running game too. */
+  weatherSound?: WeatherSoundOptions;
+}
+
+/** Volumes 0..1: the master volume and each weather sound's share of it. */
+export interface WeatherSoundOptions {
+  master: number;
+  rain: number;
+  roof: number;
+  wind: number;
+  thunder: number;
 }
 
 export interface FloatingUiPosition {

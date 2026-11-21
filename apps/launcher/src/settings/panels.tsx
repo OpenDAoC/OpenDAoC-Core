@@ -17,6 +17,7 @@ import {
   StatusEffectsFillY,
   StatusEffectsOrientation,
   StatusEffectsPolarity,
+  type WeatherSoundOptions,
 } from "../models/config";
 import { usePlayerInfo } from "../btui/components/PlayerInfoProvider";
 import { toggleTips } from "../btui/api/tips";
@@ -1947,6 +1948,61 @@ function MovingOpacityPanel() {
   );
 }
 
+// -- Sounds ------------------------------------------------------------------
+
+const WEATHER_SOUND_DEFAULTS: WeatherSoundOptions = {
+  master: 0.7,
+  rain: 1,
+  roof: 1,
+  wind: 1,
+  thunder: 1,
+};
+
+const WEATHER_SOUND_SLIDERS: {
+  key: keyof WeatherSoundOptions;
+  title: string;
+  description?: string;
+}[] = [
+  { key: "master", title: "Master volume" },
+  { key: "rain", title: "Rain" },
+  { key: "roof", title: "Rain on the roof", description: "Under a roof." },
+  { key: "wind", title: "Wind", description: "Snow storms and blizzards." },
+  { key: "thunder", title: "Thunder" },
+];
+
+function SoundsPanel({ config, onConfigChange }: ConfigPanelProps) {
+  const sound = { ...WEATHER_SOUND_DEFAULTS, ...config.uiOptions.weatherSound };
+  const update = (key: keyof WeatherSoundOptions, next: number) =>
+    onConfigChange({
+      ...config,
+      uiOptions: {
+        ...config.uiOptions,
+        weatherSound: { ...sound, [key]: Math.round(next * 100) / 100 },
+      },
+    });
+
+  return (
+    <>
+      <SettingsSectionLabel>Weather</SettingsSectionLabel>
+      {WEATHER_SOUND_SLIDERS.map(({ key, title, description }) => (
+        <SettingSlider
+          key={key}
+          title={title}
+          valueLabel={`${Math.round(sound[key] * 100)}%`}
+          description={description}
+          min={0}
+          max={1}
+          step={0.05}
+          value={sound[key]}
+          minLabel="0%"
+          maxLabel="100%"
+          onChange={(next) => update(key, next)}
+        />
+      ))}
+    </>
+  );
+}
+
 // -- Category renderer -------------------------------------------------------
 
 /**
@@ -1967,6 +2023,8 @@ export function SharedSettingsPanel({
       );
     case "gameplay":
       return <GameplayPanel config={config} onConfigChange={onConfigChange} />;
+    case "sounds":
+      return <SoundsPanel config={config} onConfigChange={onConfigChange} />;
     case "ini":
       return <IniSettingsPanel />;
     case "interface":

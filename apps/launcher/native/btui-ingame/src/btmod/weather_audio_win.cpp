@@ -1,5 +1,8 @@
 // Rain, wind and thunder for btmod weather, synthesised: no sound files.
 //
+// Four sounds, each with its own share of the volume (SetMix): rain outdoors,
+// rain drumming on a roof, wind, thunder.
+//
 // One mono 16-bit waveOut stream at 22.05 kHz, refilled in 46 ms blocks by a
 // thread of its own. Rain is band-limited noise with sparse drop ticks, wind is
 // brown noise through a slowly wandering band-pass, thunder is a crack (when
@@ -32,6 +35,11 @@ std::atomic<float> g_rain_target{};
 std::atomic<float> g_wind_target{};
 std::atomic<float> g_indoor_target{};
 std::atomic<float> g_volume{0.7f};
+// Each sound's share of the volume: rain outdoors, rain on a roof, wind, thunder.
+std::atomic<float> g_rain_mix{1.0f};
+std::atomic<float> g_roof_mix{1.0f};
+std::atomic<float> g_wind_mix{1.0f};
+std::atomic<float> g_thunder_mix{1.0f};
 std::atomic<int> g_blocks{};
 std::atomic<float> g_rms{};
 std::atomic<float> g_peak{};
@@ -123,6 +131,10 @@ struct Mixer
         const float wind_target = std::clamp(g_wind_target.load(), 0.0f, 1.0f);
         const float volume = std::clamp(g_volume.load(), 0.0f, 1.0f);
         const float indoor_target = std::clamp(g_indoor_target.load(), 0.0f, 1.0f);
+        const float rain_mix = std::clamp(g_rain_mix.load(), 0.0f, 1.0f);
+        const float roof_mix = std::clamp(g_roof_mix.load(), 0.0f, 1.0f);
+        const float wind_mix = std::clamp(g_wind_mix.load(), 0.0f, 1.0f);
+        const float thunder_mix = std::clamp(g_thunder_mix.load(), 0.0f, 1.0f);
         const float ease = 1.0f / (kRate * 1.5f);
         for (int i = 0; i < count; ++i)
         {
@@ -143,7 +155,7 @@ struct Mixer
                 drop *= 0.92f;
                 drop_low += (drop * Noise() - drop_low) * 0.35f;
                 rain += drop_low * 0.55f;
-                sample += rain * rain_level * 0.55f * (1.0f - indoor);
+                sample += rain * rain_level * 0.55f * (1.0f - indoor) * rain_mix;
                 if (indoor > 0.002f)
                 {
                     // On the roof: a deep, even hiss and many soft thuds.
@@ -155,7 +167,7 @@ struct Mixer
                     tap_low += (tap * Noise() - tap_low) * 0.12f;
                     tap_lower += (tap_low - tap_lower) * 0.02f;
                     roof += (tap_low - tap_lower) * 1.4f;
-                    sample += roof * rain_level * 0.5f * indoor;
+                    sample += roof * rain_level * 0.5f * indoor * roof_mix;
                 }
             }
 
@@ -177,7 +189,7 @@ struct Mixer
                 band_low += f * band_mid;
                 const float high = brown * 3.0f - band_low - q * band_mid;
                 band_mid += f * high;
-                muffled += band_mid * wind_level * (0.35f + 0.65f * gust_now) * 0.9f;
+                muffled += band_mid * wind_level * (0.35f + 0.65f * gust_now) * 0.9f * wind_mix;
             }
 
             for (ThunderVoice& voice : voices)
@@ -206,7 +218,7 @@ struct Mixer
                     const float crack = (white - voice.crack_high) * std::exp(-t * 18.0f);
                     thunder += crack * 1.6f * (voice.nearness - 0.55f) * 2.2f;
                 }
-                muffled += thunder * voice.loudness * (voice.sample < kRate / 3 ? 1.0f - 0.7f * indoor : 1.0f);
+                muffled += thunder * thunder_mix * voice.loudness * (voice.sample < kRate / 3 ? 1.0f - 0.7f * indoor : 1.0f);
                 ++voice.sample;
             }
 
@@ -331,6 +343,14 @@ void Record(const wchar_t* path, float seconds)
 void SetVolume(float volume)
 {
     g_volume.store(volume);
+}
+
+void SetMix(float rain, float roof, float wind, float thunder)
+{
+    g_rain_mix.store(rain);
+    g_roof_mix.store(roof);
+    g_wind_mix.store(wind);
+    g_thunder_mix.store(thunder);
 }
 
 void Stats(int* blocks, float* rms, float* peak)

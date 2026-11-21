@@ -55,6 +55,9 @@ void Thunder(float nearness, float loudness);
 void Record(const wchar_t* path, float seconds);
 // Overall volume 0..1.
 void SetVolume(float volume);
+// Each sound's share of the overall volume (0..1): rain outdoors, rain on a
+// roof, wind, thunder.
+void SetMix(float rain, float roof, float wind, float thunder);
 // Blocks handed to the device so far, and the RMS and peak of the last one.
 void Stats(int* blocks, float* rms, float* peak);
 }  // namespace btmod::weather::audio

@@ -70,6 +70,16 @@ Raumarik 33, Uppland 30, Kaldrheim 15). Snow needs a cold zone.
 Sound: one 22 kHz waveOut stream, synthesised rain, wind and thunder (crack when close, delay
 grows with distance). The device is opened only once there is weather.
 
+Four sounds are mixed, each with its own share of the master `volume` (0..1, default 0.7):
+`rain-volume` (rain outdoors, with its drop ticks), `roof-volume` (rain drumming on a roof),
+`wind-volume` (the wind of snow storms and blizzards) and `thunder-volume` (rumble and crack), each
+0..1, default 1. The launcher's **Settings > Sounds > Weather** sliders (`uiOptions.weatherSound`)
+write these five keys into `btmod-weather.txt` beside the game: when a setting changes (btmod re-reads
+the file within 2 s, so a running game hears it) and again just before each launch. Only those lines
+are replaced; the rest of the file is kept, and the file is not touched when it already holds them.
+The launcher is the source of truth: a `/weatherfx volume` changed in game holds until the next
+launch or slider change.
+
 ## Wet ground
 
 Rain wets the ground over ~25 s and it dries over ~2 minutes after (eased on the game thread from
@@ -228,7 +238,8 @@ byte 14 the region's fog bank level (0..255), byte 15 the storm's lightning seed
 
 `btmod-weather.txt` beside game1127.dll (re-read every 2 s): `enabled`, `rain`, `snow`, `haze`,
 `fog`, `mist` (always-on outdoor haze, default 0.12), `shafts`, `wet`, `cover`,
-`lightning`, `sound`, `volume`, `debug` (pass counters and sound levels in the log every 5 s),
+`lightning`, `sound`, `volume`, `rain-volume`, `roof-volume`, `wind-volume`, `thunder-volume`
+(see the sound section above), `debug` (pass counters and sound levels in the log every 5 s),
 `preview off|rain|storm|snow|blizzard|fog`. In game: `/weatherfx` (status), `/weatherfx on|off`,
 `/weatherfx <key> <value>`, `/weatherfx strike`. `/weatherfx` is handled in the client: in the typed-line
 hook and, for lines that reach the network another way, in a hook on SendTcp (0x42828e, opcode 0xAF).

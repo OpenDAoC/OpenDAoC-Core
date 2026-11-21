@@ -55,6 +55,7 @@ import {
   resolveLauncherConfigPath,
   resolveStatsPanelDll,
   statsPanelStartExports,
+  writeWeatherSoundSettings,
   type CefWindowManifest,
   type ClientOperationProgress,
   type LiveClientVerificationProgress,
@@ -1129,6 +1130,14 @@ async function registerServiceCommands(): Promise<void> {
   registerCommand("set_config", async (args) => {
     const result = await handlers.setConfig(args.val as never);
     const activeConfig = await handlers.getConfig();
+    // btmod reads btmod-weather.txt again when it changes, so a running game
+    // hears the new weather volumes within a couple of seconds.
+    await writeWeatherSoundSettings(
+      activeConfig.gamePath,
+      activeConfig.uiOptions.weatherSound,
+    ).catch((error) =>
+      console.warn("[Weather] could not write the sound settings", error),
+    );
     if (activeConfig.uiOptions.mapSettings) {
       btStore.apply([
         {
@@ -1788,6 +1797,12 @@ async function registerServiceCommands(): Promise<void> {
         });
       }
     }
+    await writeWeatherSoundSettings(
+      path.dirname(values[0]),
+      config.uiOptions.weatherSound,
+    ).catch((error) =>
+      console.warn("[Weather] could not write the sound settings", error),
+    );
     const gameStartedAt = new Date();
     if (nativeApi) {
       const iconPath = await withLauncherStage(
