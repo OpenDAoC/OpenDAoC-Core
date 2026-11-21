@@ -90,7 +90,8 @@ namespace DOL.GS
             // If the player no longer access to the style.
             bool keyFound = GetAutomaticBackupKey(out var styleKey, out var unused);
             var applicableBackupStyle = keyFound ? GetAutomaticBackupStyle(styleKey) : null;
-            if (applicableBackupStyle != null && _playerOwner.GetBaseSpecLevel(applicableBackupStyle.Spec) < applicableBackupStyle.SpecLevelRequirement)
+            // [BT] A style granted by a live Thidranki/Old Frontiers bolster is valid (BolsterSkills.CanUse).
+            if (applicableBackupStyle != null && !BolsterSkills.CanUse(_playerOwner, applicableBackupStyle))
             {
                 _playerOwner.Out.SendMessage($"{applicableBackupStyle.Name} is no longer a valid backup style for your spec level and has been cleared.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 AutomaticBackupStyleMap.Remove(styleKey);

@@ -80,7 +80,10 @@ namespace DOL.GS
 				// Add to Dictionary
 				buffer.Add(ls, new List<Skill>());
 				
-				IEnumerable<Spell> lib = SkillBase.GetSpellList(ls.KeyName).Where(item => item.Level <= ls.Level);
+				// [BT] Thidranki/Old Frontiers bolster lists the spells of the projected line level (BolsterSkills),
+				// so hybrids show (and cast) the best bolstered version of each spell like list casters do.
+				int listLevel = BolsterSkills.GetSpellListLevel(living, ls);
+				IEnumerable<Spell> lib = SkillBase.GetSpellList(ls.KeyName).Where(item => item.Level <= listLevel);
 				
 				int take = 1;
 				if ((living is GamePlayer) && AllowMultipleSpellVersions(ls, (GamePlayer)living))
