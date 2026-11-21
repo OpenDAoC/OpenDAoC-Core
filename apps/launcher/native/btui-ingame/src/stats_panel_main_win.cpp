@@ -21,6 +21,7 @@
 #include "btmod/stability.h"
 #include "btmod/water.h"
 #include "btmod/weather.h"
+#include "btmod/trees.h"
 
 #include <windows.h>
 
@@ -187,6 +188,8 @@ extern "C" __declspec(dllexport) void WINAPI BtuiStartWeather()
         return;
     }
     btmod::weather::Install(&Log);
+    // The classic trees ride along: their wind follows the weather's.
+    btmod::trees::Install(&Log);
     btmod::water::Install(&Log);
 }
 

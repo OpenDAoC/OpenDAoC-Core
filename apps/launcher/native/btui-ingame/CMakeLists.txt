@@ -159,6 +159,7 @@ if(WIN32 AND BTUI_BUILD_BRIDGE)
         src/btmod/d3d_queue_win.cpp
         src/btmod/weather_win.cpp
         src/btmod/weather_audio_win.cpp
+        src/btmod/trees_win.cpp
         src/btmod/water_win.cpp
         src/btmod/probe_win.cpp
     )

@@ -96,6 +96,29 @@ inline constexpr DWORD kTagMask = 0xFFU;
 using TagHandler = void (*)(IDirect3DDevice9* device, DWORD n);
 void SetTagHandler(TagHandler handler);
 
+// Sees every game draw on the device thread right before it reaches the
+// device (the worker while recording, else the game thread), with the game's
+// state set. Returning true means the filter drew it itself (with its own
+// shaders, say) and put the state back; false lets the draw through as it is.
+// Not called for btmod's own passes or the depth-only redraws.
+struct DrawCall
+{
+    bool indexed;
+    D3DPRIMITIVETYPE type;
+    INT base;
+    UINT minimum;
+    UINT vertices;
+    UINT start;
+    UINT count;
+};
+using DrawFilter = bool (*)(IDirect3DDevice9* device, const DrawCall& call);
+void SetDrawFilter(DrawFilter filter);
+// Draws the call as given, unfiltered (for a filter that changed the state).
+HRESULT DrawUnfiltered(IDirect3DDevice9* device, const DrawCall& call);
+// The game's lights 0..n-1 as the device has them (GetLight does not answer
+// on this device). Only valid on the device thread, inside a draw filter.
+int DeviceLights(const D3DLIGHT9** lights, const BOOL** enabled);
+
 // Runs before the device is reset (free state blocks and default-pool resources).
 using ResetHandler = void (*)();
 void SetResetHandler(ResetHandler handler);

@@ -2942,6 +2942,15 @@ unsigned __cdecl SendTcpHook(const unsigned char* payload, unsigned opcode, unsi
 }
 }  // namespace
 
+void WindNow(float* storm, float* angle, float* rain, float* snow)
+{
+    // Plain floats the game thread eases each frame; a torn read is harmless.
+    *storm = std::clamp(g_storm, 0.0f, 1.2f);
+    *angle = g_wind_angle;
+    *rain = std::clamp(g_rain, 0.0f, 1.2f);
+    *snow = std::clamp(g_snow, 0.0f, 1.2f);
+}
+
 float RainNow()
 {
     return g_settings.enabled ? g_rain * g_settings.rain : 0.0f;

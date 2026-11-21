@@ -57,6 +57,7 @@ enum Op : std::uint32_t
     kDraw,
     kDrawIndexed,
     kDrawUp,
+    kDrawIndexedRaw,  // a depth-only redraw: never filtered
 };
 
 using Device = IDirect3DDevice9;
@@ -133,6 +134,7 @@ bool OnPrimaryTarget()
     return g_game_rt == 0 || g_primary_rt == 0 || g_game_rt == g_primary_rt;
 }
 TagHandler g_tag_handler{};
+std::atomic<DrawFilter> g_draw_filter{};
 ResetHandler g_reset_handler{};
 PresentHandler g_present_handler{};
 // The last fog colour the game set (it keeps it matched to the sky).
@@ -621,11 +623,26 @@ HRESULT __stdcall SetMaterial(Device* device, const D3DMATERIAL9* material)
     return D3D_OK;
 }
 
+// The lights as the device has them, kept on the thread driving it (GetLight
+// does not answer on this device): for draw filters.
+constexpr DWORD kTrackedLights = 32;
+D3DLIGHT9 g_dev_lights[kTrackedLights]{};
+BOOL g_dev_light_on[kTrackedLights]{};
+inline void TrackLight(DWORD index, const D3DLIGHT9* light)
+{
+    if (index < kTrackedLights && light != nullptr) g_dev_lights[index] = *light;
+}
+inline void TrackLightEnable(DWORD index, BOOL enable)
+{
+    if (index < kTrackedLights) g_dev_light_on[index] = enable;
+}
+
 HRESULT __stdcall SetLight(Device* device, DWORD index, const D3DLIGHT9* light)
 {
     if (!Recording())
     {
         Sync();
+        TrackLight(index, light);
         return d.set_light(device, index, light);
     }
     auto* const w = Reserve(kLight, 12 + sizeof(D3DLIGHT9));
@@ -640,6 +657,7 @@ HRESULT __stdcall LightEnable(Device* device, DWORD index, BOOL enable)
     if (!Recording())
     {
         Sync();
+        TrackLightEnable(index, enable);
         return d.light_enable(device, index, enable);
     }
     auto* const w = Reserve(kLightEnable, 16);
@@ -942,6 +960,13 @@ HRESULT __stdcall ClearHook(Device* device, DWORD count, const D3DRECT* rects, D
     return D3D_OK;
 }
 
+// The draw filter, on the thread driving the device.
+inline bool Filtered(Device* device, const DrawCall& call)
+{
+    const DrawFilter filter = g_draw_filter.load(std::memory_order_acquire);
+    return filter != nullptr && !t_external_draw && filter(device, call);
+}
+
 HRESULT __stdcall Draw(Device* device, D3DPRIMITIVETYPE type, UINT start, UINT count)
 {
     ++g_draws;
@@ -949,6 +974,7 @@ HRESULT __stdcall Draw(Device* device, D3DPRIMITIVETYPE type, UINT start, UINT c
     if (!Recording())
     {
         Sync();
+        if (Filtered(device, {false, type, 0, 0, 0, start, count})) return D3D_OK;
         return d.draw(device, type, start, count);
     }
     if (g_tag_pending && InterfaceDraw()) FlushPendingTag();
@@ -1334,6 +1360,7 @@ HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, U
     if (!Recording())
     {
         Sync();
+        if (Filtered(device, {true, type, base, minimum, vertices, start, count})) return D3D_OK;
         return d.draw_indexed(device, type, base, minimum, vertices, start, count);
     }
     if (g_tag_pending && InterfaceDraw()) FlushPendingTag();
@@ -1365,8 +1392,9 @@ HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, U
             BeginPlateMark(device);
         }
         else BeginDepthOnly(device);
-        auto* const again = Reserve(kDrawIndexed, 32);
+        auto* const again = Reserve(kDrawIndexedRaw, 32);
         std::memcpy(again, draw, sizeof(draw));
+        again[0] = kDrawIndexedRaw | (32U << 8);  // never through the draw filter
         if (plate_mark) EndPlateMark(device);
         else EndDepthOnly(device);
     }
@@ -1453,8 +1481,14 @@ void Execute(const std::uint32_t* w, std::uint32_t op)
     case kTransform: g.set_transform(device, static_cast<D3DTRANSFORMSTATETYPE>(w[2]), reinterpret_cast<const D3DMATRIX*>(w + 3)); break;
     case kViewport: g.set_viewport(device, reinterpret_cast<const D3DVIEWPORT9*>(w + 2)); break;
     case kMaterial: g.set_material(device, reinterpret_cast<const D3DMATERIAL9*>(w + 2)); break;
-    case kLight: g.set_light(device, w[2], reinterpret_cast<const D3DLIGHT9*>(w + 3)); break;
-    case kLightEnable: g.light_enable(device, w[2], static_cast<BOOL>(w[3])); break;
+    case kLight:
+        TrackLight(w[2], reinterpret_cast<const D3DLIGHT9*>(w + 3));
+        g.set_light(device, w[2], reinterpret_cast<const D3DLIGHT9*>(w + 3));
+        break;
+    case kLightEnable:
+        TrackLightEnable(w[2], static_cast<BOOL>(w[3]));
+        g.light_enable(device, w[2], static_cast<BOOL>(w[3]));
+        break;
     case kClipPlane:
         if (IsWaterTag(w[2])) HandleWaterTag(device, w[2]);
         else if (IsStateTag(w[2])) HandleStateTag(device, w[2]);
@@ -1482,8 +1516,15 @@ void Execute(const std::uint32_t* w, std::uint32_t op)
         break;
     }
     case kDrawUp: g.draw_up(device, D3DPT_TRIANGLELIST, w[2], w + 3, 24); break;
-    case kDraw: g.draw(device, static_cast<D3DPRIMITIVETYPE>(w[2]), w[3], w[4]); break;
-    case kDrawIndexed: g.draw_indexed(device, static_cast<D3DPRIMITIVETYPE>(w[2]), static_cast<INT>(w[3]), w[4], w[5], w[6], w[7]); break;
+    case kDraw:
+        if (!Filtered(device, {false, static_cast<D3DPRIMITIVETYPE>(w[2]), 0, 0, 0, w[3], w[4]}))
+            g.draw(device, static_cast<D3DPRIMITIVETYPE>(w[2]), w[3], w[4]);
+        break;
+    case kDrawIndexed:
+        if (!Filtered(device, {true, static_cast<D3DPRIMITIVETYPE>(w[2]), static_cast<INT>(w[3]), w[4], w[5], w[6], w[7]}))
+            g.draw_indexed(device, static_cast<D3DPRIMITIVETYPE>(w[2]), static_cast<INT>(w[3]), w[4], w[5], w[6], w[7]);
+        break;
+    case kDrawIndexedRaw: g.draw_indexed(device, static_cast<D3DPRIMITIVETYPE>(w[2]), static_cast<INT>(w[3]), w[4], w[5], w[6], w[7]); break;
     default: break;
     }
 }
@@ -1843,6 +1884,25 @@ void RedirectDepth(IDirect3DSurface9* from, IDirect3DSurface9* to)
 void SetTagHandler(TagHandler handler)
 {
     g_tag_handler = handler;
+}
+
+int DeviceLights(const D3DLIGHT9** lights, const BOOL** enabled)
+{
+    *lights = g_dev_lights;
+    *enabled = g_dev_light_on;
+    return static_cast<int>(kTrackedLights);
+}
+
+void SetDrawFilter(DrawFilter filter)
+{
+    g_draw_filter.store(filter, std::memory_order_release);
+}
+
+HRESULT DrawUnfiltered(IDirect3DDevice9* device, const DrawCall& call)
+{
+    // g reaches the device itself, whether or not the worker runs.
+    if (call.indexed) return g.draw_indexed(device, call.type, call.base, call.minimum, call.vertices, call.start, call.count);
+    return g.draw(device, call.type, call.start, call.count);
 }
 
 void SetResetHandler(ResetHandler handler)

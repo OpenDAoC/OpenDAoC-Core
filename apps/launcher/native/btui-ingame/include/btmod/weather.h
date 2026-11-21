@@ -26,6 +26,11 @@ namespace btmod::weather
 // MinHook initialized. Needs d3d_queue's worker to draw.
 bool Install(LogFunction log);
 
+// The wind now: storm strength (0 calm .. ~1.2 a full storm, eased), its
+// direction in the world's horizontal plane (radians from +x toward +y) and
+// the rain and snow where the player is (0..~1, eased). Any thread.
+void WindNow(float* storm, float* angle, float* rain, float* snow);
+
 // For the water pass (any thread): how hard it rains where you stand now
 // (0..~1.2, eased, times the rain setting), and the world's light: the fog
 // colour the game keeps matched to the sky, the sun's colour (both 0..1) and
