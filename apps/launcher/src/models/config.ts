@@ -162,6 +162,8 @@ export interface MapWindowSettings {
 export interface QuestLogWindowSettings {
   /** Most quests the overlay lists at once. */
   maxQuests?: number;
+  /** Tallest the overlay grows, in CSS pixels; the list scrolls past it. */
+  maxHeight?: number;
   /** Every open objective per quest rather than just the next one. */
   showAllObjectives?: boolean;
   showProgressBars?: boolean;

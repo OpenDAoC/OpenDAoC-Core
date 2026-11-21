@@ -7,6 +7,49 @@ import { isInExecutable } from "../../http/http";
  *  window becomes click-through. */
 export const HIT_AREA_ATTRIBUTE = "data-bt-hit-area";
 
+/** Marks a scroll box: hit areas inside it only count where it shows them. */
+export const HIT_CLIP_ATTRIBUTE = "data-bt-hit-clip";
+
+export interface HitRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/**
+ * The visible rectangles of every hit area in `container`.
+ *
+ * A quest name scrolled out of the list is still laid out where it would be,
+ * above or below the list's box. Counted there, it would take clicks meant for
+ * the game over a spot the window draws nothing at, so each rectangle is cut
+ * to the scroll box it sits in.
+ */
+export function getHitAreaRects(container: HTMLElement | null): HitRect[] {
+  if (!container) return [];
+  const rects: HitRect[] = [];
+  container
+    .querySelectorAll<HTMLElement>(`[${HIT_AREA_ATTRIBUTE}]`)
+    .forEach((element) => {
+      const rect = element.getBoundingClientRect();
+      let left = rect.left;
+      let top = rect.top;
+      let right = rect.right;
+      let bottom = rect.bottom;
+      const clip = element.parentElement?.closest(`[${HIT_CLIP_ATTRIBUTE}]`);
+      if (clip && container.contains(clip)) {
+        const bounds = clip.getBoundingClientRect();
+        left = Math.max(left, bounds.left);
+        top = Math.max(top, bounds.top);
+        right = Math.min(right, bounds.right);
+        bottom = Math.min(bottom, bounds.bottom);
+      }
+      if (right > left && bottom > top)
+        rects.push({ left, top, right, bottom });
+    });
+  return rects;
+}
+
 /** Matches the questlog's own click-through poll. Fast enough that the window
  *  is already taking the mouse by the time a cursor moving onto an icon has
  *  stopped there. */
@@ -38,20 +81,12 @@ export function useClickThroughHitAreas(
     if (!isInExecutable() || isCompanionWindow) return;
 
     const publishHitAreas = () => {
-      const container = containerRef.current;
-      const elements = container
-        ? container.querySelectorAll<HTMLElement>(`[${HIT_AREA_ATTRIBUTE}]`)
-        : [];
-
-      const rects = Array.from(elements)
-        .map((element) => element.getBoundingClientRect())
-        .filter((rect) => rect.width > 0 && rect.height > 0)
-        .map((rect) => ({
-          x: rect.left,
-          y: rect.top,
-          width: rect.width,
-          height: rect.height,
-        }));
+      const rects = getHitAreaRects(containerRef.current).map((rect) => ({
+        x: rect.left,
+        y: rect.top,
+        width: rect.right - rect.left,
+        height: rect.bottom - rect.top,
+      }));
 
       invoke("set_current_window_clickthrough_hit_areas", { rects }).catch(
         () => {},

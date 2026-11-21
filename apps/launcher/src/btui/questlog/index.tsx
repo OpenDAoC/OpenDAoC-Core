@@ -25,6 +25,7 @@ import { useEdgeHitMask } from "../hooks/useEdgeHitMask";
 import { useWindowSettings } from "../hooks/useWindowSettings";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { hideCurrentBTUIWindow } from "../runtime/windowControl";
+import { HIT_CLIP_ATTRIBUTE } from "../hooks/useClickThroughHitAreas";
 
 /**
  * The /questsview objective tracker: a WoW-style list of tracked quests drawn
@@ -42,7 +43,18 @@ const SIZE = {
 };
 /** The window follows its content's height, within these bounds. */
 const MIN_HEIGHT = 60;
-const MAX_HEIGHT = 1400;
+/** The "Max height" slider's range; the list scrolls past the height set. */
+const MAX_HEIGHT_MIN = 200;
+const MAX_HEIGHT_MAX = 780;
+/**
+ * The tallest frame the in-game surface can hold, in device pixels. The CEF
+ * host allocates it once, at the manifest height (520) times the largest
+ * corner-drag scale (1.5), and it cannot grow. A taller layout is refused and
+ * the page is left laid out for a size the surface never reaches, which cut
+ * the bottom off a long list. So the window stays within it at the current
+ * zoom, whatever the player set.
+ */
+const SURFACE_MAX_DEVICE_HEIGHT = 780;
 
 const HEADER_HEIGHT = 24;
 
@@ -81,6 +93,7 @@ const TEXT_COLORS = [
 
 const DEFAULT_SETTINGS: Required<QuestLogWindowSettings> = {
   maxQuests: 5,
+  maxHeight: 500,
   showAllObjectives: true,
   showProgressBars: true,
   showCompleted: true,
@@ -135,6 +148,24 @@ const getQuestProgress = (quest: Quest) => {
   return max > 0 ? Math.min(100, Math.round((current / max) * 100)) : null;
 };
 
+/** In game this is the zoom the player set by dragging the corner. */
+function useDevicePixelRatio() {
+  const [ratio, setRatio] = useState(() => window.devicePixelRatio || 1);
+  useEffect(() => {
+    // A zoom change without a viewport change fires no resize, so watch for
+    // the current ratio to stop matching instead.
+    const query = window.matchMedia(`(resolution: ${ratio}dppx)`);
+    const update = () => setRatio(window.devicePixelRatio || 1);
+    query.addEventListener("change", update);
+    window.addEventListener("resize", update);
+    return () => {
+      query.removeEventListener("change", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [ratio]);
+  return ratio;
+}
+
 const openQuestInMap = async (questId?: number) => {
   const extraData = questId ? { sharedQuestId: questId } : undefined;
   // In-game CEF has no popups: window.open would navigate this very surface to
@@ -162,6 +193,7 @@ function QuestLog() {
     () => new Set(),
   );
   const rootRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   // Companion/Electron windows toggle click-through from hit rects; in game
   // the bridge reads the same hit areas as an edge mask painted into the frame.
@@ -243,7 +275,22 @@ function QuestLog() {
   // text size, the settings panel) instead of cutting the list off at a
   // fixed height: the rest of the frame is click-through anyway, and the
   // resize corner then stays at the panel's own bottom-right.
-  const [height, setHeight] = useState(SIZE.Height);
+  // Past the height the player allows (and the surface can hold), the list
+  // scrolls instead of growing.
+  const devicePixelRatio = useDevicePixelRatio();
+  const heightLimit = Math.max(
+    MIN_HEIGHT,
+    Math.min(
+      settings.maxHeight,
+      Math.floor(SURFACE_MAX_DEVICE_HEIGHT / devicePixelRatio),
+    ),
+  );
+  const heightLimitRef = useRef(heightLimit);
+  heightLimitRef.current = heightLimit;
+  const measureRef = useRef<() => void>(() => {});
+  const [height, setHeight] = useState(() =>
+    Math.min(SIZE.Height, heightLimit),
+  );
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -252,14 +299,21 @@ function QuestLog() {
       const body = root.querySelector<HTMLElement>(
         "[data-ql-body], .quest-log-settings",
       );
+      // The content's own height, not the box it is squeezed into: the
+      // settings panel scrolls too, and its squeezed height would hold the
+      // window at the old limit after the limit is raised.
       const next = Math.ceil(
-        (header?.offsetHeight ?? 0) + (body ? body.offsetHeight + 6 : 0),
+        (header?.offsetHeight ?? 0) + (body ? body.scrollHeight + 6 : 0),
       );
-      const clamped = Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, next));
+      const clamped = Math.min(
+        heightLimitRef.current,
+        Math.max(MIN_HEIGHT, next),
+      );
       setHeight((current) =>
         Math.abs(current - clamped) > 1 ? clamped : current,
       );
     };
+    measureRef.current = measure;
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(root);
@@ -277,6 +331,28 @@ function QuestLog() {
       observer.disconnect();
       mutations.disconnect();
     };
+  }, []);
+  useEffect(() => measureRef.current(), [heightLimit]);
+
+  // The list's only scrollbar is the mouse wheel: in game the tracker takes
+  // the mouse just on its header and quest names (a grabbable scrollbar would
+  // make every row of the list take clicks), so a wheel turned over either
+  // scrolls the list. Handled here rather than left to the browser so a wheel
+  // over the header scrolls too, and a quest name doesn't scroll twice.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const onWheel = (event: WheelEvent) => {
+      const list = listRef.current;
+      if (!list || list.scrollHeight <= list.clientHeight) return;
+      if ((event.target as Element | null)?.closest(".quest-log-settings"))
+        return;
+      event.preventDefault();
+      const lines = event.deltaMode === 1 ? 16 : 1;
+      list.scrollTop += event.deltaY * lines;
+    };
+    root.addEventListener("wheel", onWheel, { passive: false });
+    return () => root.removeEventListener("wheel", onWheel);
   }, []);
 
   const fontScale = FONT_SCALE[settings.fontSize] ?? 1;
@@ -379,7 +455,11 @@ function QuestLog() {
         )}
 
         {!collapsed && !showSettings && (
-          <div className="quest-log-list">
+          <div
+            ref={listRef}
+            className="quest-log-list"
+            {...{ [HIT_CLIP_ATTRIBUTE]: "" }}
+          >
             <div data-ql-body="">
               {trackedQuests.length === 0 && isFetched && (
                 <div className="quest-log-empty">No tracked quests</div>
@@ -582,6 +662,20 @@ function QuestLogSettingsPanel({
           }
         />
         <span className="quest-log-setting-value">{settings.maxQuests}</span>
+      </label>
+      <label className="quest-log-setting is-range">
+        <span>Max height</span>
+        <input
+          type="range"
+          min={MAX_HEIGHT_MIN}
+          max={MAX_HEIGHT_MAX}
+          step={20}
+          value={settings.maxHeight}
+          onChange={(event) =>
+            onChange({ maxHeight: Number(event.target.value) })
+          }
+        />
+        <span className="quest-log-setting-value">{settings.maxHeight}</span>
       </label>
       <label className="quest-log-setting is-range">
         <span>Background</span>

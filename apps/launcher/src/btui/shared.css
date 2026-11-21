@@ -5485,7 +5485,12 @@ button.guild-stat.is-active {
   /* Fill the window so the resize corner sits at the panel's own corner. */
   flex: 1 1 auto;
   min-height: 0;
-  overflow: hidden;
+  /* Past the tracker's max height the list scrolls, by mouse wheel over the
+     header or a quest name; the thin bar only shows where in the list it is. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(163, 163, 163, 0.55) transparent;
   border: 1px solid rgba(38, 38, 38, calc(var(--ql-backing) * 3));
   border-top: 0;
   background: rgba(10, 10, 10, calc(var(--ql-backing) * 1.6));
@@ -5620,6 +5625,11 @@ button.guild-stat.is-active {
 }
 
 .quest-log-settings {
+  /* Can be taller than a low max height; it is a hit area, so it scrolls. */
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
   margin-top: 4px;
   padding: 8px 10px;
   border: 1px solid #262626;

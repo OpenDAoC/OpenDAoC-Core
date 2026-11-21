@@ -1,7 +1,7 @@
 import { useLayoutEffect, type RefObject } from "react";
 
 import { isCefInGame } from "../../http/http";
-import { HIT_AREA_ATTRIBUTE } from "./useClickThroughHitAreas";
+import { getHitAreaRects } from "./useClickThroughHitAreas";
 
 /**
  * In-game half of click-through for windows the bridge hit-tests by edge mask
@@ -51,14 +51,7 @@ export function useEdgeHitMask(containerRef: RefObject<HTMLElement | null>) {
       const ratio = window.devicePixelRatio || 1;
       const width = Math.max(1, Math.round(window.innerWidth * ratio));
       const height = Math.max(1, Math.round(window.innerHeight * ratio));
-      const container = containerRef.current;
-      const rects = container
-        ? Array.from(
-            container.querySelectorAll<HTMLElement>(`[${HIT_AREA_ATTRIBUTE}]`),
-          )
-            .map((element) => element.getBoundingClientRect())
-            .filter((rect) => rect.width > 0 && rect.height > 0)
-        : [];
+      const rects = getHitAreaRects(containerRef.current);
 
       const spans = rects.map((rect) => [
         Math.max(0, Math.floor(rect.left * ratio)),
@@ -88,9 +81,13 @@ export function useEdgeHitMask(containerRef: RefObject<HTMLElement | null>) {
     // repaint before it rather than up to a poll later, when the old bitmap
     // has been stretched over the new size and its corner marks blurred away.
     window.addEventListener("resize", paint);
+    // A scrolled list moves its quest names, and the marks have to follow at
+    // once or a click lands on the name that used to be there.
+    document.addEventListener("scroll", paint, true);
     return () => {
       window.clearInterval(interval);
       window.removeEventListener("resize", paint);
+      document.removeEventListener("scroll", paint, true);
       canvas.remove();
     };
   }, [containerRef]);
