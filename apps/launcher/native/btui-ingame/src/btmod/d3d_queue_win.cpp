@@ -165,6 +165,28 @@ bool IsStateTag(DWORD index)
     return index == kSaveStatesTag || index == kRestoreStatesTag || index == kSaveStencilTag || index == kRestoreStencilTag;
 }
 
+// Water tags: SetClipPlane(kWaterTagBase | slot) runs the water handler at once
+// where it lands in the stream (never held like the weather's tag). Slot 0xFF
+// is the frame's begin; others index g_water_slots, written on the game thread.
+constexpr DWORD kWaterTagBase = 0x57415400U;  // 'WAT'
+constexpr DWORD kWaterBeginSlot = 0xFFU;
+WaterHandler g_water_handler{};
+WaterDraw g_water_slots[255]{};
+std::uint32_t g_water_next{};
+std::uint32_t g_water_draws{};
+std::uint32_t g_water_frame{0xFFFFFFFFU};
+bool IsWaterTag(DWORD index)
+{
+    return (index & ~0xFFU) == kWaterTagBase;
+}
+void HandleWaterTag(IDirect3DDevice9* device, DWORD index)
+{
+    if (g_water_handler == nullptr) return;
+    const DWORD slot = index & 0xFFU;
+    if (slot == kWaterBeginSlot) g_water_handler(device, kWaterBegin, nullptr);
+    else g_water_handler(device, kWaterDrawn, &g_water_slots[slot]);
+}
+
 // On the device thread, where the tag lands in the stream.
 void HandleStateTag(IDirect3DDevice9* device, DWORD tag)
 {
@@ -234,6 +256,15 @@ bool g_tag_pending{};
 HeldPlane g_held[8]{};
 int g_held_count{};
 void FlushPendingTag();
+extern int g_probe_frames;
+unsigned long long PrintOf(IDirect3DVertexShader9* shader);
+extern unsigned long long g_track_vs_print;
+bool WantsWater();
+void BeginWater(Device* device);
+void AfterWater(Device* device, const WaterDraw& draw);
+void ProbeDraw(const char* kind, UINT count);
+void ProbeTarget(std::uint32_t surface);
+void ProbeFrameEnd();
 // Interface draws have no depth test and the interface's camera (a view near
 // the origin). Some world draws have no depth test either (the light on the
 // ground under a dropped item), and must stay under the weather.
@@ -244,6 +275,11 @@ inline bool InterfaceDraw()
 std::uint32_t g_track_stage[2][33];
 std::uint32_t g_track_sampler[14];
 std::uint32_t g_track_texture0{};
+// Every stage's texture and texture-coordinate source (water draws project
+// a render target through camera-space positions, on any stage).
+std::uint32_t g_track_tex[8]{};
+std::uint32_t g_track_tci[8]{};
+std::uint32_t g_track_ttf[8]{};
 std::uint32_t g_track_vs{}, g_track_ps{}, g_track_decl{}, g_track_fvf{};
 bool g_track_uses_fvf{};
 std::uint32_t g_track_rt{}, g_track_ds{};
@@ -425,6 +461,8 @@ HRESULT __stdcall SetTextureStage(Device* device, DWORD stage, D3DTEXTURESTAGEST
         return d.set_texture_stage(device, stage, type, value);
     }
     if (stage < 2 && static_cast<std::uint32_t>(type) < 33) g_track_stage[stage][type] = value;
+    if (stage < 8 && type == D3DTSS_TEXCOORDINDEX) g_track_tci[stage] = value;
+    if (stage < 8 && type == D3DTSS_TEXTURETRANSFORMFLAGS) g_track_ttf[stage] = value;
     auto* const w = Reserve(kTextureStage, 20);
     w[1] = Word(device);
     w[2] = stage;
@@ -457,6 +495,7 @@ HRESULT __stdcall SetTexture(Device* device, DWORD stage, IDirect3DBaseTexture9*
         return g.set_texture(device, stage, texture);
     }
     if (stage == 0) g_track_texture0 = Word(texture);
+    if (stage < 8) g_track_tex[stage] = Word(texture);
     auto* const w = Reserve(kTexture, 16);
     w[1] = Word(device);
     w[2] = stage;
@@ -641,6 +680,11 @@ HRESULT __stdcall SetClipPlane(Device* device, DWORD index, const float* plane)
             HandleStateTag(device, index);
             return D3D_OK;
         }
+        if (IsWaterTag(index))
+        {
+            HandleWaterTag(device, index);
+            return D3D_OK;
+        }
         if (IsTag(index))
         {
             g_tag_handler(device, index & kTagMask);
@@ -660,7 +704,7 @@ HRESULT __stdcall SetClipPlane(Device* device, DWORD index, const float* plane)
         g_held_count = 1;
         return D3D_OK;
     }
-    if (g_tag_pending && !IsStateTag(index))
+    if (g_tag_pending && !IsStateTag(index) && !IsWaterTag(index))
     {
         if (g_held_count < 8)
         {
@@ -699,6 +743,7 @@ HRESULT __stdcall SetVertexShaderHook(Device* device, IDirect3DVertexShader9* sh
         return d.set_vertex_shader(device, shader);
     }
     g_track_vs = Word(shader);
+    g_track_vs_print = PrintOf(shader);
     auto* const w = Reserve(kVertexShader, 12);
     w[1] = Word(device);
     w[2] = Word(shader);
@@ -830,6 +875,7 @@ HRESULT __stdcall SetRenderTargetHook(Device* device, DWORD index, IDirect3DSurf
         return d.set_render_target(device, index, surface);
     }
     if (index == 0) g_track_rt = Word(surface);
+    if (index == 0 && g_probe_frames > 0) ProbeTarget(Word(surface));
     auto* const w = Reserve(kRenderTarget, 16);
     w[1] = Word(device);
     w[2] = index;
@@ -906,11 +952,15 @@ HRESULT __stdcall Draw(Device* device, D3DPRIMITIVETYPE type, UINT start, UINT c
         return d.draw(device, type, start, count);
     }
     if (g_tag_pending && InterfaceDraw()) FlushPendingTag();
+    if (g_probe_frames > 0) ProbeDraw("draw", count);
+    const bool water = WantsWater();
+    if (water) BeginWater(device);
     auto* const w = Reserve(kDraw, 20);
     w[1] = Word(device);
     w[2] = type;
     w[3] = start;
     w[4] = count;
+    if (water) AfterWater(device, {type, 0, 0, 0, start, count, false});
     Publish();
     return D3D_OK;
 }
@@ -995,11 +1045,14 @@ void EndDepthOnly(Device* device)
 bool g_figure_marks{};
 int g_in_figure{};
 int g_in_plate{};
+// The water pass marks figures too (water drawn in the last frames), so foam
+// and the soft shore stay off a swimmer's body.
+bool g_water_figure_marks{};
 bool WantsFigureMark()
 {
     // Solid parts only: a figure's glow planes (an NPC book's light on the
     // ground) write no depth and must not keep the snow off the ground.
-    return g_figure_marks && g_in_figure > 0 && OnPrimaryTarget() && g_track_render[D3DRS_ZWRITEENABLE] == TRUE &&
+    return (g_figure_marks || g_water_figure_marks) && g_in_figure > 0 && OnPrimaryTarget() && g_track_render[D3DRS_ZWRITEENABLE] == TRUE &&
         g_track_render[D3DRS_ALPHABLENDENABLE] != TRUE;  // nor blended (a carried book's glow plane)
 }
 
@@ -1020,6 +1073,205 @@ void BeginFigureMark(Device* device)
 void EndFigureMark(Device* device)
 {
     EmitStateTag(device, kRestoreStencilTag);
+}
+
+
+// Vertex shader fingerprints (FNV-1a over the instruction words, comments
+// skipped: the same fingerprint the earlier lighting proxy used), per shader
+// object, worked out the first time the game binds each one.
+struct ShaderPrint
+{
+    std::uint32_t shader;
+    unsigned long long print;
+};
+ShaderPrint g_shader_prints[128]{};
+int g_shader_print_count{};
+unsigned long long g_track_vs_print{};
+
+unsigned long long Fingerprint(const DWORD* words, unsigned count)
+{
+    if (count < 2) return 0;
+    const unsigned major = (words[0] >> 8) & 255;
+    unsigned long long hash = 14695981039346656037ULL;
+    auto append = [&](DWORD word) {
+        for (unsigned b = 0; b < 4; ++b)
+        {
+            hash ^= (word >> (8 * b)) & 255;
+            hash *= 1099511628211ULL;
+        }
+    };
+    append(words[0]);
+    for (unsigned i = 1; i < count;)
+    {
+        const DWORD word = words[i];
+        const unsigned op = word & 65535;
+        unsigned n = 0;
+        if (op == D3DSIO_COMMENT)
+        {
+            n = (word >> 16) & 32767;
+            if (n >= count - i) return 0;
+            i += 1 + n;
+            continue;
+        }
+        if (major >= 2) n = (word >> 24) & 15;
+        else
+            switch (op)
+            {
+            case 0: case 0xfffd: case 0xffff: n = 0; break;
+            case 1: case 6: case 7: case 14: case 15: case 16: case 19: case 31: case 78: case 79: n = 2; break;
+            case 2: case 3: case 5: case 8: case 9: case 10: case 11: case 12: case 13: case 17: case 20: case 21: case 22:
+            case 23: case 24: n = 3; break;
+            case 4: case 18: case 80: n = 4; break;
+            case 64: case 65: n = 1; break;
+            case 66: n = words[0] == 0xffff0104 ? 2 : 1; break;
+            case 81: n = 5; break;
+            default: return 0;
+            }
+        if (n >= count - i) return 0;
+        for (unsigned j = 0; j <= n; ++j) append(words[i + j]);
+        i += n + 1;
+        if (op == D3DSIO_END) return i == count ? hash : 0;
+    }
+    return 0;
+}
+
+// Game thread, while recording.
+unsigned long long PrintOf(IDirect3DVertexShader9* shader)
+{
+    if (shader == nullptr) return 0;
+    const std::uint32_t word = Word(shader);
+    for (int i = 0; i < g_shader_print_count; ++i)
+        if (g_shader_prints[i].shader == word) return g_shader_prints[i].print;
+    Sync();
+    unsigned long long print = 0;
+    UINT bytes = 0;
+    if (SUCCEEDED(shader->GetFunction(nullptr, &bytes)) && bytes >= 8 && bytes < 65536)
+    {
+        std::vector<DWORD> words(bytes / 4);
+        if (SUCCEEDED(shader->GetFunction(words.data(), &bytes))) print = Fingerprint(words.data(), bytes / 4);
+    }
+    // A full table forgets the oldest (shader objects are few and long lived).
+    if (g_shader_print_count == 128)
+    {
+        std::memmove(g_shader_prints, g_shader_prints + 1, sizeof(ShaderPrint) * 127);
+        g_shader_print_count = 127;
+    }
+    g_shader_prints[g_shader_print_count++] = {word, print};
+    if (g_log != nullptr && print == kWaterShader) g_log(L"[d3d-queue] water vertex shader seen");
+    return print;
+}
+
+bool WantsWater()
+{
+    return g_water_handler != nullptr && g_track_vs_print == kWaterShader && g_view_is_world && OnPrimaryTarget() &&
+        g_track_render[D3DRS_ZWRITEENABLE] != TRUE;
+}
+
+// Before a water draw: the frame's begin tag the first time.
+void BeginWater(Device* device)
+{
+    if (g_water_frame == g_frame) return;
+    g_water_frame = g_frame;
+    static const float kNoPlane[4]{};
+    SetClipPlane(device, kWaterTagBase | kWaterBeginSlot, kNoPlane);
+}
+
+// After a water draw: its slot and tag.
+void AfterWater(Device* device, const WaterDraw& draw)
+{
+    ++g_water_draws;
+    const std::uint32_t slot = g_water_next;
+    g_water_next = (g_water_next + 1) % 255;
+    g_water_slots[slot] = draw;
+    g_water_slots[slot].proj11 = g_world_projection._11;
+    g_water_slots[slot].proj22 = g_world_projection._22;
+    static const float kNoPlane[4]{};
+    SetClipPlane(device, kWaterTagBase | slot, kNoPlane);
+}
+
+// Water probe: for a few frames, every draw that projects a texture through
+// camera-space coordinates (how the game's water samples its reflection), and
+// every render target switch, go to the log.
+int g_probe_frames{};
+std::uint32_t g_probe_draw{};
+std::uint32_t g_probe_seen_tex[64]{};
+int g_probe_seen_count{};
+
+void ProbeLine(const char* text)
+{
+    if (g_log == nullptr) return;
+    wchar_t wide[600];
+    int i = 0;
+    for (; text[i] != 0 && i < 599; ++i) wide[i] = static_cast<wchar_t>(text[i]);
+    wide[i] = 0;
+    g_log(wide);
+}
+
+void ProbeTexture(std::uint32_t word)
+{
+    if (word == 0) return;
+    for (int i = 0; i < g_probe_seen_count; ++i)
+        if (g_probe_seen_tex[i] == word) return;
+    if (g_probe_seen_count < 64) g_probe_seen_tex[g_probe_seen_count++] = word;
+    auto* const texture = Pointer<IDirect3DBaseTexture9>(word);
+    char line[200];
+    if (texture->GetType() == D3DRTYPE_TEXTURE)
+    {
+        D3DSURFACE_DESC desc{};
+        static_cast<IDirect3DTexture9*>(texture)->GetLevelDesc(0, &desc);
+        std::snprintf(line, sizeof(line), "[water probe] texture %08x %ux%u usage %lx format %d pool %d levels %lu", word,
+            desc.Width, desc.Height, desc.Usage, static_cast<int>(desc.Format), static_cast<int>(desc.Pool),
+            static_cast<unsigned long>(texture->GetLevelCount()));
+    }
+    else
+        std::snprintf(line, sizeof(line), "[water probe] texture %08x type %d", word, static_cast<int>(texture->GetType()));
+    ProbeLine(line);
+}
+
+void ProbeDraw(const char* kind, UINT count)
+{
+    if (g_probe_frames <= 0) return;
+    ++g_probe_draw;
+    int stage = -1;
+    for (int i = 0; i < 8; ++i)
+        if (g_track_tex[i] != 0 && g_track_tci[i] != kUnknown && (g_track_tci[i] >> 16) != 0)
+        {
+            stage = i;
+            break;
+        }
+    char line[600];
+    std::snprintf(line, sizeof(line),
+        "[water probe] draw %u %s n=%u rt=%08x%s world=%d stage=%d tex=%08x tci=%lx ttf=%lx tex0=%08x z=%lx zw=%lx ab=%lx %lx/%lx at=%lx "
+        "clip=%lx fog=%lx cull=%lx stencil=%lx fvf=%lx%s vs=%08x ps=%08x op0=%lx op1=%lx w=%.0f,%.0f,%.0f",
+        g_probe_draw, kind, count, g_track_rt, OnPrimaryTarget() ? " (back)" : "", g_view_is_world ? 1 : 0, stage,
+        stage >= 0 ? g_track_tex[stage] : g_track_tex[1], stage >= 0 ? g_track_tci[stage] : g_track_tci[1],
+        stage >= 0 ? g_track_ttf[stage] : g_track_ttf[1], g_track_tex[0], g_track_render[D3DRS_ZENABLE],
+        g_track_render[D3DRS_ZWRITEENABLE], g_track_render[D3DRS_ALPHABLENDENABLE], g_track_render[D3DRS_SRCBLEND],
+        g_track_render[D3DRS_DESTBLEND], g_track_render[D3DRS_ALPHATESTENABLE], g_track_render[D3DRS_CLIPPLANEENABLE],
+        g_track_render[D3DRS_FOGENABLE], g_track_render[D3DRS_CULLMODE], g_track_render[D3DRS_STENCILENABLE], g_track_fvf,
+        g_track_uses_fvf ? "" : " (decl)", g_track_vs, g_track_ps, g_track_stage[0][D3DTSS_COLOROP],
+        g_track_stage[1][D3DTSS_COLOROP], g_track_world._41, g_track_world._42, g_track_world._43);
+    ProbeLine(line);
+    for (int i = 0; i < 8; ++i) ProbeTexture(g_track_tex[i]);
+}
+
+void ProbeTarget(std::uint32_t surface)
+{
+    if (g_probe_frames <= 0) return;
+    char line[160];
+    std::snprintf(line, sizeof(line), "[water probe] target %08x at draw %u%s", surface, g_probe_draw,
+        surface == g_primary_rt ? " (back)" : "");
+    ProbeLine(line);
+}
+
+void ProbeFrameEnd()
+{
+    if (g_probe_frames <= 0) return;
+    char line[120];
+    std::snprintf(line, sizeof(line), "[water probe] frame end, %u draws", g_probe_draw);
+    ProbeLine(line);
+    g_probe_draw = 0;
+    --g_probe_frames;
 }
 
 // Plate marks: name plates (see RigidDrawHook) are drawn a second time into
@@ -1085,6 +1337,9 @@ HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, U
         return d.draw_indexed(device, type, base, minimum, vertices, start, count);
     }
     if (g_tag_pending && InterfaceDraw()) FlushPendingTag();
+    if (g_probe_frames > 0) ProbeDraw("indexed", count);
+    const bool water = WantsWater();
+    if (water) BeginWater(device);
     // A name plate gets the plate mark and never depth (see WantsPlateMark).
     const bool plate_mark = WantsPlateMark();
     const bool depth_too = !plate_mark && WantsBlendDepth(count);
@@ -1098,6 +1353,9 @@ HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, U
     w[5] = vertices;
     w[6] = start;
     w[7] = count;
+    // The water pass goes between the water and its depth-only copy, while
+    // the depth under the water is still the ground's. (w stays readable: nothing is published in between.)
+    if (water) AfterWater(device, {type, base, minimum, vertices, start, count, true});
     if (depth_too || plate_mark)
     {
         const std::uint32_t draw[8] = {w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]};
@@ -1144,6 +1402,7 @@ HRESULT __stdcall OuterSetPixelShader(Device* device, IDirect3DPixelShader9* sha
 HRESULT __stdcall DrawUpHook(Device* device, D3DPRIMITIVETYPE type, UINT count, const void* vertices, UINT stride)
 {
     if (g_tag_pending && Recording() && InterfaceDraw()) FlushPendingTag();
+    if (g_probe_frames > 0) ProbeDraw("up", count);
     Sync();
     return d.draw_up(device, type, count, vertices, stride);
 }
@@ -1197,7 +1456,8 @@ void Execute(const std::uint32_t* w, std::uint32_t op)
     case kLight: g.set_light(device, w[2], reinterpret_cast<const D3DLIGHT9*>(w + 3)); break;
     case kLightEnable: g.light_enable(device, w[2], static_cast<BOOL>(w[3])); break;
     case kClipPlane:
-        if (IsStateTag(w[2])) HandleStateTag(device, w[2]);
+        if (IsWaterTag(w[2])) HandleWaterTag(device, w[2]);
+        else if (IsStateTag(w[2])) HandleStateTag(device, w[2]);
         else if (IsTag(w[2])) g_tag_handler(device, w[2] & kTagMask);
         else g.set_clip_plane(device, w[2], reinterpret_cast<const float*>(w + 3));
         break;
@@ -1466,6 +1726,8 @@ void BeforePresent(void* device)
 {
     if (g_owner != 0 && ThreadId() == g_owner && Recording()) FlushPendingTag();
     if (g_present_handler != nullptr && g_owner != 0 && ThreadId() == g_owner) g_present_handler();
+    if (g_owner != 0 && ThreadId() == g_owner) ProbeFrameEnd();
+    g_water_figure_marks = g_water_handler != nullptr && g_water_frame != 0xFFFFFFFFU && g_frame - g_water_frame < 3;
     g_frame_wrote_depth = false;
     ++g_frame;
     if (g_distance > 0 && !g_impostors_ready && !g_impostors_failed && g_owner != 0 && ThreadId() == g_owner && g_enabled)
@@ -1591,6 +1853,38 @@ void SetResetHandler(ResetHandler handler)
 void SetPresentHandler(PresentHandler handler)
 {
     g_present_handler = handler;
+}
+
+void ProbeWater(int frames)
+{
+    g_probe_frames = frames;
+}
+
+void SetWaterHandler(WaterHandler handler)
+{
+    g_water_handler = handler;
+}
+
+bool WaterDrawnLately()
+{
+    return g_water_frame != 0xFFFFFFFFU && g_frame - g_water_frame < 30;
+}
+
+bool FigureMarksOn()
+{
+    return g_figure_marks || g_water_figure_marks;
+}
+
+std::uint32_t TakeWaterDraws()
+{
+    const std::uint32_t draws = g_water_draws;
+    g_water_draws = 0;
+    return draws;
+}
+
+IDirect3DSurface9* ReadableDepth()
+{
+    return g_depth_to.load(std::memory_order_acquire);
 }
 
 Counters TakeCounters()

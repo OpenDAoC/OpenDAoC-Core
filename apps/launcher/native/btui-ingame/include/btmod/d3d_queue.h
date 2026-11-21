@@ -105,6 +105,42 @@ void SetResetHandler(ResetHandler handler);
 using PresentHandler = void (*)();
 void SetPresentHandler(PresentHandler handler);
 
+// Logs the next `frames` frames' draws and render targets (game thread).
+void ProbeWater(int frames);
+
+// Water: the game's Shrouded Isles water (vertex shader fingerprint
+// kWaterShader, blended, no depth write) on the back buffer. Before the
+// frame's first water draw the handler gets kWaterBegin (the world's opaque
+// part is drawn: copy what lies under the water); right after each water draw
+// it gets kWaterDrawn with that draw, its geometry and the game's vertex
+// shader constants still bound, so it can draw the same surface again. On the
+// thread that drives the device, where the draw lands in the stream.
+inline constexpr unsigned long long kWaterShader = 0xd42b27c1bddf3984ULL;
+struct WaterDraw
+{
+    D3DPRIMITIVETYPE type;
+    INT base;
+    UINT minimum, vertices, start, count;
+    bool indexed;
+    float proj11, proj22;  // the world projection's scale: screen size of a unit at a distance
+};
+enum WaterEvent
+{
+    kWaterBegin,
+    kWaterDrawn,
+};
+using WaterHandler = void (*)(IDirect3DDevice9* device, int event, const WaterDraw* draw);
+void SetWaterHandler(WaterHandler handler);
+// Whether figures are being marked (for the weather's or the water's sake):
+// whoever draws at the world's end clears the stencil then. Game thread.
+bool FigureMarksOn();
+// Whether the game drew water in the last few frames. Game thread.
+bool WaterDrawnLately();
+// Water draws seen since the last call (game thread), for diagnostics.
+std::uint32_t TakeWaterDraws();
+// The readable depth surface world depth is redirected to (RedirectDepth), or null.
+IDirect3DSurface9* ReadableDepth();
+
 struct Counters
 {
     std::uint32_t draws;

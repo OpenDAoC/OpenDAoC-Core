@@ -25,6 +25,13 @@ namespace btmod::weather
 // Redirects the UI scene begin and claims /weatherfx. Game image mapped,
 // MinHook initialized. Needs d3d_queue's worker to draw.
 bool Install(LogFunction log);
+
+// For the water pass (any thread): how hard it rains where you stand now
+// (0..~1.2, eased, times the rain setting), and the world's light: the fog
+// colour the game keeps matched to the sky, the sun's colour (both 0..1) and
+// the direction toward the sun (world space; false when there is no sun).
+float RainNow();
+bool LightNow(float fog[3], float sun[3], float toward_sun[3]);
 }  // namespace btmod::weather
 
 // Sound for the weather (weather_audio_win.cpp).

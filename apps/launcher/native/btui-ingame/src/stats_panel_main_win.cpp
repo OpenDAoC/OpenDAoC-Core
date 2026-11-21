@@ -19,6 +19,7 @@
 
 #include "btmod/d3d_queue.h"
 #include "btmod/stability.h"
+#include "btmod/water.h"
 #include "btmod/weather.h"
 
 #include <windows.h>
@@ -186,6 +187,7 @@ extern "C" __declspec(dllexport) void WINAPI BtuiStartWeather()
         return;
     }
     btmod::weather::Install(&Log);
+    btmod::water::Install(&Log);
 }
 
 BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID)

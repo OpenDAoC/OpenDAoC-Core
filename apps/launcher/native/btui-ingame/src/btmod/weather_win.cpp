@@ -13,6 +13,7 @@
 #include "btmod/d3d_queue.h"
 #include "btmod/game1127_symbols.generated.h"
 #include "btmod/patch.h"
+#include "btmod/water.h"
 
 #include <windows.h>
 
@@ -136,6 +137,8 @@ struct Frame
     float sun[3]{};  // toward the sun
     float sun_colour[3]{};
     bool have_sun{};
+    bool figure_marks{};  // figures were marked in the stencil this frame
+    bool depth_only{};    // no weather: keep the readable depth for the water, draw nothing
     Bolt bolt;
 };
 
@@ -2128,6 +2131,11 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
     }
     // From the first frame: the world's depth goes to the readable surface.
     const bool depth_ready = PrepareDepth(device, target);
+    if (f.depth_only)
+    {
+        if (f.figure_marks) device->Clear(0, nullptr, D3DCLEAR_STENCIL, 0, 1.0f, 0);
+        return;
+    }
     if (state.block == nullptr && FAILED(device->CreateStateBlock(D3DSBT_ALL, &state.block)))
     {
         state.block = nullptr;
@@ -2179,7 +2187,12 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
     {
         ++g_count_fog;
         if (((f.wet > 0.01f || f.snow_cover > 0.01f) && g_settings.figures) || f.plates) DrawFigureMask(device, target, viewport);
-        else state.figure_mask_ready = false;
+        else
+        {
+            state.figure_mask_ready = false;
+            // The water pass marked figures: clear the bit for the next frame.
+            if (f.figure_marks) device->Clear(0, nullptr, D3DCLEAR_STENCIL, 0, 1.0f, 0);
+        }
         // A texture can't be read while it is the bound depth buffer.
         device->SetDepthStencilSurface(nullptr);
         DrawWet(device, f, view, target, far_plane);
@@ -2216,6 +2229,7 @@ void __cdecl TagHandler(IDirect3DDevice9* device, DWORD n)
 
 void OnReset()
 {
+    water::OnReset();
     // Give the device its own depth back before the readable one goes.
     DeviceState& d = g_device_state;
     if (d.device != nullptr && d.game_depth != nullptr)
@@ -2530,7 +2544,10 @@ void __cdecl BeforeUiScene()
         if (s.sound) audio::Thunder(g_thunder_nearness, g_thunder_loudness);
     }
     IDirect3DDevice9* const device = d3d_queue::GameDevice();
-    if (!active)
+    // Water needs the world's readable depth even with no weather to draw:
+    // then the pass only keeps the depth in place (and clears the stencil).
+    const bool depth_only = !active && water::WantsDepth();
+    if (!active && !depth_only)
     {
         d3d_queue::SetBlendDepth(false);
         d3d_queue::SetFigureMarks(false);
@@ -2714,6 +2731,8 @@ void __cdecl BeforeUiScene()
     f.indoor = g_indoor;
     f.wet = s.wet * g_wet;
     f.snow_cover = s.cover * g_snow_cover;
+    f.figure_marks = d3d_queue::FigureMarksOn();
+    f.depth_only = depth_only;
     f.splash = std::min(1.0f, g_rain) * std::min(1.0f, s.rain);
     {
         float direction[3]{}, colour[3]{};
@@ -2922,6 +2941,27 @@ unsigned __cdecl SendTcpHook(const unsigned char* payload, unsigned opcode, unsi
     return g_send_tcp(payload, opcode, length, param);
 }
 }  // namespace
+
+float RainNow()
+{
+    return g_settings.enabled ? g_rain * g_settings.rain : 0.0f;
+}
+
+bool LightNow(float fog[3], float sun[3], float toward_sun[3])
+{
+    ReadFogColour(fog);
+    float direction[3]{};
+    if (!ReadSun(direction, sun))
+    {
+        sun[0] = sun[1] = sun[2] = 0.8f;
+        toward_sun[0] = toward_sun[1] = 0.0f;
+        toward_sun[2] = -1.0f;
+        return false;
+    }
+    // The light travels along `direction`; the sun lies the other way.
+    for (int k = 0; k < 3; ++k) toward_sun[k] = -direction[k];
+    return true;
+}
 
 bool Install(LogFunction log)
 {
