@@ -175,6 +175,8 @@ if(WIN32 AND BTUI_BUILD_BRIDGE)
     add_library(btui_stats_panel SHARED
         src/stats_panel_main_win.cpp
         src/character_select_win.cpp
+        src/character_screen_win.cpp
+        src/character_creation_win.cpp
         src/character_select_text_win.cpp
         src/character_select_art_win.cpp
         src/character_select_art.rc

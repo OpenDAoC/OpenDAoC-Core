@@ -172,4 +172,90 @@ from `chooserealm_but.tga`; QUIT sits bottom left.
   character select, and the cursor hook maps the cursor while either screen
   is open.
 
-Character creation is a separate screen and is unchanged.
+## Character creation (`character_creation_win.cpp`)
+
+Character creation is drawn as the classic creation screen (`charman/chargen.tga`'s
+layout) in front of the original (2001) creation background: a stone archway
+with the character standing in it, from the 2001 client's `chargen.tga` (its
+baked-in Korean labels, boxes and +/- painted out by `make_art.py`; outside the
+4:3 rectangle the screen is black, as the art's edges are). The layout:
+"Enter Name" and Generate at the top; Select Race, Select Class and Select Sex
+down the left on SI's button plates, then the face rows; Points Left and the
+eight attributes with SI's - and + down the right, the description box under
+them; Cancel, Short / Average / Tall and Proceed along the bottom; the
+character in the middle. Shared pieces (screen quads, the fitted 4:3 area, the
+arch background) are in `character_screen_win.cpp`.
+
+- One page: everything can be changed without pressing Proceed. On its first
+  frame the race and class step goes straight on to the face step
+  (`0x59c806`, which 1.127 normally runs once the server has passed the name);
+  there, clicks on race, class, sex and Generate go through the race and class
+  window's own command slot (`0x5a0689`; the customize window's Race/Class and
+  Realm buttons sit under them as stand-ins) and `0x59c806` refreshes the
+  page after a change. Proceed runs the name check (`0x59abc1`, EAX = screen,
+  only while the step reads 4) and the check's reply (`0x59e0b3`, its
+  `call 0x59c806` at `0x59e101`) presses the face step's Proceed instead.
+  Typing the name needs the race and class step active (the keys go to its
+  window): a click on the name box (the camera reset button stands in) sets
+  the step to 4 with the page unchanged and gives the click again; the next
+  press elsewhere (seen by a game window subclass), Enter or Tab sets it back,
+  through `0x59c806` if race, class or sex changed meanwhile.
+- Client 1.127 creates a character in two steps of one screen object
+  (`[0xf9387c]`, step at `+0xe55c`): 4 is race, class, sex and name (window
+  `[+0]`), 5 is face, size and attributes (customize window `[+4]`, the
+  attributes window `[+8]`, normally opened by "Adjust Attributes"). Both steps
+  use the classic layout: on step 4 the attributes and face rows are greyed,
+  on step 5 race, class and sex are (only the chosen ones lit), and clicking
+  them goes back to step 4 (the customize window's Race/Class button covers
+  them).
+- The creation frame `0x59d645` (screen in ESI) is patched at: frame begin
+  `call 0x65c380` (`0x59d64a`: the arch behind the 3D scene, the stone circle
+  hidden, the frustum staged so the figure stands in the middle), UI pass
+  begin/end (`0x59d667` / `0x59d6be`: the fitted 4:3 viewport, as on character
+  select), and the two `mov eax,[ecx]; call [eax+0x60]` window draws
+  (`0x59d689` customize, `0x59d697` step 4 / attributes): the window draws with
+  colour writes off after its controls are moved under the classic words, then
+  the classic screen is drawn. Message dialogs draw after it, as stock.
+- Attributes raised with the points show their value and name in gold (the
+  creation screen keeps each attribute's raise at `0x245bba8`, eight ints).
+- Words SI drew (its buttons' race, class and size words) are used whole from
+  `words.tga`; headings and names SI never had are set from the same
+  buttons' lettering cut into letters (`glyphs.tga`). All lettering is
+  AI-upscaled from SI's 23-pixel rows (`make_art.py`'s third argument,
+  Real-ESRGAN's `realesrgan-ncnn-vulkan.exe`, anime model, on a 2x Lanczos copy;
+  faint speckle below 0.18 coverage cleared first) and kept at 4x, so it stays
+  sharp on large windows. chargen.tga's own headings (about 13 pixels) are too
+  small to upscale cleanly and are not used. Button states come from the label colours the game sets (red chosen, grey
+  unavailable).
+- Controls: buttons carry a label at `+0x90` (text pointer `+0x7c`, colour
+  floats `+0x80`); edit boxes and text areas keep a std::string at `+0x90`
+  (the name box shows its caret as `<`). The customize window's rows differ
+  by race; each row is a feature label (`1070`-`1079`) with the two buttons
+  and value label level with it. Its "Size" row is Short / Average / Tall:
+  the feature lock buttons (`1050`-`1052`, unused here) sit under those plates
+  and the customize window's command slot (vtable `0x95ac98 + 0x3c`) is
+  redirected to press the size arrows until the size matches.
+- Base classes: SI's Fighter, Acolyte, Rogue, Mage, Elementalist, Disciple;
+  Viking, Mystic, Seer, Rogue; Guardian, Stalker, Naturalist, Magician,
+  Forester are offered instead of the advanced classes (the server starts them
+  as base classes and its trainers promote them at level 5). Creation rebuilds
+  its tables each time it opens (`0x5b0350`: Albion `0x5b0fe7`, Midgard
+  `0x5b2558`, Hibernia `0x5b3ab5`, each making its realm's races first, then
+  the attributes `0x5b46b8`). After the last, the base classes are registered
+  with the game's own `0x5b04c2` (thiscall on a descriptor; tables, id, realm,
+  primary stats, weights, race ids by value, 3; races as the server's
+  `playerclasses/base` allow), and every other class record gets an expansion
+  (`+0x28`) past the screen's (`+0x4c`), which keeps it out of the list.
+- Hovering a base class shows, right of the left column, what it becomes at
+  level 5 with the trainer's one-line description of each (the classes
+  `MasterTrainer.cs` offers, so Heretic, Valkyrie, Warlock, Bainshee and
+  Vampiir are left out). Those the chosen race cannot become (races as the
+  server's `playerclasses` EligibleRaces allow) are greyed, with "Not open to
+  a Norseman. Open to: Kobold or Troll." under them. The game reddens a label under the cursor as it does
+  the chosen one, so a hovered plate keeps the look it had off the cursor
+  (yellow unless chosen).
+- The camera is kept at its full-figure distance (`+0xe57c` = `+0xe580`, placed
+  by `0x59ee41`, screen in EBX), so step 5 does not close in on the head.
+- Install checks every patched byte first; on a mismatch it logs
+  `Character creation: unexpected game code; not installed.` and creation stays
+  stock (character select is unaffected).

@@ -25,6 +25,14 @@ enum class Image
     RealmScreen = 108,
     RealmEmblems = 109,
     Moons = 110,
+    // Character creation (resources/character_creation/make_art.py).
+    CreationPlate = 111,
+    CreationGlyphs = 112,
+    CreationStatWords = 113,
+    CreationBigWords = 114,
+    CreationStatButtons = 115,
+    CreationBackground = 116,
+    CreationWords = 117,
 };
 
 struct Texture
