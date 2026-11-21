@@ -93,3 +93,45 @@ test("/questsview tracker lists quests, opens one in BTMap and has settings", as
   await expect(page.getByText("Ready to turn in")).toHaveCount(0);
   await expect(page.getByText("Return to Elvar Ironhand")).toHaveCount(0);
 });
+
+// The in-game bridge crops a window to the opaque pixels of a frame and only
+// measures again when the frame changes size. A tracker reloaded at its old
+// size used to paint a header-only first frame (quests still loading), and the
+// crop from it cut the tracker to its header for good.
+test("in game the tracker marks both frame corners before its quests load", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await installLauncherMocks(page);
+  await page.routeWebSocket("**", (socket) => socket.close());
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    return url.hostname === "127.0.0.1" || url.hostname === "localhost"
+      ? route.fallback()
+      : route.fulfill({ body: "" });
+  });
+  // Never answer: the page has to mark its corners with nothing to list.
+  await page.route("http://localhost:5000/quests/get", () => undefined);
+
+  await page.goto("/btui/questlog?mock=1&btuiHost=cef", {
+    waitUntil: "domcontentloaded",
+  });
+  await expect(page.locator(".quest-log-header")).toBeVisible();
+
+  const corners = await page.evaluate(() => {
+    const canvas = Array.from(document.querySelectorAll("canvas")).find(
+      (element) => element.style.position === "fixed",
+    );
+    const context = canvas?.getContext("2d");
+    if (!canvas || !context) return null;
+    const alpha = (x: number, y: number) =>
+      context.getImageData(x, y, 1, 1).data[3];
+    return {
+      topLeft: alpha(0, 0),
+      bottomRight: alpha(canvas.width - 1, canvas.height - 1),
+    };
+  });
+  expect(corners).not.toBeNull();
+  expect(corners!.topLeft).toBeGreaterThanOrEqual(8);
+  expect(corners!.bottomRight).toBeGreaterThanOrEqual(8);
+});

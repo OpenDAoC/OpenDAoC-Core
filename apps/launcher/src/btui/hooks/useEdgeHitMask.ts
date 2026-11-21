@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from "react";
+import { useLayoutEffect, type RefObject } from "react";
 
 import { isCefInGame } from "../../http/http";
 import { HIT_AREA_ATTRIBUTE } from "./useClickThroughHitAreas";
@@ -13,12 +13,22 @@ import { HIT_AREA_ATTRIBUTE } from "./useClickThroughHitAreas";
  * marks for every `[data-bt-hit-area]` element, in a canvas laid over the whole
  * page at device resolution so its edges are the frame's edges. The marks are
  * alpha 10 of 255: above the bridge's threshold of 8, too faint to see.
+ *
+ * It also marks the frame's top-left and bottom-right pixels. The bridge crops
+ * a window to the opaque pixels it finds in a frame, and only looks again when
+ * the frame changes size. A tracker reloaded (or reopened at login) at the size
+ * it already had paints its first frame before the quests arrive and before
+ * the corner grip image has decoded - a header and nothing else - and the crop
+ * taken from that frame then cut every later frame down to the header. With
+ * both corners always marked, the crop is the whole frame, whatever is drawn.
  */
 const MARK_STYLE = "rgba(0, 0, 0, 0.04)";
 const POLL_MS = 100;
 
 export function useEdgeHitMask(containerRef: RefObject<HTMLElement | null>) {
-  useEffect(() => {
+  // A layout effect, so the canvas and its corner marks are in the very first
+  // frame the bridge measures rather than arriving one paint later.
+  useLayoutEffect(() => {
     if (!isCefInGame) return;
 
     const canvas = document.createElement("canvas");
@@ -64,6 +74,8 @@ export function useEdgeHitMask(containerRef: RefObject<HTMLElement | null>) {
       if (canvas.height !== height) canvas.height = height;
       context.clearRect(0, 0, width, height);
       context.fillStyle = MARK_STYLE;
+      context.fillRect(0, 0, 1, 1);
+      context.fillRect(width - 1, height - 1, 1, 1);
       for (const [left, right, top, bottom] of spans) {
         context.fillRect(width - 1, top, 1, bottom - top);
         context.fillRect(left, height - 1, right - left, 1);
@@ -72,8 +84,13 @@ export function useEdgeHitMask(containerRef: RefObject<HTMLElement | null>) {
 
     paint();
     const interval = window.setInterval(paint, POLL_MS);
+    // The first frame at a new surface size is the one the bridge measures, so
+    // repaint before it rather than up to a poll later, when the old bitmap
+    // has been stretched over the new size and its corner marks blurred away.
+    window.addEventListener("resize", paint);
     return () => {
       window.clearInterval(interval);
+      window.removeEventListener("resize", paint);
       canvas.remove();
     };
   }, [containerRef]);

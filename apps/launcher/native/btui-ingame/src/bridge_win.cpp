@@ -2310,10 +2310,17 @@ bool WindowOwnsItsScale(std::string_view key)
  * with. These frames are small and repaint at most a few times a second, so
  * rescanning one costs far less than the scroll frames the guard exists to
  * spare.
+ *
+ * The /quests tracker is the same: it is mostly transparent, loads its quests
+ * after its first frame, and is often reopened at the size it already had. A
+ * crop taken from that first frame - the header alone - cut the tracker down to
+ * its header for good. Its page marks both corners now, which makes the scan
+ * stop at the first pixel of each edge.
  */
 bool WindowContentBoundsVary(std::string_view key)
 {
-    return key == "positiveeffects" || key == "negativeeffects";
+    return key == "positiveeffects" || key == "negativeeffects" ||
+        key == "questlog";
 }
 
 // Keep native hit-testing in sync with BTUIWindow's explicit
