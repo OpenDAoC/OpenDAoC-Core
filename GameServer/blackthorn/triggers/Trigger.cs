@@ -1243,7 +1243,7 @@ namespace DOL.GS
                                 {
                                     if (player.GetCurrentMoney() >= amount)
                                     {
-                                        player.RemoveMoney(amount);
+                                        player.RemoveMoney(EMoneySink.Trigger, amount);
                                         player.Out.SendMessage($"You give {Money.GetString(amount)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     }
                                     else

@@ -130,7 +130,7 @@ namespace DOL.GS
 
             try
             {
-                if (!Player.RemoveMoney(cost))
+                if (!Player.RemoveMoney(EMoneySink.BaseStats, cost))
                 {
                     await c.Response.WriteAsJsonAsync(new
                     {

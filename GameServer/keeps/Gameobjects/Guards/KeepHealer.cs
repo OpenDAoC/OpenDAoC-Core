@@ -116,7 +116,7 @@ namespace DOL.GS.Keeps
 
 			long totalCost = restorePoints * cost;
 
-			if (player.RemoveMoney(totalCost))
+			if (player.RemoveMoney(EMoneySink.Healer, totalCost))
 			{
 				InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalCost);
 

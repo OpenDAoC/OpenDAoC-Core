@@ -194,7 +194,7 @@ public class Blacksmith : GameNPC
 
         var ToRecoverCond = item.MaxCondition - item.Condition;
 
-        if (!player.RemoveMoney(item.RepairCost))
+        if (!player.RemoveMoney(EMoneySink.Repair, item, item.RepairCost))
         {
             InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, item.RepairCost);
             // Message: {0} says, "It costs {1} to repair {2}. You don't have that much."
@@ -267,7 +267,7 @@ public class Blacksmith : GameNPC
 
         cost = (long) (cost * (1 + REPAIR_ALL_TAX));
 
-        if (!player.RemoveMoney(cost))
+        if (!player.RemoveMoney(EMoneySink.Repair, "Repair all", cost))
         {
             SayTo(player, eChatLoc.CL_PopupWindow,
                 LanguageMgr.GetTranslation(player.Client.Account.Language,

@@ -670,7 +670,7 @@ namespace Blackthorn.GS
 
                 // Remove money from player
                 long moneyBeforePurchase = player.GetCurrentMoney();
-                if (!player.RemoveMoney(totalValue))
+                if (!player.RemoveMoney(EMoneySink.MerchantPurchase, template, totalValue))
                 {
                     player.Out.SendMessage("Payment failed. Please try again.", 
                         eChatType.CT_System, eChatLoc.CL_SystemWindow);

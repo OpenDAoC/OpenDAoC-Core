@@ -237,7 +237,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                                 if (!player.RemoveBountyPoints(currencyToUse))
                                     return;
                             }
-                            else if (!player.RemoveMoney(currencyToUse))
+                            else if (!player.RemoveMoney(EMoneySink.HouseRent, currencyToUse))
                                 return;
 
                             InventoryLogging.LogInventoryAction(player, $"(HOUSE;{house.HouseNumber})", eInventoryActionType.Other, currencyToUse);

@@ -77,7 +77,7 @@ namespace DOL.GS.Commands
                     ply.TempProperties.RemoveProperty("Guild_Consider");
                 }
                 player.Group.Leader.TempProperties.RemoveProperty("Guild_Name");
-                player.Group.Leader.RemoveMoney(GuildMgr.GuildFormCost);
+                player.Group.Leader.RemoveMoney(EMoneySink.GuildCreation, GuildMgr.GuildFormCost);
                 player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Guild.GuildCreated", guildname, player.Group.Leader.Name), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
             }
         }
@@ -1216,7 +1216,7 @@ namespace DOL.GS.Commands
 							else
 							{
 								newGuild.AddPlayer(client.Player, newGuild.GetRankByID(0));
-								client.Player.RemoveMoney(GuildMgr.GuildFormCost);
+								client.Player.RemoveMoney(EMoneySink.GuildCreation, GuildMgr.GuildFormCost);
 								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.GuildCreated", guildname, client.Player.Name), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 							}
 						}

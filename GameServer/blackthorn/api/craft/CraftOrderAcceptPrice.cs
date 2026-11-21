@@ -126,7 +126,7 @@ namespace DOL.GS
             if (price <= 0)
                 return new { success = false, error = "That bid is no longer available" };
 
-            if (owner.GetCurrentMoney() < price || !owner.RemoveMoney(price))
+            if (owner.GetCurrentMoney() < price || !owner.RemoveMoney(EMoneySink.CraftOrder, price))
                 return new { success = false, error = "Insufficient funds" };
 
             InventoryLogging.LogInventoryAction(owner, owner, eInventoryActionType.Other, price);

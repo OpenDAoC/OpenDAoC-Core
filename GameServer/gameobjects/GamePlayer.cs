@@ -1400,6 +1400,7 @@ namespace DOL.GS
             if (Interlocked.Exchange(ref _quitLifecycleNotified, 1) != 0)
                 return;
 
+            MoneyAuditService.RecordBalance(this, "Logout");
             RaidEncounter.OnPlayerQuit(this);
             Notify(GamePlayerEvent.Quit, this);
             OnGamePlayerQuit();
@@ -7697,7 +7698,7 @@ namespace DOL.GS
 
             long moneyToGuild = money * guild.GetGuildDuesPercent() / 100;
 
-            if (moneyToGuild <= 0 || !guild.AddToBank(moneyToGuild, false))
+            if (moneyToGuild <= 0 || !guild.AddToBank(moneyToGuild, false, "GuildDues", this))
                 return money;
 
             return money - moneyToGuild;
@@ -7761,7 +7762,9 @@ namespace DOL.GS
             Platinum = Money.GetPlatinum(newMoney);
             Mithril = Money.GetMithril(newMoney);
 
-            EconomyGuardService.RecordMoney(this, source, money, moneyBefore, GetCurrentMoney(), sourceData);
+            long moneyAfter = GetCurrentMoney();
+            EconomyGuardService.RecordMoney(this, source, money, moneyBefore, moneyAfter, sourceData);
+            MoneyAuditService.RecordGain(this, source, money, moneyBefore, moneyAfter, sourceData);
             Out.SendUpdateMoney();
 
             if (messageFormat != null)
@@ -7787,9 +7790,20 @@ namespace DOL.GS
         /// </summary>
         /// <param name="money">money value to subtract</param>
         /// <returns>true if successfull, false if player doesn't have enough money</returns>
-        public virtual bool RemoveMoney(long money)
+        public virtual bool RemoveMoney(EMoneySink sink, long money)
         {
-            return RemoveMoney(money, null, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            return RemoveMoney(sink, null, money, null, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        /// <summary>
+        /// Removes money from the player
+        /// </summary>
+        /// <param name="sink">why the money is spent (gold audit log)</param>
+        /// <param name="context">what it was spent on: an item, NPC, player or <see cref="MoneyContext"/></param>
+        /// <param name="money">money value to subtract</param>
+        public virtual bool RemoveMoney(EMoneySink sink, object context, long money)
+        {
+            return RemoveMoney(sink, context, money, null, eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         /// <summary>
@@ -7798,9 +7812,14 @@ namespace DOL.GS
         /// <param name="money">money value to subtract</param>
         /// <param name="messageFormat">null if no message or "text {0} text"</param>
         /// <returns>true if successfull, false if player doesn't have enough money</returns>
-        public virtual bool RemoveMoney(long money, string messageFormat)
+        public virtual bool RemoveMoney(EMoneySink sink, long money, string messageFormat)
         {
-            return RemoveMoney(money, messageFormat, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            return RemoveMoney(sink, null, money, messageFormat, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        public virtual bool RemoveMoney(EMoneySink sink, long money, string messageFormat, eChatType ct, eChatLoc cl)
+        {
+            return RemoveMoney(sink, null, money, messageFormat, ct, cl);
         }
 
         /// <summary>
@@ -7811,12 +7830,14 @@ namespace DOL.GS
         /// <param name="ct">message chat type</param>
         /// <param name="cl">message chat location</param>
         /// <returns>true if successfull, false if player doesn't have enough money</returns>
-        public virtual bool RemoveMoney(long money, string messageFormat, eChatType ct, eChatLoc cl)
+        public virtual bool RemoveMoney(EMoneySink sink, object context, long money, string messageFormat, eChatType ct, eChatLoc cl)
         {
-            if (money > GetCurrentMoney())
+            long moneyBefore = GetCurrentMoney();
+
+            if (money > moneyBefore)
                 return false;
 
-            long newMoney = GetCurrentMoney() - money;
+            long newMoney = moneyBefore - money;
 
             Mithril = Money.GetMithril(newMoney);
             Platinum = Money.GetPlatinum(newMoney);
@@ -7824,6 +7845,7 @@ namespace DOL.GS
             Silver = Money.GetSilver(newMoney);
             Copper = Money.GetCopper(newMoney);
 
+            MoneyAuditService.RecordSpend(this, sink, money, moneyBefore, GetCurrentMoney(), context);
             Out.SendUpdateMoney();
 
             if (messageFormat != null && money != 0)
@@ -15236,7 +15258,7 @@ namespace DOL.GS
                 return false;
             }
 
-            if (respecCost > 0 && !RemoveMoney(respecCost))
+            if (respecCost > 0 && !RemoveMoney(EMoneySink.Respec, "Primary crafting skill", respecCost))
             {
                 failureMessage = "Unable to take the respec fee right now. Please try again.";
                 return false;

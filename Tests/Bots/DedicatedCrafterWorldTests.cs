@@ -39,7 +39,7 @@ public sealed partial class AutonomousBotWorldTests
             Assert.False(party.TrialsEnabled);
             Assert.Equal(Money.GetMoney(0, 100, 0, 0, 0), bot.GetCurrentMoney());
 
-            bot.RemoveMoney(Money.GetMoney(0, 1, 0, 0, 0));
+            bot.RemoveMoney(EMoneySink.Unknown, Money.GetMoney(0, 1, 0, 0, 0));
             string name = bot.Name;
             AutoBotManager.Despawn(party, deactivate: true);
             Assert.True(AutoBotManager.TryRestore(name, out message), message);

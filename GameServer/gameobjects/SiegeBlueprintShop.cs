@@ -84,7 +84,7 @@ namespace DOL.GS
                 return;
             }
 
-            if (!player.RemoveMoney(price, $"You buy a {blueprint.Name} for {Money.GetString(price)}."))
+            if (!player.RemoveMoney(EMoneySink.SiegeBlueprint, price, $"You buy a {blueprint.Name} for {Money.GetString(price)}."))
             {
                 merchant.SayTo(player, "I could not complete that sale.");
                 return;

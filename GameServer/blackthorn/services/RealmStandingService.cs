@@ -1335,7 +1335,7 @@ namespace DOL.GS
                 if (!state.TryGetChoiceRow(realmId, rank, out DBRealmStandingChoice choice))
                     return RealmStandingResult.Fail($"You have not chosen a rank {rank} bonus yet, so there is nothing to change.");
 
-                if (!player.RemoveMoney(cost))
+                if (!player.RemoveMoney(EMoneySink.RealmStanding, cost))
                     return RealmStandingResult.Fail($"Changing your rank {rank} choice costs {Money.GetString(cost)}, which you do not have.");
 
                 InventoryLogging.LogInventoryAction(player, "(realm standing)", eInventoryActionType.Merchant, cost);

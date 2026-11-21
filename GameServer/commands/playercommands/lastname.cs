@@ -146,7 +146,7 @@ namespace DOL.GS.Commands
 			/* Remove money only if your lastname is not blank and is different from the previous one */
             if (player.LastName != string.Empty && player.LastName != NewLastName)
             {
-                player.RemoveMoney(Money.GetMoney(0, 0, LASTNAME_FEE, 0, 0), null);
+                player.RemoveMoney(EMoneySink.LastName, Money.GetMoney(0, 0, LASTNAME_FEE, 0, 0), null);
                 InventoryLogging.LogInventoryAction(player, player.TargetObject, eInventoryActionType.Merchant, LASTNAME_FEE * 10000);
             }
 

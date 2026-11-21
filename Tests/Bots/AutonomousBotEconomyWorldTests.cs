@@ -361,7 +361,7 @@ public sealed partial class AutonomousBotWorldTests
             item = seller.Inventory.AllItems.Single(owned => owned.ObjectId == item.ObjectId);
             Assert.Equal(seller.InternalID, GameServer.Database.FindObjectByKey<DbInventoryItem>(item.ObjectId).OwnerID);
             Assert.True(PlayerMarketService.List(seller, item.ObjectId, 100, out error), error);
-            buyer.RemoveMoney(buyer.GetCurrentMoney());
+            buyer.RemoveMoney(EMoneySink.Unknown, buyer.GetCurrentMoney());
             Assert.False(PlayerMarketService.Buy(buyer, item, 100, out _));
             Assert.Equal(0, buyer.GetCurrentMoney());
             Assert.False(PlayerMarketService.Buy(seller, item, 100, out _));

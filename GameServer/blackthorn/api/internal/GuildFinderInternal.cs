@@ -209,7 +209,7 @@ namespace DOL.GS
 
 				if (onlinePlayer != null)
 				{
-					onlinePlayer.RemoveMoney(cost);
+					onlinePlayer.RemoveMoney(EMoneySink.GuildCreation, guild, cost);
 					onlinePlayer.SaveIntoDatabase();
 				}
 				else
@@ -221,6 +221,7 @@ namespace DOL.GS
 					character.Silver = Money.GetSilver(remainingMoney);
 					character.Copper = Money.GetCopper(remainingMoney);
 					GameServer.Database.SaveObject(character);
+					MoneyAuditService.RecordOffline(character, "out", "GuildCreation", cost, currentMoney, remainingMoney, guild);
 				}
 
 				GuildFinderInternalApi.TryAssignGuildLeader(character, guild, onlinePlayer);
@@ -441,7 +442,7 @@ namespace DOL.GS
 
 					if (onlinePlayer != null)
 					{
-						onlinePlayer.RemoveMoney(cost);
+						onlinePlayer.RemoveMoney(EMoneySink.GuildEmblem, guild, cost);
 						onlinePlayer.SaveIntoDatabase();
 					}
 					else
@@ -453,6 +454,7 @@ namespace DOL.GS
 						character.Silver = Money.GetSilver(remainingMoney);
 						character.Copper = Money.GetCopper(remainingMoney);
 						GameServer.Database.SaveObject(character);
+						MoneyAuditService.RecordOffline(character, "out", "GuildEmblem", cost, currentMoney, remainingMoney, guild);
 					}
 				}
 

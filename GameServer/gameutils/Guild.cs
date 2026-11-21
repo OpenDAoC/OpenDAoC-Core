@@ -5,6 +5,7 @@ using System.Threading;
 using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 using DOL.Language;
 
 namespace DOL.GS
@@ -265,7 +266,7 @@ namespace DOL.GS
 				}
 			}
 
-			if (!player.RemoveMoney(amount))
+			if (!player.RemoveMoney(EMoneySink.GuildBankDeposit, this, amount))
 			{
 				player.Out.SendMessage("You don't have this amount of money !", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 				return;
@@ -280,7 +281,7 @@ namespace DOL.GS
 					guildPlayer.Out.SendMessage(LanguageMgr.GetTranslation(guildPlayer.Client.Account.Language, "Scripts.Player.Guild.DepositsAmount", player.Name, stringAmount), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
 			}
 
-			ChangeBank(newBank, true);
+			ChangeBank(newBank, true, "Deposit", player);
 			InventoryLogging.LogInventoryAction(player, $"(GUILD;{Name})", eInventoryActionType.Other, amount);
 			player.SaveIntoDatabase();
 			return;
@@ -319,35 +320,37 @@ namespace DOL.GS
 					guildPlayer.Out.SendMessage(LanguageMgr.GetTranslation(guildPlayer.Client.Account.Language, "Scripts.Player.Guild.WithdrawsAmount", player.Name, stringAmount), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
 			}
 
-			ChangeBank(newBank, true);
-			player.AddMoney(EMoneySource.GuildBank, amount);
+			ChangeBank(newBank, true, "Withdraw", player);
+			player.AddMoney(EMoneySource.GuildBank, this, amount, null);
 			InventoryLogging.LogInventoryAction($"(GUILD;{Name})", player, eInventoryActionType.Other, amount);
 			player.SaveIntoDatabase();
 			return true;
 		}
 
-		public bool AddToBank(long amount, bool save)
+		public bool AddToBank(long amount, bool save, string reason, GamePlayer actor = null)
 		{
 			if (amount <= 0 || !ValidateBankChangeAmount(amount, out double newBank, out _))
 				return false;
 
-			ChangeBank(newBank, save);
+			ChangeBank(newBank, save, reason, actor);
 			return true;
 		}
 
-		public bool RemoveFromBank(long amount, bool save)
+		public bool RemoveFromBank(long amount, bool save, string reason, GamePlayer actor = null)
 		{
 			if (amount <= 0 || !ValidateBankChangeAmount(-amount, out double newBank, out _))
 				return false;
 
-			ChangeBank(newBank, save);
+			ChangeBank(newBank, save, reason, actor);
 			return true;
 		}
 
-		private void ChangeBank(double newBank, bool save)
+		private void ChangeBank(double newBank, bool save, string reason, GamePlayer actor)
 		{
 			// `newBank` should have been validated by `ValidateChangeBankAmount`.
+			double before = m_DBguild.Bank;
 			m_DBguild.Bank = newBank;
+			MoneyAuditService.RecordGuildBank(this, reason, before, newBank, actor);
 
 			if (save)
 				SaveIntoDatabase();

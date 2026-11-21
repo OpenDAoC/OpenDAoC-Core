@@ -151,7 +151,7 @@ public class Recharger : GameNPC
         if (item.Charges1 < item.MaxCharges1)
             cost += (item.MaxCharges1 - item.Charges1) * Money.GetMoney(0, 0, 10, 0, 0);
 
-        if (!player.RemoveMoney(cost))
+        if (!player.RemoveMoney(EMoneySink.Recharge, item, cost))
         {
             player.Out.SendMessage(
                 LanguageMgr.GetTranslation(player.Client.Account.Language,
@@ -216,7 +216,7 @@ public class Recharger : GameNPC
             cost += CalculateCost(inventoryItem);
         }
 
-        if (!player.RemoveMoney(cost))
+        if (!player.RemoveMoney(EMoneySink.Recharge, "Recharge all", cost))
         {
             SayTo(player,eChatLoc.CL_PopupWindow,
                 LanguageMgr.GetTranslation(player.Client.Account.Language,

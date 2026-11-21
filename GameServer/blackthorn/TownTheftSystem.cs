@@ -404,7 +404,7 @@ namespace Blackthorn.GS
              
             
             // Add money to player
-            player.AddMoney(EMoneySource.Unknown, moneyCount, $"You successfully pickpocketed {Money.GetString(moneyCount)}");
+            player.AddMoney(EMoneySource.Theft, moneyCount, $"You successfully pickpocketed {Money.GetString(moneyCount)}");
              
         }
             
@@ -441,7 +441,7 @@ namespace Blackthorn.GS
             }
             
             // Add money to player (representing item value)
-            player.AddMoney(EMoneySource.Unknown, baseValue, $"You successfully shoplifted items worth {0}");
+            player.AddMoney(EMoneySource.Theft, baseValue, $"You successfully shoplifted items worth {0}");
             
             // Notify player
             player.Out.SendMessage($"You successfully shoplifted items worth {baseValue} coins!", 
@@ -472,7 +472,7 @@ namespace Blackthorn.GS
             }
             
             // Add money to player
-            player.AddMoney(EMoneySource.Unknown, baseValue, $"You successfully burgled valuables worth {0}");
+            player.AddMoney(EMoneySource.Theft, baseValue, $"You successfully burgled valuables worth {0}");
             
             // Notify player
             player.Out.SendMessage($"You successfully burgled valuables worth {baseValue} coins!", 

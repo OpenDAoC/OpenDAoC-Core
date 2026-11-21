@@ -195,7 +195,7 @@ namespace DOL.GS
                         }
                         else
                         {
-                            if (player.RemoveMoney(purchasePrice))
+                            if (player.RemoveMoney(EMoneySink.ConsignmentPurchase, item, purchasePrice))
                             {
                                 InventoryLogging.LogInventoryAction(player, consignmentMerchant, eInventoryActionType.Merchant, purchasePrice);
                                 ChatUtil.SendMerchantMessage(player, "GameMerchant.OnPlayerBuy.Bought", item.GetName(1, false), Money.GetString(purchasePrice));

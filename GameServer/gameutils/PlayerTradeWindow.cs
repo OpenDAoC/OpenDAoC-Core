@@ -438,8 +438,8 @@ namespace DOL.GS
 				object partnerTradeItemsAudit = null;
 
 				//Test if we and our partner have enough money
-				bool enoughMoney        = m_owner.RemoveMoney(TradeMoney);
-				bool partnerEnoughMoney = partner.RemoveMoney(m_partnerWindow.TradeMoney);
+				bool enoughMoney        = m_owner.RemoveMoney(EMoneySink.Trade, partner, TradeMoney);
+				bool partnerEnoughMoney = partner.RemoveMoney(EMoneySink.Trade, m_owner, m_partnerWindow.TradeMoney);
 
 				//Check the preconditions
 				if (!enoughMoney || !partnerEnoughMoney)
@@ -450,7 +450,7 @@ namespace DOL.GS
 						TradeMoney = 0;
                         if (partnerEnoughMoney)
                         {
-                            partner.AddMoney(EMoneySource.Trade, m_partnerWindow.TradeMoney);
+                            partner.AddMoney(EMoneySource.TradeRefund, m_partnerWindow.TradeMoney);
                             InventoryLogging.LogInventoryAction(partner, m_owner, eInventoryActionType.Trade, m_partnerWindow.TradeMoney);
                         }
 
@@ -463,7 +463,7 @@ namespace DOL.GS
 						m_partnerWindow.TradeMoney = 0;
                         if (enoughMoney)
                         {
-                            m_owner.AddMoney(EMoneySource.Trade, TradeMoney);
+                            m_owner.AddMoney(EMoneySource.TradeRefund, TradeMoney);
                             InventoryLogging.LogInventoryAction(m_owner, partner, eInventoryActionType.Trade, TradeMoney);
                         }
 
@@ -551,8 +551,8 @@ namespace DOL.GS
 						TradeUpdate();
 
                         //This was already removed above, needs to be returned to the players on trade failure.
-                        m_owner.AddMoney(EMoneySource.Trade, TradeMoney);
-                        partner.AddMoney(EMoneySource.Trade, m_partnerWindow.TradeMoney);
+                        m_owner.AddMoney(EMoneySource.TradeRefund, TradeMoney);
+                        partner.AddMoney(EMoneySource.TradeRefund, m_partnerWindow.TradeMoney);
 
 						return false;
 					}
@@ -574,8 +574,8 @@ namespace DOL.GS
 						m_owner.Out.SendMessage($"You can only carry {KeepReforgeService.GetFrontierResourceCarryCap(m_owner)} {info.name} at a time.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 						partner.Out.SendMessage($"{m_owner.Name} cannot carry {ownerResourceCount} {info.name}.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 						TradeUpdate();
-						m_owner.AddMoney(EMoneySource.Trade, TradeMoney);
-						partner.AddMoney(EMoneySource.Trade, m_partnerWindow.TradeMoney);
+						m_owner.AddMoney(EMoneySource.TradeRefund, TradeMoney);
+						partner.AddMoney(EMoneySource.TradeRefund, m_partnerWindow.TradeMoney);
 						return false;
 					}
 
@@ -591,8 +591,8 @@ namespace DOL.GS
 						partner.Out.SendMessage($"You can only carry {KeepReforgeService.GetFrontierResourceCarryCap(partner)} {info.name} at a time.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 						m_owner.Out.SendMessage($"{partner.Name} cannot carry {partnerResourceCount} {info.name}.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 						TradeUpdate();
-						m_owner.AddMoney(EMoneySource.Trade, TradeMoney);
-						partner.AddMoney(EMoneySource.Trade, m_partnerWindow.TradeMoney);
+						m_owner.AddMoney(EMoneySource.TradeRefund, TradeMoney);
+						partner.AddMoney(EMoneySource.TradeRefund, m_partnerWindow.TradeMoney);
 						return false;
 					}
 
@@ -747,8 +747,8 @@ namespace DOL.GS
 				if (TradeMoney > 0 || m_partnerWindow.TradeMoney > 0)
 				{
 					//Now add the money
-					m_owner.AddMoney(EMoneySource.Trade, m_partnerWindow.TradeMoney, "You get {0}.");
-					partner.AddMoney(EMoneySource.Trade, TradeMoney, "You get {0}.");
+					m_owner.AddMoney(EMoneySource.Trade, partner, m_partnerWindow.TradeMoney, "You get {0}.");
+					partner.AddMoney(EMoneySource.Trade, m_owner, TradeMoney, "You get {0}.");
                     InventoryLogging.LogInventoryAction(m_owner, partner, eInventoryActionType.Trade, TradeMoney);
                     InventoryLogging.LogInventoryAction(partner, m_owner, eInventoryActionType.Trade, m_partnerWindow.TradeMoney);
 					m_owner.SaveIntoDatabase();

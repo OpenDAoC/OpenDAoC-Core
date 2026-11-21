@@ -448,7 +448,7 @@ namespace DOL.GS
 
 				// Check if player has enough money and subtract the money
 				long moneyBeforePurchase = player.GetCurrentMoney();
-				if (!player.RemoveMoney(totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
+				if (!player.RemoveMoney(EMoneySink.MerchantPurchase, new global::DOL.GS.Services.MoneyContext("Item", template.Id_nb, template.Name, amountToBuy), totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
 				{
 					throw new Exception("Money amount changed while adding items.");
 				}
@@ -532,7 +532,7 @@ namespace DOL.GS
 
 				// Check if player has enough money and subtract the money
 				long moneyBeforePurchase = player.GetCurrentMoney();
-				if (!player.RemoveMoney(totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
+				if (!player.RemoveMoney(EMoneySink.MerchantPurchase, new global::DOL.GS.Services.MoneyContext("Item", template.Id_nb, template.Name, amountToBuy), totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
 				{
 					throw new Exception("Money amount changed while adding items.");
 				}
@@ -603,7 +603,7 @@ namespace DOL.GS
 
 				// Check if player has enough money and subtract the money
 				long moneyBeforePurchase = player.GetCurrentMoney();
-				if (!player.RemoveMoney(totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
+				if (!player.RemoveMoney(EMoneySink.MerchantPurchase, new global::DOL.GS.Services.MoneyContext("Item", template.Id_nb, template.Name, amountToBuy), totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
 				{
 					throw new Exception("Money amount changed while adding items.");
 				}
@@ -970,7 +970,7 @@ namespace DOL.GS
 				string message = $"You buy back {buybackItem.Item.GetName(0, false)} for {Money.GetString(totalValue)}.";
 				
 				long moneyBeforePurchase = player.GetCurrentMoney();
-				if (!player.RemoveMoney(totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
+				if (!player.RemoveMoney(EMoneySink.MerchantPurchase, buybackItem.Item, totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
 				{
 					throw new Exception("Money amount changed while buying back item.");
 				}

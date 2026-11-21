@@ -146,7 +146,7 @@ namespace DOL.GS
 
 
                 // Check if player has enough money and subtract the money
-                if (!player.RemoveMoney(totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
+                if (!player.RemoveMoney(EMoneySink.Teleport, new global::DOL.GS.Services.MoneyContext("Item", template.Id_nb, template.Name, amountToBuy), totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
                 {
                     throw new Exception("Money amount changed while adding items.");
                 }

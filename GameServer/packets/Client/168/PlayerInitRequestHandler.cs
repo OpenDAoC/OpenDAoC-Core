@@ -40,6 +40,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                 updateTempProperties = true;
                 player.EnteredGame = true;
                 player.Notify(GamePlayerEvent.GameEntered, player);
+                DOL.GS.Services.MoneyAuditService.RecordBalance(player, "Login");
                 EffectHelper.RestoreAllEffects(player);
                 checkInstanceLogin = true;
             }

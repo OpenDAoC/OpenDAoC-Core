@@ -86,7 +86,7 @@ namespace DOL.GS.Housing
 				}
 
 			    long totalCost = HouseTemplateMgr.GetLotPrice(DatabaseItem);
-				if (player.RemoveMoney(totalCost, "You just bought this lot for {0}.",
+				if (player.RemoveMoney(EMoneySink.HousePurchase, totalCost, "You just bought this lot for {0}.",
 				                       eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
 				{
                     InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalCost);

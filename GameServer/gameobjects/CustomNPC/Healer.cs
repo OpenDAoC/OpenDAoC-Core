@@ -118,7 +118,7 @@ namespace DOL.GS
             long totalCost = restorePoints * cost; // Total cost to restore full Con lost
             
             // Trigger if player has sufficient money to "donate"
-            if (player.RemoveMoney(totalCost))
+            if (player.RemoveMoney(EMoneySink.Healer, totalCost))
             {
                 InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalCost); // Deduct the cost from the player
                 if (restorePoints == 1)

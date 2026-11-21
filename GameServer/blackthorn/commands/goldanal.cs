@@ -45,7 +45,7 @@ namespace DOL.GS.Commands
             player.TempProperties.SetProperty("IGNORE_IS_WITHIN_RADIUS", true);
             player.TempProperties.SetProperty("IGNORE_SENDMESSAGE", true);
 
-            player.RemoveMoney(player.GetCurrentMoney());
+            player.RemoveMoney(EMoneySink.GMCommand, player.GetCurrentMoney());
             player.Level = 20;
             player.Experience = GamePlayer.GetExperienceAmountForLevel(player.Level);
 

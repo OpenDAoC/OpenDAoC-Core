@@ -119,7 +119,7 @@ namespace DOL.GS
                             long gemPayout = order.TotalEscrowed;
                             if (gemPayout > 0)
                             {
-                                crafter.AddMoney(EMoneySource.Trade, gemPayout);
+                                crafter.AddMoney(EMoneySource.CraftOrder, gemPayout);
                                 InventoryLogging.LogInventoryAction(crafter, crafter, eInventoryActionType.Other, gemPayout);
                             }
 
@@ -258,7 +258,7 @@ namespace DOL.GS
                         long payout = order.TotalEscrowed;
                         if (payout > 0)
                         {
-                            crafter.AddMoney(EMoneySource.Trade, payout);
+                            crafter.AddMoney(EMoneySource.CraftOrder, payout);
                             InventoryLogging.LogInventoryAction(crafter, crafter, eInventoryActionType.Other, payout);
                         }
 

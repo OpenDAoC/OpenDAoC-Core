@@ -201,7 +201,7 @@ namespace DOL.GS
 	            Money.GetString(Fee));
             //player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.Enchanter.Response.YouGive", 
                                     //GetName(0, false, player.Client.Account.Language, this), Money.GetString(Fee)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.RemoveMoney(Fee, null);
+            player.RemoveMoney(EMoneySink.Enchant, item, Fee);
             InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, Fee);
             // Message: {0} says, "There, it is now {1}!"
             ChatUtil.SendSayMessage(player, "GameNPC.Enchanter.Response.NowEnchanted", 

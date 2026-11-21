@@ -112,7 +112,7 @@ namespace DOL.GS
 					message = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.Bought", template.GetName(1, false), Money.GetString(totalValue));
 
 				// Check if player has enough money and subtract the money
-				if (!player.RemoveMoney(totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
+				if (!player.RemoveMoney(EMoneySink.Travel, new global::DOL.GS.Services.MoneyContext("Item", template.Id_nb, template.Name, amountToBuy), totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
 				{
 					throw new Exception("Money amount changed while adding items.");
 				}
@@ -222,7 +222,7 @@ namespace DOL.GS
 				return;
 			}
 
-			if (!player.RemoveMoney(price, $"You buy a flight to your group leader for {Money.GetString(price)}.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
+			if (!player.RemoveMoney(EMoneySink.Travel, price, $"You buy a flight to your group leader for {Money.GetString(price)}.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
 				return;
 
 			GamePlayer leader = player.Group.Leader;

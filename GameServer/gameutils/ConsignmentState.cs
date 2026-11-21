@@ -411,7 +411,7 @@ namespace DOL.GS
                             player.BountyPoints -= purchasePrice;
                             player.Out.SendUpdatePoints();
                         }
-                        else if (player.RemoveMoney(purchasePrice))
+                        else if (player.RemoveMoney(EMoneySink.ConsignmentPurchase, item, purchasePrice))
                         {
                             InventoryLogging.LogInventoryAction(player, merchant, eInventoryActionType.Merchant, purchasePrice);
                             ChatUtil.SendMerchantMessage(player, "GameMerchant.OnPlayerBuy.Bought", item.GetName(1, false), Money.GetString(purchasePrice));

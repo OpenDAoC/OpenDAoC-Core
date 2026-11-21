@@ -374,6 +374,8 @@ namespace DOL.GS
                         realmMoney.Platinum = Money.GetPlatinum(newRealmMoney);
                         realmMoney.Mithril = Money.GetMithril(newRealmMoney);
                         GameServer.Database.SaveObject(realmMoney);
+                        MoneyAuditService.RecordOffline(character, "in", "CraftOrderSharedBalance", amountCopper,
+                            newRealmMoney - amountCopper, newRealmMoney, new MoneyContext("SharedBalance", account.ObjectId, account.Name));
 
                         InventoryLogging.LogInventoryAction(characterName, characterName, eInventoryActionType.Other, amountCopper);
                         return true;
@@ -396,6 +398,7 @@ namespace DOL.GS
             character.Platinum = Money.GetPlatinum(newCharacterMoney);
             character.Mithril = Money.GetMithril(newCharacterMoney);
             GameServer.Database.SaveObject(character);
+            MoneyAuditService.RecordOffline(character, "in", "CraftOrder", amountCopper, newCharacterMoney - amountCopper, newCharacterMoney);
 
             InventoryLogging.LogInventoryAction(characterName, characterName, eInventoryActionType.Other, amountCopper);
             return true;
@@ -406,7 +409,7 @@ namespace DOL.GS
             if (amountCopper <= 0)
                 return;
 
-            player.AddMoney(EMoneySource.Trade, amountCopper);
+            player.AddMoney(EMoneySource.CraftOrder, amountCopper);
             InventoryLogging.LogInventoryAction(player, player, eInventoryActionType.Other, amountCopper);
         }
 

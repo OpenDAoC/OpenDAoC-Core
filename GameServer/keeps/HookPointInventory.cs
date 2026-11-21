@@ -259,7 +259,7 @@ namespace DOL.GS.Keeps
 			{
 				case 1:
 					{
-						if (!player.RemoveMoney(Gold * 100 * 100, "You buy " + this.GetName(1, false) + "."))
+						if (!player.RemoveMoney(EMoneySink.KeepHookpoint, Gold * 100 * 100, "You buy " + this.GetName(1, false) + "."))
 						{
 							player.Out.SendMessage("You dont have enough money!", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 							return;
@@ -329,7 +329,7 @@ namespace DOL.GS.Keeps
 				switch (payType)
 				{
 					case 1:
-						player.AddMoney(EMoneySource.Unknown, (long)Gold * 100 * 100);
+						player.AddMoney(EMoneySource.KeepRefund, (long)Gold * 100 * 100);
 						InventoryLogging.LogInventoryAction("(keep)", player, eInventoryActionType.Merchant, Gold * 10000);
 						break;
 					case 2:

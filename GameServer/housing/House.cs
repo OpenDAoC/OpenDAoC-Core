@@ -1190,7 +1190,7 @@ namespace DOL.GS.Housing
                     price += item.Price;
             }
 
-            if (!player.RemoveMoney(price))
+            if (!player.RemoveMoney(EMoneySink.HouseUpgrade, price))
             {
                 InventoryLogging.LogInventoryAction(player, $"(HOUSE;{HouseNumber})", eInventoryActionType.Merchant, price);
                 ChatUtil.SendMerchantMessage(player, "House.Edit.NotEnoughMoney", null);

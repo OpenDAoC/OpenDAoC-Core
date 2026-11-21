@@ -136,7 +136,7 @@ namespace DOL.GS.Commands
             long raceMoney = player.GetCurrentMoney();
 
             player.Emote(eEmote.StagFrenzy);
-            player.AddMoney(EMoneySource.Unknown, sharedMoney);
+            player.AddMoney(EMoneySource.SharedBalanceMerge, sharedMoney);
             player.CompleteRaceTo50Mode();
             player.Out.SendMessage(
                 $"Race complete! {Money.GetString(raceMoney)} has been transferred to your shared account balance.",

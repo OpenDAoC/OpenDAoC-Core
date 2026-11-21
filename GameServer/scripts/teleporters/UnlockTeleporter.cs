@@ -1484,14 +1484,14 @@ namespace DOL.GS.Scripts
                         else
                         {
                             // Charge normal price for subsequent visits
-                            player.RemoveMoney(100); // 1 silver = 100 copper
+                            player.RemoveMoney(EMoneySink.Teleport, 100); // 1 silver = 100 copper
                             player.Out.SendMessage($"You have been charged 1 silver for the teleport.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         }
                     }
                     else
                     {
                         var teleportPrice = GetSilverCostForLocation(btp, destination.TeleportID);
-                        player.RemoveMoney(teleportPrice * 100);
+                        player.RemoveMoney(EMoneySink.Teleport, teleportPrice * 100);
                         player.Out.SendMessage($"You have been charged {teleportPrice} silver for the teleport.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     }
                 }

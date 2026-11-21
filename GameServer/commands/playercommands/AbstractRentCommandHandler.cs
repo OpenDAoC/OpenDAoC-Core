@@ -210,12 +210,12 @@ namespace DOL.GS.Commands
 
         protected override bool TryChargePlayer(GamePlayer player, long amount, long copper)
         {
-            return player.RemoveMoney(copper);
+            return player.RemoveMoney(EMoneySink.HouseRent, copper);
         }
 
         protected override bool TryChargeGuild(Guild guild, long amount, long copper)
         {
-            return guild.RemoveFromBank(copper, false);
+            return guild.RemoveFromBank(copper, false, "HouseRent");
         }
 
         protected override string GetGuildAnnouncement(GamePlayer player, long amount)

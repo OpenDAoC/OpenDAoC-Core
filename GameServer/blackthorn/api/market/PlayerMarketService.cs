@@ -58,7 +58,7 @@ namespace DOL.GS
                 Text = item.Name, ItemID = item.ObjectId, Money = 0, SentTime = DateTime.UtcNow };
             DBMail proceeds = new() { OwnerID = sellerId, SenderID = buyer.InternalID, Title = "Market sale",
                 Text = item.Name, Money = item.SellPrice, SentTime = DateTime.UtcNow };
-            if (!buyer.RemoveMoney(price)) { error = "Cannot remove money"; return false; }
+            if (!buyer.RemoveMoney(EMoneySink.MarketPurchase, item, price)) { error = "Cannot remove money"; return false; }
             item.OwnerID = buyer.InternalID + "-mail";
             item.SlotPosition = 0;
             item.Dirty = true;
@@ -81,7 +81,7 @@ namespace DOL.GS
                 if (buyerMail) GameServer.Database.DeleteObject(purchase);
                 item.OwnerID = oldOwner; item.SlotPosition = oldSlot; item.Dirty = true;
                 if (sql == null) GameServer.Database.SaveObject(item);
-                buyer.AddMoney(EMoneySource.Trade, price);
+                buyer.AddMoney(EMoneySource.MarketRefund, item, price, null);
                 error = "Purchase could not be saved"; return false;
             }
             MarketCache.RemoveItem(searched);

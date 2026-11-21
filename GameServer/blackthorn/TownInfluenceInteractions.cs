@@ -159,7 +159,7 @@ namespace Blackthorn.GS
                 player.Out.SendMessage("You received a small gift.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
-            player.AddMoney(EMoneySource.Unknown, money);
+            player.AddMoney(EMoneySource.TownGift, money);
         }
 
         /// <summary>

@@ -109,7 +109,7 @@ namespace DOL.GS.Scripts
         {
             if (response == 1)
             {
-                if (!player.RemoveMoney(amount * 100 * 100,
+                if (!player.RemoveMoney(EMoneySink.Bounty, amount * 100 * 100,
                         $"You have posted a Bounty Hunt on {killerPlayer.Name} for {amount} gold."))
                 {
                     player.Out.SendMessage("You dont have enough money!", eChatType.CT_Merchant,
