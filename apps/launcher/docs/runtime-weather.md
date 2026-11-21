@@ -210,11 +210,15 @@ byte 14 the region's fog bank level (0..255), byte 15 the storm's lightning seed
   a storm: clear 16000, 60: 8900, 80: 6500, 100: 4000, 120: 1700 units, measured 2026-11-20. Past
   100 the fog closes in on everything, so blizzards and random storms stop at 100.) One storm over the whole region (east edge + 20000, width region + 40000, speed 1),
   no lightning, snow bit set. Random storms stay away from an hour before until the end.
-  No blizzard in the frontiers (Zone.IsRvR; they share the realm's region): players there are sent
+  `blizzard_region_rarity` (default `241:2`) keeps only every Nth slot of a region: Hibernia gets
+  a blizzard half as often (6..8 h apart); the slot index decides, so it stays restart-proof.
+  The frontier shares the realm's region and gets the blizzard too (until 2026-11-21 it stayed
+  clear). No blizzard in the zones of `blizzard_clear_zones` (default 104, Muspelheim: snow lay
+  on its lava) (WeatherManager.StaysClear): players there are sent
   clear weather with the snow bit set and no storm, which tells the client to melt settled snow in
   about 3 s (it otherwise melts over 4 minutes). Crossing the border re-sends at once
   (GamePlayer.OnZoneChanged); the 10 s tick catches anything else. Blizzard messages go only to
-  players outside the frontier. The client sets the sky objects' climate (+0x48) to 20 while
+  players outside those zones. The client sets the sky objects' climate (+0x48) to 20 while
   the snow bit is on and puts the zone's own back after, so the game itself snows (flakes, settled
   snow, haze) in rain zones. Clients without the launcher see the zone's own storm (rain).
   Players: `/forecast`. GM: `/weather blizzard [now|skip]`.

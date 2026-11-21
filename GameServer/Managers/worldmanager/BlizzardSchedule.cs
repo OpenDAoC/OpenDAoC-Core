@@ -8,6 +8,7 @@ namespace DOL.GS
 	/// Lane n of N starts n/N of a period later than lane 0, so realms take turns.
 	/// Each blizzard's start is jittered by up to a quarter of (max - min) either
 	/// way, which keeps any two in a row between min and max apart.
+	/// A lane can keep only every Nth slot (rarer blizzards in one realm).
 	/// </summary>
 	public sealed class BlizzardSchedule
 	{
@@ -31,13 +32,16 @@ namespace DOL.GS
 		public TimeSpan MaxInterval { get; }
 		public TimeSpan Duration { get; }
 		public ulong Seed { get; }
+		private readonly int[] _everyNth;
 
 		private TimeSpan Period => TimeSpan.FromTicks((MinInterval.Ticks + MaxInterval.Ticks) / 2);
 		private long Spread => (MaxInterval.Ticks - MinInterval.Ticks) / 4;
 
-		public BlizzardSchedule(int laneCount, int minMinutes, int maxMinutes, int durationMinutes, ulong seed = 0x426C697A7A617264UL)
+		public BlizzardSchedule(int laneCount, int minMinutes, int maxMinutes, int durationMinutes, ulong seed = 0x426C697A7A617264UL,
+			int[] everyNth = null)
 		{
 			LaneCount = Math.Max(1, laneCount);
+			_everyNth = everyNth ?? Array.Empty<int>();
 			var min = Math.Max(30, minMinutes);
 			var max = Math.Max(min, maxMinutes);
 			MinInterval = TimeSpan.FromMinutes(min);
@@ -55,12 +59,27 @@ namespace DOL.GS
 			return new Slot(lane, index, start, start + Duration);
 		}
 
+		/// <summary>1 for every slot, 2 for every other one, ...</summary>
+		public int EveryNth(int lane)
+		{
+			return lane >= 0 && lane < _everyNth.Length ? Math.Max(1, _everyNth[lane]) : 1;
+		}
+
+		/// <summary>Whether this lane has a blizzard in this slot.</summary>
+		public bool Kept(int lane, long index)
+		{
+			var n = EveryNth(lane);
+			return n <= 1 || ((index % n) + n) % n == 0;
+		}
+
 		/// <summary>The blizzard going on at this moment, or whose warning has begun.</summary>
 		public Slot? Current(int lane, DateTime utc)
 		{
 			var guess = IndexNear(lane, utc);
 			for (var k = guess - 1; k <= guess + 1; k++)
 			{
+				if (!Kept(lane, k))
+					continue;
 				var slot = SlotAt(lane, k);
 				if (utc >= slot.StartUtc - WarningTime && utc < slot.EndUtc)
 					return slot;
@@ -73,6 +92,8 @@ namespace DOL.GS
 		{
 			for (var k = IndexNear(lane, utc) - 1; ; k++)
 			{
+				if (!Kept(lane, k))
+					continue;
 				var slot = SlotAt(lane, k);
 				if (slot.StartUtc > utc)
 					return slot;

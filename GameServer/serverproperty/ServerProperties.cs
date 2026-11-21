@@ -968,8 +968,14 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("world", "blizzard_duration", "How long a blizzard lasts (minutes, real time): build-up, peak and taper.", 45)]
 		public static int BLIZZARD_DURATION;
 
-		[ServerProperty("world", "blizzard_regions", "Regions that get scheduled blizzards, comma separated; each gets its own staggered schedule. RvR zones in them stay clear.", "239,240,241")]
+		[ServerProperty("world", "blizzard_regions", "Regions that get scheduled blizzards, comma separated; each gets its own staggered schedule (frontier zones in them too; see blizzard_clear_zones).", "239,240,241")]
 		public static string BLIZZARD_REGIONS;
+
+		[ServerProperty("world", "blizzard_clear_zones", "Zones that stay clear during a blizzard, comma separated zone IDs (104 Muspelheim: snow must not lie on lava).", "104")]
+		public static string BLIZZARD_CLEAR_ZONES;
+
+		[ServerProperty("world", "blizzard_region_rarity", "Regions with fewer blizzards, comma separated region:N (only every Nth of its scheduled blizzards happens). 241:2 = Hibernia half as often.", "241:2")]
+		public static string BLIZZARD_REGION_RARITY;
 
 		[ServerProperty("world", "autobot_max", "Most autonomous bots (/autobot) in the world at once. Each is a full player object ticked on the game loop.", 5000)]
 		public static int AUTOBOT_MAX;

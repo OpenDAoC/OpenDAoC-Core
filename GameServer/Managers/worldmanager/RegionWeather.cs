@@ -77,7 +77,7 @@ namespace DOL.GS
 
 		/// <summary>
 		/// A scheduled blizzard, not a random storm: random storms leave it alone, and
-		/// players in RvR zones are sent clear weather.
+		/// players in blizzard_clear_zones (Muspelheim) are sent clear weather.
 		/// </summary>
 		public bool Scheduled { get; set; }
 

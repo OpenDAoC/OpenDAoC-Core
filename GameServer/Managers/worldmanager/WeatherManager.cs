@@ -205,7 +205,7 @@ namespace DOL.GS
 			public long? Started;
 			public BlizzardSchedule.Slot? Forced;
 			public readonly HashSet<long> Skipped = new();
-			public readonly Dictionary<GamePlayer, bool> SentRvR = new();
+			public readonly Dictionary<GamePlayer, bool> SentClear = new();
 		}
 
 		private readonly Dictionary<ushort, BlizzardState> _blizzards = new();
@@ -216,15 +216,28 @@ namespace DOL.GS
 		private (BlizzardSchedule schedule, ushort[] regions) BlizzardConfig()
 		{
 			var text = ServerProperties.Properties.BLIZZARD_REGIONS ?? string.Empty;
+			var rarity = ServerProperties.Properties.BLIZZARD_REGION_RARITY ?? string.Empty;
 			var key = string.Join("|", text, ServerProperties.Properties.BLIZZARD_INTERVAL_MIN,
-				ServerProperties.Properties.BLIZZARD_INTERVAL_MAX, ServerProperties.Properties.BLIZZARD_DURATION);
+				ServerProperties.Properties.BLIZZARD_INTERVAL_MAX, ServerProperties.Properties.BLIZZARD_DURATION, rarity);
 			var config = _blizzardConfig;
 			if (config.key != key)
 			{
 				var regions = text.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries)
 					.Select(x => ushort.TryParse(x, out var id) ? id : (ushort)0).Where(id => id != 0).Distinct().ToArray();
+				// region:N pairs: that region keeps only every Nth of its blizzards.
+				var every = new int[regions.Length];
+				foreach (var pair in rarity.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+				{
+					var parts = pair.Split(':');
+					if (parts.Length == 2 && ushort.TryParse(parts[0], out var region) && int.TryParse(parts[1], out var n))
+					{
+						var lane = Array.IndexOf(regions, region);
+						if (lane >= 0)
+							every[lane] = Math.Max(1, n);
+					}
+				}
 				config = (key, new BlizzardSchedule(regions.Length, ServerProperties.Properties.BLIZZARD_INTERVAL_MIN,
-					ServerProperties.Properties.BLIZZARD_INTERVAL_MAX, ServerProperties.Properties.BLIZZARD_DURATION), regions);
+					ServerProperties.Properties.BLIZZARD_INTERVAL_MAX, ServerProperties.Properties.BLIZZARD_DURATION, everyNth: every), regions);
 				_blizzardConfig = config;
 			}
 			return (config.schedule, config.regions);
@@ -240,9 +253,33 @@ namespace DOL.GS
 			}
 		}
 
-		private static bool IsRvR(GamePlayer player)
+		private static string _clearZonesText;
+		private static HashSet<ushort> _clearZones = new();
+
+		/// <summary>
+		/// Zones a blizzard never reaches: blizzard_clear_zones (Muspelheim: snow must not lie
+		/// on its lava). The frontier gets the blizzard like the rest of the realm.
+		/// </summary>
+		public static bool StaysClear(Zone zone)
 		{
-			return player.CurrentZone?.IsRvR == true;
+			if (zone == null)
+				return false;
+			var text = ServerProperties.Properties.BLIZZARD_CLEAR_ZONES ?? string.Empty;
+			if (!ReferenceEquals(text, _clearZonesText))
+			{
+				var ids = new HashSet<ushort>();
+				foreach (var part in text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+					if (ushort.TryParse(part, out var id))
+						ids.Add(id);
+				_clearZones = ids;
+				_clearZonesText = text;
+			}
+			return _clearZones.Contains(zone.ID);
+		}
+
+		private static bool StaysClear(GamePlayer player)
+		{
+			return StaysClear(player.CurrentZone);
 		}
 
 		/// <summary>The realm's name for messages ("over Albion").</summary>
@@ -429,7 +466,7 @@ namespace DOL.GS
 						w.Scheduled = true;
 					});
 					lock (_lock)
-						state.SentRvR.Clear();
+						state.SentClear.Clear();
 					if (state.Started != slot.Value.Index)
 					{
 						state.Started = slot.Value.Index;
@@ -444,7 +481,7 @@ namespace DOL.GS
 					foreach (var player in weather.Region.Objects.OfType<GamePlayer>())
 						SendWeatherUpdate(weather, player);
 				}
-				ResendAtFrontier(weather, state);
+				ResendAtClearZones(weather, state);
 				return;
 			}
 
@@ -457,51 +494,51 @@ namespace DOL.GS
 			}
 			lock (_lock)
 			{
-				state.SentRvR.Clear();
+				state.SentClear.Clear();
 				if (state.Forced is { } forced && now >= forced.EndUtc)
 					state.Forced = null;
 			}
 		}
 
-		/// <summary>Players crossing into or out of an RvR zone get the weather of where they now are.</summary>
-		private void ResendAtFrontier(RegionWeather weather, BlizzardState state)
+		/// <summary>Players crossing into or out of a zone that stays clear (Muspelheim) get the weather of where they now are.</summary>
+		private void ResendAtClearZones(RegionWeather weather, BlizzardState state)
 		{
 			var players = weather.Region.Objects.OfType<GamePlayer>().ToHashSet();
 			var changed = new List<GamePlayer>();
 			lock (_lock)
 			{
-				foreach (var gone in state.SentRvR.Keys.Where(p => !players.Contains(p)).ToList())
-					state.SentRvR.Remove(gone);
+				foreach (var gone in state.SentClear.Keys.Where(p => !players.Contains(p)).ToList())
+					state.SentClear.Remove(gone);
 				foreach (var player in players)
 				{
-					var rvr = IsRvR(player);
+					var clear = StaysClear(player);
 					// First sight: ChangeWeather or OnPlayerEnter already sent this player the right weather.
-					if (state.SentRvR.TryGetValue(player, out var sent) && sent != rvr)
+					if (state.SentClear.TryGetValue(player, out var sent) && sent != clear)
 						changed.Add(player);
-					state.SentRvR[player] = rvr;
+					state.SentClear[player] = clear;
 				}
 			}
 			foreach (var player in changed)
 				SendWeatherUpdate(weather, player);
 		}
 
-		/// <summary>Blizzard news, for players outside the frontier (it never snows there).</summary>
+		/// <summary>Blizzard news, for players outside the clear zones (it never snows there).</summary>
 		private static void Tell(RegionWeather weather, string message)
 		{
 			foreach (var player in weather.Region.Objects.OfType<GamePlayer>())
-				if (!IsRvR(player))
+				if (!StaysClear(player))
 					player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 		}
 
 		/// <summary>
-		/// A player crossed a zone border inside a region with a blizzard: into or out of the
-		/// frontier, they get that side's weather at once (not at the next 10 s tick).
+		/// A player crossed a zone border inside a region with a blizzard: into or out of a
+		/// clear zone (Muspelheim), they get that side's weather at once (not at the next 10 s tick).
 		/// </summary>
 		public void OnPlayerZoneChanged(GamePlayer player, Zone oldZone, Zone newZone)
 		{
 			if (player == null || newZone?.ZoneRegion == null || oldZone?.ZoneRegion != newZone.ZoneRegion)
 				return;
-			if (oldZone.IsRvR == newZone.IsRvR)
+			if (StaysClear(oldZone) == StaysClear(newZone))
 				return;
 			var weather = this[newZone.ZoneRegion.ID];
 			if (weather == null || !weather.Scheduled)
@@ -510,7 +547,7 @@ namespace DOL.GS
 			lock (_lock)
 			{
 				if (_blizzards.TryGetValue(newZone.ZoneRegion.ID, out state))
-					state.SentRvR[player] = newZone.IsRvR;
+					state.SentClear[player] = StaysClear(newZone);
 			}
 			SendWeatherUpdate(weather, player);
 		}
@@ -669,9 +706,10 @@ namespace DOL.GS
 			if (player == null || player.ObjectState != GameObject.eObjectState.Active)
 				return;
 			
-			// Blizzards stop at the frontier: RvR zones in the region stay clear. The snow bit
+			// Blizzards stop at blizzard_clear_zones (Muspelheim's lava): those zones in the
+			// region stay clear; the frontier gets the blizzard. The snow bit
 			// with no storm tells the launcher's client to melt settled snow at once there.
-			if (weather.Scheduled && IsRvR(player))
+			if (weather.Scheduled && StaysClear(player))
 				player.Out.SendWeather(0, 0, 0, 0, 0, (ushort)((weather.Fog << 8) | 0x80));
 			else if (weather.StartTime == 0)
 				player.Out.SendWeather(0, 0, 0, 0, 0, (ushort)(weather.Fog << 8));

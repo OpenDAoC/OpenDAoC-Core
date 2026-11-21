@@ -29,6 +29,35 @@ public sealed class BlizzardScheduleTests
     }
 
     [Test]
+    public void ARareLaneKeepsEveryOtherBlizzard()
+    {
+        // Hibernia (lane 2) at 241:2: six to eight hours apart, the others unchanged.
+        var rare = new BlizzardSchedule(3, 180, 240, 45, everyNth: new[] { 1, 1, 2 });
+        var plain = Default();
+        var slot = rare.Next(2, From);
+        for (var i = 0; i < 500; i++)
+        {
+            var next = rare.Next(2, slot.StartUtc);
+            Assert.That((next.StartUtc - slot.StartUtc).TotalMinutes, Is.InRange(360, 480));
+            Assert.That(next.Index - slot.Index, Is.EqualTo(2));
+            slot = next;
+        }
+        Assert.That(rare.Next(0, From), Is.EqualTo(plain.Next(0, From)));
+        Assert.That(rare.Next(1, From), Is.EqualTo(plain.Next(1, From)));
+    }
+
+    [Test]
+    public void ASkippedSlotHasNoCurrentBlizzard()
+    {
+        var rare = new BlizzardSchedule(3, 180, 240, 45, everyNth: new[] { 1, 1, 2 });
+        var kept = rare.Next(2, From);
+        var skipped = rare.SlotAt(2, kept.Index + 1);
+        Assert.That(rare.Current(2, kept.StartUtc + TimeSpan.FromMinutes(20)), Is.EqualTo(kept));
+        Assert.That(rare.Current(2, skipped.StartUtc + TimeSpan.FromMinutes(20)), Is.Null);
+        Assert.That(Default().Current(2, skipped.StartUtc + TimeSpan.FromMinutes(20)), Is.EqualTo(skipped));
+    }
+
+    [Test]
     public void RealmsTakeTurns()
     {
         var schedule = Default();
