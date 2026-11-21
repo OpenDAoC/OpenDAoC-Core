@@ -1470,6 +1470,7 @@ namespace DOL.GS
 
 			// Players are saved and gone; write the exploration discoveries still queued.
 			ExplorationStorageService.ShutdownWriter(TimeSpan.FromSeconds(30));
+			MapFog.MapFogStorage.Shutdown(TimeSpan.FromSeconds(15));
 			RealmStandingService.ShutdownSaveWriter(TimeSpan.FromSeconds(30));
 
 			// Drain audit events after gameplay, disconnect, and save cleanup have completed.

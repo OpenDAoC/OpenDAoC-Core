@@ -90,6 +90,14 @@ namespace DOL.GS
                 return new { success = false, error = "dismount required" };
             }
 
+            // An area is discovered only inside its own radius. Older launchers asked for it from anywhere in
+            // its map fog polygon, which can span most of a zone; the map fog is a separate grid now.
+            int radius = npc.Brain is NPCAreaBrain areaBrain ? areaBrain.AggroRange : 0;
+            if (radius <= 0 || npc.GetDistanceTo(player) > radius + 100)
+            {
+                return new { success = false, alreadyDiscovered = false, error = "not inside the area" };
+            }
+
             npc.OnEnterArea(player);
 
             // Entry can refuse credit (for example below level 2 or with no writable store).

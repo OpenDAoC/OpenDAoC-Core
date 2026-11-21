@@ -488,6 +488,24 @@ export const getExplorationPolygons = async (
   return await httpPost(`map/exploration-polygons`, { zoneId });
 };
 
+export interface MapFogResponse {
+  success: boolean;
+  error?: string;
+  zoneId?: number;
+  dungeon?: boolean;
+  gridSize?: number;
+  zoneWidth?: number;
+  zoneHeight?: number;
+  revealRadius?: number;
+  /** Base64 of the 128 x 128 reveal bits, layout in btui/map/mapFog.ts. */
+  cells?: string;
+  enabled?: boolean;
+}
+
+export const getMapFog = async (zoneId: number): Promise<MapFogResponse> => {
+  return await httpPost(`map/fog`, { zoneId });
+};
+
 export const discoverArea = async (
   npcId: string,
 ): Promise<{ success: boolean; alreadyDiscovered?: boolean }> => {

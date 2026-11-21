@@ -1,14 +1,19 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { ExplorationPolygon, discoverArea } from "../api/player";
+import { ExplorationPolygon } from "../api/player";
 import { MapZone } from "../../models/MapZone";
 import {
   EXPLORATION_POLYGONS_CACHE_CLEARED_EVENT,
   getCachedExplorationPolygons,
   isPlayerNotReadyResponse,
-  loadDiscoveredIds,
-  pointInPolygon,
-  saveDiscoveredIds,
 } from "./exploration";
+import {
+  MapFogState,
+  fetchMapFog,
+  fogCellIndex,
+  mergeFogCells,
+  stampFog,
+} from "./mapFog";
+import MapFogLayer, { FogRect } from "./MapFogLayer";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
@@ -16,6 +21,7 @@ import { MessageType } from "../../websockets/MessageType";
 const MAP_PX = 588;
 const ZONE_UNITS = 65536;
 const POLYGON_FETCH_RETRY_MS = 3000;
+const FOG_FETCH_RETRY_MS = 3000;
 const CATCH_UP_FETCH_COOLDOWN_MS = 2000;
 export const BTMAP_PLAYER_POSITION_EVENT = "btmap-player-position";
 
@@ -213,63 +219,38 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
 }) => {
   const { playerInfo } = usePlayerInfo();
   const [polygons, setPolygons] = useState<ExplorationPolygon[]>([]);
-  const [polygonsLoadedForZone, setPolygonsLoadedForZone] = useState<
-    number | undefined
-  >(undefined);
   const [hoveredPolygon, setHoveredPolygon] =
     useState<HoveredPolygonState | null>(null);
   const hoveredPolygonRef = useRef<ExplorationPolygon | null>(null);
-  const discoveringRef = useRef<object | null>(null);
-  const discoveryRetryAfterRef = useRef<Map<string, number>>(new Map());
   const hideTooltipTimeoutRef = useRef<number | null>(null);
-  // Tracks locally-confirmed discoveries keyed by zoneId so stale server
-  // responses can't un-discover polygons even after switching zones and back.
-  // Populated from localStorage on first access so discoveries survive restarts.
-  const localDiscoveredIds = useRef<Map<number, Set<string>>>(new Map());
-  const getLocalIds = (zoneId: number): Set<string> => {
-    if (!localDiscoveredIds.current.has(zoneId))
-      localDiscoveredIds.current.set(
-        zoneId,
-        loadDiscoveredIds(zoneId, playerInfo?.name),
-      );
-    return localDiscoveredIds.current.get(zoneId)!;
-  };
-  const addLocalId = (zoneId: number, npcId: string): void => {
-    const ids = getLocalIds(zoneId);
-    ids.add(npcId);
-    saveDiscoveredIds(zoneId, ids, playerInfo?.name);
-  };
-  // Tracks which zone the component is currently showing - used to discard
-  // fetchPolygons responses that arrive after the player switched zones.
+  // The zone the overlay is showing; late replies for another zone are dropped.
   const currentZoneRef = useRef<number | undefined>(undefined);
-  // Tracks which zone the currently-loaded polygons belong to. Reset to
-  // undefined on every zone change so the discovery effect can't run against
-  // stale polygons from the previous zone (stale-closure race condition).
-  const polygonsZoneRef = useRef<number | undefined>(undefined);
   const polygonFetchesRef = useRef<Map<number, Promise<void>>>(new Map());
   const polygonsByZoneRef = useRef<Map<number, ExplorationPolygon[]>>(
     new Map(),
   );
-  const polygonsRef = useRef<ExplorationPolygon[]>([]);
-  useEffect(() => {
-    localDiscoveredIds.current.clear();
-    discoveryRetryAfterRef.current.clear();
-    discoveringRef.current = null;
-  }, [playerInfo?.name]);
+  const polygonRetryRef = useRef<number | null>(null);
 
-  // Latest player position, tagged with the zone it belongs to, so polygon
-  // loads and map re-opens can run the discovery check without waiting for the
-  // player to move again.
+  // Fog of war. The server keeps the reveal grid; while the map is open the
+  // launcher predicts new reveals from the player position with the same rule,
+  // so the fog clears as you walk without any traffic, and the grid is only
+  // fetched when a zone is shown.
+  const [fog, setFog] = useState<MapFogState | null>(null);
+  const [fogVersion, setFogVersion] = useState(0);
+  const [fogUnavailable, setFogUnavailable] = useState(false);
+  const fogRef = useRef<MapFogState | null>(null);
+  const fogByZoneRef = useRef<Map<number, MapFogState>>(new Map());
+  const fogFetchesRef = useRef<Map<number, Promise<void>>>(new Map());
+  const fogRetryRef = useRef<number | null>(null);
+  const lastCellRef = useRef<{ zoneId: number; cell: number } | null>(null);
+  const lastCatchUpFetchRef = useRef(0);
+
   const playerPositionRef = useRef<{
     zoneId: number;
     x: number;
     y: number;
   } | null>(null);
-  const retryTimeoutRef = useRef<number | null>(null);
-  const lastCatchUpFetchRef = useRef(0);
-  const monsterComposition = hoveredPolygon?.polygon?.tooltip?.monsters
-    ? getMonsterComposition(hoveredPolygon.polygon.tooltip.monsters)
-    : null;
+
   const hoverColor = getPolygonHoverColor();
   const highlightedPolygonIdSet = useMemo(
     () => new Set(highlightedPolygonIds),
@@ -334,80 +315,96 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     dispatchAreaHover(polygon);
   };
 
-  // Discovers the area the player is standing in. Safe to call from anywhere:
-  // it no-ops unless both the loaded polygons and the last known player position
-  // belong to `zoneId`, so it can be fired whenever new information arrives
-  // (polygons loaded, player moved, map re-opened) instead of only on movement.
-  const runDiscoveryCheck = (zoneId: number): void => {
-    if (discoveringRef.current) return;
-    if (polygonsZoneRef.current !== zoneId) return;
+  // ------------------------------------------------------------ fog
 
+  /** Reveals around the player, as the server does, when they enter a new cell. */
+  const predictReveal = (): void => {
+    const state = fogRef.current;
     const position = playerPositionRef.current;
-    if (!position || position.zoneId !== zoneId) return;
-
-    const entered = polygonsRef.current.find(
-      (p) =>
-        !p.discovered &&
-        (discoveryRetryAfterRef.current.get(p.npcId) ?? 0) <= Date.now() &&
-        pointInPolygon(position.x, position.y, p.points),
+    if (!state || !state.enabled || !position) return;
+    if (position.zoneId !== state.zoneId) return;
+    const cell = fogCellIndex(
+      position.x,
+      position.y,
+      state.zoneWidth,
+      state.zoneHeight,
     );
-    if (!entered) return;
+    const last = lastCellRef.current;
+    if (
+      cell < 0 ||
+      (last && last.zoneId === state.zoneId && last.cell === cell)
+    )
+      return;
+    lastCellRef.current = { zoneId: state.zoneId, cell };
+    if (
+      stampFog(
+        state.cells,
+        cell,
+        state.zoneWidth,
+        state.zoneHeight,
+        state.revealRadius,
+      )
+    )
+      setFogVersion((v) => v + 1);
+  };
 
-    const request = {};
-    discoveringRef.current = request;
-    // A rejected request must remain fogged and must not immediately retry in a loop.
-    discoveryRetryAfterRef.current.set(
-      entered.npcId,
-      Date.now() + POLYGON_FETCH_RETRY_MS,
-    );
-    discoverArea(entered.npcId)
-      .then(async (result) => {
-        if (discoveringRef.current !== request || !result.success) return;
-        addLocalId(zoneId, entered.npcId);
-        setPolygons((prev) => {
-          const next = prev.map((p) =>
-            p.npcId === entered.npcId ? { ...p, discovered: true } : p,
-          );
-          polygonsRef.current = next;
-          return next;
-        });
-        await fetchPolygons(zoneId, { force: true });
-        if (discoveringRef.current !== request) return;
-        discoveringRef.current = null;
-        // Claim overlapping areas only after the previous claim was confirmed.
-        runDiscoveryCheck(zoneId);
+  const showFog = (state: MapFogState | null) => {
+    fogRef.current = state;
+    lastCellRef.current = null;
+    setFog(state);
+    setFogVersion((v) => v + 1);
+    predictReveal();
+  };
+
+  const scheduleFogRetry = (zoneId: number): void => {
+    if (fogRetryRef.current != null) return;
+    fogRetryRef.current = window.setTimeout(() => {
+      fogRetryRef.current = null;
+      if (currentZoneRef.current === zoneId) loadFog(zoneId);
+    }, FOG_FETCH_RETRY_MS);
+  };
+
+  const loadFog = (zoneId: number): Promise<void> => {
+    const inFlight = fogFetchesRef.current.get(zoneId);
+    if (inFlight) return inFlight;
+
+    const request = fetchMapFog(zoneId)
+      .then((result) => {
+        if (currentZoneRef.current !== zoneId) return;
+        if (result === "dungeon") {
+          setFogUnavailable(true);
+          showFog(null);
+          return;
+        }
+        if (!result) {
+          scheduleFogRetry(zoneId);
+          return;
+        }
+        // Keep reveals predicted while the reply was on its way.
+        const known = fogByZoneRef.current.get(zoneId);
+        if (known) mergeFogCells(result.cells, known.cells);
+        fogByZoneRef.current.set(zoneId, result);
+        setFogUnavailable(!result.enabled);
+        showFog(result);
       })
       .catch((error) => {
-        console.error("[Map] Failed to discover exploration area", error);
+        console.error(`[Map] Failed to load map fog for zone ${zoneId}`, error);
+        scheduleFogRetry(zoneId);
       })
       .finally(() => {
-        if (discoveringRef.current === request) discoveringRef.current = null;
+        if (fogFetchesRef.current.get(zoneId) === request)
+          fogFetchesRef.current.delete(zoneId);
       });
+    fogFetchesRef.current.set(zoneId, request);
+    return request;
   };
 
-  // Showing the map is a catch-up point: the initial load may have failed, or
-  // the player may have moved into an undiscovered area while the window was
-  // hidden, both of which leave fog sitting over their own position.
-  const catchUpOnDiscoveries = (): void => {
-    const zoneId = currentZoneRef.current;
-    if (zoneId == null) return;
+  // ------------------------------------------------------------ hover areas
 
-    runDiscoveryCheck(zoneId);
-
-    // Showing a window can raise both signals, so only one of them refreshes.
-    const now = Date.now();
-    if (now - lastCatchUpFetchRef.current < CATCH_UP_FETCH_COOLDOWN_MS) return;
-    lastCatchUpFetchRef.current = now;
-    fetchPolygons(zoneId, { force: true });
-  };
-
-  // A failed load leaves the zone fully fogged with no polygons to check
-  // against, so keep retrying until the zone changes or a load succeeds.
-  const scheduleFetchRetry = (zoneId: number): void => {
-    if (retryTimeoutRef.current != null) return;
-
-    retryTimeoutRef.current = window.setTimeout(() => {
-      retryTimeoutRef.current = null;
+  const schedulePolygonRetry = (zoneId: number): void => {
+    if (polygonRetryRef.current != null) return;
+    polygonRetryRef.current = window.setTimeout(() => {
+      polygonRetryRef.current = null;
       if (currentZoneRef.current !== zoneId) return;
       fetchPolygons(zoneId, { force: true });
     }, POLYGON_FETCH_RETRY_MS);
@@ -418,167 +415,128 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     options?: { force?: boolean },
   ): Promise<void> => {
     const inFlight = polygonFetchesRef.current.get(zoneId);
-    if (inFlight) {
-      return inFlight;
-    }
+    if (inFlight) return inFlight;
 
     const request = getCachedExplorationPolygons(zoneId, options)
       .then((data) => {
-        // Discard if player has already switched to a different zone
         if (currentZoneRef.current !== zoneId) return;
-        // Asked before the player existed. Marking the zone loaded here would
-        // read as "no fog in this zone" and end the asking for good, leaving
-        // the zone unfogged for the rest of the session.
         if (isPlayerNotReadyResponse(data)) {
-          scheduleFetchRetry(zoneId);
+          schedulePolygonRetry(zoneId);
           return;
         }
-        // Zone has no fog-of-war data - mark as loaded with zero polygons so
-        // the overlay is not shown.
-        if (!data?.success) {
-          setPolygonsLoadedForZone(zoneId);
-          polygonsZoneRef.current = zoneId;
-          return;
-        }
-        const ids = getLocalIds(zoneId);
-        const merged = (data.polygons ?? []).map((p) => ({
-          ...p,
-          discovered: p.discovered || ids.has(p.npcId),
-        }));
-        polygonsByZoneRef.current.set(zoneId, merged);
-        polygonsRef.current = merged;
-        setPolygons(merged);
-        setPolygonsLoadedForZone(zoneId);
-        polygonsZoneRef.current = zoneId;
-
-        // The player is often already standing in an undiscovered polygon when
-        // the polygons land - on login, after a teleport, or when the map is
-        // re-opened - with no movement update to trigger the check.
-        runDiscoveryCheck(zoneId);
+        const next = data?.success ? (data.polygons ?? []) : [];
+        polygonsByZoneRef.current.set(zoneId, next);
+        setPolygons(next);
       })
       .catch((error) => {
         console.error(
           `[Map] Failed to load exploration polygons for zone ${zoneId}`,
           error,
         );
-        scheduleFetchRetry(zoneId);
+        schedulePolygonRetry(zoneId);
       })
       .finally(() => {
-        if (polygonFetchesRef.current.get(zoneId) === request) {
+        if (polygonFetchesRef.current.get(zoneId) === request)
           polygonFetchesRef.current.delete(zoneId);
-        }
       });
 
     polygonFetchesRef.current.set(zoneId, request);
     return request;
   };
 
+  // ------------------------------------------------------------ lifecycle
+
+  const showZone = (zoneId: number, force: boolean) => {
+    currentZoneRef.current = zoneId;
+    hideTooltip();
+    const cachedFog = fogByZoneRef.current.get(zoneId) ?? null;
+    setFogUnavailable(cachedFog ? !cachedFog.enabled : false);
+    showFog(cachedFog);
+    setPolygons(polygonsByZoneRef.current.get(zoneId) ?? []);
+    loadFog(zoneId);
+    fetchPolygons(zoneId, force ? { force: true } : undefined);
+  };
+
   useEffect(() => {
     if (!currentMap) return;
-
     if (currentMap.ZoneType === "dungeon") {
       currentZoneRef.current = currentMap.ZoneID;
-      discoveringRef.current = null;
-      polygonsZoneRef.current = currentMap.ZoneID;
-      polygonFetchesRef.current.delete(currentMap.ZoneID);
       hideTooltip();
       setPolygons([]);
-      setPolygonsLoadedForZone(currentMap.ZoneID);
+      showFog(null);
       return;
     }
-
-    currentZoneRef.current = currentMap.ZoneID;
-    // Do NOT reset localDiscoveredIds here - the per-zone Map persists across
-    // zone switches so coming back to a zone still has confirmed-discovery
-    // protection against stale server responses.
-    discoveringRef.current = null; // cancel any in-flight discovery lock
-    polygonsZoneRef.current = undefined; // mark polygons as stale until new zone loads
-    hideTooltip();
-    // Seed from cache immediately so there is no blank-fog flash on zone switch.
-    const cachedPolygons = polygonsByZoneRef.current.get(currentMap.ZoneID);
-    if (cachedPolygons && cachedPolygons.length > 0) {
-      const ids = getLocalIds(currentMap.ZoneID);
-      const withLocal = cachedPolygons.map((p) => ({
-        ...p,
-        discovered: p.discovered || ids.has(p.npcId),
-      }));
-      polygonsRef.current = withLocal;
-      setPolygons(withLocal);
-      setPolygonsLoadedForZone(currentMap.ZoneID);
-      polygonsZoneRef.current = currentMap.ZoneID;
-      runDiscoveryCheck(currentMap.ZoneID);
-    } else {
-      polygonsRef.current = [];
-      setPolygonsLoadedForZone(undefined);
-      setPolygons([]);
-    }
-    // Always fetch fresh - picks up server-side changes and updates the cache.
-    fetchPolygons(currentMap.ZoneID);
+    showZone(currentMap.ZoneID, false);
   }, [currentMap?.ZoneID, currentMap?.ZoneType]);
+
+  // Another character: everything cached belongs to the old one.
+  const playerNameRef = useRef(playerInfo?.name);
+  useEffect(() => {
+    if (playerNameRef.current === playerInfo?.name) return;
+    playerNameRef.current = playerInfo?.name;
+    fogByZoneRef.current.clear();
+    fogFetchesRef.current.clear();
+    if (currentMap && currentMap.ZoneType !== "dungeon")
+      showZone(currentMap.ZoneID, true);
+  }, [playerInfo?.name]);
 
   useEffect(() => {
     const handleCacheCleared = () => {
-      discoveringRef.current = null;
-      discoveryRetryAfterRef.current.clear();
-      currentZoneRef.current = undefined;
-      polygonsZoneRef.current = undefined;
-      localDiscoveredIds.current.clear();
       polygonFetchesRef.current.clear();
       polygonsByZoneRef.current.clear();
-      polygonsRef.current = [];
+      fogFetchesRef.current.clear();
+      fogByZoneRef.current.clear();
       hideTooltip();
       setPolygons([]);
-      setPolygonsLoadedForZone(undefined);
-
-      // A character switch fires this event without necessarily changing
-      // currentMap.ZoneID (the new character can be in the same zone), so the
-      // zone-keyed effect below won't re-run on its own to refetch. Without
-      // this, the cleared state above leaves the map fully fogged until the
-      // player navigates to another zone and back.
-      if (currentMap && currentMap.ZoneType !== "dungeon") {
-        currentZoneRef.current = currentMap.ZoneID;
-        fetchPolygons(currentMap.ZoneID, { force: true });
-      }
+      if (currentMap && currentMap.ZoneType !== "dungeon")
+        showZone(currentMap.ZoneID, true);
     };
 
     window.addEventListener(
       EXPLORATION_POLYGONS_CACHE_CLEARED_EVENT,
       handleCacheCleared,
     );
-    return () => {
+    return () =>
       window.removeEventListener(
         EXPLORATION_POLYGONS_CACHE_CLEARED_EVENT,
         handleCacheCleared,
       );
-    };
   }, [currentMap]);
+
+  // Showing the window is when the server's grid may be ahead of ours: the
+  // player walked around with the map closed.
+  const catchUp = (): void => {
+    const zoneId = currentZoneRef.current;
+    if (zoneId == null || isDungeonZone) return;
+    const now = Date.now();
+    if (now - lastCatchUpFetchRef.current < CATCH_UP_FETCH_COOLDOWN_MS) return;
+    lastCatchUpFetchRef.current = now;
+    loadFog(zoneId);
+    fetchPolygons(zoneId, { force: true });
+  };
 
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.hidden) return;
-      catchUpOnDiscoveries();
+      if (!document.hidden) catchUp();
     };
-
     document.addEventListener("visibilitychange", handleVisibilityChange);
     return () =>
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-  }, []);
+  }, [isDungeonZone]);
 
   // The game can raise an already-visible window from Rust, which produces no
   // visibility transition of its own.
   useListen("force_show", (payload: any) => {
     if (payload?.payload?.url !== window.location.pathname) return;
-    catchUpOnDiscoveries();
+    catchUp();
   });
 
   useEffect(() => {
     return () => {
-      discoveringRef.current = null;
       clearHideTooltipTimeout();
-      if (retryTimeoutRef.current != null) {
-        window.clearTimeout(retryTimeoutRef.current);
-        retryTimeoutRef.current = null;
-      }
+      if (polygonRetryRef.current != null)
+        window.clearTimeout(polygonRetryRef.current);
+      if (fogRetryRef.current != null) window.clearTimeout(fogRetryRef.current);
     };
   }, []);
 
@@ -595,23 +553,16 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   useEffect(() => {
     const handlePlayerPosition = (event: Event) => {
       const detail = (
-        event as CustomEvent<{
-          zoneId?: number;
-          x?: number;
-          y?: number;
-        }>
+        event as CustomEvent<{ zoneId?: number; x?: number; y?: number }>
       ).detail;
-      const zoneId = detail?.zoneId;
-      const x = detail?.x;
-      const y = detail?.y;
-      if (zoneId == null || x == null || y == null) {
+      if (detail?.zoneId == null || detail.x == null || detail.y == null)
         return;
-      }
-
-      // Recorded even when the map is showing another zone so the check can run
-      // as soon as the player's own zone is displayed again.
-      playerPositionRef.current = { zoneId, x, y };
-      runDiscoveryCheck(zoneId);
+      playerPositionRef.current = {
+        zoneId: detail.zoneId,
+        x: detail.x,
+        y: detail.y,
+      };
+      predictReveal();
     };
 
     window.addEventListener(BTMAP_PLAYER_POSITION_EVENT, handlePlayerPosition);
@@ -620,79 +571,59 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
         BTMAP_PLAYER_POSITION_EVENT,
         handlePlayerPosition,
       );
-  }, [playerInfo?.name]);
+  }, []);
 
-  const maskId = `fog-mask-${currentMap?.ZoneID ?? "none"}`;
+  const zoneWidth = fog?.zoneWidth ?? playerZoneWidth;
+  const zoneHeight = fog?.zoneHeight ?? playerZoneHeight;
+  const fogRect = useMemo<FogRect>(() => {
+    const w = zoneWidth && zoneWidth > 0 ? zoneWidth : ZONE_UNITS;
+    const h = zoneHeight && zoneHeight > 0 ? zoneHeight : ZONE_UNITS;
+    const args = [
+      currentMap,
+      zoneWidth,
+      zoneHeight,
+      playerMapAreaX,
+      playerMapAreaY,
+      playerMapAreaWidth,
+      playerMapAreaHeight,
+    ] as const;
+    const a = gameToPixel(0, 0, ...args);
+    const b = gameToPixel(w, h, ...args);
+    return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
+  }, [
+    currentMap,
+    zoneWidth,
+    zoneHeight,
+    playerMapAreaX,
+    playerMapAreaY,
+    playerMapAreaWidth,
+    playerMapAreaHeight,
+  ]);
 
-  const discoveredPolygons = useMemo(
-    () => polygons.filter((p) => p.discovered),
-    [polygons],
-  );
+  const toSvgPoints = (points: { x: number; y: number }[]) =>
+    polygonToSvgPoints(
+      points,
+      currentMap,
+      playerZoneWidth,
+      playerZoneHeight,
+      playerMapAreaX,
+      playerMapAreaY,
+      playerMapAreaWidth,
+      playerMapAreaHeight,
+    );
 
   if (!currentMap) return null;
   if (isDungeonZone) return null;
-  if (polygonsLoadedForZone === currentMap.ZoneID && polygons.length === 0)
-    return null;
-
-  // The fog SVG is padded beyond the map bounds so CSS blur doesn't eat into
-  // the visible area. The blur feathers the fog edge without touching map content.
-  const PAD = 24;
-  const TOTAL = MAP_PX + PAD * 2;
 
   return (
     <>
-      {/* Blurred fog layer - soft edges between discovered / undiscovered */}
-      <svg
-        viewBox={`${-PAD} ${-PAD} ${TOTAL} ${TOTAL}`}
-        width={TOTAL}
-        height={TOTAL}
-        style={{
-          position: "absolute",
-          top: -PAD,
-          left: -PAD,
-          pointerEvents: "none",
-          zIndex: 80,
-          filter: "blur(14px)",
-        }}
-      >
-        <defs>
-          <mask
-            id={maskId}
-            maskUnits="userSpaceOnUse"
-            x={-PAD}
-            y={-PAD}
-            width={TOTAL}
-            height={TOTAL}
-          >
-            {/* White = fog opaque; black = reveals map */}
-            <rect x={-PAD} y={-PAD} width={TOTAL} height={TOTAL} fill="white" />
-            {discoveredPolygons.map((poly, i) => (
-              <polygon
-                key={i}
-                points={polygonToSvgPoints(
-                  poly.points,
-                  currentMap,
-                  playerZoneWidth,
-                  playerZoneHeight,
-                  playerMapAreaX,
-                  playerMapAreaY,
-                  playerMapAreaWidth,
-                  playerMapAreaHeight,
-                )}
-                fill="black"
-              />
-            ))}
-          </mask>
-        </defs>
-        <rect
-          x={-PAD}
-          y={-PAD}
-          width={TOTAL}
-          height={TOTAL}
-          fill="rgba(0,0,0,0.8)"
-          mask={`url(#${maskId})`}
+      {!fogUnavailable && (
+        <MapFogLayer
+          cells={fog?.zoneId === currentMap.ZoneID ? fog.cells : null}
+          version={fogVersion}
+          rect={fogRect}
         />
-      </svg>
+      )}
 
       <svg
         width={MAP_PX}
@@ -705,57 +636,12 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
           zIndex: 81,
         }}
       >
-        <defs>
-          <filter
-            id="polygon-border-soften"
-            x="-5%"
-            y="-5%"
-            width="110%"
-            height="110%"
-          >
-            <feGaussianBlur stdDeviation="0.65" />
-          </filter>
-        </defs>
-        {polygons.map((poly, i) => (
-          <polygon
-            key={`border-${i}`}
-            points={polygonToSvgPoints(
-              poly.points,
-              currentMap,
-              playerZoneWidth,
-              playerZoneHeight,
-              playerMapAreaX,
-              playerMapAreaY,
-              playerMapAreaWidth,
-              playerMapAreaHeight,
-            )}
-            fill="none"
-            filter="url(#polygon-border-soften)"
-            stroke={
-              poly.discovered
-                ? "rgba(255,255,255,0.03)"
-                : "rgba(255,255,255,0.02)"
-            }
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-        ))}
         {polygons
           .filter((poly) => highlightedPolygonIdSet.has(poly.npcId))
           .map((poly) => (
             <polygon
               key={`named-highlight-${poly.npcId}`}
-              points={polygonToSvgPoints(
-                poly.points,
-                currentMap,
-                playerZoneWidth,
-                playerZoneHeight,
-                playerMapAreaX,
-                playerMapAreaY,
-                playerMapAreaWidth,
-                playerMapAreaHeight,
-              )}
+              points={toSvgPoints(poly.points)}
               fill="rgba(220, 58, 58, 0.2)"
               stroke="rgba(255, 84, 84, 0.98)"
               strokeWidth="2.4"
@@ -766,16 +652,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
           ))}
         {hoveredPolygon?.polygon && (
           <polygon
-            points={polygonToSvgPoints(
-              hoveredPolygon.polygon.points,
-              currentMap,
-              playerZoneWidth,
-              playerZoneHeight,
-              playerMapAreaX,
-              playerMapAreaY,
-              playerMapAreaWidth,
-              playerMapAreaHeight,
-            )}
+            points={toSvgPoints(hoveredPolygon.polygon.points)}
             fill={hoverColor.fill}
             stroke={hoverColor.stroke}
             strokeWidth="1.6"
@@ -800,16 +677,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
         {polygons.map((poly, i) => (
           <polygon
             key={`hover-${poly.npcId}-${i}`}
-            points={polygonToSvgPoints(
-              poly.points,
-              currentMap,
-              playerZoneWidth,
-              playerZoneHeight,
-              playerMapAreaX,
-              playerMapAreaY,
-              playerMapAreaWidth,
-              playerMapAreaHeight,
-            )}
+            points={toSvgPoints(poly.points)}
             fill="rgba(255,255,255,0.01)"
             stroke="none"
             style={{ pointerEvents: "all" }}

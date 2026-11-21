@@ -585,6 +585,74 @@ namespace DOL.GS
             return FindPolygonIndex(zoneCache, x, y);
         }
 
+        /// <summary>
+        /// Map fog cells (see MapFog.MapFogGrid) covered by the polygons this player had discovered under
+        /// the old polygon fog, per overworld zone. Used once to carry the old reveal over to the grid.
+        /// </summary>
+        internal static List<(ushort ZoneId, List<int> Cells)> GetDiscoveredPolygonFogCells(IReadOnlySet<string> explored)
+        {
+            var result = new List<(ushort, List<int>)>();
+            if (explored == null || explored.Count == 0)
+            {
+                return result;
+            }
+
+            var zoneIds = new HashSet<ushort>();
+            foreach (ExplorationAreaControllerNPC area in ExplorationAreaControllerNPC.Areas.ToArray())
+            {
+                if (area?.CurrentZone != null && explored.Contains(area.InternalID))
+                {
+                    zoneIds.Add(area.CurrentZone.ID);
+                }
+            }
+
+            ExplorationZonePolygonCacheEntry[] zoneCaches = zoneIds.Select(GetOrBuildZonePolygonCache).ToArray();
+            int grid = MapFog.MapFogGrid.GridSize;
+            foreach (ExplorationZonePolygonCacheEntry zoneCache in zoneCaches)
+            {
+                Zone zone = WorldMgr.GetZone(zoneCache.ZoneId);
+                if (zone == null || zone.IsDungeon || zone.Width <= 0 || zone.Height <= 0)
+                {
+                    continue;
+                }
+
+                double cellW = zone.Width / (double)grid;
+                double cellH = zone.Height / (double)grid;
+                List<int> cells = null;
+                foreach (ExplorationPolygonDefinition polygon in zoneCache.Polygons)
+                {
+                    if (!explored.Contains(polygon.NpcId))
+                    {
+                        continue;
+                    }
+
+                    int cx0 = Math.Max(0, (int)(polygon.MinX / cellW));
+                    int cx1 = Math.Min(grid - 1, (int)(polygon.MaxX / cellW));
+                    int cy0 = Math.Max(0, (int)(polygon.MinY / cellH));
+                    int cy1 = Math.Min(grid - 1, (int)(polygon.MaxY / cellH));
+                    for (int cy = cy0; cy <= cy1; cy++)
+                    {
+                        for (int cx = cx0; cx <= cx1; cx++)
+                        {
+                            int x = (int)((cx + 0.5) * cellW);
+                            int y = (int)((cy + 0.5) * cellH);
+                            if (ContainsPoint(polygon, x, y))
+                            {
+                                (cells ??= new List<int>()).Add(cy * grid + cx);
+                            }
+                        }
+                    }
+                }
+
+                if (cells != null)
+                {
+                    result.Add((zoneCache.ZoneId, cells));
+                }
+            }
+
+            return result;
+        }
+
         /// <summary>The polygon containing a zone relative point, or null when the point falls in none.</summary>
         internal static ExplorationPolygonDefinition FindPolygon(ushort zoneId, int x, int y)
         {
