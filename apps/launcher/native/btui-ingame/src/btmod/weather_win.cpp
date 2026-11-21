@@ -131,6 +131,7 @@ struct Frame
     float wet{};     // how wet the ground is, 0..~1.2
     float splash{};  // rain hitting the ground, 0..1
     float snow_cover{};  // snow settled on the ground, 0..1
+    bool plates{};       // name plates marked in the stencil (see d3d_queue::SetPlateMarks)
     float indoor{};  // 0 outdoors .. 1 under a roof
     float sun[3]{};  // toward the sun
     float sun_colour[3]{};
@@ -1195,6 +1196,7 @@ IDirect3DTexture9* MakeNoiseTexture(IDirect3DDevice9* device)
 constexpr char kFogShader[] = R"(
 sampler depth_map : register(s0);
 sampler noise_map : register(s1);
+sampler figure_map : register(s2); // green 0 on name plates (see DrawFigureMask)
 float4 proj : register(c0);       // 1/_11, 1/_22, _33, _43
 float4 right : register(c1);      // view right in the world, the far plane
 float4 up : register(c2);
@@ -1208,6 +1210,7 @@ float4 axis1 : register(c9);      // horizontal axes, noise scale
 float4 axis2 : register(c10);
 float4 eye : register(c11);
 float4 drift : register(c12);
+float4 plates : register(c13);    // 1 when the figure map holds this frame's plates
 float4 main(float2 uv : TEXCOORD0) : COLOR
 {
     float z = tex2D(depth_map, uv).r;
@@ -1233,6 +1236,8 @@ float4 main(float2 uv : TEXCOORD0) : COLOR
     // storm) shows no edge against the sky.
     float edge = sky ? 0 : smoothstep(right.w * 0.85, right.w * 0.99, full);
     t *= 1 - edge;
+    // Names are read, not seen through the weather: no fog over a plate.
+    t = lerp(t, 1, (1 - tex2D(figure_map, uv).g) * plates.x);
     // Brighter toward the sun: a tight core and a wide soft lobe, kept below
     // white so thick fog still shows shape (and the shafts) near the sun.
     float toward = saturate(dot(ray, sun.xyz));
@@ -1308,7 +1313,7 @@ void DrawFog(IDirect3DDevice9* device, const Frame& f, const View& view, const D
     }
     if (state.fog_shader == nullptr || state.noise == nullptr) return;
     const float drift = f.time;
-    const float c[13][4] = {
+    const float c[14][4] = {
         {1.0f / f.projection._11, 1.0f / f.projection._22, f.projection._33, f.projection._43},
         {view.right.x, view.right.y, view.right.z, far_plane},
         {view.up.x, view.up.y, view.up.z, 0.0f},
@@ -1323,6 +1328,7 @@ void DrawFog(IDirect3DDevice9* device, const Frame& f, const View& view, const D
         {view.eye.x, view.eye.y, view.eye.z, 0.0f},
         {std::fmod(drift * 0.004f, 1.0f), std::fmod(drift * 0.0013f, 1.0f), std::fmod(drift * -0.007f, 1.0f),
             std::fmod(drift * 0.003f, 1.0f)},
+        {f.plates && state.figure_mask_ready ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f},
     };
     device->SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
     device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
@@ -1335,21 +1341,26 @@ void DrawFog(IDirect3DDevice9* device, const Frame& f, const View& view, const D
     device->SetSamplerState(1, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
     device->SetSamplerState(1, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
     device->SetSamplerState(1, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+    device->SetTexture(2, state.figure_mask_ready ? state.figure_mask : nullptr);
+    SetPointSampler(device, 2);
     device->SetPixelShader(state.fog_shader);
-    device->SetPixelShaderConstantF(0, &c[0][0], 13);
+    device->SetPixelShaderConstantF(0, &c[0][0], 14);
     DrawScreenQuad(device, static_cast<float>(target.Width), static_cast<float>(target.Height), 0xFFFFFFFFU);
     device->SetPixelShader(nullptr);
     device->SetTexture(0, nullptr);
     device->SetTexture(1, nullptr);
+    device->SetTexture(2, nullptr);
     device->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
 }
 
 // ---- figure mask -------------------------------------------------------------
 
 // Figures (characters, creatures) set a stencil bit while they draw (see
-// d3d_queue::SetFigureMarks). Turned into a texture here, while the depth
-// buffer is still bound, so the ground pass can leave cloaks and armour alone;
-// then the bit is cleared for the next frame.
+// d3d_queue::SetFigureMarks), name plates another (SetPlateMarks). Turned
+// into a texture here, while the depth buffer is still bound: red is 0 on
+// figures and plates (the ground pass leaves cloaks, armour and names
+// alone), green is 0 on plates (no fog over a name). Then the bits are
+// cleared for the next frame.
 void DrawFigureMask(IDirect3DDevice9* device, const D3DSURFACE_DESC& target, const D3DVIEWPORT9& viewport)
 {
     DeviceState& state = g_device_state;
@@ -1387,8 +1398,6 @@ void DrawFigureMask(IDirect3DDevice9* device, const D3DSURFACE_DESC& target, con
     device->SetRenderState(D3DRS_STENCILENABLE, TRUE);
     device->SetRenderState(D3DRS_TWOSIDEDSTENCILMODE, FALSE);
     device->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_EQUAL);
-    device->SetRenderState(D3DRS_STENCILREF, d3d_queue::kFigureStencil);
-    device->SetRenderState(D3DRS_STENCILMASK, d3d_queue::kFigureStencil);
     device->SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_KEEP);
     device->SetRenderState(D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
     device->SetRenderState(D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
@@ -1398,7 +1407,15 @@ void DrawFigureMask(IDirect3DDevice9* device, const D3DSURFACE_DESC& target, con
     device->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
     device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
     device->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+    device->SetRenderState(D3DRS_STENCILREF, d3d_queue::kFigureStencil);
+    device->SetRenderState(D3DRS_STENCILMASK, d3d_queue::kFigureStencil);
+    device->SetRenderState(D3DRS_COLORWRITEENABLE, D3DCOLORWRITEENABLE_RED);
     DrawScreenQuad(device, static_cast<float>(target.Width), static_cast<float>(target.Height), 0xFF000000U);
+    device->SetRenderState(D3DRS_STENCILREF, d3d_queue::kPlateStencil);
+    device->SetRenderState(D3DRS_STENCILMASK, d3d_queue::kPlateStencil);
+    device->SetRenderState(D3DRS_COLORWRITEENABLE, D3DCOLORWRITEENABLE_RED | D3DCOLORWRITEENABLE_GREEN);
+    DrawScreenQuad(device, static_cast<float>(target.Width), static_cast<float>(target.Height), 0xFF000000U);
+    device->SetRenderState(D3DRS_COLORWRITEENABLE, 0xF);
     device->SetRenderState(D3DRS_STENCILENABLE, FALSE);
     device->Clear(0, nullptr, D3DCLEAR_STENCIL, 0, 1.0f, 0);
     device->SetRenderTarget(0, back);
@@ -2065,7 +2082,7 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
     if (depth_ready)
     {
         ++g_count_fog;
-        if ((f.wet > 0.01f || f.snow_cover > 0.01f) && g_settings.figures) DrawFigureMask(device, target, viewport);
+        if (((f.wet > 0.01f || f.snow_cover > 0.01f) && g_settings.figures) || f.plates) DrawFigureMask(device, target, viewport);
         else state.figure_mask_ready = false;
         // A texture can't be read while it is the bound depth buffer.
         device->SetDepthStencilSurface(nullptr);
@@ -2345,14 +2362,15 @@ void __cdecl BeforeUiScene()
         int blocks = 0;
         float rms = 0.0f, peak = 0.0f;
         audio::Stats(&blocks, &rms, &peak);
-        wchar_t counts[200];
+        wchar_t counts[320];
         swprintf_s(counts, L"debug passes: ui %d (world set %d) present %d tags %d drawn %d fog %d not-back-buffer %d no-depth %d",
             g_count_ui.exchange(0), g_count_ui_world.exchange(0), g_count_present.exchange(0), g_count_tags.exchange(0), g_count_drawn.exchange(0),
             g_count_fog.exchange(0), g_count_not_back.exchange(0), g_count_no_depth.exchange(0));
         LogLine(counts);
-        std::uint32_t depth_draws = 0, depth_triangles = 0;
-        d3d_queue::BlendDepthStats(&depth_draws, &depth_triangles);
-        swprintf_s(counts, L"debug blended draws given depth: %u (%u triangles)", depth_draws, depth_triangles);
+        std::uint32_t depth_draws = 0, depth_triangles = 0, plate_draws = 0, not_plates = 0;
+        d3d_queue::BlendDepthStats(&depth_draws, &depth_triangles, &plate_draws, &not_plates);
+        swprintf_s(counts, L"debug blended draws given depth: %u (%u triangles); name plate draws marked: %u (%u not facing the camera)",
+            depth_draws, depth_triangles, plate_draws, not_plates);
         LogLine(counts);
         swprintf_s(counts, L"debug shafts: %d passes, sun on screen at %.2f %.2f, strength %.2f; wet %d passes at %.2f, snow cover %.2f", g_count_shafts.exchange(0), g_shaft_u, g_shaft_v, g_shaft_strength, g_count_wet.exchange(0), g_wet, g_snow_cover);
         LogLine(counts);
@@ -2419,6 +2437,8 @@ void __cdecl BeforeUiScene()
     if (!active)
     {
         d3d_queue::SetBlendDepth(false);
+        d3d_queue::SetFigureMarks(false);
+        d3d_queue::SetPlateMarks(false);
         return;
     }
     D3DMATRIX view{}, projection{};
@@ -2550,7 +2570,11 @@ void __cdecl BeforeUiScene()
     // Blended draws that write no depth (terrain where zones meet, name
     // plates) give it, so the fog doesn't see sky through them.
     d3d_queue::SetBlendDepth(f.fog_density > 0.005f && s.blend_depth);
-    d3d_queue::SetFigureMarks(s.figures && (s.wet * g_wet > 0.01f || s.cover * g_snow_cover > 0.01f));
+    const bool ground = s.wet * g_wet > 0.01f || s.cover * g_snow_cover > 0.01f;
+    d3d_queue::SetFigureMarks(s.figures && ground);
+    // Name plates stay out of the fog and off the snow: marked whenever either is drawn.
+    f.plates = s.figures && (ground || (f.fog_density > 0.005f && s.blend_depth));
+    d3d_queue::SetPlateMarks(f.plates);
     {
         // Visibility (95% hidden) of the haze: ~88000 units in the mist, 5000 to
         // 9000 in a storm. Banks: ~4000 units at their floor, thinning over a

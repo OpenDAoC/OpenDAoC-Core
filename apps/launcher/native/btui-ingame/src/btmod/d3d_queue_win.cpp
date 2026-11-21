@@ -464,6 +464,29 @@ HRESULT __stdcall SetTexture(Device* device, DWORD stage, IDirect3DBaseTexture9*
     return D3D_OK;
 }
 
+// The game's current world and view transforms (name plate test).
+D3DMATRIX g_track_world{};
+D3DMATRIX g_track_view{};
+
+// True when the draw being made faces the camera exactly: world x view keeps
+// each axis on one axis of the view (any order, any scale). Name plates are
+// billboards; a glow plane on the ground is not.
+bool FacesCamera()
+{
+    const float* const w = &g_track_world._11;
+    const float* const v = &g_track_view._11;
+    for (int i = 0; i < 3; ++i)
+    {
+        float row[3];
+        for (int j = 0; j < 3; ++j) row[j] = w[i * 4] * v[j] + w[i * 4 + 1] * v[4 + j] + w[i * 4 + 2] * v[8 + j];
+        const float length2 = row[0] * row[0] + row[1] * row[1] + row[2] * row[2];
+        const float biggest = std::max({row[0] * row[0], row[1] * row[1], row[2] * row[2]});
+        // Within about 4 degrees.
+        if (length2 <= 0.0f || biggest < 0.995f * length2) return false;
+    }
+    return true;
+}
+
 // The scene camera from a view matrix. The UI sets a view near the origin.
 void NoteView(const D3DMATRIX& m)
 {
@@ -503,7 +526,12 @@ void MultiplyInPlace(float* a, const float* b)
 
 HRESULT __stdcall SetTransform(Device* device, D3DTRANSFORMSTATETYPE state, const D3DMATRIX* matrix)
 {
-    if (state == D3DTS_VIEW) NoteView(*matrix);
+    if (state == D3DTS_VIEW)
+    {
+        NoteView(*matrix);
+        g_track_view = *matrix;
+    }
+    if (state == D3DTS_WORLD) g_track_world = *matrix;
     if (state == D3DTS_PROJECTION)
     {
         g_current_projection = *matrix;
@@ -994,6 +1022,59 @@ void EndFigureMark(Device* device)
     EmitStateTag(device, kRestoreStencilTag);
 }
 
+// Plate marks: name plates (see RigidDrawHook) are drawn a second time into
+// the stencil only. They used to get depth like other blended draws: then
+// the fog greyed them by their own distance, any plate the figure test
+// missed was frosted by the snow pass (white boxes, a grain over the
+// letters), and a plate drawn after a nearer one lost the letters where
+// the two overlapped.
+bool g_plate_marks{};
+std::uint32_t g_plate_draws{};
+std::uint32_t g_plate_away{};
+bool WantsPlateMark()
+{
+    if (!g_plate_marks || g_in_plate == 0 || !OnPrimaryTarget() || g_track_render[D3DRS_ZWRITEENABLE] == TRUE) return false;
+    // Plates are billboards. A shaderless part of a figure that doesn't face
+    // the camera is something else: the glow a book NPC casts on the ground.
+    if (!FacesCamera())
+    {
+        ++g_plate_away;
+        return false;
+    }
+    // Not a glow (additive), and only where the plate can be hidden by the world.
+    const bool additive = g_track_render[D3DRS_ALPHABLENDENABLE] == TRUE &&
+        (g_track_render[D3DRS_DESTBLEND] == D3DBLEND_ONE || g_track_render[D3DRS_DESTBLEND] == D3DBLEND_DESTALPHA);
+    const std::uint32_t ztest = g_track_render[D3DRS_ZENABLE];
+    return !additive && ztest != kUnknown && ztest != D3DZB_FALSE;
+}
+
+void BeginPlateMark(Device* device)
+{
+    EmitStateTag(device, kSaveStencilTag);
+    RawSet(device, D3DRS_STENCILENABLE, TRUE);
+    RawSet(device, D3DRS_TWOSIDEDSTENCILMODE, FALSE);
+    RawSet(device, D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
+    RawSet(device, D3DRS_STENCILPASS, D3DSTENCILOP_REPLACE);
+    RawSet(device, D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
+    RawSet(device, D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
+    RawSet(device, D3DRS_STENCILREF, kPlateStencil);
+    RawSet(device, D3DRS_STENCILMASK, 0xFFFFFFFFU);
+    RawSet(device, D3DRS_STENCILWRITEMASK, kPlateStencil);
+    EmitStateTag(device, kSaveStatesTag);
+    RawSet(device, D3DRS_COLORWRITEENABLE, 0);
+    RawSet(device, D3DRS_ALPHATESTENABLE, TRUE);
+    // The letters and their dark edge; not the faint fringe, which shows
+    // whatever the passes made of the ground behind it.
+    RawSet(device, D3DRS_ALPHAREF, 0x40);
+    RawSet(device, D3DRS_ALPHAFUNC, D3DCMP_GREATEREQUAL);
+}
+
+void EndPlateMark(Device* device)
+{
+    EmitStateTag(device, kRestoreStatesTag);
+    EmitStateTag(device, kRestoreStencilTag);
+}
+
 HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, UINT minimum, UINT vertices, UINT start, UINT count)
 {
     ++g_draws;
@@ -1004,7 +1085,9 @@ HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, U
         return d.draw_indexed(device, type, base, minimum, vertices, start, count);
     }
     if (g_tag_pending && InterfaceDraw()) FlushPendingTag();
-    const bool depth_too = WantsBlendDepth(count);
+    // A name plate gets the plate mark and never depth (see WantsPlateMark).
+    const bool plate_mark = WantsPlateMark();
+    const bool depth_too = !plate_mark && WantsBlendDepth(count);
     const bool mark = WantsFigureMark();
     if (mark) BeginFigureMark(device);
     auto* const w = Reserve(kDrawIndexed, 32);
@@ -1015,24 +1098,19 @@ HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, U
     w[5] = vertices;
     w[6] = start;
     w[7] = count;
-    if (depth_too)
+    if (depth_too || plate_mark)
     {
         const std::uint32_t draw[8] = {w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]};
-        // Name plates (see RigidDrawHook): marked like figures, so the snow
-        // pass leaves them alone (it frosted them into a white haze).
-        // Name plates (see RigidDrawHook) while snow or wet ground is on: depth
-        // and the figure mark together, on their solid pixels only. Their
-        // soft text edge then shows the wall's own snow (frosted, it read as a
-        // white ghost copy of the name), and a guide's faint glow marker
-        // does not clear the snow behind it.
-        const bool plate = !mark && g_figure_marks && g_in_plate > 0;
-        if (plate) BeginFigureMark(device);
-        BeginDepthOnly(device);
-        if (plate) RawSet(device, D3DRS_ALPHAREF, 0x60);
+        if (plate_mark)
+        {
+            ++g_plate_draws;
+            BeginPlateMark(device);
+        }
+        else BeginDepthOnly(device);
         auto* const again = Reserve(kDrawIndexed, 32);
         std::memcpy(again, draw, sizeof(draw));
-        EndDepthOnly(device);
-        if (plate) EndFigureMark(device);
+        if (plate_mark) EndPlateMark(device);
+        else EndDepthOnly(device);
     }
     if (mark) EndFigureMark(device);
     Publish();
@@ -1480,11 +1558,18 @@ void SetFigureMarks(bool on)
     g_figure_marks = on;
 }
 
-void BlendDepthStats(std::uint32_t* draws, std::uint32_t* triangles)
+void SetPlateMarks(bool on)
+{
+    g_plate_marks = on;
+}
+
+void BlendDepthStats(std::uint32_t* draws, std::uint32_t* triangles, std::uint32_t* plates, std::uint32_t* not_plates)
 {
     *draws = g_blend_depth_draws;
     *triangles = g_blend_depth_triangles;
-    g_blend_depth_draws = g_blend_depth_triangles = 0;
+    *plates = g_plate_draws;
+    *not_plates = g_plate_away;
+    g_blend_depth_draws = g_blend_depth_triangles = g_plate_draws = g_plate_away = 0;
 }
 
 void RedirectDepth(IDirect3DSurface9* from, IDirect3DSurface9* to)
@@ -1547,8 +1632,6 @@ struct Impostor
 struct Vertex { float x, y, z, rhw, u, v; };
 
 void* g_skinned_draw{};
-// Per figure: the last frame it drew a skinned part.
-std::uint32_t g_skinned_seen[0x5DC]{};
 void* g_rigid_draw{};
 Impostor g_impostors[kMaxFigures];
 int g_free_cells[kCellCount];
@@ -1903,14 +1986,6 @@ void __fastcall SkinnedDrawHook(std::uint8_t* renderer, void*, void* geometry, v
         InFigure() { ++g_in_figure; }
         ~InFigure() { --g_in_figure; }
     } in_figure;
-    // Remember which figures have a skinned body (players, NPCs): only their
-    // shaderless rigid parts are taken for name plates.
-    if (g_figure_marks && Recording() && OnPrimaryTarget())
-    {
-        if (g_setup_frame != g_frame) SetUpFrame(renderer);
-        const int figure = FigureOfGeometry(Word(geometry));
-        if (figure > 0 && figure < kMaxFigures) g_skinned_seen[figure] = g_frame;
-    }
     DrawFigurePart(reinterpret_cast<void(__fastcall*)(std::uint8_t*, void*, void*, void*, void*, void*, void*)>(g_skinned_draw), renderer, geometry, data, skin, state, bound);
 }
 
@@ -1921,14 +1996,15 @@ void __fastcall RigidDrawHook(std::uint8_t* renderer, void*, void* geometry, voi
     // shader of their own. They stay in the scene and keep drawing every frame.
     if (geometry == nullptr || *reinterpret_cast<void* const*>(static_cast<std::uint8_t*>(geometry) + 0xE0) == nullptr)
     {
-        // A name plate when it hangs under a figure with a skinned body (a
-        // player, an NPC); not a glowing book's light plane.
+        // A name plate when it hangs under a figure (any: a creature drawn
+        // through the rigid path, an invisible portal NPC); WantsPlateMark
+        // then keeps only those facing the camera.
         bool plate = false;
-        if (geometry != nullptr && g_figure_marks && Recording() && OnPrimaryTarget())
+        if (geometry != nullptr && g_plate_marks && Recording() && OnPrimaryTarget())
         {
             if (g_setup_frame != g_frame) SetUpFrame(renderer);
             const int figure = FigureOfGeometry(Word(geometry));
-            plate = figure > 0 && figure < kMaxFigures && g_frame - g_skinned_seen[figure] <= 2;
+            plate = figure > 0 && figure < kMaxFigures;
         }
         if (plate) ++g_in_plate;
         reinterpret_cast<void(__fastcall*)(std::uint8_t*, void*, void*, void*, void*, void*, void*, void*)>(g_rigid_draw)(renderer, nullptr, geometry, a, b, c, e, f);

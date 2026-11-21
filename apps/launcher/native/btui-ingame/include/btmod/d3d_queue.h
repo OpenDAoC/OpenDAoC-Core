@@ -74,8 +74,15 @@ void SetBlendDepth(bool on);
 // snow and wet ground stay off cloaks and armour). The pass clears it.
 constexpr unsigned kFigureStencil = 0x80;
 void SetFigureMarks(bool on);
-// Diagnostics: draws and triangles given depth since the last call.
-void BlendDepthStats(std::uint32_t* draws, std::uint32_t* triangles);
+// While on, name plates (the text over figures) write no depth and set
+// stencil bit kPlateStencil on their visible pixels instead, so the passes
+// leave them alone: no fog, snow or wet over a name, and plates don't cut
+// pieces out of each other. The pass clears it.
+constexpr unsigned kPlateStencil = 0x40;
+void SetPlateMarks(bool on);
+// Diagnostics since the last call: draws and triangles given depth; name plate
+// draws marked, and plate-like draws left alone as not facing the camera.
+void BlendDepthStats(std::uint32_t* draws, std::uint32_t* triangles, std::uint32_t* plates, std::uint32_t* not_plates);
 
 // Around a pass btmod draws itself: the states it sets are not recorded as the
 // game's (its fog colour).

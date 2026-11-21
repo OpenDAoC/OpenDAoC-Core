@@ -37,9 +37,8 @@ fog: an even haze (mist, the storm's rain or snow) plus banks lying in low groun
 server's fog band), integrated exactly along the ray, broken up by world-anchored drifting noise and
 brighter toward the sun. Fog starts ~380 units out, so your own character stays clear. Its colour
 starts from the game's FOGCOLOR, which the game keeps matched to the sky. Blended draws that write no
-depth (name plates, terrain where two zones meet) are recorded a second time into depth only (no
-colour, alpha tested at 0x10: at half, plate letter edges kept the depth behind them and the fog cut
-them jagged), with the five render states that changes saved and restored exactly by a
+depth (terrain where two zones meet, among others) are recorded a second time into depth only (no
+colour, alpha tested at 0x10), with the five render states that changes saved and restored exactly by a
 state block on the device thread (kSaveStatesTag / kRestoreStatesTag). The world fades fully into
 the fog over the last seventh of the draw distance, so the storm's short draw distance shows no edge.
 Needs INTZ and a back buffer without multisampling; otherwise fog is off.
@@ -94,9 +93,16 @@ Snow's own surface direction comes from a wide baseline (8 px each way) on steep
 so flat-shaded low-poly models (the bindstone, rocks) take one smooth snow shape instead of a
 different amount per triangle; ground already facing up keeps its per-pixel normal (near characters
 the wide taps land on them), and outlines (taps on other objects) keep theirs.
-Name plates are marked too: their depth-only redraw sets the stencil bit (one pass, alpha cut 0x60,
-so the soft text edge keeps the wall's own depth and snow; frosted, it read as a white ghost copy of
-the name) when the shaderless rigid part belongs to a figure with a skinned body. Glows drawn with
+Name plates (the text over figures) write no depth. While fog, snow or wet ground is drawn, each is
+drawn a second time into the stencil only (bit 0x40, alpha cut 0x40, colour off), and the figure
+mask carries it: red 0 on figures and plates (no snow or wet), green 0 on plates (the fog pass leaves
+them unfogged). A plate is a shaderless rigid part under any figure (creatures drawn through the rigid
+path, invisible-model NPCs like the Darkness Falls portal) whose world x view transform keeps every
+axis within ~4 degrees of a view axis (a billboard); a book NPC's glow on the ground fails that test
+and gets depth like other blended draws. The old way (plate depth plus the figure bit, only under
+figures seen with a skinned body in the last 2 frames) frosted creature and portal names into white
+boxes and grain, greyed every name by its distance, and let a plate drawn after a nearer one lose its
+letters where the two overlapped (2026-11-20 player report). Glows drawn with
 DESTBLEND DESTALPHA (a town guide's floating book marker, 128x128 on 2 triangles; plate glows) or
 ONE get no depth at all: the marker had cleared a green square of snow behind it. The wide normals are not used where
 a tap lands on a figure (the wall behind a character took a snow halo in its shape).
