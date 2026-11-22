@@ -1,5 +1,6 @@
 ﻿using System.Numerics;
 using System.Reflection;
+using DOL.GS.Commands;
 using DOL.GS.PacketHandler;
 using DOL.GS.PacketHandler.Client.v168;
 using DOL.Language;
@@ -28,6 +29,9 @@ namespace DOL.GS
         public new GamePlayer Owner { get; }
         public int MaxSpeedPercent => MaxSpeed * 100 / GamePlayer.PLAYER_BASE_SPEED;
         public long LastPositionUpdatePacketReceivedTime { get; set; }
+        // Server-controlled clients have no network peer to send position updates.
+        internal bool PositionUpdatesTimedOut => Owner.Client is not FakeClient &&
+            GameServiceUtils.ShouldTick(LastPositionUpdatePacketReceivedTime + SOFT_LINK_DEATH_THRESHOLD);
         public bool UseSafePosition { get; set; }
         // The integer GameObject coordinates are only a projection of the last client position.
         internal Vector3 PacketPosition => _ownerPosition;
@@ -53,7 +57,7 @@ namespace DOL.GS
         {
             if (!Owner.IsLinkDeathTimerRunning)
             {
-                if (GameServiceUtils.ShouldTick(LastPositionUpdatePacketReceivedTime + SOFT_LINK_DEATH_THRESHOLD))
+                if (PositionUpdatesTimedOut)
                 {
                     if (log.IsInfoEnabled)
                         log.Info($"Position update timeout on client. Calling link death. ({Owner.Client})");
