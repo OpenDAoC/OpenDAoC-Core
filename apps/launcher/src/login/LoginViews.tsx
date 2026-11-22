@@ -21,6 +21,7 @@ import {
   RecoveryActionResponse,
 } from "./useLoginActions";
 import FriendProfileModal from "./components/FriendProfileModal.tsx";
+import { LaunchCountdown } from "./components/LaunchCountdown";
 import LauncherLfgListings from "./components/LauncherLfgListings";
 import LauncherRecruitProgress from "./components/LauncherRecruitProgress";
 import RecruitModal from "./components/RecruitModal";
@@ -614,6 +615,7 @@ export function LoginForm({
             />
             {!showReset ? (
               <>
+                <LaunchCountdown className="-mt-6 mb-7" />
                 {verificationFailure}
                 <input
                   value={details.username}
@@ -1772,6 +1774,7 @@ export function LoggedInView({
               alt="Blackthorn"
               draggable={false}
             />
+            <LaunchCountdown className="mt-3" />
           </div>
 
           <nav className="li-launcher-nav" aria-label="Blackthorn links">
