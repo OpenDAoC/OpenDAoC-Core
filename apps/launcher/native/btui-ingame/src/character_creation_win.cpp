@@ -693,10 +693,18 @@ std::vector<FeatureControls> ReadFeatureRows(const Window& w)
 {
     std::vector<FeatureControls> rows;
     WindowControls& known = g_windows[1];
+    // (Ids are not unique: a row's label and another row's value can share
+    // one, e.g. Hibernia's "Size" and "Average" are both 1080.)
+    std::vector<const Control*> labels;
     for (int id = kFirstFeatureLabel; id <= kLastFeatureLabel; ++id)
+        if (const auto found = w.by_id.find(id); found != w.by_id.end())
+            for (const Control& control : found->second)
+                if (control.vtable == kLabelVtable) labels.push_back(&control);
+    std::sort(labels.begin(), labels.end(), [&](const Control* a, const Control* b) {
+        return OriginalRect(known, *a)[1] < OriginalRect(known, *b)[1];
+    });
+    for (const Control* label : labels)
     {
-        const Control* label = w.Find(id, kLabelVtable);
-        if (label == nullptr) continue;
         FeatureControls row;
         row.label = LabelText(label);
         if (row.label.empty()) continue;
