@@ -1,3 +1,4 @@
+import { AtlasContext, useZoneAtlas } from "./zoneAtlas";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import { useEntityInfluences } from "../../hooks/useEntityInfluences";
@@ -481,6 +482,22 @@ function Map() {
       playerInfo,
     });
 
+  const [atlasResponse, setAtlasResponse] = useState<{
+    zone: number;
+    character?: string;
+    data: ExplorationPolygonsResult;
+  }>();
+  const [bestiaryOpen, setBestiaryOpen] = useState(false);
+  const atlas = useZoneAtlas(
+    currentMap?.ZoneID,
+    quests,
+    atlasResponse &&
+      atlasResponse.zone === currentMap?.ZoneID &&
+      atlasResponse.character === playerInfo?.name
+      ? atlasResponse.data
+      : undefined,
+  );
+
   const handleShowMissingExploration = async (options?: {
     force?: boolean;
     silent?: boolean;
@@ -569,7 +586,8 @@ function Map() {
     options?: { highlight?: boolean; silent?: boolean; force?: boolean },
   ) => {
     const isStale = () =>
-      tomeZoneRef.current !== undefined && tomeZoneRef.current !== zoneId;
+      tomeZoneRef.current !== zoneId ||
+      tomeCharacterRef.current !== playerInfo?.name;
 
     if (!options?.silent) {
       setNamedTomeProgress((prev) => ({ ...prev, loading: true }));
@@ -596,6 +614,11 @@ function Map() {
         return nextProgress;
       }
 
+      setAtlasResponse({
+        zone: zoneId,
+        character: playerInfo?.name,
+        data: response,
+      });
       setNamedTomeProgress(nextProgress);
 
       if (options?.highlight) {
@@ -675,6 +698,11 @@ function Map() {
       subscribeExplorationPolygons((zoneId, response) => {
         if (zoneId !== tomeZoneRef.current) return;
 
+        setAtlasResponse({
+          zone: zoneId,
+          character: tomeCharacterRef.current,
+          data: response,
+        });
         const progress = deriveNamedTomeProgress(zoneId, response);
         setNamedTomeProgress(progress);
         if (isHighlightingNamed) {
@@ -985,6 +1013,8 @@ function Map() {
   }, [showRealmOverview, showingFrontiers, markerVisibility]);
 
   const { mapMarkersToDraw, markerBrowserMarkers } = useMapMarkers({
+    tomeNamedMarkers: atlas.namedMarkers,
+    tomeZoneId: atlas.unlocked ? currentMap?.ZoneID : undefined,
     quests,
     visibleQuests,
     questMapMarkers,
@@ -1596,9 +1626,15 @@ function Map() {
                       <Suspense fallback={null}>
                         <QuestPanel
                           activeTab={
-                            showMissingExploration ? "exploration" : "quests"
+                            bestiaryOpen
+                              ? "bestiary"
+                              : showMissingExploration
+                                ? "exploration"
+                                : "quests"
                           }
                           onSelectTab={(tab) => {
+                            setBestiaryOpen(tab === "bestiary");
+                            if (tab !== "bestiary") atlas.select("");
                             if (tab === "exploration") {
                               void handleShowMissingExploration();
                             } else {
@@ -1781,7 +1817,9 @@ function Map() {
       showCornerIcons
     >
       {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
-      {renderMapWindowContent()}
+      <AtlasContext.Provider value={atlas}>
+        {renderMapWindowContent()}
+      </AtlasContext.Provider>
       <ToastContainer position="top-right" autoClose={3000} />
     </BTWindowShell>
   );

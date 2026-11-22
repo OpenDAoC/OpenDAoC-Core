@@ -19,6 +19,7 @@ namespace DOL.GS
         private static readonly Dictionary<int, BTUIMapMarker[]> BindStoneMapMarkerCache = new();
         private static readonly object BindStoneMapMarkerCacheLock = new();
         private static readonly Dictionary<ushort, NamedNpcMapMarkerEntry[]> NamedNpcMapMarkerCache = new();
+        private static readonly Dictionary<ushort, List<BTUIMapMarker>> NamedMarkersByZone = new();
         private static readonly object NamedNpcMapMarkerCacheLock = new();
         private static readonly Dictionary<ushort, BTUIMapMarker[]> EmptyLotMapMarkerCache = new();
         private static readonly object EmptyLotMapMarkerCacheLock = new();
@@ -76,9 +77,17 @@ namespace DOL.GS
             lock (NamedNpcMapMarkerCacheLock)
             {
                 NamedNpcMapMarkerCache.Clear();
+                NamedMarkersByZone.Clear();
                 foreach (var entry in namedNpcMarkers)
                 {
                     NamedNpcMapMarkerCache[entry.Key] = entry.Value;
+                    foreach (var named in entry.Value)
+                    {
+                        if (named.Marker.zoneId is not ushort zoneId) continue;
+                        if (!NamedMarkersByZone.TryGetValue(zoneId, out var markers))
+                            NamedMarkersByZone.Add(zoneId, markers = new());
+                        markers.Add(named.Marker);
+                    }
                 }
             }
 
@@ -526,6 +535,12 @@ namespace DOL.GS
             AddCachedMapMarkers(BindStoneMapMarkerCache, BindStoneMapMarkerCacheLock, cacheKey, target);
         }
 
+        internal static IReadOnlyList<BTUIMapMarker> GetZoneNamedMarkers(ushort zoneId)
+        {
+            lock (NamedNpcMapMarkerCacheLock)
+                return NamedMarkersByZone.TryGetValue(zoneId, out var markers) ? markers : Array.Empty<BTUIMapMarker>();
+        }
+
         private static void AddNamedNpcMapMarkers(BTPlayer player, List<BTUIMapMarker> target)
         {
             ushort cacheKey = player.CurrentRegionID;
@@ -538,7 +553,8 @@ namespace DOL.GS
 
                 foreach (NamedNpcMapMarkerEntry entry in markers)
                 {
-                    if (ExplorationProgressService.HasExplored(player, entry.ExplorationKey))
+                    if (ExplorationProgressService.HasExplored(player, entry.ExplorationKey)
+                        || (entry.Marker.zoneId is ushort zoneId && ExplorationProgressService.HasZoneTome(player, zoneId)))
                     {
                         target.Add(entry.Marker);
                     }

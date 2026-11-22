@@ -11,9 +11,7 @@ import AreaRegions from "../components/AreaRegions";
 import MapGrid from "./MapGrid";
 import MapHeatmap from "./MapHeatmap";
 import { isAreaRegionsEnabled } from "./MapConstants";
-import FogOfWarOverlay, {
-  BTMAP_PLAYER_POSITION_EVENT,
-} from "./FogOfWarOverlay";
+import FogOfWarOverlay from "./FogOfWarOverlay";
 import {
   getLocFromSingleZonePixel,
   MapCursorLocDisplay,
@@ -173,26 +171,6 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
     () => getAdjacentZoneMapUrls(connectedZones),
     [connectedZones],
   );
-
-  useEffect(() => {
-    if (
-      currentMap?.ZoneID == null ||
-      playerMarker?.x == null ||
-      playerMarker?.y == null
-    ) {
-      return;
-    }
-
-    window.dispatchEvent(
-      new CustomEvent(BTMAP_PLAYER_POSITION_EVENT, {
-        detail: {
-          zoneId: currentMap.ZoneID,
-          x: playerMarker.x,
-          y: playerMarker.y,
-        },
-      }),
-    );
-  }, [currentMap?.ZoneID, playerMarker?.x, playerMarker?.y]);
 
   useLayoutEffect(() => {
     if (innerTransformRef?.current) {

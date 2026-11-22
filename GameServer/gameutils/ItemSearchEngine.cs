@@ -108,6 +108,7 @@ namespace DOL.GS
                     AddItemInternal(template, lootListIdXNPCs, dropSourcesByLootList);
                 }
                  
+                ZoneBestiary.Build(_allItems);
                 System.IO.File.WriteAllText($"charges.json", Newtonsoft.Json.JsonConvert.SerializeObject(allChargeTypes));
                 System.IO.File.WriteAllText($"procs.json", Newtonsoft.Json.JsonConvert.SerializeObject(allProcTypes));
 

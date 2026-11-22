@@ -22,6 +22,8 @@ import {
 } from "./questMarkerDiscovery";
 
 interface UseMapMarkersProps {
+  tomeNamedMarkers?: MapMarker[];
+  tomeZoneId?: number;
   quests: Quest[] | undefined;
   visibleQuests: Quest[];
   questMapMarkers: MapMarker[];
@@ -242,6 +244,8 @@ invoke<
   });
 
 export const useMapMarkers = ({
+  tomeNamedMarkers,
+  tomeZoneId,
   quests,
   visibleQuests,
   questMapMarkers,
@@ -371,6 +375,7 @@ export const useMapMarkers = ({
     );
 
     const addWorldMarkers = () => {
+      if (tomeNamedMarkers) markers.push(...tomeNamedMarkers);
       for (const marker of stateMarkers) {
         if (showingFrontiers) {
           markers.push(marker);
@@ -393,7 +398,11 @@ export const useMapMarkers = ({
     if (showRealmOverview || showingFrontiers) {
       addWorldMarkers();
       return getUniqueDrawableMarkers(
-        applyDungeonBounds(markers, viewedZoneBounds).filter(isBrowsableMarker),
+        applyDungeonBounds(markers, viewedZoneBounds).filter(
+          (m) =>
+            (tomeZoneId != null && m.zoneId === tomeZoneId) ||
+            isBrowsableMarker(m),
+        ),
       );
     }
 
@@ -486,10 +495,16 @@ export const useMapMarkers = ({
     addWorldMarkers();
 
     return getUniqueDrawableMarkers(
-      applyDungeonBounds(markers, viewedZoneBounds).filter(isBrowsableMarker),
+      applyDungeonBounds(markers, viewedZoneBounds).filter(
+        (m) =>
+          (tomeZoneId != null && m.zoneId === tomeZoneId) ||
+          isBrowsableMarker(m),
+      ),
     );
   }, [
+    tomeNamedMarkers,
     questStartDiscoveryVersion,
+    tomeZoneId,
     quests,
     visibleQuests,
     questMapMarkers,

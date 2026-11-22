@@ -2,9 +2,7 @@ import { act, render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { discoverArea, getExplorationPolygons, getMapFog } from "../api/player";
 import type { MapZone } from "../../models/MapZone";
-import FogOfWarOverlay, {
-  BTMAP_PLAYER_POSITION_EVENT,
-} from "./FogOfWarOverlay";
+import FogOfWarOverlay from "./FogOfWarOverlay";
 import { invalidateExplorationPolygonsCache } from "./exploration";
 import {
   FOG_BYTES,
@@ -29,25 +27,6 @@ const map = (ZoneID = 1, ZoneType = "normal") =>
   ({ ZoneID, ZoneType }) as MapZone;
 const toBase64 = (cells: Uint8Array) =>
   btoa(String.fromCharCode(...Array.from(cells)));
-const fogReply = (cells = new Uint8Array(FOG_BYTES), enabled = true) => ({
-  success: true,
-  zoneId: 1,
-  gridSize: 128,
-  zoneWidth: ZONE,
-  zoneHeight: ZONE,
-  revealRadius: 4000,
-  cells: toBase64(cells),
-  enabled,
-});
-const moveTo = (x: number, y: number, zoneId = 1) =>
-  act(() => {
-    window.dispatchEvent(
-      new CustomEvent(BTMAP_PLAYER_POSITION_EVENT, {
-        detail: { zoneId, x, y },
-      }),
-    );
-  });
-
 describe("map fog grid", () => {
   it("decodes the server's bit layout", () => {
     const cells = new Uint8Array(FOG_BYTES);
@@ -89,54 +68,11 @@ describe("fog of war overlay", () => {
     vi.mocked(getExplorationPolygons)
       .mockReset()
       .mockResolvedValue({ success: true, polygons: [] });
-    vi.mocked(getMapFog).mockReset().mockResolvedValue(fogReply());
   });
-
-  it("loads the zone's fog grid and draws the fog layer", async () => {
-    const { container } = render(<FogOfWarOverlay currentMap={map()} />);
-    await waitFor(() => expect(getMapFog).toHaveBeenCalledWith(1));
-    expect(
-      container.querySelector('[data-testid="map-fog-layer"]'),
-    ).not.toBeNull();
-  });
-
-  it("never claims exploration areas from the map", async () => {
+  it("loads exploration hints without requesting a movement grid", async () => {
     render(<FogOfWarOverlay currentMap={map()} />);
-    await waitFor(() => expect(getMapFog).toHaveBeenCalled());
-    moveTo(50, 50);
-    moveTo(20000, 20000);
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(discoverArea).not.toHaveBeenCalled();
-  });
-
-  it("asks the server again when the window is shown", async () => {
-    render(<FogOfWarOverlay currentMap={map()} />);
-    await waitFor(() => expect(getMapFog).toHaveBeenCalledTimes(1));
-    act(() => {
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-    await waitFor(() => expect(getMapFog).toHaveBeenCalledTimes(2));
-  });
-
-  it("hides the fog when the server keeps none for this player", async () => {
-    vi.mocked(getMapFog).mockResolvedValue(
-      fogReply(new Uint8Array(FOG_BYTES), false),
-    );
-    const { container } = render(<FogOfWarOverlay currentMap={map()} />);
-    await waitFor(() =>
-      expect(
-        container.querySelector('[data-testid="map-fog-layer"]'),
-      ).toBeNull(),
-    );
-  });
-
-  it("draws nothing in dungeons", async () => {
-    const { container } = render(
-      <FogOfWarOverlay currentMap={map(1, "dungeon")} />,
-    );
-    expect(container.innerHTML).toBe("");
+    await waitFor(() => expect(getExplorationPolygons).toHaveBeenCalledWith(1));
     expect(getMapFog).not.toHaveBeenCalled();
+    expect(discoverArea).not.toHaveBeenCalled();
   });
 });

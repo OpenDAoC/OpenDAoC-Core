@@ -2402,7 +2402,6 @@ namespace DOL.GS
 
             // Logout and linkdeath save here; retry any discoveries still queued for the background writer.
             ExplorationStorageService.RequestFlush();
-            DOL.GS.MapFog.MapFogStorage.Save(MapFogState);
 
             if (this.Settings != null)
             {
@@ -3310,36 +3309,6 @@ namespace DOL.GS
         private LoginRow<List<DBCharacterXSequenceBinding>> _loginSequenceBindings;
         private LoginRow<List<DBMacro>> _loginMacros;
         private LoginRow<HashSet<string>> _loginExplored;
-        private LoginRow<List<DBCharacterMapFog>> _loginMapFog;
-
-        /// <summary>BT Map fog of war. Null for fake players and bots, which never reveal anything.</summary>
-        public DOL.GS.MapFog.PlayerMapFog MapFogState { get; private set; }
-
-        public override void OnPlayerMove()
-        {
-            base.OnPlayerMove();
-            MapFogState?.OnMove(CurrentZone, X, Y);
-        }
-
-        private void LoadMapFog()
-        {
-            var fog = new DOL.GS.MapFog.PlayerMapFog(ObjectId);
-            List<DBCharacterMapFog> rows = TakeLoginRow(ref _loginMapFog)?.Value
-                ?? DOL.GS.MapFog.MapFogStorage.LoadRows(ObjectId);
-            fog.Load(rows);
-
-            // First load since the grid fog replaced the polygon fog: keep everything the player had revealed.
-            if (rows.Count == 0)
-            {
-                foreach ((ushort zoneId, List<int> cells) in GetExplorationPolygons.GetDiscoveredPolygonFogCells(ExploreList))
-                {
-                    fog.RevealCells(zoneId, cells);
-                }
-            }
-
-            MapFogState = fog;
-        }
-
         protected override void AddLoadPrefetchTasks(List<Task> tasks)
         {
             base.AddLoadPrefetchTasks(tasks);
@@ -3363,7 +3332,6 @@ namespace DOL.GS
                         ExplorationStorageService.LoadForPlayer(this, explored);
                         return explored;
                     });
-                    _loginMapFog = ReadLoginRow(() => DOL.GS.MapFog.MapFogStorage.LoadRows(characterId));
                 }
             }));
         }
@@ -3431,7 +3399,6 @@ namespace DOL.GS
                 }
 
                 ExploreList = explored;
-                LoadMapFog();
 
                 Dictionary<ushort, ExploreZoneProgress> areaProgressByZone =
                     ExplorationAreaControllerNPC.BuildAreaProgressByZone(ExploreList);

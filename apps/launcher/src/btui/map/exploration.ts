@@ -15,6 +15,10 @@ export interface ExplorationPolygonsResult {
   success: boolean;
   polygons: ExplorationPolygon[];
   tome?: NamedTomeStatus;
+  namedMarkers?: import("../../models/Quest").MapMarker[];
+  missingNamedAreas?: {x: number; y: number}[];
+  tomeUnlocked?: boolean;
+  bestiary?: import("./zoneAtlas").BestiaryEntry[];
   isValid?: boolean;
   error?: string;
 }
@@ -153,7 +157,7 @@ export function getCachedExplorationPolygons(
       // it would hand the same emptiness to every reader for the next five
       // seconds, and the cache exists to coalesce reads of a real payload - the
       // catch below refuses to store failures for the same reason.
-      if (isPlayerNotReadyResponse(data)) {
+      if (explorationPolygonRequests.get(zoneId) !== request || isPlayerNotReadyResponse(data)) {
         return data;
       }
 

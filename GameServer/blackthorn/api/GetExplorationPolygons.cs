@@ -56,6 +56,10 @@ namespace DOL.GS
     {
         public bool success { get; set; }
         public List<ExplorationPolygonDto> polygons { get; set; }
+        public IReadOnlyList<BTUIMapMarker> namedMarkers { get; set; }
+        public HashSet<ZoneBestiary.Habitat> missingNamedAreas { get; set; }
+        public bool tomeUnlocked { get; set; }
+        public IReadOnlyList<ZoneBestiary.Entry> bestiary { get; set; }
         public ExplorationProgressService.NamedTomeStatus tome { get; set; }
     }
 
@@ -583,74 +587,6 @@ namespace DOL.GS
         {
             ExplorationZonePolygonCacheEntry zoneCache = GetOrBuildZonePolygonCache(zoneId);
             return FindPolygonIndex(zoneCache, x, y);
-        }
-
-        /// <summary>
-        /// Map fog cells (see MapFog.MapFogGrid) covered by the polygons this player had discovered under
-        /// the old polygon fog, per overworld zone. Used once to carry the old reveal over to the grid.
-        /// </summary>
-        internal static List<(ushort ZoneId, List<int> Cells)> GetDiscoveredPolygonFogCells(IReadOnlySet<string> explored)
-        {
-            var result = new List<(ushort, List<int>)>();
-            if (explored == null || explored.Count == 0)
-            {
-                return result;
-            }
-
-            var zoneIds = new HashSet<ushort>();
-            foreach (ExplorationAreaControllerNPC area in ExplorationAreaControllerNPC.Areas.ToArray())
-            {
-                if (area?.CurrentZone != null && explored.Contains(area.InternalID))
-                {
-                    zoneIds.Add(area.CurrentZone.ID);
-                }
-            }
-
-            ExplorationZonePolygonCacheEntry[] zoneCaches = zoneIds.Select(GetOrBuildZonePolygonCache).ToArray();
-            int grid = MapFog.MapFogGrid.GridSize;
-            foreach (ExplorationZonePolygonCacheEntry zoneCache in zoneCaches)
-            {
-                Zone zone = WorldMgr.GetZone(zoneCache.ZoneId);
-                if (zone == null || zone.IsDungeon || zone.Width <= 0 || zone.Height <= 0)
-                {
-                    continue;
-                }
-
-                double cellW = zone.Width / (double)grid;
-                double cellH = zone.Height / (double)grid;
-                List<int> cells = null;
-                foreach (ExplorationPolygonDefinition polygon in zoneCache.Polygons)
-                {
-                    if (!explored.Contains(polygon.NpcId))
-                    {
-                        continue;
-                    }
-
-                    int cx0 = Math.Max(0, (int)(polygon.MinX / cellW));
-                    int cx1 = Math.Min(grid - 1, (int)(polygon.MaxX / cellW));
-                    int cy0 = Math.Max(0, (int)(polygon.MinY / cellH));
-                    int cy1 = Math.Min(grid - 1, (int)(polygon.MaxY / cellH));
-                    for (int cy = cy0; cy <= cy1; cy++)
-                    {
-                        for (int cx = cx0; cx <= cx1; cx++)
-                        {
-                            int x = (int)((cx + 0.5) * cellW);
-                            int y = (int)((cy + 0.5) * cellH);
-                            if (ContainsPoint(polygon, x, y))
-                            {
-                                (cells ??= new List<int>()).Add(cy * grid + cx);
-                            }
-                        }
-                    }
-                }
-
-                if (cells != null)
-                {
-                    result.Add((zoneCache.ZoneId, cells));
-                }
-            }
-
-            return result;
         }
 
         /// <summary>The polygon containing a zone relative point, or null when the point falls in none.</summary>
@@ -1429,19 +1365,16 @@ namespace DOL.GS
                 return;
             }
 
+            bool unlocked = ExplorationProgressService.HasZoneTome(player, zoneId);
             ExplorationProgressService.NamedTomeStatus tomeStatus = ExplorationProgressService.GetNamedTomeStatus(player, zoneId);
             ExplorationZonePolygonCacheEntry zoneCache = GetOrBuildZonePolygonCache(zoneId);
-            if (zoneCache.Polygons.Length == 0)
+            var missingNamedAreas = new HashSet<ZoneBestiary.Habitat>();
+            if (!unlocked)
             {
-                await c.Response.WriteAsJsonAsync(new ExplorationPolygonsResponse
-                {
-                    success = true,
-                    polygons = new List<ExplorationPolygonDto>(),
-                    tome = tomeStatus
-                });
-                return;
+                foreach (var named in ExplorationProgressService.GetNamedRosterForZone(zone.ID))
+                    if (!ExplorationProgressService.HasKilledNamed(player, named))
+                        missingNamedAreas.Add(ZoneBestiary.Habitat.From(named.X - zone.XOffset, named.Y - zone.YOffset, 16384));
             }
-
             byte playerLevel = player.Level;
             eRealm playerRealm = player.Realm;
             ExplorationPolygonPlayerResponseCacheEntry polygonCache = GetOrBuildPlayerResponseCache(
@@ -1455,6 +1388,10 @@ namespace DOL.GS
             {
                 success = true,
                 polygons = polygonCache.Polygons,
+                tomeUnlocked = unlocked,
+                namedMarkers = unlocked ? BTUIMapMarkerService.GetZoneNamedMarkers(zoneId) : null,
+                missingNamedAreas = missingNamedAreas,
+                bestiary = unlocked ? ZoneBestiary.ForZone(zoneId) : null,
                 tome = tomeStatus
             });
         }

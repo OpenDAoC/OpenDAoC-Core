@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { AtlasContext } from "./zoneAtlas";
 import Tooltip from "rc-tooltip";
 import { Fragment, useEffect, useState } from "react";
 import { useLocalStorage } from "@uidotdev/usehooks";
@@ -45,7 +47,7 @@ const MENU_HEIGHT = 96;
 const MENU_ITEM_CLASS =
   "flex h-[26px] w-full items-center whitespace-nowrap px-3 text-left text-[13px] text-neutral-100 transition-colors hover:bg-[#4a4540]/20 hover:text-white disabled:cursor-not-allowed disabled:text-neutral-600 disabled:hover:bg-transparent";
 
-export type QuestPanelTab = "quests" | "exploration";
+export type QuestPanelTab = "quests" | "exploration" | "bestiary";
 
 interface QuestPanelProps {
   activeTab: QuestPanelTab;
@@ -263,6 +265,8 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
     namedTomeProgress.tomeName ??
     `Tome of ${playerInfo?.zoneName || "This Zone"}`;
   const isNamedTomeReady = namedTomeProgress.status === "ready";
+  const [drop, setDrop] = useState("");
+  const atlas = useContext(AtlasContext);
   const isQuestsTab = activeTab === "quests";
   const namedTomeValue = namedTomeProgress.loading
     ? "..."
@@ -386,7 +390,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab("exploration")}
-            className={`${TAB_BASE} ${isQuestsTab ? TAB_INACTIVE : TAB_ACTIVE}`}
+            className={`${TAB_BASE} ${activeTab === "exploration" ? TAB_ACTIVE : TAB_INACTIVE}`}
           >
             <span className={isQuestsTab ? TAB_LABEL : TAB_LABEL_ACTIVE}>
               Exploration {zoneExploreProgress.percent}
@@ -394,6 +398,12 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
           </button>
         </Tooltip>
 
+        <button
+          className={`${TAB_BASE} ${activeTab === "bestiary" ? TAB_ACTIVE : TAB_INACTIVE}`}
+          onClick={() => onSelectTab("bestiary")}
+        >
+          Bestiary
+        </button>
         {showNamedTomeProgress && (
           <Tooltip
             overlayClassName="pop-in pointer-events-none"
@@ -426,7 +436,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
       </div>
 
       {/* Exploration tab: progress on top, then everything still undiscovered */}
-      {!isQuestsTab && (
+      {activeTab === "exploration" && (
         <div className="flex h-[578px] flex-col">
           <div className="relative h-[28px] shrink-0 overflow-hidden border-b border-neutral-800 bg-black">
             <div
@@ -451,38 +461,103 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
             </div>
           </div>
           <div className="custom-scrollbar flex-1 overflow-y-auto bg-neutral-950/90">
-            {missingExploration.loading ? (
-              <div className="px-3 py-4 text-sm text-neutral-400">
-                Loading...
-              </div>
-            ) : missingExploration.items.length === 0 ? (
-              <div className="px-3 py-4 text-sm text-neutral-300">
-                Everything in this zone has been explored.
-              </div>
-            ) : (
-              missingExploration.items.map((item, index) => (
+            <div className="space-y-2 p-3 text-sm text-neutral-300">
+              {atlas.loaded ? (
+                <>
+                  <div className="flex justify-between border-b border-neutral-800 pb-2">
+                    <span>Undiscovered quests</span>
+                    <strong className="text-btgold">{atlas.questCount}</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Undiscovered nameds</span>
+                    <strong className="text-btgold">{atlas.namedCount}</strong>
+                  </div>
+                </>
+              ) : (
+                "Loading exploration…"
+              )}
+            </div>
+            {missingExploration.items
+              .filter((item) => item.type !== "Named")
+              .map((item) => (
                 <div
-                  key={`${item.type}-${item.name}-${item.area}-${index}`}
-                  className="border-b border-neutral-900 bg-black/55 px-3 py-2 last:border-b-0"
+                  key={item.type + item.name + item.area}
+                  className="border-t border-neutral-800 px-3 py-2 text-sm text-neutral-400"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="min-w-0 truncate text-sm text-neutral-200">
-                      {item.name}
-                    </span>
-                    <span className="shrink-0 border border-neutral-700 bg-black px-1.5 py-0.5 text-[13px] uppercase leading-none text-neutral-400">
-                      {item.type}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 truncate text-[13px] text-neutral-500">
-                    {item.area}
-                  </div>
+                  {item.name}
                 </div>
-              ))
-            )}
+              ))}
           </div>
         </div>
       )}
 
+      {activeTab === "bestiary" && (
+        <div className="custom-scrollbar h-[578px] overflow-y-auto bg-neutral-950 p-3 text-sm text-neutral-300">
+          {!atlas.loaded ? (
+            "Loading bestiary…"
+          ) : !atlas.unlocked ? (
+            "Unlock this zone's Tome to view its bestiary."
+          ) : (
+            <>
+              <label>
+                Creature
+                <select
+                  className="mt-1 block w-full rounded border border-neutral-700 bg-black p-2"
+                  value={atlas.mob?.name ?? ""}
+                  onChange={(e) => {
+                    setDrop("");
+                    atlas.select(e.target.value);
+                  }}
+                >
+                  <option value="">Select a creature</option>
+                  {atlas.entries.map((m) => (
+                    <option key={m.name}>{m.name}</option>
+                  ))}
+                </select>
+              </label>
+              {atlas.mob && (
+                <>
+                  <h3 className="mt-4 border-b border-neutral-800 pb-1 text-btgold">
+                    Known drops
+                  </h3>
+                  {atlas.mob.drops.length ? (
+                    atlas.mob.drops.map((d) => (
+                      <button
+                        key={d}
+                        className="block py-1 text-left hover:text-btgold"
+                        onClick={() => setDrop(d)}
+                      >
+                        {d}
+                      </button>
+                    ))
+                  ) : (
+                    <p>No recorded drops.</p>
+                  )}
+                </>
+              )}
+              {drop && atlas.mob?.drops.includes(drop) && (
+                <div className="mt-3 border-t border-neutral-700 pt-2">
+                  <h3 className="text-btgold">{drop} · Dropped by</h3>
+                  {atlas.entries
+                    .filter((m) => m.drops.includes(drop))
+                    .map((m) => (
+                      <button
+                        key={m.name}
+                        className="block py-1 hover:text-white"
+                        onClick={() => {
+                          atlas.select(m.name);
+                          setDrop("");
+                        }}
+                      >
+                        {m.name}
+                      </button>
+                    ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
       {/* Quests tab */}
       {isQuestsTab && (
         <div className="custom-scrollbar h-[578px] overflow-y-auto bg-neutral-950/90">

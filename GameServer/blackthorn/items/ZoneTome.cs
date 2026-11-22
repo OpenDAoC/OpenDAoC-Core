@@ -85,9 +85,12 @@ namespace DOL.GS
             if (zone.IsDungeon)
             {
                 ExplorationProgressService.RefreshZoneExploreProgress(player: btPlayer, zone: zone);
-                btPlayer.WebSocket?.SendRefetchExplorationPolygons(zoneId: zone.ID);
+
             }
 
+            btPlayer.WebSocket?.SendRefetchExplorationPolygons(zoneId: zone.ID);
+            btPlayer.WebSocket?.SendAllMapObjects();
+            btPlayer.WebSocket?.SendRefetchQuests();
             btPlayer.WebSocket?.SendPlayerInfo();
 
 
