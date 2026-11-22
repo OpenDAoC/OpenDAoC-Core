@@ -227,6 +227,12 @@ arch background) are in `character_screen_win.cpp`.
   sharp on large windows. chargen.tga's own headings (about 13 pixels) are too
   small to upscale cleanly and are not used. Button states come from the label colours the game sets (red chosen, grey
   unavailable).
+- Face rows: every row the customize window has (labels 1070-1089 left of
+  x 780), arrow rows (Face, Hair Style, ...) and slider rows (Nose, Eyes, Jaw,
+  Ears, Tusks, Lips, Mood, Skin Tone; slider vtable `0x951360`, value `+0x9c`,
+  0 to `+0x94`). Sliders stay off screen; the row's - and + set the value one
+  step and send the slider's command through the customize window's command
+  slot. More than six rows go in two columns.
 - Controls are known by address and id, and forgotten when a creation screen
   opens: the game reuses addresses, and a reused one must not inherit another
   control's off-screen place (that hid race and class buttons now and then).

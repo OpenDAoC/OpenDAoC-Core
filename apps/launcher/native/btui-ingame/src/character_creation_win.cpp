@@ -153,7 +153,15 @@ constexpr std::array<int, 3> kSizeProxyIds = {1050, 1051, 1052};
 // each with a left arrow, its value and a right arrow level with it (their ids
 // differ from race to race).
 constexpr int kFirstFeatureLabel = 1070;
-constexpr int kLastFeatureLabel = 1079;
+constexpr int kLastFeatureLabel = 1089;
+// Row labels stand at the window's left (value labels sit between the arrows).
+constexpr int kFeatureLabelMaxX = 780;
+// With the new character models (user.dat CatacombsFigures) the rows also
+// have sliders (Nose, Eyes, Jaw, Ears, Mood, Skin Tone): value +0x9c, from 0
+// to +0x94; the customize window's command for the slider sends the value.
+constexpr std::uintptr_t kSliderVtable = 0x00951360U;
+constexpr std::uintptr_t kSliderValueOffset = 0x9cU;
+constexpr std::uintptr_t kSliderMaxOffset = 0x94U;
 // Step 5 (attributes window).
 constexpr int kFirstPlusId = 1031;
 constexpr int kFirstMinusId = 1039;
@@ -567,7 +575,12 @@ struct Feature
     std::string label;
     const Control* minus{};
     const Control* plus{};
+    // A slider row: no arrows, - and + step the slider.
+    const Control* slider{};
     float centre_y{};
+    // The row's span: the whole left column, or half of it when there are many.
+    float left{8.0f};
+    float right{206.0f};
 };
 
 struct Model
@@ -668,6 +681,7 @@ struct FeatureControls
     const Control* left{};
     const Control* value{};
     const Control* right{};
+    const Control* slider{};
 };
 
 std::vector<FeatureControls> ReadFeatureRows(const Window& w)
@@ -682,6 +696,7 @@ std::vector<FeatureControls> ReadFeatureRows(const Window& w)
         row.label = LabelText(label);
         if (row.label.empty()) continue;
         const std::array<int, 4> at = OriginalRect(known, *label);
+        if (at[0] > kFeatureLabelMaxX) continue;
         std::vector<std::pair<int, const Control*>> buttons;
         std::vector<std::pair<int, const Control*>> values;
         for (const auto& [other_id, controls] : w.by_id)
@@ -692,8 +707,14 @@ std::vector<FeatureControls> ReadFeatureRows(const Window& w)
                 if (std::abs(rect[1] - at[1]) > 8 || rect[0] <= at[0]) continue;
                 if (control.vtable == kButtonVtable && Shown(control)) buttons.emplace_back(rect[0], &control);
                 if (control.vtable == kLabelVtable) values.emplace_back(rect[0], &control);
+                if (control.vtable == kSliderVtable && Shown(control)) row.slider = &control;
             }
-        if (buttons.size() < 2U) continue;
+        if (buttons.size() < 2U)
+        {
+            if (row.slider != nullptr) rows.push_back(row);
+            continue;
+        }
+        row.slider = nullptr;
         std::sort(buttons.begin(), buttons.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
         row.left = buttons[0].second;
         row.right = buttons[1].second;
@@ -757,6 +778,7 @@ Model ReadModel(std::uintptr_t screen, int state)
             feature.label = FeatureName(row.label);
             feature.minus = row.left;
             feature.plus = row.right;
+            feature.slider = row.slider;
             model.features.push_back(feature);
         }
         if (const Control* text = model.stats.Find(kStatTextId, kTextAreaVtable))
@@ -775,7 +797,15 @@ Model ReadModel(std::uintptr_t screen, int state)
         if (const Control* text = model.main.Find(kRaceTextId, kTextAreaVtable))
             model.description = ReadStdString(text->address + kControlStringOffset);
     if (state == kStateRaceClass)
-        model.features = {{"Hair Color", nullptr, nullptr, 0.0f}, {"Select Face", nullptr, nullptr, 0.0f}};
+    {
+        model.features.clear();
+        for (const char* label : {"Hair Color", "Select Face"})
+        {
+            Feature feature;
+            feature.label = label;
+            model.features.push_back(feature);
+        }
+    }
 
     // The left column, closed up a little if a realm has many classes.
     for (const float pitch : {26.0f, 25.0f, 24.0f})
@@ -788,12 +818,21 @@ Model ReadModel(std::uintptr_t screen, int state)
         y = LayPlates(model.sexes, model.heading_sex_top + kHeadingToPlates, pitch);
         model.left_block = {kColumnA, kRaceHeadingTop, kColumnB + kPlateWidth, y};
         float feature_y = y + kFeatureGap + kPlateHeight * 0.5f;
-        for (Feature& feature : model.features)
+        const bool two_columns = model.features.size() > 6U;
+        for (std::size_t i = 0; i < model.features.size(); ++i)
         {
-            feature.centre_y = feature_y;
-            feature_y += kFeaturePitch;
+            Feature& feature = model.features[i];
+            const std::size_t row = two_columns ? i / 2U : i;
+            feature.centre_y = feature_y + kFeaturePitch * static_cast<float>(row);
+            if (two_columns)
+            {
+                feature.left = i % 2U == 0U ? kColumnA : kColumnB;
+                feature.right = feature.left + kPlateWidth;
+            }
         }
-        if (feature_y - kFeaturePitch + kPlateHeight * 0.5f <= kLeftBottom) break;
+        const std::size_t rows = two_columns ? (model.features.size() + 1U) / 2U : model.features.size();
+        const float last = feature_y + kFeaturePitch * static_cast<float>(rows == 0U ? 0U : rows - 1U);
+        if (last + kPlateHeight * 0.5f <= kLeftBottom) break;
     }
     return model;
 }
@@ -857,13 +896,18 @@ ArtRect StatWord(int i)
     const float cy = kStatFirstCentre + kStatPitch * static_cast<float>(i);
     return {kStatWordX, cy - kStatWordHeight * 0.5f, kStatWordX + kStatWordWidth, cy + kStatWordHeight * 0.5f};
 }
+// The row's - and + : at the left column's own places when it has the column,
+// at a half's edges otherwise.
+bool WideRow(const Feature& f) { return f.right - f.left > kPlateWidth + 1.0f; }
 ArtRect FeatureMinus(const Feature& f)
 {
-    return {kFeatureMinusX, f.centre_y - kIconSize * 0.5f, kFeatureMinusX + kIconSize, f.centre_y + kIconSize * 0.5f};
+    const float x = WideRow(f) ? kFeatureMinusX : f.left + 1.0f;
+    return {x, f.centre_y - kIconSize * 0.5f, x + kIconSize, f.centre_y + kIconSize * 0.5f};
 }
 ArtRect FeaturePlus(const Feature& f)
 {
-    return {kFeaturePlusX, f.centre_y - kIconSize * 0.5f, kFeaturePlusX + kIconSize, f.centre_y + kIconSize * 0.5f};
+    const float x = WideRow(f) ? kFeaturePlusX : f.right - kIconSize - 1.0f;
+    return {x, f.centre_y - kIconSize * 0.5f, x + kIconSize, f.centre_y + kIconSize * 0.5f};
 }
 
 void PlaceMain(const Model& model)
@@ -895,6 +939,11 @@ void PlaceCustomize(const Model& model)
     std::vector<int> keep;
     for (const Feature& feature : model.features)
     {
+        if (feature.slider != nullptr)
+        {
+            Park(feature.slider);
+            continue;
+        }
         SetRect(feature.minus, ToUi(FeatureMinus(feature)));
         SetRect(feature.plus, ToUi(FeaturePlus(feature)));
         keep.push_back(feature.minus->id);
@@ -1532,11 +1581,15 @@ void BuildOverlay(Scene& s, const Model& m)
     for (const Choice& choice : m.sexes) PlateButton(s, choice.rect, choice.text, ChoiceLook(s, choice));
     for (const Feature& feature : m.features)
     {
-        const bool enabled = feature.minus != nullptr;
-        Icon(s, FeatureMinus(feature), false, enabled);
-        Icon(s, FeaturePlus(feature), true, enabled);
-        Word(s, feature.label, kLeftCentre, feature.centre_y - row * 0.5f, enabled ? kHeadingColour : kDisabledColour,
-            kFeaturePlusX - kFeatureMinusX - kIconSize - 6.0f);
+        const bool enabled = feature.minus != nullptr || feature.slider != nullptr;
+        const ArtRect minus = FeatureMinus(feature);
+        const ArtRect plus = FeaturePlus(feature);
+        Icon(s, minus, false, enabled);
+        Icon(s, plus, true, enabled);
+        // (In half a column "Select Face" is just "Face".)
+        const std::string label = !WideRow(feature) && feature.label == "Select Face" ? "Face" : feature.label;
+        Word(s, label, (minus.right + plus.left) * 0.5f, feature.centre_y - row * 0.5f,
+            enabled ? kHeadingColour : kDisabledColour, plus.left - minus.right - 4.0f);
     }
 
     // Right: the attributes.
@@ -1900,10 +1953,44 @@ void Typing(const Frame& frame)
 
 void KeepLoweringLegal(std::uintptr_t screen);
 
+// A press on a slider row's - or +: the slider moved one step and its
+// command sent, as dragging it would.
+std::uint32_t g_slider_press{};
+
+void StepSliders(const Frame& frame)
+{
+    if (frame.state != kStateCustomize || g_press_count == g_slider_press) return;
+    g_slider_press = g_press_count;
+    // Where the game's own UI cursor is (the press was moments ago).
+    int cursor_x{};
+    int cursor_y{};
+    if (!ReadGame(kUiCursorXVa, &cursor_x) || !ReadGame(kUiCursorYVa, &cursor_y)) return;
+    const float x = static_cast<float>(cursor_x) / kArtScale;
+    const float y = static_cast<float>(cursor_y) / kArtScale;
+    const Model model = ReadModel(frame.screen, frame.state);
+    for (const Feature& feature : model.features)
+    {
+        if (feature.slider == nullptr) continue;
+        const int step = FeatureMinus(feature).Contains(x, y) ? -1 : FeaturePlus(feature).Contains(x, y) ? 1 : 0;
+        if (step == 0) continue;
+        int value{};
+        int max{};
+        if (!ReadGame(feature.slider->address + kSliderValueOffset, &value) ||
+            !ReadGame(feature.slider->address + kSliderMaxOffset, &max))
+            return;
+        const int next = std::clamp(value + step, 0, std::max(max, 0));
+        if (next == value) return;
+        WriteGame(feature.slider->address + kSliderValueOffset, next);
+        reinterpret_cast<CommandFn>(g_customize_command)(model.customize.address, feature.slider->address);
+        return;
+    }
+}
+
 void OnePage(const Frame& frame)
 {
     Typing(frame);
     if (g_typing_screen == frame.screen) return;
+    StepSliders(frame);
     if (frame.state == kStateCustomize) KeepLoweringLegal(frame.screen);
     // A creation screen just opened (its face windows not made yet; the game
     // may reuse the last one's address): on to the face step, with the name
