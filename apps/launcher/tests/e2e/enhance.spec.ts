@@ -2,9 +2,11 @@ import { expect, test } from "@playwright/test";
 import { installLauncherMocks, testPlayerInfo } from "./support";
 
 test.use({ viewport: { width: 840, height: 572 } });
-for (const [discipline, skill] of [
-  ["Spellcrafting", 13],
-  ["Alchemy", 4],
+for (const [discipline, skill, itemName] of [
+  ["Spellcrafting", 13, "Test Bow"],
+  ["Alchemy", 4, "Test Bow"],
+  ["Armorcrafting", 2, "Test Plate"],
+  ["Weaponcrafting", 1, "Test Sword"],
 ] as const) {
   test(`companion Enhance exposes Refresh and applies ${discipline}`, async ({
     page,
@@ -80,6 +82,8 @@ for (const [discipline, skill] of [
         return route.fallback();
       if (route.request().method() === "POST")
         applied.push(route.request().postDataJSON());
+      const isBaseCraft =
+        discipline === "Weaponcrafting" || discipline === "Armorcrafting";
       const preview = (routeSkill: number) =>
         routeSkill === skill
           ? {
@@ -103,14 +107,19 @@ for (const [discipline, skill] of [
               name: testPlayerInfo.name,
               items: [
                 {
-                  objectId: "test-bow",
-                  name: "Test Bow",
+                  objectId: "test-item",
+                  name: itemName,
                   model: 471,
                   level: 40,
-                  baseEnhancement: {
-                    enhancementType: 3,
-                    enhancedBy: "Crafter",
-                  },
+                  baseEnhancementPreview: isBaseCraft
+                    ? preview(skill)
+                    : undefined,
+                  baseEnhancement: isBaseCraft
+                    ? undefined
+                    : {
+                        enhancementType: 3,
+                        enhancedBy: "Crafter",
+                      },
                   spellcraftEnhancementPreview: preview(13),
                   alchemyEnhancementPreview: preview(4),
                 },
@@ -123,7 +132,7 @@ for (const [discipline, skill] of [
     await page.goto("/btui/craft?mock=1&btuiHost=companion", {
       waitUntil: "domcontentloaded",
     });
-    await page.getByRole("button", { name: /Test Bow/ }).click();
+    await page.getByRole("button", { name: new RegExp(itemName) }).click();
     await page.screenshot({
       path: testInfo.outputPath("companion-enhance.png"),
     });
@@ -141,7 +150,7 @@ for (const [discipline, skill] of [
       .poll(() => applied)
       .toContainEqual({
         player: testPlayerInfo.name,
-        itemId: "test-bow",
+        itemId: "test-item",
         craftSkillValue: skill,
       });
   });

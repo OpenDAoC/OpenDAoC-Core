@@ -19,7 +19,16 @@ namespace DOL.GS.PacketHandler.Client.v168
             client.Player?.UpdateDisabledSkills();
             // [BT] Bolster quickbars swap as soon as the client is in the world.
             if (client.Player is BTPlayer player)
+            {
                 BolsterQuickbarService.OnClientReady(player);
+                // A region transfer can stop the equipped-passive monitor while the player is outside the world.
+                GameLoopService.Instance.Post(static entered =>
+                {
+                    if (entered.ObjectState == GameObject.eObjectState.Active &&
+                        entered.Client.ClientState == GameClient.eClientState.Playing)
+                        SpellCrafting.RefreshEquippedSpellcraftEnhancementBuffs(entered);
+                }, player);
+            }
         }
     }
 }
