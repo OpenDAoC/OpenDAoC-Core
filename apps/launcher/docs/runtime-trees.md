@@ -92,8 +92,10 @@ through inverse(view·projection) for the draw and put back after.
 
 `btmod-trees.txt` beside game1127.dll: `enabled`, `wind`, `branches`,
 `flutter`, `storm` (how much a storm adds), `translucency`, `shading`
-(0 = the game's own leaf light), `variety`, `smooth` (classic trees' soft
-edges), `snow` (snow on the crowns).
+(0 = the game's own leaf light), `variety`, `soft-edges` (classic trees' blended
+leaf edges, off by default since 2026-11-22: they outlined leaves and trunks with pale or
+dark lines; the old `smooth` key, saved as on in every existing file, is ignored), `snow`
+(snow on the crowns).
 
 `/treefx` shows the settings and counters (trees drawn, parts matched by
 position, Atlantis leaf draws, draws left alone and why). `/treefx on|off`,

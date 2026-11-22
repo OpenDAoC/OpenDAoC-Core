@@ -52,7 +52,11 @@ struct Settings
     float translucency{1.1f};  // sunlight through leaves
     float shading{1.0f};       // crown lighting (0 = the artwork's flat normals)
     float variety{1.0f};       // colour variety between trees
-    bool smooth{true};         // anti-aliased leaf edges
+    // Soft (blended) edges on classic tree leaves, off: blended, the edge texels
+    // showed the sky and the leaf texture's black through every leaf and trunk
+    // as pale or dark outlines. Key "soft-edges"; the old "smooth" line (every
+    // file saved before had "smooth on") is ignored.
+    bool smooth{false};
     float snow{1.0f};          // snow settling on the crowns in snowfall
     // Grass sway, off: players found moving grass distracting. Key "grass-sway"; the
     // old "grass" line (every file saved before had "grass 1") is ignored.
@@ -113,7 +117,8 @@ bool ApplySetting(Settings& s, const std::string& key, const std::string& value)
     if (key == "translucency") return number(&s.translucency, 0.0f, 3.0f);
     if (key == "shading") return number(&s.shading, 0.0f, 1.0f);
     if (key == "variety") return number(&s.variety, 0.0f, 3.0f);
-    if (key == "smooth") return ParseBool(value, &s.smooth);
+    if (key == "soft-edges") return ParseBool(value, &s.smooth);
+    if (key == "smooth") return true;  // the old key: ignored, so saved files don't turn it back on
     if (key == "snow") return number(&s.snow, 0.0f, 2.0f);
     if (key == "grass-sway") return number(&s.grass, 0.0f, 3.0f);
     if (key == "grass") return true;  // the old key: ignored, so saved files don't turn it back on
@@ -157,7 +162,7 @@ void SaveSettings()
          << "translucency " << s.translucency << "\n"
          << "shading " << s.shading << "\n"
          << "variety " << s.variety << "\n"
-         << "smooth " << (s.smooth ? "on" : "off") << "\n"
+         << "soft-edges " << (s.smooth ? "on" : "off") << "\n"
          << "snow " << s.snow << "\n"
          << "grass-sway " << s.grass << "\n";
     file.close();
@@ -1573,7 +1578,7 @@ void Status()
     const Settings& s = g_settings;
     char line[400];
     std::snprintf(line, sizeof(line),
-        "Trees %s: wind %.1f, branches %.1f, flutter %.1f, storm %.1f, translucency %.1f, shading %.1f, variety %.1f, smooth %s. "
+        "Trees %s: wind %.1f, branches %.1f, flutter %.1f, storm %.1f, translucency %.1f, shading %.1f, variety %.1f, soft edges %s. "
         "Drawn %u (%u parts by matrix), Atlantis leaf draws %u, grass draws %u, kept original %u (layout %u, stages %u/%u, unlit %u, blend %u, test %u, reflection %u, other %u), unbounded %u, textures checked %u.",
         s.enabled ? "on" : "off", s.wind, s.branches, s.flutter, s.storm, s.translucency, s.shading, s.variety, s.smooth ? "on" : "off",
         g_stats.drawn.load(), g_stats.parts.load(), g_stats.leaves.load(), g_stats.grass.load(), g_stats.skipped.load(), g_stats.reasons[0].load(), g_stats.reasons[1].load(), g_stats.reasons[2].load(),
@@ -1639,7 +1644,7 @@ void Command(const std::string& arguments)
     if (!ok)
     {
         chat::Print("Usage: /treefx [on|off|status|reload], /treefx <wind|branches|flutter|storm|variety> <0..4>, "
-                    "/treefx <translucency> <0..3>, /treefx shading <0..1>, /treefx smooth <on|off>, /treefx try <key> <value>");
+                    "/treefx <translucency> <0..3>, /treefx shading <0..1>, /treefx soft-edges <on|off>, /treefx try <key> <value>");
         return;
     }
     Publish();
