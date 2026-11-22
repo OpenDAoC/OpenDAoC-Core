@@ -13,7 +13,6 @@
 #include "btmod/ui.h"
 
 #include <d3d9.h>
-#include <d3dcompiler.h>
 #include <windowsx.h>
 #include <MinHook.h>
 
@@ -134,35 +133,9 @@ IDirect3DDevice9* g_device{};
 std::array<std::array<DWORD, 2>, kSamplerCount> g_requested_filters{};
 DWORD g_forced_filter{};
 IDirect3DBaseTexture9* g_requested_texture{};
-IDirect3DPixelShader9* g_requested_shader{};
 // A tile of the window image redrawn at high resolution, bound instead of the
 // game's tile.
 IDirect3DTexture9* g_texture_override{};
-// Sharp bilinear for everything else on the panel: each texel stays a solid
-// block and only the seam between two is blended, so pixel art enlarges by any
-// amount without the doubled rows and columns of point sampling or the blur of
-// plain bilinear.
-bool g_sharp_active{};
-float g_sharp_scale{1.0f};
-std::vector<std::uint8_t> g_sharp_bytecode;
-IDirect3DPixelShader9* g_sharp_shader{};
-IDirect3DDevice9* g_sharp_shader_device{};
-
-constexpr char kSharpShader[] = R"(
-sampler2D image : register(s0);
-float4 size : register(c0);
-float4 scale : register(c1);
-float4 main(float2 uv : TEXCOORD0, float4 colour : COLOR0) : COLOR
-{
-    float2 texel = uv * size.xy;
-    float2 whole = floor(texel);
-    float2 from_centre = texel - whole - 0.5;
-    float range = 0.5 - 0.5 / scale.x;
-    float2 blend = (from_centre - clamp(from_centre, -range, range)) * scale.x + 0.5;
-    return tex2D(image, (whole + blend) * size.zw) * colour;
-}
-)";
-
 void Log(const wchar_t* message)
 {
     if (g_log != nullptr) g_log(message);
@@ -527,77 +500,19 @@ void ForceFilter(IDirect3DDevice9* device, DWORD filter)
     }
 }
 
-// Points the sharp shader at the texture being drawn, or steps aside for a
-// quad with none, which the fixed pipeline draws in its vertex colour.
-void BindSharpShader(IDirect3DDevice9* device, IDirect3DBaseTexture9* texture)
-{
-    D3DSURFACE_DESC description{};
-    if (g_sharp_shader == nullptr || texture == nullptr ||
-        texture->GetType() != D3DRTYPE_TEXTURE ||
-        FAILED(static_cast<IDirect3DTexture9*>(texture)->GetLevelDesc(0, &description)) ||
-        description.Width == 0U || description.Height == 0U)
-    {
-        g_set_pixel_shader_original(device, g_requested_shader);
-        return;
-    }
-    const float size[4] = {
-        static_cast<float>(description.Width), static_cast<float>(description.Height),
-        1.0f / static_cast<float>(description.Width),
-        1.0f / static_cast<float>(description.Height)};
-    const float scale[4] = {g_sharp_scale, 0.0f, 0.0f, 0.0f};
-    device->SetPixelShaderConstantF(0, size, 1);
-    device->SetPixelShaderConstantF(1, scale, 1);
-    g_set_pixel_shader_original(device, g_sharp_shader);
-}
-
 HRESULT WINAPI SetTextureHook(IDirect3DDevice9* device, DWORD stage, IDirect3DBaseTexture9* texture)
 {
     if (stage != 0U) return g_set_texture_original(device, stage, texture);
     g_device = device;
     g_requested_texture = texture;
     if (g_texture_override != nullptr) texture = g_texture_override;
-    const HRESULT result = g_set_texture_original(device, stage, texture);
-    if (g_sharp_active) BindSharpShader(device, texture);
-    return result;
+    return g_set_texture_original(device, stage, texture);
 }
 
+// The D3D queue adopts this hook alongside SetTexture and SetSamplerState.
 HRESULT WINAPI SetPixelShaderHook(IDirect3DDevice9* device, IDirect3DPixelShader9* shader)
 {
-    g_requested_shader = shader;
-    if (g_sharp_active) return S_OK;
     return g_set_pixel_shader_original(device, shader);
-}
-
-void EnsureSharpShader(IDirect3DDevice9* device)
-{
-    if (g_sharp_shader_device == device || g_sharp_bytecode.empty()) return;
-    if (g_sharp_shader != nullptr) g_sharp_shader->Release();
-    g_sharp_shader = nullptr;
-    g_sharp_shader_device = device;
-    device->CreatePixelShader(
-        reinterpret_cast<const DWORD*>(g_sharp_bytecode.data()), &g_sharp_shader);
-}
-
-void CompileSharpShader()
-{
-    const HMODULE compiler = LoadLibraryW(L"d3dcompiler_47.dll");
-    const auto compile = compiler != nullptr
-        ? reinterpret_cast<pD3DCompile>(GetProcAddress(compiler, "D3DCompile")) : nullptr;
-    ID3DBlob* code{};
-    ID3DBlob* errors{};
-    if (compile == nullptr ||
-        FAILED(compile(kSharpShader, sizeof(kSharpShader) - 1U, "stats-sharp", nullptr,
-            nullptr, "main", "ps_2_0", 0, 0, &code, &errors)) || code == nullptr)
-    {
-        Log(L"Stats window scale: sharp filter unavailable; using point sampling.");
-    }
-    else
-    {
-        const auto* bytes = static_cast<const std::uint8_t*>(code->GetBufferPointer());
-        g_sharp_bytecode.assign(bytes, bytes + code->GetBufferSize());
-    }
-    if (code != nullptr) code->Release();
-    if (errors != nullptr) errors->Release();
 }
 
 bool TooltipControlBounds(RECT* bounds)
@@ -710,51 +625,31 @@ void __stdcall RenderGeometryHook(void* geometry)
     *world_scale = saved_scale * scale;
 
     const bool restyle = scale != 1.0f && device != nullptr;
-    float saved_constants[8]{};
     if (restyle)
     {
         // What the device holds now is what DAoC believes it holds.
         IDirect3DBaseTexture9* texture{};
         if (SUCCEEDED(device->GetTexture(0, &texture)) && texture != nullptr) texture->Release();
-        IDirect3DPixelShader9* shader{};
-        if (SUCCEEDED(device->GetPixelShader(&shader)) && shader != nullptr) shader->Release();
         g_requested_texture = texture;
-        g_requested_shader = shader;
         for (DWORD sampler = 0; sampler < kSamplerCount; ++sampler)
         {
             device->GetSamplerState(sampler, D3DSAMP_MAGFILTER, &g_requested_filters[sampler][0]);
             device->GetSamplerState(sampler, D3DSAMP_MINFILTER, &g_requested_filters[sampler][1]);
         }
-        device->GetPixelShaderConstantF(0, saved_constants, 2);
-        ForceFilter(device, D3DTEXF_LINEAR);
+        // Stock atlas cells can touch red separator texels. Blending across
+        // their edges draws lines under glyphs and along scrollbar pieces.
+        ForceFilter(device, high_resolution ? D3DTEXF_LINEAR : D3DTEXF_POINT);
         if (high_resolution != nullptr)
         {
             g_texture_override = high_resolution;
             g_set_texture_original(device, 0, high_resolution);
-        }
-        else
-        {
-            EnsureSharpShader(device);
-            if (g_sharp_shader != nullptr)
-            {
-                g_sharp_scale = scale;
-                g_sharp_active = true;
-                BindSharpShader(device, texture);
-            }
-            else
-            {
-                ForceFilter(device, D3DTEXF_POINT);
-            }
         }
     }
     g_render_geometry_original(geometry);
     if (restyle)
     {
         g_texture_override = nullptr;
-        g_sharp_active = false;
         g_set_texture_original(device, 0, g_requested_texture);
-        g_set_pixel_shader_original(device, g_requested_shader);
-        device->SetPixelShaderConstantF(0, saved_constants, 2);
         ForceFilter(device, 0U);
     }
     std::memcpy(translate, saved_translate, sizeof(saved_translate));
@@ -851,7 +746,6 @@ bool Install(LogFunction log, const DeviceMethods& device_methods)
         reinterpret_cast<void**>(&g_set_texture_original), reinterpret_cast<void**>(&g_set_pixel_shader_original),
         reinterpret_cast<void*>(&SetSamplerStateHook), reinterpret_cast<void*>(&SetTextureHook),
         reinterpret_cast<void*>(&SetPixelShaderHook)});
-    CompileSharpShader();
     stats_window_text::Install(log);
     // Quick chat and the tree menu run their lines through the typed-line hook.
     btmod::chat::Install(log);
