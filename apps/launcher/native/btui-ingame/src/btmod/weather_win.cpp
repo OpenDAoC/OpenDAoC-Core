@@ -157,6 +157,13 @@ Settings g_settings;
 std::filesystem::file_time_type g_settings_time{};
 ULONGLONG g_next_settings_check{};
 const void* g_ui_scene_begin{};  // the original callee, live
+// The game's own snowfall (round soft particles) is hidden while btmod draws
+// its flakes: with btmod's climate 20 both fell at once, and the game's read
+// as blurry orbs. Only while btmod's passes really draw (a client without the
+// D3D worker keeps the game's snow rather than none).
+const void* g_game_snow_amount{};  // the game's snowfall setter 0x598126, live
+volatile bool g_hide_game_snow{};
+std::atomic<int> g_drawn_since_ui{};
 Frame g_frames[kSlots];
 int g_slot{};
 LARGE_INTEGER g_frequency{};
@@ -394,6 +401,41 @@ struct SkyReading
 // back to the zone's own after. A zone change rewrites it; the new value is the
 // one kept.
 constexpr int kSnowClimate = 20;
+constexpr std::uintptr_t kSkySnowSystem = 0x28;  // the sky's snowfall (EAX for 0x598126)
+
+// Calls the game's snowfall setter (EAX = snow system, the amount pushed; ret 4).
+bool CallGameSnowAmount(std::uintptr_t system, float amount)
+{
+    const void* setter = g_game_snow_amount;
+    if (setter == nullptr || system == 0) return false;
+    __try
+    {
+        __asm
+        {
+            mov eax, system
+            push amount
+            call setter
+        }
+        return true;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        return false;
+    }
+}
+
+// The game only sets its snowfall while the weather changes: when btmod takes
+// the snow over in a steady storm, the game's particles are put out at once.
+void HideGameSnowNow()
+{
+    for (const DataSymbol* slot : {&sym::SkyPrimary, &sym::SkySecondary})
+    {
+        const std::uintptr_t sky = ReadOr<std::uint32_t>(game::Address(slot->va), 0);
+        if (sky == 0) continue;
+        CallGameSnowAmount(ReadOr<std::uint32_t>(sky + kSkySnowSystem, 0), 0.0f);
+    }
+}
+
 void ApplyServerSnow(bool enabled)
 {
     static std::uintptr_t forced[2]{};
@@ -2823,6 +2865,7 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
         1.6f * std::max(1.0f, target.Width / 1920.0f);
 
     ++g_count_drawn;
+    ++g_drawn_since_ui;
     g_proj_min[2] = std::min(g_proj_min[2], f.projection._11);
     g_proj_max[2] = std::max(g_proj_max[2], f.projection._11);
     g_proj_min[3] = std::min(g_proj_min[3], f.projection._22);
@@ -3491,6 +3534,18 @@ void __cdecl OnUiScene()
     if (d3d_queue::WorldDrawnThisFrame()) ++g_count_ui_world;
     g_frames_since_ui = 0;
     g_drew_this_frame = true;
+    // The game's own snowfall off while btmod's passes have drawn lately.
+    static int frames_without_draw = 1000;
+    if (g_drawn_since_ui.exchange(0) > 0) frames_without_draw = 0;
+    else if (frames_without_draw < 1000) ++frames_without_draw;
+    const bool hide = g_settings.enabled && g_settings.snow > 0.01f && frames_without_draw < 120;
+    if (hide && !g_hide_game_snow)
+    {
+        g_hide_game_snow = true;
+        HideGameSnowNow();
+        LogLine(L"the game's own snowfall hidden (btmod draws the flakes)");
+    }
+    g_hide_game_snow = hide;
     BeforeUiScene();
 }
 
@@ -3506,6 +3561,21 @@ void __cdecl OnPresent()
     }
     g_drew_this_frame = false;
     if (g_frames_since_ui < 1000) ++g_frames_since_ui;
+}
+
+// At 0x58f1a7 the weather update calls the game's snowfall setter with the
+// snow amount pushed as a float (EAX = the snow system; ret 4). Amount 0 hides
+// its particles; the stored amount (+0x1a3c, which btmod reads) is untouched.
+__declspec(naked) void GameSnowAmountStub()
+{
+    __asm
+    {
+        cmp byte ptr [g_hide_game_snow], 0
+        je keep
+        mov dword ptr [esp + 4], 0
+    keep:
+        jmp dword ptr [g_game_snow_amount]
+    }
 }
 
 __declspec(naked) void UiSceneBeginStub()
@@ -3705,6 +3775,8 @@ bool Install(LogFunction log)
     d3d_queue::SetPresentHandler(&OnPresent);
     static Patcher patcher("weather", log);
     patcher.RedirectCall(sym::UiSceneBeginCall, reinterpret_cast<const void*>(&UiSceneBeginStub));
+    g_game_snow_amount = reinterpret_cast<const void*>(game::Address(sym::GameSnowAmountCall.target));
+    patcher.RedirectCall(sym::GameSnowAmountCall, reinterpret_cast<const void*>(&GameSnowAmountStub));
     patcher.Hook(sym::SendTcp, &SendTcpHook, &g_send_tcp);
     patcher.Hook(sym::WeatherPacket, &WeatherPacketStub, &g_weather_packet);
     if (!patcher.Commit())

@@ -238,6 +238,14 @@ byte 14 the region's fog bank level (0..255), byte 15 the storm's lightning seed
   players outside those zones. The client sets the sky objects' climate (+0x48) to 20 while
   the snow bit is on and puts the zone's own back after, so the game itself snows (flakes, settled
   snow, haze) in rain zones. Clients without the launcher see the zone's own storm (rain).
+  The game's own falling snow (round soft particles that read as blurry orbs next to btmod's
+  flakes) is hidden while btmod's passes draw and `snow` > 0: the weather update's call to the
+  game's snowfall setter (0x58f1a7 -> 0x598126, amount pushed as a float, EAX = the sky's snow
+  system at +0x28, ret 4; amount 0 clears and hides its particles) goes through a stub that
+  passes 0. The stored amount (+0x1a3c, which btmod reads) is untouched. The game only calls
+  the setter while the weather changes, so when hiding starts btmod calls it once itself with 0
+  for both sky objects (a player logging in mid-blizzard). A client whose D3D worker never draws
+  keeps the game's snow.
   Players: `/forecast`. GM: `/weather blizzard [now|skip]`.
 - Per player, only as an accessibility choice: the launcher toggle and `/weatherfx` strengths.
 

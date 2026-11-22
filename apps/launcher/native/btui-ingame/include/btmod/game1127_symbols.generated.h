@@ -287,6 +287,9 @@ inline constexpr DataSymbol StyleTable{"StyleTable", 0x01405db0U};
 // native UI draw 0x4cf18f begins the UI scene: the world is drawn, its depth buffer still bound
 inline constexpr CallSiteSymbol UiSceneBeginCall{"UiSceneBeginCall", 0x004cf19aU, 0x00575ff7U, {0xe8, 0x58, 0x6e, 0x0a, 0x00}, 5};
 
+// weather update hands the snow amount (+0x1a3c, pushed as a float; EAX = the snow system) to the game's own snowfall: 0 hides its particles
+inline constexpr CallSiteSymbol GameSnowAmountCall{"GameSnowAmountCall", 0x0058f1a7U, 0x00598126U, {0xe8, 0x7a, 0x8f, 0x00, 0x00}, 5};
+
 // sky manager; weather is off while it is null
 inline constexpr DataSymbol SkyRoot{"SkyRoot", 0x01495950U};
 

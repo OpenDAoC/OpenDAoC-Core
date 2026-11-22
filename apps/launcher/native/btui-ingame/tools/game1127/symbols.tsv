@@ -111,6 +111,7 @@ data	SpellTable	0x0115a430				spells.csv rows by spell id 1..19999, 0x8c bytes: 
 data	StyleTable	0x01405db0				styles.csv rows by style id 1..999, 0x68 bytes: name char[64], icons.csv row +0x40
 # Weather (btmod weather effects)
 call	UiSceneBeginCall	0x004cf19a	5	0x00575ff7		native UI draw 0x4cf18f begins the UI scene: the world is drawn, its depth buffer still bound
+call	GameSnowAmountCall	0x0058f1a7	5	0x00598126		weather update hands the snow amount (+0x1a3c, pushed as a float; EAX = the snow system) to the game's own snowfall: 0 hides its particles
 data	SkyRoot	0x01495950				sky manager; weather is off while it is null
 data	SkyMode	0x01495824				3 and 4: no weather (0x5895d7)
 data	SkyPrimary	0x01495954				sky object: weather +0x2c (on +0x2c, front +0x30, width +0x34, speed +0x38, intensity +0x3c, ramp +0x40), climate +0x48, storm +0x1a2c, fog +0x1a34, rain +0x1a38, snow +0x1a3c
